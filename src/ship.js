@@ -60,7 +60,9 @@ export default class Ship {
     this.x = x;
     this.y = y;
     this.target = { x, y };
-    this.firing = false;
+    this.firing = false;      // shooting right now (the big shoot button is held)
+    this.fireHeld = false;
+    this.stick = null;        // joystick steering: { x, y } from -1 to 1, while a finger's down
     this.lastShot = 0;
     this.pointerId = null;   // which finger is driving this ship
     this.power = 'electric'; // picked with the power buttons
@@ -189,6 +191,12 @@ export default class Ship {
 
     const oldX = this.x;
     const oldY = this.y;
+    // Joystick: aim a little way ahead in the direction the stick is pushed.
+    if (this.stick) {
+      const reach = this.free ? 400 : 45;
+      this.target.x = this.x + this.stick.x * reach;
+      this.target.y = this.y + this.stick.y * reach;
+    }
     let lean;
     if (this.free) {
       lean = this.flyFree(dt);
@@ -417,7 +425,7 @@ export default class Ship {
     this.y = this.home.y;
     this.target = { ...this.home };
     this.alive = true;
-    this.firing = this.pointerId !== null; // keep shooting if a finger is still down
+    this.firing = this.fireHeld; // keep shooting if the shoot button is still held
     this.safeUntil = performance.now() + SAFE_MS;
     this.model.setEnabled(true);
     this.place();

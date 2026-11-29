@@ -40,9 +40,7 @@ function titleScreen(world, ui) {
   tile(ui, W / 2 - 140, tilesY, '🚀', 'Space Rocks', '#5b6ee1', () => open(world, ui, hangar));
   tile(ui, W / 2 + 140, tilesY, '🧟', 'Zombie Jeep', '#3f8f3a', () => open(world, ui, zombieScreen));
 
-  // Grown-up corner: settings, version number, update.
-  button(ui, 104, H - 52, 'Settings', () => open(world, ui, settingsScreen),
-    { width: 160, height: 56, fontSize: 24, color: '#3a4070' });
+  // Grown-up corner: version number, update. (Settings are in the Hangar.)
 
   const version = el('div', 'small');
   version.textContent = `v${VERSION}`;
@@ -75,11 +73,12 @@ function settingsScreen(world, ui) {
   title.style.fontSize = '72px';
   ui.append(title);
 
-  stepper(ui, W, 'bulletSpeed', H * 0.3);
-  stepper(ui, W, 'bulletSize', H * 0.45);
+  stepper(ui, W, 'controls', H * 0.27);
+  stepper(ui, W, 'bulletSpeed', H * 0.42);
+  stepper(ui, W, 'bulletSize', H * 0.57);
 
   // Preview: a sample bullet flying up at the chosen speed and size.
-  const previewTop = H * 0.56;
+  const previewTop = H * 0.67;
   const previewBottom = H * 0.86;
   const label = el('div', 'small');
   label.textContent = 'Preview';
@@ -95,7 +94,7 @@ function settingsScreen(world, ui) {
     bullet.style.transform = `translate(${W / 2}px, ${y}px) translate(-50%, -50%) scale(${s})`;
   });
 
-  button(ui, W / 2, H * 0.93, '◀ Back', () => open(world, ui, titleScreen),
+  button(ui, W / 2, H * 0.93, '◀ Back', () => open(world, ui, hangar),
     { width: 220, height: 80, fontSize: 34 });
 
   return stop;
@@ -144,6 +143,7 @@ function hangar(world, ui) {
     onBack: () => open(world, ui, titleScreen),
     onPlay: () => open(world, ui, gameScreen),
     onPlayers: () => open(world, ui, hangar),
+    onSettings: () => open(world, ui, settingsScreen),
     onBuild: (player) => open(world, ui, (w, u) => builderScreen(w, u, player, {
       onDone: () => open(world, ui, hangar),
     })),

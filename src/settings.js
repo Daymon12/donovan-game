@@ -2,6 +2,14 @@
 // Each setting is a list of choices; we store which one is picked.
 
 export const OPTIONS = {
+  controls: {
+    label: 'Steering',
+    choices: [
+      { name: 'Follow finger', value: 'finger' },   // the ship flies to your finger
+      { name: 'Joystick',      value: 'joystick' }, // drag from where you touch, like a stick
+    ],
+    default: 0,
+  },
   bulletSpeed: {
     label: 'Bullet speed',
     choices: [

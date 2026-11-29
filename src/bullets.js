@@ -9,9 +9,9 @@
 import { hex, glowMaterial } from './world.js';
 
 export const POWERS = {
-  electric: { icon: '⚡', color: '#ffe14d' },
-  freeze:   { icon: '❄️', color: '#9be7ff' },
-  lava:     { icon: '🔥', color: '#ff5a1f' },
+  electric: { icon: '⚡', name: 'Lightning', color: '#ffe14d' },
+  freeze:   { icon: '❄️', name: 'Ice',       color: '#9be7ff' },
+  lava:     { icon: '🔥', name: 'Fire',      color: '#ff5a1f' },
 };
 
 const templates = new Map();

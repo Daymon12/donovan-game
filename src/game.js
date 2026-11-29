@@ -23,6 +23,7 @@ import Rock from './rock.js';
 import { makePanel, button, el, SIDE_COLUMN } from './hud.js';
 import { glowMaterial } from './world.js';
 import Explore from './explore.js';
+import * as settings from './settings.js';
 
 // How deep each player's strip is, as a share of the screen height
 // (0.25 = each player gets a quarter, the middle gets half).
@@ -37,6 +38,7 @@ const BLAST_SPREAD = 220;      // exploded pieces fly sideways this fast...
 const BLAST_FLING = 340;       // ...and this fast toward the other player's line
 const BLUE = '#2ec4ff';
 const ORANGE = '#ff7a45';
+const STICK_RADIUS = 70; // how far you drag the joystick for full speed
 const SURPRISE_AFTER_MS = 1400; // how long "Blue wins!" shows before space opens up
 
 export default class Game {
@@ -142,7 +144,11 @@ export default class Game {
 
   // Touch the bottom half to drive the bottom ship, the top half for the top ship.
   // Two fingers at once work, so both players can play together.
+  // Touching only steers: the big shoot button (hud.js) shoots.
+  //   Follow finger: the ship flies to where your finger is.
+  //   Joystick: touch anywhere, then drag - the ship goes the way you drag.
   setUpTouch() {
+    const joystick = settings.get('controls').value === 'joystick';
     const { W, H } = this.world;
     const stage = document.getElementById('stage');
     const toBoard = (e) => {
@@ -153,7 +159,7 @@ export default class Game {
     const down = (e) => {
       const p = toBoard(e);
       let ship = p.y > H / 2 ? this.ships[0] : this.ships[1] || this.ships[0]; // (one player: anywhere drives blue)
-      if (this.explore) {
+      if (this.explore && !joystick) {
         // Open space: a finger drives the nearest ship that's free.
         const q = { x: p.x + this.world.cameraX, y: p.y + this.world.cameraY };
         const free = this.ships.filter((s) => s.pointerId === null);
@@ -162,15 +168,36 @@ export default class Game {
       }
       if (ship.pointerId !== null) return; // that ship already has a finger
       ship.pointerId = e.pointerId;
-      ship.aimAt(p.x, p.y);
-      if (!ship.alive) return;
-      ship.firing = true;
-      if (!this.gameOver || this.explore) ship.tryFire(performance.now()); // a quick tap fires right away
+      if (joystick) {
+        // A joystick appears under the finger.
+        ship.stickFrom = p;
+        ship.stick = { x: 0, y: 0 };
+        ship.stickEl = el('div', 'stick');
+        ship.stickEl.style.left = `${p.x}px`;
+        ship.stickEl.style.top = `${p.y}px`;
+        ship.stickEl.style.borderColor = ship.color;
+        ship.stickKnob = ship.stickEl.appendChild(el('div', 'stick-knob'));
+        ship.stickKnob.style.background = ship.color;
+        this.ui.append(ship.stickEl);
+      } else {
+        ship.aimAt(p.x, p.y);
+      }
     };
     const move = (e) => {
       const ship = this.ships.find((s) => s.pointerId === e.pointerId);
-      if (ship) {
-        const p = toBoard(e);
+      if (!ship) return;
+      const p = toBoard(e);
+      if (ship.stickFrom) {
+        let dx = p.x - ship.stickFrom.x;
+        let dy = p.y - ship.stickFrom.y;
+        const d = Math.hypot(dx, dy);
+        if (d > STICK_RADIUS) {
+          dx *= STICK_RADIUS / d;
+          dy *= STICK_RADIUS / d;
+        }
+        ship.stick = { x: dx / STICK_RADIUS, y: dy / STICK_RADIUS };
+        ship.stickKnob.style.transform = `translate(calc(-50% + ${dx}px), calc(-50% + ${dy}px))`;
+      } else {
         ship.aimAt(p.x, p.y);
       }
     };
@@ -178,8 +205,14 @@ export default class Game {
       const ship = this.ships.find((s) => s.pointerId === e.pointerId);
       if (ship) {
         ship.pointerId = null;
-        ship.firing = false;
         ship.finger = null; // open space: finger lifted, so stop where it was pointing
+        if (ship.stickFrom) {
+          // Let go of the joystick: stop.
+          ship.stickFrom = null;
+          ship.stick = null;
+          ship.target = { x: ship.x, y: ship.y };
+          ship.stickEl.remove();
+        }
       }
     };
 
@@ -461,7 +494,7 @@ export default class Game {
       ship.free = true;
       ship.finger = null;
       ship.target = { x: ship.x, y: ship.y };
-      ship.firing = ship.pointerId !== null;
+      ship.firing = ship.fireHeld;
       ship.onChange?.();
     }
     this.explore = new Explore(this);

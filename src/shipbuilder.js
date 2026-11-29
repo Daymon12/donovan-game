@@ -24,7 +24,7 @@ function setPlayerCount(n) {
 }
 
 // onPlayers() is called after a player is added or taken away (redraw the hangar).
-export function hangarScreen(world, ui, { onBack, onPlay, onBuild, onPlayers }) {
+export function hangarScreen(world, ui, { onBack, onPlay, onBuild, onPlayers, onSettings }) {
   const { W, H } = world;
   const root = new BABYLON.TransformNode('hangar', world.scene);
 
@@ -69,6 +69,7 @@ export function hangarScreen(world, ui, { onBack, onPlay, onBuild, onPlayers }) 
 
   button(ui, W / 2, H * 0.86, '▶ Play', onPlay, { width: 280, height: 96, fontSize: 48, color: '#2ecc71' });
   button(ui, 90, 50, '◀ Back', onBack, { width: 140, height: 60, fontSize: 26 });
+  button(ui, W - 110, 50, '⚙️ Settings', onSettings, { width: 190, height: 60, fontSize: 24, color: '#3a4070' });
 
   // Ships turn slowly on show (tilted a bit so you can see they're 3D).
   const stop = world.onFrame((now) => {
