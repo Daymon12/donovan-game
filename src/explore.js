@@ -8,6 +8,9 @@
 //                    Bigger ones take longer and are worth more.
 //   ⛽ stations    - flying uses fuel (the red gauge). Fly into a space
 //                    station to sell points for gas.
+//   🗺️ map station - when BOTH ships are inside, a big map opens showing
+//                    where the gas stations are; tap one and the red arrow
+//                    points the way to it.
 //   🪐 planets     - fly over one to discover it (it gets a name)
 //   👽 a UFO       - say hi and it fills up your gas for free
 //   🌀 a wormhole  - flies you both somewhere far away
@@ -33,6 +36,9 @@ const FEET_PER_PIXEL = 0.5;   // for the "how far to the gas" countdown
 const STATION_REACH = 115;
 const GUNS_OFF_GAS = 0.5;     // with the guns switched off, flying uses half the gas
 const STATION_FAR = [1600, 2400]; // how far away the first gas station is hidden
+const MAP_REACH = 170;        // the map station's pad (both ships have to fit inside)
+const MAP_SPAN = 8000;        // the map shows this many pixels of space across
+const MORE_STATIONS_AWAY = 2600; // other stations only this far from the start (find the first one!)
 const LOW_GAS = 0.3;          // below this the gauge pulses and an arrow points to the gas
 // Stages: space fills up bit by bit.
 //   1 = just asteroids, and one gas station to find
@@ -59,7 +65,9 @@ export default class Explore {
     this.done = new Set();      // asteroids smashed and UFO gifts already given
     this.found = new Set();     // planets already discovered
     this.rocks = [];            // (the turrets aim at these)
-    this.stations = [];         // the first station, hidden somewhere nearby
+    this.stations = [];         // the first gas and map stations, hidden somewhere nearby
+    this.target = null;         // the gas station picked on the map (the arrow points to it)
+    this.mapEl = null;          // the map, while it's open
     this.stage = FIRST_STAGE;
     this.comets = [];
     this.nextComet = performance.now() + 4000;
@@ -89,10 +97,14 @@ export default class Explore {
       ship.panel.addGunSwitch((off) => { ship.gunsOff = off; if (off) ship.iceCharge = 0; });
     }
     // The gas station is out there somewhere: you have to go and find it.
+    // The map station is a little way past it, off to one side.
     const { W, H } = this.world;
+    this.start = { x: W / 2, y: H / 2 };
     const a = Math.random() * Math.PI * 2;
     const d = STATION_FAR[0] + Math.random() * (STATION_FAR[1] - STATION_FAR[0]);
-    this.stations.push(this.makeStation(this.root, { x: W / 2 + Math.cos(a) * d, y: H / 2 + Math.sin(a) * d }));
+    const b = a + (Math.random() < 0.5 ? 0.3 : -0.3);
+    this.stations.push(this.makeStation(this.root, { x: W / 2 + Math.cos(a) * d, y: H / 2 + Math.sin(a) * d }, 'gas', 'g0'));
+    this.stations.push(this.makeStation(this.root, { x: W / 2 + Math.cos(b) * (d + 350), y: H / 2 + Math.sin(b) * (d + 350) }, 'map', 'm0'));
     // The red arrow at the edge of the screen, with how far it is in feet.
     this.arrow = el('div', 'gas-pointer');
     this.arrowHead = this.arrow.appendChild(el('div', 'gas-arrowhead'));
@@ -112,6 +124,7 @@ export default class Explore {
     for (const c of this.chunks.values()) this.unload(c);
     for (const st of this.stations) st.label.remove();
     this.arrow.remove();
+    this.mapEl?.remove();
     for (const c of this.comets) c.mesh.dispose();
     for (const layer of this.starLayers) layer.source.dispose();
     for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
@@ -123,6 +136,7 @@ export default class Explore {
   // ---------- Every frame ----------
 
   update(now, dt) {
+    if (this.mapEl) return; // everything waits while the map is open
     const s = dt / 1000;
     const ships = this.game.ships;
     const before = ships.map((sh) => ({ x: sh.x, y: sh.y }));
@@ -133,7 +147,7 @@ export default class Explore {
     this.moveStars();
 
     for (const c of this.chunks.values()) this.animateChunk(c, now, s);
-    for (const st of this.allStations()) this.animateStation(st, now, s);
+    for (const st of this.allStations(null)) this.animateStation(st, now, s);
 
     for (const ship of ships) {
       this.shootRocks(ship);
@@ -143,6 +157,7 @@ export default class Explore {
       if (this.enterWormhole(ship, now)) break;
     }
     if (this.stage >= 2) this.moveComets(now, s);
+    this.visitMapStations();
     this.pointToGas();
   }
 
@@ -241,10 +256,7 @@ export default class Explore {
       const size = ROCK_SIZES.find((sz) => (roll -= sz.chance) < 0) || ROCK_SIZES[0];
       if (!this.done.has(rid) && clear(p, 170)) this.makeRock(c, p, size, rid, rand);
     }
-    if (rand() < 0.14 && later) {
-      const p = spot(200);
-      if (clear(p, 250)) c.stations.push(this.makeStation(c.node, p));
-    }
+    for (const p of this.layoutAt(i, j)) c.stations.push(this.makeStation(c.node, p, p.kind, p.key));
     const uid = id();
     if (rand() < 0.16 && later && !this.done.has(uid)) {
       const p = spot(150);
@@ -462,13 +474,33 @@ export default class Explore {
     ship.panel.setFuel(ship.fuel);
   }
 
-  allStations() {
+  // Stations that are built right now. kind = 'gas', 'map' or null for both.
+  allStations(kind = 'gas') {
     const list = [...this.stations];
     for (const c of this.chunks.values()) list.push(...c.stations);
-    return list;
+    return kind ? list.filter((st) => st.kind === kind) : list;
   }
 
-  makeStation(parent, p) {
+  // Which stations a square of space has. Worked out on its own (not by
+  // building the square), so the map can show stations far away too.
+  layoutAt(i, j) {
+    const rand = random(hash(i, j, this.seed ^ 0x5bd1e995));
+    const spot = () => ({ x: i * CHUNK + 200 + rand() * (CHUNK - 400), y: j * CHUNK + 200 + rand() * (CHUNK - 400) });
+    const far = (p) => Math.hypot(p.x - this.start.x, p.y - this.start.y) > MORE_STATIONS_AWAY;
+    const out = [];
+    const gas = rand() < 0.12;
+    const gp = spot();
+    const map = rand() < 0.04;
+    const mp = spot();
+    if (gas && far(gp)) out.push({ ...gp, kind: 'gas', key: `g${i},${j}` });
+    if (map && far(mp) && Math.hypot(mp.x - gp.x, mp.y - gp.y) > 400) out.push({ ...mp, kind: 'map', key: `m${i},${j}` });
+    return out;
+  }
+
+  makeStation(parent, p, kind = 'gas', key = '') {
+    const isMap = kind === 'map';
+    const reach = isMap ? MAP_REACH : STATION_REACH;
+    const lights = isMap ? '#7fe3ff' : '#ffe9a8';
     const { scene } = this;
     const m = this.stationMats;
     const node = new BABYLON.TransformNode('station', scene);
@@ -496,34 +528,51 @@ export default class Explore {
     for (let k = 0; k < 12; k++) {
       const a = k / 12 * Math.PI * 2;
       const win = BABYLON.MeshBuilder.CreateSphere('station', { diameter: 7, segments: 4 }, scene);
-      win.material = glowMaterial(scene, '#ffe9a8');
+      win.material = glowMaterial(scene, lights);
       win.parent = spinner;
       win.position.set(Math.cos(a) * 85, 8, Math.sin(a) * 85);
     }
-    // Solar panels sticking out each side (these don't spin).
-    for (const side of [-1, 1]) {
-      const panel = BABYLON.MeshBuilder.CreateBox('station', { width: 70, height: 3, depth: 34 }, scene);
-      panel.material = m.panel;
-      panel.parent = node;
-      panel.position.set(side * 135, -6, 0);
+    let dish = null;
+    if (isMap) {
+      // A big radar dish on top that sweeps round (it can see far away).
+      dish = new BABYLON.TransformNode('station', scene);
+      dish.parent = node;
+      dish.position.y = 40;
+      const bowl = BABYLON.MeshBuilder.CreateCylinder('station', { diameterTop: 80, diameterBottom: 14, height: 16, tessellation: 24 }, scene);
+      bowl.material = m.body;
+      bowl.parent = dish;
+      bowl.rotation.x = 0.6;
+      const tip = BABYLON.MeshBuilder.CreateSphere('station', { diameter: 12, segments: 6 }, scene);
+      tip.material = glowMaterial(scene, '#2ec4ff');
+      tip.parent = dish;
+      tip.position.set(0, 18, 10);
+    } else {
+      // Solar panels sticking out each side (these don't spin).
+      for (const side of [-1, 1]) {
+        const panel = BABYLON.MeshBuilder.CreateBox('station', { width: 70, height: 3, depth: 34 }, scene);
+        panel.material = m.panel;
+        panel.parent = node;
+        panel.position.set(side * 135, -6, 0);
+      }
     }
-    // A glowing red pad round it: fly in here to fill up.
-    const pad = BABYLON.MeshBuilder.CreateTorus('station', { diameter: STATION_REACH * 2, thickness: 5, tessellation: 48 }, scene);
-    pad.material = glowMaterial(scene, '#ff4d4d');
+    // A glowing pad round it: fly in here (red = gas, blue = map).
+    const pad = BABYLON.MeshBuilder.CreateTorus('station', { diameter: reach * 2, thickness: 5, tessellation: 48 }, scene);
+    pad.material = glowMaterial(scene, isMap ? '#2ec4ff' : '#ff4d4d');
     pad.parent = node;
     pad.position.y = -20;
-    const label = el('div', 'station-label');
-    label.textContent = '⛽ GAS';
+    const label = el('div', isMap ? 'station-label map-label' : 'station-label');
+    label.textContent = isMap ? '🗺️ MAP' : '⛽ GAS';
     this.game.ui.append(label);
-    return { x: p.x, y: p.y, spinner, pad, label };
+    return { kind, key, reach, x: p.x, y: p.y, spinner, dish, pad, label };
   }
 
   animateStation(st, now, s) {
     st.spinner.rotation.y += 0.4 * s;
+    if (st.dish) st.dish.rotation.y -= 1.2 * s;
     st.pad.scaling.setAll(1 + 0.04 * Math.sin(now / 250));
     const { W, H, cameraX: cx, cameraY: cy } = this.world;
     const x = st.x - cx;
-    const y = st.y - cy - 120;
+    const y = st.y - cy - st.reach - 10;
     st.label.style.left = `${x}px`;
     st.label.style.top = `${y}px`;
     st.label.style.display = x < -80 || x > W + 80 || y < -60 || y > H + 60 ? 'none' : '';
@@ -533,18 +582,24 @@ export default class Explore {
   // the screen points the way.
   pointToGas() {
     const { W, H, cameraX: cx, cameraY: cy } = this.world;
-    const low = this.game.ships.some((sh) => sh.fuel < LOW_GAS);
-    const st = this.allStations().sort((p, q) => Math.hypot(p.x - cx - W / 2, p.y - cy - H / 2) - Math.hypot(q.x - cx - W / 2, q.y - cy - H / 2))[0];
+    const ships = this.game.ships;
+    // Got to the station picked on the map: done, stop pointing at it.
+    if (this.target && ships.some((sh) => Math.hypot(sh.x - this.target.x, sh.y - this.target.y) < STATION_REACH)) this.target = null;
+    const low = ships.some((sh) => sh.fuel < LOW_GAS);
+    let st = this.target;
+    if (!st && low) {
+      st = this.allStations().sort((p, q) => Math.hypot(p.x - cx - W / 2, p.y - cy - H / 2) - Math.hypot(q.x - cx - W / 2, q.y - cy - H / 2))[0];
+    }
     const dx = st ? st.x - cx - W / 2 : 0;
     const dy = st ? st.y - cy - H / 2 : 0;
     const onScreen = Math.abs(dx) < W / 2 && Math.abs(dy) < H / 2;
-    if (!low || !st || onScreen) {
+    if (!st || onScreen) {
       this.arrow.style.display = 'none';
       return;
     }
     // Where the line from the middle to the station meets the screen edge
     // (kept clear of the buttons down each side).
-    const k = Math.min((W / 2 - 170) / Math.abs(dx || 1), (H / 2 - 90) / Math.abs(dy || 1));
+    const k = Math.min((W / 2 - 150) / Math.abs(dx || 1), (H / 2 - 70) / Math.abs(dy || 1));
     this.arrow.style.display = '';
     this.arrow.style.left = `${W / 2 + dx * k}px`;
     this.arrow.style.top = `${H / 2 + dy * k}px`;
@@ -552,6 +607,146 @@ export default class Explore {
     // Counts down as you get closer.
     const feet = Math.max(0, Math.hypot(dx, dy) - STATION_REACH) * FEET_PER_PIXEL;
     this.arrowFeet.textContent = `${Math.round(feet / 10) * 10} ft`;
+  }
+
+  // ---------- The map ----------
+
+  // Both ships in a map station: open the map (once per visit).
+  visitMapStations() {
+    const ships = this.game.ships;
+    const maps = this.allStations('map');
+    const inside = (sh, t) => Math.hypot(sh.x - t.x, sh.y - t.y) < t.reach;
+    const both = maps.find((t) => ships.every((sh) => inside(sh, t)));
+    if (both) {
+      if (this.mapAt !== both) {
+        this.mapAt = both;
+        this.openMap();
+      }
+      return;
+    }
+    this.mapAt = null;
+    const one = maps.find((t) => ships.some((sh) => inside(sh, t)));
+    if (one && this.mapHint !== one) this.banner('🗺️ Both ships inside to see the map!', '#7fe3ff');
+    this.mapHint = one || null;
+  }
+
+  // A big map over the whole screen: space from far above. The ships are
+  // tiny, and every gas station near by shows up. Tap one to go there.
+  openMap() {
+    const { W, H } = this.world;
+    const ships = this.game.ships;
+    for (const sh of ships) {
+      sh.finger = null;
+      sh.firing = false;
+      sh.pointerId = null;
+      sh.vx = 0;
+      sh.vy = 0;
+      sh.target = { x: sh.x, y: sh.y };
+    }
+    const mid = {
+      x: ships.reduce((t, sh) => t + sh.x, 0) / ships.length,
+      y: ships.reduce((t, sh) => t + sh.y, 0) / ships.length,
+    };
+    const scale = W / MAP_SPAN;
+    const toMap = (x, y) => ({ x: W / 2 + (x - mid.x) * scale, y: H / 2 + (y - mid.y) * scale });
+    const map = el('div', 'space-map');
+    map.addEventListener('pointerdown', (e) => e.stopPropagation());
+
+    // Background: stars and a faint grid (one square = one square of space).
+    const canvas = map.appendChild(el('canvas', 'map-canvas'));
+    canvas.width = W;
+    canvas.height = H;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = 'rgba(8, 10, 32, 0.96)';
+    ctx.fillRect(0, 0, W, H);
+    ctx.fillStyle = 'rgba(220, 228, 255, 0.5)';
+    for (let k = 0; k < 220; k++) ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
+    ctx.strokeStyle = 'rgba(46, 196, 255, 0.12)';
+    ctx.lineWidth = 1;
+    const x0 = mid.x - MAP_SPAN / 2;
+    const y0 = mid.y - (H / scale) / 2;
+    for (let gx = Math.ceil(x0 / CHUNK) * CHUNK; gx < x0 + MAP_SPAN; gx += CHUNK) {
+      const p = toMap(gx, 0).x;
+      ctx.beginPath(); ctx.moveTo(p, 0); ctx.lineTo(p, H); ctx.stroke();
+    }
+    for (let gy = Math.ceil(y0 / CHUNK) * CHUNK; gy < y0 + H / scale; gy += CHUNK) {
+      const p = toMap(0, gy).y;
+      ctx.beginPath(); ctx.moveTo(0, p); ctx.lineTo(W, p); ctx.stroke();
+    }
+    // The screen you can see now, as a box round the ships.
+    const tl = toMap(this.world.cameraX, this.world.cameraY);
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.35)';
+    ctx.setLineDash([6, 6]);
+    ctx.strokeRect(tl.x, tl.y, W * scale, H * scale);
+
+    const title = map.appendChild(el('div', 'map-title'));
+    title.textContent = '🗺️ Tap a ⛽ to fly there';
+
+    // Every station on the map: the first ones, plus what's in each square.
+    const list = this.stations.map((st) => ({ x: st.x, y: st.y, kind: st.kind, key: st.key }));
+    const halfY = H / scale / 2;
+    for (let i = Math.floor(x0 / CHUNK); i <= Math.floor((x0 + MAP_SPAN) / CHUNK); i++) {
+      for (let j = Math.floor((mid.y - halfY) / CHUNK); j <= Math.floor((mid.y + halfY) / CHUNK); j++) {
+        list.push(...this.layoutAt(i, j));
+      }
+    }
+    for (const st of list) {
+      const p = toMap(st.x, st.y);
+      if (p.x < 20 || p.x > W - 20 || p.y < 20 || p.y > H - 20) continue;
+      // (The map station you're in is where the ships are: they show instead.)
+      if (st.kind === 'map' && Math.hypot(st.x - mid.x, st.y - mid.y) < MAP_REACH) continue;
+      const mark = map.appendChild(el('div', st.kind === 'gas' ? 'map-mark map-gas tap' : 'map-mark map-map'));
+      mark.style.left = `${p.x}px`;
+      mark.style.top = `${p.y}px`;
+      mark.textContent = st.kind === 'gas' ? '⛽' : '🗺️';
+      if (st.kind !== 'gas') continue;
+      const feet = Math.round(Math.max(0, Math.hypot(st.x - mid.x, st.y - mid.y) - STATION_REACH) * FEET_PER_PIXEL / 10) * 10;
+      const tag = mark.appendChild(el('div', 'map-feet'));
+      tag.textContent = `${feet} ft`;
+      if (this.target && this.target.key === st.key) mark.classList.add('chosen');
+      mark.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        this.target = { x: st.x, y: st.y, key: st.key };
+        for (const m of map.querySelectorAll('.chosen')) m.classList.remove('chosen');
+        mark.classList.add('chosen');
+        setTimeout(() => {
+          this.closeMap();
+          this.banner('➤ Follow the red arrow!', '#ff6b6b');
+        }, 450);
+      });
+    }
+
+    // The two ships: little arrows, pointing the way they face.
+    for (const sh of ships) {
+      const p = toMap(sh.x, sh.y);
+      const mark = map.appendChild(el('div', 'map-ship'));
+      mark.textContent = '▲';
+      mark.style.color = sh.color;
+      mark.style.left = `${p.x}px`;
+      mark.style.top = `${p.y}px`;
+      mark.style.transform = `translate(-50%, -50%) rotate(${sh.heading}rad)`;
+    }
+
+    const you = map.appendChild(el('div', 'map-you'));
+    you.textContent = 'YOU';
+    you.style.left = `${W / 2}px`;
+    you.style.top = `${H / 2 + 26}px`;
+
+    const close = map.appendChild(el('div', 'btn tap map-close'));
+    close.textContent = '✕ Close';
+    close.style.left = `${W / 2}px`;
+    close.style.top = `${H - 80}px`;
+    close.addEventListener('pointerdown', (e) => {
+      e.stopPropagation();
+      this.closeMap();
+    });
+    this.game.ui.append(map);
+    this.mapEl = map;
+  }
+
+  closeMap() {
+    this.mapEl?.remove();
+    this.mapEl = null;
   }
 
   // In a station: 5 points fills the tank right up.
