@@ -90,12 +90,7 @@ export default class Explore {
     };
 
     // Everyone starts with a full tank, and there's always a station close by.
-    for (const ship of game.ships) {
-      ship.fuel = 1;
-      ship.gunsOff = false;
-      ship.panel.setFuel(1);
-      ship.panel.addGunSwitch((off) => { ship.gunsOff = off; if (off) ship.iceCharge = 0; });
-    }
+    for (const ship of game.ships) this.addShip(ship);
     // The gas station is out there somewhere: you have to go and find it.
     // The map station is a little way past it, off to one side.
     const { W, H } = this.world;
@@ -118,6 +113,14 @@ export default class Explore {
     this.oldStars = scene.meshes.filter((m) => /^star\d+$/.test(m.name));
     for (const m of this.oldStars) m.setEnabled(false);
     this.starLayers = makeStarLayers(this);
+  }
+
+  // A ship comes along: full tank, and the guns-off switch.
+  addShip(ship) {
+    ship.fuel = 1;
+    ship.gunsOff = false;
+    ship.panel.setFuel(1);
+    ship.panel.addGunSwitch((off) => { ship.gunsOff = off; if (off) ship.iceCharge = 0; });
   }
 
   destroy() {

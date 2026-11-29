@@ -9,6 +9,9 @@
 //   │⚡❄🔥│      ▲ blue        │ 2  │  ← blue strip
 //   └────┴────────────────────┴────┘
 //
+// One player to start: then the top line is the goal and the bottom line
+// bounces rocks back. "+ Player 2" brings in the orange ship.
+//
 // Shoot an asteroid past the OTHER player's line = 1 point.
 // When all rocks are gone, the higher score wins.
 // 10 hits destroys a ship; after 3 ships you're out and the other player wins.
@@ -34,6 +37,8 @@ const BLAST_SPREAD = 220;      // exploded pieces fly sideways this fast...
 const BLAST_FLING = 340;       // ...and this fast toward the other player's line
 const BLUE = '#2ec4ff';
 const ORANGE = '#ff7a45';
+// Two players last time? A new game (↻ New) starts the same way.
+let twoPlayers = false;
 const SURPRISE_AFTER_MS = 1400; // how long "Blue wins!" shows before space opens up
 
 export default class Game {
@@ -54,23 +59,20 @@ export default class Game {
     this.drawDashedLine(this.bottomLineY, BLUE);
 
     // --- Ships: each lives in its own strip (between the side columns) ---
-    const left = SIDE_COLUMN;
-    const right = W - SIDE_COLUMN;
-    this.ships = [
-      new Ship(this, W / 2, H - STRIP / 2, {
-        zone: { left, right, top: this.bottomLineY + 4, bottom: H },
-        facing: 'up', name: 'Blue', color: BLUE, player: 'blue',
-      }),
-      new Ship(this, W / 2, STRIP / 2, {
-        zone: { left, right, top: 0, bottom: this.topLineY - 4 },
-        facing: 'down', name: 'Orange', color: ORANGE, player: 'orange',
-      }),
-    ];
-    const [blue, orange] = this.ships;
+    // Blue to start; orange joins with "+ Player 2".
+    this.strip = STRIP;
+    const blue = new Ship(this, W / 2, H - STRIP / 2, {
+      zone: { left: SIDE_COLUMN, right: W - SIDE_COLUMN, top: this.bottomLineY + 4, bottom: H },
+      facing: 'up', name: 'Blue', color: BLUE, player: 'blue',
+    });
     blue.score = 0;
-    orange.score = 0;
     blue.panel = makePanel(ui, blue, { top: false, y: H - STRIP, height: STRIP, width: W });
-    orange.panel = makePanel(ui, orange, { top: true, y: 0, height: STRIP, width: W });
+    this.ships = [blue];
+    if (twoPlayers) this.addPlayer2();
+    else {
+      this.joinButton = button(ui, W / 2, STRIP / 2, '+ Player 2', () => this.addPlayer2(),
+        { width: 260, height: 76, fontSize: 32, color: ORANGE });
+    }
 
     // --- Asteroids: two staggered rows of 5 across the middle ---
     const sizes = shuffle([...ROCK_SIZES]);
@@ -86,7 +88,7 @@ export default class Game {
     this.setUpTouch();
 
     // Small "back" button on the left edge of the middle (away from both players).
-    button(ui, SIDE_COLUMN / 2, H / 2, '◀ Back', () => this.onBack(),
+    button(ui, SIDE_COLUMN / 2, H / 2, '◀ Back', () => { twoPlayers = false; this.onBack(); },
       { width: 100, height: 52, fontSize: 22 });
 
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
@@ -117,6 +119,32 @@ export default class Game {
     this.ui.innerHTML = '';
   }
 
+  // The orange ship joins (in the round, or out in open space).
+  addPlayer2() {
+    if (this.ships[1] || this.destroyed) return;
+    const { W } = this.world;
+    const STRIP = this.strip;
+    twoPlayers = true;
+    this.joinButton?.remove();
+    const orange = new Ship(this, W / 2, STRIP / 2, {
+      zone: { left: SIDE_COLUMN, right: W - SIDE_COLUMN, top: 0, bottom: this.topLineY - 4 },
+      facing: 'down', name: 'Orange', color: ORANGE, player: 'orange',
+    });
+    orange.score = 0;
+    orange.panel = makePanel(this.ui, orange, { top: true, y: 0, height: STRIP, width: W });
+    this.ships.push(orange);
+    this.world.burst(orange.x, orange.y, { count: 14, color: ORANGE, size: [8, 16], dist: [40, 110], ms: 500 });
+    if (this.explore) {
+      // Out in space: start right next to blue.
+      const blue = this.ships[0];
+      orange.x = blue.x + 120;
+      orange.y = blue.y;
+      orange.free = true;
+      orange.target = { x: orange.x, y: orange.y };
+      this.explore.addShip(orange);
+    }
+  }
+
   // ---------- Touch ----------
 
   // Touch the bottom half to drive the bottom ship, the top half for the top ship.
@@ -131,7 +159,7 @@ export default class Game {
 
     const down = (e) => {
       const p = toBoard(e);
-      let ship = p.y > H / 2 ? this.ships[0] : this.ships[1];
+      let ship = p.y > H / 2 ? this.ships[0] : this.ships[1] || this.ships[0]; // (one player: anywhere drives blue)
       if (this.explore) {
         // Open space: a finger drives the nearest ship that's free.
         const q = { x: p.x + this.world.cameraX, y: p.y + this.world.cameraY };
@@ -192,13 +220,13 @@ export default class Game {
     // Bullets hitting rocks and ships.
     const [blue, orange] = this.ships;
     for (const ship of this.ships) {
-      const enemy = ship === blue ? orange : blue;
+      const enemy = ship === blue ? orange : blue; // (none with one player)
       for (const b of [...ship.bullets]) {
         const rock = this.rocks.find((r) => !r.scored && Math.hypot(r.x - b.x, r.y - b.y) < r.r + b.r * 0.8);
         if (rock) {
           ship.removeBullet(b);
           this.rockHit(rock, b, now);
-        } else if (enemy.alive && enemy.isHitBy(b)) {
+        } else if (enemy && enemy.alive && enemy.isHitBy(b)) {
           this.shipHit(ship, enemy, b, now);
         }
         if (this.gameOver) return;
@@ -210,6 +238,13 @@ export default class Game {
       if (rock.scored) continue;
       const overTop = rock.y < this.topLineY;
       const overBottom = rock.y > this.bottomLineY;
+      if (overBottom && !orange) {
+        // One player: nobody's down there, so the line bounces it back.
+        rock.y = this.bottomLineY - 1;
+        rock.vy = -Math.abs(rock.vy);
+        rock.place();
+        continue;
+      }
       if (overTop || overBottom) this.scorePoint(rock, overTop ? blue : orange);
     }
   }
@@ -345,7 +380,8 @@ export default class Game {
   endRound() {
     if (this.gameOver || this.destroyed) return;
     const [blue, orange] = this.ships;
-    this.winBy(blue.score === orange.score ? null : blue.score > orange.score ? blue : orange);
+    if (!orange) this.winBy(blue);
+    else this.winBy(blue.score === orange.score ? null : blue.score > orange.score ? blue : orange);
   }
 
   // shooter's bullet hit the target ship.
@@ -367,7 +403,7 @@ export default class Game {
     this.stopPlay();
     const { W, H } = this.world;
     const title = el('div', 'wave-banner space-banner');
-    title.textContent = winner ? `${winner.name} wins!` : "It's a tie!";
+    title.textContent = this.ships.length === 1 ? 'You did it!' : winner ? `${winner.name} wins!` : "It's a tie!";
     title.style.color = winner ? winner.color : '#ffd84d';
     title.style.left = `${W / 2}px`;
     title.style.top = `${H / 2}px`;
