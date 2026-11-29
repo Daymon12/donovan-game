@@ -1,11 +1,16 @@
 // Mountain Climb: run up a big round mountain on a path of ledges that
 // spirals AROUND it, all the way to the snowy top.
 //
-// Tap near your climber and they walk to that spot. Tap far away and they
-// start running round the path that way (and keep going). Press and hold to fire the jetpack while
-// you go. Double-tap to stop. JUMP hops up onto the next ledge or over a gap,
-// BOOST is the jetpack too (the bar at the top is its fuel - it fills up again
-// while you're standing on something). Miss a jump? You just
+// Two ways to move (the AUTO RUN button switches between them):
+//   Auto run   - tap ahead of your climber (or behind to turn round) and they
+//                run round the path that way, and keep going.
+//   Point & go - tap a spot and they walk to it, then stop.
+// With two players the screen is split: left half Blue, right half Orange. The path has 2 lanes (4 in the
+// wide bits): swipe up to move in towards the mountain, swipe down to move out
+// towards the edge. Careful - out in lane 3 or 4 when the path gets narrow
+// again, and you go over the edge! Double-tap to stop. Steps up are climbed on their own; wide gaps need the
+// jetpack: press and hold the screen (or BOOST). The bar at the top is its
+// fuel - it fills up again while you're standing on something. Fall? You just
 // drop to the loop of path below. Collect the gold stars on the way.
 //
 // The camera follows you round the mountain from a little above, so the
@@ -23,15 +28,17 @@ const BASE_R = 38;            // how wide (radius) it is at the bottom
 const LOOP_RISE = 7;          // one time round the mountain climbs this much
 const RUN = 7;                // running speed
 const GRAVITY = 30;
-const JUMP_V = 14;            // jump: about 3.3 high
 const BOOST_UP = 48;          // jetpack push (stronger than gravity)
 const FUEL_SECS = 1.6;        // a full jetpack lasts this long
 const REFILL = 0.7;           // ...and fills up this fast (per second) standing on a ledge
 const HOLD_MS = 180;          // a press longer than this fires the jetpack
 const DOUBLE_TAP_MS = 320;    // two taps this close together = stop
-const CLOSE_TAP = 0.22;       // a tap closer than this (share of the screen width) = walk just there
-const STEP = 0.75;            // little steps up are climbed without jumping
-const OUT = 2.2;              // climbers run this far out from the rock (on the ledges)
+const STEP = 1.5;             // steps up this high are just climbed (no jumping)
+const LANE_W = 1.5;           // how wide one lane is
+const LANE0 = 0.95;           // the inside lane is this far out from the rock
+const MAX_LANES = 4;
+const SWIPE = 0.035;          // a swipe is a flick this far (share of the screen height)
+const OUT = LANE0 + LANE_W / 2; // (the middle of a 2-lane path)
 const METERS = 10;            // height shown = units x this
 const ZOOM = { near: 8, start: 34, far: 210 };
 const PLAYERS = [
@@ -44,6 +51,8 @@ const TAU = Math.PI * 2;
 const rockR = (y) => BASE_R * (1 - Math.min(PEAK, Math.max(0, y)) / PEAK);
 // Where a climber is at angle a, height y (angle 0 = the side facing you at the start).
 const runR = (y) => rockR(y) + OUT;
+// How far out lane `lane` (0 = inside, can be in between while moving) is at height y.
+const laneR = (y, lane) => rockR(y) + LANE0 + lane * LANE_W;
 const spot = (a, y, r = runR(y)) => new BABYLON.Vector3(Math.sin(a) * r, y, -Math.cos(a) * r);
 const wrap = (a) => ((a % TAU) + TAU) % TAU;               // 0 .. 2π
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));  // -π .. π (the short way round)
@@ -243,45 +252,62 @@ export default class Mountain {
     this.ledges = [];
     // A ledge from angle a0 to a1 at height y: a curved shelf, made of short
     // straight pieces.
-    const addLedge = (a0, a1, y) => {
+    const lines = this.mat('#e9f5b8');
+    // (lanes = how wide: 2 or 4 lanes. The shelf goes from a bit inside the
+    // rock out past the last lane.)
+    const addLedge = (a0, a1, y, lanes) => {
       const r = runR(y);
       if ((a1 - a0) * r < 1.5) return;
-      const pieces = Math.max(1, Math.ceil((a1 - a0) * r / 2.5));
+      const inner = rockR(y) - 0.6;
+      const outer = rockR(y) + LANE0 - LANE_W / 2 + lanes * LANE_W + 0.15;
+      const depth = outer - inner;
+      const outR = outer;
+      const pieces = Math.max(1, Math.ceil((a1 - a0) * outR / 2.5));
       for (let k = 0; k < pieces; k++) {
         const b0 = a0 + (a1 - a0) * k / pieces;
         const b1 = a0 + (a1 - a0) * (k + 1) / pieces;
         const mid = (b0 + b1) / 2;
-        const len = 2 * Math.sin((b1 - b0) / 2) * (r + 0.4) + 0.35;
-        const at = spot(mid, y, rockR(y) + 1.6);
-        const body = BABYLON.MeshBuilder.CreateBox('ledge', { width: len, height: 1.4, depth: 4.4 }, scene);
+        const len = 2 * Math.sin((b1 - b0) / 2) * outR + 0.3;
+        const at = spot(mid, y, (inner + outer) / 2);
+        const body = BABYLON.MeshBuilder.CreateBox('ledge', { width: len, height: 1.4, depth }, scene);
         body.position.set(at.x, y - 0.7, at.z);
         body.rotation.y = -mid;
         body.material = stone;
         body.parent = this.root;
-        const top = BABYLON.MeshBuilder.CreateBox('grass', { width: len + 0.05, height: 0.3, depth: 4.5 }, scene);
+        const top = BABYLON.MeshBuilder.CreateBox('grass', { width: len + 0.05, height: 0.3, depth: depth + 0.1 }, scene);
         top.position.set(at.x, y - 0.1, at.z);
         top.rotation.y = -mid;
         top.material = grass;
         top.parent = this.root;
+        // Lines between the lanes.
+        for (let l = 1; l < lanes; l++) {
+          const lineAt = spot(mid, y, rockR(y) + LANE0 - LANE_W / 2 + l * LANE_W);
+          const line = BABYLON.MeshBuilder.CreateBox('lane', { width: len * 0.55, height: 0.05, depth: 0.14 }, scene);
+          line.position.set(lineAt.x, y + 0.07, lineAt.z);
+          line.rotation.y = -mid;
+          line.material = lines;
+          line.parent = this.root;
+        }
       }
-      this.ledges.push({ a0, a1, y, r });
+      this.ledges.push({ a0, a1, y, r, lanes });
     };
 
     // Round and round: each ledge is a bit higher than the last, so one time
-    // round climbs LOOP_RISE. Between ledges: a little step, a jump, or (now
+    // round climbs LOOP_RISE. Between ledges: a step up, or (now
     // and then) a wide gap for the jetpack.
     const rand = seeded(7);
     let a = 0.25;
-    let y = 2.6;
+    let y = 0.6; // (the first ledge is one step up from the ground)
+    let wide = 0; // ledges left in a 4-lane stretch
     while (rockR(y) > 7) {
       const r = runR(y);
       const len = (5 + rand() * 6) / r;            // (angles: arc length / radius)
-      addLedge(a, a + len, y);
+      if (!wide && rand() < 0.15) wide = 2 + Math.floor(rand() * 3);
+      addLedge(a, a + len, y, wide ? 4 : 2);
+      if (wide) wide -= 1;
       const roll = rand();
       let gap = 0;
-      if (roll < 0.35) gap = 0;
-      else if (roll < 0.85) gap = 2 + rand() * 1.6;
-      else gap = 6.5 + rand() * 1.2;
+      if (roll > 0.85) gap = 4.5 + rand() * 1.5; // a gap: use the jetpack!
       const step = len + gap / r;
       a += step;
       y += LOOP_RISE * step / TAU;
@@ -298,7 +324,7 @@ export default class Mountain {
     top.position.y = y - 0.7;
     top.material = this.mat('#e8eef8');
     top.parent = this.root;
-    this.ledges.push({ a0: 0, a1: TAU, y, r: runR(y), all: true });
+    this.ledges.push({ a0: 0, a1: TAU, y, r: runR(y), all: true, lanes: MAX_LANES });
     const pole = BABYLON.MeshBuilder.CreateCylinder('pole', { diameter: 0.25, height: 6 }, scene);
     pole.position.set(0, y + 3, 0);
     pole.material = this.mat('#dddddd');
@@ -328,8 +354,9 @@ export default class Mountain {
       m.isPickable = false;
       const a = (L.a0 + L.a1) / 2;
       const y = L.y + 1.4;
-      m.position.copyFrom(spot(a, y, runR(L.y)));
-      this.gems.push({ a, y, m });
+      const lane = Math.floor(seededPick(i) * L.lanes); // (a lane on this ledge - swipe to get it)
+      m.position.copyFrom(spot(a, y, laneR(L.y, lane)));
+      this.gems.push({ a, y, lane, m });
     });
     this.collected = 0;
   }
@@ -340,7 +367,7 @@ export default class Mountain {
     const P = PLAYERS[i];
     const r = {
       i, name: P.name, color: P.color,
-      a: -0.1 - i * 0.08, y: 0, vy: 0, dir: 1, running: false, goal: null, ground: true, coyote: 0,
+      a: -0.1 - i * 0.08, y: 0, vy: 0, dir: 1, running: false, goal: null, mode: 'auto', lane: 0, laneF: 0, ground: true,
       fuel: 1, boosting: false,
     };
     r.model = this.makeRunnerModel(P.color);
@@ -388,27 +415,28 @@ export default class Mountain {
     return node;
   }
 
-  jump(r) {
-    if (this.won) return;
-    if (r.ground || r.coyote > 0) {
-      r.vy = JUMP_V;
-      r.ground = false;
-      r.coyote = 0;
-    }
+  // AUTO RUN button: switch between auto run and point & go.
+  toggleMode(r) {
+    r.mode = r.mode === 'auto' ? 'point' : 'auto';
+    r.running = false;
+    r.goal = null;
   }
 
   moveRunner(r, s, now) {
-    // Running round the path (until you double-tap to stop), or walking to a
-    // spot you tapped close by (then stopping there).
+    // Running round the path (until you double-tap to stop).
+    // Slide over to the lane you swiped to.
+    r.laneF += (r.lane - r.laneF) * (1 - Math.pow(0.0005, s));
+    const myR = laneR(r.y, r.laneF);
+    // Auto run: keep going. Point & go: walk to the spot, then stop.
     r.moving = false;
     if (!this.won && r.running) {
-      r.a += r.dir * RUN * s / runR(r.y);
+      r.a += r.dir * RUN * s / myR;
       r.moving = true;
     } else if (!this.won && r.goal !== null) {
       const left = r.goal - r.a;
-      if (Math.abs(left) * runR(r.y) > 0.2) {
+      if (Math.abs(left) * myR > 0.2) {
         r.dir = Math.sign(left);
-        r.a += r.dir * Math.min(Math.abs(left), RUN * s / runR(r.y));
+        r.a += r.dir * Math.min(Math.abs(left), RUN * s / myR);
         r.moving = true;
       } else {
         r.goal = null;
@@ -422,13 +450,14 @@ export default class Mountain {
     }
     r.vy = Math.max(-28, Math.min(16, r.vy - GRAVITY * s));
 
-    // Up / down: land on ledges from above (you can jump up through them).
+    // Up / down: land on ledges from above (you can fly up through them).
     const wasGround = r.ground;
     const oldY = r.y;
     r.y += r.vy * s;
     r.ground = false;
     for (const L of this.ledges) {
       if (Math.abs(L.y - r.y) > 3 || !this.over(L, r.a, r.y)) continue;
+      if (r.laneF > L.lanes - 0.5) continue; // out past the edge of a narrow bit: over you go!
       const falling = r.vy <= 0 && oldY >= L.y - 0.05 && r.y <= L.y;
       const stepUp = wasGround && r.vy <= 0 && L.y > oldY && L.y - oldY <= STEP; // a small step: just walk up it
       if (falling || stepUp) {
@@ -442,16 +471,11 @@ export default class Mountain {
       r.vy = 0;
       r.ground = true;
     }
-    if (r.ground) {
-      r.coyote = 0.12; // a moment to still jump after running off an edge
-      r.fuel = Math.min(1, r.fuel + REFILL * s);
-    } else {
-      r.coyote = Math.max(0, r.coyote - s);
-    }
+    if (r.ground) r.fuel = Math.min(1, r.fuel + REFILL * s);
 
     // Place and animate the model (facing along the path).
     const m = r.model;
-    m.position.copyFrom(spot(r.a, r.y));
+    m.position.copyFrom(spot(r.a, r.y, laneR(r.y, r.laneF)));
     m.rotation.y = -r.a + (r.dir > 0 ? 0 : Math.PI);
     const t = now / 1000;
     const run = r.ground && r.moving;
@@ -481,7 +505,7 @@ export default class Mountain {
       if (g.got) continue;
       g.m.rotation.y = now / 400;
       for (const r of this.runners) {
-        if (Math.abs(turn(r.a - g.a)) * runR(r.y) < 1.2 && Math.abs(r.y + 1 - g.y) < 1.6) {
+        if (Math.abs(turn(r.a - g.a)) * runR(r.y) < 1.2 && Math.abs(r.y + 1 - g.y) < 1.6 && Math.abs(r.laneF - g.lane) < 0.6) {
           g.got = true;
           g.m.setEnabled(false);
           this.collected += 1;
@@ -510,7 +534,7 @@ export default class Mountain {
     this.camAngle += turn(a - this.camAngle) * k;
     let dist = this.zoom;
     if (rs.length > 1) {
-      const p = rs.map((r) => spot(r.a, r.y));
+      const p = rs.map((r) => spot(r.a, r.y, laneR(r.y, r.laneF)));
       dist = Math.max(dist, BABYLON.Vector3.Distance(p[0], p[1]) * 1.3 + 12);
     }
     this.camDist = (this.camDist ?? dist) + (dist - (this.camDist ?? dist)) * k;
@@ -537,6 +561,7 @@ export default class Mountain {
     const canvas = this.scene.getEngine().getRenderingCanvas();
     const fingers = new Map();
     let pinch = null;
+    const swipeDist = () => SWIPE * stage.getBoundingClientRect().height;
     const spread = () => {
       const [a, b] = [...fingers.values()];
       return Math.hypot(a.x - b.x, a.y - b.y);
@@ -546,12 +571,12 @@ export default class Mountain {
       for (const r of this.runners) r.touchJet = false;
       if (pinch) return;
       for (const f of fingers.values()) {
-        if (f.r && !f.stop && now - f.t > HOLD_MS) f.r.touchJet = true;
+        if (f.r && !f.swiping && now - f.t > HOLD_MS) f.r.touchJet = true;
       }
     };
     const down = (e) => {
       const now = performance.now();
-      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, r: null, t: now });
+      fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, r: null, t: now });
       if (fingers.size === 2) {
         // Two fingers: zooming, not running.
         for (const f of fingers.values()) f.r = null;
@@ -559,27 +584,31 @@ export default class Mountain {
         return;
       }
       if (this.won) return;
-      const r = this.nearestRunner(e.clientX, e.clientY, canvas);
-      const f = fingers.get(e.pointerId);
-      f.r = r;
-      // Second tap right after the first: stop.
+      // Which climber: one player - always Blue. Two players - your half of
+      // the screen (left = Blue, right = Orange). What it does is decided when
+      // the finger lifts (a hold is the jetpack, not a tap).
+      fingers.get(e.pointerId).r = this.runnerFor(e.clientX, stage);
+    };
+    // A quick tap: run that way (auto run) or walk there (point & go).
+    // Two quick taps: stop.
+    const tapped = (f, now) => {
+      const r = f.r;
       if (now - (r.lastTap || 0) < DOUBLE_TAP_MS) {
         r.running = false;
         r.goal = null;
         r.lastTap = 0;
-        f.stop = true;
         return;
       }
       r.lastTap = now;
-      // Close by: walk to just there. Far away: run that way and keep going.
-      const tapAt = this.sideOf(this.canvasXY(e.clientX, e.clientY, canvas), r);
-      if (tapAt.close) {
-        r.running = false;
-        r.goal = r.a + tapAt.angle;
-      } else {
+      const at = this.canvasXY(f.x, f.y, canvas);
+      if (r.mode === 'auto') {
+        // Two players: the left part of your half = left, the right part = right.
+        r.dir = this.runners.length > 1 ? this.halfSide(f.x, r, stage) : this.sideOf(at, r).dir;
         r.goal = null;
-        r.dir = tapAt.dir;
         r.running = true;
+      } else {
+        r.running = false;
+        r.goal = r.a + this.sideOf(at, r).angle;
       }
     };
     const move = (e) => {
@@ -587,9 +616,24 @@ export default class Mountain {
       if (!f) return;
       f.x = e.clientX;
       f.y = e.clientY;
-      if (fingers.size === 2 && pinch) this.setZoom(pinch.zoom * pinch.d / Math.max(10, spread()));
+      if (fingers.size === 2 && pinch) {
+        this.setZoom(pinch.zoom * pinch.d / Math.max(10, spread()));
+        return;
+      }
+      // A quick flick up or down changes lanes (as soon as it's far enough).
+      const dy = f.y - f.y0;
+      if (f.r && !f.swiped && Math.abs(dy) > swipeDist() && Math.abs(dy) > Math.abs(f.x - f.x0)) {
+        f.swiped = true;
+        f.swiping = true;
+        f.r.lane = Math.max(0, Math.min(MAX_LANES - 1, f.r.lane + (dy < 0 ? -1 : 1)));
+      } else if (Math.hypot(f.x - f.x0, dy) > swipeDist() / 2) {
+        f.swiping = true; // (moving the finger: not a hold for the jetpack)
+      }
     };
     const up = (e) => {
+      const f = fingers.get(e.pointerId);
+      const now = performance.now();
+      if (f?.r && !pinch && !this.won && !f.swiping && now - f.t < HOLD_MS) tapped(f, now);
       fingers.delete(e.pointerId);
       if (fingers.size < 2) pinch = null;
     };
@@ -618,30 +662,8 @@ export default class Mountain {
     return { x: (cx - rect.left) * eng.getRenderWidth() / rect.width, y: (cy - rect.top) * eng.getRenderHeight() / rect.height };
   }
 
-  // Where on the screen a climber is (canvas pixels).
-  screenOf(r, canvas) {
-    const eng = this.scene.getEngine();
-    const p = BABYLON.Vector3.Project(spot(r.a, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(),
-      this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight()));
-    void canvas;
-    return p;
-  }
-
-  nearestRunner(cx, cy, canvas) {
-    const at = this.canvasXY(cx, cy, canvas);
-    let best = this.runners[0];
-    let bestD = Infinity;
-    for (const r of this.runners) {
-      const p = this.screenOf(r, canvas);
-      const d = Math.hypot(p.x - at.x, p.y - at.y);
-      if (d < bestD) { bestD = d; best = r; }
-    }
-    return best;
-  }
-
-  // A tap at screen spot `at`, compared with climber r: which way round the
-  // path is it (dir: 1 = the way the angle grows, -1 = the other way), is it
-  // close by, and how far round (angle) is that spot?
+  // dir: which way round the path the tap is (1 = the way the angle grows).
+  // angle: how far round the path that spot is (for point & go).
   sideOf(at, r) {
     const eng = this.scene.getEngine();
     const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
@@ -649,9 +671,29 @@ export default class Mountain {
     const ahead = BABYLON.Vector3.Project(spot(r.a + 0.05, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
     const plusIsRight = ahead.x > here.x;
     const dir = (at.x > here.x) === plusIsRight ? 1 : -1;
-    const dx = Math.abs(at.x - here.x);
     const perAngle = Math.max(1, Math.abs(ahead.x - here.x) / 0.05); // screen pixels per bit of angle
-    return { dir, close: dx < CLOSE_TAP * eng.getRenderWidth(), angle: dir * dx / perAngle };
+    const angle = dir * Math.min(Math.PI / 2, Math.abs(at.x - here.x) / perAngle);
+    return { dir, angle };
+  }
+
+  // Two players: which climber a finger at screen x (client) belongs to.
+  runnerFor(cx, stage) {
+    if (this.runners.length < 2) return this.runners[0];
+    const rect = stage.getBoundingClientRect();
+    return cx < rect.left + rect.width / 2 ? this.runners[0] : this.runners[1];
+  }
+
+  // Two players, auto run: left part of your half = run left on the screen.
+  halfSide(cx, r, stage) {
+    const rect = stage.getBoundingClientRect();
+    const half = rect.width / 2;
+    const left = rect.left + (r.i === 0 ? 0 : half);
+    const onRight = cx > left + half / 2;
+    const eng = this.scene.getEngine();
+    const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
+    const here = BABYLON.Vector3.Project(spot(r.a, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
+    const ahead = BABYLON.Vector3.Project(spot(r.a + 0.05, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
+    return onRight === (ahead.x > here.x) ? 1 : -1;
   }
 
   setZoom(z) {
@@ -676,16 +718,29 @@ export default class Mountain {
     this.joinBtn = button(ui, W / 2, H - 70, '+ Player 2', () => this.addPlayer2(),
       { width: 220, height: 64, fontSize: 28, color: PLAYERS[1].color });
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = '👆 Tap close to walk there · Tap far to run<br>Hold for jetpack · 👆👆 Double-tap to stop';
+    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ to change lanes · AUTO RUN switches to point & go';
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px` });
     ui.append(hint);
     setTimeout(() => hint.remove(), 4000);
   }
 
-  // One player: JUMP bottom-left, BOOST bottom-right. Two players (sitting
-  // side by side): each gets JUMP + BOOST in their own bottom corner.
+  // One player: AUTO RUN bottom-left, BOOST bottom-right. Two players (sitting
+  // side by side): each gets AUTO RUN + BOOST in their own bottom corner.
   layoutControls() {
     const { W, H } = this.world;
+    // Two players: show each player's half of the screen.
+    this.halves?.forEach((h) => h.remove());
+    this.halves = [];
+    if (this.runners.length > 1) {
+      PLAYERS.forEach((P, i) => {
+        const h = el('div', 'climb-half');
+        Object.assign(h.style, { left: `${i * W / 2}px`, top: '0px', width: `${W / 2}px`, height: `${H}px` });
+        h.style.setProperty('--c', P.color);
+        if (i) h.classList.add('right');
+        this.ui.prepend(h);
+        this.halves.push(h);
+      });
+    }
     for (const c of this.controls) c.remove();
     for (const f of this.fuelEls) f.wrap.remove();
     this.controls = [];
@@ -697,9 +752,11 @@ export default class Mountain {
       : [[[100, H - 100], [W - 100, H - 100]]];
     this.runners.forEach((r, i) => {
       const [[jx, jy], [bx, by]] = spots[i];
-      const jump = this.roundButton(jx, jy, B, 'JUMP', r.color, () => this.jump(r), null);
+      const run = this.roundButton(jx, jy, B, 'AUTO RUN', r.color, () => this.toggleMode(r), null);
+      run.classList.add('auto-run');
+      r.runBtn = run;
       const boost = this.roundButton(bx, by, B, 'BOOST', r.color, () => { r.boosting = true; }, () => { r.boosting = false; });
-      this.controls.push(jump, boost);
+      this.controls.push(run, boost);
       // Jetpack fuel bar (top middle; the second player's under the first).
       const wrap2 = el('div', 'climb-fuel');
       Object.assign(wrap2.style, { left: `${W / 2}px`, top: `${40 + i * 44}px` });
@@ -742,6 +799,7 @@ export default class Mountain {
     const b = this.runners[0];
     r.a = b.a - 2 / runR(b.y);
     r.y = b.y;
+    r.lane = r.laneF = 1;
     r.dir = b.dir;
     this.layoutControls();
   }
@@ -755,6 +813,13 @@ export default class Mountain {
       if (!f) return;
       f.fill.style.width = `${Math.round(r.fuel * 100)}%`;
       f.wrap.classList.toggle('empty', r.fuel < 0.05);
+      // The mode button: green AUTO RUN, or blue POINT & GO.
+      if (r.runBtn) {
+        const auto = r.mode === 'auto';
+        r.runBtn.firstChild.textContent = auto ? 'AUTO RUN' : 'POINT & GO';
+        r.runBtn.classList.toggle('on', auto);
+        r.runBtn.classList.toggle('point', !auto);
+      }
     });
   }
 
@@ -772,7 +837,7 @@ export default class Mountain {
 
   win() {
     this.won = true;
-    for (const r of this.runners) { r.boosting = false; r.running = false; r.goal = null; }
+    for (const r of this.runners) { r.boosting = false; r.running = false; }
     stars.add(10);
     const { W, H } = this.world;
     const box = el('div', 'winner');
@@ -819,6 +884,12 @@ function rockTexture(scene) {
   t.wrapU = BABYLON.Texture.WRAP_ADDRESSMODE;
   t.wrapV = BABYLON.Texture.WRAP_ADDRESSMODE;
   return t;
+}
+
+// A "random" 0..1 for star number i (the same every game).
+function seededPick(i) {
+  const x = Math.sin(i * 12.9898 + 4.1) * 43758.5453;
+  return x - Math.floor(x);
 }
 
 // The same "random" numbers every time (so the mountain is always the same).

@@ -304,3 +304,8 @@ html, body {
 .climb-hint { transform: translate(-50%, -50%); text-align: center; font-size: 36px; font-weight: bold; color: #fff; white-space: nowrap; pointer-events: none;
   background: rgba(20, 40, 70, 0.75); padding: 10px 22px; border-radius: 18px; animation: climb-hint-fade 4s forwards; }
 @keyframes climb-hint-fade { 75% { opacity: 1; } 100% { opacity: 0; } }
+.climb-btn.auto-run { font-size: 24px; text-align: center; line-height: 1.05; }
+.climb-btn.auto-run.on { background: rgba(46, 204, 113, 0.55); box-shadow: 0 0 24px rgba(46, 204, 113, 0.8); }
+.climb-btn.auto-run.point { background: rgba(61, 107, 255, 0.55); box-shadow: 0 0 24px rgba(61, 107, 255, 0.8); }
+.climb-half { pointer-events: none; box-sizing: border-box; background: linear-gradient(to top, color-mix(in srgb, var(--c) 18%, transparent), transparent 45%); }
+.climb-half.right { border-left: 3px dashed rgba(255, 255, 255, 0.45); }
