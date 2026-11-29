@@ -12,10 +12,14 @@
 // Shoot an asteroid past the OTHER player's line = 1 point.
 // When all rocks are gone, the higher score wins.
 // 10 hits destroys a ship; after 3 ships you're out and the other player wins.
+//
+// Then a surprise: the lines break apart and both ships fly off to explore
+// space together (see explore.js).
 import Ship from './ship.js';
 import Rock from './rock.js';
 import { makePanel, button, el, SIDE_COLUMN } from './hud.js';
 import { glowMaterial } from './world.js';
+import Explore from './explore.js';
 
 // How deep each player's strip is, as a share of the screen height
 // (0.25 = each player gets a quarter, the middle gets half).
@@ -30,6 +34,7 @@ const BLAST_SPREAD = 220;      // exploded pieces fly sideways this fast...
 const BLAST_FLING = 340;       // ...and this fast toward the other player's line
 const BLUE = '#2ec4ff';
 const ORANGE = '#ff7a45';
+const SURPRISE_AFTER_MS = 1400; // how long "Blue wins!" shows before space opens up
 
 export default class Game {
   constructor(world, ui, { onBack, onRestart }) {
@@ -42,6 +47,7 @@ export default class Game {
     const STRIP = Math.round(H * STRIP_SHARE);
 
     // --- The two lines ---
+    this.dashes = [];
     this.topLineY = STRIP;
     this.bottomLineY = H - STRIP;
     this.drawDashedLine(this.topLineY, ORANGE);
@@ -53,11 +59,11 @@ export default class Game {
     this.ships = [
       new Ship(this, W / 2, H - STRIP / 2, {
         zone: { left, right, top: this.bottomLineY + 4, bottom: H },
-        facing: 'up', name: 'Blue', color: BLUE,
+        facing: 'up', name: 'Blue', color: BLUE, player: 'blue',
       }),
       new Ship(this, W / 2, STRIP / 2, {
         zone: { left, right, top: 0, bottom: this.topLineY - 4 },
-        facing: 'down', name: 'Orange', color: ORANGE,
+        facing: 'down', name: 'Orange', color: ORANGE, player: 'orange',
       }),
     ];
     const [blue, orange] = this.ships;
@@ -94,6 +100,15 @@ export default class Game {
     this.stopTouch();
     for (const s of this.ships) s.destroy();
     clearTimeout(this.timer);
+    for (const t of this.surpriseTimers || []) clearTimeout(t);
+    if (this.explore) {
+      this.explore.destroy();
+      // Put the view back where the other games expect it.
+      this.world.cameraX = 0;
+      this.world.cameraY = 0;
+      this.world.camera.position.x = 0;
+      this.world.camera.position.z = 0;
+    }
     // Ships and rocks have their own paint; lines and bullets share theirs.
     for (const thing of [...this.ships, ...this.rocks]) {
       if (!thing.model.isDisposed()) thing.model.dispose(false, true);
@@ -116,13 +131,20 @@ export default class Game {
 
     const down = (e) => {
       const p = toBoard(e);
-      const ship = p.y > H / 2 ? this.ships[0] : this.ships[1];
+      let ship = p.y > H / 2 ? this.ships[0] : this.ships[1];
+      if (this.explore) {
+        // Open space: a finger drives the nearest ship that's free.
+        const q = { x: p.x + this.world.cameraX, y: p.y + this.world.cameraY };
+        const free = this.ships.filter((s) => s.pointerId === null);
+        if (!free.length) return;
+        ship = free.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
+      }
       if (ship.pointerId !== null) return; // that ship already has a finger
       ship.pointerId = e.pointerId;
       ship.aimAt(p.x, p.y);
       if (!ship.alive) return;
       ship.firing = true;
-      if (!this.gameOver) ship.tryFire(performance.now()); // a quick tap fires right away
+      if (!this.gameOver || this.explore) ship.tryFire(performance.now()); // a quick tap fires right away
     };
     const move = (e) => {
       const ship = this.ships.find((s) => s.pointerId === e.pointerId);
@@ -136,6 +158,7 @@ export default class Game {
       if (ship) {
         ship.pointerId = null;
         ship.firing = false;
+        ship.finger = null; // open space: finger lifted, so stop where it was pointing
       }
     };
 
@@ -155,6 +178,10 @@ export default class Game {
 
   update(now, dt) {
     for (const ship of this.ships) ship.panel.update(now); // cool-down shading on the buttons
+    if (this.explore) {
+      this.explore.update(now, dt);
+      return;
+    }
     if (this.gameOver) return;
     for (const ship of this.ships) ship.update(now, dt);
 
@@ -232,12 +259,12 @@ export default class Game {
         this.iceBlast(bullet);
         return;
       case 'lava':
-        rock.pushFrom(bullet.x, bullet.y, LAVA_PUSH);
+        rock.pushFrom(bullet.x, bullet.y, LAVA_PUSH * bullet.push);
         rock.heat(now);
         this.world.burst(bullet.x, bullet.y, { count: 6, color: '#ff8a1f', size: [5, 10], dist: [20, 50], ms: 300 });
         break;
       default:
-        rock.pushFrom(bullet.x, bullet.y);
+        rock.pushFrom(bullet.x, bullet.y, bullet.push); // (a big cannon pushes harder)
     }
 
     // Any bullet chips a whole rock: after enough hits it breaks into 4 pieces
@@ -317,11 +344,8 @@ export default class Game {
   // All asteroids gone: higher score wins (frozen pieces can make a tie).
   endRound() {
     if (this.gameOver || this.destroyed) return;
-    this.stopPlay();
     const [blue, orange] = this.ships;
-    const result = `${blue.score} – ${orange.score}`;
-    if (blue.score === orange.score) this.showWinner(null, result);
-    else this.showWinner(blue.score > orange.score ? blue : orange, result);
+    this.winBy(blue.score === orange.score ? null : blue.score > orange.score ? blue : orange);
   }
 
   // shooter's bullet hit the target ship.
@@ -329,10 +353,7 @@ export default class Game {
     const result = target.takeHit(now);
     if (result === 'ignored') return; // safe after coming back: bullets pass through
     shooter.removeBullet(bullet);
-    if (result === 'gameover') {
-      this.stopPlay();
-      this.timer = setTimeout(() => this.showWinner(shooter, `${target.name} is out of ships!`), 700);
-    }
+    if (result === 'gameover') this.winBy(shooter);
   }
 
   stopPlay() {
@@ -340,21 +361,84 @@ export default class Game {
     for (const s of this.ships) s.firing = false;
   }
 
-  // winner = null means a tie.
-  showWinner(winner, subtitle) {
-    if (this.destroyed) return;
+  // Someone won (null = a tie): no "Play again", straight into the surprise.
+  winBy(winner) {
+    if (this.gameOver) return;
+    this.stopPlay();
     const { W, H } = this.world;
-    const box = el('div', 'winner');
-    box.style.top = `${H / 2 - 70}px`;
-    const title = el('div', 'winner-title');
+    const title = el('div', 'wave-banner space-banner');
     title.textContent = winner ? `${winner.name} wins!` : "It's a tie!";
     title.style.color = winner ? winner.color : '#ffd84d';
-    const sub = el('div', 'winner-sub');
-    sub.textContent = subtitle;
-    box.append(title, sub);
-    this.ui.append(box);
-    button(this.ui, W / 2, H / 2 + 100, 'Play again', () => this.onRestart(),
-      { width: 320, height: 90, fontSize: 44, color: '#2ecc71' });
+    title.style.left = `${W / 2}px`;
+    title.style.top = `${H / 2}px`;
+    this.ui.append(title);
+    this.surpriseTimers = [setTimeout(() => this.surprise(), SURPRISE_AFTER_MS)];
+  }
+
+  // The surprise: the screen rumbles, the lines break into pieces and fly
+  // away, and space opens up for both ships to explore.
+  surprise() {
+    if (this.destroyed) return;
+    const { W, H } = this.world;
+    const later = (ms, fn) => this.surpriseTimers.push(setTimeout(() => { if (!this.destroyed) fn(); }, ms));
+
+    const what = el('div', 'wave-banner space-banner');
+    what.textContent = 'Wait... 👀';
+    what.style.left = `${W / 2}px`;
+    what.style.top = `${H / 2}px`;
+    this.ui.append(what);
+    later(1800, () => what.remove());
+    this.world.shake(1400, 7);
+
+    later(1200, () => {
+      // The dashes fly off in every direction, spinning and fading.
+      for (const d of this.dashes) {
+        const a = Math.random() * Math.PI * 2;
+        const dist = 200 + Math.random() * 500;
+        const from = d.position.clone();
+        const spin = (Math.random() - 0.5) * 12;
+        this.world.animate(900 + Math.random() * 500, (t) => {
+          d.position.x = from.x + Math.cos(a) * dist * t;
+          d.position.z = from.z + Math.sin(a) * dist * t;
+          d.rotation.y = spin * t;
+          d.visibility = 1 - t;
+        }, () => d.dispose());
+      }
+      for (const y of [this.topLineY, this.bottomLineY]) {
+        for (let x = 60; x < W; x += 160) {
+          this.world.burst(x, y, { count: 4, color: y === this.topLineY ? ORANGE : BLUE, size: [5, 10], dist: [30, 120], ms: 700 });
+        }
+      }
+      this.dashes = [];
+      this.startExploring();
+    });
+  }
+
+  startExploring() {
+    const { W, H } = this.world;
+    for (const r of this.rocks) if (!r.scored) r.remove();
+    for (const ship of this.ships) {
+      // Everyone comes along, even a ship that was out.
+      clearTimeout(ship.respawnTimer);
+      if (!ship.alive) {
+        ship.x = ship.home.x;
+        ship.y = ship.home.y;
+        ship.alive = true;
+        ship.model.setEnabled(true);
+      }
+      ship.health = ship.maxHealth;
+      ship.safeUntil = 0;
+      ship.free = true;
+      ship.finger = null;
+      ship.target = { x: ship.x, y: ship.y };
+      ship.firing = ship.pointerId !== null;
+      ship.onChange?.();
+    }
+    this.explore = new Explore(this);
+    this.explore.banner('🚀 Go explore!', '#ffd84d');
+    // Back is on the left already; a new game button on the right.
+    button(this.ui, W - SIDE_COLUMN / 2, H / 2, '↻ New', () => this.onRestart(),
+      { width: 100, height: 52, fontSize: 22, color: '#2ecc71' });
   }
 
   drawDashedLine(y, color) {
@@ -365,6 +449,7 @@ export default class Game {
       dash.material = mat;
       dash.position.copyFrom(this.world.at(x + 12, y, -10));
       dash.parent = this.root;
+      this.dashes.push(dash);
     }
   }
 }

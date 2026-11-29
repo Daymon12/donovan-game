@@ -2,7 +2,7 @@
 // Strategy: try the internet first (so updates show up right away),
 // and fall back to the saved copy when offline.
 // Bump CACHE when you want to force-refresh everything.
-const CACHE = 'donovan-v24';
+const CACHE = 'donovan-v25';
 
 const FILES = [
   './',
@@ -24,6 +24,10 @@ const FILES = [
   'src/bullets.js',
   'src/zombie.js',
   'src/sound.js',
+  'src/wiimote.js',
+  'src/shipparts.js',
+  'src/shipbuilder.js',
+  'src/explore.js',
   'assets/audio/wave.m4a',
   'assets/audio/music.mp3',
   'assets/kenney/craft_speederA.glb',

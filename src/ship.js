@@ -13,11 +13,16 @@
 //                Getting hit by the other player resets the charge.
 //   🔥 Lava     - one fireball, then a cool-down (longer than the ice's).
 //
+// Built ships (see shipbuilder.js / shipparts.js): every gun fires from where
+// it sits on the ship; boosters and size set the speed; hull sets the health.
+// With no built ship, the classic Kenney ship is used.
+//
 // Health: 10 hits destroys the ship. It has 3 lives: after blowing up it
 // comes back (with full health and a short safe time) until all 3 are used.
 import * as settings from './settings.js';
 import { paint, setVisibility, hex } from './world.js';
 import { makeBullet } from './bullets.js';
+import * as shipParts from './shipparts.js';
 
 const SHIP_SIZE = 84;        // how big the ship is on screen (pixels)
 const FOLLOW_SPEED = 0.25;   // 0..1, how quickly the ship catches up to the finger
@@ -38,12 +43,13 @@ const HIT_W = 26;             // hit box (a bit smaller than the ship, so near-m
 const HIT_H = 30;
 // Which way the Kenney ship model points; turn it so its nose faces "up" on screen.
 const MODEL_TURN = Math.PI;
+const CELL = 22;               // a built ship's squares are this many pixels
 // Bullet speed and size come from the Settings screen (see settings.js).
 
 const COOLDOWNS = { freeze: ICE_COOLDOWN_MS, lava: LAVA_COOLDOWN_MS };
 
 export default class Ship {
-  constructor(game, x, y, { zone, facing, name, color }) {
+  constructor(game, x, y, { zone, facing, name, color, player }) {
     this.game = game;
     this.world = game.world;
     this.name = name;
@@ -62,18 +68,34 @@ export default class Ship {
     this.iceCharge = 0;      // 0 = empty, 1 = full (fires)
     this.readyAt = { freeze: 0, lava: 0 }; // when each cool-down ends
 
-    this.health = MAX_HEALTH;
     this.lives = MAX_LIVES;
     this.alive = true;
     this.safeUntil = 0;
     this.flashUntil = 0;
 
-    // The 3D model: Kenney's ship, with its orange parts painted in our colour.
-    this.model = this.world.spawn('ship', SHIP_SIZE);
+    // f = 1 facing up, -1 facing down: gun spots are measured for a ship
+    // facing up, so the top player's are turned round.
+    this.f = -this.dy;
+    // Which way the nose points (0 = up the screen, PI = down). In the normal
+    // game it never changes; in open space (free = true) the ship turns to
+    // face where it flies.
+    this.heading = facing === 'up' ? 0 : Math.PI;
+    this.free = false;
+    this.finger = null; // in open space: where the finger is on the screen
+    const design = player && shipParts.load(player);
+    if (design) this.buildFrom(design, color);
+    else {
+      // The classic 3D model: Kenney's ship, with its orange parts painted in our colour.
+      this.model = this.world.spawn('ship', SHIP_SIZE);
+      this.modelTurn = MODEL_TURN;
+      const mine = hex(color);
+      paint(this.model, (c) => (isColourful(c) ? mine : c));
+      Object.assign(this, { halfW: HALF_W, halfH: HALF_H, hitW: HIT_W, hitH: HIT_H, follow: FOLLOW_SPEED, maxHealth: MAX_HEALTH });
+      this.guns = [{ ox: 0, muzzle: -HALF_H, P: { shots: [0], rate: 1, speed: 1, size: 1 }, last: 0 }];
+      this.flames = [];
+    }
     this.model.parent = game.root;
-    this.model.rotation.y = MODEL_TURN + (facing === 'up' ? 0 : Math.PI);
-    const mine = hex(color);
-    paint(this.model, (c) => (isColourful(c) ? mine : c));
+    this.health = this.maxHealth;
 
     // The ice crystal that grows at the tip of the gun while charging.
     this.chargeMesh = makeBullet(this.world.scene, 'freeze', color, 1);
@@ -83,8 +105,46 @@ export default class Ship {
     this.place();
   }
 
+  // A ship made in the builder: one 3D model from its parts.
+  buildFrom(design, color) {
+    this.built = true;
+    this.model = shipParts.buildModel(this.world.scene, design, color, CELL);
+    this.modelTurn = 0;
+    const b = shipParts.bounds(design);
+    const st = shipParts.stats(design);
+    this.halfW = b.w * CELL / 2;
+    this.halfH = b.h * CELL / 2;
+    this.hitW = this.halfW * 0.75;
+    this.hitH = this.halfH * 0.75;
+    this.follow = st.follow;
+    this.maxHealth = st.maxHealth;
+    // Guns, front ones first (the ice blast comes out of the front one).
+    this.guns = this.model.parts.filter((p) => p.P.kind === 'gun')
+      .map((p) => ({ ox: p.ox, muzzle: p.oy - p.P.h * CELL / 2, P: p.P, node: p.node, last: 0 }))
+      .sort((a, b2) => a.muzzle - b2.muzzle);
+    this.flames = this.model.parts.filter((p) => p.node.flame).map((p) => p.node.flame);
+  }
+
+  // A spot measured on the ship as if it faced up (lx right, ly down)
+  // -> how far that is from the ship's centre on the board, turned the way it faces.
+  turn(lx, ly) {
+    const c = Math.cos(this.heading);
+    const s = Math.sin(this.heading);
+    return { x: lx * c - ly * s, y: lx * s + ly * c };
+  }
+
+  // Where gun g's barrel ends, on the board.
+  muzzleOf(g) {
+    const o = this.turn(g.ox, g.muzzle);
+    return { x: this.x + o.x, y: this.y + o.y };
+  }
+
   // Called by the game when this ship's finger moves.
   aimAt(x, y) {
+    if (this.free) {
+      this.finger = { x, y };
+      return;
+    }
     this.target.x = x;
     this.target.y = y + this.dy * FINGER_OFFSET;
   }
@@ -104,12 +164,17 @@ export default class Ship {
 
   // Fire right away if this power is ready (a quick tap fires straight away).
   tryFire(now) {
-    if (!this.alive) return;
-    if (this.power === 'electric' && now - this.lastShot > FIRE_EVERY_MS) {
-      this.shoot('electric');
-      this.lastShot = now;
+    if (!this.alive || this.gunsOff) return;
+    if (this.power === 'electric') {
+      // Each gun keeps its own pace (big guns are slower, lasers quicker).
+      for (const g of this.guns) {
+        if (now - g.last > FIRE_EVERY_MS * g.P.rate) {
+          this.shoot('electric', g);
+          g.last = now;
+        }
+      }
     } else if (this.power === 'lava' && now >= this.readyAt.lava) {
-      this.shoot('lava');
+      for (const g of this.guns) this.shoot('lava', g);
       this.readyAt.lava = now + LAVA_COOLDOWN_MS;
     }
     // Ice doesn't fire on a tap: it charges in update() while the finger is down.
@@ -122,31 +187,44 @@ export default class Ship {
       return;
     }
 
-    // Glide toward the finger (same feel at any frame rate)...
-    const k = 1 - Math.pow(1 - FOLLOW_SPEED, dt / (1000 / 60));
     const oldX = this.x;
-    this.x += (this.target.x - this.x) * k;
-    this.y += (this.target.y - this.y) * k;
+    const oldY = this.y;
+    let lean;
+    if (this.free) {
+      lean = this.flyFree(dt);
+    } else {
+      // Glide toward the finger (same feel at any frame rate)...
+      const k = 1 - Math.pow(1 - this.follow, dt / (1000 / 60));
+      this.x += (this.target.x - this.x) * k;
+      this.y += (this.target.y - this.y) * k;
 
-    // ...but stay inside the zone (this is what makes the line a wall).
-    const z = this.zone;
-    this.x = clamp(this.x, z.left + HALF_W, z.right - HALF_W);
-    this.y = clamp(this.y, z.top + HALF_H, z.bottom - HALF_H);
+      // ...but stay inside the zone (this is what makes the line a wall).
+      const z = this.zone;
+      this.x = clamp(this.x, z.left + this.halfW, z.right - this.halfW);
+      this.y = clamp(this.y, z.top + this.halfH, z.bottom - this.halfH);
+      // Lean into turns, like a real spaceship banking.
+      lean = clamp((this.x - oldX) / Math.max(dt, 1) * 0.6, -0.6, 0.6) * -this.dy;
+    }
+    const moved = Math.hypot(this.x - oldX, this.y - oldY) / Math.max(dt, 1);
+    this.aimTurrets();
+    // Booster flames: bigger while moving, always flickering a little.
+    for (const [i, fl] of this.flames.entries()) {
+      fl.scaling.y = 0.55 + Math.min(1, moved * 2.5) + 0.15 * Math.sin(now / 45 + i * 2);
+    }
+    this.model.rotation.z += (lean - this.model.rotation.z) * 0.2;
 
-    // Lean into turns, like a real spaceship banking.
-    const lean = clamp((this.x - oldX) / Math.max(dt, 1) * 0.6, -0.6, 0.6);
-    this.model.rotation.z += (lean * -this.dy - this.model.rotation.z) * 0.2;
-
-    if (this.firing) {
+    if (this.firing && !this.gunsOff) {
       this.tryFire(now);
       // Ice: grow the crystal; when full, blast it.
       if (this.power === 'freeze' && now >= this.readyAt.freeze) {
         this.iceCharge += dt / ICE_CHARGE_MS;
         if (this.iceCharge >= 1) {
           this.iceCharge = 0;
-          this.shoot('iceblast');
+          this.shoot('iceblast', this.guns[0]);
           this.readyAt.freeze = now + ICE_COOLDOWN_MS;
-          this.world.burst(this.x, this.y + this.dy * (HALF_H + 20), {
+          const tip = this.muzzleOf(this.guns[0]);
+          const ahead = this.turn(0, -20);
+          this.world.burst(tip.x + ahead.x, tip.y + ahead.y, {
             count: 8, color: '#dff8ff', size: [5, 10], dist: [20, 50], ms: 250,
           });
         }
@@ -165,6 +243,39 @@ export default class Ship {
 
   place() {
     this.model.position.copyFrom(this.world.at(this.x, this.y, 20));
+    this.model.rotation.y = this.modelTurn + this.heading;
+  }
+
+  // Open space: fly toward the finger (no lines, no zone), turning to face
+  // the way it's going. Bigger boosters = faster. Returns how much to lean.
+  flyFree(dt) {
+    const s = dt / 1000;
+    if (this.finger) {
+      // The finger is on the screen and the view moves, so the spot it
+      // points at moves too: hold a finger out in front and the ship keeps going.
+      this.target.x = this.finger.x + this.world.cameraX;
+      this.target.y = this.finger.y + this.world.cameraY;
+    }
+    // Out in space it's a calm, slow cruise. Out of gas: just a crawl
+    // (enough to limp to a station).
+    const top = this.fuel <= 0 ? 30 : 65 + 450 * this.follow;
+    const dx = this.target.x - this.x;
+    const dy = this.target.y - this.y;
+    const d = Math.hypot(dx, dy);
+    const want = Math.min(top, d * 4);
+    const k = 1 - Math.pow(0.002, s); // speed catches up quickly, but smoothly
+    this.vx = (this.vx || 0) + ((d ? dx / d * want : 0) - (this.vx || 0)) * k;
+    this.vy = (this.vy || 0) + ((d ? dy / d * want : 0) - (this.vy || 0)) * k;
+    this.x += this.vx * s;
+    this.y += this.vy * s;
+    const speed = Math.hypot(this.vx, this.vy);
+    let turnBy = 0;
+    if (speed > 40) {
+      const goal = Math.atan2(this.vx, -this.vy);
+      turnBy = Math.atan2(Math.sin(goal - this.heading), Math.cos(goal - this.heading));
+      this.heading += clamp(turnBy, -7 * s, 7 * s);
+    }
+    return clamp(turnBy * 0.5, -0.6, 0.6);
   }
 
   // The ice crystal at the gun tip: grows (and wobbles) as it charges.
@@ -179,39 +290,87 @@ export default class Ship {
     const size = settings.get('bulletSize').value;
     const wobble = 1 + 0.08 * Math.sin(now / 40) * c;
     m.scaling.setAll(size * (0.3 + (ICE_BLAST_SIZE - 0.3) * c) * wobble);
-    m.position.copyFrom(this.world.at(this.x, this.y + this.dy * (HALF_H + 8 + 22 * c), 30));
+    const tip = this.muzzleOf(this.guns[0]);
+    const ahead = this.turn(0, -(8 + 22 * c));
+    m.position.copyFrom(this.world.at(tip.x + ahead.x, tip.y + ahead.y, 30));
   }
 
   // ---------- Bullets ----------
 
-  // kind = 'electric', 'lava' or 'iceblast'
-  shoot(kind) {
-    if (!this.alive) return;
-    let size = settings.get('bulletSize').value;
-    let speed = settings.get('bulletSpeed').value;
+  // kind = 'electric', 'lava' or 'iceblast'; g = which gun fires it.
+  shoot(kind, g = this.guns[0]) {
+    if (!this.alive || !g) return;
+    let size = settings.get('bulletSize').value * g.P.size;
+    let speed = settings.get('bulletSpeed').value * g.P.speed;
     if (kind === 'iceblast') {
-      size *= ICE_BLAST_SIZE;
-      speed *= ICE_BLAST_SPEED;
+      size = settings.get('bulletSize').value * ICE_BLAST_SIZE;
+      speed = settings.get('bulletSpeed').value * ICE_BLAST_SPEED;
     }
-    const b = {
-      x: this.x,
-      y: this.y + this.dy * HALF_H,
-      vy: this.dy * speed,
-      r: 12 * size,
-      power: kind,
-      mesh: makeBullet(this.world.scene, kind === 'iceblast' ? 'freeze' : kind, this.color, size),
-    };
-    b.mesh.parent = this.game.root;
-    b.mesh.position.copyFrom(this.world.at(b.x, b.y, 20));
-    this.bullets.push(b);
+    const tip = this.muzzleOf(g);
+    // Which ways the bullets go: straight, a fan, or (turret) at the nearest rock.
+    let shots = g.P.shots.map((side) => ({ side, angle: 0 }));
+    if (g.P.fan) shots = g.P.fan.map((angle) => ({ side: 0, angle }));
+    if (g.P.aims) shots = [{ side: 0, angle: this.turretAngle(tip) }];
+    if (kind === 'iceblast') shots = [{ side: 0, angle: 0 }];
+    for (const { side, angle } of shots) {
+      const off = this.turn(side * CELL, 0);
+      const dir = this.turn(Math.sin(angle), -Math.cos(angle));
+      const b = {
+        x: tip.x + off.x,
+        y: tip.y + off.y,
+        vx: dir.x * speed,
+        vy: dir.y * speed,
+        r: 12 * size,
+        power: kind,
+        push: g.P.push || 1,
+        mesh: makeBullet(this.world.scene, kind === 'iceblast' ? 'freeze' : kind, this.color, size),
+      };
+      b.mesh.parent = this.game.root;
+      b.mesh.rotation.y = Math.atan2(b.vx, -b.vy); // point the way it flies
+      b.mesh.position.copyFrom(this.world.at(b.x, b.y, 20));
+      this.bullets.push(b);
+    }
+  }
+
+  // A turret aims at the nearest rock in front of the ship (0 = straight ahead).
+  turretAngle(from) {
+    let best = null;
+    let bestD = Infinity;
+    const c = Math.cos(-this.heading);
+    const sn = Math.sin(-this.heading);
+    for (const r of this.game.rocks || []) {
+      if (r.scored) continue;
+      const dx = r.x - from.x;
+      const dy = r.y - from.y;
+      // That rock as seen from the ship (lx = to its right, ly < 0 = in front).
+      const lx = dx * c - dy * sn;
+      const ly = dx * sn + dy * c;
+      if (ly >= 0) continue; // only rocks in front
+      const d = Math.hypot(dx, dy);
+      if (d < bestD) { bestD = d; best = { lx, ly }; }
+    }
+    if (!best) return 0;
+    // Angle away from straight ahead (positive = toward the ship's right).
+    return clamp(Math.atan2(best.lx, -best.ly), -1.2, 1.2);
+  }
+
+  // Turn the turret domes to face where they'd shoot.
+  aimTurrets() {
+    for (const g of this.guns) {
+      if (!g.node || !g.node.aim) continue;
+      g.node.aim.rotation.y = this.turretAngle(this.muzzleOf(g));
+    }
   }
 
   moveBullets(dt) {
-    const { H } = this.world;
+    const { W, H, cameraX: cx, cameraY: cy } = this.world;
     for (const b of this.bullets) {
+      b.x += b.vx * dt / 1000;
       b.y += b.vy * dt / 1000;
+      b.mesh.position.x = b.x - W / 2;
       b.mesh.position.z = H / 2 - b.y;
-      if (b.y < -60 || b.y > H + 60) this.removeBullet(b);
+      // Gone once it leaves the screen (in open space the view moves).
+      if (b.y < cy - 60 || b.y > cy + H + 60 || b.x < cx - 60 || b.x > cx + W + 60) this.removeBullet(b);
     }
   }
 
@@ -225,7 +384,7 @@ export default class Ship {
 
   // Did bullet b hit this ship?
   isHitBy(b) {
-    return Math.abs(b.x - this.x) < HIT_W + b.r && Math.abs(b.y - this.y) < HIT_H + b.r;
+    return Math.abs(b.x - this.x) < this.hitW + b.r && Math.abs(b.y - this.y) < this.hitH + b.r;
   }
 
   // ---------- Health and lives ----------
@@ -253,7 +412,7 @@ export default class Ship {
 
   respawn() {
     if (this.game.destroyed) return;
-    this.health = MAX_HEALTH;
+    this.health = this.maxHealth;
     this.x = this.home.x;
     this.y = this.home.y;
     this.target = { ...this.home };
@@ -278,6 +437,8 @@ export default class Ship {
 
   destroy() {
     clearTimeout(this.respawnTimer);
+    // A built ship shares glow paint with other things: throw away only its own.
+    if (this.built && !this.model.isDisposed()) this.model.dispose(false, false);
   }
 }
 

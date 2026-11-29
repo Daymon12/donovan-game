@@ -7,6 +7,7 @@ import { button, el } from './hud.js';
 import { VERSION } from './version.js';
 import { checkForUpdate } from './update.js';
 import * as settings from './settings.js';
+import { hangarScreen, builderScreen } from './shipbuilder.js';
 
 let leave = () => {}; // cleans up the current screen
 
@@ -36,7 +37,7 @@ function titleScreen(world, ui) {
   pick.textContent = 'Pick a game';
   Object.assign(pick.style, { left: `${W / 2}px`, top: `${tilesY - 140}px`, transform: 'translateX(-50%)', fontSize: '28px', color: '#c9cdf0' });
   ui.append(pick);
-  tile(ui, W / 2 - 140, tilesY, '🚀', 'Space Rocks', '#5b6ee1', () => open(world, ui, gameScreen));
+  tile(ui, W / 2 - 140, tilesY, '🚀', 'Space Rocks', '#5b6ee1', () => open(world, ui, hangar));
   tile(ui, W / 2 + 140, tilesY, '🧟', 'Zombie Jeep', '#3f8f3a', () => open(world, ui, zombieScreen));
 
   // Grown-up corner: settings, version number, update.
@@ -137,9 +138,20 @@ function zombieScreen(world, ui) {
   return () => game.destroy();
 }
 
+// Space Rocks starts in the Hangar: build your ship, then Play.
+function hangar(world, ui) {
+  return hangarScreen(world, ui, {
+    onBack: () => open(world, ui, titleScreen),
+    onPlay: () => open(world, ui, gameScreen),
+    onBuild: (player) => open(world, ui, (w, u) => builderScreen(w, u, player, {
+      onDone: () => open(world, ui, hangar),
+    })),
+  });
+}
+
 function gameScreen(world, ui) {
   const game = new Game(world, ui, {
-    onBack: () => open(world, ui, titleScreen),
+    onBack: () => open(world, ui, hangar),
     onRestart: () => open(world, ui, gameScreen),
   });
   return () => game.destroy();

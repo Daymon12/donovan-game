@@ -1,0 +1,878 @@
+// Open space: the surprise after someone wins Space Rocks.
+//
+// The lines break apart and both ships fly free through space that goes on
+// forever. The view follows the two of them (they can't fly off the screen,
+// so they stay together). Out there:
+//
+//   🪨 asteroids   - the only way to earn points: shoot them to bits.
+//                    Bigger ones take longer and are worth more.
+//   ⛽ stations    - flying uses fuel (the red gauge). Fly into a space
+//                    station to sell points for gas.
+//   🪐 planets     - fly over one to discover it (it gets a name)
+//   👽 a UFO       - say hi and it fills up your gas for free
+//   🌀 a wormhole  - flies you both somewhere far away
+//   ☄️ comets      - streak past now and then
+//
+// Space is made in squares (chunks) as you get near them, so it never ends.
+// Each game makes a different universe; asteroids you've smashed stay smashed.
+import { el } from './hud.js';
+import { glowMaterial } from './world.js';
+
+const CHUNK = 900;            // size of one square of space (pixels)
+const LOAD_EDGE = 500;        // make squares this far past the edge of the screen
+// Asteroid sizes: how big, how many hits to smash, points for smashing it.
+const ROCK_SIZES = [
+  { chance: 0.5, r: [22, 30], hits: 3, points: 1 },
+  { chance: 0.35, r: [38, 46], hits: 7, points: 3 },
+  { chance: 0.15, r: [60, 72], hits: 14, points: 6 },
+];
+const TANK = 14000;           // a full tank flies this far (pixels)
+const FILL_COST = 5;          // points for a full tank at a gas station
+const FILL_MS = 900;          // how long the gauge takes to fill up
+const FEET_PER_PIXEL = 0.5;   // for the "how far to the gas" countdown
+const STATION_REACH = 115;
+const GUNS_OFF_GAS = 0.5;     // with the guns switched off, flying uses half the gas
+const STATION_FAR = [1600, 2400]; // how far away the first gas station is hidden
+const LOW_GAS = 0.3;          // below this the gauge pulses and an arrow points to the gas
+// Stages: space fills up bit by bit.
+//   1 = just asteroids, and one gas station to find
+//   2 = planets, UFOs, wormholes, space clouds and comets too
+const FIRST_STAGE = 1;
+const WORMHOLE_JUMP = [4000, 7000]; // how far a wormhole throws you
+const COMET_EVERY = [7000, 13000];
+const ROCK_PUSH = 40;
+const COLORS = ['#ff7a45', '#2ec4ff', '#7bd389', '#c77dff', '#ffd84d', '#ff5d8f', '#4dd0e1', '#e0a96d'];
+const NEBULA_COLORS = ['#7a3cff', '#ff3c8a', '#2e8bff', '#20c9a0'];
+const NAME_A = ['Zor', 'Blip', 'Wum', 'Kip', 'Glo', 'Mib', 'Tazz', 'Noo', 'Quib', 'Fizz', 'Bon', 'Yay'];
+const NAME_B = ['bo', 'ix', 'ula', 'on', 'ee', 'ar', 'op', 'zo', 'ly'];
+
+export default class Explore {
+  constructor(game) {
+    this.game = game;
+    this.world = game.world;
+    this.scene = game.world.scene;
+    const { scene } = this;
+    this.root = new BABYLON.TransformNode('space', scene);
+    this.root.parent = game.root;
+    this.seed = Math.floor(Math.random() * 1e9);
+    this.chunks = new Map();
+    this.done = new Set();      // asteroids smashed and UFO gifts already given
+    this.found = new Set();     // planets already discovered
+    this.rocks = [];            // (the turrets aim at these)
+    this.stations = [];         // the first station, hidden somewhere nearby
+    this.stage = FIRST_STAGE;
+    this.comets = [];
+    this.nextComet = performance.now() + 4000;
+    this.holeReadyAt = 0;
+    game.rocks = this.rocks;
+
+    // Shared paint.
+    this.glow = scene.getGlowLayerByName('glow');
+    this.fog = makeFogTexture(scene);
+    this.nebulaMats = {};
+    this.ufoMats = {
+      body: matte(scene, '#b8c0d8', 0.15),
+      glass: matte(scene, '#7dffb0', 0.6),
+    };
+    this.holeMat = matte(scene, '#120624', 0);
+    this.stationMats = {
+      body: matte(scene, '#d7dbe8', 0.2),
+      dark: matte(scene, '#4a5068', 0.1),
+      panel: matte(scene, '#2e5bd6', 0.35),
+    };
+
+    // Everyone starts with a full tank, and there's always a station close by.
+    for (const ship of game.ships) {
+      ship.fuel = 1;
+      ship.gunsOff = false;
+      ship.panel.setFuel(1);
+      ship.panel.addGunSwitch((off) => { ship.gunsOff = off; if (off) ship.iceCharge = 0; });
+    }
+    // The gas station is out there somewhere: you have to go and find it.
+    const { W, H } = this.world;
+    const a = Math.random() * Math.PI * 2;
+    const d = STATION_FAR[0] + Math.random() * (STATION_FAR[1] - STATION_FAR[0]);
+    this.stations.push(this.makeStation(this.root, { x: W / 2 + Math.cos(a) * d, y: H / 2 + Math.sin(a) * d }));
+    // The red arrow at the edge of the screen, with how far it is in feet.
+    this.arrow = el('div', 'gas-pointer');
+    this.arrowHead = this.arrow.appendChild(el('div', 'gas-arrowhead'));
+    this.arrowHead.textContent = '➤';
+    this.arrowFeet = this.arrow.appendChild(el('div', 'gas-feet'));
+    this.arrow.style.display = 'none';
+    game.ui.append(this.arrow);
+
+    // The old stars only cover the first screen: hide them and use stars
+    // that wrap around as the view moves (3 layers, far ones move slower).
+    this.oldStars = scene.meshes.filter((m) => /^star\d+$/.test(m.name));
+    for (const m of this.oldStars) m.setEnabled(false);
+    this.starLayers = makeStarLayers(this);
+  }
+
+  destroy() {
+    for (const c of this.chunks.values()) this.unload(c);
+    for (const st of this.stations) st.label.remove();
+    this.arrow.remove();
+    for (const c of this.comets) c.mesh.dispose();
+    for (const layer of this.starLayers) layer.source.dispose();
+    for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
+    for (const m of [...Object.values(this.nebulaMats), ...Object.values(this.ufoMats), ...Object.values(this.stationMats), this.holeMat]) m.dispose();
+    this.fog.dispose();
+    this.root.dispose();
+  }
+
+  // ---------- Every frame ----------
+
+  update(now, dt) {
+    const s = dt / 1000;
+    const ships = this.game.ships;
+    const before = ships.map((sh) => ({ x: sh.x, y: sh.y }));
+    for (const ship of ships) ship.update(now, dt);
+    this.followCamera(s);
+    ships.forEach((sh, k) => this.burnFuel(sh, Math.hypot(sh.x - before[k].x, sh.y - before[k].y)));
+    this.loadNearby();
+    this.moveStars();
+
+    for (const c of this.chunks.values()) this.animateChunk(c, now, s);
+    for (const st of this.allStations()) this.animateStation(st, now, s);
+
+    for (const ship of ships) {
+      this.shootRocks(ship);
+      this.visitStations(ship, now);
+      this.visitPlanets(ship);
+      this.visitUfos(ship, now);
+      if (this.enterWormhole(ship, now)) break;
+    }
+    if (this.stage >= 2) this.moveComets(now, s);
+    this.pointToGas();
+  }
+
+  // The view follows the middle of the two ships, and keeps both on the screen.
+  followCamera(s) {
+    const { W, H } = this.world;
+    const ships = this.game.ships;
+    const midX = ships.reduce((t, sh) => t + sh.x, 0) / ships.length;
+    const midY = ships.reduce((t, sh) => t + sh.y, 0) / ships.length;
+    const k = 1 - Math.pow(0.03, s);
+    const cx = this.world.cameraX + (midX - W / 2 - this.world.cameraX) * k;
+    const cy = this.world.cameraY + (midY - H / 2 - this.world.cameraY) * k;
+    this.setCamera(cx, cy);
+    // The edge of the screen is a wall, so neither ship gets lost.
+    for (const sh of ships) {
+      const mx = sh.halfW + 10;
+      const my = sh.halfH + 10;
+      const x = clamp(sh.x, cx + mx, cx + W - mx);
+      const y = clamp(sh.y, cy + my, cy + H - my);
+      if (x !== sh.x) sh.vx = 0;
+      if (y !== sh.y) sh.vy = 0;
+      sh.x = x;
+      sh.y = y;
+      sh.place();
+    }
+  }
+
+  setCamera(cx, cy) {
+    this.world.cameraX = cx;
+    this.world.cameraY = cy;
+    this.world.camera.position.x = cx;
+    this.world.camera.position.z = -cy;
+  }
+
+  moveStars() {
+    const { W, H, cameraX: cx, cameraY: cy } = this.world;
+    const tw = W + 100;
+    const th = H + 100;
+    for (const layer of this.starLayers) {
+      for (const st of layer.stars) {
+        const sx = mod(st.x - cx * layer.p, tw) - 50;
+        const sy = mod(st.y - cy * layer.p, th) - 50;
+        st.mesh.position.copyFrom(this.world.at(cx + sx, cy + sy, layer.h));
+      }
+    }
+  }
+
+  // ---------- Squares of space ----------
+
+  loadNearby() {
+    const { W, H, cameraX: cx, cameraY: cy } = this.world;
+    const x0 = Math.floor((cx - LOAD_EDGE) / CHUNK);
+    const x1 = Math.floor((cx + W + LOAD_EDGE) / CHUNK);
+    const y0 = Math.floor((cy - LOAD_EDGE) / CHUNK);
+    const y1 = Math.floor((cy + H + LOAD_EDGE) / CHUNK);
+    for (let i = x0; i <= x1; i++) {
+      for (let j = y0; j <= y1; j++) {
+        const key = `${i},${j}`;
+        if (!this.chunks.has(key)) this.chunks.set(key, this.makeChunk(i, j));
+      }
+    }
+    // Throw away squares that are well off the screen.
+    for (const [key, c] of this.chunks) {
+      if (c.i < x0 - 1 || c.i > x1 + 1 || c.j < y0 - 1 || c.j > y1 + 1) {
+        this.unload(c);
+        this.chunks.delete(key);
+      }
+    }
+  }
+
+  makeChunk(i, j) {
+    const rand = random(hash(i, j, this.seed));
+    const c = { i, j, node: new BABYLON.TransformNode(`chunk${i},${j}`, this.scene), mats: [], planets: [], rocks: [], ufos: [], holes: [], stations: [] };
+    c.node.parent = this.root;
+    const ox = i * CHUNK;
+    const oy = j * CHUNK;
+    const spot = (edge = 100) => ({ x: ox + edge + rand() * (CHUNK - 2 * edge), y: oy + edge + rand() * (CHUNK - 2 * edge) });
+    // Keep the spot right where the ships are clear (when space first opens).
+    const clear = (p, room) => this.game.ships.every((sh) => Math.hypot(sh.x - p.x, sh.y - p.y) > room);
+    let n = 0;
+    const id = () => `${i},${j},${n++}`;
+
+    const later = this.stage >= 2; // planets and the rest come in stage 2
+    if (rand() < 0.4 && later) this.makeNebula(c, spot(0), rand);
+    if (rand() < 0.55 && later) {
+      const p = spot(220);
+      const pid = id();
+      if (clear(p, 260)) this.makePlanet(c, p, pid, rand);
+    }
+    // Asteroids: the only thing worth points, so there are plenty.
+    const rocks = 2 + Math.floor(rand() * 4);
+    for (let k = 0; k < rocks; k++) {
+      const p = spot(90);
+      const rid = id();
+      let roll = rand();
+      const size = ROCK_SIZES.find((sz) => (roll -= sz.chance) < 0) || ROCK_SIZES[0];
+      if (!this.done.has(rid) && clear(p, 170)) this.makeRock(c, p, size, rid, rand);
+    }
+    if (rand() < 0.14 && later) {
+      const p = spot(200);
+      if (clear(p, 250)) c.stations.push(this.makeStation(c.node, p));
+    }
+    const uid = id();
+    if (rand() < 0.16 && later && !this.done.has(uid)) {
+      const p = spot(150);
+      if (clear(p, 220)) this.makeUfo(c, p, uid);
+    }
+    if (rand() < 0.09 && later && (i || j)) this.makeWormhole(c, spot(150));
+    return c;
+  }
+
+  unload(c) {
+    for (const r of c.rocks) {
+      const k = this.rocks.indexOf(r);
+      if (k >= 0) this.rocks.splice(k, 1);
+    }
+    for (const st of c.stations) st.label.remove();
+    c.node.dispose(false, false);
+    for (const m of c.mats) m.dispose(false, true);
+  }
+
+  // Everything that moves on its own: planets turn, moons go round, rocks
+  // drift, the UFO bobs, wormholes swirl.
+  animateChunk(c, now, s) {
+    for (const p of c.planets) {
+      p.body.rotation.y += p.spin * s;
+      if (p.moon) {
+        p.moonAngle += p.moonSpeed * s;
+        p.moon.position.x = Math.cos(p.moonAngle) * p.r * 1.75;
+        p.moon.position.z = Math.sin(p.moonAngle) * p.r * 1.75;
+      }
+    }
+    for (const r of c.rocks) {
+      r.x += r.vx * s;
+      r.y += r.vy * s;
+      r.vx *= Math.pow(0.6, s);
+      r.vy *= Math.pow(0.6, s);
+      r.vx += r.drift.x * s;
+      r.vy += r.drift.y * s;
+      r.model.rotation.y += r.turn * s;
+      r.model.position.copyFrom(this.world.at(r.x, r.y, 0));
+    }
+    for (const u of c.ufos) {
+      const t = now / 1000 + u.phase;
+      u.x = u.home.x + Math.cos(t * 0.7) * 60;
+      u.y = u.home.y + Math.sin(t * 1.1) * 35;
+      u.node.position.copyFrom(this.world.at(u.x, u.y, 5));
+      u.node.rotation.y += (now < u.danceUntil ? 12 : 1.5) * s;
+      u.lights.forEach((l, k) => l.setEnabled(Math.floor(now / 200 + k) % 2 === 0));
+    }
+    for (const h of c.holes) {
+      h.swirl.rotation.y -= 2.5 * s;
+      h.ring.scaling.setAll(1 + 0.06 * Math.sin(now / 200));
+    }
+  }
+
+  // ---------- Planets ----------
+
+  makePlanet(c, p, pid, rand) {
+    const { scene } = this;
+    const r = 70 + rand() * 120;
+    const color = pick(COLORS, rand);
+    const name = pick(NAME_A, rand) + pick(NAME_B, rand);
+    // Tip the planet over so its stripes run across the screen, then spin it.
+    const tilt = new BABYLON.TransformNode('planet', scene);
+    tilt.parent = c.node;
+    tilt.position.copyFrom(this.world.at(p.x, p.y, -260 - r));
+    tilt.rotation.x = Math.PI / 2;
+    tilt.rotation.z = (rand() - 0.5) * 0.8;
+    const body = BABYLON.MeshBuilder.CreateSphere('planet', { diameter: r * 2, segments: 24 }, scene);
+    body.parent = tilt;
+    const mat = new BABYLON.StandardMaterial('planet', scene);
+    const tex = planetTexture(scene, color, rand() < 0.5 ? 'bands' : 'craters', rand);
+    mat.diffuseTexture = tex;
+    mat.emissiveTexture = tex;
+    mat.emissiveColor = new BABYLON.Color3(0.25, 0.25, 0.25);
+    mat.specularColor = new BABYLON.Color3(0.1, 0.1, 0.1);
+    body.material = mat;
+    c.mats.push(mat);
+    this.glow?.addExcludedMesh(body);
+
+    const planet = { id: pid, x: p.x, y: p.y, r, name, color, body, spin: 0.2 + rand() * 0.4 };
+    if (rand() < 0.4) {
+      const ring = BABYLON.MeshBuilder.CreateTorus('ring', { diameter: r * 3.2, thickness: r * 0.22, tessellation: 48 }, scene);
+      ring.parent = c.node;
+      ring.position.copyFrom(tilt.position);
+      ring.scaling.y = 0.12;
+      ring.rotation.x = 0.9;
+      ring.rotation.y = rand() * Math.PI;
+      const rm = matte(scene, shade(color, 0.35), 0.35);
+      rm.alpha = 0.85;
+      ring.material = rm;
+      c.mats.push(rm);
+      this.glow?.addExcludedMesh(ring);
+    }
+    if (rand() < 0.45) {
+      const moon = BABYLON.MeshBuilder.CreateSphere('moon', { diameter: r * 0.4, segments: 12 }, scene);
+      const holder = new BABYLON.TransformNode('moons', scene);
+      holder.parent = c.node;
+      holder.position.copyFrom(this.world.at(p.x, p.y, -100));
+      moon.parent = holder;
+      const mm = matte(scene, '#c9c9d6', 0.2);
+      moon.material = mm;
+      c.mats.push(mm);
+      this.glow?.addExcludedMesh(moon);
+      planet.moon = moon;
+      planet.moonAngle = rand() * Math.PI * 2;
+      planet.moonSpeed = 0.5 + rand() * 0.6;
+    }
+    c.planets.push(planet);
+  }
+
+  visitPlanets(ship) {
+    for (const c of this.chunks.values()) {
+      for (const p of c.planets) {
+        if (this.found.has(p.id) || Math.hypot(ship.x - p.x, ship.y - p.y) > p.r + 10) continue;
+        this.found.add(p.id);
+        this.banner(`🪐 Planet ${p.name}!`, p.color);
+        for (let k = 0; k < 3; k++) {
+          setTimeout(() => {
+            if (!this.game.destroyed) this.world.burst(p.x, p.y, { count: 16, color: p.color, size: [8, 16], dist: [p.r, p.r + 90], ms: 700, h: 60 });
+          }, k * 220);
+        }
+      }
+    }
+  }
+
+  makeNebula(c, p, rand) {
+    const color = pick(NEBULA_COLORS, rand);
+    if (!this.nebulaMats[color]) {
+      const m = new BABYLON.StandardMaterial('nebula', this.scene);
+      m.emissiveColor = BABYLON.Color3.FromHexString(color);
+      m.diffuseColor = BABYLON.Color3.Black();
+      m.disableLighting = true;
+      m.opacityTexture = this.fog;
+      m.alpha = 0.3;
+      m.backFaceCulling = false;
+      this.nebulaMats[color] = m;
+    }
+    for (let k = 0; k < 4; k++) {
+      const size = 350 + rand() * 450;
+      const blob = BABYLON.MeshBuilder.CreatePlane('nebula', { size }, this.scene);
+      blob.parent = c.node;
+      blob.rotation.x = Math.PI / 2;
+      blob.position.copyFrom(this.world.at(p.x + (rand() - 0.5) * 400, p.y + (rand() - 0.5) * 300, -800 - k));
+      blob.material = this.nebulaMats[color];
+      this.glow?.addExcludedMesh(blob);
+    }
+  }
+
+  // ---------- Rocks ----------
+
+  makeRock(c, p, size, rid, rand) {
+    const r = size.r[0] + rand() * (size.r[1] - size.r[0]);
+    const model = this.world.spawn(rand() < 0.5 ? 'rock' : 'piece', r * 2.3);
+    model.parent = c.node;
+    model.rotation.y = rand() * Math.PI * 2;
+    for (const mesh of model.getChildMeshes()) if (mesh.material && !c.mats.includes(mesh.material)) c.mats.push(mesh.material);
+    const a = rand() * Math.PI * 2;
+    const rock = {
+      id: rid, x: p.x, y: p.y, r, model, hp: size.hits, points: size.points, scored: false,
+      vx: 0, vy: 0, drift: { x: Math.cos(a) * 6, y: Math.sin(a) * 6 }, turn: (rand() - 0.5) * 0.8,
+    };
+    model.position.copyFrom(this.world.at(p.x, p.y, 0));
+    c.rocks.push(rock);
+    this.rocks.push(rock);
+  }
+
+  shootRocks(ship) {
+    for (const b of [...ship.bullets]) {
+      const rock = this.rocks.find((r) => Math.hypot(r.x - b.x, r.y - b.y) < r.r + b.r * 0.8);
+      if (!rock) continue;
+      ship.removeBullet(b);
+      if (b.power === 'iceblast') {
+        // The ice blast smashes everything near it.
+        for (const r of [...this.rocks]) if (Math.hypot(r.x - b.x, r.y - b.y) < 140 + r.r) this.breakRock(r, ship);
+        this.world.burst(b.x, b.y, { count: 22, color: '#dff8ff', size: [8, 18], dist: [60, 200], ms: 550 });
+        this.world.shake(200, 6);
+        continue;
+      }
+      rock.hp -= b.power === 'lava' ? 3 : 1;
+      const d = Math.hypot(rock.x - b.x, rock.y - b.y) || 1;
+      rock.vx += (rock.x - b.x) / d * ROCK_PUSH * b.push;
+      rock.vy += (rock.y - b.y) / d * ROCK_PUSH * b.push;
+      this.world.burst(b.x, b.y, { count: 5, color: b.power === 'lava' ? '#ff8a1f' : '#ffe14d', size: [4, 8], dist: [15, 40], ms: 250 });
+      if (rock.hp <= 0) this.breakRock(rock, ship);
+    }
+  }
+
+  breakRock(rock, ship) {
+    if (rock.scored) return;
+    rock.scored = true;
+    this.done.add(rock.id);
+    this.rocks.splice(this.rocks.indexOf(rock), 1);
+    for (const c of this.chunks.values()) {
+      const k = c.rocks.indexOf(rock);
+      if (k >= 0) c.rocks.splice(k, 1);
+    }
+    rock.model.setEnabled(false); // (its paint is thrown away with its square)
+    this.world.burst(rock.x, rock.y, { count: 14, color: '#c8a27a', size: [6, 14], dist: [rock.r, rock.r + 80], ms: 500 });
+    this.world.burst(rock.x, rock.y, { count: 8, color: '#ffd84d', size: [5, 10], dist: [20, 70], ms: 450 });
+    this.addPoints(ship, rock.points, rock.x, rock.y);
+  }
+
+  // ---------- Fuel and space stations ----------
+
+  // Flying uses gas. With an empty tank the ship can only crawl.
+  burnFuel(ship, dist) {
+    if (!dist) return;
+    const was = ship.fuel;
+    this.setFuel(ship, ship.fuel - dist / TANK * (ship.gunsOff ? GUNS_OFF_GAS : 1));
+    if (was > 0 && ship.fuel <= 0) this.banner(`⛽ ${ship.name} is out of gas!`, '#ff4d4d');
+  }
+
+  setFuel(ship, f) {
+    ship.fuel = clamp(f, 0, 1);
+    ship.panel.setFuel(ship.fuel);
+  }
+
+  allStations() {
+    const list = [...this.stations];
+    for (const c of this.chunks.values()) list.push(...c.stations);
+    return list;
+  }
+
+  makeStation(parent, p) {
+    const { scene } = this;
+    const m = this.stationMats;
+    const node = new BABYLON.TransformNode('station', scene);
+    node.parent = parent;
+    node.position.copyFrom(this.world.at(p.x, p.y, -10));
+    const spinner = new BABYLON.TransformNode('station', scene);
+    spinner.parent = node;
+    const hub = BABYLON.MeshBuilder.CreateCylinder('station', { diameter: 70, height: 34, tessellation: 24 }, scene);
+    hub.material = m.body;
+    hub.parent = spinner;
+    const top = BABYLON.MeshBuilder.CreateCylinder('station', { diameter: 40, height: 12, tessellation: 24 }, scene);
+    top.material = m.dark;
+    top.parent = spinner;
+    top.position.y = 22;
+    const ring = BABYLON.MeshBuilder.CreateTorus('station', { diameter: 170, thickness: 16, tessellation: 40 }, scene);
+    ring.material = m.body;
+    ring.parent = spinner;
+    for (const a of [0, Math.PI / 2, Math.PI, Math.PI * 1.5]) {
+      const spoke = BABYLON.MeshBuilder.CreateBox('station', { width: 8, height: 8, depth: 85 }, scene);
+      spoke.material = m.dark;
+      spoke.parent = spinner;
+      spoke.rotation.y = a;
+      spoke.position.set(Math.sin(a) * 42, 0, Math.cos(a) * 42);
+    }
+    for (let k = 0; k < 12; k++) {
+      const a = k / 12 * Math.PI * 2;
+      const win = BABYLON.MeshBuilder.CreateSphere('station', { diameter: 7, segments: 4 }, scene);
+      win.material = glowMaterial(scene, '#ffe9a8');
+      win.parent = spinner;
+      win.position.set(Math.cos(a) * 85, 8, Math.sin(a) * 85);
+    }
+    // Solar panels sticking out each side (these don't spin).
+    for (const side of [-1, 1]) {
+      const panel = BABYLON.MeshBuilder.CreateBox('station', { width: 70, height: 3, depth: 34 }, scene);
+      panel.material = m.panel;
+      panel.parent = node;
+      panel.position.set(side * 135, -6, 0);
+    }
+    // A glowing red pad round it: fly in here to fill up.
+    const pad = BABYLON.MeshBuilder.CreateTorus('station', { diameter: STATION_REACH * 2, thickness: 5, tessellation: 48 }, scene);
+    pad.material = glowMaterial(scene, '#ff4d4d');
+    pad.parent = node;
+    pad.position.y = -20;
+    const label = el('div', 'station-label');
+    label.textContent = '⛽ GAS';
+    this.game.ui.append(label);
+    return { x: p.x, y: p.y, spinner, pad, label };
+  }
+
+  animateStation(st, now, s) {
+    st.spinner.rotation.y += 0.4 * s;
+    st.pad.scaling.setAll(1 + 0.04 * Math.sin(now / 250));
+    const { W, H, cameraX: cx, cameraY: cy } = this.world;
+    const x = st.x - cx;
+    const y = st.y - cy - 120;
+    st.label.style.left = `${x}px`;
+    st.label.style.top = `${y}px`;
+    st.label.style.display = x < -80 || x > W + 80 || y < -60 || y > H + 60 ? 'none' : '';
+  }
+
+  // Low on gas and the station is off the screen: an arrow at the edge of
+  // the screen points the way.
+  pointToGas() {
+    const { W, H, cameraX: cx, cameraY: cy } = this.world;
+    const low = this.game.ships.some((sh) => sh.fuel < LOW_GAS);
+    const st = this.allStations().sort((p, q) => Math.hypot(p.x - cx - W / 2, p.y - cy - H / 2) - Math.hypot(q.x - cx - W / 2, q.y - cy - H / 2))[0];
+    const dx = st ? st.x - cx - W / 2 : 0;
+    const dy = st ? st.y - cy - H / 2 : 0;
+    const onScreen = Math.abs(dx) < W / 2 && Math.abs(dy) < H / 2;
+    if (!low || !st || onScreen) {
+      this.arrow.style.display = 'none';
+      return;
+    }
+    // Where the line from the middle to the station meets the screen edge
+    // (kept clear of the buttons down each side).
+    const k = Math.min((W / 2 - 170) / Math.abs(dx || 1), (H / 2 - 90) / Math.abs(dy || 1));
+    this.arrow.style.display = '';
+    this.arrow.style.left = `${W / 2 + dx * k}px`;
+    this.arrow.style.top = `${H / 2 + dy * k}px`;
+    this.arrowHead.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
+    // Counts down as you get closer.
+    const feet = Math.max(0, Math.hypot(dx, dy) - STATION_REACH) * FEET_PER_PIXEL;
+    this.arrowFeet.textContent = `${Math.round(feet / 10) * 10} ft`;
+  }
+
+  // In a station: 5 points fills the tank right up.
+  visitStations(ship, now) {
+    const st = this.allStations().find((t) => Math.hypot(ship.x - t.x, ship.y - t.y) < STATION_REACH);
+    if (!st) {
+      ship.atStation = null;
+      return;
+    }
+    if (ship.atStation !== st) {
+      ship.atStation = st;
+      if (!st.found) {
+        st.found = true;
+        this.banner('⛽ You found the gas station!', '#ff6b6b');
+        this.world.burst(st.x, st.y, { count: 24, color: '#ff4d4d', size: [8, 16], dist: [STATION_REACH, STATION_REACH + 100], ms: 700, h: 60 });
+      } else if (ship.fuel > 0.95) {
+        this.banner('⛽ Tank is full!', '#ff8a8a');
+      } else if (ship.score < FILL_COST) {
+        this.banner(`Gas costs ${FILL_COST} points! Shoot asteroids 🪨`, '#ffd84d');
+      }
+    }
+    // Fill up (also if you earn the points while you're still here).
+    if (ship.filling || ship.fuel > 0.95 || ship.score < FILL_COST) return;
+    ship.filling = true;
+    ship.score -= FILL_COST;
+    ship.panel.setScore(ship.score);
+    this.popup(`-${FILL_COST} ⛽`, st.x, st.y, '#ff6b6b', 56);
+    this.banner('⛽ Filled up!', '#ff6b6b');
+    const from = ship.fuel;
+    this.world.animate(FILL_MS, (t) => this.setFuel(ship, from + (1 - from) * t), () => { ship.filling = false; });
+    for (let k = 0; k < 4; k++) {
+      setTimeout(() => {
+        if (!this.game.destroyed) this.world.burst(ship.x, ship.y, { count: 6, color: '#ff4d4d', size: [4, 9], dist: [20, 60], ms: 300 });
+      }, k * 200);
+    }
+  }
+
+  // ---------- The UFO ----------
+
+  makeUfo(c, p, uid) {
+    const { scene } = this;
+    const node = new BABYLON.TransformNode('ufo', scene);
+    node.parent = c.node;
+    const disc = BABYLON.MeshBuilder.CreateCylinder('ufo', { diameter: 110, diameterTop: 80, height: 16, tessellation: 32 }, scene);
+    disc.material = this.ufoMats.body;
+    disc.parent = node;
+    const under = BABYLON.MeshBuilder.CreateCylinder('ufo', { diameter: 60, diameterTop: 110, height: 10, tessellation: 32 }, scene);
+    under.material = this.ufoMats.body;
+    under.parent = node;
+    under.position.y = -12;
+    const dome = BABYLON.MeshBuilder.CreateSphere('ufo', { diameter: 50, segments: 16, slice: 0.5 }, scene);
+    dome.material = this.ufoMats.glass;
+    dome.parent = node;
+    dome.position.y = 6;
+    const lights = [];
+    for (let k = 0; k < 8; k++) {
+      const a = k / 8 * Math.PI * 2;
+      const l = BABYLON.MeshBuilder.CreateSphere('ufo', { diameter: 11, segments: 6 }, scene);
+      l.material = glowMaterial(scene, k % 2 ? '#ff5d8f' : '#4dd0e1');
+      l.parent = node;
+      l.position.set(Math.cos(a) * 50, 2, Math.sin(a) * 50);
+      lights.push(l);
+    }
+    c.ufos.push({ id: uid, home: p, x: p.x, y: p.y, node, lights, phase: Math.random() * 10, danceUntil: 0 });
+  }
+
+  visitUfos(ship, now) {
+    for (const c of this.chunks.values()) {
+      for (const u of c.ufos) {
+        if (this.done.has(u.id) || Math.hypot(ship.x - u.x, ship.y - u.y) > 150) continue;
+        this.done.add(u.id);
+        u.danceUntil = now + 2500;
+        this.banner('👽 Free gas, friend!', '#7dffb0');
+        for (const sh of this.game.ships) this.setFuel(sh, 1);
+        this.world.burst(u.x, u.y, { count: 18, color: '#7dffb0', size: [6, 12], dist: [60, 140], ms: 600, h: 40 });
+      }
+    }
+  }
+
+  // ---------- Wormholes ----------
+
+  makeWormhole(c, p) {
+    const { scene } = this;
+    const node = new BABYLON.TransformNode('wormhole', scene);
+    node.parent = c.node;
+    node.position.copyFrom(this.world.at(p.x, p.y, -20));
+    const ring = BABYLON.MeshBuilder.CreateTorus('wormhole', { diameter: 130, thickness: 14, tessellation: 40 }, scene);
+    ring.material = glowMaterial(scene, '#c77dff');
+    ring.parent = node;
+    const hole = BABYLON.MeshBuilder.CreateDisc('wormhole', { radius: 60, tessellation: 32 }, scene);
+    hole.material = this.holeMat;
+    hole.rotation.x = Math.PI / 2;
+    hole.parent = node;
+    hole.position.y = -2;
+    // A swirl of glowing bits spiralling into the middle.
+    const swirl = new BABYLON.TransformNode('swirl', scene);
+    swirl.parent = node;
+    for (let k = 0; k < 18; k++) {
+      const a = k * 0.9;
+      const d = 8 + k * 3;
+      const bit = BABYLON.MeshBuilder.CreateSphere('wormhole', { diameter: 4 + k * 0.4, segments: 4 }, scene);
+      bit.material = glowMaterial(scene, k % 2 ? '#c77dff' : '#ffffff');
+      bit.parent = swirl;
+      bit.position.set(Math.cos(a) * d, 2, Math.sin(a) * d);
+    }
+    c.holes.push({ x: p.x, y: p.y, ring, swirl });
+  }
+
+  // Fly into a wormhole: whoosh, both ships come out somewhere far away.
+  enterWormhole(ship, now) {
+    if (now < this.holeReadyAt) return false;
+    for (const c of this.chunks.values()) {
+      for (const h of c.holes) {
+        if (Math.hypot(ship.x - h.x, ship.y - h.y) > 55) continue;
+        this.holeReadyAt = now + 3000;
+        const a = Math.random() * Math.PI * 2;
+        const d = WORMHOLE_JUMP[0] + Math.random() * (WORMHOLE_JUMP[1] - WORMHOLE_JUMP[0]);
+        const dx = Math.round(Math.cos(a) * d);
+        const dy = Math.round(Math.sin(a) * d);
+        for (const sh of this.game.ships) {
+          sh.x += dx;
+          sh.y += dy;
+          sh.target.x += dx;
+          sh.target.y += dy;
+          sh.vx = 0;
+          sh.vy = 0;
+          for (const b of [...sh.bullets]) sh.removeBullet(b);
+          sh.place();
+        }
+        this.setCamera(this.world.cameraX + dx, this.world.cameraY + dy);
+        this.flash();
+        this.banner('🌀 Whoosh!', '#c77dff');
+        this.world.burst(ship.x, ship.y, { count: 24, color: '#c77dff', size: [8, 18], dist: [60, 220], ms: 700 });
+        return true;
+      }
+    }
+    return false;
+  }
+
+  flash() {
+    const f = el('div', 'space-flash');
+    this.game.ui.append(f);
+    setTimeout(() => f.remove(), 700);
+  }
+
+  // ---------- Comets ----------
+
+  moveComets(now, s) {
+    const { W, H, cameraX: cx, cameraY: cy } = this.world;
+    if (now > this.nextComet) {
+      this.nextComet = now + COMET_EVERY[0] + Math.random() * (COMET_EVERY[1] - COMET_EVERY[0]);
+      // From off one side of the screen, across, to off the other side.
+      const a = Math.random() * Math.PI * 2;
+      const far = Math.hypot(W, H) / 2 + 100;
+      const mid = { x: cx + W / 2 + (Math.random() - 0.5) * W * 0.6, y: cy + H / 2 + (Math.random() - 0.5) * H * 0.6 };
+      const mesh = BABYLON.MeshBuilder.CreateSphere('comet', { diameter: 22, segments: 8 }, this.scene);
+      mesh.material = glowMaterial(this.scene, '#e8fbff');
+      mesh.parent = this.root;
+      const speed = 700;
+      this.comets.push({
+        x: mid.x - Math.cos(a) * far, y: mid.y - Math.sin(a) * far,
+        vx: Math.cos(a) * speed, vy: Math.sin(a) * speed,
+        left: (2 * far) / speed, mesh, puff: 0,
+      });
+    }
+    for (const c of [...this.comets]) {
+      c.x += c.vx * s;
+      c.y += c.vy * s;
+      c.left -= s;
+      c.mesh.position.copyFrom(this.world.at(c.x, c.y, 60));
+      c.puff -= s;
+      if (c.puff <= 0) {
+        c.puff = 0.035;
+        this.world.burst(c.x, c.y, { count: 2, color: Math.random() < 0.5 ? '#8fe3ff' : '#ffffff', size: [6, 14], dist: [4, 16], ms: 700, h: 58 });
+      }
+      if (c.left <= 0) {
+        c.mesh.dispose();
+        this.comets.splice(this.comets.indexOf(c), 1);
+      }
+    }
+  }
+
+  // ---------- Points and messages ----------
+
+  addPoints(ship, n, x, y) {
+    ship.score += n;
+    ship.panel.setScore(ship.score);
+    this.popup(`+${n}`, x, y, ship.color, 40 + n * 8);
+  }
+
+  popup(text, x, y, color, size = 40) {
+    const plus = el('div', 'plus');
+    plus.textContent = text;
+    plus.style.left = `${x - this.world.cameraX}px`;
+    plus.style.top = `${y - this.world.cameraY}px`;
+    plus.style.color = color;
+    plus.style.fontSize = `${size}px`;
+    plus.style.setProperty('--rise', '-60px');
+    this.game.ui.append(plus);
+    setTimeout(() => plus.remove(), 900);
+  }
+
+  banner(text, color) {
+    const { W, H } = this.world;
+    this.game.ui.querySelector('.space-banner')?.remove();
+    const b = el('div', 'wave-banner space-banner');
+    b.textContent = text;
+    b.style.left = `${W / 2}px`;
+    b.style.top = `${H / 2}px`;
+    b.style.color = color;
+    this.game.ui.append(b);
+    setTimeout(() => b.remove(), 1800);
+  }
+}
+
+// ---------- Helpers ----------
+
+function makeStarLayers(ex) {
+  const { scene, world } = ex;
+  const layers = [];
+  for (const [p, count, size, h, color] of [
+    [0.15, 110, [1.5, 3], -900, '#aab4ff'],
+    [0.4, 70, [2, 4], -890, '#dfe4ff'],
+    [0.75, 35, [3, 5.5], -880, '#ffffff'],
+  ]) {
+    const source = BABYLON.MeshBuilder.CreateSphere('spacestar', { diameter: 1, segments: 3 }, scene);
+    source.material = glowMaterial(scene, color);
+    source.isVisible = false;
+    source.parent = ex.root;
+    const stars = [];
+    for (let i = 0; i < count; i++) {
+      const mesh = source.createInstance('spacestar');
+      mesh.parent = ex.root;
+      mesh.scaling.setAll(size[0] + Math.random() * (size[1] - size[0]));
+      stars.push({ x: Math.random() * (world.W + 100), y: Math.random() * (world.H + 100), mesh });
+    }
+    layers.push({ p, h, source, stars });
+  }
+  return layers;
+}
+
+// A soft round blob, see-through at the edges (for space clouds).
+function makeFogTexture(scene) {
+  const t = new BABYLON.DynamicTexture('fog', { width: 128, height: 128 }, scene, false);
+  const ctx = t.getContext();
+  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, 'rgba(255,255,255,0.9)');
+  g.addColorStop(0.5, 'rgba(255,255,255,0.35)');
+  g.addColorStop(1, 'rgba(255,255,255,0)');
+  ctx.fillStyle = g;
+  ctx.fillRect(0, 0, 128, 128);
+  t.hasAlpha = true;
+  t.update();
+  return t;
+}
+
+// A planet's surface: stripes (like Jupiter) or spots (like the Moon).
+function planetTexture(scene, color, kind, rand) {
+  const t = new BABYLON.DynamicTexture('planet', { width: 256, height: 128 }, scene, true);
+  const ctx = t.getContext();
+  ctx.fillStyle = color;
+  ctx.fillRect(0, 0, 256, 128);
+  if (kind === 'bands') {
+    let y = 0;
+    while (y < 128) {
+      const h = 6 + rand() * 18;
+      ctx.fillStyle = shade(color, (rand() - 0.5) * 0.6);
+      ctx.fillRect(0, y, 256, h);
+      y += h;
+    }
+  } else {
+    for (let k = 0; k < 22; k++) {
+      ctx.fillStyle = shade(color, -0.15 - rand() * 0.25);
+      ctx.beginPath();
+      ctx.arc(rand() * 256, 15 + rand() * 98, 4 + rand() * 12, 0, Math.PI * 2);
+      ctx.fill();
+    }
+  }
+  t.update();
+  return t;
+}
+
+function matte(scene, color, glow) {
+  const m = new BABYLON.StandardMaterial('space', scene);
+  m.diffuseColor = BABYLON.Color3.FromHexString(color);
+  m.emissiveColor = m.diffuseColor.scale(glow);
+  m.specularColor = new BABYLON.Color3(0.15, 0.15, 0.15);
+  return m;
+}
+
+// Lighter (amount > 0) or darker (< 0) version of a colour.
+function shade(color, amount) {
+  const c = BABYLON.Color3.FromHexString(color);
+  const to = amount > 0 ? BABYLON.Color3.White() : BABYLON.Color3.Black();
+  return BABYLON.Color3.Lerp(c, to, Math.abs(amount)).toHexString();
+}
+
+function pick(list, rand) {
+  return list[Math.floor(rand() * list.length)];
+}
+
+function hash(i, j, seed) {
+  return (Math.imul(i, 73856093) ^ Math.imul(j, 19349663) ^ seed) >>> 0;
+}
+
+// Random numbers that come out the same every time for the same seed
+// (so a square of space looks the same when you come back to it).
+function random(seed) {
+  let a = seed;
+  return () => {
+    a = (a + 0x6d2b79f5) | 0;
+    let t = Math.imul(a ^ (a >>> 15), 1 | a);
+    t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+    return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+  };
+}
+
+function mod(a, n) {
+  return ((a % n) + n) % n;
+}
+
+function clamp(v, lo, hi) {
+  return Math.min(hi, Math.max(lo, v));
+}

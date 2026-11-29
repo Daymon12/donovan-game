@@ -1,6 +1,7 @@
 // Zombie Jeep: you drive a jeep, seen from above, on a grassy field.
 //
 //   - Hold your finger on the screen: the closest jeep drives toward your finger.
+//   - Or (on a computer) a Wii Remote held sideways: the D-pad drives it.
 //   - Let go: the jeep stops.
 //   - Zombies dig their way out of the ground (a hole opens, then a zombie
 //     climbs out) and chase the closest jeep. Don't let one touch you!
@@ -11,7 +12,7 @@
 //     only starts once it's knocked out (it takes lots of hits).
 //   - Potion bottles pop up now and then. Drive over one for a power-up:
 //     blue = speed, yellow = rapid fire, purple = shield, olive = land mines
-//     (the jeep drops one behind it every 3 seconds; they only blow up zombies),
+//     (the jeep drops 10, one a second, behind it; they only blow up zombies),
 //     orange = bulldozer
 //     (a blade on the front: drive into zombies to flatten them - not the boss!).
 //   - A gun turret on top of each jeep swings round by itself and shoots
@@ -34,6 +35,7 @@
 import { button, el } from './hud.js';
 import { hex, glowMaterial, setVisibility, paint as paintModel } from './world.js';
 import * as sound from './sound.js';
+import * as wii from './wiimote.js';
 
 const JEEP_TOP_SPEED = 300;    // pixels per second
 const JEEP_TURN = 5;           // how fast it turns (radians per second)
@@ -67,17 +69,14 @@ const FAST_CHANCE = 0.15;      // share of fast zombies in wave 1...
 const FAST_CHANCE_PER_WAVE = 0.1; // ...plus this each wave...
 const FAST_CHANCE_MAX = 0.6;   // ...up to this
 
-// Jumpers (from wave 3): purple. One stands still for a moment, turning to
-// face the jeep, then leaps at it in a big hop - and does it again.
-// Can't catch you in mid-air, only when it lands.
-const JUMPER_FROM_WAVE = 3;
-const JUMPER_CHANCE = 0.22;    // share of zombies that are jumpers
-const JUMPER_HITS = 2;         // hits to knock one out (one more every 3 waves)
-const JUMP_WAIT_MS = 1100;     // crouches this long between hops...
-const JUMP_MS = 650;           // ...a hop takes this long...
-const JUMP_DIST = 280;         // ...and covers up to this far...
-const JUMP_HEIGHT = 70;        // ...this high
-const JUMPER_TURN = 4;
+// Big zombies: halfway through every wave (from wave 2), three of them dig
+// out together. Each is about half the boss's size and has half its hits.
+// Too big for the bulldozer.
+const BIG_FROM_WAVE = 2;
+const BIG_COUNT = 3;
+const BIG_SIZE = 1.25;         // its hole and how much room it takes (normal zombie = 1, boss = 2.2)
+const BIG_SPEED = 45;
+const BIG_TURN = 1.3;
 
 // The boss: when a wave's 30 seconds are up, a big zombie (about as big as
 // the jeep) digs out. Other zombies keep coming, and the next wave only
@@ -103,9 +102,10 @@ const POTIONS = {
 const RESCUE = { color: '#ff4d6d', label: 'Rescue!' };
 const RESCUE_AFTER_MS = 4000;   // pops up this long after a jeep is caught (or after the last one vanished)
 const RESCUE_LASTS_MS = 15000;
-// Land mines (from the mines potion): one drops behind the jeep every
-// MINE_EVERY_MS. A zombie that steps on one sets it off; jeeps can't.
-const MINE_EVERY_MS = 3000;
+// Land mines (from the mines potion): MINES_PER_POTION drop behind the
+// jeep, one every MINE_EVERY_MS. A zombie that steps on one sets it off; jeeps can't.
+const MINE_EVERY_MS = 1000;
+const MINES_PER_POTION = 10;
 const MINE_BLAST = { blast: 115, damage: 5 }; // hurts every zombie this close
 const MINE_LASTS_MS = 45000;   // an unused mine fades away after this long
 const SPEED_BOOST = 1.6;        // top speed x1.6 with the speed potion
@@ -132,7 +132,7 @@ const WEAPONS = {
 };
 
 // Points for knocking zombies out, and the weapon box.
-const POINTS = { slow: 10, fast: 15, jumper: 20, boss: 100 };
+const POINTS = { slow: 10, fast: 15, big: 40, boss: 100 };
 const BOX_WAVE = 5;            // the box first shows up at this wave
 const BOX_PRICE = 300;         // points for one go
 const BOX_MOVE_MS = 1500;      // after a buy it vanishes, then pops up somewhere else
@@ -228,6 +228,16 @@ export default class ZombieGame {
     this.joinButton = button(ui, W - 90, 40, '+ Jeep 2', () => this.joinSecondJeep(),
       { width: 150, height: 52, fontSize: 24, color: '#d9822b' });
 
+    // Wii Remotes (computer only): remote 1 drives the green jeep, remote 2 the orange one.
+    if (wii.supported) {
+      this.wiiButton = button(ui, W - 105, 104, '', async () => {
+        if (!(await wii.connect()) && !this.destroyed) this.wiiHelp();
+      }, { width: 180, height: 52, fontSize: 22, color: '#3b8fd9' });
+      const label = (rs) => { this.wiiButton.textContent = rs.length ? `🎮 Wii × ${rs.length}` : '🎮 Wii Remote'; };
+      label(wii.list());
+      this.stopWii = wii.onChange(label);
+    }
+
     this.setUpTouch();
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.game = this; // for testing from the browser console
@@ -237,6 +247,7 @@ export default class ZombieGame {
     this.destroyed = true;
     this.stopFrames();
     this.stopTouch();
+    if (this.stopWii) this.stopWii();
     this.music.stop();
     this.song.stop();
     clearTimeout(this.timer);
@@ -277,6 +288,21 @@ export default class ZombieGame {
       boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 }, // when each power-up runs out
       model: makeJeep(this, paint),
     };
+  }
+
+  // No Wii Remote got picked: say what to try (shown for a few seconds).
+  wiiHelp() {
+    if (this.wiiNote) this.wiiNote.remove();
+    const n = el('div');
+    n.innerHTML = 'No Wii Remote found.<br>Open the game in <b>Chrome</b> or <b>Edge</b>,<br>close Dolphin, then press 🎮 again.';
+    Object.assign(n.style, {
+      position: 'absolute', right: '16px', top: '140px', padding: '12px 16px', maxWidth: '320px',
+      background: 'rgba(0,0,0,0.75)', color: '#fff', borderRadius: '14px', fontSize: '20px', lineHeight: '1.35',
+      pointerEvents: 'none', zIndex: 5,
+    });
+    this.ui.append(n);
+    this.wiiNote = n;
+    setTimeout(() => n.remove(), 6000);
   }
 
   hasBoost(j, kind, now) {
@@ -398,6 +424,10 @@ export default class ZombieGame {
     //   'break' - boss down: the wave track plays (no new zombies), then
     //             the next wave starts.
     const msLeft = WAVE_MS - (now - this.waveStarted);
+    if (this.phase === 'fight' && !this.bigsSent && this.wave >= BIG_FROM_WAVE && msLeft <= WAVE_MS / 2) {
+      this.bigsSent = true; // halfway through the wave: three big zombies
+      for (let i = 0; i < BIG_COUNT; i++) this.spawnZombie(now, 'big');
+    }
     if (this.phase === 'fight' && msLeft <= 0) {
       this.phase = 'boss';
       this.spawnZombie(now, 'boss');
@@ -405,10 +435,15 @@ export default class ZombieGame {
       this.phase = 'fight';
       this.wave += 1;
       this.waveStarted = now;
+      this.bigsSent = false;
       this.showWaveBanner();
       this.openPaths();
       if (this.wave === BOX_WAVE) this.placeBox(now);
     }
+
+    // A second Wii Remote pressing any button brings in Jeep 2.
+    const remotes = wii.list();
+    if (remotes[1] && this.jeeps.length < 2 && wii.anyButton(remotes[1])) this.joinSecondJeep();
 
     for (const j of this.liveJeeps()) {
       this.driveJeep(j, s, now);
@@ -448,10 +483,6 @@ export default class ZombieGame {
         z.flashUntil = 0;
         setVisibility(z.model, 1);
       }
-      if (z.kind === 'jumper') {
-        this.hop(z, now, s);
-        continue;
-      }
       // (Zombies come through the paths too, not through the trees.)
       this.moveBy(z, z.r, Math.sin(z.heading) * z.speed * s, -Math.cos(z.heading) * z.speed * s);
     }
@@ -460,8 +491,8 @@ export default class ZombieGame {
       z.step += s * (2 + z.speed / 12); // quicker zombies take quicker steps
       z.model.rotation.y = z.heading;
       placeZombie(this, z);
-      // Bulldozer: any zombie the jeep runs into is flattened (the boss is too big).
-      const dozer = z.kind !== 'boss' && this.liveJeeps().find((j) => this.hasBoost(j, 'dozer', now)
+      // Bulldozer: any zombie the jeep runs into is flattened (big ones and the boss are too big).
+      const dozer = z.kind !== 'boss' && z.kind !== 'big' && this.liveJeeps().find((j) => this.hasBoost(j, 'dozer', now)
         && Math.hypot(z.x - j.x, z.y - j.y) < (JEEP_RADIUS + z.r) * 1.05);
       if (dozer) {
         this.world.burst(z.x, z.y, { count: 8, color: '#ffb347', size: [6, 12], dist: [30, 80], ms: 350 });
@@ -469,7 +500,6 @@ export default class ZombieGame {
         this.hurtZombie(z, z.hits, 0, 0, now);
         continue;
       }
-      if ((z.lift || 0) > 30) continue; // a jumper in mid-air can't catch you
       for (const j of this.liveJeeps()) {
         if (now < j.safeUntil || this.hasBoost(j, 'shield', now)) continue;
         if (Math.hypot(z.x - j.x, z.y - j.y) < (JEEP_RADIUS + z.r) * 0.85) {
@@ -549,7 +579,18 @@ export default class ZombieGame {
 
   driveJeep(j, s, now) {
     const { W, H } = this.world;
-    if (j.finger) {
+    // Its Wii Remote (jeep 1 = remote 1, jeep 2 = remote 2), held sideways:
+    // the jeep turns to face the way the D-pad points and drives; let go and it stops.
+    const remote = wii.list()[this.jeeps.indexOf(j)];
+    const pad = remote && wii.dpad(remote);
+    if (pad) {
+      const want = Math.atan2(pad.x, -pad.y);
+      let diff = want - j.heading;
+      diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // shortest way round
+      j.heading += Math.max(-JEEP_TURN * s, Math.min(JEEP_TURN * s, diff));
+      const top = JEEP_TOP_SPEED * (this.hasBoost(j, 'speed', now) ? SPEED_BOOST : 1);
+      j.speed += Math.max(-JEEP_BRAKE * s, Math.min(900 * s, top - j.speed));
+    } else if (j.finger) {
       const dx = j.finger.x + this.world.cameraX - j.x; // (finger is on the screen; the view moves)
       const dy = j.finger.y + this.world.cameraY - j.y;
       const dist = Math.hypot(dx, dy);
@@ -784,7 +825,8 @@ export default class ZombieGame {
   // Drop mines behind jeeps that have the potion; blow up any a zombie steps on.
   updateMines(now) {
     for (const j of this.liveJeeps()) {
-      if (!this.hasBoost(j, 'mines', now) || now < (j.nextMineAt || 0)) continue;
+      if (!j.minesLeft || now < (j.nextMineAt || 0)) continue;
+      j.minesLeft -= 1;
       j.nextMineAt = now + MINE_EVERY_MS;
       const x = j.x - Math.sin(j.heading) * 50; // out the back
       const y = j.y + Math.cos(j.heading) * 50;
@@ -800,8 +842,7 @@ export default class ZombieGame {
         m.gone = true;
         continue;
       }
-      // (A jumper in the air sails over it.)
-      const z = this.zombies.find((zz) => (zz.lift || 0) < 30 && Math.hypot(zz.x - m.x, zz.y - m.y) < zz.r + 16);
+      const z = this.zombies.find((zz) => Math.hypot(zz.x - m.x, zz.y - m.y) < zz.r + 16);
       if (z) {
         m.gone = true;
         this.explode(m.x, m.y, MINE_BLAST, now);
@@ -888,22 +929,22 @@ export default class ZombieGame {
   spawnZombie(now, kind = null) {
     const { W, H } = this.world;
     const boss = kind === 'boss';
+    const big = kind === 'big';
     let x;
     let y;
     for (let tries = 0; tries < 30; tries++) {
-      ({ x, y } = this.spotInView(boss ? 120 : 60));
+      ({ x, y } = this.spotInView(boss ? 120 : big ? 90 : 60));
       const j = this.closestJeep(x, y);
       if (!j || Math.hypot(x - j.x, y - j.y) > HOLE_MIN_DISTANCE * (boss ? 1.4 : 1)) break;
     }
     const j = this.closestJeep(x, y) || { x: W / 2, y: H / 2 };
-    if (!kind && this.wave >= JUMPER_FROM_WAVE && Math.random() < JUMPER_CHANCE) kind = 'jumper';
     if (!kind) {
       const fastChance = Math.min(FAST_CHANCE_MAX, FAST_CHANCE + FAST_CHANCE_PER_WAVE * (this.wave - 1));
       kind = Math.random() < fastChance ? 'fast' : 'slow';
     }
     const hits = {
       fast: 1,
-      jumper: JUMPER_HITS + Math.max(0, Math.floor((this.wave - JUMPER_FROM_WAVE) / 3)),
+      big: Math.ceil((BOSS_HITS + BOSS_HITS_PER_WAVE * (this.wave - 1)) / 2), // half the boss
       slow: Math.min(SLOW_MAX_HITS, this.wave),
       boss: BOSS_HITS + BOSS_HITS_PER_WAVE * (this.wave - 1),
     }[kind];
@@ -911,15 +952,15 @@ export default class ZombieGame {
       x,
       y,
       kind,
-      r: boss ? ZOMBIE_RADIUS * BOSS_SIZE : ZOMBIE_RADIUS,
+      r: ZOMBIE_RADIUS * (boss ? BOSS_SIZE : big ? BIG_SIZE : 1),
       heading: Math.atan2(j.x - x, -(j.y - y)), // already looking at the jeep
-      speed: { fast: fastSpeed(this.wave), slow: between(...SLOW_SPEED), jumper: 0, boss: BOSS_SPEED }[kind],
-      turn: { fast: FAST_TURN, slow: SLOW_TURN, jumper: JUMPER_TURN, boss: BOSS_TURN }[kind],
+      speed: { fast: fastSpeed(this.wave), slow: between(...SLOW_SPEED), big: BIG_SPEED, boss: BOSS_SPEED }[kind],
+      turn: { fast: FAST_TURN, slow: SLOW_TURN, big: BIG_TURN, boss: BOSS_TURN }[kind],
       hits,                        // hits it takes to knock out
       maxHits: hits,
       step: Math.random() * 10,    // where it is in its shuffle
       born: now,
-      size: boss ? BOSS_SIZE : 1,  // how big its hole is
+      size: boss ? BOSS_SIZE : big ? BIG_SIZE : 1, // how big its hole is
       model: makeZombie(this, kind),
       hole: makeHole(this, x, y),
     };
@@ -985,31 +1026,6 @@ export default class ZombieGame {
       }
     }
     this.holes = this.holes.filter((h) => !h.gone);
-  }
-
-  // A jumper: wait (turning to face the jeep), then hop toward it, land, wait again.
-  hop(z, now, s) {
-    if (!z.jump) {
-      z.lift = 0;
-      if (!z.jumpAt) z.jumpAt = now + JUMP_WAIT_MS * between(0.5, 1.2);
-      const j = this.closestJeep(z.x, z.y);
-      if (now < z.jumpAt || !j) return;
-      const d = Math.min(JUMP_DIST, Math.hypot(j.x - z.x, j.y - z.y) + 40);
-      z.heading = Math.atan2(j.x - z.x, -(j.y - z.y));
-      z.jump = { start: now, vx: Math.sin(z.heading) * d / JUMP_MS, vy: -Math.cos(z.heading) * d / JUMP_MS };
-      z.model.play('jump', 0.85);
-      return;
-    }
-    const t = Math.min(1, (now - z.jump.start) / JUMP_MS);
-    this.moveBy(z, z.r, z.jump.vx * s * 1000, z.jump.vy * s * 1000);
-    z.lift = Math.sin(t * Math.PI) * JUMP_HEIGHT;
-    if (t >= 1) {
-      z.jump = null;
-      z.lift = 0;
-      z.jumpAt = now + JUMP_WAIT_MS;
-      z.model.play('idle');
-      this.world.burst(z.x, z.y, { count: 5, color: '#c9a66b', size: [5, 10], dist: [20, 45], ms: 300, h: 0 });
-    }
   }
 
   // Zombies push each other apart so they don't all pile into one blob.
@@ -1184,8 +1200,10 @@ export default class ZombieGame {
       if (j && !p.gone) {
         p.gone = true;
         if (p.kind === 'rescue') this.bringBackJeeps(now);
-        else j.boost[p.kind] = now + BOOST_MS;
-        if (p.kind === 'mines') j.nextMineAt = now + 400; // first one straight away
+        else if (p.kind === 'mines') {
+          j.minesLeft = (j.minesLeft || 0) + MINES_PER_POTION;
+          j.nextMineAt = now + 400; // first one straight away
+        } else j.boost[p.kind] = now + BOOST_MS;
         const { color, label } = p.kind === 'rescue' ? RESCUE : POTIONS[p.kind];
         this.world.burst(p.x, p.y, { count: 14, color, size: [6, 12], dist: [40, 100], ms: 500, h: 30 });
         this.popText(p.x, p.y - 30, label, color);
@@ -1219,6 +1237,7 @@ export default class ZombieGame {
   crash(j, zombie, now) {
     j.out = true;
     this.stopSteering(j);
+    wii.rumble(wii.list()[this.jeeps.indexOf(j)], 400); // buzz the remote that was driving it
     this.world.burst((j.x + zombie.x) / 2, (j.y + zombie.y) / 2, { count: 14, color: '#7bd44a', size: [8, 18], dist: [50, 140], ms: 650 });
     this.world.burst(j.x, j.y, { count: 8, color: '#ffd84d', size: [8, 14], dist: [30, 100], ms: 500 });
     this.world.shake(350, 12);
@@ -1902,8 +1921,8 @@ const ZOMBIE_MODELS = {
   slow: { model: 'zombieA', height: 112, anim: 'run', animSpeed: 0.45, shadow: 22 },
   fast: { model: 'zombieC', height: 106, anim: 'run', animSpeed: 1.2, shadow: 20 },
   boss: { model: 'boss', height: 210, anim: 'walk', animSpeed: 0.9, shadow: 52 },
-  // jumper - skin A again, tinted purple, a little smaller. Crouches (idle), then jumps.
-  jumper: { model: 'zombieA', height: 100, anim: 'idle', animSpeed: 1.4, shadow: 21, tint: new BABYLON.Color3(0.8, 0.55, 1.25) },
+  // big - the boss's model at half its size, tinted a bit red so it doesn't look like the boss.
+  big: { model: 'boss', height: 105, anim: 'walk', animSpeed: 1.1, shadow: 30, tint: new BABYLON.Color3(1.2, 0.78, 0.72) },
 };
 
 let shadowMaterial = null;
@@ -1954,7 +1973,7 @@ function makeZombie(game, kind = 'slow') {
 //           (just [arm] when the arm is one solid piece)
 //   droop - how far below level the arms point
 const ARM_BOB = 0.22;          // how far the arms swing up and down
-const ARM_BOB_SPEED = { slow: 4, fast: 9, jumper: 6, boss: 3 }; // how quickly (bigger = faster)
+const ARM_BOB_SPEED = { slow: 4, fast: 9, big: 3.5, boss: 3 }; // how quickly (bigger = faster)
 
 const SURVIVOR_ARMS = {
   anim: /^(Left|Right)(Shoulder|Arm|ForeArm|Hand)/,
@@ -2007,10 +2026,7 @@ function armsForward(body, rig) {
 // Put a zombie in place (its own animation does the walking), and bob its
 // arms up and down - left and right taking turns, quicker for fast zombies.
 function placeZombie(game, z) {
-  const lift = z.lift || 0; // (a jumper in mid-air: its shadow stays on the ground)
-  z.model.position.copyFrom(game.world.at(z.x, z.y, -10 + lift));
-  z.model.shadow.position.y = 0.6 - lift;
-  z.model.shadow.scaling.setAll(1 - lift / (JUMP_HEIGHT * 2.5));
+  z.model.position.copyFrom(game.world.at(z.x, z.y, -10));
   const t = performance.now() / 1000 * ARM_BOB_SPEED[z.kind] + z.model.armPhase;
   for (const p of z.model.armPoses) {
     const k = (Math.sin(t + (p.side > 0 ? Math.PI : 0)) + 1) / 2;

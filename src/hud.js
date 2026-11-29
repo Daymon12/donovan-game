@@ -11,7 +11,7 @@
 // The top player's strip is the same thing turned around (rotated 180°),
 // so everything faces them.
 import { POWERS } from './bullets.js';
-import { MAX_HEALTH, MAX_LIVES } from './ship.js';
+import { MAX_LIVES } from './ship.js';
 
 export const SIDE_COLUMN = 110;   // width of the button / info columns at each side
 
@@ -53,18 +53,24 @@ export function makePanel(ui, ship, { top, y, height, width }) {
   score.textContent = '0';
   const health = el('div', 'health');
   const blocks = [];
-  for (let i = 0; i < MAX_HEALTH; i++) blocks.push(health.appendChild(el('span')));
+  // (A built ship with lots of hull has more health than the classic 10.)
+  for (let i = 0; i < ship.maxHealth; i++) blocks.push(health.appendChild(el('span')));
   const lives = el('div', 'lives');
   const icons = [];
   for (let i = 0; i < MAX_LIVES; i++) icons.push(lives.appendChild(el('span')));
-  info.append(score, health, lives);
+  // Fuel gauge (open space only: it takes the place of health and lives).
+  const fuel = el('div', 'fuel');
+  const fuelFill = fuel.appendChild(el('div', 'fuel-fill'));
+  fuel.style.display = 'none';
+  info.append(score, health, lives, fuel);
 
   panel.append(powers, info);
   ui.append(panel);
 
   function draw() {
     for (const key of Object.keys(buttons)) buttons[key].classList.toggle('on', ship.power === key);
-    const color = ship.health > 6 ? '#2ecc71' : ship.health > 3 ? '#ffd84d' : '#ff4d4d';
+    const left = ship.health / ship.maxHealth;
+    const color = left > 0.6 ? '#2ecc71' : left > 0.3 ? '#ffd84d' : '#ff4d4d';
     blocks.forEach((b, i) => {
       b.style.background = i < ship.health ? color : 'transparent';
     });
@@ -80,6 +86,33 @@ export function makePanel(ui, ship, { top, y, height, width }) {
         const left = ship.cooldownLeft(key, now);
         buttons[key].cool.style.height = `${Math.round(left * 100)}%`;
       }
+    },
+    // Open space: a 4th button switches the guns off (it saves gas).
+    // onToggle(off) is called with true when the guns go off.
+    addGunSwitch(onToggle) {
+      const small = (height - 16) / 4;
+      for (const b of Object.values(buttons)) b.style.height = `${small - 10}px`;
+      const b = el('div', 'power gun-switch tap');
+      b.style.height = `${small - 10}px`;
+      b.textContent = '🔫';
+      let off = false;
+      b.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        off = !off;
+        b.textContent = off ? '🚫' : '🔫';
+        b.classList.toggle('off', off);
+        powers.classList.toggle('guns-off', off);
+        onToggle(off);
+      });
+      powers.append(b);
+    },
+    // 0..1 of a tank. Pulses when it's getting low.
+    setFuel(f) {
+      health.style.display = 'none';
+      lives.style.display = 'none';
+      fuel.style.display = '';
+      fuelFill.style.height = `${Math.round(f * 100)}%`;
+      fuel.classList.toggle('low', f < 0.3);
     },
     setScore(n) {
       score.textContent = String(n);
