@@ -1,32 +1,38 @@
 // Mountain Climb: run up a big round mountain on a path of ledges that
-// spirals AROUND it, all the way to the snowy top.
+// spirals AROUND it. At the top, a rope bridge takes you across to the next,
+// taller peak - and on it goes, peak after peak (each one a new look, and a
+// little harder).
 //
 // Two ways to move (the AUTO RUN button switches between them):
 //   Auto run   - tap ahead of your climber (or behind to turn round) and they
 //                run round the path that way, and keep going.
 //   Point & go - tap a spot and they walk to it, then stop.
-// With two players the screen is split: left half Blue, right half Orange. The path has 2 lanes (4 in the
-// wide bits): swipe up to move in towards the mountain, swipe down to move out
-// towards the edge. Careful - out in lane 3 or 4 when the path gets narrow
-// again, and you go over the edge! Double-tap to stop. Steps up are climbed on their own; wide gaps need the
-// jetpack: press and hold the screen (or BOOST). The bar at the top is its
-// fuel - it fills up again while you're standing on something. Fall? You just
-// drop to the loop of path below. Collect the gold stars on the way.
+// Double-tap to stop. Hold the screen (or BOOST) for the jetpack - wide gaps
+// need it. The bar at the top is its fuel; it fills up again while you're
+// standing on something. The path has 2 lanes (4 in the wide bits): swipe up
+// to move in towards the mountain, down to move out towards the edge. Out in
+// lane 3 or 4 when the path narrows again and you go over the edge (you drop
+// to the loop below). Steps up are climbed on their own.
+// With two players the screen is split: left half Blue, right half Orange.
 //
 // The camera follows you round the mountain from a little above, so the
-// mountain turns as you go. Pinch (or use the mouse wheel) to zoom in close, or
+// mountain turns as you go. Pinch (or the mouse wheel) to zoom in close, or
 // all the way out to see the whole mountain.
 //
-// "Mountain units": the climber is about 2 tall, the mountain 80. Where a
-// climber is on the path is an angle round the mountain (a) and a height (y).
+// "Mountain units": the climber is about 2 tall, the first mountain 80. Where
+// a climber is on the path is an angle round the mountain (a) and a height (y).
 import { button, el } from './hud.js';
 import { glowMaterial, hex } from './world.js';
 import * as stars from './stars.js';
 
-const PEAK = 80;              // how tall the mountain is
-const BASE_R = 38;            // how wide (radius) it is at the bottom
+const FIRST_PEAK = 80;        // how tall the first mountain is
+const TALLER = 35;            // each next mountain is this much taller
+const MAX_PEAK = 260;
+const WIDE = 0.475;           // a mountain's radius at the bottom = its height x this
+const TOP_R = 7;              // the path goes up until the mountain is this thin
 const LOOP_RISE = 7;          // one time round the mountain climbs this much
 const RUN = 7;                // running speed
+const CROSS = 11;             // walking speed across a bridge
 const GRAVITY = 30;
 const BOOST_UP = 48;          // jetpack push (stronger than gravity)
 const FUEL_SECS = 1.6;        // a full jetpack lasts this long
@@ -40,20 +46,30 @@ const MAX_LANES = 4;
 const SWIPE = 0.035;          // a swipe is a flick this far (share of the screen height)
 const OUT = LANE0 + LANE_W / 2; // (the middle of a 2-lane path)
 const METERS = 10;            // height shown = units x this
-const ZOOM = { near: 8, start: 34, far: 210 };
+const ZOOM = { near: 8, start: 34 };
 const PLAYERS = [
   { name: 'Blue', color: '#2ec4ff' },
   { name: 'Orange', color: '#ff7a45' },
 ];
 const TAU = Math.PI * 2;
 
-// How far out the rock is at height y (a cone).
-const rockR = (y) => BASE_R * (1 - Math.min(PEAK, Math.max(0, y)) / PEAK);
-// Where a climber is at angle a, height y (angle 0 = the side facing you at the start).
-const runR = (y) => rockR(y) + OUT;
+// Each peak has its own look. After the last one they start again (but
+// keep getting taller and harder).
+const THEMES = [
+  { name: 'Green Peak', icon: '🌲', rock: '#a8724e', path: '#7cc04a', lines: '#e9f5b8', stone: '#b98a62', base: '#5f9a3a', top: '#f4f8ff', trees: 0.22 },
+  { name: 'Rocky Peak', icon: '🪨', rock: '#8c8f98', path: '#a9b07c', lines: '#eef0d8', stone: '#9a9aa4', base: '#7f8a5c', top: '#f4f8ff', trees: 0.08 },
+  { name: 'Snow Peak', icon: '❄️', rock: '#b9c8dc', path: '#eef5ff', lines: '#8fb4e0', stone: '#a7b9d2', base: '#dfe9f5', top: '#ffffff', trees: 0.12 },
+  { name: 'Volcano', icon: '🌋', rock: '#4a3a38', path: '#7a6650', lines: '#ffb070', stone: '#3c302e', base: '#5a4a3c', top: '#ff6a1a', glowTop: true, trees: 0 },
+  { name: 'Crystal Peak', icon: '💎', rock: '#6a50a0', path: '#c4a4ff', lines: '#ffffff', stone: '#7d62b8', base: '#8f78c8', top: '#e6d6ff', glowTop: true, trees: 0 },
+];
+
+// ---- A peak's shape: P = { cx, cz, peak, baseR } ----
+const rockR = (P, y) => P.baseR * (1 - Math.min(P.peak, Math.max(0, y)) / P.peak);
+const runR = (P, y) => rockR(P, y) + OUT;
 // How far out lane `lane` (0 = inside, can be in between while moving) is at height y.
-const laneR = (y, lane) => rockR(y) + LANE0 + lane * LANE_W;
-const spot = (a, y, r = runR(y)) => new BABYLON.Vector3(Math.sin(a) * r, y, -Math.cos(a) * r);
+const laneR = (P, y, lane) => rockR(P, y) + LANE0 + lane * LANE_W;
+// Where angle a, height y is (angle 0 = the side facing -z).
+const spot = (P, a, y, r = runR(P, y)) => new BABYLON.Vector3(P.cx + Math.sin(a) * r, y, P.cz - Math.cos(a) * r);
 const wrap = (a) => ((a % TAU) + TAU) % TAU;               // 0 .. 2π
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));  // -π .. π (the short way round)
 
@@ -67,7 +83,7 @@ export default class Mountain {
     const { scene } = this;
     this.root = new BABYLON.TransformNode('mountain', scene);
     this.mats = [];
-    this.won = false;
+    this.crossing = null; // walking across a bridge (the game does that bit)
 
     // A sky, with fog far away so the distance fades into it.
     this.saved = {
@@ -78,8 +94,8 @@ export default class Mountain {
     scene.clearColor = new BABYLON.Color4(sky.r, sky.g, sky.b, 1);
     scene.fogMode = BABYLON.Scene.FOGMODE_LINEAR;
     scene.fogColor = hex('#b9e4ff');
-    scene.fogStart = 260;
-    scene.fogEnd = 1100;
+    scene.fogStart = 300;
+    scene.fogEnd = 1300;
     this.oldStars = scene.meshes.filter((m) => /^star\d+$/.test(m.name) && m.isEnabled());
     for (const m of this.oldStars) m.setEnabled(false);
     this.glow = scene.getGlowLayerByName('glow');
@@ -93,16 +109,19 @@ export default class Mountain {
     this.camera = new BABYLON.TargetCamera('climb-cam', new BABYLON.Vector3(0, 20, -120), scene);
     this.camera.fov = 0.8;
     this.camera.minZ = 0.5;
-    this.camera.maxZ = 3000;
+    this.camera.maxZ = 4000;
     scene.activeCamera = this.camera;
     this.zoom = ZOOM.start;
     this.look = null;
     this.camAngle = 0;
 
-    this.trees = [];
-    this.makeScenery();
-    this.makeLedges();
-    this.makeStars();
+    this.makeBackdrop();
+    // The peaks: the one you're on, and the next one (with a bridge to it).
+    this.peaks = [];
+    this.cur = 0;
+    this.makePeak(0);
+    this.makePeak(1);
+    this.collected = 0;
 
     this.runners = [];
     this.addRunner(0);
@@ -111,6 +130,8 @@ export default class Mountain {
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.mountain = this; // for testing from the browser console
   }
+
+  get P() { return this.peaks[this.cur]; }
 
   destroy() {
     this.stopFrames();
@@ -125,240 +146,334 @@ export default class Mountain {
     this.lights.forEach((l, i) => { l.intensity = this.saved.light[i]; });
     if (this.saved.sunDir) scene.getLightByName('sun').direction.copyFrom(this.saved.sunDir);
     for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
-    for (const t of this.trees) t.dispose(false, true);
+    for (const P of this.peaks) if (P) this.dropPeak(P);
     this.root.dispose(false, false);
     for (const m of this.mats) m.dispose(false, true);
     this.camera.dispose();
     this.ui.innerHTML = '';
   }
 
-  mat(color, { glow = 0, alpha = 1, shiny = 0.08 } = {}) {
+  mat(color, { glow = 0, alpha = 1, shiny = 0.08 } = {}, list = this.mats) {
     const m = new BABYLON.StandardMaterial('climb', this.scene);
     m.diffuseColor = hex(color);
     m.specularColor = new BABYLON.Color3(shiny, shiny, shiny);
     if (glow) m.emissiveColor = hex(color).scale(glow);
     if (alpha < 1) m.alpha = alpha;
-    this.mats.push(m);
+    list.push(m);
     return m;
   }
 
-  // ---------- The mountain and everything round it ----------
+  // ---------- Ground, far mountains, clouds (they move along with you) ----------
 
-  makeScenery() {
+  makeBackdrop() {
     const { scene } = this;
-    // The mountain: a big cone of rock.
-    const rock = new BABYLON.StandardMaterial('rock', scene);
-    rock.diffuseTexture = rockTexture(scene);
-    rock.diffuseTexture.uScale = 8;
-    rock.diffuseTexture.vScale = 3;
-    rock.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
-    this.mats.push(rock);
-    const cone = BABYLON.MeshBuilder.CreateCylinder('peak', { diameterTop: 0, diameterBottom: BASE_R * 2, height: PEAK, tessellation: 40 }, scene);
-    cone.position.y = PEAK / 2;
-    cone.material = rock;
-    cone.parent = this.root;
-    // Grass round the bottom, snow on top.
-    const grassTop = PEAK * 0.16;
-    const grassCone = BABYLON.MeshBuilder.CreateCylinder('grassy', { diameterTop: rockR(grassTop) * 2 + 0.6, diameterBottom: BASE_R * 2 + 1, height: grassTop, tessellation: 40 }, scene);
-    grassCone.position.y = grassTop / 2 - 0.4;
-    grassCone.material = this.mat('#5f9a3a');
-    grassCone.parent = this.root;
-    const snowH = PEAK * 0.22;
-    const snow = BABYLON.MeshBuilder.CreateCylinder('snow', { diameterTop: 0, diameterBottom: rockR(PEAK - snowH) * 2 + 0.8, height: snowH, tessellation: 40 }, scene);
-    snow.position.y = PEAK - snowH / 2 + 0.2;
-    snow.material = this.mat('#f4f8ff', { glow: 0.25 });
-    snow.parent = this.root;
-
-    // The ground: green fields stretching away, a river.
-    const ground = BABYLON.MeshBuilder.CreateGround('fields', { width: 3000, height: 3000 }, scene);
+    this.backdrop = new BABYLON.TransformNode('backdrop', scene);
+    this.backdrop.parent = this.root;
+    const ground = BABYLON.MeshBuilder.CreateGround('fields', { width: 4000, height: 4000 }, scene);
     ground.position.y = -0.6;
     ground.material = this.mat('#6fae45');
-    ground.parent = this.root;
-    const river = BABYLON.MeshBuilder.CreateGround('river', { width: 26, height: 3000 }, scene);
-    river.position.set(150, -0.5, 0);
+    ground.parent = this.backdrop;
+    const river = BABYLON.MeshBuilder.CreateGround('river', { width: 26, height: 4000 }, scene);
+    river.position.set(180, -0.5, 0);
     river.rotation.y = 0.5;
     river.material = this.mat('#4aa8e0', { glow: 0.2, shiny: 0.6 });
-    river.parent = this.root;
-
+    river.parent = this.backdrop;
     // Far away mountains with snowy tops, all the way round.
     const far = this.mat('#7d93b8');
     const farSnow = this.mat('#eef4ff', { glow: 0.3 });
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * TAU;
-      const d = 480 + (i % 3) * 140;
-      const h = 90 + ((i * 37) % 70);
+      const d = 620 + (i % 3) * 160;
+      const h = 110 + ((i * 37) % 90);
       const x = Math.sin(a) * d;
       const z = Math.cos(a) * d;
       const m = BABYLON.MeshBuilder.CreateCylinder('far', { diameterTop: 0, diameterBottom: h * 1.8, height: h, tessellation: 5 }, scene);
       m.position.set(x, h / 2 - 1, z);
       m.rotation.y = i;
       m.material = far;
-      m.parent = this.root;
+      m.parent = this.backdrop;
       const cap = BABYLON.MeshBuilder.CreateCylinder('farsnow', { diameterTop: 0, diameterBottom: h * 0.5, height: h * 0.28, tessellation: 5 }, scene);
       cap.position.set(x, h * 0.86 - 1, z);
       cap.rotation.y = i;
       cap.scaling.setAll(1.03);
       cap.material = farSnow;
-      cap.parent = this.root;
+      cap.parent = this.backdrop;
     }
-
-    // Fluffy clouds drifting round the mountain (well out from the path).
+    // Fluffy clouds drifting round the mountain you're on.
     const cloudMat = this.mat('#ffffff', { glow: 0.75, alpha: 0.92 });
     this.clouds = [];
     for (let i = 0; i < 16; i++) {
       const c = new BABYLON.TransformNode('cloud', scene);
       c.parent = this.root;
       c.angle = Math.random() * TAU;
-      c.dist = BASE_R + 45 + Math.random() * 70;
-      c.position.y = 4 + Math.random() * 70;
+      c.spread = Math.random();
+      c.lift = Math.random();
       for (let k = 0; k < 5; k++) {
         const puff = BABYLON.MeshBuilder.CreateSphere('puff', { diameter: 6 + Math.random() * 6, segments: 8 }, scene);
         puff.material = cloudMat;
         puff.parent = c;
         puff.position.set((k - 2) * 3.5, Math.random() * 2, Math.random() * 3);
         puff.scaling.y = 0.6;
-        puff.isPickable = false;
         this.glow?.addExcludedMesh(puff);
       }
       c.speed = 0.02 + Math.random() * 0.03;
       this.clouds.push(c);
     }
-
-    // Pine trees on the ground round the mountain.
-    for (let i = 0; i < 30; i++) {
-      const a = Math.random() * TAU;
-      const d = BASE_R + 10 + Math.random() * 70;
-      if (d < BASE_R + 14 && Math.abs(turn(a)) < 0.4) continue; // not right where you start
-      this.tree(Math.sin(a) * d, 0, -Math.cos(a) * d, 4 + Math.random() * 4);
-    }
   }
 
-  tree(x, y, z, tall) {
+  // ---------- A peak: the mountain, its spiral path, stars, and the bridge on ----------
+
+  makePeak(k) {
+    const { scene } = this;
+    const theme = THEMES[k % THEMES.length];
+    const peak = Math.min(MAX_PEAK, FIRST_PEAK + TALLER * k);
+    const P = { k, theme, peak, baseR: peak * WIDE, mats: [], trees: [], ledges: [], gems: [] };
+    // Where it stands: the first at the middle, each next one beyond the last
+    // one's summit (far enough that their bottoms don't bump).
+    const prev = this.peaks[k - 1];
+    if (prev) {
+      const D = prev.baseR + P.baseR + 16;
+      P.cx = prev.cx + Math.sin(prev.outA) * D;
+      P.cz = prev.cz - Math.cos(prev.outA) * D;
+      P.startA = prev.outA + Math.PI; // the path starts on the side facing the old peak
+      P.startY = prev.summitY;        // ...at the height of the bridge
+    } else {
+      P.cx = 0;
+      P.cz = 0;
+      P.startA = 0.25;
+      P.startY = 0.6; // (the first ledge is one step up from the ground)
+    }
+    P.node = new BABYLON.TransformNode(`peak${k}`, scene);
+    P.node.parent = this.root;
+    const m = (c, o) => this.mat(c, o, P.mats);
+
+    // The mountain: a big cone of rock, grass round the bottom.
+    const rock = new BABYLON.StandardMaterial('rock', scene);
+    rock.diffuseTexture = rockTexture(scene, theme.rock, k + 3);
+    rock.diffuseTexture.uScale = 8;
+    rock.diffuseTexture.vScale = 3;
+    rock.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+    P.mats.push(rock);
+    const cone = BABYLON.MeshBuilder.CreateCylinder('peak', { diameterTop: 0, diameterBottom: P.baseR * 2, height: peak, tessellation: 40 }, scene);
+    cone.position.set(P.cx, peak / 2, P.cz);
+    cone.material = rock;
+    cone.parent = P.node;
+    const grassTop = peak * 0.16;
+    const grassCone = BABYLON.MeshBuilder.CreateCylinder('grassy', { diameterTop: rockR(P, grassTop) * 2 + 0.6, diameterBottom: P.baseR * 2 + 1, height: grassTop, tessellation: 40 }, scene);
+    grassCone.position.set(P.cx, grassTop / 2 - 0.4, P.cz);
+    grassCone.material = m(theme.base);
+    grassCone.parent = P.node;
+
+    this.makePath(P);
+
+    // The tip above the summit platform: snow (or lava, or crystal).
+    const tipFrom = P.summitY - 1;
+    const tip = BABYLON.MeshBuilder.CreateCylinder('tip', { diameterTop: 0, diameterBottom: rockR(P, tipFrom) * 2 + 0.6, height: peak - tipFrom, tessellation: 40 }, scene);
+    tip.position.set(P.cx, (peak + tipFrom) / 2, P.cz);
+    tip.material = m(theme.top, { glow: theme.glowTop ? 0.6 : 0.25 });
+    tip.parent = P.node;
+
+    // Trees round the bottom (if this kind of peak has them).
+    if (theme.trees) {
+      for (let i = 0; i < 22; i++) {
+        const a = Math.random() * TAU;
+        const d = P.baseR + 8 + Math.random() * 60;
+        if (k === 0 && d < P.baseR + 14 && Math.abs(turn(a)) < 0.4) continue; // not right where you start
+        this.tree(P, P.cx + Math.sin(a) * d, 0, P.cz - Math.cos(a) * d, 4 + Math.random() * 4);
+      }
+    }
+    this.peaks[k] = P;
+    // The bridge from the peak before to this one.
+    if (prev) this.makeBridge(prev, P);
+    return P;
+  }
+
+  // Throw a peak away (it's far behind you now).
+  dropPeak(P) {
+    for (const t of P.trees) t.dispose(false, true);
+    P.node.dispose(false, false);
+    for (const m of P.mats) m.dispose(false, true);
+    this.peaks[P.k] = null;
+  }
+
+  tree(P, x, y, z, tall) {
     const t = this.world.spawn(Math.random() < 0.5 ? 'pine' : 'pineCrooked', tall, { by: 'height' });
-    t.parent = this.root;
+    t.parent = P.node;
     t.position.set(x, y, z);
     t.rotation.y = Math.random() * 6;
-    for (const m of t.getChildMeshes()) m.isPickable = false;
-    this.trees.push(t); // (each tree has its own paint, thrown away with it)
+    P.trees.push(t); // (each tree has its own paint, thrown away with it)
     return t;
   }
 
-  // ---------- The path: ledges spiralling up round the mountain ----------
-
-  makeLedges() {
+  // The path: ledges spiralling up round the mountain, then a wide summit
+  // platform (where the bridge to the next peak starts).
+  makePath(P) {
     const { scene } = this;
-    const stone = this.mat('#b98a62');
-    const grass = this.mat('#7cc04a');
-    this.ledges = [];
-    // A ledge from angle a0 to a1 at height y: a curved shelf, made of short
-    // straight pieces.
-    const lines = this.mat('#e9f5b8');
-    // (lanes = how wide: 2 or 4 lanes. The shelf goes from a bit inside the
-    // rock out past the last lane.)
+    const theme = P.theme;
+    const stone = this.mat(theme.stone, {}, P.mats);
+    const grass = this.mat(theme.path, {}, P.mats);
+    const lines = this.mat(theme.lines, {}, P.mats);
+    const built = []; // (all the pieces, joined up at the end so the iPad draws them fast)
+    // A ledge from angle a0 to a1 at height y, `lanes` wide (2 or 4): a curved
+    // shelf made of short straight pieces, from a bit inside the rock out past
+    // the last lane.
     const addLedge = (a0, a1, y, lanes) => {
-      const r = runR(y);
-      if ((a1 - a0) * r < 1.5) return;
-      const inner = rockR(y) - 0.6;
-      const outer = rockR(y) + LANE0 - LANE_W / 2 + lanes * LANE_W + 0.15;
+      const r = runR(P, y);
+      if ((a1 - a0) * r < 1.5) return null;
+      const inner = rockR(P, y) - 0.6;
+      const outer = rockR(P, y) + LANE0 - LANE_W / 2 + lanes * LANE_W + 0.15;
       const depth = outer - inner;
-      const outR = outer;
-      const pieces = Math.max(1, Math.ceil((a1 - a0) * outR / 2.5));
+      const pieces = Math.max(1, Math.ceil((a1 - a0) * outer / 2.5));
       for (let k = 0; k < pieces; k++) {
         const b0 = a0 + (a1 - a0) * k / pieces;
         const b1 = a0 + (a1 - a0) * (k + 1) / pieces;
         const mid = (b0 + b1) / 2;
-        const len = 2 * Math.sin((b1 - b0) / 2) * outR + 0.3;
-        const at = spot(mid, y, (inner + outer) / 2);
+        const len = 2 * Math.sin((b1 - b0) / 2) * outer + 0.3;
+        const at = spot(P, mid, y, (inner + outer) / 2);
         const body = BABYLON.MeshBuilder.CreateBox('ledge', { width: len, height: 1.4, depth }, scene);
         body.position.set(at.x, y - 0.7, at.z);
         body.rotation.y = -mid;
         body.material = stone;
-        body.parent = this.root;
-        const top = BABYLON.MeshBuilder.CreateBox('grass', { width: len + 0.05, height: 0.3, depth: depth + 0.1 }, scene);
+        body.parent = P.node;
+        built.push(body);
+        const top = BABYLON.MeshBuilder.CreateBox('path', { width: len + 0.05, height: 0.3, depth: depth + 0.1 }, scene);
         top.position.set(at.x, y - 0.1, at.z);
         top.rotation.y = -mid;
         top.material = grass;
-        top.parent = this.root;
-        // Lines between the lanes.
+        top.parent = P.node;
+        built.push(top);
         for (let l = 1; l < lanes; l++) {
-          const lineAt = spot(mid, y, rockR(y) + LANE0 - LANE_W / 2 + l * LANE_W);
+          const lineAt = spot(P, mid, y, rockR(P, y) + LANE0 - LANE_W / 2 + l * LANE_W);
           const line = BABYLON.MeshBuilder.CreateBox('lane', { width: len * 0.55, height: 0.05, depth: 0.14 }, scene);
           line.position.set(lineAt.x, y + 0.07, lineAt.z);
           line.rotation.y = -mid;
           line.material = lines;
-          line.parent = this.root;
+          line.parent = P.node;
+          built.push(line);
         }
       }
-      this.ledges.push({ a0, a1, y, r, lanes });
+      const L = { a0, a1, y, r, lanes };
+      P.ledges.push(L);
+      return L;
     };
 
-    // Round and round: each ledge is a bit higher than the last, so one time
-    // round climbs LOOP_RISE. Between ledges: a step up, or (now
-    // and then) a wide gap for the jetpack.
-    const rand = seeded(7);
-    let a = 0.25;
-    let y = 0.6; // (the first ledge is one step up from the ground)
-    let wide = 0; // ledges left in a 4-lane stretch
-    while (rockR(y) > 7) {
-      const r = runR(y);
+    // Round and round: each ledge a bit higher than the last (one time round
+    // climbs LOOP_RISE). Between ledges: a step up, or now and then a gap for
+    // the jetpack. Later peaks have more gaps and more wide bits.
+    const rand = seeded(7 + P.k * 31);
+    const gapChance = Math.min(0.3, 0.15 + 0.04 * P.k);
+    let a = P.startA;
+    let y = P.startY;
+    let wide = P.k ? 2 : 0; // (a wide landing where the bridge comes in)
+    let lastY = y;
+    while (rockR(P, y) > TOP_R) {
+      const r = runR(P, y);
       const len = (5 + rand() * 6) / r;            // (angles: arc length / radius)
-      if (!wide && rand() < 0.15) wide = 2 + Math.floor(rand() * 3);
+      if (!wide && rand() < 0.15 + 0.02 * P.k) wide = 2 + Math.floor(rand() * 3);
       addLedge(a, a + len, y, wide ? 4 : 2);
+      lastY = y;
       if (wide) wide -= 1;
-      const roll = rand();
-      let gap = 0;
-      if (roll > 0.85) gap = 4.5 + rand() * 1.5; // a gap: use the jetpack!
+      const gap = rand() < gapChance && P.ledges.length > 2 ? 4.5 + rand() * 1.5 : 0;
       const step = len + gap / r;
       a += step;
       y += LOOP_RISE * step / TAU;
-      // A tree now and then, at the back of the ledge against the rock.
-      if (rand() < 0.22) {
-        const t = spot(a - step + len * rand(), y, rockR(y) + 0.3);
-        this.tree(t.x, y - LOOP_RISE * step / TAU, t.z, 2.5 + rand() * 2);
+      if (rand() < P.theme.trees) {
+        const t = spot(P, a - step + len * rand(), lastY, rockR(P, lastY) + 0.3);
+        this.tree(P, t.x, lastY, t.z, 2.5 + rand() * 2);
       }
     }
-    // The summit: a round flat top with a flag.
-    this.summitY = y;
-    const capR = runR(y) + 2;
-    const top = BABYLON.MeshBuilder.CreateCylinder('summit', { diameter: capR * 2, height: 1.4, tessellation: 24 }, scene);
-    top.position.y = y - 0.7;
-    top.material = this.mat('#e8eef8');
-    top.parent = this.root;
-    this.ledges.push({ a0: 0, a1: TAU, y, r: runR(y), all: true, lanes: MAX_LANES });
+    // The summit: one step up, a wide platform with a flag. (Just another
+    // ledge - so you land ON it, not under it.)
+    const sy = lastY + 0.6;
+    const sLen = 9 / runR(P, sy);
+    const S = addLedge(a, a + sLen, sy, 4);
+    S.summit = true;
+    P.summitY = sy;
+    P.summit = S;
+    P.outA = a + sLen / 2; // the bridge leaves from the middle of it
+    const flagAt = spot(P, P.outA - sLen * 0.3, sy, laneR(P, sy, 0));
     const pole = BABYLON.MeshBuilder.CreateCylinder('pole', { diameter: 0.25, height: 6 }, scene);
-    pole.position.set(0, y + 3, 0);
-    pole.material = this.mat('#dddddd');
-    pole.parent = this.root;
-    this.flag = BABYLON.MeshBuilder.CreateBox('flag', { width: 3, height: 1.8, depth: 0.1 }, scene);
-    this.flag.position.set(1.6, y + 5, 0);
-    this.flag.material = this.mat('#ff4d4d', { glow: 0.3 });
-    this.flag.parent = this.root;
+    pole.position.set(flagAt.x, sy + 3, flagAt.z);
+    pole.material = this.mat('#dddddd', {}, P.mats);
+    pole.parent = P.node;
+    P.flag = BABYLON.MeshBuilder.CreateBox('flag', { width: 3, height: 1.8, depth: 0.1 }, scene);
+    P.flag.position.set(flagAt.x, sy + 5, flagAt.z);
+    P.flag.material = this.mat('#ff4d4d', { glow: 0.3 }, P.mats);
+    P.flag.parent = P.node;
+
+    merge(built, P.node);
+
+    // Gold stars along the way, in different lanes.
+    const gemMat = glowMaterial(scene, '#ffd84d');
+    P.ledges.forEach((L, i) => {
+      if (i % 3 !== 1 || L.summit) return;
+      const g = BABYLON.MeshBuilder.CreatePolyhedron('star', { type: 1, size: 0.55 }, scene);
+      g.material = gemMat;
+      g.parent = P.node;
+      const ga = (L.a0 + L.a1) / 2;
+      const gy = L.y + 1.4;
+      const lane = Math.floor(seededPick(i + P.k * 100) * L.lanes);
+      g.position.copyFrom(spot(P, ga, gy, laneR(P, L.y, lane)));
+      P.gems.push({ a: ga, y: gy, lane, m: g });
+    });
+  }
+
+  // A rope bridge from the top of peak A to the start of the path on peak B:
+  // wooden planks with a little sag, rope rails, posts at each end.
+  makeBridge(A, B) {
+    const { scene } = this;
+    const from = spot(A, A.outA, A.summitY, laneR(A, A.summitY, 3) + 0.6);
+    const to = spot(B, B.startA, B.startY, laneR(B, B.startY, 3) + 0.6);
+    const len = BABYLON.Vector3.Distance(from, to);
+    const sag = Math.min(4, len * 0.04);
+    const dir = to.subtract(from).normalize();
+    const side = new BABYLON.Vector3(dir.z, 0, -dir.x);
+    const at = (t) => BABYLON.Vector3.Lerp(from, to, t).add(new BABYLON.Vector3(0, -sag * Math.sin(Math.PI * t), 0));
+    A.bridge = { from, to, len, at };
+    const built = [];
+    const wood = this.mat('#9a6a3c', {}, A.mats);
+    const dark = this.mat('#6a4424', {}, A.mats);
+    const rope = this.mat('#d8c08a', {}, A.mats);
+    const turnY = Math.atan2(dir.x, dir.z);
+    const planks = Math.ceil(len / 0.9);
+    for (let i = 0; i <= planks; i++) {
+      const p = at(i / planks);
+      const plank = BABYLON.MeshBuilder.CreateBox('plank', { width: 3.4, height: 0.2, depth: 0.7 }, scene);
+      plank.position.set(p.x, p.y - 0.1, p.z);
+      plank.rotation.y = turnY;
+      plank.material = i % 3 ? wood : dark;
+      plank.parent = A.node;
+      built.push(plank);
+    }
+    // Rope rails on both sides, in short straight bits that follow the sag.
+    for (const s of [-1, 1]) {
+      const bits = 24;
+      for (let i = 0; i < bits; i++) {
+        const p0 = at(i / bits).add(side.scale(s * 1.7)).add(new BABYLON.Vector3(0, 1.1, 0));
+        const p1 = at((i + 1) / bits).add(side.scale(s * 1.7)).add(new BABYLON.Vector3(0, 1.1, 0));
+        const piece = BABYLON.MeshBuilder.CreateCylinder('rope', { diameter: 0.12, height: BABYLON.Vector3.Distance(p0, p1) + 0.05, tessellation: 6 }, scene);
+        piece.position.copyFrom(p0.add(p1).scale(0.5));
+        piece.lookAt(p1);
+        piece.rotation.x += Math.PI / 2;
+        piece.material = rope;
+        piece.parent = A.node;
+        built.push(piece);
+      }
+      for (const end of [from, to]) {
+        const post = BABYLON.MeshBuilder.CreateCylinder('post', { diameter: 0.35, height: 2.4, tessellation: 8 }, scene);
+        post.position.copyFrom(end.add(side.scale(s * 1.8)).add(new BABYLON.Vector3(0, 0.8, 0)));
+        post.material = dark;
+        post.parent = A.node;
+        built.push(post);
+      }
+    }
+    merge(built, A.node);
   }
 
   // Is angle a over ledge L? (Any time round - angles wrap.)
   over(L, a, y) {
-    if (L.all) return true;
-    const pad = 0.3 / runR(y);
+    const pad = 0.3 / runR(this.P, y);
     return wrap(a - L.a0 + pad) <= L.a1 - L.a0 + 2 * pad;
-  }
-
-  // Gold stars along the way (they go into the ⭐ pile for every game).
-  makeStars() {
-    const mat = glowMaterial(this.scene, '#ffd84d');
-    this.gems = [];
-    this.ledges.forEach((L, i) => {
-      if (i % 3 !== 1 || L.all) return;
-      const m = BABYLON.MeshBuilder.CreatePolyhedron('star', { type: 1, size: 0.55 }, this.scene);
-      m.material = mat;
-      m.parent = this.root;
-      m.isPickable = false;
-      const a = (L.a0 + L.a1) / 2;
-      const y = L.y + 1.4;
-      const lane = Math.floor(seededPick(i) * L.lanes); // (a lane on this ledge - swipe to get it)
-      m.position.copyFrom(spot(a, y, laneR(L.y, lane)));
-      this.gems.push({ a, y, lane, m });
-    });
-    this.collected = 0;
   }
 
   // ---------- Climbers ----------
@@ -385,7 +500,7 @@ export default class Mountain {
     const skin = this.mat('#f0c39a');
     const pants = this.mat('#4b3a2a');
     const metal = this.mat('#8a8f9c', { shiny: 0.5 });
-    const part = (mesh, mat, x, y, z) => { mesh.material = mat; mesh.parent = node; mesh.position.set(x, y, z); mesh.isPickable = false; return mesh; };
+    const part = (mesh, mat, x, y, z) => { mesh.material = mat; mesh.parent = node; mesh.position.set(x, y, z); return mesh; };
     part(BABYLON.MeshBuilder.CreateCapsule('body', { radius: 0.32, height: 1.1, tessellation: 10 }, scene), jacket, 0, 1.25, 0);
     part(BABYLON.MeshBuilder.CreateSphere('head', { diameter: 0.6, segments: 10 }, scene), skin, 0.04, 2.05, 0);
     part(BABYLON.MeshBuilder.CreateSphere('hair', { diameter: 0.62, segments: 10, slice: 0.55 }, scene), pants, 0.0, 2.1, 0);
@@ -403,7 +518,6 @@ export default class Mountain {
       m.material = mat;
       m.parent = pivot;
       m.position.y = -len / 2;
-      m.isPickable = false;
       return pivot;
     };
     node.legs = [limb(pants, 0, 0.75, 0.75, 0.2), limb(pants, 0, 0.75, 0.75, 0.2)];
@@ -423,16 +537,16 @@ export default class Mountain {
   }
 
   moveRunner(r, s, now) {
-    // Running round the path (until you double-tap to stop).
+    const P = this.P;
     // Slide over to the lane you swiped to.
     r.laneF += (r.lane - r.laneF) * (1 - Math.pow(0.0005, s));
-    const myR = laneR(r.y, r.laneF);
+    const myR = laneR(P, r.y, r.laneF);
     // Auto run: keep going. Point & go: walk to the spot, then stop.
     r.moving = false;
-    if (!this.won && r.running) {
+    if (r.running) {
       r.a += r.dir * RUN * s / myR;
       r.moving = true;
-    } else if (!this.won && r.goal !== null) {
+    } else if (r.goal !== null) {
       const left = r.goal - r.a;
       if (Math.abs(left) * myR > 0.2) {
         r.dir = Math.sign(left);
@@ -443,7 +557,7 @@ export default class Mountain {
       }
     }
     // Jetpack: push up while BOOST (or a finger on the screen) is held and there's fuel.
-    const jet = (r.boosting || r.touchJet) && r.fuel > 0 && !this.won;
+    const jet = (r.boosting || r.touchJet) && r.fuel > 0;
     if (jet) {
       r.vy += BOOST_UP * s;
       r.fuel = Math.max(0, r.fuel - s / FUEL_SECS);
@@ -455,7 +569,8 @@ export default class Mountain {
     const oldY = r.y;
     r.y += r.vy * s;
     r.ground = false;
-    for (const L of this.ledges) {
+    r.on = null;
+    for (const L of P.ledges) {
       if (Math.abs(L.y - r.y) > 3 || !this.over(L, r.a, r.y)) continue;
       if (r.laneF > L.lanes - 0.5) continue; // out past the edge of a narrow bit: over you go!
       const falling = r.vy <= 0 && oldY >= L.y - 0.05 && r.y <= L.y;
@@ -464,6 +579,7 @@ export default class Mountain {
         r.y = L.y;
         r.vy = 0;
         r.ground = true;
+        r.on = L;
       }
     }
     if (r.y <= 0) {
@@ -471,12 +587,23 @@ export default class Mountain {
       r.vy = 0;
       r.ground = true;
     }
+    // Fell right off the bottom of the path (on a later peak)? Back to where the bridge came in.
+    if (this.cur > 0 && r.y < P.startY - 12) {
+      r.a = P.startA;
+      r.y = P.startY + 0.5;
+      r.vy = 0;
+      r.lane = r.laneF = 1;
+      this.pop('Oops! Back to the bridge', r.color);
+    }
     if (r.ground) r.fuel = Math.min(1, r.fuel + REFILL * s);
+    this.placeModel(r, spot(P, r.a, r.y, laneR(P, r.y, r.laneF)), -r.a + (r.dir > 0 ? 0 : Math.PI), jet, now);
+  }
 
-    // Place and animate the model (facing along the path).
+  // Put a climber's model at `pos`, facing `face`, legs going if they're moving.
+  placeModel(r, pos, face, jet, now) {
     const m = r.model;
-    m.position.copyFrom(spot(r.a, r.y, laneR(r.y, r.laneF)));
-    m.rotation.y = -r.a + (r.dir > 0 ? 0 : Math.PI);
+    m.position.copyFrom(pos);
+    m.rotation.y = face;
     const t = now / 1000;
     const run = r.ground && r.moving;
     const swing = run ? Math.sin(t * 14) * 0.8 : 0;
@@ -492,20 +619,23 @@ export default class Mountain {
 
   update(now, dt) {
     const s = dt / 1000;
+    const P = this.P;
     this.holdToJet(now);
-    for (const r of this.runners) this.moveRunner(r, s, now);
+    if (this.crossing) this.walkBridge(s, now);
+    else for (const r of this.runners) this.moveRunner(r, s, now);
     for (const c of this.clouds) {
       c.angle += c.speed * s;
-      c.position.x = Math.sin(c.angle) * c.dist;
-      c.position.z = -Math.cos(c.angle) * c.dist;
+      const d = P.baseR + 25 + c.spread * 60;
+      c.position.set(P.cx + Math.sin(c.angle) * d, 4 + c.lift * P.peak * 0.85, P.cz - Math.cos(c.angle) * d);
       c.rotation.y = -c.angle;
     }
     // Stars: spin, and get picked up.
-    for (const g of this.gems) {
+    for (const g of P.gems) {
       if (g.got) continue;
       g.m.rotation.y = now / 400;
+      if (this.crossing) continue;
       for (const r of this.runners) {
-        if (Math.abs(turn(r.a - g.a)) * runR(r.y) < 1.2 && Math.abs(r.y + 1 - g.y) < 1.6 && Math.abs(r.laneF - g.lane) < 0.6) {
+        if (Math.abs(turn(r.a - g.a)) * runR(P, r.y) < 1.2 && Math.abs(r.y + 1 - g.y) < 1.6 && Math.abs(r.laneF - g.lane) < 0.6) {
           g.got = true;
           g.m.setEnabled(false);
           this.collected += 1;
@@ -515,46 +645,160 @@ export default class Mountain {
         }
       }
     }
-    this.flag.rotation.y = Math.sin(now / 300) * 0.25;
-    // The top!
-    if (!this.won && this.runners.some((r) => r.ground && r.y >= this.summitY - 0.01)) this.win();
+    for (const Q of this.peaks) if (Q?.flag) Q.flag.rotation.y = Math.sin(now / 300) * 0.25;
+    // Made it to the top: across the bridge to the next peak!
+    if (!this.crossing && this.runners.some((r) => r.ground && r.on === this.P.summit)) this.startCrossing();
     this.moveCamera(s);
     this.drawHud();
   }
 
-  // The camera sits out from the mountain behind the climbers (the middle of
-  // two), a little above, and swings round the mountain with them. Zoomed
-  // right out, it looks at the whole mountain.
-  moveCamera(s) {
-    const rs = this.runners;
-    // Average angle (the short way round) and height.
-    const a = Math.atan2(rs.reduce((t, r) => t + Math.sin(r.a), 0), rs.reduce((t, r) => t + Math.cos(r.a), 0));
-    const y = rs.reduce((t, r) => t + r.y, 0) / rs.length;
-    const k = 1 - Math.pow(0.03, s);
-    this.camAngle += turn(a - this.camAngle) * k;
-    let dist = this.zoom;
-    if (rs.length > 1) {
-      const p = rs.map((r) => spot(r.a, r.y, laneR(r.y, r.laneF)));
-      dist = Math.max(dist, BABYLON.Vector3.Distance(p[0], p[1]) * 1.3 + 12);
+  // ---------- The rope bridge ----------
+
+  // Top of a peak: a cheer, stars, then everyone walks across together.
+  startCrossing() {
+    const P = this.P;
+    const next = this.peaks[this.cur + 1];
+    stars.add(10);
+    this.banner(`${P.theme.icon} ${P.theme.name}! +10 ⭐`, `Next: ${next.theme.icon} ${next.theme.name}`);
+    const B = P.bridge;
+    // Each climber: from where they are (a climber left behind gets a lift)
+    // to the start of the bridge, then across it.
+    this.crossing = {
+      t: 0,
+      runners: this.runners.map((r, i) => {
+        const here = spot(P, r.a, r.y, laneR(P, r.y, r.laneF));
+        const start = B.from.add(new BABYLON.Vector3(0, 0, 0));
+        const lead = BABYLON.Vector3.Distance(here, start);
+        return { r, here, start, lead, delay: i * 0.35 };
+      }),
+    };
+    for (const r of this.runners) {
+      r.running = false;
+      r.goal = null;
+      r.boosting = false;
     }
-    this.camDist = (this.camDist ?? dist) + (dist - (this.camDist ?? dist)) * k;
-    const t = Math.min(1, Math.max(0, (this.camDist - ZOOM.start) / (ZOOM.far - ZOOM.start)));
-    const near = spot(this.camAngle, y + 1.5);
-    const whole = new BABYLON.Vector3(0, PEAK * 0.42, 0);
-    const want = BABYLON.Vector3.Lerp(near, whole, t * t);
-    if (!this.look) this.look = want.clone();
-    this.look.addInPlace(want.subtract(this.look).scale(k));
-    // Out from the mountain, up a bit, and a little to the side.
-    const ca = this.camAngle - 0.18;
-    const dir = new BABYLON.Vector3(Math.sin(ca), 0.42, -Math.cos(ca)).normalize();
-    this.camera.position.copyFrom(this.look.add(dir.scale(this.camDist)));
-    this.camera.setTarget(this.look);
-    // The sun stays behind the camera, so the side you're on is lit.
-    const sun = this.scene.getLightByName('sun');
-    if (sun) sun.direction.set(-Math.sin(ca) * 0.6, -1, Math.cos(ca) * 0.6);
   }
 
-  // ---------- Touch: tap to run there, pinch to zoom ----------
+  walkBridge(s, now) {
+    const C = this.crossing;
+    const B = this.P.bridge;
+    C.t += s;
+    let done = true;
+    for (const w of C.runners) {
+      const r = w.r;
+      const d = Math.max(0, (C.t - w.delay) * CROSS);
+      let pos;
+      let face;
+      let flying = false;
+      if (d < w.lead) {
+        // Getting to the bridge (flying up if they were behind).
+        const t = d / w.lead;
+        pos = BABYLON.Vector3.Lerp(w.here, w.start, t);
+        flying = w.start.y - w.here.y > 2;
+        if (flying) pos.y += Math.sin(Math.PI * t) * 3;
+        face = faceAlong(w.start.subtract(w.here));
+        done = false;
+      } else {
+        const t = Math.min(1, (d - w.lead) / B.len);
+        pos = B.at(t);
+        face = faceAlong(B.to.subtract(B.from));
+        if (t < 1) done = false;
+      }
+      r.ground = !flying;
+      r.moving = true;
+      r.pos = pos;
+      // (side by side on the bridge, not on top of each other)
+      const sideways = new BABYLON.Vector3(B.to.z - B.from.z, 0, B.from.x - B.to.x).normalize().scale((r.i - 0.5) * 1.4 * (this.runners.length > 1 ? 1 : 0));
+      this.placeModel(r, pos.add(sideways), face, flying, now);
+    }
+    if (done) this.arrive();
+  }
+
+  // Off the bridge onto the next peak: its path starts right here.
+  arrive() {
+    const old = this.P;
+    this.cur += 1;
+    const P = this.P;
+    this.crossing = null;
+    this.runners.forEach((r, i) => {
+      r.a = P.startA + 0.04 + i * 0.05;
+      r.y = P.startY;
+      r.vy = 0;
+      r.ground = true;
+      r.on = null;
+      r.dir = 1;
+      r.lane = r.laneF = i;
+      r.fuel = 1;
+    });
+    // Keep the camera where it is, just measured from the new peak.
+    const c = this.camera.position;
+    this.camAngle = Math.atan2(c.x - P.cx, -(c.z - P.cz));
+    this.backdrop.position.set(P.cx, 0, P.cz);
+    // Get the one after ready, and throw away the one before last.
+    this.makePeak(this.cur + 1);
+    const gone = this.peaks[this.cur - 2];
+    if (gone) this.dropPeak(gone);
+    void old;
+  }
+
+  banner(title, sub) {
+    const { W, H } = this.world;
+    const b = el('div', 'climb-banner');
+    b.innerHTML = `<div>${title}</div><div class="climb-banner-sub">${sub}</div>`;
+    Object.assign(b.style, { left: `${W / 2}px`, top: `${H * 0.32}px` });
+    this.ui.append(b);
+    setTimeout(() => b.remove(), 3200);
+  }
+
+  // ---------- Camera ----------
+
+  // The camera sits out from the mountain behind the climbers (the middle of
+  // two), a little above, and swings round the mountain with them. Zoomed
+  // right out, it looks at the whole mountain. On a bridge, it watches from
+  // the side.
+  moveCamera(s) {
+    const P = this.P;
+    const rs = this.runners;
+    const k = 1 - Math.pow(0.03, s);
+    const far = Math.max(210, P.peak * 2.6);
+    let dist = Math.min(this.zoom, far);
+    let want;
+    let dir;
+    if (this.crossing) {
+      const mid = rs.reduce((t, r) => t.add(r.pos || BABYLON.Vector3.Zero()), BABYLON.Vector3.Zero()).scale(1 / rs.length);
+      want = mid.add(new BABYLON.Vector3(0, 1.5, 0));
+      const B = P.bridge;
+      const along = B.to.subtract(B.from).normalize();
+      dir = new BABYLON.Vector3(along.z, 0.5, -along.x).add(along.scale(-0.35)).normalize();
+      dist = Math.max(dist, 30);
+    } else {
+      // Average angle (the short way round) and height.
+      const a = Math.atan2(rs.reduce((t, r) => t + Math.sin(r.a), 0), rs.reduce((t, r) => t + Math.cos(r.a), 0));
+      const y = rs.reduce((t, r) => t + r.y, 0) / rs.length;
+      this.camAngle += turn(a - this.camAngle) * k;
+      if (rs.length > 1) {
+        const p = rs.map((r) => spot(P, r.a, r.y, laneR(P, r.y, r.laneF)));
+        dist = Math.max(dist, BABYLON.Vector3.Distance(p[0], p[1]) * 1.3 + 12);
+      }
+      const t = Math.min(1, Math.max(0, ((this.camDist ?? dist) - ZOOM.start) / (far - ZOOM.start)));
+      const near = spot(P, this.camAngle, y + 1.5);
+      const whole = new BABYLON.Vector3(P.cx, P.peak * 0.42, P.cz);
+      want = BABYLON.Vector3.Lerp(near, whole, t * t);
+      const ca = this.camAngle - 0.18;
+      dir = new BABYLON.Vector3(Math.sin(ca), 0.42, -Math.cos(ca)).normalize();
+    }
+    this.camDist = (this.camDist ?? dist) + (dist - (this.camDist ?? dist)) * k;
+    if (!this.look) this.look = want.clone();
+    this.look.addInPlace(want.subtract(this.look).scale(k));
+    this.camDir = this.camDir ? BABYLON.Vector3.Lerp(this.camDir, dir, k).normalize() : dir;
+    this.camera.position.copyFrom(this.look.add(this.camDir.scale(this.camDist)));
+    this.camera.setTarget(this.look);
+    // The sun stays behind the camera, so the side you're looking at is lit.
+    const sun = this.scene.getLightByName('sun');
+    if (sun) sun.direction.set(-this.camDir.x * 0.6, -1, -this.camDir.z * 0.6);
+  }
+
+  // ---------- Touch: tap, hold, swipe, pinch ----------
 
   setUpTouch() {
     const stage = document.getElementById('stage');
@@ -569,7 +813,7 @@ export default class Mountain {
     // Holding a finger down (not zooming) fires that climber's jetpack.
     this.holdToJet = (now) => {
       for (const r of this.runners) r.touchJet = false;
-      if (pinch) return;
+      if (pinch || this.crossing) return;
       for (const f of fingers.values()) {
         if (f.r && !f.swiping && now - f.t > HOLD_MS) f.r.touchJet = true;
       }
@@ -583,7 +827,6 @@ export default class Mountain {
         pinch = { d: spread(), zoom: this.zoom };
         return;
       }
-      if (this.won) return;
       // Which climber: one player - always Blue. Two players - your half of
       // the screen (left = Blue, right = Orange). What it does is decided when
       // the finger lifts (a hold is the jetpack, not a tap).
@@ -622,7 +865,7 @@ export default class Mountain {
       }
       // A quick flick up or down changes lanes (as soon as it's far enough).
       const dy = f.y - f.y0;
-      if (f.r && !f.swiped && Math.abs(dy) > swipeDist() && Math.abs(dy) > Math.abs(f.x - f.x0)) {
+      if (f.r && !f.swiped && !this.crossing && Math.abs(dy) > swipeDist() && Math.abs(dy) > Math.abs(f.x - f.x0)) {
         f.swiped = true;
         f.swiping = true;
         f.r.lane = Math.max(0, Math.min(MAX_LANES - 1, f.r.lane + (dy < 0 ? -1 : 1)));
@@ -633,7 +876,7 @@ export default class Mountain {
     const up = (e) => {
       const f = fingers.get(e.pointerId);
       const now = performance.now();
-      if (f?.r && !pinch && !this.won && !f.swiping && now - f.t < HOLD_MS) tapped(f, now);
+      if (f?.r && !pinch && !this.crossing && !f.swiping && now - f.t < HOLD_MS) tapped(f, now);
       fingers.delete(e.pointerId);
       if (fingers.size < 2) pinch = null;
     };
@@ -662,13 +905,20 @@ export default class Mountain {
     return { x: (cx - rect.left) * eng.getRenderWidth() / rect.width, y: (cy - rect.top) * eng.getRenderHeight() / rect.height };
   }
 
+  // Where climber r is on the screen, and where a step further round would be.
+  onScreen(r) {
+    const eng = this.scene.getEngine();
+    const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
+    const m = this.scene.getTransformMatrix();
+    const here = BABYLON.Vector3.Project(spot(this.P, r.a, r.y + 1), BABYLON.Matrix.Identity(), m, view);
+    const ahead = BABYLON.Vector3.Project(spot(this.P, r.a + 0.05, r.y + 1), BABYLON.Matrix.Identity(), m, view);
+    return { here, ahead };
+  }
+
   // dir: which way round the path the tap is (1 = the way the angle grows).
   // angle: how far round the path that spot is (for point & go).
   sideOf(at, r) {
-    const eng = this.scene.getEngine();
-    const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
-    const here = BABYLON.Vector3.Project(spot(r.a, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
-    const ahead = BABYLON.Vector3.Project(spot(r.a + 0.05, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
+    const { here, ahead } = this.onScreen(r);
     const plusIsRight = ahead.x > here.x;
     const dir = (at.x > here.x) === plusIsRight ? 1 : -1;
     const perAngle = Math.max(1, Math.abs(ahead.x - here.x) / 0.05); // screen pixels per bit of angle
@@ -689,15 +939,12 @@ export default class Mountain {
     const half = rect.width / 2;
     const left = rect.left + (r.i === 0 ? 0 : half);
     const onRight = cx > left + half / 2;
-    const eng = this.scene.getEngine();
-    const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
-    const here = BABYLON.Vector3.Project(spot(r.a, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
-    const ahead = BABYLON.Vector3.Project(spot(r.a + 0.05, r.y + 1), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
+    const { here, ahead } = this.onScreen(r);
     return onRight === (ahead.x > here.x) ? 1 : -1;
   }
 
   setZoom(z) {
-    this.zoom = Math.min(ZOOM.far, Math.max(ZOOM.near, z));
+    this.zoom = Math.min(Math.max(210, this.P.peak * 2.6), Math.max(ZOOM.near, z));
   }
 
   // ---------- Buttons and numbers on screen ----------
@@ -711,6 +958,9 @@ export default class Mountain {
     this.starEl = el('div', 'climb-alt');
     Object.assign(this.starEl.style, { left: '24px', top: '86px' });
     ui.append(this.starEl);
+    this.peakEl = el('div', 'climb-alt climb-peak');
+    Object.assign(this.peakEl.style, { left: '24px', top: '150px' });
+    ui.append(this.peakEl);
     this.fuelEls = [];
     button(ui, W - 80, 52, '◀ Back', () => this.onBack(), { width: 130, height: 60, fontSize: 24 });
     this.controls = [];
@@ -797,7 +1047,7 @@ export default class Mountain {
     const r = this.addRunner(1);
     // Start next to blue.
     const b = this.runners[0];
-    r.a = b.a - 2 / runR(b.y);
+    r.a = b.a - 2 / runR(this.P, b.y);
     r.y = b.y;
     r.lane = r.laneF = 1;
     r.dir = b.dir;
@@ -805,9 +1055,10 @@ export default class Mountain {
   }
 
   drawHud() {
-    const best = Math.max(...this.runners.map((r) => r.y));
+    const best = Math.max(...this.runners.map((r) => (this.crossing ? r.pos?.y ?? r.y : r.y)));
     this.altEl.textContent = `⛰️ ${Math.round(best * METERS)} m`;
     this.starEl.textContent = `⭐ ${this.collected}`;
+    this.peakEl.textContent = `${this.P.theme.icon} Peak ${this.cur + 1}`;
     this.runners.forEach((r, i) => {
       const f = this.fuelEls[i];
       if (!f) return;
@@ -832,45 +1083,48 @@ export default class Mountain {
     this.ui.append(p);
     setTimeout(() => p.remove(), 900);
   }
-
-  // ---------- The top! ----------
-
-  win() {
-    this.won = true;
-    for (const r of this.runners) { r.boosting = false; r.running = false; }
-    stars.add(10);
-    const { W, H } = this.world;
-    const box = el('div', 'winner');
-    box.style.top = `${H * 0.3}px`;
-    box.innerHTML = '<div class="winner-title" style="color:#ffd84d">🏔️ You made it!</div>'
-      + `<div class="winner-sub">${Math.round(this.summitY * METERS)} m · ⭐ ${this.collected} + 10 for the top</div>`;
-    this.ui.append(box);
-    button(this.ui, W / 2, H * 0.3 + 150, 'Climb again', () => this.onRestart(),
-      { width: 300, height: 84, fontSize: 38, color: '#2ecc71' });
-  }
 }
 
 // ---------- Helpers ----------
 
-// Rock: warm browns in blotches (it's stretched over the mountain).
-function rockTexture(scene) {
+// Join lots of little pieces into one mesh per paint (much faster to draw).
+function merge(meshes, parent) {
+  const byMat = new Map();
+  for (const m of meshes) {
+    if (!byMat.has(m.material)) byMat.set(m.material, []);
+    byMat.get(m.material).push(m);
+  }
+  for (const list of byMat.values()) {
+    for (const m of list) m.computeWorldMatrix(true);
+    const one = BABYLON.Mesh.MergeMeshes(list, true, true);
+    if (one) one.parent = parent;
+  }
+}
+
+// Which way a model (built facing +x) should turn to face along `v`.
+function faceAlong(v) {
+  return Math.atan2(-v.z, v.x);
+}
+
+// Rock: blotches of the peak's colour, lighter and darker (stretched over the mountain).
+function rockTexture(scene, color, seed) {
   const t = new BABYLON.DynamicTexture('rock', { width: 256, height: 256 }, scene, true);
   const ctx = t.getContext();
-  ctx.fillStyle = '#a8724e';
+  const base = hex(color);
+  const shade = (k) => base.scale(k).toHexString();
+  ctx.fillStyle = color;
   ctx.fillRect(0, 0, 256, 256);
-  const rand = seeded(3);
-  const tones = ['#9a6644', '#b88160', '#8c5c3e', '#c08d68', '#7f5438'];
+  const rand = seeded(seed);
+  const tones = [shade(0.9), shade(1.12), shade(0.82), shade(1.2), shade(0.74)];
   for (let i = 0; i < 160; i++) {
     ctx.fillStyle = tones[Math.floor(rand() * tones.length)];
     const x = rand() * 256;
     const y = rand() * 256;
-    const w = 12 + rand() * 30;
-    const h = 8 + rand() * 18;
     ctx.beginPath();
-    ctx.ellipse(x, y, w / 2, h / 2, rand() * 3, 0, Math.PI * 2);
+    ctx.ellipse(x, y, (12 + rand() * 30) / 2, (8 + rand() * 18) / 2, rand() * 3, 0, Math.PI * 2);
     ctx.fill();
   }
-  ctx.strokeStyle = 'rgba(60, 35, 20, 0.35)';
+  ctx.strokeStyle = 'rgba(30, 20, 10, 0.3)';
   ctx.lineWidth = 2;
   for (let i = 0; i < 40; i++) {
     ctx.beginPath();
@@ -892,7 +1146,7 @@ function seededPick(i) {
   return x - Math.floor(x);
 }
 
-// The same "random" numbers every time (so the mountain is always the same).
+// The same "random" numbers every time (so the mountains are always the same).
 function seeded(seed) {
   let a = seed;
   return () => {

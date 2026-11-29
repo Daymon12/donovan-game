@@ -309,3 +309,7 @@ html, body {
 .climb-btn.auto-run.point { background: rgba(61, 107, 255, 0.55); box-shadow: 0 0 24px rgba(61, 107, 255, 0.8); }
 .climb-half { pointer-events: none; box-sizing: border-box; background: linear-gradient(to top, color-mix(in srgb, var(--c) 18%, transparent), transparent 45%); }
 .climb-half.right { border-left: 3px dashed rgba(255, 255, 255, 0.45); }
+.climb-banner { transform: translate(-50%, -50%); text-align: center; font-size: 56px; font-weight: bold; color: #ffd84d; white-space: nowrap;
+  -webkit-text-stroke: 3px #3a2a00; paint-order: stroke fill; text-shadow: 0 0 24px rgba(255, 216, 77, 0.6); animation: wave-in 3.2s forwards; pointer-events: none; }
+.climb-banner-sub { font-size: 34px; color: #fff; -webkit-text-stroke: 2px #1a2a40; margin-top: 6px; }
+.climb-peak { font-size: 26px; }
