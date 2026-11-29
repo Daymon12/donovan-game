@@ -36,6 +36,11 @@ export function makePanel(ui, ship, { top, y, height, width }) {
   }
   const cx = 18 + big / 2;
   const cy = height / 2;
+  // ⚡ heat ring round the shoot button: green, yellow, red... too hot!
+  const heatRing = el('div', 'heat-ring');
+  const ring = big + 16;
+  Object.assign(heatRing.style, { left: `${cx - ring / 2}px`, top: `${cy - ring / 2}px`, width: `${ring}px`, height: `${ring}px` });
+  powers.append(heatRing);
   const fire = el('div', 'fire-btn tap');
   Object.assign(fire.style, { left: `${cx - big / 2}px`, top: `${cy - big / 2}px`, width: `${big}px`, height: `${big}px` });
   const fireIcon = fire.appendChild(el('div', 'fire-icon'));
@@ -68,6 +73,7 @@ export function makePanel(ui, ship, { top, y, height, width }) {
 
   const buttons = {};
   const smalls = [];
+  let hookBtn = null;
   for (const key of Object.keys(POWERS)) {
     const b = el('div', 'power tap');
     b.textContent = POWERS[key].icon;
@@ -117,6 +123,7 @@ export function makePanel(ui, ship, { top, y, height, width }) {
   // Fuel gauge (open space only: it takes the place of health and lives).
   const fuel = el('div', 'fuel');
   const fuelFill = fuel.appendChild(el('div', 'fuel-fill'));
+  const fuelSecs = fuel.appendChild(el('div', 'fuel-secs')); // reserve countdown
   fuel.style.display = 'none';
   info.append(score, health, lives, fuel);
 
@@ -148,33 +155,91 @@ export function makePanel(ui, ship, { top, y, height, width }) {
         buttons[key].cool.style.height = `${Math.round(left * 100)}%`;
       }
       fire.cool.style.height = `${Math.round(ship.cooldownLeft(ship.power, now) * 100)}%`;
+      // Lightning heat.
+      const zap = ship.power === 'electric';
+      heatRing.style.display = zap ? '' : 'none';
+      const over = zap && now < ship.overheatUntil;
+      fire.classList.toggle('overheat', over);
+      if (zap) {
+        const h = over ? 1 : ship.heat;
+        const col = over || h > 0.8 ? '#ff3b3b' : h > 0.5 ? '#ffd84d' : '#2ecc71';
+        heatRing.style.background = `conic-gradient(${col} ${Math.round(h * 360)}deg, rgba(255, 255, 255, 0.12) 0deg)`;
+        fireName.textContent = over ? `Too hot! ${Math.ceil((ship.overheatUntil - now) / 1000)}` : POWERS[ship.power].name;
+      }
+      if (hookBtn) hookBtn.classList.toggle('on', !!ship.tow);
     },
-    // Open space: a 4th button switches the guns off (it saves gas).
-    // onToggle(off) is called with true when the guns go off.
-    addGunSwitch(onToggle) {
-      const b = el('div', 'power gun-switch tap');
-      b.style.fontSize = `${Math.round(small * 0.5)}px`;
-      b.textContent = '🔫';
-      let off = false;
-      b.addEventListener('pointerdown', (e) => {
+    // Open space: the 🔥 button becomes the 🗺️ map (onMap), and a Boost
+    // button appears - hold it to fire the thrusters (onBoost(true/false)).
+    spaceMode({ onMap, onBoost, hook, onHook }) {
+      const old = buttons.lava;
+      delete buttons.lava;
+      const mapBtn = el('div', 'power map-btn tap');
+      mapBtn.textContent = '🗺️';
+      mapBtn.style.fontSize = `${Math.round(small * 0.5)}px`;
+      mapBtn.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
-        off = !off;
-        b.textContent = off ? '🚫' : '🔫';
-        b.classList.toggle('off', off);
-        powers.classList.toggle('guns-off', off);
-        onToggle(off);
+        onMap();
       });
-      powers.append(b);
-      smalls.push(b);
+      old.replaceWith(mapBtn);
+      smalls[smalls.indexOf(old)] = mapBtn;
+      // 🪝 Grappling hook (only if the ship has one): tap to grab, tap to let go.
+      if (hook) {
+        hookBtn = el('div', 'power hook-btn tap');
+        hookBtn.textContent = '🪝';
+        hookBtn.style.fontSize = `${Math.round(small * 0.5)}px`;
+        hookBtn.style.setProperty('--on', '#ffe9a8');
+        hookBtn.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          onHook();
+        });
+        powers.append(hookBtn);
+        smalls.push(hookBtn);
+      }
       arrange();
+      if (ship.power === 'lava') ship.setPower('electric');
+      draw();
+
+      // Boost: its own button (hold it down), a bit bigger than the power buttons.
+      const size = Math.round(small * 1.3);
+      const boost = el('div', 'boost-btn tap');
+      const left = cx + big / 2 + small + 26;
+      Object.assign(boost.style, { left: `${left}px`, top: `${cy - size / 2}px`, width: `${size}px`, height: `${size}px` });
+      const icon = boost.appendChild(el('div', 'boost-icon'));
+      icon.textContent = '🚀';
+      icon.style.fontSize = `${Math.round(size * 0.4)}px`;
+      const word = boost.appendChild(el('div', 'boost-name'));
+      word.textContent = 'Boost';
+      word.style.fontSize = `${Math.round(size * 0.18)}px`;
+      let finger = null;
+      boost.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (finger !== null) return;
+        finger = e.pointerId;
+        boost.classList.add('pressed');
+        onBoost(true);
+      });
+      const letGo = (e) => {
+        if (e.pointerId !== finger) return;
+        finger = null;
+        boost.classList.remove('pressed');
+        onBoost(false);
+      };
+      window.addEventListener('pointerup', letGo);
+      window.addEventListener('pointercancel', letGo);
+      powers.append(boost);
+      powers.style.width = `${left + size + 8}px`;
     },
     // 0..1 of a tank. Pulses when it's getting low.
-    setFuel(f) {
+    // reserve = { frac, secs } once the tank is empty: the gauge turns yellow
+    // and counts down.
+    setFuel(f, reserve = null) {
       health.style.display = 'none';
       lives.style.display = 'none';
       fuel.style.display = '';
-      fuelFill.style.height = `${Math.round(f * 100)}%`;
-      fuel.classList.toggle('low', f < 0.3);
+      fuel.classList.toggle('reserve', !!reserve);
+      fuelFill.style.height = `${Math.round((reserve ? reserve.frac : f) * 100)}%`;
+      fuelSecs.textContent = reserve ? String(Math.ceil(reserve.secs)) : '';
+      fuel.classList.toggle('low', !reserve && f < 0.3);
     },
     setScore(n) {
       score.textContent = String(n);

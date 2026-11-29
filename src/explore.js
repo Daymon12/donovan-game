@@ -20,6 +20,7 @@
 // Each game makes a different universe; asteroids you've smashed stay smashed.
 import { el } from './hud.js';
 import { glowMaterial } from './world.js';
+import * as stars from './stars.js';
 
 const CHUNK = 900;            // size of one square of space (pixels)
 const LOAD_EDGE = 500;        // make squares this far past the edge of the screen
@@ -34,7 +35,8 @@ const FILL_COST = 5;          // points for a full tank at a gas station
 const FILL_MS = 900;          // how long the gauge takes to fill up
 const FEET_PER_PIXEL = 0.5;   // for the "how far to the gas" countdown
 const STATION_REACH = 115;
-const GUNS_OFF_GAS = 0.5;     // with the guns switched off, flying uses half the gas
+const RESERVE_SECS = 30;      // out of gas: the yellow reserve lasts this long, then boom
+const COME_BACK_MS = 2500;    // after blowing up, back in action this long later
 const STATION_FAR = [1600, 2400]; // how far away the first gas station is hidden
 const MAP_REACH = 170;        // the map station's pad (both ships have to fit inside)
 const MAP_SPAN = 8000;        // the map shows this many pixels of space across
@@ -47,6 +49,11 @@ const FIRST_STAGE = 1;
 const WORMHOLE_JUMP = [4000, 7000]; // how far a wormhole throws you
 const COMET_EVERY = [7000, 13000];
 const ROCK_PUSH = 40;
+// 🪝 The grappling hook (a part on the back of the ship):
+const HOOK_REACH = 320;       // how far it can grab
+const ROPE = 120;             // rope length (plus the size of what it holds)
+const ROPE_SNAP = 3;          // pulled this many rope lengths away: snap!
+const TOW_GAS = 1.3;          // towing uses a bit more gas
 const COLORS = ['#ff7a45', '#2ec4ff', '#7bd389', '#c77dff', '#ffd84d', '#ff5d8f', '#4dd0e1', '#e0a96d'];
 const NEBULA_COLORS = ['#7a3cff', '#ff3c8a', '#2e8bff', '#20c9a0'];
 const NAME_A = ['Zor', 'Blip', 'Wum', 'Kip', 'Glo', 'Mib', 'Tazz', 'Noo', 'Quib', 'Fizz', 'Bon', 'Yay'];
@@ -115,12 +122,17 @@ export default class Explore {
     this.starLayers = makeStarLayers(this);
   }
 
-  // A ship comes along: full tank, and the guns-off switch.
+  // A ship comes along: full tank, the map button and the Boost button.
   addShip(ship) {
     ship.fuel = 1;
-    ship.gunsOff = false;
+    ship.reserve = null;
     ship.panel.setFuel(1);
-    ship.panel.addGunSwitch((off) => { ship.gunsOff = off; if (off) ship.iceCharge = 0; });
+    ship.panel.spaceMode({
+      onMap: () => (this.mapEl ? this.closeMap() : this.openMap()),
+      onBoost: (on) => { ship.boosting = on; },
+      hook: ship.hasHook,
+      onHook: () => this.toggleHook(ship),
+    });
   }
 
   destroy() {
@@ -139,13 +151,15 @@ export default class Explore {
   // ---------- Every frame ----------
 
   update(now, dt) {
-    if (this.mapEl) return; // everything waits while the map is open
     const s = dt / 1000;
     const ships = this.game.ships;
     const before = ships.map((sh) => ({ x: sh.x, y: sh.y }));
     for (const ship of ships) ship.update(now, dt);
+    for (const ship of ships) this.pullRope(ship, s);
     this.followCamera(s);
     ships.forEach((sh, k) => this.burnFuel(sh, Math.hypot(sh.x - before[k].x, sh.y - before[k].y)));
+    for (const sh of ships) this.reserveGas(sh, s);
+    this.moveMapShips();
     this.loadNearby();
     this.moveStars();
 
@@ -154,6 +168,7 @@ export default class Explore {
 
     for (const ship of ships) {
       this.shootRocks(ship);
+      if (!ship.alive) continue;
       this.visitStations(ship, now);
       this.visitPlanets(ship);
       this.visitUfos(ship, now);
@@ -447,6 +462,105 @@ export default class Explore {
     }
   }
 
+  // ---------- The grappling hook ----------
+
+  // Where the hook is on the ship (its back), on the board.
+  hookPoint(ship) {
+    const a = ship.hookAt || { ox: 0, oy: ship.halfH };
+    const o = ship.turn(a.ox, a.oy);
+    return { x: ship.x + o.x, y: ship.y + o.y };
+  }
+
+  // 🪝 button: grab the other ship (or the nearest rock), or let go.
+  toggleHook(ship) {
+    if (ship.tow) {
+      this.letGo(ship);
+      return;
+    }
+    if (!ship.alive) return;
+    const from = this.hookPoint(ship);
+    const near = (o) => Math.hypot(o.x - from.x, o.y - from.y);
+    const friend = this.game.ships.find((o) => o !== ship && o.alive && near(o) < HOOK_REACH);
+    let tow = friend ? { kind: 'ship', obj: friend, r: Math.max(friend.halfW, friend.halfH) } : null;
+    if (!tow) {
+      const rock = this.rocks.filter((r) => !r.scored && near(r) < HOOK_REACH + r.r).sort((a, b) => near(a) - near(b))[0];
+      if (rock) tow = { kind: 'rock', obj: rock, r: rock.r };
+    }
+    if (!tow) {
+      this.popup('🪝 Too far!', from.x, from.y, '#ffe9a8', 30);
+      return;
+    }
+    ship.tow = tow;
+    tow.rope = BABYLON.MeshBuilder.CreateBox('rope', { width: 3, height: 3, depth: 1 }, this.scene);
+    tow.rope.material = glowMaterial(this.scene, '#ffe9a8');
+    tow.rope.parent = this.root;
+    this.world.burst(tow.obj.x, tow.obj.y, { count: 8, color: '#ffe9a8', size: [4, 9], dist: [20, 50], ms: 300 });
+  }
+
+  letGo(ship, snap = false) {
+    if (!ship.tow) return;
+    ship.tow.rope.dispose();
+    if (snap) {
+      const o = ship.tow.obj;
+      this.popup('💥 Snap!', o.x, o.y, '#ffe9a8', 34);
+    }
+    ship.tow = null;
+  }
+
+  // The rope: like a stretchy string. When it's pulled tight it drags what
+  // it's holding along behind (swinging round corners like a balloon).
+  pullRope(ship, s) {
+    const tow = ship.tow;
+    if (!tow) return;
+    const o = tow.obj;
+    if (!ship.alive || (tow.kind === 'ship' && !o.alive) || (tow.kind === 'rock' && o.scored)) {
+      this.letGo(ship);
+      return;
+    }
+    const h = this.hookPoint(ship);
+    const dx = o.x - h.x;
+    const dy = o.y - h.y;
+    const d = Math.hypot(dx, dy) || 1;
+    const len = ROPE + tow.r;
+    if (d > len * ROPE_SNAP) {
+      this.letGo(ship, true);
+      return;
+    }
+    if (d > len) {
+      const k = 1 - Math.pow(0.0005, s);
+      const pullX = -dx / d * (d - len) * k;
+      const pullY = -dy / d * (d - len) * k;
+      o.x += pullX;
+      o.y += pullY;
+      // It keeps the speed it's dragged at (so it swings and coasts).
+      o.vx = pullX / Math.max(s, 0.001);
+      o.vy = pullY / Math.max(s, 0.001);
+      if (tow.kind === 'ship') {
+        if (!o.finger && !o.stick) o.target = { x: o.x, y: o.y }; // not steering: just get pulled
+        o.place();
+      } else {
+        o.model.position.copyFrom(this.world.at(o.x, o.y, 0));
+      }
+    }
+    // Draw the rope from the hook to what it's holding.
+    const a = this.world.at(h.x, h.y, 15);
+    const b = this.world.at(o.x, o.y, 15);
+    const r = tow.rope;
+    r.position.set((a.x + b.x) / 2, 15, (a.z + b.z) / 2);
+    r.scaling.z = Math.max(1, BABYLON.Vector3.Distance(a, b));
+    r.rotation.y = Math.atan2(b.x - a.x, b.z - a.z);
+    // A rock towed into a gas station gets sold: double points!
+    if (tow.kind === 'rock') {
+      const st = this.allStations().find((t) => Math.hypot(o.x - t.x, o.y - t.y) < STATION_REACH);
+      if (st) {
+        this.letGo(ship);
+        this.breakRock(o, ship);
+        this.addPoints(ship, o.points, st.x, st.y - 60);
+        this.banner('🪨 Sold a rock! Double points!', '#ffd84d');
+      }
+    }
+  }
+
   breakRock(rock, ship) {
     if (rock.scored) return;
     rock.scored = true;
@@ -465,16 +579,65 @@ export default class Explore {
   // ---------- Fuel and space stations ----------
 
   // Flying uses gas. With an empty tank the ship can only crawl.
+  // Flying uses gas by how far you go: cruising 1x, boosting 2x, and
+  // coasting is free.
   burnFuel(ship, dist) {
-    if (!dist) return;
-    const was = ship.fuel;
-    this.setFuel(ship, ship.fuel - dist / TANK * (ship.gunsOff ? GUNS_OFF_GAS : 1));
-    if (was > 0 && ship.fuel <= 0) this.banner(`⛽ ${ship.name} is out of gas!`, '#ff4d4d');
+    let use = ship.engine ?? 1;
+    if (!dist || !use || ship.fuel <= 0) return;
+    if (ship.tow) use *= TOW_GAS;
+    // Bigger tanks go farther; more boosters drink more.
+    this.setFuel(ship, ship.fuel - dist / (TANK * (ship.gasCap || 1)) * use * (ship.burn || 1));
   }
 
   setFuel(ship, f) {
     ship.fuel = clamp(f, 0, 1);
+    if (ship.fuel > 0) ship.reserve = null;
     ship.panel.setFuel(ship.fuel);
+  }
+
+  // Out of gas: you don't blow up straight away. The gauge turns yellow and
+  // counts down 30 seconds of reserve - get to a gas station before it's gone!
+  reserveGas(ship, s) {
+    if (!ship.alive || ship.fuel > 0) return;
+    if (ship.reserve == null) {
+      ship.reserve = 1;
+      this.banner(`⚠️ ${ship.name}: reserve gas! 30 seconds`, '#ffd84d');
+    }
+    ship.reserve = Math.max(0, ship.reserve - s / RESERVE_SECS);
+    ship.panel.setFuel(0, { frac: ship.reserve, secs: ship.reserve * RESERVE_SECS });
+    if (ship.reserve <= 0) this.blowUp(ship);
+  }
+
+  // The reserve ran out: boom. Back a moment later, next to the other ship
+  // (or at the nearest gas station), with a little gas.
+  blowUp(ship) {
+    ship.reserve = null;
+    ship.boosting = false;
+    ship.explode();
+    this.banner(`💥 ${ship.name} ran out of gas!`, '#ff4d4d');
+    setTimeout(() => {
+      if (this.game.destroyed) return;
+      const other = this.game.ships.find((o) => o !== ship && o.alive);
+      let spot;
+      if (other) {
+        spot = { x: other.x + 120, y: other.y };
+      } else {
+        const st = this.allStations().sort((p, q) => Math.hypot(p.x - ship.x, p.y - ship.y) - Math.hypot(q.x - ship.x, q.y - ship.y))[0];
+        spot = { x: st.x, y: st.y + STATION_REACH + 70 };
+        this.setCamera(spot.x - this.world.W / 2, spot.y - this.world.H / 2);
+      }
+      ship.x = spot.x;
+      ship.y = spot.y;
+      ship.target = { ...spot };
+      ship.vx = 0;
+      ship.vy = 0;
+      ship.alive = true;
+      ship.model.setEnabled(true);
+      ship.place();
+      this.setFuel(ship, 0.25);
+      this.world.burst(ship.x, ship.y, { count: 14, color: ship.color, size: [8, 16], dist: [40, 110], ms: 500 });
+      this.banner(`🚀 ${ship.name} is back!`, ship.color);
+    }, COME_BACK_MS);
   }
 
   // Stations that are built right now. kind = 'gas', 'map' or null for both.
@@ -633,18 +796,17 @@ export default class Explore {
     this.mapHint = one || null;
   }
 
-  // A big map over the whole screen: space from far above. The ships are
-  // tiny, and every gas station near by shows up. Tap one to go there.
+  // A big see-through map over the whole screen: space from far above,
+  // like looking at the ship's console. The game keeps going (the ships
+  // drift), but you can't steer while it's open. The ships are tiny, and
+  // every gas station near by shows up. Tap one to go there.
   openMap() {
+    if (this.mapEl) return;
     const { W, H } = this.world;
     const ships = this.game.ships;
     for (const sh of ships) {
-      sh.finger = null;
-      sh.firing = false;
-      sh.pointerId = null;
-      sh.vx = 0;
-      sh.vy = 0;
-      sh.target = { x: sh.x, y: sh.y };
+      sh.controlsOff = true;
+      sh.boosting = false;
     }
     const mid = {
       x: ships.reduce((t, sh) => t + sh.x, 0) / ships.length,
@@ -660,7 +822,7 @@ export default class Explore {
     canvas.width = W;
     canvas.height = H;
     const ctx = canvas.getContext('2d');
-    ctx.fillStyle = 'rgba(8, 10, 32, 0.96)';
+    ctx.fillStyle = 'rgba(8, 10, 32, 0.6)';
     ctx.fillRect(0, 0, W, H);
     ctx.fillStyle = 'rgba(220, 228, 255, 0.5)';
     for (let k = 0; k < 220; k++) ctx.fillRect(Math.random() * W, Math.random() * H, 1.5, 1.5);
@@ -719,21 +881,18 @@ export default class Explore {
       });
     }
 
-    // The two ships: little arrows, pointing the way they face.
-    for (const sh of ships) {
-      const p = toMap(sh.x, sh.y);
+    // The ships: little arrows, pointing the way they face (they keep
+    // moving on the map while it's open - see moveMapShips).
+    this.mapShips = ships.map((sh) => {
       const mark = map.appendChild(el('div', 'map-ship'));
       mark.textContent = '▲';
       mark.style.color = sh.color;
-      mark.style.left = `${p.x}px`;
-      mark.style.top = `${p.y}px`;
-      mark.style.transform = `translate(-50%, -50%) rotate(${sh.heading}rad)`;
-    }
-
-    const you = map.appendChild(el('div', 'map-you'));
-    you.textContent = 'YOU';
-    you.style.left = `${W / 2}px`;
-    you.style.top = `${H / 2 + 26}px`;
+      const you = map.appendChild(el('div', 'map-you'));
+      you.textContent = ships.length > 1 ? sh.name.toUpperCase() : 'YOU';
+      you.style.borderColor = sh.color;
+      return { sh, mark, you };
+    });
+    this.toMap = toMap;
 
     const close = map.appendChild(el('div', 'btn tap map-close'));
     close.textContent = '✕ Close';
@@ -745,11 +904,26 @@ export default class Explore {
     });
     this.game.ui.append(map);
     this.mapEl = map;
+    this.moveMapShips();
   }
 
   closeMap() {
     this.mapEl?.remove();
     this.mapEl = null;
+    for (const sh of this.game.ships) sh.controlsOff = false;
+  }
+
+  moveMapShips() {
+    if (!this.mapEl) return;
+    for (const { sh, mark, you } of this.mapShips) {
+      const p = this.toMap(sh.x, sh.y);
+      mark.style.left = `${p.x}px`;
+      mark.style.top = `${p.y}px`;
+      mark.style.transform = `translate(-50%, -50%) rotate(${sh.heading}rad)`;
+      mark.style.opacity = sh.alive ? 1 : 0.3;
+      you.style.left = `${p.x}px`;
+      you.style.top = `${p.y + 26}px`;
+    }
   }
 
   // In a station: 5 points fills the tank right up.
@@ -936,6 +1110,7 @@ export default class Explore {
 
   addPoints(ship, n, x, y) {
     ship.score += n;
+    stars.add(n); // (the shared ⭐ pile, for the ship builder)
     ship.panel.setScore(ship.score);
     this.popup(`+${n}`, x, y, ship.color, 40 + n * 8);
   }

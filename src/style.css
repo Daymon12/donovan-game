@@ -191,8 +191,6 @@ html, body {
 @keyframes fuel-pulse { to { border-color: #fff; transform: scale(1.25); box-shadow: 0 0 22px #ff3b3b; } }
 .station-label { transform: translate(-50%, -50%); font-size: 30px; font-weight: bold; color: #ff6b6b; pointer-events: none;
   -webkit-text-stroke: 2px #3a0000; paint-order: stroke fill; white-space: nowrap; }
-.gun-switch.off { background: #8a1f1f; opacity: 1; box-shadow: 0 0 14px #ff4d4d; }
-.powers.guns-off .power:not(.gun-switch) { opacity: 0.3; }
 .gas-pointer { transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; pointer-events: none; }
 .gas-arrowhead { font-size: 44px; line-height: 1; color: #ff3b3b; -webkit-text-stroke: 3px #3a0000; text-shadow: 0 0 24px rgba(255, 59, 59, 0.9);
   animation: gas-arrow-pulse 0.6s ease-in-out infinite alternate; }
@@ -230,10 +228,62 @@ html, body {
 .fire-btn.pressed { transform: scale(0.9); box-shadow: 0 0 36px var(--on); }
 .fire-name { font-weight: bold; color: #fff; -webkit-text-stroke: 1px rgba(0, 0, 0, 0.5); paint-order: stroke fill; margin-top: 2px; }
 .fire-btn .cool { position: absolute; left: 0; right: 0; bottom: 0; height: 0; background: rgba(10, 12, 30, 0.7); pointer-events: none; }
-.powers.guns-off .fire-btn { opacity: 0.3; }
 
 /* Joystick steering */
 .stick { width: 140px; height: 140px; border-radius: 50%; border: 4px solid; box-sizing: border-box; transform: translate(-50%, -50%);
   background: rgba(255, 255, 255, 0.06); pointer-events: none; opacity: 0.8; }
 .stick-knob { position: absolute; left: 50%; top: 50%; width: 60px; height: 60px; border-radius: 50%; transform: translate(-50%, -50%);
   box-shadow: 0 0 16px rgba(255, 255, 255, 0.4); }
+
+/* Open space: Boost (hold it), the map button, reserve gas */
+.boost-btn { position: absolute; border-radius: 22px; box-sizing: border-box; display: flex; flex-direction: column;
+  align-items: center; justify-content: center; line-height: 1.05; background: linear-gradient(#ff9a3c, #e0541c);
+  border: 4px solid #ffd2a8; box-shadow: 0 0 16px rgba(255, 140, 60, 0.6), 0 5px 0 rgba(0, 0, 0, 0.4); transition: transform 0.08s; }
+.boost-btn.pressed { transform: scale(0.9); box-shadow: 0 0 34px #ffb347; }
+.boost-name { font-weight: bold; color: #fff; -webkit-text-stroke: 1px rgba(0, 0, 0, 0.45); paint-order: stroke fill; }
+.powers .map-btn { background: #1f5f8a; opacity: 1; border: 3px solid #7fe3ff; }
+.fuel.reserve { border-color: #ffd84d; animation: fuel-pulse-yellow 0.45s ease-in-out infinite alternate; }
+.fuel.reserve .fuel-fill { background: #ffd84d; box-shadow: 0 0 12px #ffd84d; }
+.fuel.reserve::after { content: ''; }
+@keyframes fuel-pulse-yellow { to { transform: scale(1.25); box-shadow: 0 0 22px #ffd84d; border-color: #fff; } }
+.fuel-secs { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 20px; font-weight: bold;
+  color: #3a2a00; -webkit-text-stroke: 0; }
+
+/* ⚡ heat ring round the shoot button */
+.heat-ring { position: absolute; border-radius: 50%; pointer-events: none; }
+.fire-btn.overheat { border-color: #ff3b3b; background: radial-gradient(circle at 35% 30%, #8a2a2a, #3a1010); animation: overheat-shake 0.12s infinite alternate; }
+@keyframes overheat-shake { to { transform: translateX(2px) rotate(2deg); } }
+.powers .hook-btn { background: #4a4a2a; opacity: 1; }
+
+/* Ship builder: panels, stars, paint */
+.star-count { font-size: 34px; font-weight: bold; color: #ffd84d; -webkit-text-stroke: 2px #3a2a00; paint-order: stroke fill; }
+.side-pane { box-sizing: border-box; padding: 14px; border-radius: 20px; background: rgba(20, 24, 60, 0.94);
+  border: 3px solid rgba(255, 255, 255, 0.18); display: flex; flex-direction: column; gap: 10px;
+  opacity: 0; pointer-events: none; transform: translateX(-30px); transition: opacity 0.18s, transform 0.18s; }
+.side-pane.right { transform: translateX(30px); }
+.side-pane.show { opacity: 1; pointer-events: auto; transform: none; }
+.pane-head { display: flex; align-items: center; gap: 10px; }
+.pane-icon { font-size: 44px; line-height: 1; }
+.pane-name { font-size: 24px; font-weight: bold; color: #ffd84d; line-height: 1.1; }
+.pane-say { font-size: 18px; line-height: 1.25; }
+.pane-bad { font-size: 16px; color: #ffb3a0; line-height: 1.25; }
+.pane-effects { display: flex; flex-direction: column; gap: 4px; font-size: 16px; }
+.pane-effects > div { display: flex; justify-content: space-between; gap: 8px; }
+.pane-effects > div > span:last-child { color: #7bd389; font-weight: bold; }
+.pane-where { font-size: 16px; color: #aab0d8; }
+.side-pane .pane-btn { position: static; transform: none; width: auto; height: 52px; font-size: 22px; margin-top: 4px; }
+.side-pane .pane-btn:active { transform: scale(0.95); }
+.paint-dots { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; }
+.paint-dot { aspect-ratio: 1; border-radius: 50%; border: 3px solid rgba(255, 255, 255, 0.25); cursor: pointer; }
+.paint-dot.on { border-color: #fff; box-shadow: 0 0 10px #fff; }
+.paint-finish { display: flex; gap: 6px; }
+.paint-opt { flex: 1; text-align: center; font-size: 15px; font-weight: bold; padding: 8px 4px; border-radius: 12px; background: #3a4070; cursor: pointer; }
+.paint-opt.on { background: #5b6ee1; outline: 3px solid #fff; }
+.paint-opt.wide { flex: none; }
+.part-btn.locked { opacity: 0.7; }
+.part-price { font-size: 13px; color: #ffd84d; font-weight: bold; }
+.part-btn.blueprint { background: #2f5a4a; }
+.builder-hint { transform: translate(-50%, -50%); font-size: 24px; font-weight: bold; color: #ffd84d; white-space: nowrap;
+  background: rgba(20, 24, 60, 0.9); padding: 6px 14px; border-radius: 14px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.builder-hint.show { opacity: 1; }
+.btn.dim { filter: grayscale(0.8); opacity: 0.6; }

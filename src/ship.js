@@ -43,7 +43,17 @@ const HIT_W = 26;             // hit box (a bit smaller than the ship, so near-m
 const HIT_H = 30;
 // Which way the Kenney ship model points; turn it so its nose faces "up" on screen.
 const MODEL_TURN = Math.PI;
-const CELL = 22;               // a built ship's squares are this many pixels
+const CELL = 22;
+// ⚡ Lightning heats the guns up. Let go before the bar is full - if it fills
+// up, the guns overheat and are stuck for a while.
+const HEAT_FULL_MS = 3000;     // nonstop lightning fills the heat bar in this long
+const HEAT_COOL_MS = 1500;     // ...and an empty-handed bar cools from full in this long
+const OVERHEAT_MS = 4000;      // overheated: stuck this long (less with solar wings)
+// Open space thrusters (the Boost button), like a moon lander:
+const BOOST_PUSH = 420;        // how hard the thrusters push (pixels/second, every second)
+const BOOST_TOP = 3.5;         // boosting can reach this many times the normal cruise speed
+const COAST_SLOWING = 0.85;    // coasting keeps this much of its speed each second
+const COAST_NUDGE = 160;       // steering while coasting: little side thrusters               // a built ship's squares are this many pixels
 // Bullet speed and size come from the Settings screen (see settings.js).
 
 const COOLDOWNS = { freeze: ICE_COOLDOWN_MS, lava: LAVA_COOLDOWN_MS };
@@ -70,6 +80,8 @@ export default class Ship {
     this.iceCharge = 0;      // 0 = empty, 1 = full (fires)
     this.readyAt = { freeze: 0, lava: 0 }; // when each cool-down ends
 
+    this.heat = 0;            // ⚡ heat bar: 0 = cool, 1 = overheated
+    this.overheatUntil = 0;
     this.lives = MAX_LIVES;
     this.alive = true;
     this.safeUntil = 0;
@@ -92,7 +104,8 @@ export default class Ship {
       this.modelTurn = MODEL_TURN;
       const mine = hex(color);
       paint(this.model, (c) => (isColourful(c) ? mine : c));
-      Object.assign(this, { halfW: HALF_W, halfH: HALF_H, hitW: HIT_W, hitH: HIT_H, follow: FOLLOW_SPEED, maxHealth: MAX_HEALTH });
+      Object.assign(this, { halfW: HALF_W, halfH: HALF_H, hitW: HIT_W, hitH: HIT_H, follow: FOLLOW_SPEED, maxHealth: MAX_HEALTH,
+        gasCap: 1, burn: 1, hasHook: false, heatUp: 1, coolDown: 1 });
       this.guns = [{ ox: 0, muzzle: -HALF_H, P: { shots: [0], rate: 1, speed: 1, size: 1 }, last: 0 }];
       this.flames = [];
     }
@@ -120,6 +133,13 @@ export default class Ship {
     this.hitH = this.halfH * 0.75;
     this.follow = st.follow;
     this.maxHealth = st.maxHealth;
+    this.gasCap = st.gasCap;      // tank size (1 = normal)
+    this.burn = st.burn;          // how thirsty the boosters are
+    this.hasHook = st.hook;
+    this.heatUp = st.heatUp;
+    this.coolDown = st.coolDown;
+    const hook = this.model.parts.find((p) => p.P.kind === 'hook');
+    if (hook) this.hookAt = { ox: hook.ox, oy: hook.oy + CELL * 0.45 };
     // Guns, front ones first (the ice blast comes out of the front one).
     this.guns = this.model.parts.filter((p) => p.P.kind === 'gun')
       .map((p) => ({ ox: p.ox, muzzle: p.oy - p.P.h * CELL / 2, P: p.P, node: p.node, last: 0 }))
@@ -166,8 +186,9 @@ export default class Ship {
 
   // Fire right away if this power is ready (a quick tap fires straight away).
   tryFire(now) {
-    if (!this.alive || this.gunsOff) return;
+    if (!this.alive) return;
     if (this.power === 'electric') {
+      if (now < this.overheatUntil) return; // too hot!
       // Each gun keeps its own pace (big guns are slower, lasers quicker).
       for (const g of this.guns) {
         if (now - g.last > FIRE_EVERY_MS * g.P.rate) {
@@ -217,14 +238,16 @@ export default class Ship {
     this.aimTurrets();
     // Booster flames: bigger while moving, always flickering a little.
     for (const [i, fl] of this.flames.entries()) {
-      fl.scaling.y = 0.55 + Math.min(1, moved * 2.5) + 0.15 * Math.sin(now / 45 + i * 2);
+      const blast = this.engine === 2 ? 1 : 0; // boosting: big flames
+      fl.scaling.y = 0.55 + Math.min(1, moved * 2.5) + blast + 0.15 * Math.sin(now / 45 + i * 2);
     }
     this.model.rotation.z += (lean - this.model.rotation.z) * 0.2;
 
-    if (this.firing && !this.gunsOff) {
+    this.heatGuns(now, dt);
+    if (this.firing) {
       this.tryFire(now);
       // Ice: grow the crystal; when full, blast it.
-      if (this.power === 'freeze' && now >= this.readyAt.freeze) {
+      if (this.power === 'freeze' && now >= this.readyAt.freeze && this.guns[0]) {
         this.iceCharge += dt / ICE_CHARGE_MS;
         if (this.iceCharge >= 1) {
           this.iceCharge = 0;
@@ -264,16 +287,50 @@ export default class Ship {
       this.target.x = this.finger.x + this.world.cameraX;
       this.target.y = this.finger.y + this.world.cameraY;
     }
-    // Out in space it's a calm, slow cruise. Out of gas: just a crawl
-    // (enough to limp to a station).
+    // Map open: hands off the controls (the ship just drifts to a stop).
+    if (this.controlsOff) this.target = { x: this.x, y: this.y };
+    // Out in space it's a calm, slow cruise. Out of gas (on reserve): just a
+    // crawl, enough to limp to a station.
     const top = this.fuel <= 0 ? 30 : 65 + 450 * this.follow;
     const dx = this.target.x - this.x;
     const dy = this.target.y - this.y;
     const d = Math.hypot(dx, dy);
-    const want = Math.min(top, d * 4);
-    const k = 1 - Math.pow(0.002, s); // speed catches up quickly, but smoothly
-    this.vx = (this.vx || 0) + ((d ? dx / d * want : 0) - (this.vx || 0)) * k;
-    this.vy = (this.vy || 0) + ((d ? dy / d * want : 0) - (this.vy || 0)) * k;
+    const steering = !this.controlsOff && (this.finger || this.stick) && d > 5;
+    this.vx = this.vx || 0;
+    this.vy = this.vy || 0;
+    const speed0 = Math.hypot(this.vx, this.vy);
+    // How hard the engine works (for gas): 0 = coasting, 1 = cruising, 2 = boosting.
+    this.engine = 0;
+    if (this.boosting && !this.controlsOff && this.fuel > 0) {
+      // Thrusters: push the way you're steering (or straight ahead).
+      const ux = steering ? dx / d : Math.sin(this.heading);
+      const uy = steering ? dy / d : -Math.cos(this.heading);
+      this.vx += ux * BOOST_PUSH * s;
+      this.vy += uy * BOOST_PUSH * s;
+      const sp = Math.hypot(this.vx, this.vy);
+      if (sp > top * BOOST_TOP) {
+        this.vx *= top * BOOST_TOP / sp;
+        this.vy *= top * BOOST_TOP / sp;
+      }
+      this.engine = 2;
+    } else if (speed0 > top * 1.05) {
+      // Faster than cruising: coast through space, slowing only a little.
+      // Steering gives it little nudges.
+      const keep = Math.pow(COAST_SLOWING, s);
+      this.vx *= keep;
+      this.vy *= keep;
+      if (steering) {
+        this.vx += dx / d * COAST_NUDGE * s;
+        this.vy += dy / d * COAST_NUDGE * s;
+        this.engine = 1;
+      }
+    } else {
+      const want = Math.min(top, d * 4);
+      const k = 1 - Math.pow(0.002, s); // speed catches up quickly, but smoothly
+      this.vx += ((d ? dx / d * want : 0) - this.vx) * k;
+      this.vy += ((d ? dy / d * want : 0) - this.vy) * k;
+      this.engine = d > 3 ? 1 : 0;
+    }
     this.x += this.vx * s;
     this.y += this.vy * s;
     const speed = Math.hypot(this.vx, this.vy);
@@ -287,10 +344,31 @@ export default class Ship {
   }
 
   // The ice crystal at the gun tip: grows (and wobbles) as it charges.
+  // ⚡ heat: shooting lightning fills the bar, letting go cools it. If it gets
+  // all the way to the top, the guns overheat: stuck, then back to cool.
+  heatGuns(now, dt) {
+    if (now < this.overheatUntil) return;
+    if (this.overheatUntil) {
+      this.overheatUntil = 0;
+      this.heat = 0;
+    }
+    const shooting = this.firing && this.power === 'electric' && this.guns.length;
+    if (shooting) {
+      this.heat += dt / HEAT_FULL_MS * this.heatUp;
+      if (this.heat >= 1) {
+        this.heat = 1;
+        this.overheatUntil = now + OVERHEAT_MS / this.coolDown;
+        this.world.burst(this.x, this.y, { count: 10, color: '#d8d8d8', size: [8, 16], dist: [20, 70], ms: 700, h: 50 }); // steam
+      }
+    } else {
+      this.heat = Math.max(0, this.heat - dt / HEAT_COOL_MS * this.coolDown);
+    }
+  }
+
   drawCharge(now) {
     const c = this.iceCharge;
     const m = this.chargeMesh;
-    if (c <= 0 || this.power !== 'freeze') {
+    if (c <= 0 || this.power !== 'freeze' || !this.guns[0]) {
       m.setEnabled(false);
       return;
     }

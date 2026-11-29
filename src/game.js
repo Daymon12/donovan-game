@@ -24,6 +24,7 @@ import { makePanel, button, el, SIDE_COLUMN } from './hud.js';
 import { glowMaterial } from './world.js';
 import Explore from './explore.js';
 import * as settings from './settings.js';
+import * as stars from './stars.js';
 
 // How deep each player's strip is, as a share of the screen height
 // (0.25 = each player gets a quarter, the middle gets half).
@@ -386,6 +387,7 @@ export default class Game {
   scorePoint(rock, scorer) {
     rock.vanish();
     scorer.score += 1;
+    stars.add(1); // (the shared ⭐ pile, for the ship builder)
     scorer.panel.setScore(scorer.score);
 
     // "+1" pops up where the rock crossed.

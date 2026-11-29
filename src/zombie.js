@@ -36,6 +36,7 @@ import { button, el } from './hud.js';
 import { hex, glowMaterial, setVisibility, paint as paintModel } from './world.js';
 import * as sound from './sound.js';
 import * as wii from './wiimote.js';
+import * as stars from './stars.js';
 
 const JEEP_TOP_SPEED = 300;    // pixels per second
 const JEEP_TURN = 5;           // how fast it turns (radians per second)
@@ -1141,6 +1142,7 @@ export default class ZombieGame {
       z.knockedOut = true;
       this.knockOut(z);
       this.points += POINTS[z.kind];
+      stars.add(POINTS[z.kind]); // (the shared ⭐ pile, for the ship builder)
       this.drawPoints();
       this.popText(z.x, z.y - 30, `+${POINTS[z.kind]}`, '#ffd84d', 28);
       if (z.kind === 'boss') this.bossDefeated(z, now);
