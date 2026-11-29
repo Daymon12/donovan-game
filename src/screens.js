@@ -7,6 +7,7 @@ import { button, el } from './hud.js';
 import { VERSION } from './version.js';
 import { checkForUpdate } from './update.js';
 import * as settings from './settings.js';
+import Mountain from './mountain.js';
 import { hangarScreen, builderScreen, playerCount } from './shipbuilder.js';
 
 let leave = () => {}; // cleans up the current screen
@@ -37,8 +38,9 @@ function titleScreen(world, ui) {
   pick.textContent = 'Pick a game';
   Object.assign(pick.style, { left: `${W / 2}px`, top: `${tilesY - 140}px`, transform: 'translateX(-50%)', fontSize: '28px', color: '#c9cdf0' });
   ui.append(pick);
-  tile(ui, W / 2 - 140, tilesY, '🚀', 'Space Rocks', '#5b6ee1', () => open(world, ui, hangar));
-  tile(ui, W / 2 + 140, tilesY, '🧟', 'Zombie Jeep', '#3f8f3a', () => open(world, ui, zombieScreen));
+  tile(ui, W / 2 - 270, tilesY, '🚀', 'Space Rocks', '#5b6ee1', () => open(world, ui, hangar));
+  tile(ui, W / 2, tilesY, '🧟', 'Zombie Jeep', '#3f8f3a', () => open(world, ui, zombieScreen));
+  tile(ui, W / 2 + 270, tilesY, '⛰️', 'Mountain', '#b8743f', () => open(world, ui, mountainScreen));
 
   // Grown-up corner: version number, update. (Settings are in the Hangar.)
 
@@ -128,6 +130,14 @@ function tile(ui, x, y, icon, name, color, onPress) {
 }
 
 // ---------- Games ----------
+
+function mountainScreen(world, ui) {
+  const game = new Mountain(world, ui, {
+    onBack: () => open(world, ui, titleScreen),
+    onRestart: () => open(world, ui, mountainScreen),
+  });
+  return () => game.destroy();
+}
 
 function zombieScreen(world, ui) {
   const game = new ZombieGame(world, ui, {

@@ -287,3 +287,20 @@ html, body {
   background: rgba(20, 24, 60, 0.9); padding: 6px 14px; border-radius: 14px; opacity: 0; transition: opacity 0.2s; pointer-events: none; }
 .builder-hint.show { opacity: 1; }
 .btn.dim { filter: grayscale(0.8); opacity: 0.6; }
+
+/* Mountain Climb */
+.climb-alt { font-size: 34px; font-weight: bold; color: #fff; background: rgba(20, 40, 70, 0.75); padding: 6px 18px; border-radius: 16px; white-space: nowrap; }
+.climb-fuel { transform: translateX(-50%); display: flex; align-items: center; gap: 10px; }
+.climb-jet { font-size: 30px; }
+.climb-bar { width: 300px; height: 26px; border-radius: 14px; background: rgba(10, 30, 60, 0.75); border: 3px solid rgba(255, 255, 255, 0.8); overflow: hidden; }
+.climb-fill { height: 100%; width: 100%; border-radius: 10px; box-shadow: 0 0 12px #3df2ff; }
+.climb-fuel.empty .climb-bar { animation: climb-blink 0.4s infinite alternate; }
+@keyframes climb-blink { to { border-color: #ff4d4d; } }
+.climb-btn { transform: translate(-50%, -50%); border-radius: 50%; border: 5px solid; box-sizing: border-box;
+  display: flex; align-items: center; justify-content: center; font-size: 30px; font-weight: bold; color: #fff;
+  background: rgba(255, 255, 255, 0.22); -webkit-text-stroke: 1px rgba(0, 0, 0, 0.4); paint-order: stroke fill;
+  box-shadow: 0 0 18px rgba(255, 255, 255, 0.35); transition: transform 0.08s; user-select: none; }
+.climb-btn.pressed { transform: translate(-50%, -50%) scale(0.9); background: rgba(255, 255, 255, 0.4); }
+.climb-hint { transform: translate(-50%, -50%); text-align: center; font-size: 36px; font-weight: bold; color: #fff; white-space: nowrap; pointer-events: none;
+  background: rgba(20, 40, 70, 0.75); padding: 10px 22px; border-radius: 18px; animation: climb-hint-fade 4s forwards; }
+@keyframes climb-hint-fade { 75% { opacity: 1; } 100% { opacity: 0; } }
