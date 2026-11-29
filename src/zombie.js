@@ -1929,7 +1929,8 @@ const ZOMBIE_MODELS = {
 
 let shadowMaterial = null;
 
-function makeZombie(game, kind = 'slow') {
+// (Also used by Mountain Climb - game just needs .world and .root.)
+export function makeZombie(game, kind = 'slow') {
   const { scene } = game.world;
   const info = ZOMBIE_MODELS[kind];
   const z = new BABYLON.TransformNode('zombie', scene);
@@ -2029,8 +2030,13 @@ function armsForward(body, rig) {
 // arms up and down - left and right taking turns, quicker for fast zombies.
 function placeZombie(game, z) {
   z.model.position.copyFrom(game.world.at(z.x, z.y, -10));
-  const t = performance.now() / 1000 * ARM_BOB_SPEED[z.kind] + z.model.armPhase;
-  for (const p of z.model.armPoses) {
+  bobZombieArms(z.model, z.kind);
+}
+
+// The arms bobbing up and down (also used by Mountain Climb).
+export function bobZombieArms(model, kind) {
+  const t = performance.now() / 1000 * ARM_BOB_SPEED[kind] + model.armPhase;
+  for (const p of model.armPoses) {
     const k = (Math.sin(t + (p.side > 0 ? Math.PI : 0)) + 1) / 2;
     BABYLON.Quaternion.SlerpToRef(p.low, p.high, k, p.arm.rotationQuaternion);
   }

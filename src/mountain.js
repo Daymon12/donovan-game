@@ -21,6 +21,15 @@
 // coins 🪙 on the way - stand at a gap with 3 and a plank bridge gets built
 // across it. Then fetch the cart and pull it over.
 //
+// Zombies 🧟 (the ones from Zombie Jeep): a big, slow horde. About 15
+// seconds in they start coming up from the bottom of the path, lots of them,
+// and climb after you - there's no going back down. They can't fly, so they
+// fall off at any gap that hasn't got a bridge (but your coin bridges let them
+// across too!). They follow you over the rope bridge to the next peak. One
+// bumps into you and you get knocked back, drop the cart and lose a coin.
+// Jetpack over them or swipe to another lane to get past. If the zombies get
+// to your cart, you lose! (Zombies can be switched off at the start.)
+//
 // The camera follows you round the mountain from a little above, so the
 // mountain turns as you go. Pinch (or the mouse wheel) to zoom in close, or
 // all the way out to see the whole mountain.
@@ -30,6 +39,7 @@
 import { button, el } from './hud.js';
 import { glowMaterial, hex } from './world.js';
 import * as stars from './stars.js';
+import { makeZombie, bobZombieArms } from './zombie.js';
 
 const FIRST_PEAK = 80;        // how tall the first mountain is
 const TALLER = 35;            // each next mountain is this much taller
@@ -55,6 +65,14 @@ const METERS = 10;            // height shown = units x this
 const COINS_PER_BRIDGE = 3;   // coins to build a plank bridge over a gap
 const TRAIL = 2.6;            // the cart rolls this far behind (or in front of) you
 const NEAR_GAP = 1.8;         // standing this close to a gap's edge builds the bridge
+const ZOMBIES_AFTER = 15;     // seconds into the first peak before the horde starts coming
+const ZOMBIES_FOLLOW = 6;     // on later peaks: they start coming over the bridge this long after you
+const ZOMBIE_EVERY = 1.8;     // a new one this often (seconds)...
+const MAX_ZOMBIES = 20;       // ...up to this many at once
+const ZOMBIE_H = 2.3;         // how tall a zombie is (the climbers are about 2.4)
+const ZOMBIE_SPEED = { slow: 1.7, fast: 2.5 }; // really slow (you run at 7)
+const ZOMBIE_BRIDGE = 2;      // ...a bit quicker walking over a rope bridge
+const BUMPED_SAFE = 1.6;      // after a bump, zombies can't get you again for this long (seconds)
 const ZOOM = { near: 8, start: 34 };
 const PLAYERS = [
   { name: 'Blue', color: '#2ec4ff' },
@@ -141,11 +159,17 @@ export default class Mountain {
     this.makePeak(1);
     this.collected = 0;
     this.coins = 0;
+    this.zombies = [];
+    this.zClock = 0;          // seconds on this peak (zombies start after a while)
+    this.nextZombie = ZOMBIES_AFTER;
 
     this.runners = [];
     this.addRunner(0);
     this.makeCart();
     this.makeHud();
+    this.started = false;
+    this.lost = false;
+    this.askZombies();
     this.setUpTouch();
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.mountain = this; // for testing from the browser console
@@ -166,6 +190,7 @@ export default class Mountain {
     this.lights.forEach((l, i) => { l.intensity = this.saved.light[i]; });
     if (this.saved.sunDir) scene.getLightByName('sun').direction.copyFrom(this.saved.sunDir);
     for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
+    this.clearZombies();
     for (const P of this.peaks) if (P) this.dropPeak(P);
     this.root.dispose(false, false);
     for (const m of this.mats) m.dispose(false, true);
@@ -407,7 +432,8 @@ export default class Mountain {
       const step = len + gap / r;
       if (gap) P.gaps.push({ a0: a + len, a1: a + step, y: lastY, built: false }); // (a coin bridge can go here)
       a += step;
-      y += LOOP_RISE * step / TAU;
+      // (never more than a step the cart can roll up - even after a gap)
+      y += Math.min(LOOP_RISE * step / TAU, STEP - 0.15);
       if (rand() < P.theme.trees) {
         const ta = a - step + len * rand();
         const t = spot(P, ta, lastY, rockAt(P, lastY, ta) + 0.3);
@@ -450,17 +476,32 @@ export default class Mountain {
     });
 
     // Coins 🪙 (for building bridges over gaps): on every other ledge, in the
-    // middle of the path so you pick them up whichever lane you're in.
+    // middle of the path so you pick them up whichever lane you're in. And
+    // always enough: if you've picked up every coin so far, you have the 3 you
+    // need at each gap (extra coins go on the ledges just before a gap).
     const coinMat = glowMaterial(scene, '#ffae1f');
+    const gapAfter = (L) => P.gaps.some((g) => Math.abs(g.a0 - L.a1) < 1e-6);
+    let bank = 0;
     P.ledges.forEach((L, i) => {
-      if (i % 2 || L.summit) return;
-      const c = BABYLON.MeshBuilder.CreateCylinder('coin', { diameter: 0.9, height: 0.14, tessellation: 18 }, scene);
-      c.material = coinMat;
-      c.parent = P.node;
-      const ca = L.a0 + (L.a1 - L.a0) * 0.3;
-      const cy = L.y + 1.2;
-      c.position.copyFrom(spot(P, ca, cy, laneR(P, L.y, (L.lanes - 1) / 2, ca)));
-      P.coins.push({ a: ca, y: cy, m: c });
+      if (L.summit) return;
+      let n = i % 2 ? 0 : 1;
+      bank += n;
+      if (gapAfter(L)) {
+        if (bank < COINS_PER_BRIDGE) {
+          n += COINS_PER_BRIDGE - bank;
+          bank = COINS_PER_BRIDGE;
+        }
+        bank -= COINS_PER_BRIDGE;
+      }
+      for (let k = 0; k < n; k++) {
+        const c = BABYLON.MeshBuilder.CreateCylinder('coin', { diameter: 0.9, height: 0.14, tessellation: 18 }, scene);
+        c.material = coinMat;
+        c.parent = P.node;
+        const ca = L.a0 + (L.a1 - L.a0) * (n > 1 ? 0.15 + 0.6 * k / (n - 1) : 0.3);
+        const cy = L.y + 1.2;
+        c.position.copyFrom(spot(P, ca, cy, laneR(P, L.y, (L.lanes - 1) / 2, ca)));
+        P.coins.push({ a: ca, y: cy, m: c });
+      }
     });
   }
 
@@ -471,7 +512,7 @@ export default class Mountain {
     const wood = this.mat('#a8743f', {}, P.mats);
     const dark = this.mat('#6a4424', {}, P.mats);
     const y = g.y;
-    const wide0 = LANE0 - LANE_W / 2 + 2 * LANE_W + 0.15;
+    const wide0 = LANE0 - LANE_W / 2 + MAX_LANES * LANE_W + 0.15; // (as wide as the widest path)
     const planks = Math.max(3, Math.ceil((g.a1 - g.a0) * (rockR(P, y) + wide0) / 0.8));
     for (let i = 0; i < planks; i++) {
       const mid = g.a0 + (g.a1 - g.a0) * (i + 0.5) / planks;
@@ -484,7 +525,7 @@ export default class Mountain {
       plank.material = i % 3 ? wood : dark;
       plank.parent = P.node;
     }
-    P.ledges.push({ a0: g.a0 - 0.02, a1: g.a1 + 0.02, y, r: runR(P, y), lanes: 2 });
+    P.ledges.push({ a0: g.a0 - 0.02, a1: g.a1 + 0.02, y, r: runR(P, y), lanes: MAX_LANES });
     this.pop('🌉 Bridge built!', '#ffd84d');
   }
 
@@ -597,6 +638,160 @@ export default class Mountain {
     node.arms[0].position.z = -0.36;
     node.arms[1].position.z = 0.36;
     return node;
+  }
+
+  // ---------- Zombies ----------
+
+  // Every frame (not on a bridge): bring on zombies now and then, move them,
+  // and see if they bump anyone.
+  zombieTime(s, now) {
+    this.zClock += s;
+    if (this.zClock >= this.nextZombie) {
+      if (this.zombies.length < MAX_ZOMBIES) this.addZombie(now);
+      this.nextZombie = this.zClock + ZOMBIE_EVERY;
+    }
+    for (const z of [...this.zombies]) this.moveZombie(z, s, now);
+  }
+
+  // A zombie comes from the bottom: on the first peak, up out of the ground
+  // where the path starts; on later peaks, walking over the rope bridge
+  // after you.
+  addZombie(now) {
+    const P = this.P;
+    const kind = Math.random() < 0.2 + 0.05 * this.cur ? 'fast' : 'slow';
+    const model = makeZombie(this, kind);
+    model.scaling.setAll(ZOMBIE_H / (kind === 'fast' ? 106 : 112));
+    model.walk();
+    const z = { a: 0, y: 0, vy: 0, ground: true, lane: 0, laneF: 0, kind, speed: ZOMBIE_SPEED[kind], model, born: now, pausedUntil: now + 700 };
+    const before = this.peaks[this.cur - 1];
+    if (before?.bridge) {
+      z.onBridge = { t: 0, B: before.bridge, side: (Math.random() - 0.5) * 2.4 };
+      z.born = now - 1000; // (no climbing out of the ground: they walk on)
+    } else {
+      z.a = P.startA - (6 + Math.random() * 10) / runR(P, 0);
+      z.y = 0;
+      z.lane = z.laneF = Math.random() < 0.5 ? 0 : 1;
+    }
+    this.zombies.push(z);
+    if (!this.toldZombies) {
+      this.toldZombies = true;
+      this.banner('🧟 Zombies are coming!', 'Keep climbing - jetpack over them, or swipe to another lane');
+    }
+  }
+
+  moveZombie(z, s, now) {
+    const P = this.P;
+    // Walking over the rope bridge from the last peak.
+    if (z.onBridge) {
+      const W = z.onBridge;
+      W.t += ZOMBIE_BRIDGE * s / W.B.len;
+      if (W.t >= 1) {
+        z.onBridge = null;
+        z.a = P.startA + 0.02;
+        z.y = P.startY;
+        z.lane = z.laneF = Math.floor(Math.random() * 4);
+      } else {
+        const along = W.B.to.subtract(W.B.from).normalize();
+        const side = new BABYLON.Vector3(along.z, 0, -along.x).scale(W.side);
+        z.model.position.copyFrom(W.B.at(W.t).add(side));
+        z.model.rotation.y = Math.atan2(along.x, along.z);
+        bobZombieArms(z.model, z.kind);
+        return;
+      }
+    }
+    // Go after the nearest climber (along the path).
+    let r = this.runners[0];
+    let best = Infinity;
+    for (const q of this.runners) {
+      const d = Math.abs(q.a - z.a) * runR(P, q.y) + Math.abs(q.y - z.y) * 3;
+      if (d < best) { best = d; r = q; }
+    }
+    const R = laneR(P, z.y, z.laneF, z.a);
+    if (now > z.pausedUntil) {
+      // Up the path if you're above it, down if you're below, else straight at you.
+      const dir = r.y > z.y + 2 ? 1 : r.y < z.y - 2 ? -1 : Math.sign(r.a - z.a) || 1;
+      z.dir = dir;
+      z.a += dir * z.speed * s / R;
+      // Slowly drift over to your lane.
+      z.laneF += Math.max(-0.6 * s, Math.min(0.6 * s, r.laneF - z.laneF));
+    }
+    // Falling, and landing on the path (no flying: a gap with no bridge = down it goes).
+    z.vy = Math.max(-28, z.vy - GRAVITY * s);
+    const wasGround = z.ground;
+    if (wasGround) z.fallFrom = z.y;
+    const oldY = z.y;
+    z.y += z.vy * s;
+    z.ground = false;
+    for (const L of P.ledges) {
+      if (Math.abs(L.y - z.y) > 3 || !this.over(L, z.a, z.y)) continue;
+      if (z.laneF > L.lanes - 0.5) continue;
+      const falling = z.vy <= 0 && oldY >= L.y - 0.05 && z.y <= L.y;
+      const stepUp = wasGround && z.vy <= 0 && L.y > oldY && L.y - oldY <= STEP;
+      if (falling || stepUp) {
+        z.y = L.y;
+        z.vy = 0;
+        z.ground = true;
+      }
+    }
+    if (z.y <= 0) {
+      z.y = 0;
+      z.vy = 0;
+      z.ground = true;
+    }
+    // Fallen off (a gap with no bridge)? It's out of the game.
+    if (z.fallFrom - z.y > 3 || (this.cur > 0 && z.y < P.startY - 10)) {
+      this.dropZombie(z);
+      return;
+    }
+    // Put it there: climbing up out of the path when it first comes.
+    const m = z.model;
+    m.position.copyFrom(spot(P, z.a, z.y - 0.15, laneR(P, z.y, z.laneF, z.a)));
+    const grow = Math.min(1, (now - z.born) / 600);
+    m.position.y -= (1 - grow) * ZOMBIE_H;
+    const t = (z.dir || 1);
+    m.rotation.y = Math.atan2(Math.cos(z.a) * t, Math.sin(z.a) * t); // (facing along the path)
+    bobZombieArms(m, z.kind);
+    // Got to the cart? Then they've got it - you lose!
+    const c = this.cart;
+    if (Math.abs(turn(c.a - z.a)) * runR(P, c.y) < 1.3 && Math.abs(c.y - z.y) < 1.5) {
+      this.lose();
+      return;
+    }
+    // Bumped into a climber?
+    for (const q of this.runners) {
+      if (now < (q.safeUntil || 0)) continue;
+      if (Math.abs(turn(q.a - z.a)) * runR(P, q.y) < 1.1 && Math.abs(q.y - z.y) < 1.6 && Math.abs(q.laneF - z.laneF) < 0.8) {
+        this.bump(q, z, now);
+      }
+    }
+  }
+
+  // A zombie got you: knocked back (up and away), the cart lets go, a coin
+  // drops. Then a moment where they can't get you again.
+  bump(r, z, now) {
+    const P = this.P;
+    r.safeUntil = now + BUMPED_SAFE * 1000;
+    r.vy = 9;
+    r.ground = false;
+    r.a += (Math.sign(r.a - z.a) || -z.dir || 1) * 2.2 / runR(P, r.y);
+    r.running = false;
+    r.goal = null;
+    z.pausedUntil = now + 1200;
+    if (this.cart.held === r) this.letGoCart('🧟 Bonk! You dropped the cart');
+    else this.pop('🧟 Bonk!', r.color);
+    if (this.coins > 0) {
+      this.coins -= 1;
+      setTimeout(() => this.pop('-1 🪙', '#ffae1f'), 500);
+    }
+  }
+
+  dropZombie(z) {
+    z.model.dispose();
+    this.zombies.splice(this.zombies.indexOf(z), 1);
+  }
+
+  clearZombies() {
+    for (const z of [...this.zombies]) this.dropZombie(z);
   }
 
   // ---------- The cart ----------
@@ -836,6 +1031,7 @@ export default class Mountain {
     }
     if (r.ground) r.fuel = Math.min(1, r.fuel + REFILL * s);
     this.placeModel(r, spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a)), -r.a + (r.dir > 0 ? 0 : Math.PI), jet, now);
+    r.model.setEnabled(!(now < (r.safeUntil || 0) && Math.floor(now / 110) % 2)); // (blink after a bump)
   }
 
   // Put a climber's model at `pos`, facing `face`, legs going if they're moving.
@@ -859,12 +1055,20 @@ export default class Mountain {
   update(now, dt) {
     const s = dt / 1000;
     const P = this.P;
+    if (this.lost || !this.started) {
+      // (waiting to start, or the zombies got the cart: everything stands still)
+      for (const z of this.zombies) bobZombieArms(z.model, z.kind);
+      this.moveCamera(s);
+      this.drawHud();
+      return;
+    }
     this.holdToJet(now);
     if (this.crossing) this.walkBridge(s, now);
     else {
       for (const r of this.runners) this.moveRunner(r, s, now);
       this.moveCart(s);
       this.checkGaps(now);
+      if (this.zombiesOn) this.zombieTime(s, now);
     }
     for (const c of this.clouds) {
       c.angle += c.speed * s;
@@ -1021,6 +1225,11 @@ export default class Mountain {
     const c = this.camera.position;
     this.camAngle = Math.atan2(c.x - P.cx, -(c.z - P.cz));
     this.backdrop.position.set(P.cx, 0, P.cz);
+    // The horde on the old peak comes after you over the bridge (new ones
+    // start walking across it in a moment).
+    this.clearZombies();
+    this.zClock = 0;
+    this.nextZombie = ZOMBIES_FOLLOW;
     // Get the one after ready, and throw away the one before last.
     this.makePeak(this.cur + 1);
     const gone = this.peaks[this.cur - 2];
@@ -1276,11 +1485,59 @@ export default class Mountain {
     this.layoutControls();
     this.joinBtn = button(ui, W / 2, H - 70, '+ Player 2', () => this.addPlayer2(),
       { width: 220, height: 64, fontSize: 28, color: PLAYERS[1].color });
+  }
+
+  // At the start: zombies or no zombies? (The last choice is remembered.)
+  askZombies() {
+    const { W, H } = this.world;
+    let pick = true;
+    try { pick = localStorage.getItem('donovan-mountain-zombies') !== 'off'; } catch { /* fine */ }
+    const box = el('div', 'climb-start tap');
+    Object.assign(box.style, { left: `${W / 2}px`, top: `${H * 0.45}px` });
+    box.innerHTML = '<div class="climb-start-title">⛰️ Mountain Climb</div>'
+      + '<div class="climb-start-sub">Pull the cart 🛒 to the top of every peak!</div>';
+    const row = box.appendChild(el('div', 'climb-start-row'));
+    for (const [on, label, note] of [[true, '🧟 Zombies', 'They chase you up the mountain'], [false, '🙂 No zombies', 'Just climbing']]) {
+      const b = row.appendChild(el('div', `climb-choice${on === pick ? ' on' : ''}`));
+      b.innerHTML = `<div>${label}</div><div class="climb-choice-note">${note}</div>`;
+      b.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        try { localStorage.setItem('donovan-mountain-zombies', on ? 'on' : 'off'); } catch { /* fine */ }
+        this.zombiesOn = on;
+        this.started = true;
+        box.remove();
+        this.showHint();
+      });
+    }
+    box.addEventListener('pointerdown', (e) => e.stopPropagation());
+    this.ui.append(box);
+  }
+
+  showHint() {
+    const { W, H } = this.world;
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ for lanes · 🛒 Pull the cart to the top (tap it to let go) · 3 🪙 build a bridge';
-    Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px` });
-    ui.append(hint);
-    setTimeout(() => hint.remove(), 4000);
+    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ for lanes · 🛒 Pull the cart to the top (tap it to let go) · 3 🪙 build a bridge'
+      + (this.zombiesOn ? '<br>🧟 Don\'t let the zombies get your cart!' : '');
+    Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px`, width: `${W * 0.88}px` });
+    this.ui.append(hint);
+    setTimeout(() => hint.remove(), 6000);
+  }
+
+  // The zombies got the cart: game over.
+  lose() {
+    if (this.lost) return;
+    this.lost = true;
+    for (const e of this.ui.querySelectorAll('.climb-hint, .climb-banner')) e.remove();
+    for (const r of this.runners) { r.running = false; r.goal = null; r.boosting = false; }
+    const { W, H } = this.world;
+    const box = el('div', 'winner');
+    box.style.top = `${H * 0.3}px`;
+    const best = Math.max(...this.runners.map((r) => r.y));
+    box.innerHTML = '<div class="winner-title" style="color:#7bd389">🧟 They got the cart!</div>'
+      + `<div class="winner-sub">You made it to ${Math.round(best * METERS)} m · ${this.P.theme.icon} Peak ${this.cur + 1}</div>`;
+    this.ui.append(box);
+    button(this.ui, W / 2, H * 0.3 + 150, 'Climb again', () => this.onRestart(),
+      { width: 300, height: 84, fontSize: 38, color: '#2ecc71' });
   }
 
   // One player: AUTO RUN bottom-left, BOOST bottom-right. Two players (sitting
