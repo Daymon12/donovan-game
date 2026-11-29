@@ -7,7 +7,7 @@ import { button, el } from './hud.js';
 import { VERSION } from './version.js';
 import { checkForUpdate } from './update.js';
 import * as settings from './settings.js';
-import { hangarScreen, builderScreen } from './shipbuilder.js';
+import { hangarScreen, builderScreen, playerCount } from './shipbuilder.js';
 
 let leave = () => {}; // cleans up the current screen
 
@@ -143,6 +143,7 @@ function hangar(world, ui) {
   return hangarScreen(world, ui, {
     onBack: () => open(world, ui, titleScreen),
     onPlay: () => open(world, ui, gameScreen),
+    onPlayers: () => open(world, ui, hangar),
     onBuild: (player) => open(world, ui, (w, u) => builderScreen(w, u, player, {
       onDone: () => open(world, ui, hangar),
     })),
@@ -151,6 +152,7 @@ function hangar(world, ui) {
 
 function gameScreen(world, ui) {
   const game = new Game(world, ui, {
+    players: playerCount(),
     onBack: () => open(world, ui, hangar),
     onRestart: () => open(world, ui, gameScreen),
   });

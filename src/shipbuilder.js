@@ -15,7 +15,16 @@ export const PLAYERS = {
 
 // ---------- Hangar ----------
 
-export function hangarScreen(world, ui, { onBack, onPlay, onBuild }) {
+// How many players (1 or 2). Starts at 1; remembered on this device.
+export function playerCount() {
+  try { return localStorage.getItem('donovan-players') === '2' ? 2 : 1; } catch { return 1; }
+}
+function setPlayerCount(n) {
+  try { localStorage.setItem('donovan-players', String(n)); } catch { /* fine */ }
+}
+
+// onPlayers() is called after a player is added or taken away (redraw the hangar).
+export function hangarScreen(world, ui, { onBack, onPlay, onBuild, onPlayers }) {
   const { W, H } = world;
   const root = new BABYLON.TransformNode('hangar', world.scene);
 
@@ -26,9 +35,11 @@ export function hangarScreen(world, ui, { onBack, onPlay, onBuild }) {
   ui.append(title);
 
   const spin = [];
-  ['blue', 'orange'].forEach((key, i) => {
+  const two = playerCount() === 2;
+  const side = Math.min(260, W * 0.24);
+  (two ? ['blue', 'orange'] : ['blue']).forEach((key, i) => {
     const P = PLAYERS[key];
-    const x = W / 2 + (i ? 1 : -1) * Math.min(260, W * 0.24);
+    const x = two ? W / 2 + (i ? 1 : -1) * side : W / 2;
     const y = H * 0.45;
     const model = previewModel(world, key, 150);
     model.parent = root;
@@ -41,6 +52,20 @@ export function hangarScreen(world, ui, { onBack, onPlay, onBuild }) {
     ui.append(name);
     button(ui, x, y + 140, '🔧 Build', () => onBuild(key), { width: 200, height: 70, fontSize: 30, color: '#3a4070' });
   });
+
+  if (two) {
+    // A little ✕ to go back to one player.
+    button(ui, W / 2 + side + 130, H * 0.45 - 130, '✕', () => { setPlayerCount(1); onPlayers(); },
+      { width: 60, height: 60, fontSize: 30, color: '#6a3a3a' });
+  } else {
+    // A big + to bring in player 2.
+    button(ui, W / 2 + side, H * 0.45, '+', () => { setPlayerCount(2); onPlayers(); },
+      { width: 110, height: 110, fontSize: 70, color: PLAYERS.orange.color });
+    const tag = el('div', 'label');
+    tag.textContent = 'Player 2';
+    Object.assign(tag.style, { left: `${W / 2 + side}px`, top: `${H * 0.45 + 90}px`, color: PLAYERS.orange.color, fontWeight: 'bold' });
+    ui.append(tag);
+  }
 
   button(ui, W / 2, H * 0.86, '▶ Play', onPlay, { width: 280, height: 96, fontSize: 48, color: '#2ecc71' });
   button(ui, 90, 50, '◀ Back', onBack, { width: 140, height: 60, fontSize: 26 });

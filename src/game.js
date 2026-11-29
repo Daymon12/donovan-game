@@ -9,8 +9,8 @@
 //   │⚡❄🔥│      ▲ blue        │ 2  │  ← blue strip
 //   └────┴────────────────────┴────┘
 //
-// One player to start: then the top line is the goal and the bottom line
-// bounces rocks back. "+ Player 2" brings in the orange ship.
+// One player (picked in the Hangar): no top line or orange ship - knock the
+// rocks off the top of the screen. The bottom line bounces rocks back.
 //
 // Shoot an asteroid past the OTHER player's line = 1 point.
 // When all rocks are gone, the higher score wins.
@@ -37,12 +37,10 @@ const BLAST_SPREAD = 220;      // exploded pieces fly sideways this fast...
 const BLAST_FLING = 340;       // ...and this fast toward the other player's line
 const BLUE = '#2ec4ff';
 const ORANGE = '#ff7a45';
-// Two players last time? A new game (↻ New) starts the same way.
-let twoPlayers = false;
 const SURPRISE_AFTER_MS = 1400; // how long "Blue wins!" shows before space opens up
 
 export default class Game {
-  constructor(world, ui, { onBack, onRestart }) {
+  constructor(world, ui, { onBack, onRestart, players = 2 }) {
     this.world = world;
     this.ui = ui;
     this.onBack = onBack;
@@ -55,11 +53,12 @@ export default class Game {
     this.dashes = [];
     this.topLineY = STRIP;
     this.bottomLineY = H - STRIP;
-    this.drawDashedLine(this.topLineY, ORANGE);
+    this.onePlayer = players === 1;
+    if (!this.onePlayer) this.drawDashedLine(this.topLineY, ORANGE);
     this.drawDashedLine(this.bottomLineY, BLUE);
 
     // --- Ships: each lives in its own strip (between the side columns) ---
-    // Blue to start; orange joins with "+ Player 2".
+    // Blue, and orange too with two players.
     this.strip = STRIP;
     const blue = new Ship(this, W / 2, H - STRIP / 2, {
       zone: { left: SIDE_COLUMN, right: W - SIDE_COLUMN, top: this.bottomLineY + 4, bottom: H },
@@ -68,11 +67,7 @@ export default class Game {
     blue.score = 0;
     blue.panel = makePanel(ui, blue, { top: false, y: H - STRIP, height: STRIP, width: W });
     this.ships = [blue];
-    if (twoPlayers) this.addPlayer2();
-    else {
-      this.joinButton = button(ui, W / 2, STRIP / 2, '+ Player 2', () => this.addPlayer2(),
-        { width: 260, height: 76, fontSize: 32, color: ORANGE });
-    }
+    if (!this.onePlayer) this.addPlayer2();
 
     // --- Asteroids: two staggered rows of 5 across the middle ---
     const sizes = shuffle([...ROCK_SIZES]);
@@ -88,7 +83,7 @@ export default class Game {
     this.setUpTouch();
 
     // Small "back" button on the left edge of the middle (away from both players).
-    button(ui, SIDE_COLUMN / 2, H / 2, '◀ Back', () => { twoPlayers = false; this.onBack(); },
+    button(ui, SIDE_COLUMN / 2, H / 2, '◀ Back', () => this.onBack(),
       { width: 100, height: 52, fontSize: 22 });
 
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
@@ -119,13 +114,11 @@ export default class Game {
     this.ui.innerHTML = '';
   }
 
-  // The orange ship joins (in the round, or out in open space).
+  // The orange ship (two players).
   addPlayer2() {
     if (this.ships[1] || this.destroyed) return;
     const { W } = this.world;
     const STRIP = this.strip;
-    twoPlayers = true;
-    this.joinButton?.remove();
     const orange = new Ship(this, W / 2, STRIP / 2, {
       zone: { left: SIDE_COLUMN, right: W - SIDE_COLUMN, top: 0, bottom: this.topLineY - 4 },
       facing: 'down', name: 'Orange', color: ORANGE, player: 'orange',
@@ -236,7 +229,8 @@ export default class Game {
     // Did a rock cross a line?
     for (const rock of this.rocks) {
       if (rock.scored) continue;
-      const overTop = rock.y < this.topLineY;
+      // (One player: there's no top line, the rock has to go right off the screen.)
+      const overTop = this.onePlayer ? rock.y < -rock.r : rock.y < this.topLineY;
       const overBottom = rock.y > this.bottomLineY;
       if (overBottom && !orange) {
         // One player: nobody's down there, so the line bounces it back.
@@ -365,7 +359,7 @@ export default class Game {
     const plus = el('div', 'plus');
     plus.textContent = '+1';
     plus.style.left = `${rock.x}px`;
-    plus.style.top = `${rock.y}px`;
+    plus.style.top = `${Math.max(50, rock.y)}px`;
     plus.style.color = scorer.color;
     plus.style.setProperty('--rise', scorer === this.ships[0] ? '-60px' : '60px');
     this.ui.append(plus);
