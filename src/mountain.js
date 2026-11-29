@@ -15,6 +15,12 @@
 // to the loop below). Steps up are climbed on their own.
 // With two players the screen is split: left half Blue, right half Orange.
 //
+// The cart 🛒: a mine cart on a rope that follows you. You need it with you
+// at the top before the bridge to the next peak opens. Walk into it to grab
+// it. It can't fly: jetpack over a gap and the rope lets go. So collect
+// coins 🪙 on the way - stand at a gap with 3 and a plank bridge gets built
+// across it. Then fetch the cart and pull it over.
+//
 // The camera follows you round the mountain from a little above, so the
 // mountain turns as you go. Pinch (or the mouse wheel) to zoom in close, or
 // all the way out to see the whole mountain.
@@ -46,6 +52,9 @@ const MAX_LANES = 4;
 const SWIPE = 0.035;          // a swipe is a flick this far (share of the screen height)
 const OUT = LANE0 + LANE_W / 2; // (the middle of a 2-lane path)
 const METERS = 10;            // height shown = units x this
+const COINS_PER_BRIDGE = 3;   // coins to build a plank bridge over a gap
+const TRAIL = 2.6;            // the cart rolls this far behind (or in front of) you
+const NEAR_GAP = 1.8;         // standing this close to a gap's edge builds the bridge
 const ZOOM = { near: 8, start: 34 };
 const PLAYERS = [
   { name: 'Blue', color: '#2ec4ff' },
@@ -122,9 +131,11 @@ export default class Mountain {
     this.makePeak(0);
     this.makePeak(1);
     this.collected = 0;
+    this.coins = 0;
 
     this.runners = [];
     this.addRunner(0);
+    this.makeCart();
     this.makeHud();
     this.setUpTouch();
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
@@ -227,7 +238,7 @@ export default class Mountain {
     const { scene } = this;
     const theme = THEMES[k % THEMES.length];
     const peak = Math.min(MAX_PEAK, FIRST_PEAK + TALLER * k);
-    const P = { k, theme, peak, baseR: peak * WIDE, mats: [], trees: [], ledges: [], gems: [] };
+    const P = { k, theme, peak, baseR: peak * WIDE, mats: [], trees: [], ledges: [], gems: [], gaps: [], coins: [] };
     // Where it stands: the first at the middle, each next one beyond the last
     // one's summit (far enough that their bottoms don't bump).
     const prev = this.peaks[k - 1];
@@ -366,15 +377,21 @@ export default class Mountain {
     let y = P.startY;
     let wide = P.k ? 2 : 0; // (a wide landing where the bridge comes in)
     let lastY = y;
+    // On a peak you reached by bridge, the first ledge reaches back past where
+    // the bridge lands (so there's ground under you there), and that's where
+    // the path starts - you can't walk off the back of it.
+    const back = P.k ? 5 / runR(P, y) : 0;
+    P.pathStart = P.k ? a - back + 0.6 / runR(P, y) : -Infinity;
     while (rockR(P, y) > TOP_R) {
       const r = runR(P, y);
       const len = (5 + rand() * 6) / r;            // (angles: arc length / radius)
       if (!wide && rand() < 0.15 + 0.02 * P.k) wide = 2 + Math.floor(rand() * 3);
-      addLedge(a, a + len, y, wide ? 4 : 2);
+      addLedge(P.ledges.length ? a : a - back, a + len, y, wide ? 4 : 2);
       lastY = y;
       if (wide) wide -= 1;
       const gap = rand() < gapChance && P.ledges.length > 2 ? 4.5 + rand() * 1.5 : 0;
       const step = len + gap / r;
+      if (gap) P.gaps.push({ a0: a + len, a1: a + step, y: lastY, built: false }); // (a coin bridge can go here)
       a += step;
       y += LOOP_RISE * step / TAU;
       if (rand() < P.theme.trees) {
@@ -416,6 +433,43 @@ export default class Mountain {
       g.position.copyFrom(spot(P, ga, gy, laneR(P, L.y, lane)));
       P.gems.push({ a: ga, y: gy, lane, m: g });
     });
+
+    // Coins 🪙 (for building bridges over gaps): on every other ledge, in the
+    // middle of the path so you pick them up whichever lane you're in.
+    const coinMat = glowMaterial(scene, '#ffae1f');
+    P.ledges.forEach((L, i) => {
+      if (i % 2 || L.summit) return;
+      const c = BABYLON.MeshBuilder.CreateCylinder('coin', { diameter: 0.9, height: 0.14, tessellation: 18 }, scene);
+      c.material = coinMat;
+      c.parent = P.node;
+      const ca = L.a0 + (L.a1 - L.a0) * 0.3;
+      const cy = L.y + 1.2;
+      c.position.copyFrom(spot(P, ca, cy, laneR(P, L.y, (L.lanes - 1) / 2)));
+      P.coins.push({ a: ca, y: cy, m: c });
+    });
+  }
+
+  // A plank bridge over gap g (built with coins).
+  buildGapBridge(P, g) {
+    const { scene } = this;
+    g.built = true;
+    const wood = this.mat('#a8743f', {}, P.mats);
+    const dark = this.mat('#6a4424', {}, P.mats);
+    const y = g.y;
+    const inner = rockR(P, y) - 0.2;
+    const outer = rockR(P, y) + LANE0 - LANE_W / 2 + 2 * LANE_W + 0.15;
+    const planks = Math.max(3, Math.ceil((g.a1 - g.a0) * outer / 0.8));
+    for (let i = 0; i < planks; i++) {
+      const mid = g.a0 + (g.a1 - g.a0) * (i + 0.5) / planks;
+      const at = spot(P, mid, y, (inner + outer) / 2);
+      const plank = BABYLON.MeshBuilder.CreateBox('plank', { width: 0.65, height: 0.25, depth: outer - inner }, scene);
+      plank.position.set(at.x, y - 0.12, at.z);
+      plank.rotation.y = -mid;
+      plank.material = i % 3 ? wood : dark;
+      plank.parent = P.node;
+    }
+    P.ledges.push({ a0: g.a0 - 0.02, a1: g.a1 + 0.02, y, r: runR(P, y), lanes: 2 });
+    this.pop('🌉 Bridge built!', '#ffd84d');
   }
 
   // A rope bridge from the top of peak A to the start of the path on peak B:
@@ -529,6 +583,141 @@ export default class Mountain {
     return node;
   }
 
+  // ---------- The cart ----------
+
+  makeCart() {
+    const { scene } = this;
+    const node = new BABYLON.TransformNode('cart', scene);
+    node.parent = this.root;
+    const wood = this.mat('#8a5a2b');
+    const metal = this.mat('#5a5f6e', { shiny: 0.5 });
+    const gold = glowMaterial(scene, '#ffd84d');
+    const box = (w, h, d, m, x, y, z) => {
+      const b = BABYLON.MeshBuilder.CreateBox('cart', { width: w, height: h, depth: d }, scene);
+      b.material = m;
+      b.parent = node;
+      b.position.set(x, y, z);
+      return b;
+    };
+    box(1.7, 0.8, 1.2, wood, 0, 0.75, 0);         // the tub
+    box(1.8, 0.12, 1.3, metal, 0, 1.18, 0);       // rim
+    box(1.8, 0.12, 1.3, metal, 0, 0.36, 0);       // bottom band
+    for (const [x, z] of [[-0.55, -0.62], [0.55, -0.62], [-0.55, 0.62], [0.55, 0.62]]) {
+      const w = BABYLON.MeshBuilder.CreateCylinder('wheel', { diameter: 0.55, height: 0.14, tessellation: 12 }, scene);
+      w.rotation.x = Math.PI / 2;
+      w.material = metal;
+      w.parent = node;
+      w.position.set(x, 0.28, z);
+    }
+    // Treasure inside!
+    for (let i = 0; i < 6; i++) {
+      const n = BABYLON.MeshBuilder.CreateSphere('nugget', { diameter: 0.32 + Math.random() * 0.15, segments: 6 }, scene);
+      n.material = gold;
+      n.parent = node;
+      n.position.set((Math.random() - 0.5) * 1.1, 1.15 + Math.random() * 0.12, (Math.random() - 0.5) * 0.7);
+    }
+    const rope = BABYLON.MeshBuilder.CreateCylinder('cartRope', { diameter: 0.07, height: 1, tessellation: 6 }, scene);
+    rope.material = this.mat('#d8c08a');
+    rope.parent = this.root;
+    const r = this.runners[0];
+    this.cart = { a: r.a - TRAIL / runR(this.P, 0), y: 0, lane: 0, held: r, model: node, rope };
+  }
+
+  // Where the cart can stand at angle a, near height y (a ledge, a coin
+  // bridge, or the ground) - or null if there's nothing there (a gap!).
+  cartGround(P, a, y) {
+    let best = null;
+    for (const L of P.ledges) {
+      if (Math.abs(L.y - y) > STEP + 0.05 || !this.over(L, a, y)) continue;
+      if (best === null || L.y > best) best = L.y;
+    }
+    if (best === null && y <= STEP) best = 0;
+    return best;
+  }
+
+  letGoCart(why) {
+    this.cart.held = null;
+    this.pop(why, '#ffd84d');
+  }
+
+  // Every frame: the cart rolls along behind whoever's holding it. If it
+  // would roll into a gap (or they fly or fall away), the rope lets go.
+  // Walk into it to grab it again.
+  moveCart(s) {
+    const c = this.cart;
+    const P = this.P;
+    const r = c.held;
+    if (r) {
+      if (Math.abs(r.y - c.y) > 3.2) {
+        this.letGoCart(this.coins >= COINS_PER_BRIDGE || r.vy > 0
+          ? '🛒 The cart can\'t fly! Build a bridge'
+          : '🛒 The cart let go!');
+      } else {
+        const R = laneR(P, r.y, r.laneF);
+        const side = Math.sign(turn(c.a - r.a)) || -r.dir;   // (it stays on the side it's on: pulled or pushed)
+        const want = Math.max(P.pathStart, r.a + side * TRAIL / R);
+        if (Math.abs(turn(want - c.a)) * R > 0.01) {
+          const gy = this.cartGround(P, want, c.y);
+          if (gy === null) this.letGoCart(`🛒 Stuck at a gap! ${COINS_PER_BRIDGE} 🪙 builds a bridge`);
+          else {
+            c.a = want;
+            c.y = gy;
+          }
+        }
+        c.lane += (Math.min(r.laneF, 1) - c.lane) * (1 - Math.pow(0.001, s));
+      }
+    } else {
+      for (const q of this.runners) {
+        if (q.ground && Math.abs(turn(q.a - c.a)) * runR(P, q.y) < 1.8 && Math.abs(q.y - c.y) < 1.3) {
+          c.held = q;
+          this.pop('🛒 Got the cart!', q.color);
+          break;
+        }
+      }
+    }
+    this.placeCart(spot(P, c.a, c.y, laneR(P, c.y, c.lane)), -c.a);
+  }
+
+  placeCart(pos, face) {
+    const c = this.cart;
+    c.model.position.copyFrom(pos);
+    c.model.rotation.y = face;
+    c.pos = pos;
+    // The rope, from the holder's hand to the cart.
+    const r = c.held;
+    c.rope.setEnabled(!!r);
+    if (!r) return;
+    const hand = r.model.position.add(new BABYLON.Vector3(0, 1.2, 0));
+    const end = pos.add(new BABYLON.Vector3(0, 0.9, 0));
+    const len = BABYLON.Vector3.Distance(hand, end);
+    c.rope.position.copyFrom(hand.add(end).scale(0.5));
+    c.rope.scaling.y = Math.max(0.1, len);
+    c.rope.lookAt(end);
+    c.rope.rotation.x += Math.PI / 2;
+  }
+
+  // Standing at the edge of a gap with enough coins: build a bridge over it.
+  checkGaps(now) {
+    const P = this.P;
+    for (const g of P.gaps) {
+      if (g.built) continue;
+      for (const r of this.runners) {
+        if (!r.ground || Math.abs(r.y - g.y) > 1.8) continue;
+        const R = runR(P, r.y);
+        const near = Math.min(Math.abs(turn(r.a - g.a0)), Math.abs(turn(r.a - g.a1))) * R < NEAR_GAP;
+        if (!near) continue;
+        if (this.coins >= COINS_PER_BRIDGE) {
+          this.coins -= COINS_PER_BRIDGE;
+          this.buildGapBridge(P, g);
+        } else if (now > (g.hintAt || 0)) {
+          g.hintAt = now + 5000;
+          this.pop(`Need ${COINS_PER_BRIDGE} 🪙 for a bridge`, '#ffd84d');
+        }
+        break;
+      }
+    }
+  }
+
   // AUTO RUN button: switch between auto run and point & go.
   toggleMode(r) {
     r.mode = r.mode === 'auto' ? 'point' : 'auto';
@@ -587,6 +776,12 @@ export default class Mountain {
       r.vy = 0;
       r.ground = true;
     }
+    // The start of the path (after a bridge): stop there.
+    if (r.a < P.pathStart) {
+      r.a = P.pathStart;
+      r.running = false;
+      r.goal = null;
+    }
     // Fell right off the bottom of the path (on a later peak)? Back to where the bridge came in.
     if (this.cur > 0 && r.y < P.startY - 12) {
       r.a = P.startA;
@@ -622,7 +817,11 @@ export default class Mountain {
     const P = this.P;
     this.holdToJet(now);
     if (this.crossing) this.walkBridge(s, now);
-    else for (const r of this.runners) this.moveRunner(r, s, now);
+    else {
+      for (const r of this.runners) this.moveRunner(r, s, now);
+      this.moveCart(s);
+      this.checkGaps(now);
+    }
     for (const c of this.clouds) {
       c.angle += c.speed * s;
       const d = P.baseR + 25 + c.spread * 60;
@@ -645,10 +844,33 @@ export default class Mountain {
         }
       }
     }
+    // Coins: spin, and get picked up (any lane).
+    for (const c of P.coins) {
+      if (c.got) continue;
+      c.m.rotation.y = now / 300;
+      if (this.crossing) continue;
+      for (const r of this.runners) {
+        if (Math.abs(turn(r.a - c.a)) * runR(P, r.y) < 1.2 && Math.abs(r.y + 1 - c.y) < 1.6) {
+          c.got = true;
+          c.m.setEnabled(false);
+          this.coins += 1;
+          this.pop('+1 🪙', r.color);
+          break;
+        }
+      }
+    }
     for (const Q of this.peaks) if (Q?.flag) Q.flag.rotation.y = Math.sin(now / 300) * 0.25;
-    // Made it to the top: across the bridge to the next peak!
-    if (!this.crossing && this.runners.some((r) => r.ground && r.on === this.P.summit)) this.startCrossing();
+    // Made it to the top (with the cart): across the bridge to the next peak!
+    if (!this.crossing && this.runners.some((r) => r.ground && r.on === this.P.summit)) {
+      if (this.cart.held) this.startCrossing();
+      else if (now > (this.cartHintAt || 0)) {
+        this.cartHintAt = now + 5000;
+        this.banner('🛒 Bring the cart!', 'It has to come to the top with you');
+      }
+    }
     this.moveCamera(s);
+    // Clouds right by the camera would fill the screen: hide those.
+    for (const c of this.clouds) c.setEnabled(BABYLON.Vector3.Distance(c.position, this.camera.position) > 22);
     this.drawHud();
   }
 
@@ -658,8 +880,8 @@ export default class Mountain {
   startCrossing() {
     const P = this.P;
     const next = this.peaks[this.cur + 1];
-    stars.add(10);
-    this.banner(`${P.theme.icon} ${P.theme.name}! +10 ⭐`, `Next: ${next.theme.icon} ${next.theme.name}`);
+    stars.add(15);
+    this.banner(`${P.theme.icon} ${P.theme.name}! +15 ⭐`, `You brought the cart! Next: ${next.theme.icon} ${next.theme.name}`);
     const B = P.bridge;
     // Each climber: from where they are (a climber left behind gets a lift)
     // to the start of the bridge, then across it.
@@ -672,6 +894,10 @@ export default class Mountain {
         return { r, here, start, lead, delay: i * 0.35 };
       }),
     };
+    // The cart rolls across after them.
+    const c = this.cart;
+    const cartHere = c.pos.clone();
+    this.crossing.cart = { here: cartHere, start: B.from, lead: BABYLON.Vector3.Distance(cartHere, B.from), delay: this.runners.length * 0.35 + 0.15 };
     for (const r of this.runners) {
       r.running = false;
       r.goal = null;
@@ -711,6 +937,19 @@ export default class Mountain {
       const sideways = new BABYLON.Vector3(B.to.z - B.from.z, 0, B.from.x - B.to.x).normalize().scale((r.i - 0.5) * 1.4 * (this.runners.length > 1 ? 1 : 0));
       this.placeModel(r, pos.add(sideways), face, flying, now);
     }
+    // The cart, rolling along behind.
+    const w = C.cart;
+    const d = Math.max(0, (C.t - w.delay) * CROSS);
+    let cpos;
+    if (d < w.lead) {
+      cpos = BABYLON.Vector3.Lerp(w.here, w.start, d / w.lead);
+      done = false;
+    } else {
+      const t = Math.min(1, (d - w.lead) / B.len);
+      cpos = B.at(t);
+      if (t < 1) done = false;
+    }
+    this.placeCart(cpos, faceAlong(B.to.subtract(B.from)));
     if (done) this.arrive();
   }
 
@@ -720,8 +959,12 @@ export default class Mountain {
     this.cur += 1;
     const P = this.P;
     this.crossing = null;
+    // The cart first, then the climbers just ahead of it (pulling it).
+    this.cart.a = P.startA + 0.03;
+    this.cart.y = P.startY;
+    this.cart.held = this.runners[0];
     this.runners.forEach((r, i) => {
-      r.a = P.startA + 0.04 + i * 0.05;
+      r.a = P.startA + 0.03 + TRAIL / runR(P, P.startY) + i * 0.05;
       r.y = P.startY;
       r.vy = 0;
       r.ground = true;
@@ -791,7 +1034,12 @@ export default class Mountain {
     if (!this.look) this.look = want.clone();
     this.look.addInPlace(want.subtract(this.look).scale(k));
     this.camDir = this.camDir ? BABYLON.Vector3.Lerp(this.camDir, dir, k).normalize() : dir;
-    this.camera.position.copyFrom(this.look.add(this.camDir.scale(this.camDist)));
+    // Never inside another mountain: come in closer until it's clear.
+    let d = this.camDist;
+    const clear = (pos) => this.peaks.every((Q) => !Q || Q === P
+      || Math.hypot(pos.x - Q.cx, pos.z - Q.cz) > rockR(Q, pos.y) + 5);
+    while (d > 6 && !clear(this.look.add(this.camDir.scale(d)))) d -= 2;
+    this.camera.position.copyFrom(this.look.add(this.camDir.scale(d)));
     this.camera.setTarget(this.look);
     // The sun stays behind the camera, so the side you're looking at is lit.
     const sun = this.scene.getLightByName('sun');
@@ -958,8 +1206,11 @@ export default class Mountain {
     this.starEl = el('div', 'climb-alt');
     Object.assign(this.starEl.style, { left: '24px', top: '86px' });
     ui.append(this.starEl);
+    this.coinEl = el('div', 'climb-alt');
+    Object.assign(this.coinEl.style, { left: '24px', top: '150px' });
+    ui.append(this.coinEl);
     this.peakEl = el('div', 'climb-alt climb-peak');
-    Object.assign(this.peakEl.style, { left: '24px', top: '150px' });
+    Object.assign(this.peakEl.style, { left: '24px', top: '214px' });
     ui.append(this.peakEl);
     this.fuelEls = [];
     button(ui, W - 80, 52, '◀ Back', () => this.onBack(), { width: 130, height: 60, fontSize: 24 });
@@ -968,7 +1219,7 @@ export default class Mountain {
     this.joinBtn = button(ui, W / 2, H - 70, '+ Player 2', () => this.addPlayer2(),
       { width: 220, height: 64, fontSize: 28, color: PLAYERS[1].color });
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ to change lanes · AUTO RUN switches to point & go';
+    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ for lanes · 🛒 Pull the cart to the top · 3 🪙 build a bridge';
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px` });
     ui.append(hint);
     setTimeout(() => hint.remove(), 4000);
@@ -1058,6 +1309,7 @@ export default class Mountain {
     const best = Math.max(...this.runners.map((r) => (this.crossing ? r.pos?.y ?? r.y : r.y)));
     this.altEl.textContent = `⛰️ ${Math.round(best * METERS)} m`;
     this.starEl.textContent = `⭐ ${this.collected}`;
+    this.coinEl.textContent = `🪙 ${this.coins}  ${this.cart.held ? '🛒✓' : '🛒'}`;
     this.peakEl.textContent = `${this.P.theme.icon} Peak ${this.cur + 1}`;
     this.runners.forEach((r, i) => {
       const f = this.fuelEls[i];
