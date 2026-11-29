@@ -636,6 +636,7 @@ export default class Mountain {
   }
 
   letGoCart(why) {
+    this.cart.dropped = this.cart.held;
     this.cart.held = null;
     this.pop(why, '#ffd84d');
   }
@@ -668,7 +669,13 @@ export default class Mountain {
       }
     } else {
       for (const q of this.runners) {
-        if (q.ground && Math.abs(turn(q.a - c.a)) * runR(P, q.y) < 1.8 && Math.abs(q.y - c.y) < 1.3) {
+        // (walk into it to grab it - but not one you just let go of while you're still beside it)
+        const close = Math.abs(turn(q.a - c.a)) * runR(P, q.y) < 1.8 && Math.abs(q.y - c.y) < 1.3;
+        if (c.dropped === q) {
+          if (!close) c.dropped = null;
+          continue;
+        }
+        if (q.ground && close) {
           c.held = q;
           this.pop('🛒 Got the cart!', q.color);
           break;
@@ -694,6 +701,27 @@ export default class Mountain {
     c.rope.scaling.y = Math.max(0.1, len);
     c.rope.lookAt(end);
     c.rope.rotation.x += Math.PI / 2;
+  }
+
+  // A tap at screen spot `at` (canvas pixels): was it on the cart? Then let
+  // go of it - or, if it's loose and climber r is right next to it, grab it.
+  tapCart(at, r) {
+    const c = this.cart;
+    if (!c.pos || this.crossing) return false;
+    const eng = this.scene.getEngine();
+    const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
+    const p = BABYLON.Vector3.Project(c.pos.add(new BABYLON.Vector3(0, 0.8, 0)), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
+    if (Math.hypot(p.x - at.x, p.y - at.y) > eng.getRenderWidth() * 0.07) return false;
+    if (c.held) {
+      this.letGoCart('🛒 Let go of the cart');
+      return true;
+    }
+    if (r.ground && Math.abs(turn(r.a - c.a)) * runR(this.P, r.y) < 4 && Math.abs(r.y - c.y) < 1.3) {
+      c.held = r;
+      this.pop('🛒 Got the cart!', r.color);
+      return true;
+    }
+    return false;
   }
 
   // Standing at the edge of a gap with enough coins: build a bridge over it.
@@ -1034,12 +1062,24 @@ export default class Mountain {
     if (!this.look) this.look = want.clone();
     this.look.addInPlace(want.subtract(this.look).scale(k));
     this.camDir = this.camDir ? BABYLON.Vector3.Lerp(this.camDir, dir, k).normalize() : dir;
-    // Never inside another mountain: come in closer until it's clear.
-    let d = this.camDist;
-    const clear = (pos) => this.peaks.every((Q) => !Q || Q === P
-      || Math.hypot(pos.x - Q.cx, pos.z - Q.cz) > rockR(Q, pos.y) + 5);
-    while (d > 6 && !clear(this.look.add(this.camDir.scale(d)))) d -= 2;
-    this.camera.position.copyFrom(this.look.add(this.camDir.scale(d)));
+    // Never inside another mountain: the camera rises up and looks down more
+    // steeply as it gets near one, so it passes over the outside of it. It
+    // starts rising early (before it gets close) and glides, so there are no
+    // jumps. Only if rising all the way isn't enough does it come in closer.
+    const clear = (pos, room) => this.peaks.every((Q) => !Q || Q === P
+      || Math.hypot(pos.x - Q.cx, pos.z - Q.cz) > rockR(Q, pos.y) + room);
+    const up = new BABYLON.Vector3(0, 1, 0);
+    const tilt = (lift) => BABYLON.Vector3.Lerp(this.camDir, up, lift).normalize();
+    let wantLift = 0;
+    while (wantLift < 0.85 && !clear(this.look.add(tilt(wantLift).scale(this.camDist)), 20)) wantLift += 0.05;
+    let wantD = this.camDist;
+    if (wantLift >= 0.85) {
+      while (wantD > 10 && !clear(this.look.add(tilt(wantLift).scale(wantD)), 8)) wantD -= 1;
+    }
+    const glide = 1 - Math.pow(0.08, s);
+    this.lift = (this.lift ?? wantLift) + (wantLift - (this.lift ?? wantLift)) * glide;
+    this.safeD = (this.safeD ?? wantD) + (wantD - (this.safeD ?? wantD)) * glide;
+    this.camera.position.copyFrom(this.look.add(tilt(this.lift).scale(Math.min(this.safeD, this.camDist))));
     this.camera.setTarget(this.look);
     // The sun stays behind the camera, so the side you're looking at is lit.
     const sun = this.scene.getLightByName('sun');
@@ -1084,6 +1124,8 @@ export default class Mountain {
     // Two quick taps: stop.
     const tapped = (f, now) => {
       const r = f.r;
+      // Tapped the cart itself: let go of it (or grab it, if you're right by it).
+      if (this.tapCart(this.canvasXY(f.x, f.y, canvas), r)) return;
       if (now - (r.lastTap || 0) < DOUBLE_TAP_MS) {
         r.running = false;
         r.goal = null;
@@ -1219,7 +1261,7 @@ export default class Mountain {
     this.joinBtn = button(ui, W / 2, H - 70, '+ Player 2', () => this.addPlayer2(),
       { width: 220, height: 64, fontSize: 28, color: PLAYERS[1].color });
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ for lanes · 🛒 Pull the cart to the top · 3 🪙 build a bridge';
+    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ for lanes · 🛒 Pull the cart to the top (tap it to let go) · 3 🪙 build a bridge';
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px` });
     ui.append(hint);
     setTimeout(() => hint.remove(), 4000);
