@@ -74,11 +74,20 @@ const THEMES = [
 
 // ---- A peak's shape: P = { cx, cz, peak, baseR } ----
 const rockR = (P, y) => P.baseR * (1 - Math.min(P.peak, Math.max(0, y)) / P.peak);
-const runR = (P, y) => rockR(P, y) + OUT;
+// The mountain isn't a perfect cone: it bulges out and dips in as you go
+// round (ridges and gullies), and the bumps drift as you go up. wave() is
+// how much (as a share of the cone's radius: about -0.2 .. 0.2). The rock,
+// the path, the climbers and the cart all use the same shape.
+const wave = (P, a, y) => 0.09 * Math.sin(3 * a + P.wave[0] + y * 0.06)
+  + 0.06 * Math.sin(5 * a + P.wave[1] - y * 0.09)
+  + 0.05 * Math.sin(2 * a + P.wave[2] + y * 0.03);
+// How far out the rock really is, at angle a and height y.
+const rockAt = (P, y, a) => rockR(P, y) * (1 + wave(P, a, y));
+const runR = (P, y) => rockR(P, y) + OUT; // (an average: for turning distances into angles)
 // How far out lane `lane` (0 = inside, can be in between while moving) is at height y.
-const laneR = (P, y, lane) => rockR(P, y) + LANE0 + lane * LANE_W;
+const laneR = (P, y, lane, a) => rockAt(P, y, a) + LANE0 + lane * LANE_W;
 // Where angle a, height y is (angle 0 = the side facing -z).
-const spot = (P, a, y, r = runR(P, y)) => new BABYLON.Vector3(P.cx + Math.sin(a) * r, y, P.cz - Math.cos(a) * r);
+const spot = (P, a, y, r = rockAt(P, y, a) + OUT) => new BABYLON.Vector3(P.cx + Math.sin(a) * r, y, P.cz - Math.cos(a) * r);
 const wrap = (a) => ((a % TAU) + TAU) % TAU;               // 0 .. 2π
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));  // -π .. π (the short way round)
 
@@ -238,12 +247,13 @@ export default class Mountain {
     const { scene } = this;
     const theme = THEMES[k % THEMES.length];
     const peak = Math.min(MAX_PEAK, FIRST_PEAK + TALLER * k);
-    const P = { k, theme, peak, baseR: peak * WIDE, mats: [], trees: [], ledges: [], gems: [], gaps: [], coins: [] };
+    const P = { k, theme, peak, baseR: peak * WIDE, mats: [], trees: [], ledges: [], gems: [], gaps: [], coins: [],
+      wave: [k * 1.7 + 0.4, k * 2.3 + 1, k * 0.9 + 2] };
     // Where it stands: the first at the middle, each next one beyond the last
     // one's summit (far enough that their bottoms don't bump).
     const prev = this.peaks[k - 1];
     if (prev) {
-      const D = prev.baseR + P.baseR + 16;
+      const D = (prev.baseR + P.baseR) * 1.22 + 16; // (room for the bulges too)
       P.cx = prev.cx + Math.sin(prev.outA) * D;
       P.cz = prev.cz - Math.cos(prev.outA) * D;
       P.startA = prev.outA + Math.PI; // the path starts on the side facing the old peak
@@ -265,13 +275,15 @@ export default class Mountain {
     rock.diffuseTexture.vScale = 3;
     rock.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
     P.mats.push(rock);
-    const cone = BABYLON.MeshBuilder.CreateCylinder('peak', { diameterTop: 0, diameterBottom: P.baseR * 2, height: peak, tessellation: 40 }, scene);
+    const cone = BABYLON.MeshBuilder.CreateCylinder('peak', { diameterTop: 0, diameterBottom: P.baseR * 2, height: peak, tessellation: 72, subdivisions: 40, updatable: true }, scene);
     cone.position.set(P.cx, peak / 2, P.cz);
+    bend(cone, P);
     cone.material = rock;
     cone.parent = P.node;
     const grassTop = peak * 0.16;
-    const grassCone = BABYLON.MeshBuilder.CreateCylinder('grassy', { diameterTop: rockR(P, grassTop) * 2 + 0.6, diameterBottom: P.baseR * 2 + 1, height: grassTop, tessellation: 40 }, scene);
+    const grassCone = BABYLON.MeshBuilder.CreateCylinder('grassy', { diameterTop: rockR(P, grassTop) * 2 + 0.6, diameterBottom: P.baseR * 2 + 1, height: grassTop, tessellation: 72, subdivisions: 8, updatable: true }, scene);
     grassCone.position.set(P.cx, grassTop / 2 - 0.4, P.cz);
+    bend(grassCone, P);
     grassCone.material = m(theme.base);
     grassCone.parent = P.node;
 
@@ -279,8 +291,9 @@ export default class Mountain {
 
     // The tip above the summit platform: snow (or lava, or crystal).
     const tipFrom = P.summitY - 1;
-    const tip = BABYLON.MeshBuilder.CreateCylinder('tip', { diameterTop: 0, diameterBottom: rockR(P, tipFrom) * 2 + 0.6, height: peak - tipFrom, tessellation: 40 }, scene);
+    const tip = BABYLON.MeshBuilder.CreateCylinder('tip', { diameterTop: 0, diameterBottom: rockR(P, tipFrom) * 2 + 0.6, height: peak - tipFrom, tessellation: 72, subdivisions: 10, updatable: true }, scene);
     tip.position.set(P.cx, (peak + tipFrom) / 2, P.cz);
+    bend(tip, P);
     tip.material = m(theme.top, { glow: theme.glowTop ? 0.6 : 0.25 });
     tip.parent = P.node;
 
@@ -331,14 +344,15 @@ export default class Mountain {
     const addLedge = (a0, a1, y, lanes) => {
       const r = runR(P, y);
       if ((a1 - a0) * r < 1.5) return null;
-      const inner = rockR(P, y) - 0.6;
-      const outer = rockR(P, y) + LANE0 - LANE_W / 2 + lanes * LANE_W + 0.15;
-      const depth = outer - inner;
-      const pieces = Math.max(1, Math.ceil((a1 - a0) * outer / 2.5));
+      const wide0 = LANE0 - LANE_W / 2 + lanes * LANE_W + 0.15; // (from the rock to the outside edge)
+      const pieces = Math.max(1, Math.ceil((a1 - a0) * (rockR(P, y) + wide0) / 1.6)); // (short pieces, so the curve is smooth)
       for (let k = 0; k < pieces; k++) {
         const b0 = a0 + (a1 - a0) * k / pieces;
         const b1 = a0 + (a1 - a0) * (k + 1) / pieces;
         const mid = (b0 + b1) / 2;
+        const inner = rockAt(P, y, mid) - 0.6;
+        const outer = rockAt(P, y, mid) + wide0;
+        const depth = outer - inner;
         const len = 2 * Math.sin((b1 - b0) / 2) * outer + 0.3;
         const at = spot(P, mid, y, (inner + outer) / 2);
         const body = BABYLON.MeshBuilder.CreateBox('ledge', { width: len, height: 1.4, depth }, scene);
@@ -354,7 +368,7 @@ export default class Mountain {
         top.parent = P.node;
         built.push(top);
         for (let l = 1; l < lanes; l++) {
-          const lineAt = spot(P, mid, y, rockR(P, y) + LANE0 - LANE_W / 2 + l * LANE_W);
+          const lineAt = spot(P, mid, y, rockAt(P, y, mid) + LANE0 - LANE_W / 2 + l * LANE_W);
           const line = BABYLON.MeshBuilder.CreateBox('lane', { width: len * 0.55, height: 0.05, depth: 0.14 }, scene);
           line.position.set(lineAt.x, y + 0.07, lineAt.z);
           line.rotation.y = -mid;
@@ -395,7 +409,8 @@ export default class Mountain {
       a += step;
       y += LOOP_RISE * step / TAU;
       if (rand() < P.theme.trees) {
-        const t = spot(P, a - step + len * rand(), lastY, rockR(P, lastY) + 0.3);
+        const ta = a - step + len * rand();
+        const t = spot(P, ta, lastY, rockAt(P, lastY, ta) + 0.3);
         this.tree(P, t.x, lastY, t.z, 2.5 + rand() * 2);
       }
     }
@@ -408,7 +423,7 @@ export default class Mountain {
     P.summitY = sy;
     P.summit = S;
     P.outA = a + sLen / 2; // the bridge leaves from the middle of it
-    const flagAt = spot(P, P.outA - sLen * 0.3, sy, laneR(P, sy, 0));
+    const flagAt = spot(P, P.outA - sLen * 0.3, sy, laneR(P, sy, 0, P.outA - sLen * 0.3));
     const pole = BABYLON.MeshBuilder.CreateCylinder('pole', { diameter: 0.25, height: 6 }, scene);
     pole.position.set(flagAt.x, sy + 3, flagAt.z);
     pole.material = this.mat('#dddddd', {}, P.mats);
@@ -430,7 +445,7 @@ export default class Mountain {
       const ga = (L.a0 + L.a1) / 2;
       const gy = L.y + 1.4;
       const lane = Math.floor(seededPick(i + P.k * 100) * L.lanes);
-      g.position.copyFrom(spot(P, ga, gy, laneR(P, L.y, lane)));
+      g.position.copyFrom(spot(P, ga, gy, laneR(P, L.y, lane, ga)));
       P.gems.push({ a: ga, y: gy, lane, m: g });
     });
 
@@ -444,7 +459,7 @@ export default class Mountain {
       c.parent = P.node;
       const ca = L.a0 + (L.a1 - L.a0) * 0.3;
       const cy = L.y + 1.2;
-      c.position.copyFrom(spot(P, ca, cy, laneR(P, L.y, (L.lanes - 1) / 2)));
+      c.position.copyFrom(spot(P, ca, cy, laneR(P, L.y, (L.lanes - 1) / 2, ca)));
       P.coins.push({ a: ca, y: cy, m: c });
     });
   }
@@ -456,11 +471,12 @@ export default class Mountain {
     const wood = this.mat('#a8743f', {}, P.mats);
     const dark = this.mat('#6a4424', {}, P.mats);
     const y = g.y;
-    const inner = rockR(P, y) - 0.2;
-    const outer = rockR(P, y) + LANE0 - LANE_W / 2 + 2 * LANE_W + 0.15;
-    const planks = Math.max(3, Math.ceil((g.a1 - g.a0) * outer / 0.8));
+    const wide0 = LANE0 - LANE_W / 2 + 2 * LANE_W + 0.15;
+    const planks = Math.max(3, Math.ceil((g.a1 - g.a0) * (rockR(P, y) + wide0) / 0.8));
     for (let i = 0; i < planks; i++) {
       const mid = g.a0 + (g.a1 - g.a0) * (i + 0.5) / planks;
+      const inner = rockAt(P, y, mid) - 0.2;
+      const outer = rockAt(P, y, mid) + wide0;
       const at = spot(P, mid, y, (inner + outer) / 2);
       const plank = BABYLON.MeshBuilder.CreateBox('plank', { width: 0.65, height: 0.25, depth: outer - inner }, scene);
       plank.position.set(at.x, y - 0.12, at.z);
@@ -476,8 +492,8 @@ export default class Mountain {
   // wooden planks with a little sag, rope rails, posts at each end.
   makeBridge(A, B) {
     const { scene } = this;
-    const from = spot(A, A.outA, A.summitY, laneR(A, A.summitY, 3) + 0.6);
-    const to = spot(B, B.startA, B.startY, laneR(B, B.startY, 3) + 0.6);
+    const from = spot(A, A.outA, A.summitY, laneR(A, A.summitY, 3, A.outA) + 0.6);
+    const to = spot(B, B.startA, B.startY, laneR(B, B.startY, 3, B.startA) + 0.6);
     const len = BABYLON.Vector3.Distance(from, to);
     const sag = Math.min(4, len * 0.04);
     const dir = to.subtract(from).normalize();
@@ -654,7 +670,7 @@ export default class Mountain {
           ? '🛒 The cart can\'t fly! Build a bridge'
           : '🛒 The cart let go!');
       } else {
-        const R = laneR(P, r.y, r.laneF);
+        const R = laneR(P, r.y, r.laneF, r.a);
         const side = Math.sign(turn(c.a - r.a)) || -r.dir;   // (it stays on the side it's on: pulled or pushed)
         const want = Math.max(P.pathStart, r.a + side * TRAIL / R);
         if (Math.abs(turn(want - c.a)) * R > 0.01) {
@@ -682,7 +698,7 @@ export default class Mountain {
         }
       }
     }
-    this.placeCart(spot(P, c.a, c.y, laneR(P, c.y, c.lane)), -c.a);
+    this.placeCart(spot(P, c.a, c.y, laneR(P, c.y, c.lane, c.a)), -c.a);
   }
 
   placeCart(pos, face) {
@@ -757,7 +773,7 @@ export default class Mountain {
     const P = this.P;
     // Slide over to the lane you swiped to.
     r.laneF += (r.lane - r.laneF) * (1 - Math.pow(0.0005, s));
-    const myR = laneR(P, r.y, r.laneF);
+    const myR = laneR(P, r.y, r.laneF, r.a);
     // Auto run: keep going. Point & go: walk to the spot, then stop.
     r.moving = false;
     if (r.running) {
@@ -819,7 +835,7 @@ export default class Mountain {
       this.pop('Oops! Back to the bridge', r.color);
     }
     if (r.ground) r.fuel = Math.min(1, r.fuel + REFILL * s);
-    this.placeModel(r, spot(P, r.a, r.y, laneR(P, r.y, r.laneF)), -r.a + (r.dir > 0 ? 0 : Math.PI), jet, now);
+    this.placeModel(r, spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a)), -r.a + (r.dir > 0 ? 0 : Math.PI), jet, now);
   }
 
   // Put a climber's model at `pos`, facing `face`, legs going if they're moving.
@@ -916,7 +932,7 @@ export default class Mountain {
     this.crossing = {
       t: 0,
       runners: this.runners.map((r, i) => {
-        const here = spot(P, r.a, r.y, laneR(P, r.y, r.laneF));
+        const here = spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a));
         const start = B.from.add(new BABYLON.Vector3(0, 0, 0));
         const lead = BABYLON.Vector3.Distance(here, start);
         return { r, here, start, lead, delay: i * 0.35 };
@@ -1048,7 +1064,7 @@ export default class Mountain {
       const y = rs.reduce((t, r) => t + r.y, 0) / rs.length;
       this.camAngle += turn(a - this.camAngle) * k;
       if (rs.length > 1) {
-        const p = rs.map((r) => spot(P, r.a, r.y, laneR(P, r.y, r.laneF)));
+        const p = rs.map((r) => spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a)));
         dist = Math.max(dist, BABYLON.Vector3.Distance(p[0], p[1]) * 1.3 + 12);
       }
       const t = Math.min(1, Math.max(0, ((this.camDist ?? dist) - ZOOM.start) / (far - ZOOM.start)));
@@ -1067,7 +1083,7 @@ export default class Mountain {
     // starts rising early (before it gets close) and glides, so there are no
     // jumps. Only if rising all the way isn't enough does it come in closer.
     const clear = (pos, room) => this.peaks.every((Q) => !Q || Q === P
-      || Math.hypot(pos.x - Q.cx, pos.z - Q.cz) > rockR(Q, pos.y) + room);
+      || Math.hypot(pos.x - Q.cx, pos.z - Q.cz) > rockAt(Q, pos.y, Math.atan2(pos.x - Q.cx, -(pos.z - Q.cz))) + room);
     const up = new BABYLON.Vector3(0, 1, 0);
     const tilt = (lift) => BABYLON.Vector3.Lerp(this.camDir, up, lift).normalize();
     let wantLift = 0;
@@ -1380,6 +1396,25 @@ export default class Mountain {
 }
 
 // ---------- Helpers ----------
+
+// Bend a round (cone-shaped) mesh of peak P into its wavy shape: every point
+// moves in or out from the middle by the same wave() the path uses.
+function bend(mesh, P) {
+  const pos = mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind);
+  const y0 = mesh.position.y;
+  for (let i = 0; i < pos.length; i += 3) {
+    const x = pos[i];
+    const z = pos[i + 2];
+    if (Math.hypot(x, z) < 1e-4) continue;
+    const k = 1 + wave(P, Math.atan2(x, -z), pos[i + 1] + y0);
+    pos[i] = x * k;
+    pos[i + 2] = z * k;
+  }
+  mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind, pos);
+  const normals = [];
+  BABYLON.VertexData.ComputeNormals(pos, mesh.getIndices(), normals);
+  mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind, normals);
+}
 
 // Join lots of little pieces into one mesh per paint (much faster to draw).
 function merge(meshes, parent) {
