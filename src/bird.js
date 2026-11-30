@@ -407,8 +407,8 @@ export default class BirdGame {
   }
 
   // A loop-the-loop after a little pause (the bird glides, so it doesn't fall).
-  loopSoon(then) {
-    this.loopNext = { t: LOOP_PAUSE, then };
+  loopSoon(then, pause = LOOP_PAUSE) {
+    this.loopNext = { t: pause, then };
   }
 
   // The bird does a loop-the-loop (forward, up, over the top and round).
@@ -520,14 +520,13 @@ export default class BirdGame {
         this.chainWait = false;
       }));
     } else {
-      // Done twice: another loop-the-loop, "Yay! Good job!", and the end tree comes into view.
+      // Done twice: straight into a loop-the-loop ("Yay! Good job!") while the
+      // babies' tree slides in, then straight down into the landing.
       this.chainWait = true;
-      say(t.word);
-      this.loopSoon(() => {
-        teacher('yay');
-        this.autoFly = true;
-        this.endTree = { x: this.bird.x + this.W * 0.95, nestY: this.GROUND - 290, nest: true };
-      });
+      say(t.word, { onEnd: () => teacher('yay') });
+      // Placed so the landing starts the moment the loop ends.
+      this.endTree = { x: this.bird.x + SPEED * LOOP_TIME + this.W * 0.35, nestY: this.GROUND - 290, nest: true };
+      this.loopSoon(() => { this.autoFly = true; }, 0);
     }
   }
 
