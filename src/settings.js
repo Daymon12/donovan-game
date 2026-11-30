@@ -32,6 +32,18 @@ export const OPTIONS = {
     ],
     default: 1,
   },
+  // Bird Words: how fast Momma Bird drops, and how hard a tap pushes her up.
+  // Easier = slower fall (each tap still lifts her about the same height).
+  birdFlying: {
+    label: 'Flying',
+    choices: [
+      { name: 'Very easy', value: { gravity: 650, flap: -360, maxFall: 280 } },
+      { name: 'Easy',      value: { gravity: 950, flap: -440, maxFall: 420 } },
+      { name: 'Medium',    value: { gravity: 1300, flap: -530, maxFall: 620 } },
+      { name: 'Hard',      value: { gravity: 1700, flap: -600, maxFall: 850 } },
+    ],
+    default: 1,
+  },
 };
 
 const STORAGE_KEY = 'donovan-settings';
@@ -57,6 +69,13 @@ function save() {
 // The chosen choice for a setting, e.g. get('bulletSpeed') -> { name: 'Medium', value: 400 }
 export function get(key) {
   return OPTIONS[key].choices[picked[key]];
+}
+
+// The next choice, going back to the first after the last. Returns the new choice.
+export function cycle(key) {
+  picked[key] = (picked[key] + 1) % OPTIONS[key].choices.length;
+  save();
+  return get(key);
 }
 
 // Move a setting one step up (+1) or down (-1). Returns the new choice.

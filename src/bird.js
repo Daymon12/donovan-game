@@ -18,6 +18,7 @@
 //
 // Drawn on its own flat 2D canvas on top of the 3D view.
 import { button, el } from './hud.js';
+import * as settings from './settings.js';
 
 const SENTENCES = [
   'The cat goes meow.',
@@ -35,9 +36,11 @@ const SENTENCES = [
 const BAR = 130;           // height of the sentence bar at the bottom
 const BIRD_R = 34;         // bird size
 const SPEED = 230;         // how fast the bird flies forward (pixels a second)
-const GRAVITY = 1700;
-const FLAP = -600;         // a tap kicks the bird up this fast
-const MAX_FALL = 850;
+// How she falls and flaps comes from the Flying setting (Very easy ... Hard).
+// (If an old copy of settings.js is still cached without it, use Easy.)
+const EASY = { name: 'Easy', value: { gravity: 950, flap: -440, maxFall: 420 } };
+const flyingChoice = () => (settings.OPTIONS.birdFlying ? settings.get('birdFlying') : EASY);
+const flying = () => flyingChoice().value;
 const BIRD_AT = 0.3;       // the bird stays this far across the screen
 const NEST_EDGE = 64;      // Momma lands this far right of the nest's middle (the babies are to the left)
 const CHAIN_GAP = 200;    // word bubbles this far apart (under a second of flying)
@@ -191,13 +194,13 @@ export default class BirdGame {
       chirp(); // still listening to the teacher: just a chirp, no flying yet
     } else if (this.state === 'nest') {
       this.state = 'fly';
-      this.bird.vy = FLAP;
+      this.bird.vy = flying().flap;
       this.bird.flapping = 0.3;
       this.hint.style.display = 'none';
       this.banner.classList.add('gone');
       chirp();
     } else if (this.state === 'fly') {
-      this.bird.vy = FLAP;
+      this.bird.vy = flying().flap;
       this.bird.flapping = 0.3;
       chirp();
     }
@@ -250,7 +253,8 @@ export default class BirdGame {
         return;
       }
     } else {
-      b.vy = Math.min(MAX_FALL, b.vy + GRAVITY * dt);
+      const f = flying();
+      b.vy = Math.min(f.maxFall, b.vy + f.gravity * dt);
     }
     b.y += b.vy * dt;
     if (b.y - BIRD_R < 0) { b.y = BIRD_R; b.vy = Math.max(0, b.vy); }
@@ -450,7 +454,7 @@ export default class BirdGame {
     // The story, at the top until Momma takes off.
     this.banner = el('div', 'bird-banner');
     this.banner.textContent = 'Help Momma Bird feed her babies!';
-    Object.assign(this.banner.style, { left: `${W / 2}px`, top: `${H * 0.1}px` });
+    Object.assign(this.banner.style, { left: `${W / 2}px`, top: `${H * 0.17}px` });
     ui.append(this.banner);
 
     this.hint = el('div', 'bird-hint');
@@ -468,6 +472,12 @@ export default class BirdGame {
     ui.append(lvl);
 
     button(ui, W - 80, 52, '◀ Back', () => this.onBack(), { width: 130, height: 60, fontSize: 24 });
+    // Flying: how easy the bird is to control. Tap to change (it's remembered).
+    const fly = button(ui, W - 270, 52, '', () => {
+      if (settings.OPTIONS.birdFlying) settings.cycle('birdFlying');
+      fly.textContent = `🐦 ${flyingChoice().name}`;
+    }, { width: 220, height: 60, fontSize: 24, color: '#2e86de' });
+    fly.textContent = `🐦 ${flyingChoice().name}`;
   }
 
   // Words got so far light up; the next one waits. `popped` gets a little bounce.
