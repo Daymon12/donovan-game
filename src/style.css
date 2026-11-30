@@ -323,3 +323,69 @@ html, body {
 .climb-choice.on { background: #2ecc71; outline: 4px solid #fff; }
 .climb-choice:active { transform: scale(0.95); }
 .climb-choice-note { font-size: 17px; font-weight: normal; margin-top: 6px; opacity: 0.9; }
+
+/* Bird Words */
+.bird-canvas { touch-action: none; }
+.bird-bar {
+  display: flex; align-items: center; justify-content: center; gap: 22px;
+  background: #6b4220; border-top: 6px solid #4a2c13;
+  box-sizing: border-box; padding: 0 20px;
+}
+.bird-word {
+  font-size: 56px; font-weight: bold; color: #fff;
+  padding: 6px 18px; border-radius: 18px; opacity: 0.35;
+  transition: background 0.2s, opacity 0.2s;
+}
+.bird-word.next { opacity: 0.7; outline: 4px dashed rgba(255, 255, 255, 0.7); outline-offset: -2px; }
+.bird-word.hit { opacity: 1; background: #ffd84d; color: #1d3557; }
+.bird-word.bounce { animation: bird-bounce 0.45s ease-out; }
+@keyframes bird-bounce { 0% { transform: scale(1); } 40% { transform: scale(1.35); } 100% { transform: scale(1); } }
+.bird-hint {
+  transform: translate(-50%, -50%);
+  font-size: 46px; font-weight: bold; color: #fff; white-space: nowrap;
+  text-shadow: 0 4px 0 #1d3557; animation: breathe 1.6s ease-in-out infinite;
+}
+.bird-message {
+  transform: translate(-50%, -50%); opacity: 0;
+  font-size: 44px; font-weight: bold; color: #ffd84d; white-space: nowrap;
+  text-shadow: 0 4px 0 #1d3557, 0 0 12px rgba(0, 0, 0, 0.3);
+}
+.bird-message.show { animation: bird-flash 2s ease-out; }
+@keyframes bird-flash { 0%, 70% { opacity: 1; } 100% { opacity: 0; } }
+.bird-level { font-size: 26px; font-weight: bold; color: #fff; text-shadow: 0 3px 0 #1d3557; }
+.bird-finish { background: rgba(15, 18, 48, 0.35); }
+.bird-finish-title {
+  position: absolute; left: 50%; top: 10%; transform: translate(-50%, -50%);
+  font-size: 72px; font-weight: bold; color: #ffd84d; white-space: nowrap;
+  text-shadow: 0 5px 0 #b8860b, 0 0 24px rgba(0, 0, 0, 0.3);
+}
+.bird-cards {
+  position: absolute; left: 40px; right: 40px; top: 28%; transform: translateY(-50%);
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 24px 56px;
+}
+.bird-card {
+  font-size: 84px; font-weight: bold; color: #1d3557; background: #fff;
+  padding: 14px 34px; border-radius: 28px;
+  box-shadow: 0 8px 0 rgba(0, 0, 0, 0.3);
+  transition: transform 0.12s, background 0.12s;
+}
+.bird-card:active { transform: scale(0.94); }
+.bird-card.lit { background: #ffd84d; transform: scale(1.12); }
+.bird-finish-hint {
+  position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
+  font-size: 28px; color: #fff; white-space: nowrap; text-shadow: 0 2px 0 #1d3557;
+}
+.bird-word.reading { opacity: 1; background: #fff; color: #1d3557; transform: scale(1.12); }
+.bird-card.waiting { opacity: 0; transform: scale(0.3); }
+.bird-card { transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.2s, background 0.12s; }
+.bird-card { position: relative; }
+.bird-card.big { transform: scale(1.25); background: #ffd84d; z-index: 1; animation: bird-nudge 1.2s ease-in-out infinite; }
+.bird-card.big.said { animation: none; transform: scale(1.38); }
+@keyframes bird-nudge { 0%, 100% { transform: scale(1.25); } 50% { transform: scale(1.33); } }
+.bird-card.grey { opacity: 0.35; filter: grayscale(1); }
+.bird-card.tapped::after {
+  content: '✓'; position: absolute; right: -10px; top: -14px;
+  width: 44px; height: 44px; border-radius: 50%;
+  background: #2ecc71; color: #fff; font-size: 30px; line-height: 44px; text-align: center;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
+}

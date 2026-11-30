@@ -8,6 +8,7 @@ import { VERSION } from './version.js';
 import { checkForUpdate } from './update.js';
 import * as settings from './settings.js';
 import Mountain from './mountain.js';
+import BirdGame from './bird.js';
 import { hangarScreen, builderScreen, playerCount } from './shipbuilder.js';
 
 let leave = () => {}; // cleans up the current screen
@@ -38,9 +39,17 @@ function titleScreen(world, ui) {
   pick.textContent = 'Pick a game';
   Object.assign(pick.style, { left: `${W / 2}px`, top: `${tilesY - 140}px`, transform: 'translateX(-50%)', fontSize: '28px', color: '#c9cdf0' });
   ui.append(pick);
-  tile(ui, W / 2 - 270, tilesY, '🚀', 'Space Rocks', '#5b6ee1', () => open(world, ui, hangar));
-  tile(ui, W / 2, tilesY, '🧟', 'Zombie Jeep', '#3f8f3a', () => open(world, ui, zombieScreen));
-  tile(ui, W / 2 + 270, tilesY, '⛰️', 'Mountain', '#b8743f', () => open(world, ui, mountainScreen));
+  const games = [
+    ['🚀', 'Space Rocks', '#5b6ee1', hangar],
+    ['🧟', 'Zombie Jeep', '#3f8f3a', zombieScreen],
+    ['⛰️', 'Mountain', '#b8743f', mountainScreen],
+    ['🐦', 'Bird Words', '#d35d8e', birdScreen],
+  ];
+  const step = Math.min(270, (W - 40) / games.length);
+  games.forEach(([icon, name, color, screen], i) => {
+    const x = W / 2 + (i - (games.length - 1) / 2) * step;
+    tile(ui, x, tilesY, icon, name, color, () => open(world, ui, screen), step - 24);
+  });
 
   // Grown-up corner: version number, update. (Settings are in the Hangar.)
 
@@ -119,8 +128,9 @@ function stepper(ui, W, key, y) {
 }
 
 // A small game tile: big picture, name underneath.
-function tile(ui, x, y, icon, name, color, onPress) {
-  const t = button(ui, x, y, '', onPress, { width: 240, height: 190, color });
+function tile(ui, x, y, icon, name, color, onPress, width = 240) {
+  const w = Math.min(240, width);
+  const t = button(ui, x, y, '', onPress, { width: w, height: 190, color });
   t.classList.add('tile');
   const pic = el('div', 'tile-icon');
   pic.textContent = icon;
@@ -130,6 +140,14 @@ function tile(ui, x, y, icon, name, color, onPress) {
 }
 
 // ---------- Games ----------
+
+function birdScreen(world, ui) {
+  const game = new BirdGame(world, ui, {
+    onBack: () => open(world, ui, titleScreen),
+    onRestart: () => open(world, ui, birdScreen),
+  });
+  return () => game.destroy();
+}
 
 function mountainScreen(world, ui) {
   const game = new Mountain(world, ui, {

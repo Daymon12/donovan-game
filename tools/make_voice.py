@@ -1,0 +1,126 @@
+"""Makes the teacher voice for Bird Words (one sound file per word, per
+sentence, and some cheering lines), using Microsoft's natural voices.
+
+Needs:  python -m pip install edge-tts   (and the internet, just while it runs)
+Run:    python tools/make_voice.py
+
+It reads the sentences from src/bird.js, so after adding a sentence there,
+run this again. Writes assets/voice/... and assets/voice/voice.json (which
+the game reads), and adds the files to sw.js so they work offline.
+"""
+import asyncio, json, os, re, shutil
+import edge_tts
+
+VOICE = 'en-US-AvaNeural'   # "expressive, caring, friendly"
+WORD = dict(rate='+0%', pitch='+10Hz')      # single words: quick, so popped words flow together
+TALK = dict(rate='-8%', pitch='+12Hz')      # the teacher talking: bright and bouncy
+SENTENCE = dict(rate='-5%', pitch='+8Hz')   # reading the sentence: smooth, a touch slow
+
+# Things the teacher says. Each has a few ways of saying it (picked at random).
+PHRASES = {
+    # The order of a level:
+    #   tapbird -> pop the sentence -> again -> pop it again -> yay ->
+    #   (bird lands in the tree) -> greatjob + the sentence -> continue (tap each word)
+    'tapbird': [
+        "Tap the bird to fly!",
+    ],
+    'again': [
+        "Let's do it again!",
+    ],
+    'yay': [
+        "Yay! Good job!",
+    ],
+    'greatjob': [
+        "Great job!",
+    ],
+    'continue': [
+        "Tap each word to continue!",
+    ],
+    # Oops lines.
+    'crow': [
+        "Oopsie! A crow bumped you. Let's start the sentence again!",
+        "Uh oh! Watch out for those crows. Start again!",
+        "Oh no, a crow! That's okay, let's start the sentence again.",
+    ],
+    'dodge': [
+        "Whoa! Watch out for the crows!",
+    ],
+    'ground': [
+        "Uh oh! You bumped the ground. Back to the nest!",
+        "Oops! Keep tapping to fly. Back to the nest, let's try again!",
+    ],
+}
+
+# Small words sound odd shouted, so they get a full stop instead of "!".
+CALM = {'the', 'a', 'i', 'my', 'we', 'to', 'is', 'can', 'see', 'like', 'goes'}
+
+ROOT = os.path.join(os.path.dirname(__file__), '..')
+OUT = os.path.join(ROOT, 'assets', 'voice')
+
+
+def sentences():
+    src = open(os.path.join(ROOT, 'src', 'bird.js'), encoding='utf-8').read()
+    block = re.search(r'const SENTENCES = \[(.*?)\];', src, re.S).group(1)
+    return re.findall(r"'([^']+)'", block)
+
+
+def clean(word):
+    return re.sub(r'[^A-Za-z\']', '', word).lower()
+
+
+async def save(text, path, prosody, timings=False):
+    """Saves text spoken as an mp3. With timings, returns when each word starts (seconds)."""
+    comm = edge_tts.Communicate(text, VOICE, boundary='WordBoundary', **prosody)
+    starts = []
+    os.makedirs(os.path.dirname(path), exist_ok=True)
+    with open(path, 'wb') as f:
+        async for chunk in comm.stream():
+            if chunk['type'] == 'audio':
+                f.write(chunk['data'])
+            elif chunk['type'] == 'WordBoundary':
+                starts.append(round(chunk['offset'] / 1e7, 3))  # 100-nanosecond ticks -> seconds
+    return starts
+
+
+async def main():
+    data = {'voice': VOICE, 'words': {}, 'sentences': {}, 'phrases': {}}
+    files = []
+    shutil.rmtree(OUT, ignore_errors=True)  # start fresh (no old clips left behind)
+
+    words = sorted({clean(w) for s in sentences() for w in s.split()})
+    for w in words:
+        rel = f'words/{w}.mp3'
+        await save(w + ('.' if w in CALM else '!'), os.path.join(OUT, rel), WORD)
+        data['words'][w] = rel
+        files.append(rel)
+        print('word', w)
+
+    for i, s in enumerate(sentences()):
+        rel = f'sentences/{i + 1:02d}.mp3'
+        starts = await save(s.rstrip('.') + '!', os.path.join(OUT, rel), SENTENCE, timings=True)
+        data['sentences'][s] = {'file': rel, 'starts': starts}
+        files.append(rel)
+        print('sentence', s, starts)
+
+    for key, lines in PHRASES.items():
+        data['phrases'][key] = []
+        for i, line in enumerate(lines):
+            rel = f'phrases/{key}{i + 1}.mp3'
+            await save(line, os.path.join(OUT, rel), TALK)
+            data['phrases'][key].append(rel)
+            files.append(rel)
+            print('phrase', key, i + 1)
+
+    with open(os.path.join(OUT, 'voice.json'), 'w', encoding='utf-8') as f:
+        json.dump(data, f, indent=1)
+
+    # Offline: list the files in sw.js, between the VOICE markers.
+    sw_path = os.path.join(ROOT, 'sw.js')
+    sw = open(sw_path, encoding='utf-8').read()
+    listing = ''.join(f"  'assets/voice/{p}',\n" for p in ['voice.json'] + files)
+    sw = re.sub(r'(  // VOICE START\n).*?(  // VOICE END\n)', lambda m: m.group(1) + listing + m.group(2), sw, flags=re.S)
+    open(sw_path, 'w', encoding='utf-8').write(sw)
+    print(f'done: {len(files)} clips')
+
+
+asyncio.run(main())

@@ -1,0 +1,152 @@
+{
+ "voice": "en-US-AvaNeural",
+ "words": {
+  "bird": "words/bird.mp3",
+  "can": "words/can.mp3",
+  "cat": "words/cat.mp3",
+  "cow": "words/cow.mp3",
+  "dog": "words/dog.mp3",
+  "duck": "words/duck.mp3",
+  "fast": "words/fast.mp3",
+  "fly": "words/fly.mp3",
+  "frog": "words/frog.mp3",
+  "goes": "words/goes.mp3",
+  "hop": "words/hop.mp3",
+  "i": "words/i.mp3",
+  "like": "words/like.mp3",
+  "meow": "words/meow.mp3",
+  "mom": "words/mom.mp3",
+  "moo": "words/moo.mp3",
+  "my": "words/my.mp3",
+  "oink": "words/oink.mp3",
+  "pig": "words/pig.mp3",
+  "quack": "words/quack.mp3",
+  "run": "words/run.mp3",
+  "see": "words/see.mp3",
+  "sun": "words/sun.mp3",
+  "the": "words/the.mp3",
+  "we": "words/we.mp3",
+  "woof": "words/woof.mp3"
+ },
+ "sentences": {
+  "The cat goes meow.": {
+   "file": "sentences/01.mp3",
+   "starts": [
+    0.1,
+    0.284,
+    0.534,
+    0.797
+   ]
+  },
+  "The dog goes woof.": {
+   "file": "sentences/02.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.626,
+    0.903
+   ]
+  },
+  "The cow goes moo.": {
+   "file": "sentences/03.mp3",
+   "starts": [
+    0.1,
+    0.284,
+    0.534,
+    0.837
+   ]
+  },
+  "The duck goes quack.": {
+   "file": "sentences/04.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.561,
+    0.824
+   ]
+  },
+  "The pig goes oink.": {
+   "file": "sentences/05.mp3",
+   "starts": [
+    0.1,
+    0.284,
+    0.574,
+    0.85
+   ]
+  },
+  "The frog can hop.": {
+   "file": "sentences/06.mp3",
+   "starts": [
+    0.1,
+    0.271,
+    0.692,
+    0.837
+   ]
+  },
+  "The bird can fly.": {
+   "file": "sentences/07.mp3",
+   "starts": [
+    0.1,
+    0.311,
+    0.626,
+    0.811
+   ]
+  },
+  "I see the sun.": {
+   "file": "sentences/08.mp3",
+   "starts": [
+    0.1,
+    0.337,
+    0.561,
+    0.679
+   ]
+  },
+  "I like my mom.": {
+   "file": "sentences/09.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.613,
+    0.771
+   ]
+  },
+  "We can run fast.": {
+   "file": "sentences/10.mp3",
+   "starts": [
+    0.1,
+    0.311,
+    0.521,
+    0.771
+   ]
+  }
+ },
+ "phrases": {
+  "tapbird": [
+   "phrases/tapbird1.mp3"
+  ],
+  "again": [
+   "phrases/again1.mp3"
+  ],
+  "yay": [
+   "phrases/yay1.mp3"
+  ],
+  "greatjob": [
+   "phrases/greatjob1.mp3"
+  ],
+  "continue": [
+   "phrases/continue1.mp3"
+  ],
+  "crow": [
+   "phrases/crow1.mp3",
+   "phrases/crow2.mp3",
+   "phrases/crow3.mp3"
+  ],
+  "dodge": [
+   "phrases/dodge1.mp3"
+  ],
+  "ground": [
+   "phrases/ground1.mp3",
+   "phrases/ground2.mp3"
+  ]
+ }
+}
