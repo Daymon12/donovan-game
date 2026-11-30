@@ -14,7 +14,14 @@
 //     blue = speed, yellow = rapid fire, purple = shield, olive = land mines
 //     (the jeep drops 10, one a second, behind it; they only blow up zombies),
 //     orange = bulldozer
-//     (a blade on the front: drive into zombies to flatten them - not the boss!).
+//     (a blade on the front: drive into zombies to flatten them - not the boss!),
+//     brown = drum monkey (a little monkey sits down and bangs its drum; every
+//     zombie goes after it instead of you, then - BOOM - it blows up: zombies
+//     and big zombies nearby are knocked out, and the boss loses half its health).
+//   - Turret trailers turn up now and then too (with a glowing ring round them).
+//     Drive over one and it hitches on behind the jeep; its own gun shoots
+//     zombies by itself. Tap the trailer to unhitch it: it stays put and keeps
+//     shooting. Drive over it again to hitch it back on.
 //   - A gun turret on top of each jeep swings round by itself and shoots
 //     the closest zombie (if it's near enough).
 //   - Points: every zombie knocked out earns points (shown top left).
@@ -98,7 +105,24 @@ const POTIONS = {
   shield: { color: '#b46bff', label: 'Shield!' },    // zombies can't get you
   dozer:  { color: '#ff8c1a', label: 'Bulldozer!' }, // blade on the front flattens zombies (not the boss)
   mines:  { color: '#8fa63a', label: 'Land mines!' }, // drops a mine behind the jeep every few seconds
+  monkey: { color: '#a0602a', label: 'Drum monkey!' }, // a monkey the zombies chase instead of you, then BOOM
 };
+// Drum monkey: sits where the jeep dropped it, drumming, for MONKEY_MS; then it explodes.
+const MONKEY_MS = 7000;
+const MONKEY_BEAT_MS = 300;    // time between drum beats (quicker near the end)
+const MONKEY_BLAST = 300;      // knocks out zombies and big zombies this close...
+const MONKEY_BOSS_REACH = 520; // ...and the boss loses half its health if it's this close (it's slow, so it gets a longer reach)
+// Turret trailers: one now and then joins the potions. A trailer nobody has
+// hitched yet vanishes after TRAILER_LASTS_MS; once hitched it stays for good.
+const TRAILER_CHANCE = 0.18;   // share of pop-ups that are a trailer (when there's room for one)
+const TRAILER_MAX = 2;         // no more than this many trailers on the map
+const TRAILER_LASTS_MS = 15000;
+const HITCH_BACK = 54;         // the tow ball: this far behind the jeep's middle
+const TOW_LENGTH = 62;         // from the tow ball to the middle of the trailer
+const TRAILER_GRAB = 30;       // drive this close (plus the jeep's size) to hitch on
+const TRAILER_TAP = 70;        // a tap this close to a hitched trailer unhitches it
+const TRAILER_REHITCH_MS = 1500; // just unhitched: can't hitch back on for this long
+const TRAILER_GUN = { name: 'Trailer gun', ms: 320, shots: 1, spread: 0.08, damage: 1, speed: 800, size: 5, color: '#9dff6a' };
 // Rescue potion: only shows up while a jeep is caught. Grab it and that jeep comes back.
 const RESCUE = { color: '#ff4d6d', label: 'Rescue!' };
 const RESCUE_AFTER_MS = 4000;   // pops up this long after a jeep is caught (or after the last one vanished)
@@ -193,6 +217,8 @@ export default class ZombieGame {
     this.holes = [];     // empty holes waiting to fill in
     this.potions = [];   // bottles waiting to be picked up
     this.mines = [];     // land mines on the ground
+    this.monkeys = [];   // drum monkeys (zombies chase these instead of the jeeps)
+    this.trailers = [];  // turret trailers (hitched to a jeep, or standing on their own)
     this.started = performance.now();
     this.wave = 1;
     this.waveStarted = this.started;
@@ -380,6 +406,8 @@ export default class ZombieGame {
     const down = (e) => {
       const p = toScreen(e);
       const q = { x: p.x + this.world.cameraX, y: p.y + this.world.cameraY }; // that spot on the field
+      // A tap on a hitched trailer unhitches it (that finger doesn't drive).
+      if (!this.over && this.tapTrailer(q.x, q.y)) return;
       const free = this.liveJeeps().filter((j) => j.pointerId === null);
       if (!free.length) return;
       free.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
@@ -459,6 +487,8 @@ export default class ZombieGame {
     this.updatePotions(now);
     this.updateBox(now);
     this.updateMines(now);
+    this.updateMonkeys(now);
+    this.updateTrailers(now, s);
 
     // New zombies (quicker each wave), but none while the wave track plays.
     if (now >= this.nextZombieAt && now >= this.quietUntil) {
@@ -468,9 +498,10 @@ export default class ZombieGame {
     }
     this.updateDiggers(now);
 
-    // Move zombies: each one turns toward the closest jeep and shuffles after it.
+    // Move zombies: each one turns toward the closest jeep and shuffles after it
+    // (or the closest drum monkey, while one is out: they can't resist it).
     for (const z of this.zombies) {
-      const j = this.closestJeep(z.x, z.y);
+      const j = this.closestMonkey(z.x, z.y) || this.closestJeep(z.x, z.y);
       if (j) {
         const want = Math.atan2(j.x - z.x, -(j.y - z.y)); // direction to the jeep
         let diff = want - z.heading;
@@ -1050,8 +1081,8 @@ export default class ZombieGame {
   // ---------- The gun turrets ----------
 
   // Swing a jeep's gun toward the closest zombie in range, and fire when lined up.
-  aimTurret(j, now, s) {
-    const w = WEAPONS[j.weapon];
+  // (Trailers use this too, with their own gun: w.)
+  aimTurret(j, now, s, w = WEAPONS[j.weapon]) {
     let target = null;
     let best = TURRET_RANGE;
     for (const z of this.zombies) {
@@ -1065,7 +1096,7 @@ export default class ZombieGame {
       j.turretAim += Math.max(-TURRET_TURN * s, Math.min(TURRET_TURN * s, diff));
       const fireEvery = w.ms * (this.hasBoost(j, 'rapid', now) ? RAPID_FACTOR : 1);
       if (Math.abs(diff) < 0.12 && now - j.lastShot > fireEvery) {
-        this.fire(j, now);
+        this.fire(j, now, w);
         j.lastShot = now;
       }
     }
@@ -1073,8 +1104,7 @@ export default class ZombieGame {
     j.model.turret.rotation.y = j.turretAim - j.heading;
   }
 
-  fire(j, now) {
-    const w = WEAPONS[j.weapon];
+  fire(j, now, w = WEAPONS[j.weapon]) {
     const bx = j.x + Math.sin(j.turretAim) * 44; // the end of the barrel
     const by = j.y - Math.cos(j.turretAim) * 44;
     for (let i = 0; i < w.shots; i++) {
@@ -1172,7 +1202,10 @@ export default class ZombieGame {
     const { W, H } = this.world;
     if (now >= this.nextPotionAt) {
       this.nextPotionAt = now + between(...POTION_EVERY_MS);
-      this.spawnPotion(pick(Object.keys(POTIONS)), now);
+      // Now and then a turret trailer instead (if there's room for another).
+      const waiting = this.trailers.some((t) => !t.everHitched);
+      if (!waiting && this.trailers.length < TRAILER_MAX && Math.random() < TRAILER_CHANCE) this.spawnTrailer(now);
+      else this.spawnPotion(pick(Object.keys(POTIONS)), now);
     }
     // While a jeep is caught, a rescue potion pops up (a new one if it vanishes).
     const someoneCaught = this.jeeps.some((j) => j.out);
@@ -1205,7 +1238,8 @@ export default class ZombieGame {
         else if (p.kind === 'mines') {
           j.minesLeft = (j.minesLeft || 0) + MINES_PER_POTION;
           j.nextMineAt = now + 400; // first one straight away
-        } else j.boost[p.kind] = now + BOOST_MS;
+        } else if (p.kind === 'monkey') this.dropMonkey(j, now);
+        else j.boost[p.kind] = now + BOOST_MS;
         const { color, label } = p.kind === 'rescue' ? RESCUE : POTIONS[p.kind];
         this.world.burst(p.x, p.y, { count: 14, color, size: [6, 12], dist: [40, 100], ms: 500, h: 30 });
         this.popText(p.x, p.y - 30, label, color);
@@ -1233,6 +1267,215 @@ export default class ZombieGame {
     this.world.burst(x, y, { count: 8, color, size: [5, 10], dist: [30, 60], ms: 400, h: 20 });
   }
 
+  // ---------- Drum monkey ----------
+
+  // The closest drum monkey to (x, y), or null when there isn't one.
+  closestMonkey(x, y) {
+    let best = null;
+    let bestD = Infinity;
+    for (const m of this.monkeys) {
+      const d = Math.hypot(m.x - x, m.y - y);
+      if (d < bestD) { bestD = d; best = m; }
+    }
+    return best;
+  }
+
+  // The jeep grabbed a drum monkey potion: the monkey sits down just behind it.
+  dropMonkey(j, now) {
+    const back = this.trailers.some((t) => t.jeep === j) ? 200 : 90; // (behind the trailer, if it's towing one)
+    let x = j.x - Math.sin(j.heading) * back;
+    let y = j.y + Math.cos(j.heading) * back;
+    if (!this.walkable(x, y, 30)) ({ x, y } = j);
+    const model = makeMonkey(this);
+    model.position.copyFrom(this.world.at(x, y, 0));
+    this.monkeys.push({ x, y, born: now, model, nextBeat: now + 250, beat: 0, hitAt: 0, hit: '' });
+    this.world.burst(x, y, { count: 10, color: '#e0b07a', size: [5, 10], dist: [20, 60], ms: 400, h: 20 });
+  }
+
+  // Drumming and clapping (boom, bap, boom, clap...), quicker near the end,
+  // then BOOM.
+  updateMonkeys(now) {
+    for (const m of this.monkeys) {
+      const age = now - m.born;
+      const left = MONKEY_MS - age;
+      if (left <= 0) {
+        m.gone = true;
+        this.monkeyBlast(m, now);
+        continue;
+      }
+      if (now >= m.nextBeat) {
+        const beat = ['left', 'right', 'left', 'clap'][m.beat % 4];
+        if (beat === 'clap') sound.clap();
+        else sound.drum(beat === 'right', 0.4);
+        m.hit = beat;
+        m.hitAt = now;
+        m.beat += 1;
+        m.nextBeat = now + MONKEY_BEAT_MS * (left < 2500 ? 0.55 : 1);
+      }
+      // Arms: out to the sides at rest; snap in to hit the drum (one arm) or
+      // to clap (both together), then swing back out.
+      const k = Math.max(0, 1 - (now - m.hitAt) / 200);
+      const { arms, drumTop, fuse } = m.model;
+      const hitAngle = m.hit === 'clap' ? 1.5 : 1.15;
+      for (const a of arms) {
+        const on = m.hit === 'clap' || m.hit === a.side;
+        a.node.rotation.y = a.dir * (0.25 + (on ? (hitAngle - 0.25) * k : 0));
+      }
+      // The drum skin jumps a little when it's hit.
+      drumTop.scaling.y = 1 + (m.hit !== 'clap' ? 2 * k : 0);
+      // Bobbing along to the beat: sways side to side and squashes (we look
+      // down on it, so a bounce up and down wouldn't show).
+      const body = m.model.body;
+      body.rotation.z = Math.sin(age / 160) * 0.18;
+      const swell = left < 1000 ? 1 + (1 - left / 1000) * 0.35 : 1; // puffs up just before it goes
+      body.scaling.set(swell * (1 + 0.06 * k), swell, swell * (1 - 0.06 * k));
+      // The fuse on its hat fizzes, faster and faster.
+      fuse.setEnabled(Math.floor(age / (left < 2500 ? 80 : 200)) % 2 === 0);
+    }
+    for (const m of this.monkeys) if (m.gone) m.model.dispose();
+    this.monkeys = this.monkeys.filter((m) => !m.gone);
+  }
+
+  // BOOM: every zombie and big zombie close by is knocked out; the boss
+  // loses half of its full health.
+  monkeyBlast(m, now) {
+    const { x, y } = m;
+    sound.boom();
+    this.world.shake(500, 16);
+    this.world.burst(x, y, { count: 30, color: '#ff8a3d', size: [12, 28], dist: [60, MONKEY_BLAST], ms: 650, h: 30 });
+    this.world.burst(x, y, { count: 16, color: '#ffe066', size: [10, 20], dist: [30, MONKEY_BLAST * 0.6], ms: 500, h: 30 });
+    this.world.burst(x, y, { count: 10, color: '#7a4a22', size: [8, 14], dist: [30, 120], ms: 600, h: 30 });
+    // A ring of fire spreading out to the edge of the blast.
+    const ring = BABYLON.MeshBuilder.CreateTorus('monkeyBlast', { diameter: 2, thickness: 0.12, tessellation: 40 }, this.world.scene);
+    ring.material = glowMaterial(this.world.scene, '#ffb347');
+    ring.parent = this.root;
+    ring.position.copyFrom(this.world.at(x, y, 5));
+    this.world.animate(450, (t) => {
+      ring.scaling.setAll(MONKEY_BLAST * (0.2 + 0.8 * t));
+      ring.visibility = 1 - t;
+    }, () => ring.dispose());
+    this.popText(x, y - 40, 'BOOM!', '#ffb347', 56);
+    for (const z of [...this.zombies]) {
+      const reach = z.kind === 'boss' ? MONKEY_BOSS_REACH : MONKEY_BLAST;
+      if (Math.hypot(z.x - x, z.y - y) >= reach + z.r) continue;
+      const damage = z.kind === 'boss' ? Math.ceil(z.maxHits / 2) : z.hits;
+      this.hurtZombie(z, damage, z.x - x, z.y - y, now);
+    }
+  }
+
+  // ---------- Turret trailers ----------
+
+  // A trailer turns up on the screen (away from the jeeps), waiting to be hitched.
+  spawnTrailer(now) {
+    let x;
+    let y;
+    for (let tries = 0; tries < 20; tries++) {
+      ({ x, y } = this.spotInView(90));
+      const j = this.closestJeep(x, y);
+      if (!j || Math.hypot(x - j.x, y - j.y) > 220) break;
+    }
+    const t = {
+      x, y,
+      heading: Math.random() * Math.PI * 2,
+      turretAim: 0,
+      lastShot: 0,
+      boost: {},           // (aimTurret looks for rapid fire here: trailers never have it)
+      jeep: null,          // the jeep pulling it (null = standing on its own)
+      everHitched: false,  // a trailer nobody has hitched yet vanishes after a while
+      noHitchUntil: 0,
+      born: now,
+      model: makeTrailer(this),
+    };
+    t.turretAim = t.heading;
+    this.trailers.push(t);
+    this.world.burst(x, y, { count: 12, color: '#9dff6a', size: [6, 12], dist: [40, 90], ms: 450, h: 20 });
+  }
+
+  // The tow ball on the back of jeep j.
+  hitchPoint(j) {
+    return { x: j.x - Math.sin(j.heading) * HITCH_BACK, y: j.y + Math.cos(j.heading) * HITCH_BACK };
+  }
+
+  updateTrailers(now, s) {
+    for (const t of this.trailers) {
+      if (t.jeep) {
+        // Hitched: the tow bar keeps it TOW_LENGTH behind the tow ball, so it
+        // swings round behind the jeep when it turns (like a real trailer).
+        const h = this.hitchPoint(t.jeep);
+        let dx = t.x - h.x;
+        let dy = t.y - h.y;
+        let d = Math.hypot(dx, dy);
+        if (d < 1) { dx = -Math.sin(t.jeep.heading); dy = Math.cos(t.jeep.heading); d = 1; }
+        t.x = h.x + (dx / d) * TOW_LENGTH;
+        t.y = h.y + (dy / d) * TOW_LENGTH;
+        t.heading = Math.atan2(h.x - t.x, -(h.y - t.y)); // the tow bar points at the tow ball
+      } else {
+        // Standing on its own: drive over it to hitch it on.
+        const age = now - t.born;
+        if (!t.everHitched) {
+          if (age > TRAILER_LASTS_MS) { t.gone = true; continue; }
+          setVisibility(t.model, age > TRAILER_LASTS_MS - 2000 && Math.floor(age / 150) % 2 ? 0.25 : 1);
+        }
+        const free = (jj) => !this.trailers.some((o) => o.jeep === jj); // (one trailer per jeep)
+        const j = now >= t.noHitchUntil && this.liveJeeps().find((jj) => free(jj)
+          && Math.hypot(jj.x - t.x, jj.y - t.y) < JEEP_RADIUS + TRAILER_GRAB);
+        if (j) this.hitch(t, j, now);
+      }
+      // Its gun shoots zombies by itself (not before it's been hitched: until then it's a pickup).
+      if (t.everHitched) this.aimTurret(t, now, s, TRAILER_GUN);
+      // The glowing ring says "drive over me" whenever it's not hitched.
+      t.model.ring.setEnabled(!t.jeep);
+      t.model.ring.scaling.setAll(1 + Math.sin(now / 180) * 0.08);
+      t.model.position.copyFrom(this.world.at(t.x, t.y, 0));
+      t.model.rotation.y = t.heading;
+    }
+    for (const t of this.trailers) if (t.gone) t.model.dispose();
+    this.trailers = this.trailers.filter((t) => !t.gone);
+  }
+
+  // Hitch trailer t onto jeep j.
+  hitch(t, j, now) {
+    const first = !t.everHitched;
+    t.jeep = j;
+    t.everHitched = true;
+    setVisibility(t.model, 1);
+    // If it's not already behind the jeep (you drove over it from the
+    // front or the side), it swings round to the back.
+    const h = this.hitchPoint(j);
+    const bx = -Math.sin(j.heading);
+    const by = Math.cos(j.heading);
+    const dx = t.x - h.x;
+    const dy = t.y - h.y;
+    const d = Math.hypot(dx, dy) || 1;
+    if ((dx * bx + dy * by) / d < 0.3) {
+      t.x = h.x + bx * TOW_LENGTH;
+      t.y = h.y + by * TOW_LENGTH;
+    }
+    this.world.burst(t.x, t.y, { count: 10, color: '#9dff6a', size: [5, 10], dist: [30, 70], ms: 400, h: 20 });
+    this.popText(t.x, t.y - 40, first ? 'Turret trailer!' : 'Hitched!', '#9dff6a', first ? 40 : 32);
+  }
+
+  // Let trailer t go: it stays right there, still shooting.
+  unhitch(t, now) {
+    t.jeep = null;
+    t.noHitchUntil = now + TRAILER_REHITCH_MS;
+    this.world.burst(t.x, t.y, { count: 6, color: '#ffd84d', size: [4, 8], dist: [20, 50], ms: 300, h: 20 });
+    this.popText(t.x, t.y - 40, 'Unhitched!', '#ffd84d', 30);
+  }
+
+  // A tap at (x, y) on the field: if it's on a hitched trailer, unhitch it.
+  tapTrailer(x, y) {
+    let best = null;
+    let bestD = TRAILER_TAP;
+    for (const t of this.trailers) {
+      const d = Math.hypot(t.x - x, t.y - y);
+      if (t.jeep && d < bestD) { bestD = d; best = t; }
+    }
+    if (!best) return false;
+    this.unhitch(best, performance.now());
+    return true;
+  }
+
   // ---------- Getting caught ----------
 
   // A zombie got jeep j. It's out; when no jeeps are left, the game is over.
@@ -1244,6 +1487,7 @@ export default class ZombieGame {
     this.world.burst(j.x, j.y, { count: 8, color: '#ffd84d', size: [8, 14], dist: [30, 100], ms: 500 });
     this.world.shake(350, 12);
     j.model.setEnabled(false);
+    for (const t of this.trailers) if (t.jeep === j) this.unhitch(t, now); // its trailer stays and keeps shooting
     if (this.liveJeeps().length > 0) return; // the other jeep keeps going
 
     this.over = true;
@@ -1301,6 +1545,12 @@ function makeMaterials(scene) {
     dozer: m('dozer', '#ffb81c'),
     mine: m('mine', '#4a4f3a'),
     mineLight: m('mineLight', '#ff3020', true),
+    fur: m('fur', '#7a4a22'),
+    furLight: m('furLight', '#e0b07a'),
+    eye: m('eye', '#1a1a1a'),
+    drumRed: m('drumRed', '#d23b2b'),
+    drumTop: m('drumTop', '#f5efe0'),
+    trailerBed: m('trailerBed', '#4d7a3a'),
   };
 }
 
@@ -1911,6 +2161,103 @@ function makeBox(game) {
   lid.position.y = 45;
   lid.parent = box;
   return box;
+}
+
+// The drum monkey: a little brown monkey in a red fez, sitting behind a
+// red drum. We look straight down on it, so what shows is the top of its
+// head and fez, its ears, its arms (they swing in to hit the drum and to
+// clap), the drum skin and a curly tail.
+//   .body  - everything that sways to the beat
+//   .arms  - [{ node, side: 'left' | 'right', dir }] (rotation.y swings them in)
+//   .drumTop, .fuse - the drum skin (jumps when hit) and the fizzing fuse on its fez
+function makeMonkey(game) {
+  const { scene } = game.world;
+  const M = game.mats;
+  const monkey = new BABYLON.TransformNode('monkey', scene);
+  monkey.parent = game.root;
+  monkey.rotation.y = Math.PI; // its drum toward the bottom of the screen
+  const body = new BABYLON.TransformNode('monkeyBody', scene);
+  body.parent = monkey;
+  const part = (mesh, mat, x, y, z, parent = body) => {
+    mesh.material = mat;
+    mesh.parent = parent;
+    mesh.position.set(x, y, z);
+    return mesh;
+  };
+  const ball = (name, d) => BABYLON.MeshBuilder.CreateSphere(name, { diameter: d, segments: 10 }, scene);
+  part(ball('monkeyTorso', 34), M.fur, 0, 18, 0).scaling.y = 1.1;
+  part(ball('monkeyBelly', 22), M.furLight, 0, 18, 9);
+  part(ball('monkeyHead', 30), M.fur, 0, 44, 0);
+  part(ball('monkeyMuzzle', 18), M.furLight, 0, 42, 12).scaling.y = 0.8;
+  for (const x of [-16, 16]) {
+    part(ball('monkeyEar', 13), M.fur, x, 46, -2).scaling.z = 0.6;
+    part(ball('monkeyEarIn', 8), M.furLight, x * 1.08, 47, -1).scaling.z = 0.5;
+  }
+  for (const x of [-6, 6]) part(ball('monkeyEye', 6), M.eye, x, 52, 10);
+  // Fez with a fizzing fuse on top.
+  part(BABYLON.MeshBuilder.CreateCylinder('fez', { diameterTop: 11, diameterBottom: 15, height: 10, tessellation: 14 }, scene), M.drumRed, 0, 61, -2);
+  const fuse = part(ball('fuse', 5), M.gold, 0, 67, -2);
+  // A curly tail out the back (a flat ring, so it shows from above).
+  part(BABYLON.MeshBuilder.CreateTorus('monkeyTail', { diameter: 18, thickness: 4, tessellation: 16 }, scene), M.fur, 6, 6, -24);
+  // The drum: red sides, a gold rim and a pale skin on top.
+  part(BABYLON.MeshBuilder.CreateCylinder('drum', { diameter: 30, height: 16, tessellation: 18 }, scene), M.drumRed, 0, 8, 30);
+  part(BABYLON.MeshBuilder.CreateTorus('drumRim', { diameter: 30, thickness: 3, tessellation: 20 }, scene), M.gold, 0, 16, 30);
+  const drumTop = part(BABYLON.MeshBuilder.CreateCylinder('drumTop', { diameter: 27, height: 2, tessellation: 18 }, scene), M.drumTop, 0, 16.5, 30);
+  // Arms: each one swings from its shoulder. Out to the side at rest;
+  // turned forward over the drum to hit it (or to clap).
+  const arms = [];
+  for (const [side, x] of [['left', -1], ['right', 1]]) {
+    const node = new BABYLON.TransformNode('monkeyShoulder', scene);
+    node.parent = body;
+    node.position.set(x * 14, 28, 4);
+    const arm = part(BABYLON.MeshBuilder.CreateCylinder('monkeyArm', { diameter: 8, height: 24, tessellation: 8 }, scene), M.fur, x * 12, 0, 0, node);
+    arm.rotation.z = Math.PI / 2;
+    part(ball('monkeyHand', 11), M.furLight, x * 25, 0, 0, node);
+    // (Turning about the up axis: the left arm swings forward with +, the right with -.)
+    arms.push({ node, side, dir: -x });
+  }
+  monkey.scaling.setAll(1.6);
+  Object.assign(monkey, { body, arms, drumTop, fuse });
+  return monkey;
+}
+
+// A turret trailer: a green flatbed on two wheels, a tow bar out the front
+// (+z) to the jeep's tow ball, and a gun turret like the jeep's on top.
+// The glowing ring round it (.ring) shows while it's not hitched.
+function makeTrailer(game) {
+  const { scene } = game.world;
+  const M = game.mats;
+  const trailer = new BABYLON.TransformNode('trailer', scene);
+  trailer.parent = game.root;
+  const part = (mesh, mat, x, y, z, parent = trailer) => {
+    mesh.material = mat;
+    mesh.parent = parent;
+    mesh.position.set(x, y, z);
+    return mesh;
+  };
+  part(BABYLON.MeshBuilder.CreateBox('trailerBed', { width: 54, height: 8, depth: 62 }, scene), M.trailerBed, 0, 18, 0);
+  for (const x of [-26, 26]) {
+    part(BABYLON.MeshBuilder.CreateBox('trailerRail', { width: 4, height: 8, depth: 62 }, scene), M.gunDark, x, 25, 0);
+    part(BABYLON.MeshBuilder.CreateCylinder('trailerWheel', { diameter: 26, height: 10, tessellation: 16 }, scene), M.gunDark, x * 1.25, 13, -4)
+      .rotation.z = Math.PI / 2;
+  }
+  // Tow bar from the front of the bed to the tow ball (at TOW_LENGTH).
+  const bar = part(BABYLON.MeshBuilder.CreateBox('towBar', { width: 6, height: 5, depth: TOW_LENGTH - 28 }, scene), M.gun, 0, 16, (TOW_LENGTH + 28) / 2);
+  bar.rotation.x = 0.08;
+  part(BABYLON.MeshBuilder.CreateSphere('towCup', { diameter: 10, segments: 8 }, scene), M.gunDark, 0, 14, TOW_LENGTH);
+  // The gun turret (the game turns it to aim).
+  const turret = new BABYLON.TransformNode('trailerTurret', scene);
+  turret.parent = trailer;
+  turret.position.set(0, 26, -4);
+  part(BABYLON.MeshBuilder.CreateCylinder('turretBase', { diameter: 28, height: 8, tessellation: 16 }, scene), M.gun, 0, 0, 0, turret);
+  part(BABYLON.MeshBuilder.CreateBox('turretTop', { width: 17, height: 10, depth: 18 }, scene), M.gunDark, 0, 8, 0, turret);
+  for (const x of [-4, 4]) { // two barrels: it's a proper gun turret
+    part(BABYLON.MeshBuilder.CreateBox('barrel', { width: 4, height: 4, depth: 34 }, scene), M.gunDark, x, 9, 22, turret);
+  }
+  trailer.turret = turret;
+  const ring = part(BABYLON.MeshBuilder.CreateTorus('trailerRing', { diameter: 120, thickness: 5, tessellation: 36 }, scene), M.gold, 0, 2, 0);
+  trailer.ring = ring;
+  return trailer;
 }
 
 // ---------- Zombie models (Kenney) ----------

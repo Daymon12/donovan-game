@@ -21,14 +21,22 @@
 // coins 🪙 on the way - stand at a gap with 3 and a plank bridge gets built
 // across it. Then fetch the cart and pull it over.
 //
-// Zombies 🧟 (the ones from Zombie Jeep): a big, slow horde. About 15
-// seconds in they start coming up from the bottom of the path, lots of them,
-// and climb after you - there's no going back down. They can't fly, so they
+// Zombies 🧟: 15 seconds into a peak the camera pulls back, the sky goes
+// dusky, and a swarm of zombies pours out of the forest all round the
+// mountain. (The swarm is hundreds of simple zombies, all drawn in one go, so
+// it isn't heavy.) At the bottom of the path they turn into the proper
+// Zombie Jeep zombies - up to 20 at a time - and climb after you: there's no
+// going back down. They can't fly, so they
 // fall off at any gap that hasn't got a bridge (but your coin bridges let them
 // across too!). They follow you over the rope bridge to the next peak. One
 // bumps into you and you get knocked back, drop the cart and lose a coin.
 // Jetpack over them or swipe to another lane to get past. If the zombies get
 // to your cart, you lose! (Zombies can be switched off at the start.)
+//
+// Chickens 🐔: 5 little chickens follow you everywhere (over the rope
+// bridges too). Run past a coin and one of them squawks and dashes off to
+// get it for you. They fly when they have to - over gaps, and up or down to
+// another loop of the path to keep up with you.
 //
 // The camera follows you round the mountain from a little above, so the
 // mountain turns as you go. Pinch (or the mouse wheel) to zoom in close, or
@@ -40,6 +48,7 @@ import { button, el } from './hud.js';
 import { glowMaterial, hex } from './world.js';
 import * as stars from './stars.js';
 import { makeZombie, bobZombieArms } from './zombie.js';
+import { cluck, bawk, flap } from './sound.js';
 
 const FIRST_PEAK = 80;        // how tall the first mountain is
 const TALLER = 35;            // each next mountain is this much taller
@@ -71,8 +80,27 @@ const ZOMBIE_EVERY = 1.8;     // a new one this often (seconds)...
 const MAX_ZOMBIES = 20;       // ...up to this many at once
 const ZOMBIE_H = 2.3;         // how tall a zombie is (the climbers are about 2.4)
 const ZOMBIE_SPEED = { slow: 1.7, fast: 2.5 }; // really slow (you run at 7)
-const ZOMBIE_BRIDGE = 2;      // ...a bit quicker walking over a rope bridge
+const ZOMBIE_BRIDGE = 3;      // ...quicker walking over a rope bridge (so they catch up)
+const SWARM = 220;            // zombies in the swarm that comes out of the forest
+const SWARM_SPEED = [1.2, 2.4];
+const TO_TRAIL_MS = 900;      // at the bottom of the path, one joins the trail this often
+const FOREST = 150;           // trees in the ring of forest round each mountain
+const NIGHT = { sky: '#1b2647', fog: '#263357', light: 0.42 }; // how dark dusk gets
+const BRIDGE_CROWD = 70;      // zombies streaming over the rope bridge after you
+const LAMP = 1.5;             // how bright a climber's headlamp is (at dusk)
 const BUMPED_SAFE = 1.6;      // after a bump, zombies can't get you again for this long (seconds)
+const CHICKENS = [            // (feathers, and which lane each likes)
+  { body: '#ffffff', lane: 0.2 },
+  { body: '#c97b3d', lane: 1.0 },
+  { body: '#fff4dc', lane: 0.6 },
+  { body: '#e8a33a', lane: 0.1 },
+  { body: '#3b3434', lane: 0.9 },
+];
+const FLOCK_BEHIND = 4.2;     // the first chicken walks this far behind you...
+const FLOCK_GAP = 1.1;        // ...and each next one this much further back
+const HEN_RUN = 9;            // a chicken's top running speed (you run at 7)
+const HEN_FLY = 11;           // ...and flying speed
+const COIN_SEEN = 28;         // a coin you ran past this close (along the path) gets fetched
 const ZOOM = { near: 8, start: 34 };
 const PLAYERS = [
   { name: 'Blue', color: '#2ec4ff' },
@@ -140,6 +168,7 @@ export default class Mountain {
     this.saved.light = this.lights.map((l) => l.intensity);
     this.saved.sunDir = scene.getLightByName('sun')?.direction.clone();
     for (const l of this.lights) l.intensity *= l.name === 'sun' ? 0.5 : 0.75;
+    this.dayLight = this.lights.map((l) => l.intensity);
 
     // Our own camera: perspective, from above, circling the mountain with you.
     this.camera = new BABYLON.TargetCamera('climb-cam', new BABYLON.Vector3(0, 20, -120), scene);
@@ -166,6 +195,7 @@ export default class Mountain {
     this.runners = [];
     this.addRunner(0);
     this.makeCart();
+    this.makeChickens();
     this.makeHud();
     this.started = false;
     this.lost = false;
@@ -191,6 +221,9 @@ export default class Mountain {
     if (this.saved.sunDir) scene.getLightByName('sun').direction.copyFrom(this.saved.sunDir);
     for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
     this.clearZombies();
+    this.clearSwarm();
+    this.clearBridgeCrowd();
+    for (const L of this.lamps) L.dispose();
     for (const P of this.peaks) if (P) this.dropPeak(P);
     this.root.dispose(false, false);
     for (const m of this.mats) m.dispose(false, true);
@@ -322,19 +355,42 @@ export default class Mountain {
     tip.material = m(theme.top, { glow: theme.glowTop ? 0.6 : 0.25 });
     tip.parent = P.node;
 
-    // Trees round the bottom (if this kind of peak has them).
-    if (theme.trees) {
-      for (let i = 0; i < 22; i++) {
-        const a = Math.random() * TAU;
-        const d = P.baseR + 8 + Math.random() * 60;
-        if (k === 0 && d < P.baseR + 14 && Math.abs(turn(a)) < 0.4) continue; // not right where you start
-        this.tree(P, P.cx + Math.sin(a) * d, 0, P.cz - Math.cos(a) * d, 4 + Math.random() * 4);
-      }
-    }
+    // A ring of forest all the way round the bottom (where the zombies come from).
+    this.makeForest(P);
     this.peaks[k] = P;
     // The bridge from the peak before to this one.
     if (prev) this.makeBridge(prev, P);
     return P;
+  }
+
+  // The forest round a peak: lots of simple pine trees, all drawn in one go
+  // (so it's light). A clearing where the path starts on the first peak.
+  makeForest(P) {
+    const { scene } = this;
+    const leaf = { 'Green Peak': '#2f7d4a', 'Rocky Peak': '#3d6a48', 'Snow Peak': '#dfeaf6', Volcano: '#3a302c', 'Crystal Peak': '#9a72ee' }[P.theme.name] || '#2f7d4a';
+    const tree = coloredMesh(scene, [
+      ['cyl', { diameterTop: 0, diameterBottom: 2.6, height: 2.6, tessellation: 7 }, 0, 3.3, leaf],
+      ['cyl', { diameterTop: 0.4, diameterBottom: 3.4, height: 2.8, tessellation: 7 }, 0, 2.2, leaf],
+      ['cyl', { diameterTop: 0.6, diameterBottom: 4.2, height: 2.6, tessellation: 7 }, 0, 1.2, shadeHex(leaf, 0.85)],
+      ['cyl', { diameter: 0.55, height: 1.2, tessellation: 6 }, 0, 0.1, '#6b4a2e'],
+    ]);
+    tree.parent = P.node;
+    const mats = [];
+    for (let i = 0; i < FOREST; i++) {
+      const a = Math.random() * TAU;
+      const d = P.baseR * 1.18 + 6 + Math.random() * 26;
+      if (P.k === 0 && Math.abs(turn(a - 0.05)) < 0.42 && d < P.baseR * 1.18 + 22) continue; // (the clearing where you start)
+      const x = P.cx + Math.sin(a) * d;
+      const z = P.cz - Math.cos(a) * d;
+      if (this.peaks.some((Q) => Q && Q !== P && Math.hypot(x - Q.cx, z - Q.cz) < Q.baseR * 1.2 + 4)) continue;
+      const k = 0.8 + Math.random() * 0.7;
+      mats.push(BABYLON.Matrix.Compose(new BABYLON.Vector3(k, k * (0.9 + Math.random() * 0.4), k),
+        BABYLON.Quaternion.RotationYawPitchRoll(Math.random() * 6, 0, 0), new BABYLON.Vector3(x, 0, z)));
+    }
+    const buf = new Float32Array(mats.length * 16);
+    mats.forEach((m, i) => m.copyToArray(buf, i * 16));
+    tree.thinInstanceSetBuffer('matrix', buf, 16, true);
+    P.mats.push(tree.material);
   }
 
   // Throw a peak away (it's far behind you now).
@@ -620,6 +676,16 @@ export default class Mountain {
     const flame = part(BABYLON.MeshBuilder.CreateCylinder('jet', { diameterTop: 0.34, diameterBottom: 0, height: 0.9, tessellation: 10 }, scene),
       glowMaterial(scene, '#ff9a2e'), -0.42, 0.6, 0);
     node.flame = flame;
+    // A headlamp (it gets dark when the zombies come).
+    part(BABYLON.MeshBuilder.CreateSphere('lamp', { diameter: 0.2, segments: 6 }, scene), glowMaterial(scene, '#fff3b0'), 0.3, 2.15, 0);
+    const lamp = new BABYLON.PointLight('headlamp', new BABYLON.Vector3(0.6, 2.6, 0), scene);
+    lamp.parent = node;
+    lamp.diffuse = hex('#ffe7b0');
+    lamp.specular = hex('#ffe7b0').scale(0.3);
+    lamp.range = 16;
+    lamp.intensity = 0;
+    this.lamps = this.lamps || [];
+    this.lamps.push(lamp);
     // Legs and arms swing from the hips and shoulders.
     const limb = (mat, x, y, len, w) => {
       const pivot = new BABYLON.TransformNode('limb', scene);
@@ -646,17 +712,188 @@ export default class Mountain {
   // and see if they bump anyone.
   zombieTime(s, now) {
     this.zClock += s;
-    if (this.zClock >= this.nextZombie) {
-      if (this.zombies.length < MAX_ZOMBIES) this.addZombie(now);
-      this.nextZombie = this.zClock + ZOMBIE_EVERY;
-    }
+    // 15 seconds in: here they come, out of the forest.
+    if (!this.swarm && this.zClock >= ZOMBIES_AFTER) this.startSwarm(now);
+    if (this.swarm) this.moveSwarm(s, now);
+    // On later peaks, a whole crowd follows you over the rope bridge.
+    if (this.cur > 0 && !this.bridgeCrowd && this.zClock >= ZOMBIES_FOLLOW) this.startBridgeCrowd(now);
+    if (this.bridgeCrowd) this.moveBridgeCrowd(s, now);
     for (const z of [...this.zombies]) this.moveZombie(z, s, now);
+  }
+
+  // ---------- The swarm ----------
+
+  // The camera pulls back, dusk falls, and the swarm comes out of the trees
+  // from all round the mountain.
+  // A simple zombie (for crowds: drawn many times at once).
+  crowdMesh() {
+    const mesh = coloredMesh(this.scene, [
+      ['box', { width: 0.22, height: 0.75, depth: 0.25 }, -0.17, 0.38, '#3e3a33'],   // legs
+      ['box', { width: 0.22, height: 0.75, depth: 0.25 }, 0.17, 0.38, '#3e3a33'],
+      ['box', { width: 0.72, height: 0.95, depth: 0.42 }, 0, 1.2, '#55658a'],       // shirt
+      ['sph', { diameter: 0.6, segments: 6 }, 0, 1.95, '#86b07e'],                  // head
+      ['box', { width: 0.16, height: 0.16, depth: 0.8, z: 0.38 }, -0.3, 1.5, '#86b07e'], // arms out in front
+      ['box', { width: 0.16, height: 0.16, depth: 0.8, z: 0.38 }, 0.3, 1.5, '#86b07e'],
+    ]);
+    mesh.parent = this.root;
+    return mesh;
+  }
+
+  startSwarm(now) {
+    const P = this.P;
+    const mesh = this.crowdMesh();
+    const crowd = [];
+    for (let i = 0; i < SWARM; i++) {
+      crowd.push({
+        a: Math.random() * TAU,
+        d: P.baseR * 1.2 + 8 + Math.random() * 24, // (in among the trees)
+        speed: SWARM_SPEED[0] + Math.random() * (SWARM_SPEED[1] - SWARM_SPEED[0]),
+        wait: Math.random() * 6,                    // (they don't all come at once)
+        phase: Math.random() * 10,
+        gone: false,
+      });
+    }
+    this.swarm = { P, mesh, crowd, buf: new Float32Array(SWARM * 16), nextToTrail: now };
+    mesh.thinInstanceSetBuffer('matrix', this.swarm.buf, 16, false);
+    // The big moment: pull back to see the whole mountain, and get dark.
+    if (!this.nightfall) {
+      this.nightfall = { t: 0 };
+      this.zoomOverride = { until: now + 4500, dist: Math.max(150, P.peak * 2.2) };
+      this.banner('🧟 Here they come!', 'Zombies from the forest - keep climbing!');
+    }
+  }
+
+  moveSwarm(s, now) {
+    const S = this.swarm;
+    const P = S.P;
+    if (P !== this.P) return;
+    const m = new BABYLON.Matrix();
+    const q = new BABYLON.Quaternion();
+    const one = new BABYLON.Vector3(1, 1, 1);
+    const pos = new BABYLON.Vector3();
+    for (let i = 0; i < S.crowd.length; i++) {
+      const z = S.crowd[i];
+      if (z.gone) {
+        BABYLON.Matrix.ScalingToRef(0, 0, 0, m);
+        m.copyToArray(S.buf, i * 16);
+        continue;
+      }
+      z.wait -= s;
+      const edge = rockAt(P, 0, z.a) + 3; // (the foot of the mountain)
+      let moving = false;
+      if (z.wait <= 0) {
+        if (z.d > edge) {
+          z.d = Math.max(edge, z.d - z.speed * s);   // shuffle in towards the mountain
+          moving = true;
+        } else if (P.k === 0) {
+          // At the bottom: shuffle round towards where the path starts.
+          const toStart = turn(P.startA - 0.1 - z.a);
+          if (Math.abs(toStart) > 0.02) {
+            z.a += Math.sign(toStart) * Math.min(Math.abs(toStart), z.speed * 0.5 * s / z.d);
+            moving = true;
+          }
+          // ...and there, one at a time, they join the trail (up to 20 on it).
+          if (Math.abs(toStart) < 0.3 && this.zombies.length < MAX_ZOMBIES && now >= S.nextToTrail) {
+            S.nextToTrail = now + TO_TRAIL_MS;
+            z.gone = true;
+            this.addZombie(now, { a: z.a, y: 0 });
+            continue;
+          }
+        }
+      }
+      const bob = moving ? Math.abs(Math.sin(now / 180 + z.phase)) * 0.15 : 0;
+      pos.set(P.cx + Math.sin(z.a) * z.d, bob, P.cz - Math.cos(z.a) * z.d);
+      BABYLON.Quaternion.RotationYawPitchRollToRef(-z.a + Math.sin(now / 400 + z.phase) * 0.25, 0, Math.sin(now / 300 + z.phase) * 0.06, q);
+      BABYLON.Matrix.ComposeToRef(one, q, pos, m);
+      m.copyToArray(S.buf, i * 16);
+    }
+    S.mesh.thinInstanceBufferUpdated('matrix');
+  }
+
+  // The rope bridge you just came over, packed with zombies following you.
+  // At this end they step off one at a time and climb after you (up to 20
+  // on the path); the rest wait their turn on the bridge.
+  startBridgeCrowd(now) {
+    const B = this.peaks[this.cur - 1]?.bridge;
+    if (!B) return;
+    const mesh = this.crowdMesh();
+    const list = [];
+    for (let i = 0; i < BRIDGE_CROWD; i++) {
+      list.push({ t: -i * 0.028 - Math.random() * 0.02, side: (Math.random() - 0.5) * 2.6, phase: Math.random() * 10, gone: false });
+    }
+    this.bridgeCrowd = { mesh, list, B, buf: new Float32Array(BRIDGE_CROWD * 16), next: now };
+    mesh.thinInstanceSetBuffer('matrix', this.bridgeCrowd.buf, 16, false);
+  }
+
+  moveBridgeCrowd(s, now) {
+    const C = this.bridgeCrowd;
+    const P = this.P;
+    const { B } = C;
+    const along = B.to.subtract(B.from).normalize();
+    const perp = new BABYLON.Vector3(along.z, 0, -along.x);
+    const yaw = Math.atan2(along.x, along.z);
+    const m = new BABYLON.Matrix();
+    const q = new BABYLON.Quaternion();
+    const one = new BABYLON.Vector3(1, 1, 1);
+    let waiting = 0;
+    C.list.forEach((z, i) => {
+      if (!z.gone) {
+        const end = 0.97 - waiting * 0.006; // (a queue at the far end)
+        if (z.t < end) z.t = Math.min(end, z.t + ZOMBIE_BRIDGE * s / B.len);
+        if (z.t >= end - 1e-6) {
+          if (this.zombies.length < MAX_ZOMBIES && now >= C.next && waiting === 0) {
+            C.next = now + TO_TRAIL_MS * 0.7;
+            z.gone = true;
+            this.addZombie(now, { a: P.startA + 0.02, y: P.startY });
+          } else {
+            waiting += 1;
+          }
+        }
+      }
+      if (z.gone || z.t < 0) {
+        BABYLON.Matrix.ScalingToRef(0, 0, 0, m);
+      } else {
+        const pos = B.at(z.t).add(perp.scale(z.side));
+        pos.y += Math.abs(Math.sin(now / 180 + z.phase)) * 0.12;
+        BABYLON.Quaternion.RotationYawPitchRollToRef(yaw + Math.sin(now / 400 + z.phase) * 0.25, 0, 0, q);
+        BABYLON.Matrix.ComposeToRef(one, q, pos, m);
+      }
+      m.copyToArray(C.buf, i * 16);
+    });
+    C.mesh.thinInstanceBufferUpdated('matrix');
+  }
+
+  clearBridgeCrowd() {
+    if (!this.bridgeCrowd) return;
+    this.bridgeCrowd.mesh.material?.dispose();
+    this.bridgeCrowd.mesh.dispose();
+    this.bridgeCrowd = null;
+  }
+
+  clearSwarm() {
+    if (!this.swarm) return;
+    this.swarm.mesh.material?.dispose();
+    this.swarm.mesh.dispose();
+    this.swarm = null;
+  }
+
+  // Dusk: the sky, fog and light fade darker over a few seconds.
+  darken(s) {
+    const N = this.nightfall;
+    if (N) for (const L of this.lamps) L.intensity = LAMP * N.t; // (headlamps on as it gets dark)
+    if (!N || N.t >= 1) return;
+    N.t = Math.min(1, N.t + s / 3);
+    const { scene } = this;
+    const sky = BABYLON.Color3.Lerp(hex('#8fd3ff'), hex(NIGHT.sky), N.t);
+    scene.clearColor = new BABYLON.Color4(sky.r, sky.g, sky.b, 1);
+    scene.fogColor = BABYLON.Color3.Lerp(hex('#b9e4ff'), hex(NIGHT.fog), N.t);
+    this.lights.forEach((l, i) => { l.intensity = this.dayLight[i] * (1 - (1 - NIGHT.light) * N.t); });
   }
 
   // A zombie comes from the bottom: on the first peak, up out of the ground
   // where the path starts; on later peaks, walking over the rope bridge
   // after you.
-  addZombie(now) {
+  addZombie(now, at = null) {
     const P = this.P;
     const kind = Math.random() < 0.2 + 0.05 * this.cur ? 'fast' : 'slow';
     const model = makeZombie(this, kind);
@@ -664,7 +901,13 @@ export default class Mountain {
     model.walk();
     const z = { a: 0, y: 0, vy: 0, ground: true, lane: 0, laneF: 0, kind, speed: ZOMBIE_SPEED[kind], model, born: now, pausedUntil: now + 700 };
     const before = this.peaks[this.cur - 1];
-    if (before?.bridge) {
+    if (at) {
+      // (out of the swarm, at the foot of the path)
+      z.a = at.a;
+      z.y = at.y;
+      z.lane = z.laneF = Math.random() < 0.5 ? 0 : 1;
+      z.born = now - 1000;
+    } else if (before?.bridge) {
       z.onBridge = { t: 0, B: before.bridge, side: (Math.random() - 0.5) * 2.4 };
       z.born = now - 1000; // (no climbing out of the ground: they walk on)
     } else {
@@ -673,10 +916,6 @@ export default class Mountain {
       z.lane = z.laneF = Math.random() < 0.5 ? 0 : 1;
     }
     this.zombies.push(z);
-    if (!this.toldZombies) {
-      this.toldZombies = true;
-      this.banner('🧟 Zombies are coming!', 'Keep climbing - jetpack over them, or swipe to another lane');
-    }
   }
 
   moveZombie(z, s, now) {
@@ -935,6 +1174,191 @@ export default class Mountain {
     return false;
   }
 
+  // ---------- Chickens 🐔 ----------
+
+  makeChickens() {
+    const red = this.mat('#e0302a');
+    const beak = this.mat('#ffb21f');
+    const eye = this.mat('#111111');
+    const R = runR(this.P, 0);
+    const lead = this.runners[0];
+    this.chickens = CHICKENS.map((C, i) => {
+      const ch = {
+        i, a: lead.a - (FLOCK_BEHIND + i * FLOCK_GAP) / R, y: 0, lane: C.lane, homeLane: C.lane,
+        dir: 1, flying: false, moving: false, job: null, phase: Math.random() * 10,
+        model: this.makeChickenModel(this.mat(C.body), red, beak, eye),
+      };
+      this.placeChicken(ch, spot(this.P, ch.a, ch.y, laneR(this.P, 0, ch.lane, ch.a)), -ch.a, 0);
+      return ch;
+    });
+    this.nextCluck = 0;
+    this.nextFlap = 0;
+    this.nextCoinLook = 0;
+  }
+
+  // A little chicken, built facing +x (like the climbers).
+  makeChickenModel(feathers, red, beak, eye) {
+    const { scene } = this;
+    const node = new BABYLON.TransformNode('chicken', scene);
+    node.parent = this.root;
+    const part = (mesh, mat, parent, x, y, z) => { mesh.material = mat; mesh.parent = parent; mesh.position.set(x, y, z); return mesh; };
+    const pivot = (parent, x, y, z) => { const p = new BABYLON.TransformNode('hinge', scene); p.parent = parent; p.position.set(x, y, z); return p; };
+    const body = pivot(node, 0, 0, 0); // (tips forward when flying)
+    node.body = body;
+    part(BABYLON.MeshBuilder.CreateSphere('hen', { diameter: 0.7, segments: 10 }, scene), feathers, body, 0, 0.62, 0).scaling.set(1.15, 0.9, 0.85);
+    const tail = part(BABYLON.MeshBuilder.CreateSphere('tail', { diameter: 0.4, segments: 6 }, scene), feathers, body, -0.38, 0.82, 0);
+    tail.scaling.set(0.6, 1.1, 0.5);
+    tail.rotation.z = 0.5;
+    // Head (it pecks), with a red comb, a beak and eyes.
+    const head = pivot(body, 0.3, 0.84, 0);
+    node.head = head;
+    part(BABYLON.MeshBuilder.CreateSphere('head', { diameter: 0.36, segments: 8 }, scene), feathers, head, 0.06, 0.14, 0);
+    part(BABYLON.MeshBuilder.CreateBox('comb', { width: 0.18, height: 0.13, depth: 0.05 }, scene), red, head, 0.06, 0.34, 0);
+    part(BABYLON.MeshBuilder.CreateSphere('wattle', { diameter: 0.09, segments: 4 }, scene), red, head, 0.2, 0.02, 0);
+    const b = part(BABYLON.MeshBuilder.CreateCylinder('beak', { diameterTop: 0, diameterBottom: 0.11, height: 0.17, tessellation: 6 }, scene), beak, head, 0.27, 0.12, 0);
+    b.rotation.z = -Math.PI / 2;
+    for (const z of [-0.12, 0.12]) part(BABYLON.MeshBuilder.CreateSphere('eye', { diameter: 0.06, segments: 4 }, scene), eye, head, 0.17, 0.19, z);
+    // Wings (they flap) and legs (they run).
+    node.wings = [-1, 1].map((side) => {
+      const w = pivot(body, 0, 0.72, side * 0.27);
+      const m = part(BABYLON.MeshBuilder.CreateSphere('wing', { diameter: 0.5, segments: 6 }, scene), feathers, w, -0.03, -0.06, side * 0.05);
+      m.scaling.set(1, 0.55, 0.22);
+      w.side = side;
+      return w;
+    });
+    node.legs = [-0.1, 0.1].map((z) => {
+      const leg = pivot(node, 0, 0.34, z);
+      part(BABYLON.MeshBuilder.CreateCylinder('leg', { diameter: 0.06, height: 0.34, tessellation: 5 }, scene), beak, leg, 0, -0.17, 0);
+      part(BABYLON.MeshBuilder.CreateBox('foot', { width: 0.18, height: 0.03, depth: 0.1 }, scene), beak, leg, 0.05, -0.33, 0);
+      return leg;
+    });
+    node.scaling.setAll(0.9);
+    return node;
+  }
+
+  // Every frame: the flock follows you. A coin you ran past? The nearest
+  // free chicken squawks and runs (or flies) to get it.
+  moveChickens(s, now) {
+    const P = this.P;
+    const lead = this.runners[0];
+    if (now >= this.nextCoinLook) {
+      this.nextCoinLook = now + 250;
+      const R = runR(P, lead.y);
+      for (const c of P.coins) {
+        if (c.got || c.hen) continue;
+        const behind = (lead.a - c.a) * lead.dir * R; // (how far back along the path you left it)
+        if (behind < 2.5 || behind > COIN_SEEN || Math.abs(lead.y + 1.2 - c.y) > 9) continue;
+        let best = null;
+        let bestD = Infinity;
+        for (const ch of this.chickens) {
+          if (ch.job) continue;
+          const d = Math.abs(ch.a - c.a) * R + Math.abs(ch.y + 1.2 - c.y) * 2;
+          if (d < bestD) { best = ch; bestD = d; }
+        }
+        if (!best) break;
+        best.job = c;
+        c.hen = best;
+        bawk(0.3, 0.9 + best.i * 0.06);
+        this.pop('🐔 Bawk! A coin!', '#ffd84d');
+      }
+    }
+    for (const ch of this.chickens) {
+      const c = ch.job;
+      const R = runR(P, lead.y);
+      // (someone else got it - or you've run so far ahead it gives up and comes back)
+      if (c && (c.got || Math.abs(ch.a - lead.a) * R > 60)) { ch.job = null; c.hen = null; }
+      const T = ch.job
+        ? { a: c.a, y: c.y - 1.2, lane: 0.5, rush: true }
+        : { a: Math.max(P.pathStart, lead.a - lead.dir * (FLOCK_BEHIND + ch.i * FLOCK_GAP) / R), y: lead.y, lane: ch.homeLane, rush: false };
+      this.moveChicken(ch, T, s, now);
+      // Got there? Peck it up!
+      if (ch.job && Math.abs(turn(ch.a - c.a)) * runR(P, ch.y) < 1 && Math.abs(ch.y + 1.2 - c.y) < 1.8) {
+        c.got = true;
+        c.m.setEnabled(false);
+        c.hen = null;
+        ch.job = null;
+        this.coins += 1;
+        cluck(0.28, 1.15);
+        this.pop('🐔 +1 🪙', '#ffd84d');
+      }
+    }
+    // Now and then one of them clucks to itself (and wings make a noise).
+    if (now >= this.nextCluck) {
+      this.nextCluck = now + 2200 + Math.random() * 4000;
+      const ch = this.chickens[Math.floor(Math.random() * this.chickens.length)];
+      cluck(0.14, 0.9 + ch.i * 0.07);
+    }
+    if (this.chickens.some((ch) => ch.flying) && now >= this.nextFlap) {
+      this.nextFlap = now + 260;
+      flap(0.1);
+    }
+  }
+
+  // Walk along the path towards T (a spot on it) - or fly, if there's a gap
+  // in the way or T is up or down on another loop.
+  moveChicken(ch, T, s, now) {
+    const P = this.P;
+    const R = runR(P, ch.y);
+    const da = T.a - ch.a;
+    const dist = Math.abs(da) * R;
+    ch.lane += (T.lane - ch.lane) * (1 - Math.pow(0.05, s));
+    ch.moving = false;
+    if (!ch.flying) {
+      const speed = T.rush ? HEN_RUN : Math.min(HEN_RUN, Math.max(0, dist - 0.3) * 2.5); // (slows down as it catches up)
+      const step = Math.sign(da) * Math.min(Math.abs(da), speed * s / R);
+      const gy = this.cartGround(P, ch.a + step, ch.y);
+      if (Math.abs(T.y - ch.y) > 3 || gy === null) {
+        ch.flying = true; // (up, up and away!)
+        cluck(0.16, 1.2);
+      } else {
+        ch.a += step;
+        ch.y = gy;
+        ch.moving = Math.abs(step) > 1e-6;
+        if (ch.moving) ch.dir = Math.sign(step);
+      }
+    }
+    if (ch.flying) {
+      // Fly a little above the spot, then drop down onto it.
+      const ty = T.y + (dist > 2 ? 1.4 : 0.1);
+      const step = Math.sign(da) * Math.min(Math.abs(da), HEN_FLY * s / R);
+      ch.a += step;
+      if (Math.abs(step) > 1e-6) ch.dir = Math.sign(step);
+      ch.y += Math.max(-9, Math.min(9, (ty - ch.y) * 3.5)) * s;
+      ch.moving = true;
+      if (dist < 1.2 && Math.abs(T.y - ch.y) < 2) {
+        let land = null;
+        for (const L of P.ledges) {
+          if (L.y <= ch.y + 0.4 && L.y >= ch.y - 2.5 && this.over(L, ch.a, ch.y) && (land === null || L.y > land)) land = L.y;
+        }
+        if (land === null && ch.y < 2.5 && this.cur === 0) land = 0; // (the meadow at the bottom)
+        if (land !== null) {
+          ch.y = land;
+          ch.flying = false;
+        }
+      }
+    }
+    if (!ch.moving && !ch.flying) ch.dir = Math.sign(turn(this.runners[0].a - ch.a)) || ch.dir; // (look at you)
+    this.placeChicken(ch, spot(P, ch.a, ch.y, laneR(P, ch.y, ch.lane, ch.a)), -ch.a + (ch.dir > 0 ? 0 : Math.PI), now);
+  }
+
+  placeChicken(ch, pos, face, now) {
+    const m = ch.model;
+    const t = now / 1000 + ch.phase;
+    m.position.copyFrom(pos);
+    m.rotation.y = face;
+    const run = ch.moving && !ch.flying;
+    m.position.y += run ? Math.abs(Math.sin(t * 16)) * 0.08 : 0;
+    const swing = run ? Math.sin(t * 16) * 0.7 : 0;
+    m.legs[0].rotation.z = ch.flying ? -0.9 : swing;
+    m.legs[1].rotation.z = ch.flying ? -0.9 : -swing;
+    const flapA = ch.flying ? 0.4 + Math.sin(t * 32) * 0.9 : (ch.job ? 0.3 + Math.sin(t * 20) * 0.3 : 0); // (wings out when it's excited)
+    for (const w of m.wings) w.rotation.x = -w.side * flapA;
+    m.body.rotation.z = ch.flying ? -0.3 : 0;
+    // Head: bobs when it runs, and now and then pecks at the ground.
+    const peck = !ch.moving && Math.sin(t * 1.3) > 0.85 ? Math.sin(t * 14) * 0.5 - 0.6 : 0;
+    m.head.rotation.z = run ? Math.sin(t * 16) * 0.15 : peck;
+  }
+
   // Standing at the edge of a gap with enough coins: build a bridge over it.
   checkGaps(now) {
     const P = this.P;
@@ -1067,6 +1491,7 @@ export default class Mountain {
     else {
       for (const r of this.runners) this.moveRunner(r, s, now);
       this.moveCart(s);
+      this.moveChickens(s, now);
       this.checkGaps(now);
       if (this.zombiesOn) this.zombieTime(s, now);
     }
@@ -1146,6 +1571,14 @@ export default class Mountain {
     const c = this.cart;
     const cartHere = c.pos.clone();
     this.crossing.cart = { here: cartHere, start: B.from, lead: BABYLON.Vector3.Distance(cartHere, B.from), delay: this.runners.length * 0.35 + 0.15 };
+    // ...and the chickens after that.
+    this.crossing.hens = this.chickens.map((ch, i) => {
+      if (ch.job) ch.job.hen = null;
+      ch.job = null;
+      const here = ch.model.position.clone();
+      return { ch, here, lead: BABYLON.Vector3.Distance(here, B.from), delay: this.crossing.cart.delay + 0.35 + i * 0.22 };
+    });
+    bawk(0.25, 1);
     for (const r of this.runners) {
       r.running = false;
       r.goal = null;
@@ -1198,6 +1631,30 @@ export default class Mountain {
       if (t < 1) done = false;
     }
     this.placeCart(cpos, faceAlong(B.to.subtract(B.from)));
+    // The chickens, trotting along at the back (fluttering up if they were behind).
+    const across = new BABYLON.Vector3(B.to.z - B.from.z, 0, B.from.x - B.to.x).normalize();
+    for (const h of C.hens) {
+      const { ch } = h;
+      const d = Math.max(0, (C.t - h.delay) * CROSS);
+      let pos;
+      let dir;
+      if (d < h.lead) {
+        const t = d / h.lead;
+        pos = BABYLON.Vector3.Lerp(h.here, B.from, t);
+        ch.flying = B.from.y - h.here.y > 1.5;
+        if (ch.flying) pos.y += Math.sin(Math.PI * t) * 2.5;
+        dir = B.from.subtract(h.here);
+        done = false;
+      } else {
+        ch.flying = false;
+        const t = Math.min(1, (d - h.lead) / B.len);
+        pos = B.at(t).add(across.scale((ch.homeLane - 0.5) * 1.6));
+        dir = B.to.subtract(B.from);
+        if (t < 1) done = false;
+      }
+      ch.moving = true;
+      this.placeChicken(ch, pos, faceAlong(dir), now);
+    }
     if (done) this.arrive();
   }
 
@@ -1221,6 +1678,13 @@ export default class Mountain {
       r.lane = r.laneF = i;
       r.fuel = 1;
     });
+    // The chickens just behind the cart.
+    for (const ch of this.chickens) {
+      ch.a = Math.max(P.pathStart, P.startA + 0.03 - (1.2 + ch.i * 0.5) / runR(P, P.startY));
+      ch.y = P.startY;
+      ch.flying = false;
+      ch.dir = 1;
+    }
     // Keep the camera where it is, just measured from the new peak.
     const c = this.camera.position;
     this.camAngle = Math.atan2(c.x - P.cx, -(c.z - P.cz));
@@ -1228,6 +1692,8 @@ export default class Mountain {
     // The horde on the old peak comes after you over the bridge (new ones
     // start walking across it in a moment).
     this.clearZombies();
+    this.clearSwarm();
+    this.clearBridgeCrowd();
     this.zClock = 0;
     this.nextZombie = ZOMBIES_FOLLOW;
     // Get the one after ready, and throw away the one before last.
@@ -1258,6 +1724,12 @@ export default class Mountain {
     const k = 1 - Math.pow(0.03, s);
     const far = Math.max(210, P.peak * 2.6);
     let dist = Math.min(this.zoom, far);
+    const Z = this.zoomOverride;
+    if (Z) {
+      if (performance.now() < Z.until) dist = Math.min(far, Z.dist);
+      else this.zoomOverride = null;
+    }
+    this.darken(s);
     let want;
     let dir;
     if (this.crossing) {
@@ -1271,7 +1743,9 @@ export default class Mountain {
       // Average angle (the short way round) and height.
       const a = Math.atan2(rs.reduce((t, r) => t + Math.sin(r.a), 0), rs.reduce((t, r) => t + Math.cos(r.a), 0));
       const y = rs.reduce((t, r) => t + r.y, 0) / rs.length;
-      this.camAngle += turn(a - this.camAngle) * k;
+      // (the zoom-out moment: from the far side, away from the next mountain)
+      const aim = this.zoomOverride ? P.outA + Math.PI : a;
+      this.camAngle += turn(aim - this.camAngle) * (this.zoomOverride ? 1 - Math.pow(0.3, s) : k);
       if (rs.length > 1) {
         const p = rs.map((r) => spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a)));
         dist = Math.max(dist, BABYLON.Vector3.Distance(p[0], p[1]) * 1.3 + 12);
@@ -1671,6 +2145,36 @@ function bend(mesh, P) {
   const normals = [];
   BABYLON.VertexData.ComputeNormals(pos, mesh.getIndices(), normals);
   mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind, normals);
+}
+
+// One mesh made of simple coloured parts (for thin instances: drawn many
+// times at once). parts: [kind 'box'|'cyl'|'sph', options, x, y, colour].
+function coloredMesh(scene, parts) {
+  const meshes = parts.map(([kind, opt, x, y, color]) => {
+    const o = { ...opt };
+    const z = o.z || 0;
+    delete o.z;
+    const m = kind === 'box' ? BABYLON.MeshBuilder.CreateBox('p', o, scene)
+      : kind === 'sph' ? BABYLON.MeshBuilder.CreateSphere('p', o, scene)
+        : BABYLON.MeshBuilder.CreateCylinder('p', o, scene);
+    m.position.set(x, y, z);
+    const c = hex(color);
+    const n = m.getTotalVertices();
+    const cols = new Float32Array(n * 4);
+    for (let i = 0; i < n; i++) cols.set([c.r, c.g, c.b, 1], i * 4);
+    m.setVerticesData(BABYLON.VertexBuffer.ColorKind, cols);
+    return m;
+  });
+  const one = BABYLON.Mesh.MergeMeshes(meshes, true, true);
+  const mat = new BABYLON.StandardMaterial('parts', scene);
+  mat.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+  one.material = mat;
+  one.alwaysSelectAsActiveMesh = true; // (its copies are spread all over)
+  return one;
+}
+
+function shadeHex(color, k) {
+  return hex(color).scale(k).toHexString();
 }
 
 // Join lots of little pieces into one mesh per paint (much faster to draw).
