@@ -2,7 +2,7 @@
 // Strategy: try the internet first (so updates show up right away),
 // and fall back to the saved copy when offline.
 // Bump CACHE when you want to force-refresh everything.
-const CACHE = 'donovan-v43';
+const CACHE = 'donovan-v44';
 
 const FILES = [
   './',
@@ -369,7 +369,6 @@ const FILES = [
   'assets/voice/phrases/yay1.mp3',
   'assets/voice/phrases/greatjob1.mp3',
   'assets/voice/phrases/newbird1.mp3',
-  'assets/voice/phrases/continue1.mp3',
   'assets/voice/phrases/ground1.mp3',
   'assets/voice/phrases/ground2.mp3',
   // VOICE END

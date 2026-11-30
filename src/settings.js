@@ -32,6 +32,16 @@ export const OPTIONS = {
     ],
     default: 1,
   },
+  // Bird Words: Flap (tap to flap up, she drops when you stop) or Tap to go
+  // (tap anywhere, or on a word, and she flies there herself).
+  birdControls: {
+    label: 'Controls',
+    choices: [
+      { name: 'Flap',      value: 'flap' },
+      { name: 'Tap to go', value: 'go' },
+    ],
+    default: 0,
+  },
   // Bird Words: how fast Momma Bird drops, and how hard a tap pushes her up.
   // Easier = slower fall (each tap still lifts her about the same height).
   birdFlying: {
@@ -69,6 +79,18 @@ function save() {
 // The chosen choice for a setting, e.g. get('bulletSpeed') -> { name: 'Medium', value: 400 }
 export function get(key) {
   return OPTIONS[key].choices[picked[key]];
+}
+
+// Pick choice number i for a setting. Returns the new choice.
+export function set(key, i) {
+  picked[key] = Math.min(OPTIONS[key].choices.length - 1, Math.max(0, i));
+  save();
+  return get(key);
+}
+
+// Which choice number is picked for a setting.
+export function index(key) {
+  return picked[key];
 }
 
 // The next choice, going back to the first after the last. Returns the new choice.

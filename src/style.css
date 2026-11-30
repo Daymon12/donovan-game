@@ -350,6 +350,15 @@ html, body {
 .bird-pick canvas { width: 120px; height: 100px; }
 .bird-pick.chosen { border-color: #ffd84d; background: rgba(255, 216, 77, 0.25); }
 .bird-pick.locked { color: #8a90b8; }
+.bird-set-row { display: flex; flex-direction: column; align-items: center; gap: 12px; }
+.bird-set-label { font-size: 34px; font-weight: bold; color: #fff; }
+.bird-set-note { font-size: 20px; color: #c9cdf0; }
+.bird-chips { display: flex; gap: 14px; }
+.bird-chip {
+  padding: 14px 26px; border-radius: 20px; font-size: 28px; font-weight: bold; color: #fff;
+  background: rgba(255, 255, 255, 0.14); border: 5px solid transparent;
+}
+.bird-chip.chosen { border-color: #ffd84d; background: rgba(255, 216, 77, 0.3); }
 .bird-canvas { touch-action: none; }
 .bird-bar {
   display: flex; align-items: center; justify-content: center; gap: 22px;

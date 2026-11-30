@@ -13,7 +13,7 @@
 //   loop-the-loop -> "Let's do it again!" -> pop it again -> loop-the-loop ->
 //   "Yay! Good job!" -> she lands at the babies' nest and feeds them ->
 //   "Great job! The duck goes quack." (each word card pops out as she says
-//   it) -> "Tap each word to continue!"
+//   it) -> tap the words, left to right
 // Tapping a word says it (that card grows, the others go grey). Once every
 // word has been tapped, it's on to the next sentence by itself.
 //
@@ -125,6 +125,8 @@ const SPEED = 230;         // how fast the bird flies forward (pixels a second)
 const EASY = { name: 'Easy', value: { gravity: 950, flap: -440, maxFall: 420 } };
 const flyingChoice = () => (settings.OPTIONS.birdFlying ? settings.get('birdFlying') : EASY);
 const flying = () => flyingChoice().value;
+// Controls: 'flap' (tap = flap up) or 'go' (tap where she should fly to).
+const controls = () => (settings.OPTIONS.birdControls ? settings.get('birdControls').value : 'flap');
 const BIRD_AT = 0.3;       // the bird stays this far across the screen
 const NEST_EDGE = 64;      // Momma lands this far right of the nest's middle (the babies are to the left)
 const CHAIN_GAP = 200;    // word bubbles this far apart (under a second of flying)
@@ -215,7 +217,12 @@ export default class BirdGame {
       }).then(() => { if (!this.gone) teacher('tapfly', done); });
     });
 
-    this.onTap = (e) => { e.preventDefault(); this.tap(); };
+    this.onTap = (e) => {
+      e.preventDefault();
+      // Where the tap was, in game pixels (the game is scaled to fit the screen).
+      const r = this.canvas.getBoundingClientRect();
+      this.tap((e.clientX - r.left) * this.W / r.width, (e.clientY - r.top) * this.H / r.height);
+    };
     this.canvas.addEventListener('pointerdown', this.onTap);
     this.onKey = (e) => { if (e.code === 'Space' || e.code === 'ArrowUp') { e.preventDefault(); this.tap(); } };
     window.addEventListener('keydown', this.onKey);
@@ -257,6 +264,8 @@ export default class BirdGame {
     this.chainWait = false;
     this.loopNext = null;
     this.autoFly = false;
+    this.goal = null;
+    this.tapMark = null;
     this.updateBar();
     this.hint.style.display = 'none';
     this.afterTalk(talk, () => {
@@ -283,7 +292,7 @@ export default class BirdGame {
     talk(done);
   }
 
-  tap() {
+  tap(px = null, py = null) {
     unlockSpeech();
     if (this.state === 'listen') {
       chirp(); // still listening to the teacher: just a chirp, no flying yet
@@ -293,13 +302,27 @@ export default class BirdGame {
       this.bird.flapping = 0.3;
       this.hint.style.display = 'none';
       this.banner.classList.add('gone');
+      if (controls() === 'go') this.aimAt(px, py);
       chirp();
     } else if (this.state === 'fly') {
       if (this.autoFly) { chirp(); return; } // flying herself to the tree now
-      this.bird.vy = flying().flap;
-      this.bird.flapping = 0.3;
+      if (controls() === 'go') {
+        this.aimAt(px, py);
+      } else {
+        this.bird.vy = flying().flap;
+        this.bird.flapping = 0.3;
+      }
       chirp();
     }
+  }
+
+  // Tap to go: fly to where the tap was, or follow the word bubble tapped.
+  aimAt(px, py) {
+    const b = this.bird;
+    if (px === null) { this.goal = { y: b.y - 120 }; return; } // a key press: just go up a bit
+    const hit = this.chain.find((w) => Math.hypot(px - (w.x - this.camX), py - w.y) < w.r + 24);
+    this.goal = hit ? { bubble: hit } : { y: py };
+    this.tapMark = { x: px + this.camX, y: hit ? hit.y : py, at: this.time };
   }
 
   // ---------- Every frame ----------
@@ -353,6 +376,16 @@ export default class BirdGame {
         this.startLoop(then);
         return;
       }
+    } else if (controls() === 'go') {
+      // Tap to go: swoop up or down to the goal (speeding up, then easing in),
+      // flapping on the way up and gliding down. She hovers when there's no goal.
+      const g = this.goal;
+      const want = g?.bubble && this.chain.includes(g.bubble) ? g.bubble.y : g?.y ?? b.y;
+      const goalY = Math.max(BIRD_R + 20, Math.min(this.GROUND - BIRD_R - 40, want));
+      const speed = Math.max(-560, Math.min(560, (goalY - b.y) * 3.4));
+      b.vy += (speed - b.vy) * Math.min(1, dt * 4.5);
+      b.vy += Math.sin(this.time * 3.2) * 12 * dt * 10; // a little bob, like she's hovering
+      if (b.vy < -60) b.flapping = 0.12;
     } else {
       const f = flying();
       b.vy = Math.min(f.maxFall, b.vy + f.gravity * dt);
@@ -574,14 +607,11 @@ export default class BirdGame {
     ui.append(lvl);
 
     button(ui, W - 80, 52, '◀ Back', () => this.onBack(), { width: 130, height: 60, fontSize: 24 });
-    // Flying: how easy the bird is to control. Tap to change (it's remembered).
-    const fly = button(ui, W - 270, 52, '', () => {
-      if (settings.OPTIONS.birdFlying) settings.cycle('birdFlying');
-      fly.textContent = `🐦 ${flyingChoice().name}`;
-    }, { width: 220, height: 60, fontSize: 24, color: '#2e86de' });
-    fly.textContent = `🐦 ${flyingChoice().name}`;
+    // Settings: controls (Flap / Tap to go) and how easy flying is.
+    button(ui, W - 240, 52, '⚙ Settings', () => this.openSettings(),
+      { width: 170, height: 60, fontSize: 24, color: '#2e86de' });
     // Your birds: pick which one to fly with.
-    button(ui, W - 470, 52, '⭐ Birds', () => this.openPicker(),
+    button(ui, W - 420, 52, '⭐ Birds', () => this.openPicker(),
       { width: 160, height: 60, fontSize: 24, color: '#e67e22' });
   }
 
@@ -681,7 +711,7 @@ export default class BirdGame {
       for (const c of cards) Object.assign(c.style, { fontSize: `${size}px`, padding: `${Math.round(size / 6)}px ${Math.round(size / 2.6)}px` });
     }
 
-    // "Great job! The duck goes quack." ... "Tap each word to continue!"
+    // "Great job! I can go." Then the words are tapped (no need to tell him).
     teacher('greatjob', () => {
       if (this.gone) return;
       sayAll(this.sentence, this.words, light, () => {
@@ -690,7 +720,6 @@ export default class BirdGame {
         ready = true;
         focus();
         hint.style.display = '';
-        teacher('continue');
       });
     });
   }
@@ -724,6 +753,57 @@ export default class BirdGame {
   }
 
   // The bird picker: all the birds, the ones not won yet as dark shapes.
+  // The settings panel: tap a choice to pick it (it's remembered). The game
+  // waits while it's open.
+  openSettings() {
+    if (this.pickerEl) return;
+    const { ui, W, H } = this;
+    this.paused = true;
+    const box = el('div', 'bird-picker tap');
+    Object.assign(box.style, { left: '0px', top: '0px', width: `${W}px`, height: `${H}px` });
+    const close = () => {
+      box.remove();
+      this.pickerEl = null;
+      this.paused = false;
+    };
+    box.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === box) close(); });
+    const title = el('div', 'bird-picker-title');
+    title.textContent = 'Settings';
+    box.append(title);
+    const row = (key, note) => {
+      if (!settings.OPTIONS[key]) return;
+      const r = el('div', 'bird-set-row');
+      const label = el('div', 'bird-set-label');
+      label.textContent = settings.OPTIONS[key].label;
+      const chips = el('div', 'bird-chips');
+      const all = settings.OPTIONS[key].choices.map((c, i) => {
+        const chip = el('div', 'bird-chip tap');
+        chip.textContent = c.name;
+        chip.addEventListener('pointerdown', (e) => {
+          e.stopPropagation();
+          settings.set(key, i);
+          all.forEach((x, j) => x.classList.toggle('chosen', j === i));
+          chirp();
+        });
+        chips.append(chip);
+        return chip;
+      });
+      all[settings.index(key)]?.classList.add('chosen');
+      r.append(label, chips);
+      if (note) {
+        const n = el('div', 'bird-set-note');
+        n.textContent = note;
+        r.append(n);
+      }
+      box.append(r);
+    };
+    row('birdControls', 'Flap: tap to flap up.  Tap to go: tap a word and she flies to it.');
+    row('birdFlying', 'How fast she drops (for Flap).');
+    ui.append(box);
+    this.pickerEl = box;
+    button(box, W - 80, 52, '✕', close, { width: 80, height: 60, fontSize: 30, color: '#5b6ee1' }).style.position = 'absolute';
+  }
+
   openPicker() {
     if (this.pickerEl) return;
     const { ui, W, H } = this;
@@ -851,6 +931,17 @@ export default class BirdGame {
     drawBird(ctx, sx(b.x), b.y, b.vy, b.wing, this.state === 'fly' || this.state === 'landing' || this.state === 'loop', this.look, b.rot, 1 + 0.25 * Math.sin(Math.PI * (b.pop || 0)), !this.fed);
     for (const w of this.tweets) drawTweet(ctx, sx(b.x) + w.dx, b.y + w.dy, w.text, this.time - w.born, w.dx < 0 ? -0.12 : 0.1);
     for (const tr of trees) if (tr.nest) drawNestFront(ctx, sx(tr.x), tr.nestY);
+
+    // Where you tapped (Tap to go): a ring that shrinks and fades.
+    const m = this.tapMark;
+    if (m && this.time - m.at < 0.5) {
+      const k = (this.time - m.at) / 0.5;
+      ctx.strokeStyle = `rgba(255, 255, 255, ${1 - k})`;
+      ctx.lineWidth = 5;
+      ctx.beginPath();
+      ctx.arc(sx(m.x), m.y, 34 * (1 - k * 0.6), 0, Math.PI * 2);
+      ctx.stroke();
+    }
 
     // Pop bits and floating words
     for (const p of this.bits) {

@@ -23,7 +23,7 @@ SAY = dict(rate='-8%', pitch='+0Hz')
 PHRASES = {
     # The order of a level:
     #   momma -> (she reads the sentence) -> tapfly -> pop the sentence -> again -> pop it again -> yay ->
-    #   (bird lands in the tree) -> greatjob + the sentence -> continue (tap each word)
+    #   (bird lands in the tree) -> greatjob + the sentence (then he taps the words)
     'momma': [
         "Help Momma Bird feed her babies!",
     ],
@@ -41,9 +41,6 @@ PHRASES = {
     ],
     'newbird': [
         "Wow! You won a new bird!",
-    ],
-    'continue': [
-        "Tap each word to continue!",
     ],
     # Oops lines.
     'ground': [
