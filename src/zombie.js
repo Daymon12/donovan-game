@@ -37,6 +37,12 @@
 //     If a zombie gets one jeep, the other keeps going, and a red rescue
 //     potion pops up: grab it (or beat the boss) and the caught jeep comes
 //     back. Game over when both are out.
+//   - Wave 9: a spaceship 🚀 lands somewhere on the map (a label points to
+//     it). Drive into it and you fly off into space (Space Rocks, just
+//     flying about, to any planet). Land on Zombie Planet and the rocket
+//     drops you off back here, on the furthest wave you got to, with those
+//     points and weapons, then flies away (see travel.js). From wave 9 a
+//     ship lands again at the start of every wave.
 //
 // The jeeps and zombies are built from 3D blocks right here in code.
 import { button, el } from './hud.js';
@@ -162,6 +168,12 @@ const BOX_WAVE = 5;            // the box first shows up at this wave
 const BOX_PRICE = 300;         // points for one go
 const BOX_MOVE_MS = 1500;      // after a buy it vanishes, then pops up somewhere else
 
+// The spaceship 🚀: lands at this wave. Drive into it to fly off to space.
+const SHIP_WAVE = 9;
+const SHIP_SIZE = 130;         // (the Space Rocks ship, a bit bigger than the jeep)
+const SHIP_REACH = 70;         // drive this close (plus the jeep's size) to get in
+const SHIP_AWAY = 60;          // back from space: drive this far off before it'll take you again
+
 // The map, in screens: A bottom left (start), B bottom right, C wide along the top.
 const FIELDS = [
   { x: 0, y: 0, w: 1, h: 1 },  // A
@@ -185,10 +197,15 @@ const MUSIC_VOLUME = 0.45;
 const MUSIC_QUIET = 0.08;
 
 export default class ZombieGame {
-  constructor(world, ui, { onBack, onRestart }) {
+  // resume: back from space - carry on from where you got in the spaceship
+  // ({ wave, points, weapons, ship: { x, y } }, see toTrip()).
+  // onSpace(state): got in the spaceship (screens.js flies you off to space).
+  // dropOff: you came by rocket from space - it lands and drops you off.
+  constructor(world, ui, { onBack, onRestart, onSpace = null, resume = null, dropOff = false }) {
     this.world = world;
     this.ui = ui;
     this.onRestart = onRestart;
+    this.onSpace = onSpace;
     const { W, H } = world;
     this.root = new BABYLON.TransformNode('zombie-game', world.scene);
     this.mats = makeMaterials(world.scene);
@@ -225,6 +242,8 @@ export default class ZombieGame {
     this.nextZombieAt = this.started + FIRST_ZOMBIE_MS;
     this.nextPotionAt = this.started + between(...POTION_EVERY_MS);
     this.over = false;
+    this.ship = null;    // the spaceship (from wave 9)
+    if (resume) this.resumeFrom(resume);
 
     // At the top: which wave it is, and seconds left in this wave.
     this.clock = el('div', 'zombie-clock');
@@ -265,9 +284,193 @@ export default class ZombieGame {
       this.stopWii = wii.onChange(label);
     }
 
+    if (resume) this.resumeJeeps(resume);
+    if (dropOff) this.dropOff();
+
     this.setUpTouch();
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.game = this; // for testing from the browser console
+  }
+
+  // ---------- The spaceship 🚀 (and coming back from space) ----------
+
+  // Back from space: the same wave (from its start), points and the paths
+  // that were open. (Called before the jeeps are made.)
+  resumeFrom(R) {
+    this.wave = Math.max(1, R.wave || 1);
+    this.points = R.points || 0;
+    for (const o of OPENINGS) if (o.wave <= this.wave) this.openPath(o, { quiet: true });
+  }
+
+  // ...then the jeeps, with their weapons, parked just by the spaceship.
+  resumeJeeps(R) {
+    const now = performance.now();
+    const weapons = R.weapons || [];
+    if (weapons.length > 1) this.joinSecondJeep();
+    this.jeeps.forEach((j, i) => { if (WEAPONS[weapons[i]]) j.weapon = weapons[i]; });
+    if (this.wave >= BOX_WAVE) this.placeBox(now);
+    if (this.wave >= SHIP_WAVE) {
+      this.placeShip(R.ship);
+      this.ship.armed = false; // (it won't take you straight back off)
+      this.jeeps.forEach((j, i) => {
+        const spot = { x: this.ship.x + i * 80, y: this.ship.y + 150 };
+        // Just below the ship (or beside it, if the trees are in the way).
+        for (const [dx, dy] of [[0, 150], [150, 0], [-150, 0], [0, -150]]) {
+          if (this.walkable(this.ship.x + dx + i * 80, this.ship.y + dy, JEEP_RADIUS + 10)) {
+            spot.x = this.ship.x + dx + i * 80;
+            spot.y = this.ship.y + dy;
+            break;
+          }
+        }
+        Object.assign(j, { x: spot.x, y: spot.y, heading: Math.PI, safeUntil: now + JOIN_SAFE_MS });
+        j.model.position.copyFrom(this.world.at(j.x, j.y, 0));
+        j.model.rotation.y = j.heading;
+      });
+    }
+    // The view jumps straight to the jeeps (no sliding across the map).
+    this.followCamera(1);
+    this.drawPoints();
+  }
+
+  // The rocket drops you off: down it comes from the sky, out drives the
+  // jeep, and off it flies again. (From wave 9, a ship lands again when the
+  // next wave starts.)
+  dropOff() {
+    if (!this.ship) {
+      const j = this.jeeps[0];
+      this.placeShip({ x: j.x, y: j.y - 150 });
+    }
+    const sh = this.ship;
+    sh.armed = false;
+    sh.label.style.display = 'none';
+    this.arriving = true;
+    for (const j of this.jeeps) j.model.setEnabled(false);
+    const size = sh.model.scaling.clone();
+    sh.model.position.copyFrom(this.world.at(sh.x, sh.y - 260, 330));
+    sh.model.scaling.copyFrom(size.scale(2.6));
+    this.world.animate(1500, (t) => {
+      const e = 1 - (1 - t) * (1 - t); // fast, then slowing down to land
+      sh.model.scaling.copyFrom(size.scale(2.6 - 1.6 * e));
+      sh.model.position.copyFrom(this.world.at(sh.x, sh.y - 260 * (1 - e), 30 + 300 * (1 - e)));
+      if (Math.random() < 0.5) this.world.burst(sh.x, sh.y - 260 * (1 - e) + 50, { count: 2, color: Math.random() < 0.5 ? '#ffb347' : '#fff2c4', size: [6, 14], dist: [10, 40], ms: 450, h: 20 });
+    }, () => {
+      if (this.destroyed) return;
+      this.arriving = false;
+      sh.label.style.display = '';
+      const now = performance.now();
+      // A short head start: no zombies for a moment, and the jeeps blink (safe).
+      this.nextZombieAt = Math.max(this.nextZombieAt, now + FIRST_ZOMBIE_MS);
+      for (const j of this.jeeps) {
+        j.model.setEnabled(true);
+        j.safeUntil = now + JOIN_SAFE_MS;
+        this.world.burst(j.x, j.y, { count: 12, color: '#7fe3ff', size: [6, 12], dist: [30, 90], ms: 450 });
+      }
+      this.world.shake(200, 5);
+      this.popText(this.jeeps[0].x, this.jeeps[0].y - 70, '🧟 Zombie Planet!', '#7dffb0', 44);
+      this.shipFliesAway();
+    });
+  }
+
+  // The rocket lifts off again and goes.
+  shipFliesAway() {
+    const sh = this.ship;
+    this.ship = null;
+    sh.label.remove();
+    sh.ring.dispose();
+    const size = sh.model.scaling.clone();
+    this.world.animate(1400, (t) => {
+      sh.model.scaling.copyFrom(size.scale(1 + 1.6 * t * t));
+      sh.model.position.copyFrom(this.world.at(sh.x, sh.y - 260 * t * t, 30 + 300 * t));
+    }, () => sh.model.dispose());
+  }
+
+  // Where the game is up to, to carry on after a trip to space.
+  toTrip() {
+    return {
+      wave: this.wave,
+      points: this.points,
+      weapons: this.jeeps.map((j) => j.weapon),
+      ship: this.ship && { x: this.ship.x, y: this.ship.y },
+    };
+  }
+
+  // The Space Rocks ship lands somewhere on the map, with a glowing ring
+  // round it and a label that points to it (like the weapon box).
+  placeShip(at = null) {
+    let x;
+    let y;
+    if (at && this.walkable(at.x, at.y, 60)) {
+      ({ x, y } = at);
+    } else {
+      for (let tries = 0; tries < 40; tries++) {
+        const a = pick(this.areas);
+        x = a.x + between(180, a.w - 180);
+        y = a.y + between(200, a.h - 180);
+        if (this.liveJeeps().every((j) => Math.hypot(j.x - x, j.y - y) > 350)
+          && (!this.box || Math.hypot(this.box.x - x, this.box.y - y) > 250)) break;
+      }
+    }
+    const model = this.world.spawn('ship', SHIP_SIZE);
+    model.parent = this.root;
+    model.rotation.y = Math.PI; // (nose up the screen, like in Space Rocks)
+    const ring = BABYLON.MeshBuilder.CreateTorus('ship-ring', { diameter: SHIP_SIZE * 1.35, thickness: 5, tessellation: 48 }, this.world.scene);
+    ring.material = glowMaterial(this.world.scene, '#7fe3ff');
+    ring.parent = this.root;
+    ring.position.copyFrom(this.world.at(x, y, 2));
+    const label = el('div', 'box-label ship-label');
+    label.textContent = '🚀 Space!';
+    this.ui.append(label);
+    this.ship = { x, y, model, ring, label, armed: true };
+    if (!at) {
+      this.world.burst(x, y, { count: 18, color: '#7fe3ff', size: [6, 14], dist: [50, 140], ms: 600, h: 30 });
+      this.popText(x, y - 90, '🚀 A spaceship!', '#7fe3ff', 46);
+    }
+  }
+
+  // Bob the ship, keep its label pointing at it, and take off when a jeep drives in.
+  updateShip(now) {
+    const sh = this.ship;
+    if (!sh) return;
+    sh.model.position.copyFrom(this.world.at(sh.x, sh.y, 30 + Math.sin(now / 400) * 6));
+    sh.model.rotation.z = Math.sin(now / 700) * 0.08;
+    sh.ring.scaling.setAll(1 + 0.05 * Math.sin(now / 250));
+    const { W, H } = this.world;
+    const sx = sh.x - this.world.cameraX;
+    const sy = sh.y - this.world.cameraY - 95;
+    const lx = Math.max(110, Math.min(W - 110, sx));
+    const ly = Math.max(120, Math.min(H - 40, sy));
+    sh.label.style.left = `${lx}px`;
+    sh.label.style.top = `${ly}px`;
+    sh.label.classList.toggle('far', lx !== sx || ly !== sy);
+    const reach = JEEP_RADIUS + SHIP_REACH;
+    if (!sh.armed) {
+      if (this.liveJeeps().every((j) => Math.hypot(j.x - sh.x, j.y - sh.y) > reach + SHIP_AWAY)) sh.armed = true;
+      return;
+    }
+    const j = this.liveJeeps().find((jj) => Math.hypot(jj.x - sh.x, jj.y - sh.y) < reach);
+    if (j && this.onSpace) this.blastOff(j, now);
+  }
+
+  // In you get: the jeep hops in, the ship lifts off, and away to space!
+  blastOff(j, now) {
+    if (this.leaving) return;
+    this.leaving = true;
+    const sh = this.ship;
+    const trip = this.toTrip();
+    for (const jj of this.jeeps) jj.model.setEnabled(false);
+    this.world.burst(j.x, j.y, { count: 12, color: '#7fe3ff', size: [6, 12], dist: [30, 80], ms: 400 });
+    this.popText(sh.x, sh.y - 90, '🚀 3, 2, 1... Blast off!', '#ffd84d', 46);
+    sh.label.remove();
+    const size = sh.model.scaling.clone();
+    this.world.animate(1400, (t) => {
+      // Up it goes: bigger (closer to the camera), with a trail of smoke.
+      sh.model.scaling.copyFrom(size.scale(1 + 1.6 * t * t));
+      sh.model.position.copyFrom(this.world.at(sh.x, sh.y - 260 * t * t, 30 + 300 * t));
+      if (Math.random() < 0.5) this.world.burst(sh.x, sh.y - 260 * t * t + 50, { count: 2, color: Math.random() < 0.5 ? '#ffb347' : '#fff2c4', size: [6, 14], dist: [10, 40], ms: 450, h: 20 });
+    }, () => {
+      if (!this.destroyed) this.onSpace(trip);
+    });
+    void now;
   }
 
   destroy() {
@@ -437,7 +640,7 @@ export default class ZombieGame {
   // ---------- Every frame ----------
 
   update(now, dt) {
-    if (this.over) return;
+    if (this.over || this.leaving || this.arriving) return;
     const s = dt / 1000;
     for (const a of this.areas) a.tracks.update(now);
     // Music down while the wave track plays, back up after.
@@ -468,6 +671,7 @@ export default class ZombieGame {
       this.showWaveBanner();
       this.openPaths();
       if (this.wave === BOX_WAVE) this.placeBox(now);
+      if (this.wave >= SHIP_WAVE && !this.ship) this.placeShip(); // (it lands again every wave from 9)
     }
 
     // A second Wii Remote pressing any button brings in Jeep 2.
@@ -489,6 +693,7 @@ export default class ZombieGame {
     this.updateMines(now);
     this.updateMonkeys(now);
     this.updateTrailers(now, s);
+    this.updateShip(now);
 
     // New zombies (quicker each wave), but none while the wave track plays.
     if (now >= this.nextZombieAt && now >= this.quietUntil) {
@@ -706,7 +911,8 @@ export default class ZombieGame {
     for (const o of OPENINGS) if (o.wave === this.wave) this.openPath(o);
   }
 
-  openPath(o) {
+  // quiet: no "New path!" (coming back from space with the paths already open).
+  openPath(o, { quiet = false } = {}) {
     if (!this.fields[o.b]) this.buildArea(o.b);
     const a = this.fields[o.a];
     const b = this.fields[o.b];
@@ -722,7 +928,7 @@ export default class ZombieGame {
       redrawGrass(this, area);
       this.clearPath(area, gap);
     }
-    setTimeout(() => {
+    if (!quiet) setTimeout(() => {
       if (this.destroyed) return;
       const msg = el('div', 'wave-banner');
       msg.textContent = 'New path!';

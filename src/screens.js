@@ -10,6 +10,7 @@ import * as settings from './settings.js';
 import Mountain from './mountain.js';
 import BirdGame from './bird.js';
 import { hangarScreen, builderScreen, playerCount } from './shipbuilder.js';
+import * as travel from './travel.js';
 
 let leave = () => {}; // cleans up the current screen
 
@@ -21,8 +22,14 @@ function open(world, ui, screen) {
 
 // ---------- Title ----------
 
+// (When the app starts mid trip - it was closed out in space - it opens
+// back up in space, with the way home still remembered.)
+let started = false;
 export function showTitle(world, ui) {
-  open(world, ui, titleScreen);
+  const trip = !started && travel.load();
+  started = true;
+  if (trip) open(world, ui, (w, u) => spaceScreen(w, u, trip));
+  else open(world, ui, titleScreen);
 }
 
 function titleScreen(world, ui) {
@@ -149,18 +156,59 @@ function birdScreen(world, ui) {
   return () => game.destroy();
 }
 
-function mountainScreen(world, ui) {
+// resume: where to carry on from (that planet's top level, see travel.js).
+// dropOff: you came by rocket from space, so it lands and drops you off.
+function mountainScreen(world, ui, { resume = null, dropOff = false } = {}) {
   const game = new Mountain(world, ui, {
+    resume,
+    dropOff,
     onBack: () => open(world, ui, titleScreen),
     onRestart: () => open(world, ui, mountainScreen),
+    onSpace: (state) => flyToSpace(world, ui, 'mountain', state),
   });
   return () => game.destroy();
 }
 
-function zombieScreen(world, ui) {
+function zombieScreen(world, ui, { resume = null, dropOff = false } = {}) {
   const game = new ZombieGame(world, ui, {
+    resume,
+    dropOff,
     onBack: () => open(world, ui, titleScreen),
     onRestart: () => open(world, ui, zombieScreen),
+    onSpace: (state) => flyToSpace(world, ui, 'zombie', state),
+  });
+  return () => game.destroy();
+}
+
+// ---------- Space: Space Rocks is the galaxy, the games are planets (travel.js) ----------
+
+const PLANET_SCREENS = { zombie: zombieScreen, mountain: mountainScreen };
+
+// Got in a game's spaceship: remember how far you'd got there (that's its
+// planet's level now), then lift off into space.
+function flyToSpace(world, ui, from, state) {
+  travel.saveLevel(from, state);
+  const trip = { from };
+  travel.save(trip);
+  open(world, ui, (w, u) => spaceScreen(w, u, trip));
+}
+
+// Landed on a game's planet: a rocket drops you off there, at its level.
+function landOn(world, ui, key) {
+  travel.clear();
+  open(world, ui, (w, u) => PLANET_SCREENS[key](w, u, { resume: travel.level(key), dropOff: true }));
+}
+
+// Space Rocks, just flying about, lifting off from the planet you came from.
+// Fly to any planet to land there (or tap Home to go straight back).
+function spaceScreen(world, ui, trip) {
+  const land = (key) => landOn(world, ui, key);
+  const s = travel.level(trip.from) || {};
+  const game = new Game(world, ui, {
+    players: Math.min(2, Math.max(1, s.players || s.weapons?.length || 1)),
+    free: { home: trip.from, onLand: land },
+    onBack: () => land(trip.from),
+    onRestart: () => land(trip.from),
   });
   return () => game.destroy();
 }
@@ -183,6 +231,7 @@ function gameScreen(world, ui) {
     players: playerCount(),
     onBack: () => open(world, ui, hangar),
     onRestart: () => open(world, ui, gameScreen),
+    onPlanet: (key) => landOn(world, ui, key),
   });
   return () => game.destroy();
 }

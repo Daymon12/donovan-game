@@ -38,6 +38,13 @@
 // get it for you. They fly when they have to - over gaps, and up or down to
 // another loop of the path to keep up with you.
 //
+// The spaceship 🚀: a Space Rocks ship is parked on top of every peak, at
+// the far end of the summit. Walk into it, or tap it once you're up near the
+// top, and you fly off into space (Space Rocks, just flying about, to any
+// planet). Land on Mountain Planet and the rocket drops you off on top of the
+// highest peak you got to, with the cart, your coins and stars, then flies
+// away - and off you go over the bridge (see travel.js).
+//
 // The camera follows you round the mountain from a little above, so the
 // mountain turns as you go. Pinch (or the mouse wheel) to zoom in close, or
 // all the way out to see the whole mountain.
@@ -101,6 +108,10 @@ const FLOCK_GAP = 1.1;        // ...and each next one this much further back
 const HEN_RUN = 9;            // a chicken's top running speed (you run at 7)
 const HEN_FLY = 11;           // ...and flying speed
 const COIN_SEEN = 28;         // a coin you ran past this close (along the path) gets fetched
+const SHIP_SIZE = 5.5;        // the spaceship on each summit (the climber is about 2 tall)
+const SHIP_LANE = 2.3;        // it's parked out towards the edge of the summit...
+const SHIP_REACH = 2.2;       // ...walk this close to it to get in
+const SHIP_TAP_LOOPS = 1.5;   // tapping it works once you're this many loops from the top
 const ZOOM = { near: 8, start: 34 };
 const PLAYERS = [
   { name: 'Blue', color: '#2ec4ff' },
@@ -138,12 +149,17 @@ const wrap = (a) => ((a % TAU) + TAU) % TAU;               // 0 .. 2π
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));  // -π .. π (the short way round)
 
 export default class Mountain {
-  constructor(world, ui, { onBack, onRestart }) {
+  // resume: back from space - carry on from the top of the peak you left
+  // ({ peak, coins, collected, zombiesOn, players }, see toTrip()).
+  // onSpace(state): got in a spaceship (screens.js flies you off to space).
+  // dropOff: you came by rocket from space - it lands and drops you off.
+  constructor(world, ui, { onBack, onRestart, onSpace = null, resume = null, dropOff = false }) {
     this.world = world;
     this.ui = ui;
     this.scene = world.scene;
     this.onBack = onBack;
     this.onRestart = onRestart;
+    this.onSpace = onSpace;
     const { scene } = this;
     this.root = new BABYLON.TransformNode('mountain', scene);
     this.mats = [];
@@ -184,10 +200,17 @@ export default class Mountain {
     // The peaks: the one you're on, and the next one (with a bridge to it).
     this.peaks = [];
     this.cur = 0;
-    this.makePeak(0);
-    this.makePeak(1);
-    this.collected = 0;
-    this.coins = 0;
+    // (Back from space: build the peaks up to the one you were on. Only the
+    // one before, that one and the next are kept, like when you climb them.)
+    const first = resume ? Math.max(0, Math.floor(resume.peak) || 0) : 0;
+    for (let k = 0; k <= first + 1; k++) {
+      this.makePeak(k);
+      if (this.peaks[k - 3]) this.dropPeak(this.peaks[k - 3]);
+    }
+    this.cur = first;
+    this.backdrop.position.set(this.P.cx, 0, this.P.cz);
+    this.collected = resume?.collected || 0;
+    this.coins = resume?.coins || 0;
     this.zombies = [];
     this.zClock = 0;          // seconds on this peak (zombies start after a while)
     this.nextZombie = ZOMBIES_AFTER;
@@ -199,8 +222,11 @@ export default class Mountain {
     this.makeHud();
     this.started = false;
     this.lost = false;
-    this.askZombies();
+    if (resume) this.resumeAtTop(resume);
+    else if (dropOff) this.startClimbing();
+    else this.askZombies();
     this.setUpTouch();
+    if (dropOff) this.dropOff(!!resume);
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.mountain = this; // for testing from the browser console
   }
@@ -208,6 +234,7 @@ export default class Mountain {
   get P() { return this.peaks[this.cur]; }
 
   destroy() {
+    this.destroyed = true;
     this.stopFrames();
     this.stopTouch();
     const { scene } = this;
@@ -360,7 +387,175 @@ export default class Mountain {
     this.peaks[k] = P;
     // The bridge from the peak before to this one.
     if (prev) this.makeBridge(prev, P);
+    this.makeShip(P);
     return P;
+  }
+
+  // ---------- The spaceship 🚀 (and coming back from space) ----------
+
+  // Parked at the far end of the summit, out towards the edge, nose pointing
+  // along the path.
+  makeShip(P) {
+    const S = P.summit;
+    const a = P.outA + (S.a1 - S.a0) * 0.32;
+    const pos = spot(P, a, P.summitY, laneR(P, P.summitY, SHIP_LANE, a));
+    const model = this.world.spawn('ship', SHIP_SIZE);
+    model.parent = P.node;
+    model.position.set(pos.x, P.summitY + 0.9, pos.z);
+    model.rotation.y = -a + Math.PI / 2;
+    P.trees.push(model); // (its own paint: thrown away with the peak)
+    // A glowing ring on the ground round it.
+    const ring = BABYLON.MeshBuilder.CreateTorus('ship-ring', { diameter: SHIP_SIZE * 1.15, thickness: 0.18, tessellation: 40 }, this.scene);
+    ring.material = this.mat('#7fe3ff', { glow: 1 }, P.mats);
+    ring.parent = P.node;
+    ring.position.set(pos.x, P.summitY + 0.1, pos.z);
+    P.ship = { a, lane: SHIP_LANE, pos, model, ring, y: P.summitY + 0.9 };
+  }
+
+  // Back from space: on the summit by the ship, with the cart, chickens
+  // just behind. (The game then carries on over the bridge to the next peak.)
+  resumeAtTop(R) {
+    const P = this.P;
+    if (R.players > 1) this.addPlayer2();
+    const R0 = runR(P, P.summitY);
+    const a = P.ship.a - 3.2 / R0;
+    this.runners.forEach((r, i) => {
+      Object.assign(r, { a: a - i * 1.6 / R0, y: P.summitY + 0.2, vy: 0, ground: false, dir: 1, lane: 1 - i, laneF: 1 - i, fuel: 1 });
+    });
+    Object.assign(this.cart, { a: a - TRAIL / R0, y: P.summitY, held: this.runners[0] });
+    for (const ch of this.chickens) {
+      ch.a = a - (FLOCK_BEHIND + ch.i * FLOCK_GAP) / R0;
+      ch.y = P.summitY;
+      ch.flying = true; // (they flutter down onto whatever's there)
+    }
+    this.camAngle = P.ship.a - 0.4;
+    this.shipArmed = false; // (walk away from it before it'll take you again)
+    this.zombiesOn = R.zombiesOn !== false;
+    this.started = true;
+    this.zClock = 0;
+    this.nextZombie = ZOMBIES_FOLLOW;
+  }
+
+  // Came by rocket to the bottom (never been up a peak yet): no question
+  // about zombies, it uses the last choice.
+  startClimbing() {
+    let on = true;
+    try { on = localStorage.getItem('donovan-mountain-zombies') !== 'off'; } catch { /* fine */ }
+    this.zombiesOn = on;
+    this.started = true;
+  }
+
+  // The rocket drops you off: down it comes, out hop the climbers, and off it
+  // flies again. On top of a peak (top = true) it's that peak's ship (the
+  // next peak has its own); at the bottom it's a rocket just for the ride.
+  dropOff(top) {
+    const P = this.P;
+    let sh = P.ship;
+    if (!top) {
+      const r = this.runners[0];
+      const a = r.a + 0.05;
+      const pos = spot(P, a, 0, laneR(P, 0, 1, a) + 4.5);
+      const model = this.world.spawn('ship', SHIP_SIZE);
+      model.parent = this.root;
+      model.rotation.y = -a + Math.PI / 2;
+      sh = { model, y: 0.9, pos };
+    }
+    this.arriving = true;
+    for (const r of this.runners) r.model.setEnabled(false);
+    const { x, z } = sh.pos;
+    this.world.animate(1600, (t) => {
+      const e = 1 - (1 - t) * (1 - t); // fast, then slowing down to land
+      const y = sh.y + 60 * (1 - e);
+      sh.model.position.set(x, y, z);
+      this.rocketSmoke(x, y - 1, z);
+    }, () => {
+      if (this.destroyed) return;
+      this.arriving = false;
+      for (const r of this.runners) r.model.setEnabled(true);
+      bawk(0.25, 1);
+      this.banner(`🚀 ${P.theme.icon} Mountain Planet!`, top ? `Peak ${this.cur + 1} - on to the next one!` : 'Pull the cart 🛒 to the top!');
+      // Off it goes again.
+      if (top) {
+        P.ship = null;
+        sh.ring.dispose();
+      }
+      this.world.animate(1600, (t) => {
+        const y = sh.y + 60 * t * t;
+        sh.model.position.set(x, y, z);
+        this.rocketSmoke(x, y - 1, z);
+      }, () => sh.model.dispose(false, true));
+    });
+  }
+
+  // A puff of rocket smoke at (x, y, z) that fades away.
+  rocketSmoke(x, y, z) {
+    if (this.destroyed) return;
+    if (!this.smokeMats) this.smokeMats = [this.mat('#ffb347', { glow: 1 }), this.mat('#fff2c4', { glow: 1 })];
+    const b = BABYLON.MeshBuilder.CreateSphere('smoke', { diameter: 0.6 + Math.random() * 0.8, segments: 4 }, this.scene);
+    b.material = this.smokeMats[Math.random() < 0.5 ? 0 : 1];
+    b.position.set(x + (Math.random() - 0.5) * 1.5, y, z + (Math.random() - 0.5) * 1.5);
+    this.world.animate(500, (q) => { b.visibility = 1 - q; }, () => b.dispose());
+  }
+
+  // Where the game is up to, to carry on after a trip to space.
+  toTrip() {
+    return { peak: this.cur, coins: this.coins, collected: this.collected, zombiesOn: this.zombiesOn, players: this.runners.length };
+  }
+
+  // Bob the ship, and get in if a climber walks into it.
+  updateShip(now) {
+    const P = this.P;
+    const sh = P.ship;
+    if (!sh) return false;
+    sh.model.position.y = sh.y + Math.sin(now / 500) * 0.25;
+    sh.ring.scaling.setAll(1 + 0.06 * Math.sin(now / 250));
+    if (this.crossing) return false;
+    const near = (r) => Math.abs(turn(r.a - sh.a)) * runR(P, r.y) < SHIP_REACH && Math.abs(r.y - P.summitY) < 1.5
+      && Math.abs(r.laneF - sh.lane) < 1.4;
+    if (!this.shipArmed) {
+      if (!this.runners.some(near)) this.shipArmed = true;
+      return false;
+    }
+    const r = this.runners.find(near);
+    if (!r) return false;
+    this.blastOff();
+    return true;
+  }
+
+  // A tap on the ship (from near the top): get in. at = canvas pixels.
+  tapShip(at) {
+    const P = this.P;
+    const sh = P?.ship;
+    if (!sh || this.leaving || this.lost || !this.started || !this.onSpace) return false;
+    const high = this.crossing || this.runners.some((r) => r.y > P.summitY - LOOP_RISE * SHIP_TAP_LOOPS);
+    if (!high) return false;
+    const eng = this.scene.getEngine();
+    const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
+    const p = BABYLON.Vector3.Project(sh.model.position, BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
+    const onScreen = p.z > 0 && p.z < 1 && p.x > 0 && p.y > 0 && p.x < eng.getRenderWidth() && p.y < eng.getRenderHeight();
+    if (!onScreen || Math.hypot(p.x - at.x, p.y - at.y) > eng.getRenderWidth() * 0.08) return false;
+    this.blastOff();
+    return true;
+  }
+
+  // Everyone climbs aboard, and up and away it goes!
+  blastOff() {
+    if (this.leaving || !this.onSpace) return;
+    this.leaving = true;
+    const P = this.P;
+    const sh = P.ship;
+    const trip = this.toTrip();
+    for (const r of this.runners) r.model.setEnabled(false);
+    this.banner('🚀 3, 2, 1... Blast off!', 'Off to space!');
+    const from = sh.model.position.clone();
+    const size = sh.model.scaling.clone();
+    this.world.animate(1600, (t) => {
+      sh.model.position.set(from.x, from.y + 60 * t * t, from.z);
+      sh.model.scaling.copyFrom(size.scale(1 + t));
+      this.rocketSmoke(from.x, from.y + 60 * t * t - 1, from.z);
+    }, () => {
+      if (!this.destroyed) this.onSpace(trip);
+    });
   }
 
   // The forest round a peak: lots of simple pine trees, all drawn in one go
@@ -1479,7 +1674,7 @@ export default class Mountain {
   update(now, dt) {
     const s = dt / 1000;
     const P = this.P;
-    if (this.lost || !this.started) {
+    if (this.lost || !this.started || this.leaving || this.arriving) {
       // (waiting to start, or the zombies got the cart: everything stands still)
       for (const z of this.zombies) bobZombieArms(z.model, z.kind);
       this.moveCamera(s);
@@ -1533,6 +1728,11 @@ export default class Mountain {
       }
     }
     for (const Q of this.peaks) if (Q?.flag) Q.flag.rotation.y = Math.sin(now / 300) * 0.25;
+    // Walked into the spaceship: off to space!
+    if (this.updateShip(now)) {
+      this.moveCamera(s);
+      return;
+    }
     // Made it to the top (with the cart): across the bridge to the next peak!
     if (!this.crossing && this.runners.some((r) => r.ground && r.on === this.P.summit)) {
       if (this.cart.held) this.startCrossing();
@@ -1865,6 +2065,11 @@ export default class Mountain {
     const up = (e) => {
       const f = fingers.get(e.pointerId);
       const now = performance.now();
+      // A quick tap on the spaceship (near the top): off to space.
+      if (f && !pinch && !f.swiping && now - f.t < HOLD_MS && this.tapShip(this.canvasXY(f.x, f.y, canvas))) {
+        fingers.delete(e.pointerId);
+        return;
+      }
       if (f?.r && !pinch && !this.crossing && !f.swiping && now - f.t < HOLD_MS) tapped(f, now);
       fingers.delete(e.pointerId);
       if (fingers.size < 2) pinch = null;

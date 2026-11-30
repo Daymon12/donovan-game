@@ -18,6 +18,15 @@
 //
 // Then a surprise: the lines break apart and both ships fly off to explore
 // space together (see explore.js).
+//
+// ⏸ For now the rock round is switched off (ROCK_ROUND below): Play goes
+// straight out into open space. All of it is still here for when it comes back.
+//
+// Out in space every other game is a planet: fly over one to land there.
+// Free flying (opts.free): the spaceship in Zombie Jeep or on top of a
+// mountain brings you here. The ship lifts off from that game's planet and
+// you just fly about - no gas to worry about - to any planet you like
+// (or tap Home to go straight back). See travel.js.
 import Ship from './ship.js';
 import Rock from './rock.js';
 import { makePanel, button, el, SIDE_COLUMN } from './hud.js';
@@ -41,24 +50,33 @@ const BLUE = '#2ec4ff';
 const ORANGE = '#ff7a45';
 const STICK_RADIUS = 70; // how far you drag the joystick for full speed
 const SURPRISE_AFTER_MS = 1400; // how long "Blue wins!" shows before space opens up
+// The rock round at the start (rocks, lines, scoring, then the surprise).
+// false = skip it and start out in space. Set it back to true to bring it back.
+const ROCK_ROUND = false;
 
 export default class Game {
-  constructor(world, ui, { onBack, onRestart, players = 2 }) {
+  // onPlanet(key): landed on a game planet out in space (see travel.js).
+  constructor(world, ui, { onBack, onRestart, onPlanet = null, players = 2, free = null }) {
     this.world = world;
     this.ui = ui;
     this.onBack = onBack;
     this.onRestart = onRestart;
+    this.free = free; // free flying: { home: 'zombie' | 'mountain', onLand(key) }
+    this.onPlanet = onPlanet;
     const { W, H } = world;
     this.root = new BABYLON.TransformNode('game', world.scene);
     const STRIP = Math.round(H * STRIP_SHARE);
+    const rockRound = ROCK_ROUND && !free;
 
     // --- The two lines ---
     this.dashes = [];
     this.topLineY = STRIP;
     this.bottomLineY = H - STRIP;
     this.onePlayer = players === 1;
-    if (!this.onePlayer) this.drawDashedLine(this.topLineY, ORANGE);
-    this.drawDashedLine(this.bottomLineY, BLUE);
+    if (rockRound) {
+      if (!this.onePlayer) this.drawDashedLine(this.topLineY, ORANGE);
+      this.drawDashedLine(this.bottomLineY, BLUE);
+    }
 
     // --- Ships: each lives in its own strip (between the side columns) ---
     // Blue, and orange too with two players.
@@ -73,7 +91,7 @@ export default class Game {
     if (!this.onePlayer) this.addPlayer2();
 
     // --- Asteroids: two staggered rows of 5 across the middle ---
-    const sizes = shuffle([...ROCK_SIZES]);
+    const sizes = rockRound ? shuffle([...ROCK_SIZES]) : [];
     this.rocks = sizes.map((size, i) => {
       const row = i < 5 ? 0 : 1;
       const col = i % 5;
@@ -86,8 +104,11 @@ export default class Game {
     this.setUpTouch();
 
     // Small "back" button on the left edge of the middle (away from both players).
-    button(ui, SIDE_COLUMN / 2, H / 2, '◀ Back', () => this.onBack(),
+    button(ui, SIDE_COLUMN / 2, H / 2, free ? '🏠 Home' : '◀ Back', () => this.onBack(),
       { width: 100, height: 52, fontSize: 22 });
+
+    // No rock round: straight out into space.
+    if (!rockRound) this.startExploring();
 
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.game = this; // for testing from the browser console
@@ -499,7 +520,8 @@ export default class Game {
       ship.firing = ship.fireHeld;
       ship.onChange?.();
     }
-    this.explore = new Explore(this);
+    this.explore = new Explore(this, { free: this.free });
+    if (this.free) return; // (the take-off says hello; no new game button)
     this.explore.banner('🚀 Go explore!', '#ffd84d');
     // Back is on the left already; a new game button on the right.
     button(this.ui, W - SIDE_COLUMN / 2, H / 2, '↻ New', () => this.onRestart(),
