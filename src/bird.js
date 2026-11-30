@@ -2,7 +2,8 @@
 //
 // Momma Bird starts on a branch with a worm in her beak. Her babies are in a
 // nest in a tree further on. Tap = flap up, no tap = she drops.
-// Bubbles float in, one word each, in order (The -> cat -> goes -> meow).
+// Bubbles float in, one word each, in order (I -> can -> go). The sentences
+// are made from the 100 sight words on the reading sheet, group by group.
 // Fly into a bubble to pop it: the word is said out loud and lights up in
 // the sentence along the bottom.
 //   - Touch the ground: back to the nest, start again.
@@ -21,17 +22,100 @@ import { button, el } from './hud.js';
 import * as settings from './settings.js';
 
 const SENTENCES = [
-  'The cat goes meow.',
-  'The dog goes woof.',
-  'The cow goes moo.',
-  'The duck goes quack.',
-  'The pig goes oink.',
-  'The frog can hop.',
-  'The bird can fly.',
-  'I see the sun.',
-  'I like my mom.',
-  'We can run fast.',
+  // Words 1-20: the I a am an can it if in is him his as has said like on go no so
+  'I can go.',
+  'I am a bird.',
+  'It is a cat.',
+  'I like it.',
+  'It is in a nest.',
+  'It has an egg.',
+  'Go on the log.',
+  'I like his hat.',
+  'I said no.',
+  'I am so big.',
+  'I like him.',
+  'I am as big as him.',
+  'I can go if I like.',
+  // Words 21-40: to do you see be he we she and up of from at that than have was what when with
+  'I see you.',
+  'We go up.',
+  'He and she can go.',
+  'What do you see?',
+  'I have a hat.',
+  'It was big.',
+  'She is at home.',
+  'I like to be with you.',
+  'That is a lot of fun.',
+  'Is it from you?',
+  'I am bigger than you.',
+  'When do we go?',
+  // Words 41-60: then them this by my but are part or for more were her other first its day way may not
+  'This is my hat.',
+  'I see them by the tree.',
+  'It is a fun day.',
+  'This is for her.',
+  'We are first.',
+  'Can I have more?',
+  'Is it hot or not?',
+  'We were at the park.',
+  'The other bird is red.',
+  'The dog wags its tail.',
+  'I may go then.',
+  'This part is fun.',
+  'Go this way.',
+  'I am small but fast.',
+  // Words 61-80: look had did get they there their these into will how now out about down made make which all call
+  'Look at that!',
+  'I had fun.',
+  'I did it!',
+  'Get the ball.',
+  'They are there.',
+  'It is their dog.',
+  'These are my hats.',
+  'Go into the nest.',
+  'I will call you.',
+  'How did you do it?',
+  'Come out now.',
+  'It is about time.',
+  'We all sat down.',
+  'I made a cake.',
+  'We can make a nest.',
+  'Which one is it?',
+  // Words 81-100: one word your each time write find use could would come some two water been who long number people many
+  'I see two birds.',
+  'Write a word.',
+  'Is this your hat?',
+  'Each one is red.',
+  'It is time to go.',
+  'Can you find it?',
+  'Use the pen.',
+  'Could you help me?',
+  'I would like some water.',
+  'Come and see!',
+  'I have been here.',
+  'Who is there?',
+  'It is a long way.',
+  'Pick a number.',
+  'Many people like it.',
 ];
+
+// The sight-word groups (from the reading sheet): how many sentences each has,
+// in order. Shown at the top so you know which words you're on.
+const GROUPS = [
+  { name: 'Words 1–20', count: 13 },
+  { name: 'Words 21–40', count: 12 },
+  { name: 'Words 41–60', count: 14 },
+  { name: 'Words 61–80', count: 16 },
+  { name: 'Words 81–100', count: 15 },
+];
+function groupOf(i) {
+  let start = 0;
+  for (const g of GROUPS) {
+    if (i < start + g.count) return { name: g.name, n: i - start + 1, of: g.count };
+    start += g.count;
+  }
+  return { name: '', n: i + 1, of: SENTENCES.length };
+}
 
 const BAR = 130;           // height of the sentence bar at the bottom
 const BIRD_R = 34;         // bird size
@@ -50,8 +134,17 @@ const LOOP_TIME = 1.3;    // seconds it takes
 const LOOP_PAUSE = 0.6;   // after the last word: the bird glides this long, then loops by itself
 const ZOOM = { from: 1.15, out: 3.6 }; // opening shot: a gentle zoom out from the bird (while she talks and reads the sentence)
 
-// Which sentence you're on is remembered on the device.
-let level = Number(localStorage.getItem('birdLevel')) || 0;
+// Birds you've won (one more for each sentence finished) and the one you
+// fly with are remembered on the device. You start with the Robin.
+const wonCount = () => Math.max(1, Math.min(BIRDS.length, Number(localStorage.getItem('birdWon')) || 1));
+const pickedBird = () => {
+  const i = Number(localStorage.getItem('birdPick')) || 0;
+  return BIRDS[i < wonCount() ? i : 0];
+};
+
+// Which sentence you're on is remembered on the device. (A new key for the
+// sight-word sentences, so everyone starts again at the first one.)
+let level = Number(localStorage.getItem('birdSentence')) || 0;
 
 export default class BirdGame {
   constructor(world, ui, { onBack, onRestart }) {
@@ -66,6 +159,7 @@ export default class BirdGame {
 
     // The sentence: what's shown ("meow.") and what's said and put in bubbles ("meow").
     this.level = level % SENTENCES.length;
+    this.look = pickedBird();
     this.round = 1; // each sentence is done twice in one flight: round 1, "Let's do it again!", round 2
     this.sentence = SENTENCES[this.level];
     this.shown = this.sentence.split(' ');
@@ -162,6 +256,7 @@ export default class BirdGame {
     this.chain = [];
     this.chainWait = false;
     this.loopNext = null;
+    this.autoFly = false;
     this.updateBar();
     this.hint.style.display = 'none';
     this.afterTalk(talk, () => {
@@ -200,6 +295,7 @@ export default class BirdGame {
       this.banner.classList.add('gone');
       chirp();
     } else if (this.state === 'fly') {
+      if (this.autoFly) { chirp(); return; } // flying herself to the tree now
       this.bird.vy = flying().flap;
       this.bird.flapping = 0.3;
       chirp();
@@ -210,6 +306,7 @@ export default class BirdGame {
 
   frame(dt) {
     this.time += dt;
+    if (this.paused) { this.draw(); return; } // the bird picker is open
     if (this.state === 'fly') this.fly(dt);
     else if (this.state === 'loop') this.loop(dt);
     else if (this.state === 'landing') this.land(dt);
@@ -242,7 +339,11 @@ export default class BirdGame {
     const { bird: b, W } = this;
     this.flyTime += dt;
     b.x += SPEED * dt;
-    if (this.loopNext) {
+    if (this.autoFly) {
+      // All done: she flies herself to the babies' tree, smoothly, no taps needed.
+      const goal = (this.endTree ? this.endTree.nestY : b.y) - 70;
+      b.vy = Math.max(-260, Math.min(260, (goal - b.y) * 2.2));
+    } else if (this.loopNext) {
       // Gliding before the loop-the-loop.
       b.vy *= Math.max(0, 1 - dt * 5);
       this.loopNext.t -= dt;
@@ -424,6 +525,7 @@ export default class BirdGame {
       say(t.word);
       this.loopSoon(() => {
         teacher('yay');
+        this.autoFly = true;
         this.endTree = { x: this.bird.x + this.W * 0.95, nestY: this.GROUND - 290, nest: true };
       });
     }
@@ -467,7 +569,8 @@ export default class BirdGame {
     ui.append(this.message);
 
     const lvl = el('div', 'bird-level');
-    lvl.textContent = `Sentence ${this.level + 1}`;
+    const grp = groupOf(this.level);
+    lvl.textContent = `${grp.name} · Sentence ${grp.n} of ${grp.of}`;
     Object.assign(lvl.style, { left: '24px', top: '24px' });
     ui.append(lvl);
 
@@ -478,6 +581,9 @@ export default class BirdGame {
       fly.textContent = `🐦 ${flyingChoice().name}`;
     }, { width: 220, height: 60, fontSize: 24, color: '#2e86de' });
     fly.textContent = `🐦 ${flyingChoice().name}`;
+    // Your birds: pick which one to fly with.
+    button(ui, W - 470, 52, '⭐ Birds', () => this.openPicker(),
+      { width: 160, height: 60, fontSize: 24, color: '#e67e22' });
   }
 
   // Words got so far light up; the next one waits. `popped` gets a little bounce.
@@ -549,10 +655,10 @@ export default class BirdGame {
             cur++;
             focus();
             if (cur === cards.length) {
-              // Every word tapped: on to the next sentence.
+              // Every word tapped: you win a new bird (then the next sentence).
               leaving = true;
               cheer();
-              this.finishTimer = setTimeout(() => this.nextSentence(), 900);
+              this.finishTimer = setTimeout(() => this.showPrize(done), 900);
             }
           },
         });
@@ -590,9 +696,81 @@ export default class BirdGame {
     });
   }
 
+  // "You won a new bird!": the next bird, big in the middle. Fly with it, or
+  // keep the one you have. (Once you've won them all, straight on.)
+  showPrize(finishEl) {
+    const n = wonCount();
+    if (n >= BIRDS.length) { this.nextSentence(); return; }
+    localStorage.setItem('birdWon', String(n + 1));
+    const bird = BIRDS[n];
+    const { ui, W, H } = this;
+    finishEl.style.display = 'none';
+    this.prize = { look: bird, at: this.time };
+    const title = el('div', 'bird-prize-title');
+    title.textContent = 'You won a new bird!';
+    Object.assign(title.style, { left: `${W / 2}px`, top: `${H * 0.13}px` });
+    const name = el('div', 'bird-prize-name');
+    name.textContent = bird.name;
+    Object.assign(name.style, { left: `${W / 2}px`, top: `${H * 0.68}px` });
+    ui.append(title, name);
+    teacher('newbird');
+    peeps();
+    const go = button(ui, W / 2 - 170, H * 0.85, `Fly with ${bird.name}!`, () => {
+      localStorage.setItem('birdPick', String(n));
+      this.nextSentence();
+    }, { width: 320, height: 90, fontSize: 30, color: '#e67e22' });
+    go.classList.add('breathe');
+    button(ui, W / 2 + 190, H * 0.85, 'Next ▶', () => this.nextSentence(),
+      { width: 200, height: 90, fontSize: 32, color: '#2e86de' });
+  }
+
+  // The bird picker: all the birds, the ones not won yet as dark shapes.
+  openPicker() {
+    if (this.pickerEl) return;
+    const { ui, W, H } = this;
+    this.paused = true;
+    const box = el('div', 'bird-picker tap');
+    Object.assign(box.style, { left: '0px', top: '0px', width: `${W}px`, height: `${H}px` });
+    const close = () => {
+      box.remove();
+      this.pickerEl = null;
+      this.paused = false;
+    };
+    box.addEventListener('pointerdown', (e) => { e.stopPropagation(); if (e.target === box) close(); });
+    const title = el('div', 'bird-picker-title');
+    title.textContent = `Pick your bird! (${wonCount()} of ${BIRDS.length})`;
+    const grid = el('div', 'bird-grid');
+    BIRDS.forEach((bird, i) => {
+      const won = i < wonCount();
+      const card = el('div', `bird-pick tap${won ? '' : ' locked'}${bird === this.look ? ' chosen' : ''}`);
+      const pic = el('canvas');
+      pic.width = 240;
+      pic.height = 200;
+      const c = pic.getContext('2d');
+      c.scale(2, 2);
+      drawBird(c, 58, 58, 0, 0, false, won ? bird : shadowOf(bird));
+      const label = el('div');
+      label.textContent = won ? bird.name : '?';
+      card.append(pic, label);
+      card.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        if (!won) return;
+        localStorage.setItem('birdPick', String(i));
+        this.look = bird;
+        chirp();
+        close();
+      });
+      grid.append(card);
+    });
+    box.append(title, grid);
+    ui.append(box);
+    this.pickerEl = box;
+    button(box, W - 80, 52, '✕', close, { width: 80, height: 60, fontSize: 30, color: '#5b6ee1' }).style.position = 'absolute';
+  }
+
   nextSentence() {
     level = (this.level + 1) % SENTENCES.length;
-    localStorage.setItem('birdLevel', String(level));
+    localStorage.setItem('birdSentence', String(level));
     this.onRestart();
   }
 
@@ -671,7 +849,7 @@ export default class BirdGame {
 
     // The bird
     const b = this.bird;
-    drawBird(ctx, sx(b.x), b.y, b.vy, b.wing, this.state === 'fly' || this.state === 'landing' || this.state === 'loop', ROBIN, b.rot, 1 + 0.25 * Math.sin(Math.PI * (b.pop || 0)), !this.fed);
+    drawBird(ctx, sx(b.x), b.y, b.vy, b.wing, this.state === 'fly' || this.state === 'landing' || this.state === 'loop', this.look, b.rot, 1 + 0.25 * Math.sin(Math.PI * (b.pop || 0)), !this.fed);
     for (const w of this.tweets) drawTweet(ctx, sx(b.x) + w.dx, b.y + w.dy, w.text, this.time - w.born, w.dx < 0 ? -0.12 : 0.1);
     for (const tr of trees) if (tr.nest) drawNestFront(ctx, sx(tr.x), tr.nestY);
 
@@ -692,6 +870,36 @@ export default class BirdGame {
       ctx.globalAlpha = 1;
     }
     ctx.restore();
+    if (this.prize) this.drawPrize();
+  }
+
+  drawPrize() {
+    const { ctx, W, H } = this;
+    const age = this.time - this.prize.at;
+    const cx = W / 2;
+    const cy = H * 0.42;
+    ctx.fillStyle = 'rgba(15, 18, 48, 0.6)';
+    ctx.fillRect(0, 0, W, H);
+    // turning sun rays
+    ctx.save();
+    ctx.translate(cx, cy);
+    ctx.rotate(age * 0.4);
+    ctx.fillStyle = 'rgba(255, 216, 77, 0.22)';
+    for (let i = 0; i < 12; i++) {
+      ctx.rotate(Math.PI / 6);
+      ctx.beginPath();
+      ctx.moveTo(0, 0);
+      ctx.lineTo(-40, -H);
+      ctx.lineTo(40, -H);
+      ctx.fill();
+    }
+    ctx.restore();
+    ctx.fillStyle = 'rgba(255, 216, 77, 0.35)';
+    circle(ctx, cx, cy, 150);
+    // the bird pops in, then bobs and flaps
+    const k = Math.min(1, age / 0.5);
+    const pop = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2;
+    drawBird(ctx, cx, cy + Math.sin(age * 3) * 10, 0, age * 14, true, this.prize.look, 0, 3.2 * pop);
   }
 
   // Opening shot: starts a little closer on the bird and gently zooms out.
@@ -866,8 +1074,27 @@ function drawBubble(ctx, x, y, r) {
   ctx.stroke();
 }
 
-// Our bird's colours.
-const ROBIN = { body: '#ff7a3d', tail: '#d9532a', tummy: '#ffd3a1', wing: '#e0552a', beak: '#ffc928', r: BIRD_R, facing: 1 };
+// The birds you can win, in order (you start with the Robin).
+// crest / tufts / mask / bigEyes / shine add bits to the drawing.
+const BIRDS = [
+  { name: 'Robin', body: '#ff7a3d', tail: '#d9532a', tummy: '#ffd3a1', wing: '#e0552a', beak: '#ffc928' },
+  { name: 'Bluebird', body: '#3d8bff', tail: '#2a63c4', tummy: '#ffb37a', wing: '#2a6fe0', beak: '#ffc928' },
+  { name: 'Cardinal', body: '#e63946', tail: '#b52833', tummy: '#ff6b6b', wing: '#c22f3b', beak: '#ff9f1c', crest: '#e63946', mask: true },
+  { name: 'Canary', body: '#ffd23f', tail: '#e6b800', tummy: '#fff1a8', wing: '#f0c000', beak: '#ff9f1c' },
+  { name: 'Parrot', body: '#2ecc71', tail: '#e63946', tummy: '#ffe14d', wing: '#3d8bff', beak: '#ffb000', crest: '#ff7a3d' },
+  { name: 'Pinky', body: '#ff7ab6', tail: '#e0559a', tummy: '#ffd1e6', wing: '#e85fa3', beak: '#ffc928' },
+  { name: 'Purple Martin', body: '#8e5bd8', tail: '#6a3fb0', tummy: '#d9c6f5', wing: '#7446c4', beak: '#ffc928' },
+  { name: 'Blue Jay', body: '#5aa9e6', tail: '#2f6fae', tummy: '#ffffff', wing: '#2f7fc8', beak: '#2b2b3a', crest: '#5aa9e6' },
+  { name: 'Owl', body: '#9c6b3f', tail: '#7a512d', tummy: '#e8cfa6', wing: '#80562f', beak: '#ffb000', tufts: true, bigEyes: true },
+  { name: 'Golden Bird', body: '#f5b800', tail: '#d99a00', tummy: '#fff3b0', wing: '#ffcf33', beak: '#ff8c1a', crest: '#ffe066', shine: true },
+].map((b) => ({ r: BIRD_R, facing: 1, ...b }));
+const ROBIN = BIRDS[0];
+
+// A bird not won yet: a dark shape.
+function shadowOf(b) {
+  const d = '#2a2f45';
+  return { ...b, body: d, tail: d, tummy: '#343a55', wing: '#232838', beak: d, crest: b.crest && d, mask: false, shine: false, dark: true };
+}
 
 // A "Tweet!" word popping up (age = seconds since it appeared).
 function drawTweet(ctx, x, y, text, age, tilt = 0) {
@@ -939,6 +1166,24 @@ function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 
   ctx.lineTo(-R * 1.5, R * 0.5);
   ctx.closePath();
   ctx.fill();
+  if (look.crest) { // a spiky crest on top of the head
+    ctx.fillStyle = look.crest;
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.25, -R * 0.7);
+    ctx.lineTo(-R * 0.45, -R * 1.45);
+    ctx.lineTo(R * 0.0, -R * 1.0);
+    ctx.lineTo(R * 0.05, -R * 1.5);
+    ctx.lineTo(R * 0.45, -R * 0.75);
+    ctx.closePath();
+    ctx.fill();
+  }
+  if (look.tufts) { // owl ear tufts
+    ctx.fillStyle = look.body;
+    ctx.beginPath();
+    ctx.moveTo(-R * 0.45, -R * 0.75); ctx.lineTo(-R * 0.6, -R * 1.35); ctx.lineTo(-R * 0.05, -R * 0.95);
+    ctx.moveTo(R * 0.2, -R * 0.92); ctx.lineTo(R * 0.5, -R * 1.4); ctx.lineTo(R * 0.7, -R * 0.7);
+    ctx.fill();
+  }
   // Body and tummy
   ctx.fillStyle = look.body;
   circle(ctx, 0, 0, R);
@@ -946,6 +1191,12 @@ function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 
   ctx.beginPath();
   ctx.ellipse(R * 0.15, R * 0.35, R * 0.62, R * 0.48, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (look.mask) { // cardinal's black face
+    ctx.fillStyle = '#1b1b2f';
+    ctx.beginPath();
+    ctx.ellipse(R * 0.7, -R * 0.08, R * 0.42, R * 0.3, 0.2, 0, Math.PI * 2);
+    ctx.fill();
+  }
   if (worm) drawWorm(ctx, R);
   // Beak
   ctx.fillStyle = look.beak;
@@ -955,13 +1206,16 @@ function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 
   ctx.lineTo(R * 0.85, R * 0.25);
   ctx.closePath();
   ctx.fill();
-  // Eye
-  ctx.fillStyle = '#ffffff';
-  circle(ctx, R * 0.45, -R * 0.3, R * 0.27);
-  ctx.fillStyle = '#1b1b2f';
-  circle(ctx, R * 0.53, -R * 0.3, R * 0.14);
-  ctx.fillStyle = '#ffffff';
-  circle(ctx, R * 0.57, -R * 0.36, R * 0.05);
+  // Eye (bigger for the owl; none on a dark shape)
+  if (!look.dark) {
+    const e = look.bigEyes ? 1.35 : 1;
+    ctx.fillStyle = '#ffffff';
+    circle(ctx, R * 0.45, -R * 0.3, R * 0.27 * e);
+    ctx.fillStyle = '#1b1b2f';
+    circle(ctx, R * 0.53, -R * 0.3, R * 0.14 * e);
+    ctx.fillStyle = '#ffffff';
+    circle(ctx, R * 0.57, -R * 0.36, R * 0.05 * e);
+  }
   // Wing: flaps while flying, tucked in the nest
   const a = flying ? Math.sin(wing) * 0.8 : 0.2;
   ctx.save();
@@ -972,6 +1226,14 @@ function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 
   ctx.ellipse(-R * 0.35, 0, R * 0.6, R * 0.3, 0, 0, Math.PI * 2);
   ctx.fill();
   ctx.restore();
+  if (look.shine) { // twinkles round the golden bird
+    const t = performance.now() / 1000;
+    ctx.fillStyle = '#ffffff';
+    [[-0.9, -0.9], [0.9, -1.1], [1.2, 0.6], [-1.3, 0.5]].forEach(([dx, dy], i) => {
+      const s = Math.max(0, Math.sin(t * 4 + i * 1.7));
+      if (s > 0) circle(ctx, dx * R, dy * R, R * 0.09 * s);
+    });
+  }
   ctx.restore();
 }
 

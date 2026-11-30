@@ -39,6 +39,9 @@ PHRASES = {
     'greatjob': [
         "Great job!",
     ],
+    'newbird': [
+        "Wow! You won a new bird!",
+    ],
     'continue': [
         "Tap each word to continue!",
     ],
@@ -85,21 +88,26 @@ async def main():
     files = []
     shutil.rmtree(OUT, ignore_errors=True)  # start fresh (no old clips left behind)
 
-    words = sorted({clean(w) for s in sentences() for w in s.split()})
-    for w in words:
-        rel = f'words/{w}.mp3'
-        await save(w + ('.' if w in CALM else '!'), os.path.join(OUT, rel), WORD)
-        data['words'][w] = rel
-        files.append(rel)
-        rel = f'say/{w}.mp3'
-        await save(w.capitalize() + '.', os.path.join(OUT, rel), SAY)
-        data['say'][w] = rel
-        files.append(rel)
+    # Several clips at once (much faster with lots of words).
+    gate = asyncio.Semaphore(6)
+
+    async def one_word(w):
+        async with gate:
+            await save(w + ('.' if w in CALM else '!'), os.path.join(OUT, f'words/{w}.mp3'), WORD)
+            await save(w.capitalize() + '.', os.path.join(OUT, f'say/{w}.mp3'), SAY)
         print('word', w)
 
+    words = sorted({clean(w) for s in sentences() for w in s.split()})
+    await asyncio.gather(*(one_word(w) for w in words))
+    for w in words:
+        data['words'][w] = f'words/{w}.mp3'
+        data['say'][w] = f'say/{w}.mp3'
+        files += [f'words/{w}.mp3', f'say/{w}.mp3']
+
     for i, s in enumerate(sentences()):
-        rel = f'sentences/{i + 1:02d}.mp3'
-        starts = await save(s.rstrip('.') + '!', os.path.join(OUT, rel), SENTENCE, timings=True)
+        rel = f'sentences/{i + 1:03d}.mp3'
+        text = s[:-1] + '!' if s.endswith('.') else s  # a cheerful "!" (questions keep their "?")
+        starts = await save(text, os.path.join(OUT, rel), SENTENCE, timings=True)
         data['sentences'][s] = {'file': rel, 'starts': starts}
         files.append(rel)
         print('sentence', s, starts)

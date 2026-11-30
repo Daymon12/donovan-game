@@ -325,6 +325,31 @@ html, body {
 .climb-choice-note { font-size: 17px; font-weight: normal; margin-top: 6px; opacity: 0.9; }
 
 /* Bird Words */
+.bird-prize-title {
+  transform: translate(-50%, -50%); white-space: nowrap;
+  font-size: 64px; font-weight: bold; color: #ffd84d;
+  text-shadow: 0 5px 0 #b8860b, 0 0 24px rgba(0, 0, 0, 0.3);
+  animation: bird-bounce 0.6s ease-out;
+}
+.bird-prize-name {
+  transform: translate(-50%, -50%); white-space: nowrap;
+  font-size: 48px; font-weight: bold; color: #fff; text-shadow: 0 4px 0 #1d3557;
+}
+.bird-picker {
+  background: rgba(15, 18, 48, 0.88);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+}
+.bird-picker-title { font-size: 56px; font-weight: bold; color: #ffd84d; text-shadow: 0 4px 0 #b8860b; }
+.bird-grid { display: grid; grid-template-columns: repeat(5, auto); gap: 18px; }
+.bird-pick {
+  width: 150px; padding: 8px 0 10px; border-radius: 22px;
+  background: rgba(255, 255, 255, 0.14); border: 5px solid transparent;
+  display: flex; flex-direction: column; align-items: center; gap: 4px;
+  font-size: 21px; font-weight: bold; color: #fff;
+}
+.bird-pick canvas { width: 120px; height: 100px; }
+.bird-pick.chosen { border-color: #ffd84d; background: rgba(255, 216, 77, 0.25); }
+.bird-pick.locked { color: #8a90b8; }
 .bird-canvas { touch-action: none; }
 .bird-bar {
   display: flex; align-items: center; justify-content: center; gap: 22px;

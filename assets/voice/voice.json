@@ -1,150 +1,902 @@
 {
  "voice": "en-US-AvaNeural",
  "words": {
+  "a": "words/a.mp3",
+  "about": "words/about.mp3",
+  "all": "words/all.mp3",
+  "am": "words/am.mp3",
+  "an": "words/an.mp3",
+  "and": "words/and.mp3",
+  "are": "words/are.mp3",
+  "as": "words/as.mp3",
+  "at": "words/at.mp3",
+  "ball": "words/ball.mp3",
+  "be": "words/be.mp3",
+  "been": "words/been.mp3",
+  "big": "words/big.mp3",
+  "bigger": "words/bigger.mp3",
   "bird": "words/bird.mp3",
+  "birds": "words/birds.mp3",
+  "but": "words/but.mp3",
+  "by": "words/by.mp3",
+  "cake": "words/cake.mp3",
+  "call": "words/call.mp3",
   "can": "words/can.mp3",
   "cat": "words/cat.mp3",
-  "cow": "words/cow.mp3",
+  "come": "words/come.mp3",
+  "could": "words/could.mp3",
+  "day": "words/day.mp3",
+  "did": "words/did.mp3",
+  "do": "words/do.mp3",
   "dog": "words/dog.mp3",
-  "duck": "words/duck.mp3",
+  "down": "words/down.mp3",
+  "each": "words/each.mp3",
+  "egg": "words/egg.mp3",
   "fast": "words/fast.mp3",
-  "fly": "words/fly.mp3",
-  "frog": "words/frog.mp3",
-  "goes": "words/goes.mp3",
-  "hop": "words/hop.mp3",
+  "find": "words/find.mp3",
+  "first": "words/first.mp3",
+  "for": "words/for.mp3",
+  "from": "words/from.mp3",
+  "fun": "words/fun.mp3",
+  "get": "words/get.mp3",
+  "go": "words/go.mp3",
+  "had": "words/had.mp3",
+  "has": "words/has.mp3",
+  "hat": "words/hat.mp3",
+  "hats": "words/hats.mp3",
+  "have": "words/have.mp3",
+  "he": "words/he.mp3",
+  "help": "words/help.mp3",
+  "her": "words/her.mp3",
+  "here": "words/here.mp3",
+  "him": "words/him.mp3",
+  "his": "words/his.mp3",
+  "home": "words/home.mp3",
+  "hot": "words/hot.mp3",
+  "how": "words/how.mp3",
   "i": "words/i.mp3",
+  "if": "words/if.mp3",
+  "in": "words/in.mp3",
+  "into": "words/into.mp3",
+  "is": "words/is.mp3",
+  "it": "words/it.mp3",
+  "its": "words/its.mp3",
   "like": "words/like.mp3",
-  "meow": "words/meow.mp3",
-  "mom": "words/mom.mp3",
-  "moo": "words/moo.mp3",
+  "log": "words/log.mp3",
+  "long": "words/long.mp3",
+  "look": "words/look.mp3",
+  "lot": "words/lot.mp3",
+  "made": "words/made.mp3",
+  "make": "words/make.mp3",
+  "many": "words/many.mp3",
+  "may": "words/may.mp3",
+  "me": "words/me.mp3",
+  "more": "words/more.mp3",
   "my": "words/my.mp3",
-  "oink": "words/oink.mp3",
-  "pig": "words/pig.mp3",
-  "quack": "words/quack.mp3",
-  "run": "words/run.mp3",
+  "nest": "words/nest.mp3",
+  "no": "words/no.mp3",
+  "not": "words/not.mp3",
+  "now": "words/now.mp3",
+  "number": "words/number.mp3",
+  "of": "words/of.mp3",
+  "on": "words/on.mp3",
+  "one": "words/one.mp3",
+  "or": "words/or.mp3",
+  "other": "words/other.mp3",
+  "out": "words/out.mp3",
+  "park": "words/park.mp3",
+  "part": "words/part.mp3",
+  "pen": "words/pen.mp3",
+  "people": "words/people.mp3",
+  "pick": "words/pick.mp3",
+  "red": "words/red.mp3",
+  "said": "words/said.mp3",
+  "sat": "words/sat.mp3",
   "see": "words/see.mp3",
-  "sun": "words/sun.mp3",
+  "she": "words/she.mp3",
+  "small": "words/small.mp3",
+  "so": "words/so.mp3",
+  "some": "words/some.mp3",
+  "tail": "words/tail.mp3",
+  "than": "words/than.mp3",
+  "that": "words/that.mp3",
   "the": "words/the.mp3",
+  "their": "words/their.mp3",
+  "them": "words/them.mp3",
+  "then": "words/then.mp3",
+  "there": "words/there.mp3",
+  "these": "words/these.mp3",
+  "they": "words/they.mp3",
+  "this": "words/this.mp3",
+  "time": "words/time.mp3",
+  "to": "words/to.mp3",
+  "tree": "words/tree.mp3",
+  "two": "words/two.mp3",
+  "up": "words/up.mp3",
+  "use": "words/use.mp3",
+  "wags": "words/wags.mp3",
+  "was": "words/was.mp3",
+  "water": "words/water.mp3",
+  "way": "words/way.mp3",
   "we": "words/we.mp3",
-  "woof": "words/woof.mp3"
+  "were": "words/were.mp3",
+  "what": "words/what.mp3",
+  "when": "words/when.mp3",
+  "which": "words/which.mp3",
+  "who": "words/who.mp3",
+  "will": "words/will.mp3",
+  "with": "words/with.mp3",
+  "word": "words/word.mp3",
+  "would": "words/would.mp3",
+  "write": "words/write.mp3",
+  "you": "words/you.mp3",
+  "your": "words/your.mp3"
  },
  "say": {
+  "a": "say/a.mp3",
+  "about": "say/about.mp3",
+  "all": "say/all.mp3",
+  "am": "say/am.mp3",
+  "an": "say/an.mp3",
+  "and": "say/and.mp3",
+  "are": "say/are.mp3",
+  "as": "say/as.mp3",
+  "at": "say/at.mp3",
+  "ball": "say/ball.mp3",
+  "be": "say/be.mp3",
+  "been": "say/been.mp3",
+  "big": "say/big.mp3",
+  "bigger": "say/bigger.mp3",
   "bird": "say/bird.mp3",
+  "birds": "say/birds.mp3",
+  "but": "say/but.mp3",
+  "by": "say/by.mp3",
+  "cake": "say/cake.mp3",
+  "call": "say/call.mp3",
   "can": "say/can.mp3",
   "cat": "say/cat.mp3",
-  "cow": "say/cow.mp3",
+  "come": "say/come.mp3",
+  "could": "say/could.mp3",
+  "day": "say/day.mp3",
+  "did": "say/did.mp3",
+  "do": "say/do.mp3",
   "dog": "say/dog.mp3",
-  "duck": "say/duck.mp3",
+  "down": "say/down.mp3",
+  "each": "say/each.mp3",
+  "egg": "say/egg.mp3",
   "fast": "say/fast.mp3",
-  "fly": "say/fly.mp3",
-  "frog": "say/frog.mp3",
-  "goes": "say/goes.mp3",
-  "hop": "say/hop.mp3",
+  "find": "say/find.mp3",
+  "first": "say/first.mp3",
+  "for": "say/for.mp3",
+  "from": "say/from.mp3",
+  "fun": "say/fun.mp3",
+  "get": "say/get.mp3",
+  "go": "say/go.mp3",
+  "had": "say/had.mp3",
+  "has": "say/has.mp3",
+  "hat": "say/hat.mp3",
+  "hats": "say/hats.mp3",
+  "have": "say/have.mp3",
+  "he": "say/he.mp3",
+  "help": "say/help.mp3",
+  "her": "say/her.mp3",
+  "here": "say/here.mp3",
+  "him": "say/him.mp3",
+  "his": "say/his.mp3",
+  "home": "say/home.mp3",
+  "hot": "say/hot.mp3",
+  "how": "say/how.mp3",
   "i": "say/i.mp3",
+  "if": "say/if.mp3",
+  "in": "say/in.mp3",
+  "into": "say/into.mp3",
+  "is": "say/is.mp3",
+  "it": "say/it.mp3",
+  "its": "say/its.mp3",
   "like": "say/like.mp3",
-  "meow": "say/meow.mp3",
-  "mom": "say/mom.mp3",
-  "moo": "say/moo.mp3",
+  "log": "say/log.mp3",
+  "long": "say/long.mp3",
+  "look": "say/look.mp3",
+  "lot": "say/lot.mp3",
+  "made": "say/made.mp3",
+  "make": "say/make.mp3",
+  "many": "say/many.mp3",
+  "may": "say/may.mp3",
+  "me": "say/me.mp3",
+  "more": "say/more.mp3",
   "my": "say/my.mp3",
-  "oink": "say/oink.mp3",
-  "pig": "say/pig.mp3",
-  "quack": "say/quack.mp3",
-  "run": "say/run.mp3",
+  "nest": "say/nest.mp3",
+  "no": "say/no.mp3",
+  "not": "say/not.mp3",
+  "now": "say/now.mp3",
+  "number": "say/number.mp3",
+  "of": "say/of.mp3",
+  "on": "say/on.mp3",
+  "one": "say/one.mp3",
+  "or": "say/or.mp3",
+  "other": "say/other.mp3",
+  "out": "say/out.mp3",
+  "park": "say/park.mp3",
+  "part": "say/part.mp3",
+  "pen": "say/pen.mp3",
+  "people": "say/people.mp3",
+  "pick": "say/pick.mp3",
+  "red": "say/red.mp3",
+  "said": "say/said.mp3",
+  "sat": "say/sat.mp3",
   "see": "say/see.mp3",
-  "sun": "say/sun.mp3",
+  "she": "say/she.mp3",
+  "small": "say/small.mp3",
+  "so": "say/so.mp3",
+  "some": "say/some.mp3",
+  "tail": "say/tail.mp3",
+  "than": "say/than.mp3",
+  "that": "say/that.mp3",
   "the": "say/the.mp3",
+  "their": "say/their.mp3",
+  "them": "say/them.mp3",
+  "then": "say/then.mp3",
+  "there": "say/there.mp3",
+  "these": "say/these.mp3",
+  "they": "say/they.mp3",
+  "this": "say/this.mp3",
+  "time": "say/time.mp3",
+  "to": "say/to.mp3",
+  "tree": "say/tree.mp3",
+  "two": "say/two.mp3",
+  "up": "say/up.mp3",
+  "use": "say/use.mp3",
+  "wags": "say/wags.mp3",
+  "was": "say/was.mp3",
+  "water": "say/water.mp3",
+  "way": "say/way.mp3",
   "we": "say/we.mp3",
-  "woof": "say/woof.mp3"
+  "were": "say/were.mp3",
+  "what": "say/what.mp3",
+  "when": "say/when.mp3",
+  "which": "say/which.mp3",
+  "who": "say/who.mp3",
+  "will": "say/will.mp3",
+  "with": "say/with.mp3",
+  "word": "say/word.mp3",
+  "would": "say/would.mp3",
+  "write": "say/write.mp3",
+  "you": "say/you.mp3",
+  "your": "say/your.mp3"
  },
  "sentences": {
-  "The cat goes meow.": {
-   "file": "sentences/01.mp3",
+  "I can go.": {
+   "file": "sentences/001.mp3",
    "starts": [
     0.1,
-    0.284,
-    0.534,
-    0.797
+    0.376,
+    0.547
    ]
   },
-  "The dog goes woof.": {
-   "file": "sentences/02.mp3",
+  "I am a bird.": {
+   "file": "sentences/002.mp3",
    "starts": [
     0.1,
-    0.297,
-    0.626,
-    0.903
+    0.363,
+    0.508,
+    0.6
    ]
   },
-  "The cow goes moo.": {
-   "file": "sentences/03.mp3",
-   "starts": [
-    0.1,
-    0.284,
-    0.534,
-    0.837
-   ]
-  },
-  "The duck goes quack.": {
-   "file": "sentences/04.mp3",
-   "starts": [
-    0.1,
-    0.297,
-    0.561,
-    0.824
-   ]
-  },
-  "The pig goes oink.": {
-   "file": "sentences/05.mp3",
-   "starts": [
-    0.1,
-    0.284,
-    0.574,
-    0.85
-   ]
-  },
-  "The frog can hop.": {
-   "file": "sentences/06.mp3",
-   "starts": [
-    0.1,
-    0.271,
-    0.692,
-    0.837
-   ]
-  },
-  "The bird can fly.": {
-   "file": "sentences/07.mp3",
+  "It is a cat.": {
+   "file": "sentences/003.mp3",
    "starts": [
     0.1,
     0.311,
-    0.626,
-    0.811
+    0.416,
+    0.495
    ]
   },
-  "I see the sun.": {
-   "file": "sentences/08.mp3",
+  "I like it.": {
+   "file": "sentences/004.mp3",
    "starts": [
     0.1,
-    0.337,
-    0.561,
+    0.363,
+    0.639
+   ]
+  },
+  "It is in a nest.": {
+   "file": "sentences/005.mp3",
+   "starts": [
+    0.1,
+    0.284,
+    0.403,
+    0.521,
+    0.574
+   ]
+  },
+  "It has an egg.": {
+   "file": "sentences/006.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.534,
     0.679
    ]
   },
-  "I like my mom.": {
-   "file": "sentences/09.mp3",
+  "Go on the log.": {
+   "file": "sentences/007.mp3",
    "starts": [
     0.1,
-    0.35,
+    0.376,
+    0.495,
+    0.6
+   ]
+  },
+  "I like his hat.": {
+   "file": "sentences/008.mp3",
+   "starts": [
+    0.1,
+    0.363,
     0.613,
     0.771
    ]
   },
-  "We can run fast.": {
-   "file": "sentences/10.mp3",
+  "I said no.": {
+   "file": "sentences/009.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.639
+   ]
+  },
+  "I am so big.": {
+   "file": "sentences/010.mp3",
+   "starts": [
+    0.1,
+    0.389,
+    0.547,
+    0.982
+   ]
+  },
+  "I like him.": {
+   "file": "sentences/011.mp3",
+   "starts": [
+    0.1,
+    0.376,
+    0.666
+   ]
+  },
+  "I am as big as him.": {
+   "file": "sentences/012.mp3",
+   "starts": [
+    0.1,
+    0.403,
+    0.574,
+    0.718,
+    0.968,
+    1.126
+   ]
+  },
+  "I can go if I like.": {
+   "file": "sentences/013.mp3",
+   "starts": [
+    0.1,
+    0.403,
+    0.587,
+    0.745,
+    0.876,
+    0.968
+   ]
+  },
+  "I see you.": {
+   "file": "sentences/014.mp3",
+   "starts": [
+    0.1,
+    0.324,
+    0.653
+   ]
+  },
+  "We go up.": {
+   "file": "sentences/015.mp3",
    "starts": [
     0.1,
     0.311,
+    0.547
+   ]
+  },
+  "He and she can go.": {
+   "file": "sentences/016.mp3",
+   "starts": [
+    0.1,
+    0.389,
+    0.547,
+    0.745,
+    0.916
+   ]
+  },
+  "What do you see?": {
+   "file": "sentences/017.mp3",
+   "starts": [
+    0.1,
+    0.311,
+    0.363,
+    0.455
+   ]
+  },
+  "I have a hat.": {
+   "file": "sentences/018.mp3",
+   "starts": [
+    0.1,
+    0.389,
     0.521,
-    0.771
+    0.6
+   ]
+  },
+  "It was big.": {
+   "file": "sentences/019.mp3",
+   "starts": [
+    0.1,
+    0.311,
+    0.495
+   ]
+  },
+  "She is at home.": {
+   "file": "sentences/020.mp3",
+   "starts": [
+    0.1,
+    0.403,
+    0.521,
+    0.613
+   ]
+  },
+  "I like to be with you.": {
+   "file": "sentences/021.mp3",
+   "starts": [
+    0.1,
+    0.324,
+    0.547,
+    0.639,
+    0.771,
+    0.942
+   ]
+  },
+  "That is a lot of fun.": {
+   "file": "sentences/022.mp3",
+   "starts": [
+    0.1,
+    0.416,
+    0.521,
+    0.613,
+    0.916,
+    1.021
+   ]
+  },
+  "Is it from you?": {
+   "file": "sentences/023.mp3",
+   "starts": [
+    0.1,
+    0.311,
+    0.403,
+    0.587
+   ]
+  },
+  "I am bigger than you.": {
+   "file": "sentences/024.mp3",
+   "starts": [
+    0.1,
+    0.389,
+    0.561,
+    0.863,
+    1.021
+   ]
+  },
+  "When do we go?": {
+   "file": "sentences/025.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.442,
+    0.547
+   ]
+  },
+  "This is my hat.": {
+   "file": "sentences/026.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.508,
+    0.666
+   ]
+  },
+  "I see them by the tree.": {
+   "file": "sentences/027.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.626,
+    0.797,
+    0.968,
+    1.087
+   ]
+  },
+  "It is a fun day.": {
+   "file": "sentences/028.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.403,
+    0.508,
+    0.784
+   ]
+  },
+  "This is for her.": {
+   "file": "sentences/029.mp3",
+   "starts": [
+    0.1,
+    0.389,
+    0.561,
+    0.718
+   ]
+  },
+  "We are first.": {
+   "file": "sentences/030.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.534
+   ]
+  },
+  "Can I have more?": {
+   "file": "sentences/031.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.376,
+    0.521
+   ]
+  },
+  "Is it hot or not?": {
+   "file": "sentences/032.mp3",
+   "starts": [
+    0.1,
+    0.311,
+    0.416,
+    0.811,
+    0.995
+   ]
+  },
+  "We were at the park.": {
+   "file": "sentences/033.mp3",
+   "starts": [
+    0.1,
+    0.337,
+    0.482,
+    0.574,
+    0.679
+   ]
+  },
+  "The other bird is red.": {
+   "file": "sentences/034.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.613,
+    0.876,
+    1.047
+   ]
+  },
+  "The dog wags its tail.": {
+   "file": "sentences/035.mp3",
+   "starts": [
+    0.1,
+    0.284,
+    0.639,
+    0.982,
+    1.153
+   ]
+  },
+  "I may go then.": {
+   "file": "sentences/036.mp3",
+   "starts": [
+    0.1,
+    0.337,
+    0.534,
+    0.718
+   ]
+  },
+  "This part is fun.": {
+   "file": "sentences/037.mp3",
+   "starts": [
+    0.1,
+    0.403,
+    0.705,
+    0.863
+   ]
+  },
+  "Go this way.": {
+   "file": "sentences/038.mp3",
+   "starts": [
+    0.1,
+    0.337,
+    0.587
+   ]
+  },
+  "I am small but fast.": {
+   "file": "sentences/039.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.508,
+    0.916,
+    1.113
+   ]
+  },
+  "Look at that!": {
+   "file": "sentences/040.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.468
+   ]
+  },
+  "I had fun.": {
+   "file": "sentences/041.mp3",
+   "starts": [
+    0.1,
+    0.389,
+    0.6
+   ]
+  },
+  "I did it!": {
+   "file": "sentences/042.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.547
+   ]
+  },
+  "Get the ball.": {
+   "file": "sentences/043.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.455
+   ]
+  },
+  "They are there.": {
+   "file": "sentences/044.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.455
+   ]
+  },
+  "It is their dog.": {
+   "file": "sentences/045.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.442,
+    0.639
+   ]
+  },
+  "These are my hats.": {
+   "file": "sentences/046.mp3",
+   "starts": [
+    0.1,
+    0.376,
+    0.468,
+    0.613
+   ]
+  },
+  "Go into the nest.": {
+   "file": "sentences/047.mp3",
+   "starts": [
+    0.1,
+    0.376,
+    0.561,
+    0.666
+   ]
+  },
+  "I will call you.": {
+   "file": "sentences/048.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.534,
+    0.784
+   ]
+  },
+  "How did you do it?": {
+   "file": "sentences/049.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.508,
+    0.613,
+    0.811
+   ]
+  },
+  "Come out now.": {
+   "file": "sentences/050.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.508
+   ]
+  },
+  "It is about time.": {
+   "file": "sentences/051.mp3",
+   "starts": [
+    0.1,
+    0.284,
+    0.389,
+    0.692
+   ]
+  },
+  "We all sat down.": {
+   "file": "sentences/052.mp3",
+   "starts": [
+    0.1,
+    0.376,
+    0.574,
+    0.824
+   ]
+  },
+  "I made a cake.": {
+   "file": "sentences/053.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.6,
+    0.666
+   ]
+  },
+  "We can make a nest.": {
+   "file": "sentences/054.mp3",
+   "starts": [
+    0.1,
+    0.311,
+    0.468,
+    0.639,
+    0.705
+   ]
+  },
+  "Which one is it?": {
+   "file": "sentences/055.mp3",
+   "starts": [
+    0.1,
+    0.403,
+    0.574,
+    0.679
+   ]
+  },
+  "I see two birds.": {
+   "file": "sentences/056.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.653,
+    0.876
+   ]
+  },
+  "Write a word.": {
+   "file": "sentences/057.mp3",
+   "starts": [
+    0.1,
+    0.429,
+    0.521
+   ]
+  },
+  "Is this your hat?": {
+   "file": "sentences/058.mp3",
+   "starts": [
+    0.1,
+    0.324,
+    0.508,
+    0.639
+   ]
+  },
+  "Each one is red.": {
+   "file": "sentences/059.mp3",
+   "starts": [
+    0.1,
+    0.442,
+    0.639,
+    0.797
+   ]
+  },
+  "It is time to go.": {
+   "file": "sentences/060.mp3",
+   "starts": [
+    0.1,
+    0.284,
+    0.429,
+    0.732,
+    0.824
+   ]
+  },
+  "Can you find it?": {
+   "file": "sentences/061.mp3",
+   "starts": [
+    0.1,
+    0.297,
+    0.403,
+    0.653
+   ]
+  },
+  "Use the pen.": {
+   "file": "sentences/062.mp3",
+   "starts": [
+    0.1,
+    0.429,
+    0.547
+   ]
+  },
+  "Could you help me?": {
+   "file": "sentences/063.mp3",
+   "starts": [
+    0.1,
+    0.324,
+    0.416,
+    0.6
+   ]
+  },
+  "I would like some water.": {
+   "file": "sentences/064.mp3",
+   "starts": [
+    0.1,
+    0.35,
+    0.508,
+    0.705,
+    0.889
+   ]
+  },
+  "Come and see!": {
+   "file": "sentences/065.mp3",
+   "starts": [
+    0.1,
+    0.429,
+    0.561
+   ]
+  },
+  "I have been here.": {
+   "file": "sentences/066.mp3",
+   "starts": [
+    0.1,
+    0.376,
+    0.521,
+    0.705
+   ]
+  },
+  "Who is there?": {
+   "file": "sentences/067.mp3",
+   "starts": [
+    0.1,
+    0.324,
+    0.455
+   ]
+  },
+  "It is a long way.": {
+   "file": "sentences/068.mp3",
+   "starts": [
+    0.1,
+    0.271,
+    0.376,
+    0.468,
+    0.863
+   ]
+  },
+  "Pick a number.": {
+   "file": "sentences/069.mp3",
+   "starts": [
+    0.1,
+    0.363,
+    0.416
+   ]
+  },
+  "Many people like it.": {
+   "file": "sentences/070.mp3",
+   "starts": [
+    0.1,
+    0.442,
+    0.784,
+    1.021
    ]
   }
  },
@@ -163,6 +915,9 @@
   ],
   "greatjob": [
    "phrases/greatjob1.mp3"
+  ],
+  "newbird": [
+   "phrases/newbird1.mp3"
   ],
   "continue": [
    "phrases/continue1.mp3"
