@@ -15,14 +15,17 @@ VOICE = 'en-US-AvaNeural'   # "expressive, caring, friendly"
 WORD = dict(rate='+0%', pitch='+10Hz')      # single words: quick, so popped words flow together
 TALK = dict(rate='-8%', pitch='+12Hz')      # the teacher talking: bright and bouncy
 SENTENCE = dict(rate='-5%', pitch='+8Hz')   # reading the sentence: smooth, a touch slow
+# Words tapped at the end: her own natural pitch (shifting it makes single
+# words sound robotic), a little slow, said calmly like reading a word card.
+SAY = dict(rate='-8%', pitch='+0Hz')
 
 # Things the teacher says. Each has a few ways of saying it (picked at random).
 PHRASES = {
     # The order of a level:
-    #   tapbird -> pop the sentence -> again -> pop it again -> yay ->
+    #   (she reads the sentence) -> tapfly -> pop the sentence -> again -> pop it again -> yay ->
     #   (bird lands in the tree) -> greatjob + the sentence -> continue (tap each word)
-    'tapbird': [
-        "Tap the bird to fly!",
+    'tapfly': [
+        "Tap the screen to fly!",
     ],
     'again': [
         "Let's do it again!",
@@ -37,14 +40,6 @@ PHRASES = {
         "Tap each word to continue!",
     ],
     # Oops lines.
-    'crow': [
-        "Oopsie! A crow bumped you. Let's start the sentence again!",
-        "Uh oh! Watch out for those crows. Start again!",
-        "Oh no, a crow! That's okay, let's start the sentence again.",
-    ],
-    'dodge': [
-        "Whoa! Watch out for the crows!",
-    ],
     'ground': [
         "Uh oh! You bumped the ground. Back to the nest!",
         "Oops! Keep tapping to fly. Back to the nest, let's try again!",
@@ -83,7 +78,7 @@ async def save(text, path, prosody, timings=False):
 
 
 async def main():
-    data = {'voice': VOICE, 'words': {}, 'sentences': {}, 'phrases': {}}
+    data = {'voice': VOICE, 'words': {}, 'say': {}, 'sentences': {}, 'phrases': {}}
     files = []
     shutil.rmtree(OUT, ignore_errors=True)  # start fresh (no old clips left behind)
 
@@ -92,6 +87,10 @@ async def main():
         rel = f'words/{w}.mp3'
         await save(w + ('.' if w in CALM else '!'), os.path.join(OUT, rel), WORD)
         data['words'][w] = rel
+        files.append(rel)
+        rel = f'say/{w}.mp3'
+        await save(w.capitalize() + '.', os.path.join(OUT, rel), SAY)
+        data['say'][w] = rel
         files.append(rel)
         print('word', w)
 

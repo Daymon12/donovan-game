@@ -334,7 +334,7 @@ html, body {
 .bird-word {
   font-size: 56px; font-weight: bold; color: #fff;
   padding: 6px 18px; border-radius: 18px; opacity: 0.35;
-  transition: background 0.2s, opacity 0.2s;
+  transition: background 0.2s, opacity 0.2s, transform 0.2s;
 }
 .bird-word.next { opacity: 0.7; outline: 4px dashed rgba(255, 255, 255, 0.7); outline-offset: -2px; }
 .bird-word.hit { opacity: 1; background: #ffd84d; color: #1d3557; }
@@ -375,7 +375,7 @@ html, body {
   position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%);
   font-size: 28px; color: #fff; white-space: nowrap; text-shadow: 0 2px 0 #1d3557;
 }
-.bird-word.reading { opacity: 1; background: #fff; color: #1d3557; transform: scale(1.12); }
+.bird-word.reading { opacity: 1; color: #fff; transform: scale(1.4); text-shadow: 0 0 18px rgba(255, 255, 255, 0.6); }
 .bird-card.waiting { opacity: 0; transform: scale(0.3); }
 .bird-card { transition: transform 0.25s cubic-bezier(0.3, 1.6, 0.5, 1), opacity 0.2s, background 0.12s; }
 .bird-card { position: relative; }

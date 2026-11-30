@@ -4,12 +4,11 @@
 // Bubbles float in, one word each, in order (The -> cat -> goes -> meow).
 // Fly into a bubble to pop it: the word is said out loud and lights up in
 // the sentence along the bottom.
-//   - Other birds fly at you the other way: bump one and the sentence
-//     starts over (back to the first word).
 //   - Touch the ground: back to the nest, start again.
 // The teacher's voice leads the way:
-//   "Tap the bird to fly!" -> pop the sentence -> "Let's do it again!" ->
-//   pop it again -> "Yay! Good job!" -> the bird lands in another tree ->
+//   (she reads the sentence) -> "Tap the screen to fly!" -> pop the sentence ->
+//   loop-the-loop -> "Let's do it again!" -> pop it again -> loop-the-loop ->
+//   "Yay! Good job!" -> the bird lands in another tree ->
 //   "Great job! The duck goes quack." (each word card pops out as she says
 //   it) -> "Tap each word to continue!"
 // Tapping a word says it (that card grows, the others go grey). Once every
@@ -38,10 +37,12 @@ const GRAVITY = 1700;
 const FLAP = -600;         // a tap kicks the bird up this fast
 const MAX_FALL = 850;
 const BIRD_AT = 0.3;       // the bird stays this far across the screen
-const SAFE_AFTER_HIT = 1.4; // seconds the bird can't be hit again after bumping a crow
-const CROW_SPEED = 170;   // the other birds fly left this fast
 const CHAIN_GAP = 200;    // word bubbles this far apart (under a second of flying)
 const CHAIN_WAVE = 70;    // each bubble up to this much higher or lower than the last
+const LOOP_R = 85;        // size of the hooray loop-the-loop
+const LOOP_TIME = 1.3;    // seconds it takes
+const LOOP_PAUSE = 0.6;   // after the last word: the bird glides this long, then loops by itself
+const ZOOM = { from: 1.15, out: 1.8 }; // opening shot: a gentle zoom out from the bird (while she reads the sentence)
 
 // Which sentence you're on is remembered on the device.
 let level = Number(localStorage.getItem('birdLevel')) || 0;
@@ -84,7 +85,34 @@ export default class BirdGame {
     this.makeHud();
     // Before the bubbles come, the teacher says "Tap the bird to fly!"
     unlockSpeech();
-    this.goHome((done) => loadVoice().then(() => teacher('tapbird', done)));
+    // Opening: a gentle zoom out from the bird while the teacher reads the
+    // sentence (each word on the bar grows as she says it). Then the bird
+    // says "Tweet tweet!" (in a cloud that goes when the tweets are done),
+    // then she says "Tap the screen to fly!"
+    this.time = 0;
+    this.tweets = []; // the "Tweet!" words that pop up over the bird
+    this.zoomStart = Infinity; // stays close until her voice has loaded
+    this.goHome((done) => {
+      const wait = (ms) => new Promise((ok) => { this.introTimer = setTimeout(ok, ms); });
+      loadVoice().then(() => {
+        if (this.gone) return;
+        this.zoomStart = this.time;
+        return wait(250);
+      }).then(() => new Promise((ok) => {
+        if (this.gone) return;
+        sayAll(this.sentence, this.words, (i) => this.lightBar(i), ok);
+      })).then(() => {
+        if (this.gone) return;
+        // Two black "Tweet!" words pop up, one with each tweet.
+        const now = this.time;
+        this.tweets = [
+          { text: 'Tweet!', dx: -30, dy: -82, born: now, until: now + 1.15 },
+          { text: 'Tweet!', dx: 60, dy: -128, born: now + 0.42, until: now + 1.15 },
+        ];
+        tweetTweet();
+        return wait(1150);
+      }).then(() => { if (!this.gone) teacher('tapfly', done); });
+    });
 
     this.onTap = (e) => { e.preventDefault(); this.tap(); };
     this.canvas.addEventListener('pointerdown', this.onTap);
@@ -103,6 +131,7 @@ export default class BirdGame {
     window.removeEventListener('keydown', this.onKey);
     clearTimeout(this.finishTimer);
     clearTimeout(this.waitTimer);
+    clearTimeout(this.introTimer);
     stopTalking();
   }
 
@@ -118,16 +147,14 @@ export default class BirdGame {
     this.camX = this.bird.x - this.W * BIRD_AT;
     this.endTree = null;
     this.bubbles = [];        // little empty bubbles, just for fun
-    this.crows = [];
     this.bits = [];           // bits of popped bubble flying out
     this.texts = [];          // words floating up after a pop
     this.flyTime = 0;
-    this.safe = 0;
-    this.nextCrow = 2.5;
     this.nextBubble = 1;
     this.got = 0;
     this.chain = [];
     this.chainWait = false;
+    this.loopNext = null;
     this.updateBar();
     this.hint.style.display = 'none';
     this.afterTalk(talk, () => {
@@ -154,16 +181,6 @@ export default class BirdGame {
     talk(done);
   }
 
-  // The sentence goes back to the first word. The next chain of bubbles
-  // waits until the teacher has finished saying "start again".
-  startOver(line) {
-    this.got = 0;
-    this.chain = [];
-    this.updateBar();
-    this.chainWait = true;
-    this.afterTalk((done) => teacher(line, done), () => { this.chainWait = false; });
-  }
-
   tap() {
     unlockSpeech();
     if (this.state === 'listen') {
@@ -186,6 +203,7 @@ export default class BirdGame {
   frame(dt) {
     this.time += dt;
     if (this.state === 'fly') this.fly(dt);
+    else if (this.state === 'loop') this.loop(dt);
     else if (this.state === 'landing') this.land(dt);
     else this.bird.vy = 0;
 
@@ -205,16 +223,30 @@ export default class BirdGame {
     // Wings: fast flaps after a tap, slow ones while gliding, tucked in the nest.
     const b = this.bird;
     b.flapping = Math.max(0, b.flapping - dt);
-    if (this.state === 'fly' || this.state === 'landing') b.wing += dt * (b.flapping > 0 ? 28 : 9);
+    const looping = this.state === 'loop';
+    if (this.state === 'fly' || this.state === 'landing' || looping) b.wing += dt * (b.flapping > 0 || looping ? 28 : 9);
+    b.pop = Math.max(0, (b.pop || 0) - dt * 3);
+    this.tweets = this.tweets.filter((w) => this.time < w.until);
     this.draw();
   }
 
   fly(dt) {
     const { bird: b, W } = this;
     this.flyTime += dt;
-    this.safe = Math.max(0, this.safe - dt);
     b.x += SPEED * dt;
-    b.vy = Math.min(MAX_FALL, b.vy + GRAVITY * dt);
+    if (this.loopNext) {
+      // Gliding before the loop-the-loop.
+      b.vy *= Math.max(0, 1 - dt * 5);
+      this.loopNext.t -= dt;
+      if (this.loopNext.t <= 0) {
+        const then = this.loopNext.then;
+        this.loopNext = null;
+        this.startLoop(then);
+        return;
+      }
+    } else {
+      b.vy = Math.min(MAX_FALL, b.vy + GRAVITY * dt);
+    }
     b.y += b.vy * dt;
     if (b.y - BIRD_R < 0) { b.y = BIRD_R; b.vy = Math.max(0, b.vy); }
     this.camX = b.x - W * BIRD_AT;
@@ -234,7 +266,7 @@ export default class BirdGame {
       if (Math.hypot(b.x - t.x, b.y - t.y) < t.r + BIRD_R * 0.8) this.popWord();
       else if (t.x + t.r < b.x - 80) this.spawnChain(); // missed one: the rest of the chain comes round again
     } else if (!this.chainWait && this.got < this.words.length) {
-      // After "Let's do it again!" or a crow: here come the words again,
+      // After "Let's do it again!": here come the words again,
       // starting just inside the screen so there's no long wait.
       this.spawnChain(b.x + W * 0.42);
     }
@@ -255,26 +287,56 @@ export default class BirdGame {
     }
     this.bubbles = this.bubbles.filter((p) => !p.popped && p.x > this.camX - 60 && p.y > -60);
 
-    // Crows flying the other way: bump one and the sentence starts over.
-    this.nextCrow -= dt;
-    if (this.nextCrow <= 0 && !this.endTree) {
-      this.nextCrow = 1.8 + Math.random() * 1.4;
-      this.addCrow();
-    }
-    for (const c of this.crows) {
-      c.x -= CROW_SPEED * dt;
-      c.y = c.baseY + Math.sin(this.time * 2 + c.phase) * 30;
-      c.wing += dt * 12;
-      if (this.safe <= 0 && Math.hypot(b.x - c.x, b.y - c.y) < (BIRD_R + CROW_R) * 0.8) this.hitCrow(c);
-    }
-    this.crows = this.crows.filter((c) => c.x > this.camX - 100);
-
     // All the words done and the end tree is close: fly down into its nest.
     const e = this.endTree;
     if (e && b.x >= e.x - W * 0.35) {
       this.state = 'landing';
       this.landFrom = { x: b.x, y: b.y };
       this.landT = 0;
+    }
+  }
+
+  // A loop-the-loop after a little pause (the bird glides, so it doesn't fall).
+  loopSoon(then) {
+    this.loopNext = { t: LOOP_PAUSE, then };
+  }
+
+  // The bird does a loop-the-loop (forward, up, over the top and round).
+  startLoop(then) {
+    const b = this.bird;
+    this.state = 'loop';
+    const R = LOOP_R;
+    // Keep the whole loop on screen.
+    const cy = Math.max(R + BIRD_R + 20, Math.min(this.GROUND - R - BIRD_R - 30, b.y - R));
+    this.looping = { t: 0, x0: b.x, y0: b.y, cy, then };
+    excitedTweets();
+  }
+
+  loop(dt) {
+    const b = this.bird;
+    const L = this.looping;
+    L.t = Math.min(1, L.t + dt / LOOP_TIME);
+    const a = L.t * Math.PI * 2;
+    const ease = Math.min(1, L.t / 0.15); // slide from where the bird was onto the circle
+    const x = L.x0 + SPEED * LOOP_TIME * L.t + LOOP_R * Math.sin(a);
+    const y = L.cy + LOOP_R * Math.cos(a);
+    const dx = SPEED * LOOP_TIME + LOOP_R * Math.PI * 2 * Math.cos(a);
+    const dy = -LOOP_R * Math.PI * 2 * Math.sin(a);
+    b.x = x;
+    b.y = L.y0 + (y - L.y0) * ease;
+    b.rot = Math.atan2(dy, dx);
+    this.camX = b.x - this.W * BIRD_AT;
+    // Sparkles along the way.
+    if (Math.random() < 0.6) {
+      const colors = ['#ffd84d', '#ff7ab6', '#7ee8fa', '#ffffff', '#b8f27c'];
+      this.bits.push({ x: b.x - 20, y: b.y + (Math.random() - 0.5) * 30, vx: -60 + Math.random() * 40, vy: -80 + Math.random() * 60, life: 0.7, color: colors[Math.floor(Math.random() * colors.length)] });
+    }
+    if (L.t >= 1) {
+      b.rot = null;
+      b.vy = -150;
+      this.state = 'fly';
+      this.looping = null;
+      L.then();
     }
   }
 
@@ -296,7 +358,7 @@ export default class BirdGame {
     }
   }
 
-  // ---------- Words, bubbles and crows ----------
+  // ---------- Words and bubbles ----------
 
   // The rest of the sentence as a chain of bubbles, close together so
   // popping them one after another sounds like the sentence. It floats in
@@ -319,16 +381,6 @@ export default class BirdGame {
       y = Math.max(r + 30, Math.min(this.GROUND - r - 50, y));
       this.chain.push({ word, x: at, r, baseY: y, y, born: this.time });
     }
-    // Keep crows away from the chain as it comes in.
-    this.crows = this.crows.filter((c) => c.x < this.bird.x || !this.nearChain(c.x, c.baseY));
-  }
-
-  // Is (x, y) in the way of the word bubbles?
-  nearChain(x, y) {
-    const first = this.chain[0];
-    const last = this.chain[this.chain.length - 1];
-    if (!first || x < first.x - first.r - 260 || x > last.x + last.r + 260) return false;
-    return this.chain.some((w) => Math.abs(w.baseY - y) < w.r + CROW_R + 60);
   }
 
   popWord() {
@@ -342,47 +394,23 @@ export default class BirdGame {
       say(t.word);
     } else if (this.round === 1) {
       // Sentence done once. Still flying: "Let's do it again!", then the bubbles come again.
+      // Hooray! A loop-the-loop with excited tweets, then "Let's do it again!"
       this.round = 2;
       this.chainWait = true;
-      say(t.word, {
-        onEnd: () => this.afterTalk((done) => teacher('again', done), () => {
-          this.got = 0;
-          this.updateBar();
-          this.chainWait = false;
-        }),
+      say(t.word);
+      this.loopSoon(() => this.afterTalk((done) => teacher('again', done), () => {
+        this.got = 0;
+        this.updateBar();
+        this.chainWait = false;
+      }));
+    } else {
+      // Done twice: another loop-the-loop, "Yay! Good job!", and the end tree comes into view.
+      this.chainWait = true;
+      say(t.word);
+      this.loopSoon(() => {
+        teacher('yay');
+        this.endTree = { x: this.bird.x + this.W * 0.95, nestY: this.GROUND - 290 };
       });
-    } else {
-      // Done twice: "Yay! Good job!" and the end tree comes into view.
-      say(t.word, { onEnd: () => teacher('yay') });
-      this.endTree = { x: this.bird.x + this.W * 0.95, nestY: this.GROUND - 290 };
-      this.crows = this.crows.filter((c) => c.x < this.bird.x);
-    }
-  }
-
-  addCrow() {
-    const x = this.camX + this.W + 80;
-    // Pick a height away from the word bubbles, so they can always be reached.
-    // (Crows fly left, so check where the chain is now and a bit ahead.)
-    let y = 0;
-    for (let i = 0; i < 8; i++) {
-      y = 60 + Math.random() * (this.GROUND - 160);
-      if (!this.nearChain(x - this.W * 0.6, y) && !this.nearChain(x, y)) break;
-    }
-    if (this.nearChain(x - this.W * 0.6, y) || this.nearChain(x, y)) return; // no room this time
-    this.crows.push({ x, baseY: y, y, phase: Math.random() * 6, wing: Math.random() * 6 });
-  }
-
-  hitCrow(c) {
-    c.bumped = 0.4;
-    this.safe = SAFE_AFTER_HIT;
-    caw();
-    this.bird.vy = 250;
-    if (this.got > 0) {
-      this.flash('Bonk! Start the sentence again!');
-      this.startOver('crow');
-    } else {
-      this.flash('Dodge the crows!');
-      teacher('dodge');
     }
   }
 
@@ -485,6 +513,7 @@ export default class BirdGame {
         busy = true;
         c.classList.add('said');
         say(this.words[i], {
+          calm: true,
           onEnd: () => {
             if (this.gone || leaving) return;
             busy = false;
@@ -544,6 +573,8 @@ export default class BirdGame {
 
   draw() {
     const { ctx, W, H, GROUND, camX } = this;
+    ctx.save();
+    this.applyZoom();
 
     // Sky
     const sky = ctx.createLinearGradient(0, 0, 0, GROUND);
@@ -586,9 +617,8 @@ export default class BirdGame {
     const trees = [this.startTree, this.endTree].filter(Boolean);
     for (const t of trees) drawTreeBack(ctx, sx(t.x), t.nestY, GROUND);
 
-    // Little bubbles, crows, the word bubble
+    // Little bubbles and the word bubbles
     for (const p of this.bubbles) drawBubble(ctx, sx(p.x) + Math.sin(this.time * 2 + p.phase) * 6, p.y, p.r);
-    for (const c of this.crows) drawBird(ctx, sx(c.x), c.y, 0, c.wing, true, CROW);
     for (const t of this.chain) {
       // New bubbles grow in with a little bounce.
       const k = Math.min(1, (this.time - (t.born ?? -9)) / 0.35);
@@ -609,16 +639,17 @@ export default class BirdGame {
       ctx.restore();
     }
 
-    // The bird (blinks after bumping a crow)
+    // The bird
     const b = this.bird;
-    if (!(this.safe > 0 && Math.floor(this.time * 10) % 2 === 0)) {
-      drawBird(ctx, sx(b.x), b.y, b.vy, b.wing, this.state === 'fly' || this.state === 'landing');
-    }
+    drawBird(ctx, sx(b.x), b.y, b.vy, b.wing, this.state === 'fly' || this.state === 'landing' || this.state === 'loop', ROBIN, b.rot, 1 + 0.25 * Math.sin(Math.PI * (b.pop || 0)));
+    for (const w of this.tweets) drawTweet(ctx, sx(b.x) + w.dx, b.y + w.dy, w.text, this.time - w.born, w.dx < 0 ? -0.12 : 0.1);
     for (const tr of trees) drawNestFront(ctx, sx(tr.x), tr.nestY);
 
     // Pop bits and floating words
-    ctx.fillStyle = 'rgba(255, 255, 255, 0.9)';
-    for (const p of this.bits) circle(ctx, sx(p.x), p.y, 5 * Math.min(1, p.life * 2));
+    for (const p of this.bits) {
+      ctx.fillStyle = p.color || 'rgba(255, 255, 255, 0.9)';
+      circle(ctx, sx(p.x), p.y, (p.color ? 7 : 5) * Math.min(1, p.life * 2));
+    }
     for (const w of this.texts) {
       ctx.globalAlpha = Math.min(1, w.life);
       ctx.font = 'bold 54px Arial Rounded MT Bold, Arial, sans-serif';
@@ -630,6 +661,20 @@ export default class BirdGame {
       ctx.fillText(w.text, sx(w.x), w.y);
       ctx.globalAlpha = 1;
     }
+    ctx.restore();
+  }
+
+  // Opening shot: starts a little closer on the bird and gently zooms out.
+  applyZoom() {
+    const k = Math.max(0, Math.min(1, (this.time - this.zoomStart) / ZOOM.out));
+    if (k >= 1) return;
+    const e = k * k * (3 - 2 * k);
+    const z = ZOOM.from + (1 - ZOOM.from) * e;
+    const bx = this.bird.x - this.camX;
+    const by = this.bird.y;
+    this.ctx.translate(bx, by);
+    this.ctx.scale(z, z);
+    this.ctx.translate(-bx, -by);
   }
 }
 
@@ -730,17 +775,36 @@ function drawBubble(ctx, x, y, r) {
   ctx.stroke();
 }
 
-// Our bird (orange) and the crows (dark purple, facing the other way, cross eyebrows).
+// Our bird's colours.
 const ROBIN = { body: '#ff7a3d', tail: '#d9532a', tummy: '#ffd3a1', wing: '#e0552a', beak: '#ffc928', r: BIRD_R, facing: 1 };
-const CROW_R = 30;
-const CROW = { body: '#4a3f6b', tail: '#342c4f', tummy: '#6f6496', wing: '#2b2442', beak: '#f2a33a', r: CROW_R, facing: -1, cross: true };
 
-function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN) {
+// A "Tweet!" word popping up (age = seconds since it appeared).
+function drawTweet(ctx, x, y, text, age, tilt = 0) {
+  if (age < 0) return;
+  const k = Math.min(1, age / 0.25);
+  const pop = 1 + 2.7 * (k - 1) ** 3 + 1.7 * (k - 1) ** 2; // grows in with a little bounce
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.scale(pop, pop);
+  ctx.rotate(tilt);
+  ctx.font = 'bold 44px Arial Rounded MT Bold, Arial, sans-serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.lineWidth = 8;
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#ffffff';
+  ctx.strokeText(text, 0, 0);
+  ctx.fillStyle = '#111111';
+  ctx.fillText(text, 0, 0);
+  ctx.restore();
+}
+
+function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 1) {
   const R = look.r;
   ctx.save();
   ctx.translate(x, y);
-  ctx.scale(look.facing, 1);
-  ctx.rotate(flying ? Math.max(-0.45, Math.min(0.6, vy / 1300)) : 0);
+  ctx.scale(look.facing * grow, grow);
+  ctx.rotate(rot ?? (flying ? Math.max(-0.45, Math.min(0.6, vy / 1300)) : 0));
   // Tail
   ctx.fillStyle = look.tail;
   ctx.beginPath();
@@ -772,14 +836,6 @@ function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN) {
   circle(ctx, R * 0.53, -R * 0.3, R * 0.14);
   ctx.fillStyle = '#ffffff';
   circle(ctx, R * 0.57, -R * 0.36, R * 0.05);
-  if (look.cross) { // grumpy eyebrow
-    ctx.strokeStyle = '#1b1b2f';
-    ctx.lineWidth = R * 0.12;
-    ctx.beginPath();
-    ctx.moveTo(R * 0.2, -R * 0.68);
-    ctx.lineTo(R * 0.72, -R * 0.5);
-    ctx.stroke();
-  }
   // Wing: flaps while flying, tucked in the nest
   const a = flying ? Math.sin(wing) * 0.8 : 0.2;
   ctx.save();
@@ -803,7 +859,6 @@ let clips = null;          // voice.json: which file is which word / sentence / 
 const sounds = {};         // file -> decoded sound, ready to play
 let loading = null;
 let talking = null;        // the clip playing now (a new one stops it)
-const SKIP = 0.2;          // each clip starts with a bit of silence: skip it, so words come right away
 
 function loadVoice() {
   if (loading) return loading;
@@ -811,16 +866,21 @@ function loadVoice() {
     clips = data;
     const c = audio();
     if (!c) return;
-    const files = [...Object.values(data.words), ...Object.values(data.sentences).map((s) => s.file), ...Object.values(data.phrases).flat()];
+    const files = [...Object.values(data.words), ...Object.values(data.say || {}), ...Object.values(data.sentences).map((s) => s.file), ...Object.values(data.phrases).flat()];
     await Promise.all(files.map(async (f) => {
       try {
         const buf = await (await fetch(`assets/voice/${f}`)).arrayBuffer();
         const snd = await new Promise((ok, fail) => c.decodeAudioData(buf, ok, fail));
-        // Where the talking really stops (the clips end with a second of quiet).
+        // Where the talking really starts and stops (the clips have quiet at
+        // both ends). Leave a little room so soft sounds ("f", "s") aren't cut off.
         const d = snd.getChannelData(0);
+        const QUIET = 0.003;
+        let first = 0;
+        while (first < d.length && Math.abs(d[first]) < QUIET) first++;
         let last = d.length - 1;
-        while (last > 0 && Math.abs(d[last]) < 0.01) last--;
-        snd.talkEnd = Math.min(snd.duration, last / snd.sampleRate + 0.12);
+        while (last > first && Math.abs(d[last]) < QUIET) last--;
+        snd.talkStart = Math.max(0, first / snd.sampleRate - 0.06);
+        snd.talkEnd = Math.min(snd.duration, last / snd.sampleRate + 0.3);
         sounds[f] = snd;
       } catch { /* that one will use the iPad voice */ }
     }));
@@ -840,11 +900,11 @@ function playClip(file, onEnd) {
   const me = { src, done: false, onEnd };
   src.onended = () => { if (!me.done) { me.done = true; if (talking === me) talking = null; onEnd?.(); } };
   talking = me;
-  src.start(0, SKIP, Math.max(0.1, (buf.talkEnd ?? buf.duration) - SKIP));
+  src.start(0, buf.talkStart, Math.max(0.1, buf.talkEnd - buf.talkStart));
   return true;
 }
 
-// The teacher says one of her lines ('tapbird', 'again', 'yay', 'crow'...).
+// The teacher says one of her lines ('tapfly', 'again', 'yay', 'ground'...).
 function teacher(key, onEnd) {
   const list = clips?.phrases?.[key];
   const file = list?.[Math.floor(Math.random() * list.length)];
@@ -888,8 +948,11 @@ function stopTalking() {
 const clean = (w) => w.replace(/[^A-Za-z']/g, '').toLowerCase();
 
 // Say one word.
-function say(word, { onEnd } = {}) {
-  if (playClip(clips?.words?.[clean(word)], onEnd)) return;
+// calm: the slower, natural-pitch clip (for the word cards at the end).
+function say(word, { onEnd, calm = false } = {}) {
+  const w = clean(word);
+  if (calm && playClip(clips?.say?.[w], onEnd)) return;
+  if (playClip(clips?.words?.[w], onEnd)) return;
   speak(word, { onEnd });
 }
 
@@ -918,7 +981,7 @@ function sayAll(sentence, words, light, done) {
   const finish = () => setTimeout(() => { light(-1); done?.(); }, 300);
   if (rec && playClip(rec.file, finish)) {
     // The clip knows when each word starts.
-    words.forEach((_, i) => lightTimers.push(setTimeout(() => light(i), Math.max(0, (rec.starts[i] ?? i * 0.45) - SKIP + 0.1) * 1000)));
+    words.forEach((_, i) => lightTimers.push(setTimeout(() => light(i), Math.max(0, (rec.starts[i] ?? i * 0.45) - (sounds[rec.file]?.talkStart ?? 0) + 0.05) * 1000)));
     return;
   }
   // iPad voice. (If it doesn't say where it's up to, guess from the time.)
@@ -1022,6 +1085,19 @@ const CHIRPS = [
   (p) => note(4200 * p, 4600 * p, 140, { trill: 55, depth: 600 * p, vol: 0.08 }),           // tiny twitter
   (p) => { note(2900 * p, 1600 * p, 110); note(1700 * p, 2400 * p, 80, { delay: 0.12 }); }, // chee-wit
 ];
+// "Tweet tweet!" when it says hello.
+function tweetTweet() {
+  CHIRPS[0](1);
+  setTimeout(() => CHIRPS[0](1.08), 420);
+}
+
+// Lots of quick, high, happy chirps (the loop-the-loop).
+function excitedTweets() {
+  [0, 0.16, 0.3, 0.46, 0.62, 0.8, 1.0].forEach((d, i) => setTimeout(() => {
+    CHIRPS[[0, 1, 5, 3, 6, 0, 2][i]](1.15 + Math.random() * 0.2);
+  }, d * 1000));
+}
+
 let lastChirp = -1;
 function chirp() {
   let i;
@@ -1030,5 +1106,4 @@ function chirp() {
   CHIRPS[i](0.85 + Math.random() * 0.3);
 }
 function bonk() { tone('triangle', 300, 90, 300, 0.35); }
-function caw() { tone('sawtooth', 520, 300, 180, 0.2); tone('sawtooth', 480, 260, 200, 0.2, 0.22); }
 function cheer() { [523, 659, 784, 1046].forEach((f, i) => tone('triangle', f, f * 1.01, 220, 0.25, i * 0.12)); }

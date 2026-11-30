@@ -28,6 +28,34 @@
   "we": "words/we.mp3",
   "woof": "words/woof.mp3"
  },
+ "say": {
+  "bird": "say/bird.mp3",
+  "can": "say/can.mp3",
+  "cat": "say/cat.mp3",
+  "cow": "say/cow.mp3",
+  "dog": "say/dog.mp3",
+  "duck": "say/duck.mp3",
+  "fast": "say/fast.mp3",
+  "fly": "say/fly.mp3",
+  "frog": "say/frog.mp3",
+  "goes": "say/goes.mp3",
+  "hop": "say/hop.mp3",
+  "i": "say/i.mp3",
+  "like": "say/like.mp3",
+  "meow": "say/meow.mp3",
+  "mom": "say/mom.mp3",
+  "moo": "say/moo.mp3",
+  "my": "say/my.mp3",
+  "oink": "say/oink.mp3",
+  "pig": "say/pig.mp3",
+  "quack": "say/quack.mp3",
+  "run": "say/run.mp3",
+  "see": "say/see.mp3",
+  "sun": "say/sun.mp3",
+  "the": "say/the.mp3",
+  "we": "say/we.mp3",
+  "woof": "say/woof.mp3"
+ },
  "sentences": {
   "The cat goes meow.": {
    "file": "sentences/01.mp3",
@@ -121,8 +149,8 @@
   }
  },
  "phrases": {
-  "tapbird": [
-   "phrases/tapbird1.mp3"
+  "tapfly": [
+   "phrases/tapfly1.mp3"
   ],
   "again": [
    "phrases/again1.mp3"
@@ -135,14 +163,6 @@
   ],
   "continue": [
    "phrases/continue1.mp3"
-  ],
-  "crow": [
-   "phrases/crow1.mp3",
-   "phrases/crow2.mp3",
-   "phrases/crow3.mp3"
-  ],
-  "dodge": [
-   "phrases/dodge1.mp3"
   ],
   "ground": [
    "phrases/ground1.mp3",
