@@ -1,14 +1,16 @@
-// Bird Words: a 2D reading game.
+// Bird Words: a 2D reading game. "Help Momma Bird feed her babies!"
 //
-// The bird starts in its nest in a tree. Tap = flap up, no tap = it drops.
+// Momma Bird starts on a branch with a worm in her beak. Her babies are in a
+// nest in a tree further on. Tap = flap up, no tap = she drops.
 // Bubbles float in, one word each, in order (The -> cat -> goes -> meow).
 // Fly into a bubble to pop it: the word is said out loud and lights up in
 // the sentence along the bottom.
 //   - Touch the ground: back to the nest, start again.
 // The teacher's voice leads the way:
-//   (she reads the sentence) -> "Tap the screen to fly!" -> pop the sentence ->
+//   "Help Momma Bird feed her babies!" -> (she reads the sentence) ->
+//   "Tap the screen to fly!" -> pop the sentence ->
 //   loop-the-loop -> "Let's do it again!" -> pop it again -> loop-the-loop ->
-//   "Yay! Good job!" -> the bird lands in another tree ->
+//   "Yay! Good job!" -> she lands at the babies' nest and feeds them ->
 //   "Great job! The duck goes quack." (each word card pops out as she says
 //   it) -> "Tap each word to continue!"
 // Tapping a word says it (that card grows, the others go grey). Once every
@@ -37,12 +39,13 @@ const GRAVITY = 1700;
 const FLAP = -600;         // a tap kicks the bird up this fast
 const MAX_FALL = 850;
 const BIRD_AT = 0.3;       // the bird stays this far across the screen
+const NEST_EDGE = 64;      // Momma lands this far right of the nest's middle (the babies are to the left)
 const CHAIN_GAP = 200;    // word bubbles this far apart (under a second of flying)
 const CHAIN_WAVE = 70;    // each bubble up to this much higher or lower than the last
 const LOOP_R = 85;        // size of the hooray loop-the-loop
 const LOOP_TIME = 1.3;    // seconds it takes
 const LOOP_PAUSE = 0.6;   // after the last word: the bird glides this long, then loops by itself
-const ZOOM = { from: 1.15, out: 1.8 }; // opening shot: a gentle zoom out from the bird (while she reads the sentence)
+const ZOOM = { from: 1.15, out: 3.6 }; // opening shot: a gentle zoom out from the bird (while she talks and reads the sentence)
 
 // Which sentence you're on is remembered on the device.
 let level = Number(localStorage.getItem('birdLevel')) || 0;
@@ -76,7 +79,8 @@ export default class BirdGame {
     ui.append(this.canvas);
 
     // Scenery: the start tree, and clouds/hills that scroll slowly behind.
-    this.startTree = { x: 0, nestY: this.GROUND - 290 };
+    this.startTree = { x: 0, nestY: this.GROUND - 290, nest: false }; // Momma sits on a branch
+    this.fed = false; // the babies have had the worm
     this.endTree = null;
     this.clouds = Array.from({ length: 7 }, (_, i) => ({
       x: i * 330 + Math.random() * 120, y: 50 + Math.random() * 200, s: 0.7 + Math.random() * 0.6,
@@ -97,8 +101,8 @@ export default class BirdGame {
       loadVoice().then(() => {
         if (this.gone) return;
         this.zoomStart = this.time;
-        return wait(250);
-      }).then(() => new Promise((ok) => {
+        return new Promise((ok) => teacher('momma', ok));
+      }).then(() => wait(150)).then(() => new Promise((ok) => {
         if (this.gone) return;
         sayAll(this.sentence, this.words, (i) => this.lightBar(i), ok);
       })).then(() => {
@@ -142,7 +146,7 @@ export default class BirdGame {
   // (and the bubbles don't come) until she's finished.
   goHome(talk) {
     const t = this.startTree;
-    this.bird = { x: t.x, y: t.nestY - BIRD_R * 0.45, vy: 0, wing: 0, flapping: 0 };
+    this.bird = { x: t.x, y: t.nestY - BIRD_R * 0.85, vy: 0, wing: 0, flapping: 0 };
     this.state = 'listen';    // listen -> nest -> fly -> landing -> done
     this.camX = this.bird.x - this.W * BIRD_AT;
     this.endTree = null;
@@ -190,6 +194,7 @@ export default class BirdGame {
       this.bird.vy = FLAP;
       this.bird.flapping = 0.3;
       this.hint.style.display = 'none';
+      this.banner.classList.add('gone');
       chirp();
     } else if (this.state === 'fly') {
       this.bird.vy = FLAP;
@@ -346,13 +351,19 @@ export default class BirdGame {
     this.landT = Math.min(1, this.landT + dt / 1.4);
     const t = this.landT;
     const ease = t * t * (3 - 2 * t);
-    const toY = e.nestY - BIRD_R * 0.45;
-    b.x = this.landFrom.x + (e.x - this.landFrom.x) * ease;
+    const toX = e.x + NEST_EDGE;
+    const toY = e.nestY - BIRD_R * 0.75;
+    b.x = this.landFrom.x + (toX - this.landFrom.x) * ease;
     b.y = this.landFrom.y + (toY - this.landFrom.y) * ease - Math.sin(Math.PI * t) * 70;
     b.vy = t < 0.6 ? -200 : 300;
     if (t >= 1) {
       this.state = 'done';
       b.vy = 0;
+      // The babies get the worm!
+      this.fed = true;
+      this.fedAt = this.time;
+      this.burst(e.x, e.nestY - 20, 40, 14);
+      peeps();
       cheer();
       this.finishTimer = setTimeout(() => this.showFinish(), 900);
     }
@@ -409,7 +420,7 @@ export default class BirdGame {
       say(t.word);
       this.loopSoon(() => {
         teacher('yay');
-        this.endTree = { x: this.bird.x + this.W * 0.95, nestY: this.GROUND - 290 };
+        this.endTree = { x: this.bird.x + this.W * 0.95, nestY: this.GROUND - 290, nest: true };
       });
     }
   }
@@ -435,6 +446,12 @@ export default class BirdGame {
       return s;
     });
     ui.append(this.bar);
+
+    // The story, at the top until Momma takes off.
+    this.banner = el('div', 'bird-banner');
+    this.banner.textContent = 'Help Momma Bird feed her babies!';
+    Object.assign(this.banner.style, { left: `${W / 2}px`, top: `${H * 0.1}px` });
+    ui.append(this.banner);
 
     this.hint = el('div', 'bird-hint');
     this.hint.textContent = 'Tap to fly!';
@@ -615,7 +632,10 @@ export default class BirdGame {
 
     const sx = (x) => x - camX;
     const trees = [this.startTree, this.endTree].filter(Boolean);
-    for (const t of trees) drawTreeBack(ctx, sx(t.x), t.nestY, GROUND);
+    for (const t of trees) {
+      drawTreeBack(ctx, sx(t.x), t.nestY, GROUND, t.nest);
+      if (t.nest) drawBabies(ctx, sx(t.x), t.nestY, this.time, this.fed ? this.time - this.fedAt : -1);
+    }
 
     // Little bubbles and the word bubbles
     for (const p of this.bubbles) drawBubble(ctx, sx(p.x) + Math.sin(this.time * 2 + p.phase) * 6, p.y, p.r);
@@ -641,9 +661,9 @@ export default class BirdGame {
 
     // The bird
     const b = this.bird;
-    drawBird(ctx, sx(b.x), b.y, b.vy, b.wing, this.state === 'fly' || this.state === 'landing' || this.state === 'loop', ROBIN, b.rot, 1 + 0.25 * Math.sin(Math.PI * (b.pop || 0)));
+    drawBird(ctx, sx(b.x), b.y, b.vy, b.wing, this.state === 'fly' || this.state === 'landing' || this.state === 'loop', ROBIN, b.rot, 1 + 0.25 * Math.sin(Math.PI * (b.pop || 0)), !this.fed);
     for (const w of this.tweets) drawTweet(ctx, sx(b.x) + w.dx, b.y + w.dy, w.text, this.time - w.born, w.dx < 0 ? -0.12 : 0.1);
-    for (const tr of trees) drawNestFront(ctx, sx(tr.x), tr.nestY);
+    for (const tr of trees) if (tr.nest) drawNestFront(ctx, sx(tr.x), tr.nestY);
 
     // Pop bits and floating words
     for (const p of this.bits) {
@@ -708,7 +728,7 @@ function hills(ctx, W, ground, offset, height, freq, color, lift) {
   ctx.fill();
 }
 
-function drawTreeBack(ctx, x, nestY, ground) {
+function drawTreeBack(ctx, x, nestY, ground, nest = true) {
   if (x < -300 || x > ctx.canvas.width + 300) return;
   // Trunk
   ctx.fillStyle = '#7a4a24';
@@ -733,11 +753,72 @@ function drawTreeBack(ctx, x, nestY, ground) {
   ctx.fillStyle = '#56b84d';
   for (const [dx, dy, r] of blobs) circle(ctx, x + dx - r * 0.2, nestY + dy - r * 0.25, r * 0.55);
   circle(ctx, x + 105, nestY + 55, 34);
+  if (!nest) {
+    // A branch for Momma to sit on, with a couple of leaves at the end.
+    ctx.strokeStyle = '#7a4a24';
+    ctx.lineWidth = 16;
+    ctx.beginPath();
+    ctx.moveTo(x - 60, nestY + 16);
+    ctx.quadraticCurveTo(x + 10, nestY + 4, x + 85, nestY + 8);
+    ctx.stroke();
+    ctx.fillStyle = '#56b84d';
+    ctx.beginPath();
+    ctx.ellipse(x + 98, nestY + 2, 16, 8, -0.4, 0, Math.PI * 2);
+    ctx.ellipse(x + 92, nestY + 18, 14, 7, 0.5, 0, Math.PI * 2);
+    ctx.fill();
+    return;
+  }
   // Inside of the nest (behind the bird)
   ctx.fillStyle = '#5a3517';
   ctx.beginPath();
   ctx.ellipse(x, nestY - 2, 52, 14, 0, 0, Math.PI * 2);
   ctx.fill();
+}
+
+// Three fluffy baby birds in the nest. Hungry: bobbing with beaks open wide.
+// fedFor >= 0: they've had the worm (happy eyes, bouncing).
+function drawBabies(ctx, x, nestY, t, fedFor) {
+  const fed = fedFor >= 0;
+  [-38, -8, 22].forEach((dx, i) => {
+    const bob = fed ? -Math.abs(Math.sin(t * 7 + i * 1.1)) * 10 : Math.sin(t * 5 + i * 1.7) * 4;
+    const bx = x + dx;
+    const by = nestY - 20 + bob;
+    const r = 19;
+    // fluffy body and a tuft on top
+    ctx.fillStyle = '#ffd27a';
+    circle(ctx, bx, by, r);
+    ctx.strokeStyle = '#ffd27a';
+    ctx.lineWidth = 3;
+    ctx.lineCap = 'round';
+    ctx.beginPath();
+    ctx.moveTo(bx - 2, by - r + 2); ctx.lineTo(bx - 5, by - r - 7);
+    ctx.moveTo(bx + 2, by - r + 2); ctx.lineTo(bx + 4, by - r - 8);
+    ctx.stroke();
+    // eyes
+    ctx.fillStyle = '#1b1b2f';
+    if (fed) {
+      ctx.strokeStyle = '#1b1b2f';
+      ctx.lineWidth = 2.5;
+      for (const ex of [-6, 6]) { ctx.beginPath(); ctx.arc(bx + ex, by - 3, 3.5, Math.PI * 1.1, Math.PI * 1.9); ctx.stroke(); }
+    } else {
+      circle(ctx, bx - 6, by - 4, 2.6);
+      circle(ctx, bx + 6, by - 4, 2.6);
+    }
+    // beak: wide open when hungry (opening and shutting), small and shut when fed
+    const open = fed ? 0 : 5 + Math.max(0, Math.sin(t * 9 + i * 2)) * 6;
+    ctx.fillStyle = '#ff9f1c';
+    ctx.beginPath();
+    ctx.moveTo(bx - 6, by + 2);
+    ctx.lineTo(bx, by + 2 - 6 - open);
+    ctx.lineTo(bx + 6, by + 2);
+    ctx.fill();
+    ctx.fillStyle = '#f26d1c';
+    ctx.beginPath();
+    ctx.moveTo(bx - 5, by + 3);
+    ctx.lineTo(bx, by + 6 + open * 0.4);
+    ctx.lineTo(bx + 5, by + 3);
+    ctx.fill();
+  });
 }
 
 function drawNestFront(ctx, x, nestY) {
@@ -799,7 +880,41 @@ function drawTweet(ctx, x, y, text, age, tilt = 0) {
   ctx.restore();
 }
 
-function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 1) {
+// A little pink worm held in Momma's beak, wiggling.
+function drawWorm(ctx, R) {
+  const t = performance.now() / 1000;
+  const hx = R * 1.2;
+  const hy = R * 0.05;
+  const down = [];
+  for (let i = 0; i <= 8; i++) {
+    const u = i / 8;
+    down.push([hx + u * R * 0.3 + Math.sin(t * 9 + u * 5) * R * 0.12 * u, hy + u * R * 0.45]);
+  }
+  const up = [];
+  for (let i = 0; i <= 4; i++) {
+    const u = i / 4;
+    up.push([hx + u * R * 0.3, hy - u * R * 0.2 + Math.sin(t * 11 + u * 4) * R * 0.06 * u]);
+  }
+  const line = (pts) => {
+    ctx.beginPath();
+    pts.forEach(([x, y], i) => (i ? ctx.lineTo(x, y) : ctx.moveTo(x, y)));
+    ctx.stroke();
+  };
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineJoin = 'round';
+  ctx.strokeStyle = '#c95f7e';
+  ctx.lineWidth = R * 0.18;
+  line(down);
+  line(up);
+  ctx.strokeStyle = '#f497b2';
+  ctx.lineWidth = R * 0.11;
+  line(down);
+  line(up);
+  ctx.restore();
+}
+
+function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 1, worm = false) {
   const R = look.r;
   ctx.save();
   ctx.translate(x, y);
@@ -821,6 +936,7 @@ function drawBird(ctx, x, y, vy, wing, flying, look = ROBIN, rot = null, grow = 
   ctx.beginPath();
   ctx.ellipse(R * 0.15, R * 0.35, R * 0.62, R * 0.48, 0, 0, Math.PI * 2);
   ctx.fill();
+  if (worm) drawWorm(ctx, R);
   // Beak
   ctx.fillStyle = look.beak;
   ctx.beginPath();
@@ -1095,6 +1211,13 @@ function tweetTweet() {
 function excitedTweets() {
   [0, 0.16, 0.3, 0.46, 0.62, 0.8, 1.0].forEach((d, i) => setTimeout(() => {
     CHIRPS[[0, 1, 5, 3, 6, 0, 2][i]](1.15 + Math.random() * 0.2);
+  }, d * 1000));
+}
+
+// The babies peeping happily (lots of tiny high chirps).
+function peeps() {
+  [0, 0.1, 0.22, 0.3, 0.45, 0.55, 0.7, 0.85].forEach((d) => setTimeout(() => {
+    note(3400 + Math.random() * 900, 4200 + Math.random() * 700, 60, { vol: 0.08 });
   }, d * 1000));
 }
 

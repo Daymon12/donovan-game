@@ -389,3 +389,10 @@ html, body {
   background: #2ecc71; color: #fff; font-size: 30px; line-height: 44px; text-align: center;
   box-shadow: 0 3px 0 rgba(0, 0, 0, 0.25);
 }
+.bird-banner {
+  transform: translate(-50%, -50%); white-space: nowrap;
+  font-size: 42px; font-weight: bold; color: #fff;
+  text-shadow: 0 4px 0 #1d3557, 0 0 16px rgba(0, 0, 0, 0.25);
+  transition: opacity 0.6s;
+}
+.bird-banner.gone { opacity: 0; }

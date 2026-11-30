@@ -22,8 +22,11 @@ SAY = dict(rate='-8%', pitch='+0Hz')
 # Things the teacher says. Each has a few ways of saying it (picked at random).
 PHRASES = {
     # The order of a level:
-    #   (she reads the sentence) -> tapfly -> pop the sentence -> again -> pop it again -> yay ->
+    #   momma -> (she reads the sentence) -> tapfly -> pop the sentence -> again -> pop it again -> yay ->
     #   (bird lands in the tree) -> greatjob + the sentence -> continue (tap each word)
+    'momma': [
+        "Help Momma Bird feed her babies!",
+    ],
     'tapfly': [
         "Tap the screen to fly!",
     ],
