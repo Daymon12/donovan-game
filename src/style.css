@@ -125,23 +125,6 @@ html, body {
 .winner-sub { font-size: 40px; margin-top: 10px; }
 @keyframes pop { from { transform: scale(0); } }
 
-/* Zombie Jeep: arrow showing the way through a gap in the trees */
-.path-arrow {
-  font-size: 84px; font-weight: bold; color: #ffd84d; pointer-events: none;
-  -webkit-text-stroke: 3px #3a2a00; paint-order: stroke fill;
-  text-shadow: 0 0 24px rgba(255, 216, 77, 0.7);
-  transform: translate(-50%, -50%);
-  animation: path-nudge 0.9s ease-in-out infinite alternate;
-}
-.path-arrow.left { --nx: -18px; }
-.path-arrow.right { --nx: 18px; }
-.path-arrow.up { --ny: -18px; }
-.path-arrow.down { --ny: 18px; }
-@keyframes path-nudge {
-  from { transform: translate(-50%, -50%); opacity: 0.55; }
-  to { transform: translate(calc(-50% + var(--nx, 0px)), calc(-50% + var(--ny, 0px))); opacity: 1; }
-}
-
 /* Zombie Jeep: points, and the weapon box's label */
 .points {
   left: 145px; top: 16px;

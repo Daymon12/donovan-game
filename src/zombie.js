@@ -1,4 +1,5 @@
-// Zombie Jeep: you drive a jeep, seen from above, on a grassy field.
+// Zombie Jeep: you drive a jeep, seen from above (the camera leans back a
+// little, so you see the sides of things), on a grassy field.
 //
 //   - Hold your finger on the screen: the closest jeep drives toward your finger.
 //   - Or (on a computer) a Wii Remote held sideways: the D-pad drives it.
@@ -70,6 +71,11 @@ const JEEP_TOP_SPEED = 300;    // pixels per second
 const JEEP_TURN = 5;           // how fast it turns (radians per second)
 const JEEP_BRAKE = 1400;       // how quickly it stops when you let go
 const JEEP_RADIUS = 34;        // for bumping into zombies
+// How big things look here (the models are shared with the Log Road and
+// the Mountain, which keep their own sizes). With the tilted camera the
+// zombies stand up tall, so they're a bit smaller and the jeep a bit bigger.
+const JEEP_SCALE = 1.2;
+const ZOMBIE_SCALE = 0.72;
 const JOIN_SAFE_MS = 2000;
 const REAR_AXLE = 22;          // back wheels: this far behind the jeep's middle...
 const WHEEL_GAP = 19;          // ...and this far either side (for tyre tracks)     // a jeep that just joined can't be caught for this long
@@ -230,6 +236,11 @@ const OPENINGS = [
 const GAP_HALF = 130;          // a path is twice this wide
 const PATH_DEPTH = 170;        // and reaches this far either side of the tree line
 const CAMERA_FOLLOW = 6;       // how quickly the view catches up with the jeeps
+// The camera leans back this far from straight down (radians; 0.5 = about
+// 29 degrees), so you see the sides of the jeep and the zombies, and the
+// field stretches away a little at the top of the screen.
+const CAMERA_TILT = 0.5;
+const CAMERA_FOV = 0.6;        // how wide the camera sees (smaller = less stretched)
 
 // Background music: loops all game, but goes quiet while the wave track
 // plays (so you can hear it), then comes back up.
@@ -252,6 +263,8 @@ export default class ZombieGame {
     const { W, H } = world;
     this.root = new BABYLON.TransformNode('zombie-game', world.scene);
     this.mats = makeMaterials(world.scene);
+    world.setTilt(CAMERA_TILT, CAMERA_FOV);
+    makeForest(this);
 
     // Softer daylight than space (bright colours wash out otherwise).
     this.sun = world.scene.getLightByName('sun');
@@ -263,7 +276,6 @@ export default class ZombieGame {
     this.areas = [];     // fields built so far
     this.fields = [];    // ...by number (0 = A, 1 = B, 2 = C)
     this.paths = [];     // open paths between fields
-    this.arrows = [];
     this.buildArea(0);
     this.box = null;     // the weapon box (from wave 5)
     this.points = 0;
@@ -511,8 +523,9 @@ export default class ZombieGame {
     sh.model.rotation.z = Math.sin(now / 700) * 0.08;
     sh.ring.scaling.setAll(1 + 0.05 * Math.sin(now / 250));
     const { W, H } = this.world;
-    const sx = sh.x - this.world.cameraX;
-    const sy = sh.y - this.world.cameraY - 95;
+    const at = this.world.toScreen(sh.x, sh.y);
+    const sx = at.x;
+    const sy = at.y - 95;
     const lx = Math.max(110, Math.min(W - 110, sx));
     const ly = Math.max(120, Math.min(H - 40, sy));
     sh.label.style.left = `${lx}px`;
@@ -572,8 +585,7 @@ export default class ZombieGame {
     this.world.originX = 0;
     this.world.cameraX = 0;
     this.world.cameraY = 0;
-    this.world.camera.position.x = 0;
-    this.world.camera.position.z = 0;
+    this.world.setTilt(0);
     this.ui.innerHTML = '';
   }
 
@@ -592,7 +604,7 @@ export default class ZombieGame {
       out: false,          // caught by a zombie
       safeUntil: 0,
       boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 }, // when each power-up runs out
-      model: makeJeep(this, paint),
+      model: scaled(makeJeep(this, paint), JEEP_SCALE),
     };
   }
 
@@ -631,10 +643,9 @@ export default class ZombieGame {
   // The spot on the screen furthest from any zombie (for a jeep to appear).
   safeSpot() {
     const { W, H } = this.world;
-    const cx = this.world.cameraX;
-    const cy = this.world.cameraY;
     const spots = [[W / 2, H * 0.8], [W / 2, H * 0.2], [W * 0.25, H / 2], [W * 0.75, H / 2]]
-      .map(([x, y]) => [cx + x, cy + y])
+      .map(([x, y]) => this.world.toBoard(x, y))
+      .map((p) => [p.x, p.y])
       .filter(([x, y]) => this.walkable(x, y, JEEP_RADIUS + 10)); // (not in the trees)
     // (Not on top of a jeep that's already there.)
     const free = spots.filter(([x, y]) => this.liveJeeps().every((j) => Math.hypot(j.x - x, j.y - y) > 200));
@@ -685,7 +696,7 @@ export default class ZombieGame {
     };
     const down = (e) => {
       const p = toScreen(e);
-      const q = { x: p.x + this.world.cameraX, y: p.y + this.world.cameraY }; // that spot on the field
+      const q = this.world.toBoard(p.x, p.y); // that spot on the field
       // A tap on a hitched trailer unhitches it (that finger doesn't drive).
       if (!this.over && this.tapTrailer(q.x, q.y)) return;
       const free = this.liveJeeps().filter((j) => j.pointerId === null);
@@ -889,7 +900,8 @@ export default class ZombieGame {
   popText(x, y, text, color, size = 40) {
     const t = el('div', 'plus');
     t.textContent = text;
-    Object.assign(t.style, { left: `${x - this.world.cameraX}px`, top: `${y - this.world.cameraY}px`, color, fontSize: `${size}px` });
+    const at = this.world.toScreen(x, y);
+    Object.assign(t.style, { left: `${at.x}px`, top: `${at.y}px`, color, fontSize: `${size}px` });
     t.style.setProperty('--rise', '-70px');
     this.ui.append(t);
     setTimeout(() => t.remove(), 900);
@@ -909,8 +921,9 @@ export default class ZombieGame {
       const top = JEEP_TOP_SPEED * (this.hasBoost(j, 'speed', now) ? SPEED_BOOST : 1) * (j.turbo ? TURBO : 1);
       j.speed += Math.max(-JEEP_BRAKE * s, Math.min(900 * s, top - j.speed));
     } else if (j.finger) {
-      const dx = j.finger.x + this.world.cameraX - j.x; // (finger is on the screen; the view moves)
-      const dy = j.finger.y + this.world.cameraY - j.y;
+      const f = this.world.toBoard(j.finger.x, j.finger.y); // (finger is on the screen; the view moves)
+      const dx = f.x - j.x;
+      const dy = f.y - j.y;
       const dist = Math.hypot(dx, dy);
       if (dist > 6) {
         // Turn toward the finger (heading 0 = up the screen, turning clockwise).
@@ -933,8 +946,9 @@ export default class ZombieGame {
     // Stay out of the trees, and both jeeps have to fit on the screen:
     // a jeep can't get further from the other one than that (it's held back).
     const other = this.liveJeeps().find((o) => o !== j);
-    const reachX = W - 2 * JEEP_RADIUS - 20;
-    const reachY = H - 2 * JEEP_RADIUS - 20;
+    const R = this.world.reach; // (tilted, the bottom of the screen is a bit narrower)
+    const reachX = 2 * R.halfBottom - 2 * JEEP_RADIUS - 20;
+    const reachY = R.up + R.down - 2 * JEEP_RADIUS - 20;
     this.moveBy(j, JEEP_RADIUS, Math.sin(j.heading) * j.speed * s, -Math.cos(j.heading) * j.speed * s,
       (x, y) => this.walkable(x, y, JEEP_RADIUS)
         && (!other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY)));
@@ -1019,7 +1033,6 @@ export default class ZombieGame {
       this.ui.append(msg);
       setTimeout(() => msg.remove(), 1800);
     }, 900);
-    this.makeArrows();
   }
 
   // The trees in the way shrink away in a puff of leaves, one after another.
@@ -1066,11 +1079,8 @@ export default class ZombieGame {
   // A random spot on the screen, inside a field (at least `margin` from the trees).
   spotInView(margin) {
     const { W, H } = this.world;
-    const cx = this.world.cameraX;
-    const cy = this.world.cameraY;
     for (let tries = 0; tries < 40; tries++) {
-      const x = cx + between(margin, W - margin);
-      const y = cy + between(margin + 60, H - margin);
+      const { x, y } = this.world.toBoard(between(margin, W - margin), between(margin + 60, H - margin));
       if (this.walkable(x, y, margin)) return { x, y };
     }
     const j = this.liveJeeps()[0];
@@ -1080,36 +1090,48 @@ export default class ZombieGame {
 
   // The view follows the jeeps (the middle of them, with two), but never
   // past the edge of the map, and never leaving a jeep off the screen.
+  // (The camera is tilted: from the middle of the screen you see R.up of
+  // the field toward the top and R.down toward the bottom.)
   followCamera(s) {
     const { W, H } = this.world;
+    const R = this.world.reach;
     const live = this.liveJeeps();
     if (!live.length) return;
-    const minX = Math.min(...this.areas.map((a) => a.x));
-    const maxX = Math.max(...this.areas.map((a) => a.x + a.w)) - W;
-    const minY = Math.min(...this.areas.map((a) => a.y));
-    const maxY = Math.max(...this.areas.map((a) => a.y + a.h)) - H;
+    // Where the middle of the screen may go.
+    const minX = Math.min(...this.areas.map((a) => a.x)) + W / 2;
+    const maxX = Math.max(...this.areas.map((a) => a.x + a.w)) - W / 2;
+    const minY = Math.min(...this.areas.map((a) => a.y)) + R.up * 0.8; // (a little past the top trees is fine: there's forest)
+    const maxY = Math.max(...this.areas.map((a) => a.y + a.h)) - R.down;
+    const clamp = (v, lo, hi) => (lo > hi ? (lo + hi) / 2 : Math.max(lo, Math.min(hi, v)));
     const midX = live.reduce((sum, j) => sum + j.x, 0) / live.length;
     const midY = live.reduce((sum, j) => sum + j.y, 0) / live.length;
     const k = Math.min(1, s * CAMERA_FOLLOW);
-    let cx = this.world.cameraX + (Math.max(minX, Math.min(maxX, midX - W / 2)) - this.world.cameraX) * k;
-    let cy = this.world.cameraY + (Math.max(minY, Math.min(maxY, midY - H / 2)) - this.world.cameraY) * k;
+    const oldX = this.world.cameraX + W / 2;
+    const oldY = this.world.cameraY + H / 2;
+    let px = oldX + (clamp(midX, minX, maxX) - oldX) * k;
+    let py = oldY + (clamp(midY, minY, maxY) - oldY) * k;
     for (const j of live) {
-      cx = Math.max(j.x + JEEP_RADIUS - W, Math.min(j.x - JEEP_RADIUS, cx));
-      cy = Math.max(j.y + JEEP_RADIUS - H, Math.min(j.y - JEEP_RADIUS, cy));
+      px = clamp(px, j.x + JEEP_RADIUS - R.halfBottom, j.x - JEEP_RADIUS + R.halfBottom);
+      py = clamp(py, j.y + JEEP_RADIUS - R.up, j.y - JEEP_RADIUS + R.down);
     }
-    cx = Math.max(minX, Math.min(maxX, cx));
-    cy = Math.max(minY, Math.min(maxY, cy));
-    this.world.cameraX = cx;
-    this.world.cameraY = cy;
-    this.world.camera.position.x = cx;
-    this.world.camera.position.z = -cy;
-    for (const a of this.arrows) {
-      const x = a.x - cx;
-      const y = a.y - cy;
-      a.el.style.left = `${x}px`;
-      a.el.style.top = `${y}px`;
-      a.el.style.display = x < -20 || x > W + 20 || y < 60 || y > H + 20 ? 'none' : '';
-    }
+    px = clamp(px, minX, maxX);
+    py = clamp(py, minY, maxY);
+    this.world.cameraX = px - W / 2;
+    this.world.cameraY = py - H / 2;
+    this.world.placeCamera();
+  }
+
+  // Is (x, y) on the screen (or within `m` of it)? The tilted view is wider
+  // at the top than at the bottom.
+  inSight(x, y, m = 0) {
+    const { W, H } = this.world;
+    const R = this.world.reach;
+    const px = this.world.cameraX + W / 2;
+    const py = this.world.cameraY + H / 2;
+    if (y < py - R.up - m || y > py + R.down + m) return false;
+    const t = (y - (py - R.up)) / (R.up + R.down); // 0 at the top edge, 1 at the bottom
+    const half = R.halfTop + (R.halfBottom - R.halfTop) * Math.max(0, Math.min(1, t));
+    return Math.abs(x - px) <= half + m;
   }
 
   // Tyre marks go on the field they're in.
@@ -1118,25 +1140,6 @@ export default class ZombieGame {
     const my = (y1 + y2) / 2;
     const a = this.areas.find((f) => mx >= f.x && mx <= f.x + f.w && my >= f.y && my <= f.y + f.h);
     if (a) a.tracks.mark(x1 - a.x, y1 - a.y, x2 - a.x, y2 - a.y);
-  }
-
-  // Bouncing arrows on both sides of every open path, pointing through it
-  // (moved with the view each frame).
-  makeArrows() {
-    for (const a of this.arrows) a.el.remove();
-    this.arrows = [];
-    for (const p of this.paths) {
-      for (const dir of [p.toward, -p.toward]) {
-        // On the near side, pointing across (further in above/below, clear of the wave counter).
-        const spot = p.wall - dir * (p.vertical ? 60 : 130);
-        const [x, y] = p.vertical ? [spot, p.along] : [p.along, spot];
-        const name = p.vertical ? (dir > 0 ? 'right' : 'left') : (dir > 0 ? 'down' : 'up');
-        const arrow = el('div', 'path-arrow ' + name);
-        arrow.textContent = { right: '➜', left: '⬅', up: '⬆', down: '⬇' }[name];
-        this.ui.append(arrow);
-        this.arrows.push({ el: arrow, x, y });
-      }
-    }
   }
 
   // ---------- Land mines ----------
@@ -1211,8 +1214,9 @@ export default class ZombieGame {
     // The label sits above the box; if the box is off screen, it waits at
     // the edge of the screen on that side, so you know which way to go.
     const { W, H } = this.world;
-    const sx = b.x - this.world.cameraX;
-    const sy = b.y - this.world.cameraY - 70;
+    const at = this.world.toScreen(b.x, b.y);
+    const sx = at.x;
+    const sy = at.y - 70;
     const lx = Math.max(90, Math.min(W - 90, sx));
     const ly = Math.max(120, Math.min(H - 40, sy));
     b.label.style.left = `${lx}px`;
@@ -1280,7 +1284,7 @@ export default class ZombieGame {
       step: Math.random() * 10,    // where it is in its shuffle
       born: now,
       size: boss ? BOSS_SIZE : big ? BIG_SIZE : 1, // how big its hole is
-      model: makeZombie(this, kind),
+      model: scaled(makeZombie(this, kind), ZOMBIE_SCALE),
       hole: makeHole(this, x, y),
     };
     z.model.rotation.y = z.heading;
@@ -1296,11 +1300,11 @@ export default class ZombieGame {
       if (age < HOLE_MS) {
         // The hole opens up.
         const t = age / HOLE_MS;
-        z.hole.scaling.set(t * z.size, 1, t * z.size);
+        z.hole.scaling.set(t * z.size * ZOMBIE_SCALE, 1, t * z.size * ZOMBIE_SCALE);
         if (Math.random() < 0.3 * z.size) this.world.burst(z.x, z.y, { count: 1, color: '#8a6a44', size: [4, 8], dist: [20 * z.size, 40 * z.size], ms: 300, h: 0 });
       } else if (age < HOLE_MS + CLIMB_MS) {
         // The zombie rises out of it.
-        z.hole.scaling.set(z.size, 1, z.size);
+        z.hole.scaling.set(z.size * ZOMBIE_SCALE, 1, z.size * ZOMBIE_SCALE);
         z.model.setEnabled(true);
         const t = (age - HOLE_MS) / CLIMB_MS;
         placeZombie(this, z);
@@ -1414,9 +1418,6 @@ export default class ZombieGame {
 
   // Bullets fly straight. Each hit takes `damage` off a zombie's hits; at 0 it's knocked out.
   moveShots(s, now) {
-    const { W, H } = this.world;
-    const cx = this.world.cameraX;
-    const cy = this.world.cameraY;
     for (const shot of this.shots) {
       const { w } = shot;
       shot.x += shot.vx * s;
@@ -1433,7 +1434,7 @@ export default class ZombieGame {
           else shot.gone = true;
         }
       } else if ((w.life && now - shot.born > w.life)
-        || shot.x < cx - 50 || shot.x > cx + W + 50 || shot.y < cy - 50 || shot.y > cy + H + 50) {
+        || !this.inSight(shot.x, shot.y, 50)) {
         shot.gone = true;
       }
     }
@@ -1688,7 +1689,7 @@ export default class ZombieGame {
 
   // The tow ball on the back of jeep j.
   hitchPoint(j) {
-    const back = HITCH_BACK * (j.big ? BIG_JEEP : 1);
+    const back = HITCH_BACK * JEEP_SCALE * (j.big ? BIG_JEEP : 1);
     return { x: j.x - Math.sin(j.heading) * back, y: j.y + Math.cos(j.heading) * back };
   }
 
@@ -1819,7 +1820,6 @@ export default class ZombieGame {
     B.gaps.push(gap);
     redrawGrass(this, B);
     this.clearPath(B, gap);
-    this.makeArrows();
     const label = el('div', 'box-label road-label');
     label.textContent = '🛣️ To the Mountain ➜';
     this.ui.append(label);
@@ -1848,8 +1848,9 @@ export default class ZombieGame {
       this.spawnZombie(now, 'fast');
     }
     const { W, H } = this.world;
-    const sx = R.x - 40 - this.world.cameraX;
-    const sy = R.y - 90 - this.world.cameraY;
+    const at = this.world.toScreen(R.x, R.y);
+    const sx = at.x - 40;
+    const sy = at.y - 90;
     const lx = Math.max(160, Math.min(W - 160, sx));
     const ly = Math.max(170, Math.min(H - 40, sy));
     R.label.style.left = `${lx}px`;
@@ -1888,8 +1889,9 @@ export default class ZombieGame {
     g.model.wrench.rotation.y = now / 600;
     // The label sits above the pad (or waits at the edge of the screen, pointing).
     const { W, H } = this.world;
-    const sx = g.x - this.world.cameraX;
-    const sy = g.y - this.world.cameraY - 80;
+    const at = this.world.toScreen(g.x, g.y);
+    const sx = at.x;
+    const sy = at.y - 80;
     const lx = Math.max(130, Math.min(W - 130, sx));
     const ly = Math.max(170, Math.min(H - 40, sy));
     g.label.style.left = `${lx}px`;
@@ -1966,7 +1968,7 @@ export default class ZombieGame {
   // 🔧 Jeep j becomes a big jeep: a bit bigger, and room for two trailers.
   makeBig(j) {
     j.big = true;
-    j.model.scaling.setAll(BIG_JEEP);
+    j.model.scaling.setAll(BIG_JEEP * JEEP_SCALE);
   }
 
   // 🛡️ Armor: n plates (shown on the jeep's sides and front).
@@ -2189,6 +2191,26 @@ function copyTexture(scene, tex) {
 
 // A path just opened in this field: redraw its grass and shade with a dirt
 // track through the gap.
+// Make a model this much bigger (or smaller), and hand it back.
+function scaled(node, k) {
+  node.scaling.setAll(k);
+  return node;
+}
+
+// Dark forest all round the map (the tilted camera sees a little past the
+// edge of the fields at the top of the screen).
+function makeForest(game) {
+  const { W, H, scene } = game.world;
+  const ground = BABYLON.MeshBuilder.CreateGround('forest', { width: W * 6, height: H * 6 }, scene);
+  ground.parent = game.root;
+  ground.position.copyFrom(game.world.at(W, 0, -40)); // (the middle of the whole map, under the fields' dirt)
+  const m = new BABYLON.StandardMaterial('forest', scene);
+  m.diffuseColor = hex('#1d3a1c');
+  m.specularColor = BABYLON.Color3.Black();
+  ground.material = m;
+  game.mats.forest = m;
+}
+
 function redrawGrass(game, area) {
   const { scene } = game.world;
   const oldMask = area.grassMat.opacityTexture;

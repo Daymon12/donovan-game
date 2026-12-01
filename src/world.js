@@ -2,7 +2,8 @@
 //
 // The camera looks straight down at the board, so the game still plays
 // like before (flat, top vs bottom), but everything is a real 3D model
-// with light and shading.
+// with light and shading. (Zombie Jeep leans it back a little - setTilt -
+// so you see the sides of the jeep and the zombies.)
 //
 // The game logic works in "board" pixels, just like the screen:
 // x goes right, y goes down, (0, 0) is the top-left corner.
@@ -79,11 +80,85 @@ export async function createWorld(canvas, W, H) {
       camera.orthoTop = H / 2 / z;
       camera.orthoBottom = -H / 2 / z;
     },
+    // Tilt (Zombie Jeep): instead of straight down, the camera leans back
+    // this far (radians) and looks at the board with perspective, so you see
+    // the sides of things. 0 = straight down, flat (everything else).
+    // The middle of the screen still looks at the middle of the view
+    // (cameraX + W/2, cameraY + H/2).
+    tilt: 0,
+    // How much board you see from the middle of the screen (tilted): `up` to
+    // the top edge, `down` to the bottom, and half the width along the top
+    // and bottom edges. (Straight down: just H/2 and W/2.)
+    reach: { up: H / 2, down: H / 2, halfTop: W / 2, halfBottom: W / 2 },
+    setTilt(t, fov = 0.6) {
+      world.tilt = t;
+      if (t) {
+        camera.mode = BABYLON.Camera.PERSPECTIVE_CAMERA;
+        camera.fov = fov;
+        camera.minZ = 20;
+        camera.maxZ = 6000;
+        // Far enough back that the middle of the screen is about as wide as before.
+        world.camDist = (H / 2) / Math.tan(fov / 2);
+      } else {
+        camera.mode = BABYLON.Camera.ORTHOGRAPHIC_CAMERA;
+        camera.minZ = 1;
+        camera.maxZ = 3000;
+        camera.rotation.set(Math.PI / 2, 0, 0);
+        camera.position.set(world.cameraX, 1000, -world.cameraY);
+      }
+      world.placeCamera();
+      if (t) {
+        const top = world.toBoard(W / 2, 0);
+        const bottom = world.toBoard(W / 2, H);
+        const mid = { x: world.cameraX + W / 2, y: world.cameraY + H / 2 };
+        world.reach = {
+          up: mid.y - top.y,
+          down: bottom.y - mid.y,
+          halfTop: mid.x - world.toBoard(0, 0).x,
+          halfBottom: mid.x - world.toBoard(0, H).x,
+        };
+      } else {
+        world.reach = { up: H / 2, down: H / 2, halfTop: W / 2, halfBottom: W / 2 };
+      }
+    },
+    // Put the camera where cameraX / cameraY say (plus a little wobble).
+    placeCamera(jx = 0, jz = 0) {
+      if (!world.tilt) {
+        camera.position.x = world.cameraX + jx;
+        camera.position.z = -world.cameraY + jz;
+        return;
+      }
+      const look = world.at(world.cameraX + W / 2, world.cameraY + H / 2, 0);
+      look.x += jx;
+      look.z += jz;
+      const d = world.camDist;
+      camera.position.set(look.x, d * Math.cos(world.tilt), look.z - d * Math.sin(world.tilt));
+      camera.setTarget(look);
+      camera.computeWorldMatrix(true);
+    },
     // Board spot -> where it is on the screen, and back again.
-    toScreen(x, y) {
+    // h = height above the board (tilted, things up high show higher up).
+    toScreen(x, y, h = 0) {
+      if (world.tilt) {
+        const m = camera.getViewMatrix(true).multiply(camera.getProjectionMatrix(true));
+        const p = BABYLON.Vector3.Project(world.at(x, y, h), BABYLON.Matrix.IdentityReadOnly, m, new BABYLON.Viewport(0, 0, W, H));
+        return { x: p.x, y: p.y };
+      }
       return { x: (x - world.cameraX - W / 2) * world.zoom + W / 2, y: (y - world.cameraY - H / 2) * world.zoom + H / 2 };
     },
+    // Screen spot -> the spot on the ground under it.
     toBoard(sx, sy) {
+      if (world.tilt) {
+        const view = camera.getViewMatrix(true);
+        const proj = camera.getProjectionMatrix(true);
+        const I = BABYLON.Matrix.IdentityReadOnly;
+        const a = BABYLON.Vector3.Unproject(new BABYLON.Vector3(sx, sy, 0), W, H, I, view, proj);
+        const b = BABYLON.Vector3.Unproject(new BABYLON.Vector3(sx, sy, 1), W, H, I, view, proj);
+        const k = a.y / (a.y - b.y); // where the ray reaches the ground (height 0)
+        const gx = a.x + (b.x - a.x) * k;
+        const gz = a.z + (b.z - a.z) * k;
+        return { x: gx - world.originX + W / 2, y: H / 2 - gz };
+      }
       return { x: (sx - W / 2) / world.zoom + world.cameraX + W / 2, y: (sy - H / 2) / world.zoom + world.cameraY + H / 2 };
     },
     // The part of the board you can see right now.
@@ -172,9 +247,8 @@ export async function createWorld(canvas, W, H) {
     shake(ms = 250, amount = 8) {
       world.animate(ms, (t) => {
         const k = amount * (1 - t);
-        camera.position.x = world.cameraX + (Math.random() - 0.5) * 2 * k;
-        camera.position.z = -world.cameraY + (Math.random() - 0.5) * 2 * k;
-      }, () => { camera.position.x = world.cameraX; camera.position.z = -world.cameraY; });
+        world.placeCamera((Math.random() - 0.5) * 2 * k, (Math.random() - 0.5) * 2 * k);
+      }, () => world.placeCamera());
     },
   };
 

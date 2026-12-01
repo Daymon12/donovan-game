@@ -154,6 +154,9 @@ const HEN_RUN = 13;           // a chicken's top running speed (quicker than the
 const HEN_FLY = 15;           // ...and flying speed
 const COIN_SEEN = 18;         // a coin or star this close to the trailer...
 const FETCH_BEHIND = 3.5;     // ...that the back of the trailer has gone this far past (about 10 ft): a chicken scurries back for it
+const FARM_GRAB = 10;          // first peak: drive the jeep this close to the farm's barn door and the trailer hooks on
+const FARM_HOOK_MS = 1000;    // ...rolling out of the barn to the jeep (this long)
+const PEN = 2.6;              // half the size of the chickens' pen at the farm
 const SHIP_SIZE = 5.5;        // the spaceship on each summit (the climber is about 2 tall)
 const SHIP_REACH = 3;         // walk this close to it to get in
 const SHIP_TAP_LOOPS = 1.5;   // tapping it works once you're this many loops from the top
@@ -454,6 +457,8 @@ export default class Mountain {
     this.addRunner(0);
     this.makeCart();
     this.makeChickens();
+    // (the very start: no trailer yet - it's at the farm, with the chickens)
+    if (!resume && this.cur === 0) this.makeFarm();
     this.makeHud();
     this.started = false;
     this.lost = false;
@@ -640,7 +645,16 @@ export default class Mountain {
     // (in order up the mountain)
     const from = P.startA + 0.8 * TAU;
     const to = P.aTop - 1.6;
-    for (let i = 0; i < PLAZAS; i++) {
+    // (the first peak: the first one is the farm 🐔, see makeFarm. Its floor
+    // is a little way up the road from the start, round on the far side from
+    // the next peak - so the camera never has to rise up over that one to
+    // watch you pick up the chickens)
+    if (!P.k) {
+      const half = PLAZA_LEN / cr(P, P.startA + TAU) / 2;
+      const floor = P.startA + 1.2 + (((P.outA + Math.PI - P.startA - 1.2) % TAU) + TAU) % TAU;
+      plazas.push([floor + TAU - half, floor + TAU + half]);
+    }
+    for (let i = plazas.length; i < PLAZAS; i++) {
       let a0 = from + (to - from) * (i + 0.3 + rand() * 0.4) / PLAZAS;
       // (round the mountain from each other - never one right above another)
       const near = (x) => plazas.some(([p0]) => Math.abs(turn(x - p0)) < 1.8);
@@ -1255,7 +1269,7 @@ export default class Mountain {
       g.built = true;
       bawk(0.25, 1.1);
       // (the jeep's waiting at it with nobody in: a chicken drives it over to you)
-      if (this.cart.waitGap === g && !this.cart.held && !this.crossing) this.startChickenDrive(g);
+      if (this.cart.waitGap === g && !this.cart.held && !this.crossing && !this.atFarm()) this.startChickenDrive(g);
       else this.banner('🌉 Bridge built!', this.cart.held ? 'Drive across!' : 'Now run back and drive the jeep across');
     });
   }
@@ -2086,6 +2100,210 @@ export default class Mountain {
     return this.getIn(r);
   }
 
+  // ---------- The farm 🐔 (the start of the first peak) ----------
+
+  // On the first flat area cut into the mountain: a little red barn with the
+  // chickens' trailer parked in it, and a pen beside it with the chickens
+  // pecking about. Drive the jeep up to the barn door and the trailer rolls
+  // out and hooks on, and the chickens all run (or fly) over and hop in.
+  makeFarm() {
+    const P = this.P;
+    const g = P.gaps.find((q) => q.plaza);
+    if (!g) return;
+    const { scene } = this;
+    const a = g.a0 + (g.a1 - g.a0) * 0.45 - TAU;  // (the floor is one loop below the gap in the road)
+    const inner = -offRange(P, a, 0)[0];          // (how far in the floor goes, to the cliff at the back)
+    const L = 7;                                  // the barn: this long (along the road)...
+    const D = 5.5;                                // ...this deep...
+    const H = 3;                                  // ...walls this high
+    const off = -(inner - D / 2 - 1.2);           // (its back near the cliff)
+    const pos = roadSpot(P, a, off);
+    const y = groundAt(P, pos.x, pos.z, pos.y + 1);
+    const yaw = faceAlong(roadSpot(P, a + 0.02, off).subtract(pos));
+    const f = { x: Math.cos(yaw), z: -Math.sin(yaw) };   // (along the road)
+    const side = { x: Math.sin(yaw), z: Math.cos(yaw) }; // (local +z)
+    const out = roadSpot(P, a, off + 1).subtract(pos);
+    const front = Math.sign(side.x * out.x + side.z * out.z) || 1; // (the barn door faces out, towards the road)
+    const node = new BABYLON.TransformNode('farm', scene);
+    node.parent = P.node;
+    node.position.set(pos.x, y, pos.z);
+    node.rotation.y = yaw;
+    const red = this.mat('#b8322a', {}, P.mats);
+    const white = this.mat('#f4efe6', {}, P.mats);
+    const roofM = this.mat('#5b3b32', {}, P.mats);
+    const wood = this.mat('#9a6a3c', {}, P.mats);
+    const hay = this.mat('#e8cf6a', {}, P.mats);
+    const part = (mesh, m, x, yy, z) => { mesh.material = m; mesh.parent = node; mesh.position.set(x, yy, z); return mesh; };
+    const box = (w, h, d, m, x, yy, z) => part(BABYLON.MeshBuilder.CreateBox('farm', { width: w, height: h, depth: d }, scene), m, x, yy, z);
+    const fz = front * D / 2;
+    // Walls: the back, both ends, and the front either side of the big door.
+    box(L, H, 0.2, red, 0, H / 2, -fz);
+    for (const x of [-L / 2, L / 2]) box(0.2, H, D, red, x, H / 2, 0);
+    for (const x of [-L / 2 + 0.5, L / 2 - 0.5]) box(1, H, 0.2, red, x, H / 2, fz);
+    box(L, 0.5, 0.2, red, 0, H - 0.25, fz);
+    // White trim: the corners and round the door.
+    for (const x of [-L / 2, L / 2]) for (const z of [-D / 2, D / 2]) box(0.3, H + 0.05, 0.3, white, x, H / 2, z);
+    for (const x of [-L / 2 + 1, L / 2 - 1]) box(0.22, H - 0.5, 0.24, white, x, (H - 0.5) / 2, fz);
+    box(L - 1.8, 0.22, 0.24, white, 0, H - 0.5, fz);
+    // The roof: a pointy (gable) top in red, with dark roof boards on it.
+    const ridge = 2;
+    const hz = D / 2;
+    const px = L / 2;
+    const gable = new BABYLON.Mesh('farm-gable', scene);
+    const vd = new BABYLON.VertexData();
+    vd.positions = [-px, 0, -hz, -px, 0, hz, -px, ridge, 0, px, 0, -hz, px, 0, hz, px, ridge, 0];
+    vd.indices = [0, 1, 2, 3, 5, 4, 0, 2, 5, 0, 5, 3, 1, 4, 5, 1, 5, 2];
+    vd.normals = [];
+    BABYLON.VertexData.ComputeNormals(vd.positions, vd.indices, vd.normals);
+    vd.applyToMesh(gable);
+    gable.convertToFlatShadedMesh();
+    const gableM = this.mat('#b8322a', {}, P.mats);
+    gableM.backFaceCulling = false;
+    part(gable, gableM, 0, H, 0);
+    const slope = Math.atan2(ridge, hz);
+    const len = Math.hypot(ridge, hz) + 0.5;
+    for (const sz of [-1, 1]) {
+      const r = box(L + 0.6, 0.16, len, roofM, 0, H + ridge / 2 + 0.08, sz * (hz / 2 + 0.1));
+      r.rotation.x = sz * slope;
+    }
+    // A round hay window up in each end.
+    for (const x of [-L / 2 - 0.12, L / 2 + 0.12]) {
+      const w = part(BABYLON.MeshBuilder.CreateDisc('farm-win', { radius: 0.45, tessellation: 16 }, scene), white, x, H + 0.7, 0);
+      w.rotation.y = x < 0 ? Math.PI / 2 : -Math.PI / 2;
+    }
+    // Hay bales inside.
+    box(1.2, 0.8, 0.9, hay, -L / 2 + 0.9, 0.4, -fz + front * 0.7);
+    box(1.2, 0.8, 0.9, hay, -L / 2 + 0.9, 1.2, -fz + front * 0.7);
+    box(1.2, 0.8, 0.9, hay, L / 2 - 0.9, 0.4, -fz + front * 0.7);
+    // The pen, beside the barn (the up-the-road end): a fence with a gate
+    // gap on the road side.
+    const penX = L / 2 + PEN + 0.8;
+    for (let i = 0; i <= 8; i++) {
+      const u = -PEN + (2 * PEN) * i / 8;
+      const posts = [[penX + u, -PEN], [penX + u, PEN]];
+      if (i > 0 && i < 8) posts.push([penX - PEN, u], [penX + PEN, u]);
+      for (const [x, z] of posts) {
+        if (z * front > PEN - 0.1 && Math.abs(x - penX) < 1) continue; // (the gate)
+        box(0.16, 1, 0.16, wood, x, 0.5, z);
+      }
+    }
+    for (const yy of [0.45, 0.85]) {
+      box(2 * PEN, 0.08, 0.06, wood, penX, yy, -front * PEN);
+      for (const sx of [-1, 1]) box(0.06, 0.08, 2 * PEN, wood, penX + sx * PEN, yy, 0);
+      for (const sx of [-1, 1]) box(PEN - 1, 0.08, 0.06, wood, penX + sx * (PEN + 1) / 2, yy, front * PEN);
+    }
+    box(1.2, 0.25, 0.5, wood, penX + 1.2, 0.12, -front * 1.2); // (a feed trough)
+    box(1, 0.08, 0.4, hay, penX + 1.2, 0.27, -front * 1.2);
+    // A glowing ring on the ground at the barn door (drive here!).
+    const ring = BABYLON.MeshBuilder.CreateTorus('farm-ring', { diameter: 4.4, thickness: 0.18, tessellation: 40 }, scene);
+    part(ring, this.mat('#ffd84d', { glow: 1 }, P.mats), 0, 0.12, fz + front * 2.6);
+    // Where things are, in the world.
+    const at = (x, z) => ({ x: pos.x + f.x * x + side.x * z, z: pos.z + f.z * x + side.z * z });
+    this.farm = {
+      got: false, hook: null, node, ring, y, f, side,
+      door: at(0, fz + front * 1.5),
+      pen: at(penX, 0),
+      spots: this.chickens.map(() => null),
+    };
+    // The trailer, parked in the barn (tow bar pointing up the road)...
+    const t = this.trailer;
+    const tp = at(-0.6, 0);
+    Object.assign(t, { x: tp.x, z: tp.z, y, yaw, pitch: 0, roll: 0, hitched: false, noHitchUntil: Infinity });
+    this.placeTrailer();
+    // ...and the chickens in the pen.
+    for (const ch of this.chickens) {
+      ch.inTrailer = false;
+      ch.job = null;
+      const p = this.penSpot();
+      Object.assign(ch, { x: p.x, z: p.z, y, flying: false, moving: false, face: Math.random() * TAU });
+      this.placeChicken(ch, new BABYLON.Vector3(ch.x, ch.y, ch.z), ch.face, 0);
+    }
+  }
+
+  // Still waiting at the farm for the jeep to come and get them?
+  atFarm() {
+    return !!this.farm && !this.farm.got;
+  }
+
+  // A random spot in the pen.
+  penSpot() {
+    const F = this.farm;
+    const u = (Math.random() * 2 - 1) * (PEN - 0.6);
+    const v = (Math.random() * 2 - 1) * (PEN - 0.6);
+    return { x: F.pen.x + F.f.x * u + F.side.x * v, z: F.pen.z + F.f.z * u + F.side.z * v };
+  }
+
+  // In the pen: wander about a bit, stop and peck, wander again.
+  peckInPen(ch, s, now) {
+    const F = this.farm;
+    let T = F.spots[ch.i];
+    if (!T || (T.wait && now > T.wait)) T = F.spots[ch.i] = this.penSpot();
+    const dx = T.x - ch.x;
+    const dz = T.z - ch.z;
+    const d = Math.hypot(dx, dz);
+    ch.moving = !T.wait && d > 0.05;
+    if (ch.moving) {
+      const step = Math.min(d, 1.6 * s);
+      ch.x += dx / d * step;
+      ch.z += dz / d * step;
+      ch.face = faceAlong({ x: dx, z: dz });
+      if (d - step < 0.05) T.wait = now + 1000 + Math.random() * 3000;
+    }
+    ch.y = F.y;
+    this.placeChicken(ch, new BABYLON.Vector3(ch.x, ch.y, ch.z), ch.face, now);
+  }
+
+  // Every frame (till you've got them): the ring at the barn door pulses, and
+  // the jeep driven up to it starts the trailer rolling out to hook on.
+  checkFarm(now) {
+    const F = this.farm;
+    if (!F || F.got) return;
+    F.ring.scaling.setAll(1 + 0.08 * Math.sin(now / 220));
+    const c = this.cart;
+    if (!c.held || Math.abs(c.y - F.y) > 2 || Math.hypot(c.x - F.door.x, c.z - F.door.z) > FARM_GRAB) return;
+    c.speed = 0;
+    c.steer = 0;
+    Object.assign(c.held, { running: false, goal: null, aim: null });
+    const t = this.trailer;
+    F.hook = { t0: now, x: t.x, z: t.z, yaw: t.yaw };
+    cluck(0.3, 1);
+    this.banner('🐔 The farm!', 'Bawk bawk! Here come the chickens!');
+  }
+
+  // The trailer rolling out of the barn round behind the jeep; then hooked
+  // on, and the chickens all run over and hop in.
+  hookAtFarm(now) {
+    const F = this.farm;
+    const K = F.hook;
+    const t = this.trailer;
+    const c = this.cart;
+    const q = Math.min(1, (now - K.t0) / FARM_HOOK_MS);
+    const e = q * q * (3 - 2 * q);
+    const h = this.hitchPoint();
+    const to = { x: h.x - Math.cos(c.yaw) * TOW, z: h.z + Math.sin(c.yaw) * TOW };
+    t.x = K.x + (to.x - K.x) * e;
+    t.z = K.z + (to.z - K.z) * e;
+    t.yaw = K.yaw + turn(c.yaw - K.yaw) * e;
+    t.y = groundAt(this.P, t.x, t.z, Math.max(t.y, c.y) + 0.5);
+    this.placeTrailer();
+    this.showCart();
+    if (q < 1) return;
+    F.hook = null;
+    F.got = true;
+    F.ring.setEnabled(false);
+    t.hitched = true;
+    t.noHitchUntil = 0;
+    this.trailerBehind();
+    // (out of the pen they come, back to the trailer - see moveChickens)
+    for (const ch of this.chickens) {
+      ch.inTrailer = false;
+      ch.job = null;
+      ch.flying = false;
+    }
+    bawk(0.3, 1);
+    this.pop('🐔 Trailer hooked on!', '#ffd84d');
+  }
+
   // ---------- Chickens 🐔 ----------
 
   makeChickens() {
@@ -2277,6 +2495,10 @@ export default class Mountain {
     // (how far the back of the trailer has gone past it)
     const back = { x: t.x - Math.cos(t.yaw) * 1.25, z: t.z + Math.sin(t.yaw) * 1.25 };
     const passed = (it) => -((it.pos.x - back.x) * Math.cos(t.yaw) - (it.pos.z - back.z) * Math.sin(t.yaw));
+    if (this.atFarm()) {
+      for (const ch of this.chickens) this.peckInPen(ch, s, now);
+      return;
+    }
     if (now >= this.nextCoinLook) {
       this.nextCoinLook = now + 250;
       for (const c of [...P.coins, ...P.gems]) {
@@ -2604,8 +2826,12 @@ export default class Mountain {
     this.holdToJet(now);
     if (this.crossing) this.walkBridge(s, now);
     else {
-      this.moveCart(s, now);
-      this.moveTrailer(now);
+      if (this.farm?.hook) this.hookAtFarm(now); // (the trailer rolling out of the barn to the jeep)
+      else {
+        this.moveCart(s, now);
+        this.moveTrailer(now);
+        this.checkFarm(now);
+      }
       for (const r of this.runners) this.moveRunner(r, s, now);
       this.moveChickens(s, now);
       this.checkGaps(now);
@@ -2700,6 +2926,7 @@ export default class Mountain {
     // ...towing the trailer, with all the chickens in it.
     if (!this.trailer.hitched) {
       this.trailer.hitched = true; // (left it behind? the jeep fetches it)
+      if (this.farm) this.farm.got = true;
       this.trailerBehind();
     }
     this.chickensIn();
@@ -3129,7 +3356,7 @@ export default class Mountain {
   showHint() {
     const { W, H } = this.world;
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = '👆 Tap the road to go there (a ledge up: the jetpack flies you) · 👆👆 Double-tap to stop<br>🚙 Drive the jeep to the top (tap it to get in or out) · Tap the 🐔 trailer to unhitch it, back into it to hook it on · At a gap: 🪙 buy the bridge posts, walk to one side, fly to the other'
+    hint.innerHTML = (this.atFarm() ? '🐔 First drive the jeep up to the farm to get the chickens!<br>' : '') + '👆 Tap the road to go there (a ledge up: the jetpack flies you) · 👆👆 Double-tap to stop<br>🚙 Drive the jeep to the top (tap it to get in or out) · Tap the 🐔 trailer to unhitch it, back into it to hook it on · At a gap: 🪙 buy the bridge posts, walk to one side, fly to the other'
       + (this.zombiesOn ? '<br>🧟 Don\'t let the zombies get your jeep!' : '');
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px`, width: `${W * 0.88}px` });
     this.ui.append(hint);
