@@ -64,7 +64,7 @@
 import { button, el } from './hud.js';
 import { glowMaterial, hex } from './world.js';
 import * as stars from './stars.js';
-import { makeZombie, bobZombieArms, makeJeep, makeHen } from './zombie.js';
+import { makeZombie, bobZombieArms, makeJeep } from './zombie.js';
 import { cluck, bawk, flap } from './sound.js';
 
 const LOOP_RISE = 11;         // one time round the mountain climbs this much...
@@ -167,6 +167,11 @@ const GUN_EVERY_MS = 380;      // a shot every this long
 const GUN_SHOT_SPEED = 45;     // how fast a bullet flies
 const GUN_CALM_MS = 2500;      // no zombies near for this long: back to the trailer
 const GUNNER_HOP_MS = 500;     // hopping between the trailer and the gun takes this long
+// Out of the jeep and off on foot (further than HEN_LEAVE from it): the
+// chickens hop out of the trailer and follow you about (the gunner too). Get
+// back in (or come back near it) and they go back to the trailer.
+const HEN_LEAVE = 5.5;         // about 15 feet (the climber's about 2 tall: say 5 and a half feet)
+const HEN_STAY = 3.5;          // (back closer than this to the jeep and they go back in)
 const HEN_RUN = 13;           // a chicken's top running speed (quicker than the jeep, 10.5, so it catches up)
 const HEN_FLY = 15;           // ...and flying speed
 const COIN_SEEN = 18;         // a coin or star this close to the trailer...
@@ -2383,6 +2388,37 @@ export default class Mountain {
     this.pop('🐔 Trailer hooked on!', '#ffd84d');
   }
 
+  // ---------- Chickens following you on foot 🐔 ----------
+
+  // The climber the chickens follow: one out of the jeep, further than
+  // HEN_LEAVE from it (or null: they stay with the jeep).
+  henLeader() {
+    if (this.atFarm() || this.crossing || this.chickenDrive) {
+      this.henLead = null;
+      return null;
+    }
+    const c = this.cart;
+    const away = (r) => Math.hypot(r.x - c.x, r.z - c.z, r.y - c.y);
+    const r = this.henLead;
+    if (r && !this.driving(r) && away(r) > HEN_STAY) return r; // (still off on foot)
+    this.henLead = this.runners.find((q) => !this.driving(q) && away(q) > HEN_LEAVE) || null;
+    if (this.henLead && !r) this.pop('🐔 The chickens come with you!', '#ffd84d');
+    return this.henLead;
+  }
+
+  // Where chicken number i follows climber r: in a little flock just behind.
+  followSpot(r, ch, i) {
+    const f = { x: Math.cos(r.face), z: -Math.sin(r.face) };
+    const side = { x: Math.sin(r.face), z: Math.cos(r.face) };
+    const back = 1.6 + Math.floor(i / 3) * 0.7;
+    const across = ((i % 3) - 1) * 0.8;
+    const x = r.x - f.x * back + side.x * across;
+    const z = r.z - f.z * back + side.z * across;
+    const rc = roadAt(this.P, x, z, r.y);
+    const far = Math.hypot(ch.x - x, ch.z - z);
+    return { a: rc.a, off: rc.off, x, z, y: r.y, rush: far > 3, fly: far > 10 || Math.abs(ch.y - r.y) > 3 };
+  }
+
   // ---------- The gunner chicken 🐔 ----------
 
   // Its spot in the trailer.
@@ -2400,11 +2436,13 @@ export default class Mountain {
     const c = this.cart;
     const jeep = c.jeep;
     if (!this.gunner) {
-      const model = makeHen(this.scene);
-      model.parent = this.root;
-      model.scaling.setAll(JEEP_SIZE / 100 * 0.85); // (the same size as the one on the gun)
+      // (off the gun it's one of the flock: a chicken like the others, white)
+      const model = this.makeChickenModel(this.mat('#f6f2ea'), this.mat('#e0302a'), this.mat('#ffb21f'), this.mat('#111111'));
       model.setEnabled(false);
-      this.gunner = { state: 'gun', model, calmSince: now, nextShot: 0 };
+      this.gunner = {
+        state: 'gun', model, calmSince: now, nextShot: 0,
+        i: 5, x: 0, y: 0, z: 0, ra: 0, off: 0, face: 0, flying: false, moving: false, job: null, phase: Math.random() * 10,
+      };
       this.gunShots = [];
     }
     const G = this.gunner;
@@ -2422,9 +2460,10 @@ export default class Mountain {
       const p = BABYLON.Vector3.Lerp(from, to, t);
       p.y += Math.sin(Math.PI * t) * 1.5;
       G.model.position.copyFrom(p);
-      G.model.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+      G.model.rotation.y = faceAlong(to.subtract(from));
       return t >= 1;
     };
+    const lead = this.henLeader();
     const busy = this.crossing || this.atFarm() || !this.trailer.hitched;
     if (G.state === 'gun') {
       jeep.hen.setEnabled(true);
@@ -2440,12 +2479,35 @@ export default class Mountain {
     } else if (G.state === 'toTrailer') {
       if (hop(G.from, this.gunnerSeat())) G.state = 'trailer';
     } else if (G.state === 'trailer') {
-      G.model.position.copyFrom(this.gunnerSeat());
-      G.model.rotation.y = this.trailer.yaw + Math.PI / 2 + Math.sin(now / 1500) * 0.5;
-      // Zombies! Up onto the gun.
-      if (target && !this.crossing) {
+      const seat = this.gunnerSeat();
+      Object.assign(G, { x: seat.x, y: seat.y, z: seat.z });
+      G.model.position.copyFrom(seat);
+      G.model.rotation.y = this.trailer.yaw + Math.sin(now / 1500) * 0.5;
+      if (lead) {
+        // You're off on foot: out it hops and comes along with the others.
+        Object.assign(G, { state: 'follow', flying: true });
+      } else if (target && !this.crossing) {
+        // Zombies! Up onto the gun.
         Object.assign(G, { state: 'toGun', t0: now, from: G.model.position.clone() });
         bawk(0.25, 1.2);
+      }
+    } else if (G.state === 'follow') {
+      if (lead) this.moveChicken(G, this.followSpot(lead, G, G.i), s, now);
+      else G.state = 'back';
+    } else if (G.state === 'back') {
+      // Back to its spot in the trailer (or, zombies at the jeep, straight onto the gun).
+      const seat = this.gunnerSeat();
+      if (lead) G.state = 'follow';
+      else if (target && !this.crossing) {
+        Object.assign(G, { state: 'toGun', t0: now, from: G.model.position.clone() });
+        bawk(0.25, 1.2);
+      } else if (Math.hypot(G.x - seat.x, G.z - seat.z) < 1.8 && Math.abs(G.y - seat.y) < 2.5) {
+        G.state = 'trailer';
+        G.flying = false;
+        cluck(0.2, 1.1);
+      } else {
+        const rc = roadAt(this.P, seat.x, seat.z, seat.y);
+        this.moveChicken(G, { a: rc.a, off: rc.off, x: seat.x, z: seat.z, y: seat.y, rush: true, fly: Math.hypot(G.x - seat.x, G.z - seat.z) > 10 }, s, now);
       }
     } else if (G.state === 'toGun') {
       if (hop(G.from, jeep.henWorld())) {
@@ -2702,9 +2764,20 @@ export default class Mountain {
         this.pop(c.star ? '🐔 Bawk! A star!' : '🐔 Bawk! A coin!', '#ffd84d');
       }
     }
+    const lead = this.henLeader();
     for (const ch of this.chickens) {
       const c = ch.job;
       if (this.chickenDrive?.ch === ch) continue; // (driving the jeep! see chickenDriving)
+      if (lead && !c) {
+        // You're off on foot: out they hop and come with you.
+        if (ch.inTrailer) {
+          ch.inTrailer = false;
+          ch.flying = true;
+          cluck(0.16, 1.2);
+        }
+        this.moveChicken(ch, this.followSpot(lead, ch, ch.i), s, now);
+        continue;
+      }
       if (ch.inTrailer && !c) {
         this.sitInTrailer(ch, now);
         continue;
