@@ -366,6 +366,12 @@ export default class Game {
         }
         break;
       case 'zoom': this.explore?.toggleZoom(); break;
+      case 'zoom-by': {
+        // Pinching on the other device (it's one view, so it zooms for both).
+        const k = Number(a.k);
+        if (this.explore && k > 0) this.explore.setZoom(this.explore.zoomTo * Math.max(0.5, Math.min(2, k)));
+        break;
+      }
       case 'stop':
         ship.pointerId = null;
         ship.finger = null;

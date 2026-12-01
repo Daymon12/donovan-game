@@ -283,8 +283,7 @@ async function startTogether() {
   hosting = true;
   playing = true;
   showGame();
-  const spot = travel.lastSpot();
-  openSpace(spot ? { kind: 'here', ...spot } : { kind: 'station' });
+  openSpace({ kind: 'middle' }); // (between the planets: zoom out to see them both)
   timer = setInterval(tick, 100);
   try {
     await openPeer();
@@ -837,6 +836,18 @@ byId('space-zoom').onpointerdown = (event) => {
 
 let pointer = null;
 let jetFinger = null;
+const touches = new Map(); // fingers on the screen (for pinching)
+let pinch = null;
+const spread = () => {
+  const [a, b] = [...touches.values()];
+  return Math.hypot(a.x - b.x, a.y - b.y);
+};
+const fingerUp = (event) => {
+  touches.delete(event.pointerId);
+  if (touches.size < 2) pinch = null;
+};
+window.addEventListener('pointerup', fingerUp);
+window.addEventListener('pointercancel', fingerUp);
 let lastMove = 0;
 const jetUp = (event) => {
   if (event.pointerId !== jetFinger) return;
@@ -856,6 +867,13 @@ stage.onpointerdown = (event) => {
   if (ownControls()) return;
   if (!hosting && video.paused && video.srcObject) void video.play().catch(() => {});
   if (event.button !== 0 || event.target.closest('button, .tap')) return;
+  touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pointer !== null && spaceMode() && touches.size === 2) {
+    // Two fingers in space: pinch to zoom (and stop steering while pinching).
+    pinch = { last: spread(), at: 0 };
+    input({ type: 'release-point' });
+    return;
+  }
   if (pointer !== null) {
     // A second finger while walking about: the jetpack, while it's down.
     if (jetFinger === null && event.pointerType !== 'mouse' && !spaceMode()) {
@@ -869,6 +887,17 @@ stage.onpointerdown = (event) => {
   point(event, true);
 };
 stage.onpointermove = (event) => {
+  if (touches.has(event.pointerId)) touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
+  if (pinch) {
+    const now = performance.now();
+    const d = spread();
+    if (touches.size === 2 && now - pinch.at > 50 && d > 10 && pinch.last > 10) {
+      input({ type: 'zoom-by', k: d / pinch.last });
+      pinch.last = d;
+      pinch.at = now;
+    }
+    return;
+  }
   if (event.pointerId !== pointer || performance.now() - lastMove < 32) return;
   lastMove = performance.now();
   point(event, false);

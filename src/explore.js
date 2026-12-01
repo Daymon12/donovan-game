@@ -75,7 +75,7 @@ const MORE_STATIONS_AWAY = 2600; // other stations only this far from the start 
 const LOW_GAS = 0.3;          // below this the gauge pulses and an arrow points to the gas
 // Zoom: pinch out to see further (the 🔍 button flips between the two).
 const ZOOM_MIN = 0.15;        // (ship.js too) all the way out: you see ~7x as far each way (all the planets)
-const ZOOM_OUT = 0.4;         // the 🔍 button's first step out (the second is all the way)
+const ZOOM_OUT = 0.3;         // the 🔍 button's first step out: Zombie and Mountain Planet both in view (the second is all the way)
 const ZOOM_SPEED = 8;         // how quickly the view follows the pinch
 const MAP_ON = false;         // the old 🗺️ map and map stations (zoom replaced them)
 // Stages: space fills up bit by bit.
@@ -347,6 +347,12 @@ export default class Explore {
     if (spawn.kind === 'chicken') {
       const p = this.place('mountain');
       spawn = { kind: 'here', x: p.x, y: p.y - TAKEOFF_RISE, quiet: true };
+    }
+    if (spawn.kind === 'middle') {
+      // The middle of space, between Zombie and Mountain Planet (zoom out and
+      // you see them both). Starting from the co-op lobby.
+      spawn = { kind: 'here', x: this.start.x, y: this.start.y, quiet: true };
+      this.banner('✨ Fly to a planet! Pinch out 🔍 to see them', '#7dffb0');
     }
     if (spawn.kind === 'planet' || spawn.kind === 'station') {
       const p = this.place(spawn.kind === 'station' ? 'station' : spawn.key) || this.place('station');

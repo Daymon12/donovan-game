@@ -36,7 +36,7 @@ export function showTitle(world, ui) {
   started = true;
   if (rocks) history.replaceState(null, '', location.pathname);
   if (showSettings) open(world, ui, settingsScreen);
-  else if (rocks) open(world, ui, spaceRocks);
+  else if (rocks) open(world, ui, (w, u) => mainSpace(w, u, { kind: 'middle' }));
   else if (trip) open(world, ui, (w, u) => spaceScreen(w, u, trip));
   else open(world, ui, titleScreen);
 }
