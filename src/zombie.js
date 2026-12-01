@@ -76,6 +76,24 @@ const JEEP_RADIUS = 34;        // for bumping into zombies
 // zombies stand up tall, so they're a bit smaller and the jeep a bit bigger.
 const JEEP_SCALE = 1.2;
 const ZOMBIE_SCALE = 0.72;
+// Getting out 🚶: tap your jeep (or Get out) and you hop out beside it. It
+// stays parked (its gun keeps shooting), and the zombies come after YOU.
+// Hold Jetpack to fly up out of their reach (and go quicker) until the fuel
+// runs out; it fills up again on the ground. Walk back into the jeep (or tap
+// it, or Get in) to drive again.
+const PLAYER_COLORS = ['#2ec4ff', '#ff7a45']; // the drivers' jackets (player 1, player 2)
+const WALK_SPEED = 165;        // on foot (fast zombies catch up from wave 3!)
+const JET_SPEED = 250;         // flying with the jetpack
+const WALKER_RADIUS = 16;      // for bumping into zombies
+const WALKER_SCALE = 1.3;      // the person model (made in jeep sizes) is this much bigger here
+const JET_UP = 240;            // how fast the jetpack lifts you (pixels per second)...
+const JET_FALL = 520;          // ...and how fast you drop when you let go
+const JET_TOP = 110;           // no higher than this
+const JET_SAFE = 30;           // up higher than this, zombies can't reach you
+const JET_FUEL_SECS = 2.2;     // a full jetpack lasts this long
+const JET_REFILL = 0.45;       // fuel back per second, on the ground
+const GET_IN_REACH = 70;       // walk this close to your jeep and you get in
+const TAP_MS = 260;            // a press shorter than this is a tap (not driving)
 const JOIN_SAFE_MS = 2000;
 const REAR_AXLE = 22;          // back wheels: this far behind the jeep's middle...
 const WHEEL_GAP = 19;          // ...and this far either side (for tyre tracks)     // a jeep that just joined can't be caught for this long
@@ -328,6 +346,7 @@ export default class ZombieGame {
     ui.append(this.bossBar);
 
     button(ui, 70, 40, '◀ Back', onBack, { width: 110, height: 52, fontSize: 22 });
+    this.makeFootButtons(this.jeeps[0], 0);
     this.joinButton = button(ui, W - 90, 40, '+ Jeep 2', () => this.joinSecondJeep(),
       { width: 150, height: 52, fontSize: 24, color: '#d9822b' });
 
@@ -546,7 +565,10 @@ export default class ZombieGame {
     this.leaving = true;
     const sh = this.ship;
     const trip = this.toTrip();
-    for (const jj of this.jeeps) jj.model.setEnabled(false);
+    for (const jj of this.jeeps) {
+      jj.model.setEnabled(false);
+      if (jj.walker) jj.walker.model.setEnabled(false);
+    }
     this.world.burst(j.x, j.y, { count: 12, color: '#7fe3ff', size: [6, 12], dist: [30, 80], ms: 400 });
     this.popText(sh.x, sh.y - 90, '🚀 3, 2, 1... Blast off!', '#ffd84d', 46);
     sh.label.remove();
@@ -592,7 +614,7 @@ export default class ZombieGame {
   // ---------- Jeeps ----------
 
   makeJeep(x, y, paint) {
-    return {
+    const j = {
       x, y,
       heading: 0,          // which way it points (0 = up the screen)
       speed: 0,
@@ -605,7 +627,174 @@ export default class ZombieGame {
       safeUntil: 0,
       boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 }, // when each power-up runs out
       model: scaled(makeJeep(this, paint), JEEP_SCALE),
+      color: PLAYER_COLORS[paint === 'orange' ? 1 : 0],
+      park: null,          // on foot: where the jeep's parked ({ x, y }); x, y is then the person
+      walker: null,        // the person (made the first time they get out)
     };
+    j.model.setDriver(j.color);
+    return j;
+  }
+
+  // ---------- On foot 🚶 ----------
+
+  // Out of the jeep: you hop out beside it (the driver's side if there's room).
+  getOut(j) {
+    if (j.park || j.out || this.over) return;
+    const f = { x: Math.sin(j.heading), y: -Math.cos(j.heading) }; // forward
+    const r = { x: -f.y, y: f.x };                                   // to its right
+    const spots = [[r, -62], [r, 62], [f, -90], [f, 90]].map(([v, k]) => ({ x: j.x + v.x * k, y: j.y + v.y * k }));
+    const spot = spots.find((p) => this.walkable(p.x, p.y, WALKER_RADIUS)) || spots[0];
+    if (!j.walker) {
+      const model = scaled(makePerson(this.world.scene, j.color), WALKER_SCALE);
+      model.parent = this.root;
+      j.walker = { model, heading: 0, h: 0, vh: 0, fuel: 1, jet: false, step: 0 };
+    }
+    const w = j.walker;
+    Object.assign(w, { heading: j.heading, h: 0, vh: 0, jet: false, goIn: false, armed: false });
+    w.model.setEnabled(true);
+    j.park = { x: j.x, y: j.y };
+    j.x = spot.x;
+    j.y = spot.y;
+    j.speed = 0;
+    j.lastWheels = null;
+    j.model.setDriver(null);
+    this.placeWalker(j, 0);
+    this.world.burst(j.x, j.y, { count: 6, color: '#ffffff', size: [4, 8], dist: [15, 40], ms: 300, h: 10 });
+    this.popText(j.x, j.y - 60, '🚶 Out you get!', j.color, 32);
+  }
+
+  // Back in the jeep.
+  getIn(j) {
+    if (!j.park || j.out) return;
+    j.x = j.park.x;
+    j.y = j.park.y;
+    j.park = null;
+    j.walker.model.setEnabled(false);
+    j.walker.jet = false;
+    j.model.setDriver(j.color);
+    this.popText(j.x, j.y - 60, '🚙 In!', j.color, 32);
+  }
+
+  // The Get out / Get in button (and tapping the jeep, and Wii button 1).
+  toggleJeep(j) {
+    if (j.park) {
+      j.walker.goIn = true; // (walks over to it, and gets in)
+      if (Math.hypot(j.x - j.park.x, j.y - j.park.y) < GET_IN_REACH * 1.6) this.getIn(j);
+    } else {
+      this.getOut(j);
+    }
+  }
+
+  // Every frame on foot: walk (or fly) toward the finger, the D-pad, or the jeep.
+  walk(j, s, now) {
+    const w = j.walker;
+    const remote = wii.list()[this.jeeps.indexOf(j)];
+    w.jet = !!w.jetBtn || !!(remote && remote.held.two); // (Wii button 2: the jetpack)
+    const pad = remote && wii.dpad(remote);
+    let dx = 0;
+    let dy = 0;
+    if (pad) {
+      dx = pad.x * 100;
+      dy = pad.y * 100;
+      w.goIn = false;
+    } else if (j.finger) {
+      const f = this.world.toBoard(j.finger.x, j.finger.y);
+      dx = f.x - j.x;
+      dy = f.y - j.y;
+      w.goIn = false;
+    } else if (w.goIn) {
+      dx = j.park.x - j.x;
+      dy = j.park.y - j.y;
+    }
+    // The jetpack: up while it's held (and there's fuel), down when it's not.
+    if (w.jet && w.fuel > 0) {
+      w.vh = JET_UP;
+      w.fuel = Math.max(0, w.fuel - s / JET_FUEL_SECS);
+    } else {
+      w.vh = -JET_FALL;
+    }
+    w.h = Math.max(0, Math.min(JET_TOP, w.h + w.vh * s));
+    if (w.h === 0) w.fuel = Math.min(1, w.fuel + JET_REFILL * s);
+    const dist = Math.hypot(dx, dy);
+    const moving = dist > 6;
+    if (moving) {
+      const speed = Math.min((w.h > 0 ? JET_SPEED : WALK_SPEED) * (this.hasBoost(j, 'speed', now) ? SPEED_BOOST : 1), dist * 5);
+      w.heading = Math.atan2(dx, -dy);
+      const other = this.liveJeeps().find((o) => o !== j);
+      const R = this.world.reach;
+      const reachX = 2 * R.halfBottom - 2 * JEEP_RADIUS - 20;
+      const reachY = R.up + R.down - 2 * JEEP_RADIUS - 20;
+      this.moveBy(j, WALKER_RADIUS, dx / dist * speed * s, dy / dist * speed * s,
+        (x, y) => this.walkable(x, y, WALKER_RADIUS)
+          && (!other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY)));
+      w.step += s * (w.h > 0 ? 4 : 12);
+    }
+    w.moving = moving;
+    // Back to the jeep: walk into it (once you've been away from it), or tap it.
+    const d = Math.hypot(j.x - j.park.x, j.y - j.park.y);
+    if (d > GET_IN_REACH + 30) w.armed = true;
+    if (w.h < 10 && ((w.armed && d < GET_IN_REACH * 0.8) || (w.goIn && d < GET_IN_REACH))) {
+      this.getIn(j);
+      return;
+    }
+    this.placeWalker(j, now);
+  }
+
+  // Put the person's model where they are: legs and arms swinging as they
+  // walk, legs dangling and the flame on while they fly.
+  placeWalker(j, now) {
+    const w = j.walker;
+    const m = w.model;
+    m.position.copyFrom(this.world.at(j.x, j.y, w.h));
+    m.rotation.y = w.heading;
+    const swing = w.moving && w.h === 0 ? Math.sin(w.step) * 0.7 : 0;
+    m.legs[0].rotation.x = swing + (w.h > 0 ? 0.25 : 0);
+    m.legs[1].rotation.x = -swing + (w.h > 0 ? 0.1 : 0);
+    m.arms[0].rotation.x = -swing;
+    m.arms[1].rotation.x = swing;
+    const flying = w.h > 0 && w.vh > 0;
+    m.flame.setEnabled(flying);
+    if (flying) m.flame.scaling.y = 0.8 + Math.random() * 0.5;
+    if (flying && Math.random() < 0.4) this.world.burst(j.x, j.y, { count: 1, color: Math.random() < 0.5 ? '#ffb347' : '#fff2c4', size: [4, 8], dist: [5, 20], ms: 300, h: Math.max(0, w.h - 10) });
+    setVisibility(m, now < j.safeUntil && Math.floor(now / 125) % 2 ? 0.35 : 1);
+  }
+
+  // The Get out / Get in button and the Jetpack button (hold it), at the
+  // bottom of the screen: player 1 on the left, player 2 on the right.
+  makeFootButtons(j, i) {
+    const { W, H } = this.world;
+    const x = i ? W - 105 : 105;
+    const color = i ? '#d9822b' : '#3b8fd9';
+    j.doorBtn = button(this.ui, x, H - 52, '🚶 Get out', () => this.toggleJeep(j), { width: 180, height: 64, fontSize: 26, color });
+    const jet = el('div', 'btn tap jet-btn');
+    jet.textContent = '🚀 Jetpack';
+    Object.assign(jet.style, { left: `${x}px`, top: `${H - 132}px`, width: '180px', height: '64px', fontSize: '26px', display: 'none' });
+    const hold = (on) => (e) => {
+      e.stopPropagation();
+      if (j.walker) j.walker.jetBtn = on;
+    };
+    jet.addEventListener('pointerdown', hold(true));
+    for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) jet.addEventListener(ev, hold(false));
+    this.ui.append(jet);
+    j.jetBtn = jet;
+  }
+
+  // Every frame: the buttons say what they'd do (and the jetpack shows its fuel).
+  drawFootButtons(j) {
+    if (!j.doorBtn) return;
+    const label = j.park ? '🚙 Get in' : '🚶 Get out';
+    if (j.doorBtn.textContent !== label) j.doorBtn.textContent = label;
+    const door = j.out ? 'none' : '';
+    if (j.doorBtn.style.display !== door) j.doorBtn.style.display = door;
+    const show = j.park && !j.out ? '' : 'none';
+    if (j.jetBtn.style.display !== show) j.jetBtn.style.display = show;
+    if (j.park) {
+      const fuel = Math.round(j.walker.fuel * 20) * 5;
+      if (j.jetBtn.fuel !== fuel) {
+        j.jetBtn.fuel = fuel;
+        j.jetBtn.style.background = `linear-gradient(to right, #ff8a1f ${fuel}%, #6a5a4a ${fuel}%)`;
+      }
+    }
   }
 
   // No Wii Remote got picked: say what to try (shown for a few seconds).
@@ -636,6 +825,7 @@ export default class ZombieGame {
     jeep.safeUntil = performance.now() + JOIN_SAFE_MS;
     this.fitParts(jeep);
     this.jeeps.push(jeep);
+    this.makeFootButtons(jeep, 1);
     this.joinButton.remove();
     this.world.burst(jeep.x, jeep.y, { count: 10, color: '#ffb347', size: [6, 12], dist: [40, 90], ms: 450 });
   }
@@ -694,9 +884,11 @@ export default class ZombieGame {
       // whatever bit of the field is under the finger right then.
       return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
     };
+    const presses = {}; // (to tell a quick tap from holding to drive)
     const down = (e) => {
       const p = toScreen(e);
       const q = this.world.toBoard(p.x, p.y); // that spot on the field
+      presses[e.pointerId] = { t: performance.now(), p, q };
       // A tap on a hitched trailer unhitches it (that finger doesn't drive).
       if (!this.over && this.tapTrailer(q.x, q.y)) return;
       const free = this.liveJeeps().filter((j) => j.pointerId === null);
@@ -712,6 +904,18 @@ export default class ZombieGame {
     const up = (e) => {
       const j = this.jeeps.find((jj) => jj.pointerId === e.pointerId);
       if (j) this.stopSteering(j);
+      // A quick tap on a jeep: get out of it (or, on foot, go and get back in).
+      const press = presses[e.pointerId];
+      delete presses[e.pointerId];
+      if (!press || this.over || performance.now() - press.t > TAP_MS) return;
+      const p = toScreen(e);
+      if (Math.hypot(p.x - press.p.x, p.y - press.p.y) > 30) return;
+      const { q } = press;
+      const tapped = this.liveJeeps().find((jj) => {
+        const o = jj.park || jj;
+        return Math.hypot(o.x - q.x, o.y - q.y) < (jj.park ? GET_IN_REACH : JEEP_RADIUS * JEEP_SCALE + 15);
+      });
+      if (tapped) this.toggleJeep(tapped);
     };
     stage.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
@@ -768,11 +972,18 @@ export default class ZombieGame {
     const remotes = wii.list();
     if (remotes[1] && this.jeeps.length < 2 && wii.anyButton(remotes[1])) this.joinSecondJeep();
 
+    for (const j of this.jeeps) this.drawFootButtons(j);
     for (const j of this.liveJeeps()) {
-      this.driveJeep(j, s, now);
+      // Wii Remote button 1: get out / get in.
+      const remote = wii.list()[this.jeeps.indexOf(j)];
+      const one = !!(remote && remote.held.one);
+      if (one && !j.oneHeld) this.toggleJeep(j);
+      j.oneHeld = one;
+      if (j.park) this.walk(j, s, now);
+      else this.driveJeep(j, s, now);
       this.aimTurret(j, now, s);
       // Blink while safe after joining.
-      setVisibility(j.model, now < j.safeUntil && Math.floor(now / 125) % 2 ? 0.35 : 1);
+      setVisibility(j.model, !j.park && now < j.safeUntil && Math.floor(now / 125) % 2 ? 0.35 : 1);
       j.model.shield.setEnabled(this.hasBoost(j, 'shield', now));
       j.model.blade.setEnabled(this.hasBoost(j, 'dozer', now));
     }
@@ -821,7 +1032,7 @@ export default class ZombieGame {
       z.model.rotation.y = z.heading;
       placeZombie(this, z);
       // Bulldozer: any zombie the jeep runs into is flattened (big ones and the boss are too big).
-      const dozer = z.kind !== 'boss' && z.kind !== 'big' && this.liveJeeps().find((j) => this.hasBoost(j, 'dozer', now)
+      const dozer = z.kind !== 'boss' && z.kind !== 'big' && this.liveJeeps().find((j) => !j.park && this.hasBoost(j, 'dozer', now)
         && Math.hypot(z.x - j.x, z.y - j.y) < (JEEP_RADIUS + z.r) * 1.05);
       if (dozer) {
         this.world.burst(z.x, z.y, { count: 8, color: '#ffb347', size: [6, 12], dist: [30, 80], ms: 350 });
@@ -831,7 +1042,8 @@ export default class ZombieGame {
       }
       for (const j of this.liveJeeps()) {
         if (now < j.safeUntil || this.hasBoost(j, 'shield', now)) continue;
-        if (Math.hypot(z.x - j.x, z.y - j.y) < (JEEP_RADIUS + z.r) * 0.85) {
+        if (j.park && j.walker.h > JET_SAFE) continue; // (up out of reach on the jetpack)
+        if (Math.hypot(z.x - j.x, z.y - j.y) < ((j.park ? WALKER_RADIUS : JEEP_RADIUS) + z.r) * 0.85) {
           this.crash(j, z, now);
           if (this.over) return;
         }
@@ -874,6 +1086,11 @@ export default class ZombieGame {
       if (!j.out) continue;
       const spot = this.safeSpot();
       this.stopSteering(j);
+      if (j.park) { // (caught on foot: back in the jeep)
+        j.park = null;
+        j.walker.model.setEnabled(false);
+        j.model.setDriver(j.color);
+      }
       Object.assign(j, {
         x: spot.x, y: spot.y, out: false, speed: 0,
         lastWheels: null, safeUntil: now + JOIN_SAFE_MS, boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 },
@@ -1147,7 +1364,7 @@ export default class ZombieGame {
   // Drop mines behind jeeps that have the potion; blow up any a zombie steps on.
   updateMines(now) {
     for (const j of this.liveJeeps()) {
-      if (!j.minesLeft || now < (j.nextMineAt || 0)) continue;
+      if (!j.minesLeft || j.park || now < (j.nextMineAt || 0)) continue;
       j.minesLeft -= 1;
       j.nextMineAt = now + MINE_EVERY_MS;
       const x = j.x - Math.sin(j.heading) * 50; // out the back
@@ -1374,14 +1591,15 @@ export default class ZombieGame {
   // Swing a jeep's gun toward the closest zombie in range, and fire when lined up.
   // (Trailers use this too, with their own gun: w.)
   aimTurret(j, now, s, w = WEAPONS[j.weapon]) {
+    const o = j.park || j; // (on foot: the parked jeep's gun keeps shooting)
     let target = null;
     let best = TURRET_RANGE;
     for (const z of this.zombies) {
-      const d = Math.hypot(z.x - j.x, z.y - j.y);
+      const d = Math.hypot(z.x - o.x, z.y - o.y);
       if (d < best) { best = d; target = z; }
     }
     if (target) {
-      const want = Math.atan2(target.x - j.x, -(target.y - j.y));
+      const want = Math.atan2(target.x - o.x, -(target.y - o.y));
       let diff = want - j.turretAim;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff));
       j.turretAim += Math.max(-TURRET_TURN * s, Math.min(TURRET_TURN * s, diff));
@@ -1396,8 +1614,9 @@ export default class ZombieGame {
   }
 
   fire(j, now, w = WEAPONS[j.weapon]) {
-    const bx = j.x + Math.sin(j.turretAim) * 44; // the end of the barrel
-    const by = j.y - Math.cos(j.turretAim) * 44;
+    const o = j.park || j;
+    const bx = o.x + Math.sin(j.turretAim) * 44; // the end of the barrel
+    const by = o.y - Math.cos(j.turretAim) * 44;
     for (let i = 0; i < w.shots; i++) {
       const off = w.shots > 1 ? (i / (w.shots - 1) - 0.5) * w.spread : (Math.random() - 0.5) * w.spread;
       const a = j.turretAim + off;
@@ -1690,7 +1909,8 @@ export default class ZombieGame {
   // The tow ball on the back of jeep j.
   hitchPoint(j) {
     const back = HITCH_BACK * JEEP_SCALE * (j.big ? BIG_JEEP : 1);
-    return { x: j.x - Math.sin(j.heading) * back, y: j.y + Math.cos(j.heading) * back };
+    const o = j.park || j; // (the jeep, even when you're out of it)
+    return { x: o.x - Math.sin(j.heading) * back, y: o.y + Math.cos(j.heading) * back };
   }
 
   // Where trailer t's tow bar hooks on: the jeep's tow ball (the first
@@ -1729,7 +1949,7 @@ export default class ZombieGame {
           if (age > TRAILER_LASTS_MS) { t.gone = true; continue; }
           setVisibility(t.model, age > TRAILER_LASTS_MS - 2000 && Math.floor(age / 150) % 2 ? 0.25 : 1);
         }
-        const free = (jj) => this.towRoom(jj) > 0; // (one trailer per jeep; two for a big jeep)
+        const free = (jj) => !jj.park && this.towRoom(jj) > 0; // (one trailer per jeep; two for a big jeep; not on foot)
         const j = now >= t.noHitchUntil && this.liveJeeps().find((jj) => free(jj)
           && Math.hypot(jj.x - t.x, jj.y - t.y) < JEEP_RADIUS + TRAILER_GRAB);
         if (j) this.hitch(t, j, now);
@@ -1995,7 +2215,7 @@ export default class ZombieGame {
 
   // A zombie got jeep j. It's out; when no jeeps are left, the game is over.
   crash(j, zombie, now) {
-    if (j.armor > 0) {
+    if (j.armor > 0 && !j.park) { // (the armor's on the jeep: no help on foot)
       this.armorHit(j, zombie, now);
       return;
     }
@@ -2006,6 +2226,7 @@ export default class ZombieGame {
     this.world.burst(j.x, j.y, { count: 8, color: '#ffd84d', size: [8, 14], dist: [30, 100], ms: 500 });
     this.world.shake(350, 12);
     j.model.setEnabled(false);
+    if (j.walker) j.walker.model.setEnabled(false);
     for (const t of this.trailers) if (t.jeep === j) this.unhitch(t, now); // its trailer stays and keeps shooting
     if (this.liveJeeps().length > 0) return; // the other jeep keeps going
 
@@ -2422,11 +2643,18 @@ function makeTracks(game, area) {
   };
 }
 
-// A jeep: Kenney's Car Kit SUV (about 100 long), with our gun turret on
-// the roof. Its front points up the screen (+z).
-// paint = 'green' (player 1, the SUV's own colours) or 'orange' (player 2, tinted).
-const JEEP_LENGTH = 100;
-const ORANGE_TINT = new BABYLON.Color3(1, 0.62, 0.3);
+// A jeep: an open-top army jeep (like an old Willys), built from blocks
+// right here: a flat hood with a slotted grille, round headlights, flat
+// fenders, an open tub with two front seats and a bench in the back, a
+// fold-up windscreen, a spare wheel on the back, and a machine gun on a post
+// between the seats. About 100 long, its front pointing up the screen (+z),
+// sitting on the ground (y = 0).
+// paint = 'green' (player 1) or 'orange' (player 2).
+// jeep.setDriver(color) shows a driver sitting at the wheel in a jacket of
+// that colour (null: nobody in it). jeep.seatWorld() is the driver's seat,
+// in the world (where a chicken sits to drive it on the Mountain).
+const JEEP_PAINT = { green: '#5f7f3c', orange: '#d9822b' };
+const DRIVER_SEAT = [-11, 24, -2]; // (on the left, like a real jeep)
 
 export function makeJeep(game, paint) {
   const { scene } = game.world;
@@ -2434,26 +2662,130 @@ export function makeJeep(game, paint) {
   const jeep = new BABYLON.TransformNode('jeep', scene);
   jeep.parent = game.root;
 
-  const car = game.world.spawn('suv', JEEP_LENGTH);
-  car.parent = jeep;
-  car.position.y = 22; // sit on the ground (the model is centred on its middle)
-  if (paint === 'orange') paintModel(car, (c) => c.multiply(ORANGE_TINT));
+  // Its own materials (gone when the jeep is).
+  const own = [];
+  const mat = (color, { alpha = 1, glow = 0, shine = 0.08 } = {}) => {
+    const m = new BABYLON.StandardMaterial('jeep-' + color, scene);
+    m.diffuseColor = hex(color);
+    m.specularColor = new BABYLON.Color3(shine, shine, shine);
+    if (glow) m.emissiveColor = hex(color).scale(glow);
+    if (alpha < 1) m.alpha = alpha;
+    own.push(m);
+    return m;
+  };
+  const body = mat(JEEP_PAINT[paint] || JEEP_PAINT.green);
+  const dark = mat(paint === 'orange' ? '#9c5a1a' : '#3f5a28');
+  const black = mat('#1c2216');
+  const seatM = mat('#cdb37a');
+  const tyre = mat('#26282b');
+  const lamp = mat('#fff4c2', { glow: 0.6 });
+  const glass = mat('#cfe8ff', { alpha: 0.25, shine: 0.6 });
+  jeep.onDisposeObservable.add(() => own.forEach((m) => m.dispose()));
 
-  // Gun turret on the roof: a round base and a long barrel.
-  // (The game turns it to aim; it points forward to start with.)
-  const turret = new BABYLON.TransformNode('turret', scene);
-  turret.parent = jeep;
-  turret.position.set(0, 52, -6);
-  const part = (mesh, mat, x, y, z) => {
-    mesh.material = mat;
-    mesh.parent = turret;
+  const put = (mesh, m, x, y, z, parent = jeep) => {
+    mesh.material = m;
+    mesh.parent = parent;
     mesh.position.set(x, y, z);
     return mesh;
   };
-  part(BABYLON.MeshBuilder.CreateCylinder('turretBase', { diameter: 26, height: 8, tessellation: 16 }, scene), M.gun, 0, 0, 0);
-  part(BABYLON.MeshBuilder.CreateBox('turretTop', { width: 15, height: 9, depth: 17 }, scene), M.gunDark, 0, 7, 0);
-  part(BABYLON.MeshBuilder.CreateBox('barrel', { width: 6, height: 6, depth: 36 }, scene), M.gunDark, 0, 8, 22);
+  const box = (w, h, d, m, x, y, z, parent) => put(BABYLON.MeshBuilder.CreateBox('jeepPart', { width: w, height: h, depth: d }, scene), m, x, y, z, parent);
+  const cyl = (dia, h, m, x, y, z, parent) => put(BABYLON.MeshBuilder.CreateCylinder('jeepPart', { diameter: dia, height: h, tessellation: 18 }, scene), m, x, y, z, parent);
+
+  // Underneath, and the front bumper.
+  box(40, 6, 92, dark, 0, 12, 0);
+  box(54, 5, 4, dark, 0, 14, 51);
+  box(48, 4, 4, dark, 0, 15, -48);
+  // The open tub: a floor, low sides, the back, and the dashboard.
+  box(46, 3, 56, body, 0, 18, -18);
+  for (const x of [-21.5, 21.5]) box(3, 17, 56, body, x, 25, -18);
+  box(46, 17, 3, body, 0, 25, -44.5);
+  box(46, 20, 3, body, 0, 26, 8.5);
+  // The hood and the grille (dark slots), with round headlights.
+  box(38, 11, 37, body, 0, 29, 28);
+  box(36, 21, 3, body, 0, 25, 47);
+  for (let i = 0; i < 7; i++) box(2.2, 14, 1, black, -9 + i * 3, 24, 48.8);
+  for (const x of [-13.5, 13.5]) {
+    const light = cyl(7, 2, lamp, x, 30, 48.9);
+    light.rotation.x = Math.PI / 2;
+  }
+  // Flat fenders over the wheels.
+  for (const x of [-25, 25]) {
+    box(11, 3, 30, body, x, 27, 31);
+    box(10, 3, 26, body, x, 27, -28);
+  }
+  // The fold-up windscreen: a frame with a bit of glass, leaning back.
+  const screen = new BABYLON.TransformNode('windscreen', scene);
+  screen.parent = jeep;
+  screen.position.set(0, 35, 10);
+  screen.rotation.x = -0.2;
+  for (const x of [-20, 20]) box(2, 20, 2, dark, x, 10, 0, screen);
+  box(42, 2, 2, dark, 0, 20, 0, screen);
+  box(38, 18, 0.6, glass, 0, 10, 0, screen);
+  // Seats: two at the front, a bench in the back.
+  for (const x of [-11, 11]) {
+    box(14, 4, 14, seatM, x, 21.5, -2);
+    const back = box(14, 14, 3, seatM, x, 29, -9.5);
+    back.rotation.x = -0.15;
+  }
+  box(38, 4, 11, seatM, 0, 21.5, -34);
+  box(38, 11, 3, seatM, 0, 27, -41.5);
+  // The steering wheel (on the driver's side).
+  const wheelNode = new BABYLON.TransformNode('steering', scene);
+  wheelNode.parent = jeep;
+  wheelNode.position.set(-11, 36, 9);
+  wheelNode.rotation.x = -1.0;
+  put(BABYLON.MeshBuilder.CreateTorus('steer', { diameter: 11, thickness: 1.4, tessellation: 18 }, scene), black, 0, 0, 0, wheelNode);
+  // The spare wheel on the back.
+  const spare = cyl(22, 6, tyre, 0, 30, -49);
+  spare.rotation.x = Math.PI / 2;
+  const spareHub = cyl(10, 6.6, dark, 0, 30, -49);
+  spareHub.rotation.x = Math.PI / 2;
+
+  // Wheels: they spin as it drives (jeep.wheels: turn them round x).
+  jeep.wheels = [];
+  for (const z of [30, -28]) {
+    for (const x of [-25, 25]) {
+      const w = new BABYLON.TransformNode('wheel', scene);
+      w.parent = jeep;
+      w.position.set(x, 12, z);
+      const t = cyl(24, 8, tyre, 0, 0, 0, w);
+      t.rotation.z = Math.PI / 2;
+      const hub = cyl(12, 8.6, dark, 0, 0, 0, w);
+      hub.rotation.z = Math.PI / 2;
+      jeep.wheels.push(w);
+    }
+  }
+
+  // The machine gun, on a post between the seats. It swings round by
+  // itself (the game turns jeep.turret to aim; it points forward to start with).
+  cyl(4, 40, M.gunDark, 0, 39, -20);
+  const turret = new BABYLON.TransformNode('turret', scene);
+  turret.parent = jeep;
+  turret.position.set(0, 60, -20);
+  cyl(8, 4, M.gun, 0, 0, 0, turret);
+  box(7, 7, 18, M.gunDark, 0, 4, 2, turret);
+  box(3, 3, 36, M.gunDark, 0, 5, 27, turret);
+  box(5, 5, 4, M.gun, 0, 5, 44, turret);
+  box(7, 6, 9, dark, 6, 3, 0, turret); // (the ammo box)
   jeep.turret = turret;
+
+  // The driver: sits at the wheel when someone's in it.
+  const driver = makePerson(scene, '#2ec4ff', { seated: true });
+  driver.parent = jeep;
+  driver.position.set(...DRIVER_SEAT);
+  driver.setEnabled(false);
+  jeep.driver = driver;
+  jeep.setDriver = (color) => {
+    driver.setEnabled(!!color);
+    if (color) driver.jacket.diffuseColor = hex(color);
+  };
+  jeep.seatWorld = () => {
+    // (Brings the jeep and everything it sits in up to date first.)
+    const chain = [];
+    for (let n = jeep; n; n = n.parent) chain.unshift(n);
+    for (const n of chain) n.computeWorldMatrix(true);
+    return BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(DRIVER_SEAT[0], DRIVER_SEAT[1] + 2, DRIVER_SEAT[2]), jeep.getWorldMatrix());
+  };
 
   // Shield bubble (only shown with the shield potion).
   const shield = BABYLON.MeshBuilder.CreateSphere('shieldBubble', { diameter: 150, segments: 16 }, scene);
@@ -2496,7 +2828,6 @@ export function makeJeep(game, paint) {
     p.setEnabled(false);
     return p;
   });
-  jeep.wheels = [];
   return jeep;
 }
 
@@ -2845,6 +3176,71 @@ function makeTrailer(game) {
   const ring = part(BABYLON.MeshBuilder.CreateTorus('trailerRing', { diameter: 120, thickness: 5, tessellation: 36 }, scene), M.gold, 0, 2, 0);
   trailer.ring = ring;
   return trailer;
+}
+
+// ---------- People ----------
+
+// A little person (in jeep sizes: about 60 tall standing), facing +z.
+//   seated: sitting down (its middle is the seat), hands on the wheel.
+//   standing: on its feet (its middle is between the feet), with a jetpack
+//   on its back. person.legs / person.arms swing (turn them round x);
+//   person.flame is the jetpack's flame.
+// person.jacket is its jacket's material (change the colour to recolour it).
+export function makePerson(scene, color, { seated = false } = {}) {
+  const node = new BABYLON.TransformNode('person', scene);
+  const own = [];
+  const mat = (c, shine = 0.1) => {
+    const m = new BABYLON.StandardMaterial('person-' + c, scene);
+    m.diffuseColor = hex(c);
+    m.specularColor = new BABYLON.Color3(shine, shine, shine);
+    own.push(m);
+    return m;
+  };
+  node.onDisposeObservable.add(() => own.forEach((m) => m.dispose()));
+  const jacket = mat(color);
+  const skin = mat('#f0c39a');
+  const pants = mat('#4b3a2a');
+  const metal = mat('#8a8f9c', 0.5);
+  node.jacket = jacket;
+  const put = (mesh, m, x, y, z, parent = node) => {
+    mesh.material = m;
+    mesh.parent = parent;
+    mesh.position.set(x, y, z);
+    return mesh;
+  };
+  // An arm or a leg: hangs down from a pivot (turn the pivot to swing it).
+  const limb = (m, x, y, z, len, w) => {
+    const pivot = new BABYLON.TransformNode('limb', scene);
+    pivot.parent = node;
+    pivot.position.set(x, y, z);
+    put(BABYLON.MeshBuilder.CreateBox('limb', { width: w, height: len, depth: w }, scene), m, 0, -len / 2, 0, pivot);
+    return pivot;
+  };
+  const hips = seated ? 0 : 24;
+  put(BABYLON.MeshBuilder.CreateCapsule('body', { radius: 7, height: 24, tessellation: 10 }, scene), jacket, 0, hips + 11, 0);
+  put(BABYLON.MeshBuilder.CreateSphere('head', { diameter: 13, segments: 10 }, scene), skin, 0, hips + 29, 0.6);
+  put(BABYLON.MeshBuilder.CreateSphere('hair', { diameter: 13.6, segments: 10, slice: 0.55 }, scene), pants, 0, hips + 30, -0.4);
+  node.arms = [-9, 9].map((x) => limb(jacket, x, hips + 20, 0, 17, 4));
+  if (seated) {
+    // Thighs forward along the seat, shins down into the footwell, hands on the wheel.
+    for (const x of [-3.5, 3.5]) {
+      put(BABYLON.MeshBuilder.CreateBox('thigh', { width: 5, height: 5, depth: 15 }, scene), pants, x, 1, 7);
+      put(BABYLON.MeshBuilder.CreateBox('shin', { width: 5, height: 12, depth: 5 }, scene), pants, x, -4, 14);
+    }
+    node.arms.forEach((a, i) => {
+      a.rotation.x = -0.85;              // forward and down...
+      a.rotation.z = i ? -0.3 : 0.3;     // ...and in a bit, to the wheel
+    });
+    node.legs = [];
+  } else {
+    node.legs = [-3.6, 3.6].map((x) => limb(pants, x, hips, 0, 24, 5));
+    put(BABYLON.MeshBuilder.CreateBox('pack', { width: 11, height: 17, depth: 7 }, scene), metal, 0, hips + 12, -10);
+    const flame = put(BABYLON.MeshBuilder.CreateCylinder('jet', { diameterTop: 7, diameterBottom: 0, height: 18, tessellation: 10 }, scene),
+      glowMaterial(scene, '#ff9a2e'), 0, hips - 6, -10);
+    flame.setEnabled(false);
+    node.flame = flame;
+  }
+  return node;
 }
 
 // ---------- Zombie models (Kenney) ----------

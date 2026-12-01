@@ -75,6 +75,7 @@ export default class LogRoad {
     const holder = new BABYLON.TransformNode('road-jeep', scene);
     holder.parent = this.root;
     const jeep = makeJeep({ world, root: holder, mats: jeepMats }, 'green');
+    jeep.setDriver('#2ec4ff'); // (you, at the wheel)
     jeep.rotation.y = Math.PI / 2;
     this.jeep = { x: 0, z: LANES[1], lane: 1, speed: SPEED, slowT: 1, hop: 0, model: holder };
 

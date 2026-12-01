@@ -20,7 +20,8 @@
 // standing on something.
 // With two players the screen is split: left half Blue, right half Orange.
 //
-// The jeep 🚙: a little Zombie Jeep jeep. You need it with you at the top
+// The jeep 🚙: a little Zombie Jeep jeep (open-top: you can see who's
+// driving - you, or a chicken over the bridges). You need it with you at the top
 // before the bridge to the next peak opens. Get in (walk into it, tap it, or
 // GET IN) and drive it - it really steers round the bends (and backs up to
 // turn round). Get out (tap it, or GET OUT) and it stays parked. It can't fly
@@ -2082,6 +2083,7 @@ export default class Mountain {
     c.model.position.set(c.x, c.y, c.z);
     c.model.rotation.set(c.roll, c.yaw, c.pitch);
     c.pos = c.model.position;
+    c.jeep.setDriver(c.held ? c.held.color : null); // (whoever's driving sits at the wheel)
   }
 
   // A tap at screen spot `at` (canvas pixels): was it on the jeep? Then get
@@ -2384,10 +2386,9 @@ export default class Mountain {
     }
   }
 
-  // Where a chicken sits to drive the jeep: up on top, at the front.
+  // Where a chicken sits to drive the jeep: in the driver's seat.
   jeepSeat() {
-    const c = this.cart;
-    return new BABYLON.Vector3(c.x + Math.cos(c.yaw) * 0.4, c.y + 1.75, c.z - Math.sin(c.yaw) * 0.4);
+    return this.cart.jeep.seatWorld();
   }
 
   // Every frame of the chicken's drive: hop in, drive over the bridge, stop

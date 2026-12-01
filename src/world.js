@@ -14,7 +14,6 @@ const MODELS = {
   ship: 'craft_speederA.glb',     // Kenney Space Kit (CC0)
   rock: 'meteor_detailed.glb',
   piece: 'meteor.glb',
-  suv: 'cars/suv.glb',            // Kenney Car Kit (CC0) - the jeep
   zombieA: 'zombies/zombie-a.glb', // Kenney Animated Characters Survivors (CC0) - slow zombie
   zombieC: 'zombies/zombie-c.glb', //   ...other skin - fast zombie
   boss: 'graveyard/character-zombie.glb', // Kenney Graveyard Kit (CC0) - boss zombie

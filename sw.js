@@ -2,7 +2,7 @@
 // Strategy: try the internet first (so updates show up right away),
 // and fall back to the saved copy when offline.
 // Bump CACHE when you want to force-refresh everything.
-const CACHE = 'donovan-v48';
+const CACHE = 'donovan-v49';
 
 const FILES = [
   './',
@@ -380,7 +380,6 @@ const FILES = [
   'assets/kenney/craft_speederA.glb',
   'assets/kenney/meteor_detailed.glb',
   'assets/kenney/meteor.glb',
-  'assets/kenney/cars/suv.glb',
   'assets/kenney/cars/Textures/colormap.png',
   'assets/kenney/zombies/zombie-a.glb',
   'assets/kenney/zombies/zombie-c.glb',
