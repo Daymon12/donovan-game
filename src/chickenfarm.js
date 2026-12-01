@@ -1899,7 +1899,12 @@ class ChickenFarm {
     this.onDown = (e) => {
       const p = toScreen(e);
       const q = this.world.toBoard(p.x, p.y);
-      if (this.tool) return this.buildAt(q);
+      if (this.tool) {
+        // Tapped yourself: put the tool away and walk again.
+        const you = this.world.toScreen(me.x, me.y, me.h + 45);
+        if (Math.hypot(p.x - you.x, p.y - you.y) < 60) return this.pickTool(null);
+        return this.buildAt(q);
+      }
       // A second finger while one walks you: the jetpack.
       if (me.finger && me.pointerId !== e.pointerId && e.pointerType !== 'mouse') {
         me.twoFinger = e.pointerId;
@@ -2043,9 +2048,9 @@ class ChickenFarm {
   pickTool(key) {
     this.tool = key;
     for (const [k, b] of Object.entries(this.toolButtons)) b.classList.toggle('picked', k === key);
-    if (key === 'tidy') this.hint('Tap something to take it away 🧹 (tap 🧹 again to walk)');
-    else if (key === 'fence') this.hint(`🪵 Tap the edge of the dirt: one wood each (you have ${this.wood}). Tap 🪵 again to walk.`, 3500);
-    else if (key) this.hint(`Tap the yard to put a ${TOOL[key].name} ${TOOL[key].icon} (tap it again to walk)`);
+    if (key === 'tidy') this.hint('Tap something to take it away 🧹 (tap yourself to walk)');
+    else if (key === 'fence') this.hint(`🪵 Tap the edge of the dirt: one wood each (you have ${this.wood}). Tap yourself to walk.`, 3500);
+    else if (key) this.hint(`Tap the yard to put a ${TOOL[key].name} ${TOOL[key].icon} (tap yourself to walk)`);
     else this.hint('🚶 Walking!');
   }
 
