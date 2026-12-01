@@ -62,7 +62,7 @@
 import { button, el } from './hud.js';
 import { glowMaterial, hex } from './world.js';
 import * as stars from './stars.js';
-import { makeZombie, bobZombieArms, makeJeep } from './zombie.js';
+import { makeZombie, bobZombieArms, makeJeep, makeHen } from './zombie.js';
 import { cluck, bawk, flap } from './sound.js';
 
 const LOOP_RISE = 11;         // one time round the mountain climbs this much...
@@ -147,6 +147,18 @@ const HITCH = JEEP_SIZE / 2 - 0.1; // the jeep's tow ball is this far behind its
 const TOW = 3.1;              // ...and the middle of the trailer this far behind that
 const TRAILER_GRAB = 1.5;     // back the tow ball this close to the trailer's tow bar and it hooks on
 const SEATS = [[-0.8, -0.5], [-0.8, 0.5], [0.1, -0.5], [0.1, 0.5], [-0.35, 0]]; // (where each chicken sits in the trailer)
+// The gunner chicken 🐔 (the one from Zombie Jeep, on the jeep's gun): it
+// rides on the gun till you get the trailer at the farm, then hops into the
+// trailer with the others. Zombies close to the jeep and it hops back on the
+// gun and shoots them (a hit knocks one flying); all clear for a bit and it
+// hops back into the trailer.
+const GUNNER_SEAT = [0.6, 0];  // its spot in the trailer (at the front, by the tow bar)
+const GUN_RANGE = 14;          // zombies this close to the jeep (and not far above or below)...
+const GUN_LEVEL = 4;           // ...(this much higher or lower, at most) bring it out to the gun
+const GUN_EVERY_MS = 380;      // a shot every this long
+const GUN_SHOT_SPEED = 45;     // how fast a bullet flies
+const GUN_CALM_MS = 2500;      // no zombies near for this long: back to the trailer
+const GUNNER_HOP_MS = 500;     // hopping between the trailer and the gun takes this long
 const HEN_RUN = 13;           // a chicken's top running speed (quicker than the jeep, 10.5, so it catches up)
 const HEN_FLY = 15;           // ...and flying speed
 const COIN_SEEN = 18;         // a coin or star this close to the trailer...
@@ -1733,7 +1745,8 @@ export default class Mountain {
       dozer: this.mat('#ffb21f'),
       armor: this.mat('#9aa6b8'),
     };
-    const jeep = makeJeep({ world: this.world, root: node, mats }, 'green');
+    // (the chicken from Zombie Jeep is still on the gun in the back 🐔)
+    const jeep = makeJeep({ world: this.world, root: node, mats }, 'green', { gunner: true });
     jeep.scaling.setAll(JEEP_SIZE / 100); // (Zombie Jeep's jeep is 100 long)
     jeep.rotation.y = Math.PI / 2;        // (it's built facing +z; the climbers face +x)
     const r = this.runners[0];
@@ -2302,6 +2315,118 @@ export default class Mountain {
     this.pop('🐔 Trailer hooked on!', '#ffd84d');
   }
 
+  // ---------- The gunner chicken 🐔 ----------
+
+  // Its spot in the trailer.
+  gunnerSeat() {
+    const t = this.trailer;
+    const [sx, sz] = GUNNER_SEAT;
+    const f = { x: Math.cos(t.yaw), z: -Math.sin(t.yaw) };
+    const side = { x: Math.sin(t.yaw), z: Math.cos(t.yaw) };
+    return new BABYLON.Vector3(t.x + f.x * sx + side.x * sz, t.y + 0.9 + Math.tan(t.pitch) * sx, t.z + f.z * sx + side.z * sz);
+  }
+
+  // Every frame: the gunner chicken on the gun (shooting zombies near the
+  // jeep), in the trailer, or hopping between the two.
+  moveGunner(s, now) {
+    const c = this.cart;
+    const jeep = c.jeep;
+    if (!this.gunner) {
+      const model = makeHen(this.scene);
+      model.parent = this.root;
+      model.scaling.setAll(JEEP_SIZE / 100 * 0.85); // (the same size as the one on the gun)
+      model.setEnabled(false);
+      this.gunner = { state: 'gun', model, calmSince: now, nextShot: 0 };
+      this.gunShots = [];
+    }
+    const G = this.gunner;
+    // Zombies close to the jeep?
+    let target = null;
+    let best = GUN_RANGE;
+    for (const z of this.zombies) {
+      if (z.onBridge || Math.abs(z.y - c.y) > GUN_LEVEL || now - z.born < 600) continue;
+      const d = Math.hypot(z.x - c.x, z.z - c.z);
+      if (d < best) { best = d; target = z; }
+    }
+    if (target) G.calmSince = now;
+    const hop = (from, to) => {
+      const t = Math.min(1, (now - G.t0) / GUNNER_HOP_MS);
+      const p = BABYLON.Vector3.Lerp(from, to, t);
+      p.y += Math.sin(Math.PI * t) * 1.5;
+      G.model.position.copyFrom(p);
+      G.model.rotation.y = Math.atan2(to.x - from.x, to.z - from.z);
+      return t >= 1;
+    };
+    const busy = this.crossing || this.atFarm() || !this.trailer.hitched;
+    if (G.state === 'gun') {
+      jeep.hen.setEnabled(true);
+      if (target) this.shootGun(target, s, now);
+      else jeep.turret.rotation.y *= 1 - Math.min(1, s * 3); // (back round to the front)
+      // Got the trailer, and all quiet: into the trailer with the others.
+      if (!busy && now - G.calmSince > GUN_CALM_MS) {
+        Object.assign(G, { state: 'toTrailer', t0: now, from: jeep.henWorld() });
+        jeep.hen.setEnabled(false);
+        G.model.setEnabled(true);
+        cluck(0.2, 1.3);
+      }
+    } else if (G.state === 'toTrailer') {
+      if (hop(G.from, this.gunnerSeat())) G.state = 'trailer';
+    } else if (G.state === 'trailer') {
+      G.model.position.copyFrom(this.gunnerSeat());
+      G.model.rotation.y = this.trailer.yaw + Math.PI / 2 + Math.sin(now / 1500) * 0.5;
+      // Zombies! Up onto the gun.
+      if (target && !this.crossing) {
+        Object.assign(G, { state: 'toGun', t0: now, from: G.model.position.clone() });
+        bawk(0.25, 1.2);
+      }
+    } else if (G.state === 'toGun') {
+      if (hop(G.from, jeep.henWorld())) {
+        G.state = 'gun';
+        G.model.setEnabled(false);
+        jeep.hen.setEnabled(true);
+      }
+    }
+    this.moveGunShots(s);
+  }
+
+  // The gun swings round to zombie z (all the way round, if it has to) and shoots.
+  shootGun(z, s, now) {
+    const jeep = this.cart.jeep;
+    const turret = jeep.turret;
+    for (let n = turret; n; n = n.parent) n.computeWorldMatrix(true);
+    // Where the zombie is, seen from the jeep: which way to turn the gun.
+    const local = BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(z.x, z.y + 1, z.z), BABYLON.Matrix.Invert(jeep.getWorldMatrix()));
+    const want = Math.atan2(local.x - turret.position.x, local.z - turret.position.z);
+    const diff = turn(want - turret.rotation.y);
+    turret.rotation.y += Math.max(-7 * s, Math.min(7 * s, diff));
+    if (Math.abs(diff) > 0.15 || now < this.gunner.nextShot) return;
+    this.gunner.nextShot = now + GUN_EVERY_MS;
+    turret.computeWorldMatrix(true);
+    const from = BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(0, 5, 50), turret.getWorldMatrix());
+    const to = new BABYLON.Vector3(z.x, z.y + 1, z.z);
+    const mesh = BABYLON.MeshBuilder.CreateSphere('gunShot', { diameter: 0.35, segments: 6 }, this.scene);
+    mesh.material = glowMaterial(this.scene, '#ffe14d');
+    mesh.parent = this.root;
+    mesh.position.copyFrom(from);
+    this.gunShots.push({ mesh, v: to.subtract(from).normalize().scale(GUN_SHOT_SPEED), life: 0.8 });
+  }
+
+  // Bullets fly straight; one that gets to a zombie knocks it flying.
+  moveGunShots(s) {
+    for (const b of this.gunShots) {
+      b.mesh.position.addInPlace(b.v.scale(s));
+      b.life -= s;
+      const p = b.mesh.position;
+      const z = this.zombies.find((q) => !q.onBridge && Math.hypot(q.x - p.x, q.z - p.z) < 0.9 && p.y > q.y - 0.3 && p.y < q.y + 2.4);
+      if (z) {
+        this.runOver(z);
+        b.life = 0;
+      }
+    }
+    for (const b of this.gunShots) if (b.life <= 0) b.mesh.dispose();
+    this.gunShots = this.gunShots.filter((b) => b.life > 0);
+  }
+
   // ---------- Chickens 🐔 ----------
 
   makeChickens() {
@@ -2827,6 +2952,7 @@ export default class Mountain {
       this.checkGaps(now);
       if (this.zombiesOn) this.zombieTime(s, now);
     }
+    this.moveGunner(s, now);
     for (const c of this.clouds) {
       c.angle += c.speed * s;
       const d = P.baseR + 25 + c.spread * 60;

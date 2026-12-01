@@ -3250,8 +3250,8 @@ export function makeJeep(game, paint, { gunner = false } = {}) {
   // A chicken mans the gun 🐔: it sits on a little seat on an arm off the
   // gun's post, its head just over the gun, and spins round with it.
   if (gunner) {
-    box(3, 3, 11, M.gunDark, 0, -13, -5.5, turret);
-    box(11, 2.5, 11, seatM, 0, -13, -11, turret);
+    box(3, 3, 11, body, 0, -13, -5.5, turret);
+    box(11, 2.5, 11, body, 0, -13, -11, turret);
     const hen = makeHen(scene);
     hen.parent = turret;
     hen.position.set(0, -11.75, -11);
