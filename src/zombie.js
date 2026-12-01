@@ -1049,6 +1049,26 @@ export default class ZombieGame {
     this.world.burst(jeep.x, jeep.y, { count: 10, color: '#ffb347', size: [6, 12], dist: [40, 90], ms: 450 });
   }
 
+  // Co-op (screens.js): a friend from the other device lands here and drives
+  // the orange jeep, or flies off again (the jeep goes with them).
+  friendJoins() {
+    this.joinSecondJeep();
+  }
+
+  friendLeaves() {
+    const j = this.jeeps[1];
+    if (!j) return;
+    j.out = true;
+    this.stopSteering(j);
+    j.model.setEnabled(false);
+    if (j.walker) j.walker.model.setEnabled(false);
+    if (j.hen.model) j.hen.model.setEnabled(false);
+    for (const t of this.trailers) if (t.jeep === j) this.unhitch(t, performance.now());
+    j.doorBtn?.remove();
+    j.jetBtn?.remove();
+    this.jeeps.splice(1, 1);
+  }
+
   // The spot on the screen furthest from any zombie (for a jeep to appear).
   safeSpot() {
     const { W, H } = this.world;
@@ -1141,10 +1161,13 @@ export default class ZombieGame {
         delete presses[e.pointerId];
         return;
       }
-      const free = this.liveJeeps().filter((j) => j.pointerId === null);
+      // (A friend from the other device: their touches only drive their jeep, yours only yours.)
+      const slot = window.coopSlot?.(e);
+      const theirs = (j) => slot == null || j === this.jeeps[slot];
+      const free = this.liveJeeps().filter((j) => j.pointerId === null && theirs(j));
       // A second finger while one is walking you about: the jetpack, while it's down.
       // (With two jeeps, it drives the other jeep instead, if that one's free.)
-      const walking = this.jeeps.find((j) => j.park && !j.out && j.walker && j.pointerId !== null && j.walker.twoFinger == null);
+      const walking = this.jeeps.find((j) => theirs(j) && j.park && !j.out && j.walker && j.pointerId !== null && j.walker.twoFinger == null);
       if (walking && e.pointerType !== 'mouse' && !free.length) {
         delete presses[e.pointerId];
         walking.walker.twoFinger = e.pointerId;

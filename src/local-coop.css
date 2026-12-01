@@ -185,8 +185,7 @@
 #coop-view { position: fixed; inset: 0; background: #0f1230; overflow: hidden; }
 /* The host: its own copy fills the screen; the other player's is behind it. */
 .game-frame { position: absolute; left: 0; top: 0; border: 0; display: block; }
-.game-frame.mine { width: 100%; height: 100%; z-index: 1; }
-.game-frame.theirs { z-index: 0; }
+.game-frame { transform-origin: 0 0; }
 #coop-view.hosting #coop-video, #coop-view.hosting #mirror-frame, #coop-view.hosting #touch-layer { display: none; }
 /* The other player: picture, then the copied buttons, then the touches. */
 #coop-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
@@ -199,6 +198,11 @@
 #coop-leave {
   position: absolute; z-index: 5; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%);
   font-size: 15px; padding: 5px 12px; border-radius: 99px; border: 1px solid #ffffff66; background: #10142899; opacity: .75;
+}
+
+#coop-back {
+  position: absolute; z-index: 5; right: 12px; top: max(64px, env(safe-area-inset-top)); font-size: 22px; font-weight: 800;
+  padding: 10px 16px; border-radius: 14px; border: 2px solid #fff; background: #3a59c9; color: #fff;
 }
 
 /* The network code: two devices with the same code are in the same lobby. */

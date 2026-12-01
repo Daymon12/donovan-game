@@ -2,7 +2,7 @@
 // Strategy: try the internet first (so updates show up right away),
 // and fall back to the saved copy when offline.
 // Bump CACHE when you want to force-refresh everything.
-const CACHE = 'donovan-v67';
+const CACHE = 'donovan-v68';
 
 const FILES = [
   './',
@@ -43,6 +43,9 @@ const FILES = [
   'src/stars.js',
   'src/mountain.js',
   'src/bird.js',
+  'src/community.js',
+  'planets/list.js',
+  'planets/example/planet.js',
   // VOICE START
   'assets/voice/voice.json',
   'assets/voice/words/a.mp3',

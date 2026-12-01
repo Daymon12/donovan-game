@@ -14,13 +14,50 @@ import * as travel from './travel.js';
 import { jeepScreen } from './jeepshop.js';
 import LogRoad from './logroad.js';
 import { chickenPlanetScreen } from './chickenflight.js';
+import { isCommunityPlanet, communityScreen } from './community.js';
 
 let leave = () => {}; // cleans up the current screen
 
 function open(world, ui, screen) {
   leave();
   ui.innerHTML = '';
+  coopHere(null);
   leave = screen(world, ui) || (() => {});
+}
+
+// ---------- Co-op ----------
+// In co-op (lan.html) each player's game runs in its own frame on the PC.
+// Each copy says which world it's in; when one player lands on the planet
+// the other one is playing on, they join that game instead of starting
+// their own (and leaving it, they're back in their own space).
+const coop = window.parent !== window ? window.parent.coopBridge : null;
+let friendRemote = null; // while a friend plays here: true = their touches come from the other device
+// Which player a touch is for while a friend plays here (1 = the friend), or null.
+window.coopSlot = (e) => (friendRemote == null ? null : (!!e.coopRemote === friendRemote ? 1 : 0));
+
+function coopHere(key, game = null) {
+  if (!coop) return;
+  friendRemote = null;
+  coop.here(window, key, game && {
+    addFriend(remote) {
+      friendRemote = remote;
+      game.friendJoins?.();
+    },
+    removeFriend() {
+      friendRemote = null;
+      game.friendLeaves?.();
+    },
+  });
+}
+
+// While you're in your friend's world, your own copy waits here.
+function waitScreen(world, ui) {
+  const { W, H } = world;
+  const note = el('div', 'title');
+  note.textContent = '🤝 With your friend';
+  note.style.top = `${H * 0.45}px`;
+  note.style.fontSize = `${Math.min(64, W / 12)}px`;
+  ui.append(note);
 }
 
 // ---------- Title ----------
@@ -29,6 +66,8 @@ function open(world, ui, screen) {
 // back up in space, with the way home still remembered.)
 let started = false;
 export function showTitle(world, ui) {
+  // (Co-op: back from your friend's world, lifting off from that planet.)
+  window.coopReturn = (key) => open(world, ui, (w, u) => mainSpace(w, u, { kind: 'planet', key }));
   const trip = !started && travel.load();
   const query = new URLSearchParams(location.search);
   const showSettings = !started && query.has('settings');
@@ -191,6 +230,7 @@ function makeMountainGame(world, ui, options = {}) {
 
 function mountainScreen(world, ui, options) {
   const game = makeMountainGame(world, ui, options);
+  coopHere('mountain', game);
   return () => game.destroy();
 }
 
@@ -206,6 +246,7 @@ function zombieScreen(world, ui, { resume = null, dropOff = false } = {}) {
       open(world, ui, (w, u) => roadScreen(w, u, { trailers, entry }));
     },
   });
+  coopHere('zombie', game);
   return () => game.destroy();
 }
 
@@ -241,14 +282,30 @@ function flyToSpace(world, ui, from, state) {
 // (Docked at your space station: into the Hangar, to customize your ship.)
 function landOn(world, ui, key, { replay = false } = {}) {
   if (!replay) travel.clear();
+  // Co-op: your friend is playing on this planet - join them.
+  if (key !== 'station' && coop?.land(window, key)) {
+    open(world, ui, waitScreen);
+    return;
+  }
   if (key === 'station') {
     open(world, ui, hangar);
     return;
   }
   if (key === 'chicken') {
-    open(world, ui, (w, u) => chickenPlanetScreen(w, u, () => {
-      const { dx, dy } = travel.PLANETS.chicken;
-      open(w, u, (sw, su) => mainSpace(sw, su, { kind: 'here', x: sw.W / 2 + dx, y: sw.H / 2 + dy - 450 }));
+    open(world, ui, (w, u) => {
+      const done = chickenPlanetScreen(w, u, () => {
+        const { dx, dy } = travel.PLANETS.chicken;
+        open(w, u, (sw, su) => mainSpace(sw, su, { kind: 'here', x: sw.W / 2 + dx, y: sw.H / 2 + dy - 450 }));
+      });
+      coopHere('chicken', {});
+      return done;
+    });
+    return;
+  }
+  // Someone's community planet (planets/<key>/): leaving lifts off from it.
+  if (isCommunityPlanet(key)) {
+    open(world, ui, (w, u) => communityScreen(w, u, key, () => {
+      open(w, u, (sw, su) => mainSpace(sw, su, { kind: 'planet', key }));
     }));
     return;
   }

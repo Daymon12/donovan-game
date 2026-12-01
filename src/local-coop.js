@@ -274,14 +274,14 @@ async function startTogether() {
   status.textContent = 'Starting…';
   const s = guest.screen || { w: 1194, h: 834, dpr: 1.6 };
   theirSize = { w: s.w, h: s.h };
+  // Both copies are the shape of their screen (so either can be shared when
+  // one of you joins the other); yours is shown on your screen, theirs is behind it.
   frames = {
-    // Theirs first, behind; yours on top, on your screen.
     theirs: gameFrame({ profile: guest.profile || 'guest', dpr: String(s.dpr || 1) }, theirSize),
-    mine: gameFrame({}),
+    mine: gameFrame({}, theirSize),
   };
-  frames.theirs.classList.add('theirs');
-  frames.mine.classList.add('mine');
   showGame();
+  showFrames();
   try {
     await worldOf(frames.theirs);
     await openPeer();
@@ -290,19 +290,20 @@ async function startTogether() {
   }
 }
 
-// The picture of their copy: its 3D view, plus any other drawing it does
-// (like Bird Words' pictures). Its buttons and words go separately (mirror).
-function captureTheirs() {
-  const win = frames.theirs.contentWindow;
-  const doc = frames.theirs.contentDocument;
-  const world = win.world;
-  const canvas = doc.getElementById('view');
+// The picture the other player sees: the 3D view of the copy they're in
+// (their own, or yours when they've joined you), plus any other drawing it
+// does (like Bird Words' pictures). Its buttons and words go separately (mirror).
+let capture = null;
+function startCapture() {
   const frame = document.createElement('canvas');
   const context = frame.getContext('2d', { alpha: false });
   let lastFrame = -Infinity;
-  const draw = () => {
+  capture = { frame, source: null, observer: null, world: null };
+  capture.draw = () => {
+    const doc = capture.source?.contentDocument;
+    const canvas = doc?.getElementById('view');
     const now = performance.now();
-    if (now - lastFrame < 32) return;
+    if (!canvas || now - lastFrame < 32) return;
     lastFrame = now;
     const scale = Math.min(1, PICTURE_WIDTH / Math.max(1, canvas.width));
     const w = Math.round(canvas.width * scale);
@@ -316,15 +317,26 @@ function captureTheirs() {
       context.drawImage(extra, (r.left - box.left) * w / box.width, (r.top - box.top) * h / box.height, r.width * w / box.width, r.height * h / box.height);
     }
   };
-  const observer = world.scene.onAfterRenderObservable.add(draw);
-  stopCapture = () => world.scene.onAfterRenderObservable.remove(observer);
+  stopCapture = () => {
+    capture?.world?.scene.onAfterRenderObservable.remove(capture.observer);
+    capture = null;
+  };
+  setSource(frames.theirs);
   const picture = frame.captureStream(30);
   for (const track of picture.getVideoTracks()) track.contentHint = 'detail';
   // Their sound (profile.js sends it here instead of the PC's speakers).
-  for (const sound of [win.remoteAudio].filter(Boolean)) {
-    for (const track of sound.getAudioTracks()) picture.addTrack(track);
-  }
+  for (const track of frames.theirs.contentWindow.remoteAudio?.getAudioTracks() || []) picture.addTrack(track);
   return picture;
+}
+
+// Draw the picture from this copy of the game now.
+function setSource(frame) {
+  const world = frame?.contentWindow?.world;
+  if (!capture || !world || capture.source === frame) return;
+  capture.world?.scene.onAfterRenderObservable.remove(capture.observer);
+  capture.source = frame;
+  capture.world = world;
+  capture.observer = world.scene.onAfterRenderObservable.add(capture.draw);
 }
 
 // Their copy's buttons and words, sent over when they change (about 25
@@ -333,12 +345,13 @@ function startMirror() {
   let last = '';
   mirrorTimer = setInterval(() => {
     if (channel?.readyState !== 'open' || channel.bufferedAmount > 1_000_000) return;
-    const doc = frames?.theirs.contentDocument;
+    const frame = guestFrame();
+    const doc = frame?.contentDocument;
     const stage = doc?.getElementById('stage');
     const ui = doc?.getElementById('ui');
     if (!stage || !ui) return;
     const message = JSON.stringify({
-      t: 'ui', fw: frames.theirs.clientWidth, fh: frames.theirs.clientHeight,
+      t: 'ui', fw: frame.clientWidth, fh: frame.clientHeight, joined: join?.joiner === 'theirs',
       stage: stage.getAttribute('style') || '', edge: doc.querySelector('.edge-back')?.getAttribute('style') || '',
       html: ui.innerHTML,
     });
@@ -366,7 +379,11 @@ function sendBig(text) {
 // Their touch (or click, key, scroll) happens in their copy, like a finger
 // on it. Points come as 0..1 across their screen.
 function inject(m) {
-  const frame = frames?.theirs;
+  if (m?.t === 'back') {
+    if (join?.joiner === 'theirs') endJoin();
+    return;
+  }
+  const frame = guestFrame();
   const win = frame?.contentWindow;
   const doc = frame?.contentDocument;
   if (!doc?.body || !m || typeof m !== 'object') return;
@@ -384,14 +401,80 @@ function inject(m) {
   if (m.t !== 'ptr' || !['down', 'move', 'up', 'cancel'].includes(m.e)) return;
   const held = m.e === 'down' || m.e === 'move';
   const mouse = m.pt === 'mouse';
-  target.dispatchEvent(new win.PointerEvent(`pointer${m.e}`, {
+  const event = new win.PointerEvent(`pointer${m.e}`, {
     bubbles: true, cancelable: true, composed: true,
     pointerId: 100 + (Number(m.id) % 50 || 0), pointerType: mouse ? 'mouse' : 'touch', isPrimary: !!m.primary,
     clientX: x, clientY: y, screenX: x, screenY: y,
     button: m.e === 'move' ? -1 : (Number(m.b) || 0), buttons: held ? (Number(m.bs) || 1) : 0,
     width: mouse ? 1 : 22, height: mouse ? 1 : 22, pressure: held ? 0.5 : 0,
-  }));
+  });
+  event.coopRemote = true; // (from the other device: which player it's for, in a shared game - screens.js)
+  target.dispatchEvent(event);
 }
+
+// ---------- Joining each other's world ----------
+// Each copy says which world it's in (screens.js). Landing on the planet
+// the other player is on, you join their game (as Orange) instead of
+// starting your own; both of you then see that copy. Leaving (the 🚀
+// button, or when its owner leaves that world), you're back in your own space.
+
+const place = { mine: null, theirs: null }; // which world each copy is in: { key, api }
+let join = null;                             // { owner, joiner, key, api }
+const JOINABLE = ['zombie', 'mountain', 'chicken'];
+const nameOfFrame = (win) => (frames?.mine.contentWindow === win ? 'mine' : frames?.theirs.contentWindow === win ? 'theirs' : null);
+const otherOf = (f) => (f === 'mine' ? 'theirs' : 'mine');
+// The copy each person sees: their own, or the shared one while joined.
+const shownTo = (who) => (join ? join.owner : who);
+const guestFrame = () => frames?.[shownTo('theirs')];
+
+window.coopBridge = {
+  here(win, key, api) {
+    const f = nameOfFrame(win);
+    if (!f) return;
+    place[f] = key ? { key, api } : null;
+    if (join?.owner === f) endJoin(); // (the owner went somewhere else: the friend goes home)
+  },
+  land(win, key) {
+    const f = nameOfFrame(win);
+    if (!f || join || !JOINABLE.includes(key)) return false;
+    const owner = otherOf(f);
+    const there = place[owner];
+    if (there?.key !== key || !there.api) return false;
+    join = { owner, joiner: f, key, api: there.api };
+    there.api.addFriend(f === 'theirs'); // (their touches come from the other device)
+    showFrames();
+    return true;
+  },
+};
+
+function endJoin() {
+  if (!join) return;
+  const { owner, joiner, key, api } = join;
+  join = null;
+  if (place[owner]?.api === api) api.removeFriend();
+  frames?.[joiner].contentWindow.coopReturn?.(key);
+  showFrames();
+}
+
+// The host's screen shows the copy the host is in, as big as fits; the
+// other player's picture comes from the copy they're in.
+function showFrames() {
+  if (!frames) return;
+  const front = frames[shownTo('mine')];
+  const back = frames[otherOf(shownTo('mine'))];
+  const k = Math.min(innerWidth / theirSize.w, innerHeight / theirSize.h);
+  Object.assign(front.style, {
+    zIndex: 1, transform: `translate(${(innerWidth - theirSize.w * k) / 2}px, ${(innerHeight - theirSize.h * k) / 2}px) scale(${k})`,
+  });
+  Object.assign(back.style, { zIndex: 0, transform: 'none' });
+  setSource(guestFrame());
+  byId('coop-back').hidden = !(join && join.joiner === 'mine');
+}
+window.addEventListener('resize', () => showFrames());
+byId('coop-back').onclick = () => {
+  if (hosting) endJoin();
+  else send({ t: 'back' });
+};
 
 // ---------- The other player: the picture, the buttons, the touches ----------
 
@@ -443,6 +526,7 @@ function guestMessage(text) {
     mirrorSize = { w: m.fw, h: m.fh };
     placeMirror();
   }
+  byId('coop-back').hidden = !m.joined;
   if (mirrorStage.getAttribute('style') !== m.stage) mirrorStage.setAttribute('style', m.stage);
   if (mirrorEdge.getAttribute('style') !== m.edge) mirrorEdge.setAttribute('style', m.edge);
   const template = document.createElement('template');
@@ -506,6 +590,10 @@ function endGame(message = '') {
   frames?.mine.remove();
   frames?.theirs.remove();
   frames = null;
+  join = null;
+  place.mine = null;
+  place.theirs = null;
+  byId('coop-back').hidden = true;
   mirrorUi.replaceChildren();
   hosting = false;
   playing = false;
@@ -573,7 +661,7 @@ async function openPeer() {
     }
   };
   if (hosting) {
-    stream = captureTheirs();
+    stream = startCapture();
     for (const track of stream.getTracks()) connection.addTrack(track, stream);
     attachChannel(connection.createDataChannel('game'));
     const offer = await connection.createOffer();

@@ -3509,7 +3509,7 @@ export default class Mountain {
       // A second finger while one is walking a climber about (on their side
       // of the screen): the jetpack, while it's down. (Otherwise: zoom.)
       const walker = [...fingers.values()].find((g) => g.r && !this.driving(g.r));
-      if (fingers.size === 2 && walker && e.pointerType !== 'mouse' && this.runnerFor(e.clientX, stage) === walker.r) {
+      if (fingers.size === 2 && walker && e.pointerType !== 'mouse' && this.runnerFor(e.clientX, stage, e) === walker.r) {
         const f = fingers.get(e.pointerId);
         f.jet = walker.r;
         f.swiping = true; // (not a tap)
@@ -3528,7 +3528,7 @@ export default class Mountain {
       // Which climber: one player - always Blue. Two players - your half of
       // the screen (left = Blue, right = Orange).
       const f = fingers.get(e.pointerId);
-      f.r = this.runnerFor(e.clientX, stage);
+      f.r = this.runnerFor(e.clientX, stage, e);
       // (a finger already steering that climber hands over to this one)
       for (const g of fingers.values()) if (g !== f && g.r === f.r) g.r = null;
     };
@@ -3657,8 +3657,11 @@ export default class Mountain {
   }
 
   // Two players: which climber a finger at screen x (client) belongs to.
-  runnerFor(cx, stage) {
+  runnerFor(cx, stage, e = null) {
     if (this.runners.length < 2) return this.runners[0];
+    // A friend from the other device: their touches are for their climber.
+    const slot = e && window.coopSlot?.(e);
+    if (slot != null) return this.runners[slot] || this.runners[0];
     const rect = stage.getBoundingClientRect();
     return cx < rect.left + rect.width / 2 ? this.runners[0] : this.runners[1];
   }
@@ -3832,6 +3835,22 @@ export default class Mountain {
     const b = this.runners[0];
     this.putOnRoad(r, b.ra - 2 / pathR(this.P, b.ra), clamp(b.off + 1.5, -ROAD + 0.7, ROAD - 0.7));
     r.dir = b.dir;
+    this.layoutControls();
+  }
+
+  // Co-op (screens.js): a friend from the other device lands here and
+  // climbs as Orange, or flies off again.
+  friendJoins() {
+    this.addPlayer2();
+  }
+
+  friendLeaves() {
+    const r = this.runners[1];
+    if (!r) return;
+    if (this.driving(r)) this.getOut(r);
+    if (this.cart.dropped === r) this.cart.dropped = null;
+    r.model.dispose();
+    this.runners.splice(1, 1);
     this.layoutControls();
   }
 
