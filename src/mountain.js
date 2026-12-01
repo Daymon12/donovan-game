@@ -26,6 +26,8 @@
 // built across it. Then drive the jeep over. At the top, you drive it across
 // the rope bridge to the next peak.
 //
+// Caves 🕳️: each big flat area has a cave in the cliff at the back, and once
+// the zombies are out they come out of the caves too (near you).
 // Zombies 🧟: 15 seconds into a peak the camera pulls back, the sky goes
 // dusky, and a swarm of zombies pours out of the forest all round the
 // mountain. (The swarm is hundreds of simple zombies, all drawn in one go, so
@@ -125,6 +127,12 @@ const BUILD_MS = 1400;        // a gap bridge takes this long to build
 const ZOMBIES_AFTER = 15;     // seconds into the first peak before the horde starts coming
 const ZOMBIES_FOLLOW = 6;     // on later peaks: they start coming over the bridge this long after you
 const MAX_ZOMBIES = 20;       // up to this many on the road at once
+// Caves 🕳️: each big flat area has a cave in the cliff at the back of it,
+// and once the zombies are out, zombies come out of the caves too.
+const CAVE_AT = 0.78;          // how far along its flat area the cave is (0 to 1)
+const CAVE_WAKE = 45;          // a cave sends zombies out while you're this close...
+const CAVE_LEVEL = 14;         // ...(and no more than this far above or below it)
+const CAVE_EVERY = [5, 9];     // a zombie every 5 to 9 seconds (from each cave)
 const ZOMBIE_H = 2.3;         // how tall a zombie is (the climbers are about 2.4)
 const ZOMBIE_SPEED = { slow: 1.7, fast: 2.5 }; // really slow (you run at 7)
 const ZOMBIE_BRIDGE = 3;      // ...quicker walking over a rope bridge (so they catch up)
@@ -1412,7 +1420,67 @@ export default class Mountain {
     // On later peaks, a whole crowd follows you over the rope bridge.
     if (this.cur > 0 && !this.bridgeCrowd && this.zClock >= ZOMBIES_FOLLOW) this.startBridgeCrowd(now);
     if (this.bridgeCrowd) this.moveBridgeCrowd(s, now);
+    if (this.swarm) this.caveZombies(now);
     for (const z of [...this.zombies]) this.moveZombie(z, s, now);
+  }
+
+  // ---------- Caves 🕳️ ----------
+
+  // A cave in the cliff at the back of each big flat area on peak P: a dark
+  // hole with rocks round it.
+  makeCaves(P) {
+    const { scene } = this;
+    P.caves = [];
+    const dark = this.mat('#15120f', {}, P.mats);
+    const rock = this.mat('#6f6a63', {}, P.mats);
+    const rock2 = this.mat('#5a564f', {}, P.mats);
+    for (const g of P.gaps.filter((q) => q.plaza)) {
+      const a = g.a0 + (g.a1 - g.a0) * CAVE_AT - TAU; // (the floor is one loop below the gap in the road)
+      const inner = -offRange(P, a, 0)[0];          // (how far in the floor goes, to the cliff at the back)
+      const wall = roadSpot(P, a, -inner);
+      const out = roadSpot(P, a, -inner + 1).subtract(wall);
+      out.y = 0;
+      out.normalize();
+      const y = groundAt(P, wall.x + out.x * 1.5, wall.z + out.z * 1.5, wall.y + 1);
+      const node = new BABYLON.TransformNode('cave', scene);
+      node.parent = P.node;
+      node.position.set(wall.x + out.x * 0.35, y, wall.z + out.z * 0.35);
+      node.rotation.y = Math.atan2(out.x, out.z); // (local +z: out of the cliff)
+      // The hole: a dark arch, a bit taller than a zombie.
+      const hole = BABYLON.MeshBuilder.CreateDisc('caveHole', { radius: 1.7, tessellation: 24, arc: 0.5, sideOrientation: BABYLON.Mesh.DOUBLESIDE }, scene);
+      hole.material = dark;
+      hole.parent = node;
+      hole.scaling.y = 1.5;
+      hole.position.set(0, 0, 0.02);
+      const floor = BABYLON.MeshBuilder.CreateBox('caveFloor', { width: 3.4, height: 0.05, depth: 1.2 }, scene);
+      floor.material = dark;
+      floor.parent = node;
+      floor.position.set(0, 0.03, 0.4);
+      // Rocks round the edge.
+      for (let i = 0; i <= 8; i++) {
+        const t = (i / 8) * Math.PI;
+        const r = BABYLON.MeshBuilder.CreateBox('caveRock', { width: 0.8 + (i % 3) * 0.2, height: 0.7 + (i % 2) * 0.25, depth: 0.7 }, scene);
+        r.material = i % 2 ? rock : rock2;
+        r.parent = node;
+        r.position.set(Math.cos(t) * 2, Math.sin(t) * 2.5 + 0.2, 0.15);
+        r.rotation.set(0.3 * i, 0.5 * i, t);
+      }
+      P.caves.push({ x: node.position.x + out.x * 1.2, y, z: node.position.z + out.z * 1.2, next: 0 });
+    }
+  }
+
+  // Now and then a zombie comes out of a cave near you.
+  caveZombies(now) {
+    const P = this.P;
+    if (!P.caves) this.makeCaves(P);
+    for (const cave of P.caves) {
+      if (this.zombies.length >= MAX_ZOMBIES) return;
+      if (now < cave.next) continue;
+      const near = this.runners.some((r) => Math.hypot(r.x - cave.x, r.z - cave.z) < CAVE_WAKE && Math.abs(r.y - cave.y) < CAVE_LEVEL);
+      if (!near) continue;
+      cave.next = now + (CAVE_EVERY[0] + Math.random() * (CAVE_EVERY[1] - CAVE_EVERY[0])) * 1000;
+      this.addZombie(now, { x: cave.x, y: cave.y, z: cave.z });
+    }
   }
 
   // ---------- The swarm ----------
@@ -2938,6 +3006,7 @@ export default class Mountain {
       this.drawHud();
       return;
     }
+    if (!this.P.caves) this.makeCaves(this.P); // (each peak's caves, the first time you're on it)
     this.holdToGo(now);
     if (this.crossing) this.walkBridge(s, now);
     else {
