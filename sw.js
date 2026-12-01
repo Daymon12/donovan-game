@@ -40,6 +40,7 @@ const FILES = [
   'src/jeepshop.js',
   'src/logroad.js',
   'src/chickenflight.js',
+  'src/chickenfarm.js',
   'src/stars.js',
   'src/mountain.js',
   'src/bird.js',

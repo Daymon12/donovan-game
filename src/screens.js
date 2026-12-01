@@ -13,7 +13,7 @@ import { hangarScreen, builderScreen, playerCount } from './shipbuilder.js';
 import * as travel from './travel.js';
 import { jeepScreen } from './jeepshop.js';
 import LogRoad from './logroad.js';
-import { chickenPlanetScreen } from './chickenflight.js';
+import { chickenFarmScreen } from './chickenfarm.js';
 import { isCommunityPlanet, communityScreen } from './community.js';
 
 let leave = () => {}; // cleans up the current screen
@@ -293,7 +293,7 @@ function landOn(world, ui, key, { replay = false } = {}) {
   }
   if (key === 'chicken') {
     open(world, ui, (w, u) => {
-      const done = chickenPlanetScreen(w, u, () => {
+      const done = chickenFarmScreen(w, u, () => {
         const { dx, dy } = travel.PLANETS.chicken;
         open(w, u, (sw, su) => mainSpace(sw, su, { kind: 'here', x: sw.W / 2 + dx, y: sw.H / 2 + dy - 450 }));
       });
