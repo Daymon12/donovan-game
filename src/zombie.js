@@ -2463,7 +2463,8 @@ export default class ZombieGame {
     this.leaving = true;
     this.popText(j.x, j.y - 60, '🛣️ Go go go!', '#ffd84d', 44);
     const trip = this.toTrip();
-    setTimeout(() => { if (!this.destroyed) this.onRoad(trip); }, 500);
+    const trailers = this.trailers.filter((t) => t.jeep === j && !t.byHand).length; // (towing any? they come too)
+    setTimeout(() => { if (!this.destroyed) this.onRoad(trip, { trailers }); }, 500);
   }
 
   // ---------- The garage 🔧: jeep upgrades ----------
@@ -3577,7 +3578,7 @@ function makeGarage(game) {
 
 // A turret trailer: a green flatbed on two wheels, a tow bar out the front
 // (+z) to the jeep's tow ball, and a gun turret like the jeep's on top.
-function makeTrailer(game) {
+export function makeTrailer(game) {
   const { scene } = game.world;
   const M = game.mats;
   const trailer = new BABYLON.TransformNode('trailer', scene);

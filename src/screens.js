@@ -183,9 +183,9 @@ function zombieScreen(world, ui, { resume = null, dropOff = false } = {}) {
     onBack: () => open(world, ui, titleScreen),
     onRestart: () => open(world, ui, zombieScreen),
     onSpace: (state) => flyToSpace(world, ui, 'zombie', state),
-    onRoad: (state) => {
+    onRoad: (state, { trailers = 0 } = {}) => {
       travel.saveLevel('zombie', state); // (Zombie Planet remembers how far you got)
-      open(world, ui, roadScreen);
+      open(world, ui, (w, u) => roadScreen(w, u, { trailers }));
     },
   });
   return () => game.destroy();
@@ -193,8 +193,10 @@ function zombieScreen(world, ui, { resume = null, dropOff = false } = {}) {
 
 // The Log Road: Zombie Jeep (wave 10) to the Mountain, in 3D. At the end of
 // it you're at the bottom of the Mountain, in the jeep.
-function roadScreen(world, ui) {
+// (trailers: how many turret trailers the jeep was towing.)
+function roadScreen(world, ui, { trailers = 0 } = {}) {
   const road = new LogRoad(world, ui, {
+    trailers,
     onBack: () => open(world, ui, titleScreen),
     onArrive: () => open(world, ui, (w, u) => mountainScreen(w, u, { driveIn: true })),
   });
