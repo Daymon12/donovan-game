@@ -19,8 +19,8 @@
 //     brown = drum monkey (a little monkey sits down and bangs its drum; every
 //     zombie goes after it instead of you, then - BOOM - it blows up: zombies
 //     and big zombies nearby are knocked out, and the boss loses half its health).
-//   - Turret trailers turn up now and then too (with a glowing ring round them).
-//     Drive over one and it hitches on behind the jeep; its own gun shoots
+//   - Turret trailers come out of the weapon box (some buys get a trailer
+//     instead of a weapon). Drive over one and it hitches on behind the jeep; its own gun shoots
 //     zombies by itself (with the same weapon as the jeep, once the jeep has
 //     bought one from the weapon box). Tap the trailer to unhitch it: it stays put and keeps
 //     shooting. Drive over it again to hitch it back on.
@@ -37,6 +37,16 @@
 //       🧲 Magnet - potions nearby float over to the jeep.
 //     (There was a garage pad 🔧 on the map selling these too; it's switched
 //     off now - GARAGE_ON.)
+//   - Get out 🚶: tap your jeep (or Get out) and you hop out. The zombies
+//     chase you; your gun swings round and shoots them like the turret.
+//     Hold Jetpack (or the right mouse button, or Wii button 2) to fly over
+//     the small zombies - not the big ones or the boss, they grab you. Walk
+//     back into the jeep (or tap it, or Get in) to drive again. On a
+//     computer the right mouse button jumps you out of the jeep. On foot,
+//     walk into a turret trailer to grab it and drag it along; tap it to let go.
+//   - Jeep health ❤️: 10 bars. Each zombie hit takes one, driving or parked.
+//     Zombies walk round a parked jeep, but if it's in their way they smash
+//     it. No bars left: the jeep's wrecked and that player is out.
 //   - A gun turret on top of each jeep swings round by itself and shoots
 //     the closest zombie (if it's near enough).
 //   - Points: every zombie knocked out earns points (shown top left).
@@ -93,6 +103,32 @@ const JET_SAFE = 30;           // up higher than this, zombies can't reach you
 const JET_FUEL_SECS = 2.2;     // a full jetpack lasts this long
 const JET_REFILL = 0.45;       // fuel back per second, on the ground
 const GET_IN_REACH = 70;       // walk this close to your jeep and you get in
+const JET_OVER = ['slow', 'fast']; // the zombies you can fly over (big ones and the boss reach up and grab you)
+const WALKER_BARREL = 26;      // the person's gun: bullets come out this far in front
+const DRAG_REACH = 46;         // on foot, walk this close to a turret trailer and you grab its tow bar
+const DRAG_HAND = 14;          // (you hold it this far behind you)
+const WALKER_GUN_ARC = 0.95;   // ...and they can only swing their arm this far (radians, about 55 degrees)
+                               //    either side of the way they're facing - not all the way round like a turret
+// Jeep health ❤️: 10 bars. Every zombie hit takes one (driving or parked);
+// none left and the jeep's wrecked - that player is out. Drive into a small
+// zombie and you run it over (no bulldozer needed) - for a bar.
+const JEEP_HEALTH = 10;
+const JEEP_HIT_SAFE_MS = 700;  // after a hit, the jeep can't be hit again for this long...
+const JEEP_HIT_KNOCK = 70;     // ...and the zombie that hit it gets knocked back this far
+// Ramming 🐂: big zombies and the boss are too big to run over, but keep
+// driving into one and it gets hurt (and so does the jeep).
+const RAM_SPEED = 60;          // the jeep has to be going at least this fast...
+const RAM_EVERY_MS = 400;      // ...and every this long pushing into it...
+const RAM_DAMAGE = 2;          // ...knocks this many hits off it
+const RAM_SHOVE = 70;          // a big zombie gets shoved along this fast (pixels per second; the boss doesn't budge)
+const RAM_HURT_MS = 1000;      // the jeep loses a bar every this long while it's touching one
+// Zombies don't go after a parked jeep: they walk round it. But if it's in
+// their way (blocking a path through the trees, say), they smash it.
+const PARKED_HALF = 50;        // a parked jeep, for zombies walking round it: a line this far
+const PARKED_RADIUS = 34;      // ...each way from its middle (front to back), and this wide each side of that
+                               // (a bit longer than the jeep, so one parked across a path through the trees blocks it)
+const SMASH_STUCK_MS = 800;    // held up by it (getting nowhere) this long: they start smashing...
+const SMASH_EVERY_MS = 900;    // ...a bar every this often
 const TAP_MS = 260;            // a press shorter than this is a tap (not driving)
 const JOIN_SAFE_MS = 2000;
 const REAR_AXLE = 22;          // back wheels: this far behind the jeep's middle...
@@ -157,11 +193,9 @@ const MONKEY_MS = 7000;
 const MONKEY_BEAT_MS = 300;    // time between drum beats (quicker near the end)
 const MONKEY_BLAST = 300;      // knocks out zombies and big zombies this close...
 const MONKEY_BOSS_REACH = 520; // ...and the boss loses half its health if it's this close (it's slow, so it gets a longer reach)
-// Turret trailers: one now and then joins the potions. A trailer nobody has
-// hitched yet vanishes after TRAILER_LASTS_MS; once hitched it stays for good.
-const TRAILER_CHANCE = 0.18;   // share of pop-ups that are a trailer (when there's room for one)
-const TRAILER_MAX = 2;         // no more than this many trailers on the map
-const TRAILER_LASTS_MS = 15000;
+// Turret trailers: bought from the weapon box. They stay for good.
+const BOX_TRAILER_CHANCE = 0.35; // turret trailers come out of the weapon box: this share of buys (the rest: a new weapon)
+const TRAILER_MAX = 3;         // ...while there are fewer than this many trailers on the map
 const HITCH_BACK = 54;         // the tow ball: this far behind the jeep's middle
 const TOW_LENGTH = 62;         // from the tow ball to the middle of the trailer
 const TRAILER_GRAB = 30;       // drive this close (plus the jeep's size) to hitch on
@@ -632,7 +666,61 @@ export default class ZombieGame {
       walker: null,        // the person (made the first time they get out)
     };
     j.model.setDriver(j.color);
+    j.hp = JEEP_HEALTH;
+    j.hitSafeUntil = 0;
+    this.makeHealthBar(j);
     return j;
+  }
+
+  // ---------- Jeep health ❤️ ----------
+
+  // The jeep's health bars, floating over it.
+  makeHealthBar(j) {
+    const bar = el('div', 'jeep-hp');
+    for (let i = 0; i < JEEP_HEALTH; i++) bar.append(el('div'));
+    bar.style.display = 'none';
+    this.ui.append(bar);
+    j.hpBar = bar;
+  }
+
+  drawHealthBar(j) {
+    const bar = j.hpBar;
+    if (j.out) {
+      bar.style.display = 'none';
+      return;
+    }
+    const o = j.park || j;
+    const at = this.world.toScreen(o.x, o.y, 60);
+    bar.style.display = '';
+    bar.style.left = `${at.x}px`;
+    bar.style.top = `${at.y - 46}px`;
+    if (bar.hp !== j.hp) {
+      bar.hp = j.hp;
+      bar.classList.toggle('low', j.hp <= 3);
+      [...bar.children].forEach((c, i) => c.classList.toggle('gone', i >= j.hp));
+    }
+  }
+
+  // A zombie hit jeep j (driving it into one, or smashing it while it's
+  // parked in the way): one bar gone. None left: wrecked!
+  hurtJeep(j, z, now, { knock = true } = {}) {
+    j.hp -= 1;
+    j.hitSafeUntil = now + JEEP_HIT_SAFE_MS;
+    const o = j.park || j;
+    if (knock) {
+      const dx = z.x - o.x;
+      const dy = z.y - o.y;
+      const d = Math.hypot(dx, dy) || 1;
+      this.moveBy(z, z.r, dx / d * JEEP_HIT_KNOCK, dy / d * JEEP_HIT_KNOCK);
+    }
+    this.world.burst((o.x + z.x) / 2, (o.y + z.y) / 2, { count: 10, color: '#d6c3a0', size: [5, 10], dist: [25, 70], ms: 350, h: 25 });
+    this.world.shake(140, 5);
+    wii.rumble(wii.list()[this.jeeps.indexOf(j)], 120);
+    if (j.hp > 0) return;
+    // Wrecked.
+    this.world.burst(o.x, o.y, { count: 22, color: '#ff8a1f', size: [8, 18], dist: [40, 150], ms: 650, h: 30 });
+    this.popText(o.x, o.y - 70, '💥 Jeep wrecked!', '#ff8a1f', 40);
+    this.playerOut(j, z, now);
   }
 
   // ---------- On foot 🚶 ----------
@@ -666,6 +754,7 @@ export default class ZombieGame {
   // Back in the jeep.
   getIn(j) {
     if (!j.park || j.out) return;
+    for (const t of this.trailers) if (t.jeep === j && t.byHand) this.unhitch(t, performance.now()); // (let go of a trailer you're dragging)
     j.x = j.park.x;
     j.y = j.park.y;
     j.park = null;
@@ -689,7 +778,7 @@ export default class ZombieGame {
   walk(j, s, now) {
     const w = j.walker;
     const remote = wii.list()[this.jeeps.indexOf(j)];
-    w.jet = !!w.jetBtn || !!(remote && remote.held.two); // (Wii button 2: the jetpack)
+    w.jet = !!w.jetBtn || !!w.mouseJet || !!(remote && remote.held.two); // (Wii button 2, or the right mouse button: the jetpack)
     const pad = remote && wii.dpad(remote);
     let dx = 0;
     let dy = 0;
@@ -730,6 +819,11 @@ export default class ZombieGame {
       w.step += s * (w.h > 0 ? 4 : 12);
     }
     w.moving = moving;
+    // Their gun shoots the closest zombie in front of them by itself (with the
+    // jeep's weapon) - they swing their arm to aim, but only so far round.
+    if (!w.gunner) w.gunner = { turretAim: w.heading, lastShot: 0, model: { turret: w.model.turret }, barrel: WALKER_BARREL, arc: WALKER_GUN_ARC };
+    Object.assign(w.gunner, { x: j.x, y: j.y, heading: w.heading, boost: j.boost });
+    this.aimTurret(w.gunner, now, s, WEAPONS[j.weapon]);
     // Back to the jeep: walk into it (once you've been away from it), or tap it.
     const d = Math.hypot(j.x - j.park.x, j.y - j.park.y);
     if (d > GET_IN_REACH + 30) w.armed = true;
@@ -751,7 +845,10 @@ export default class ZombieGame {
     m.legs[0].rotation.x = swing + (w.h > 0 ? 0.25 : 0);
     m.legs[1].rotation.x = -swing + (w.h > 0 ? 0.1 : 0);
     m.arms[0].rotation.x = -swing;
-    m.arms[1].rotation.x = swing;
+    // The right arm holds the gun out, pointing where it's aiming.
+    const aim = m.turret.rotation.y;
+    m.arms[1].rotation.set(-Math.PI / 2 + 0.1, aim, 0);
+    m.turret.position.set(9 + Math.sin(aim) * 17, 42, Math.cos(aim) * 17);
     const flying = w.h > 0 && w.vh > 0;
     m.flame.setEnabled(flying);
     if (flying) m.flame.scaling.y = 0.8 + Math.random() * 0.5;
@@ -885,12 +982,43 @@ export default class ZombieGame {
       return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
     };
     const presses = {}; // (to tell a quick tap from holding to drive)
+    // On a computer: hold the right mouse button for the jetpack (of whoever's
+    // on foot - the one that mouse is walking, if it's walking one).
+    // In the jeep, the right button jumps you out (hold it again for the jetpack).
+    let rightWas = false;
+    let rightJumped = false; // (this press jumped someone out: no jetpack till it's let go)
+    const mouseJet = (e) => {
+      if (e.pointerType !== 'mouse') return;
+      const right = !!(e.buttons & 2);
+      if (right && !rightWas && !this.over) {
+        const mine = this.jeeps.find((jj) => !jj.out && jj.pointerId === e.pointerId);
+        const anyOnFoot = this.jeeps.some((jj) => jj.park && !jj.out);
+        const driver = mine && !mine.park ? mine : !anyOnFoot && this.liveJeeps().find((jj) => !jj.park);
+        if (driver) {
+          this.getOut(driver);
+          rightJumped = true;
+        }
+      }
+      if (!right) rightJumped = false;
+      rightWas = right;
+      for (const jj of this.jeeps) if (jj.walker) jj.walker.mouseJet = false;
+      if (!right || rightJumped) return;
+      const onFoot = (jj) => jj.park && !jj.out;
+      const j = this.jeeps.find((jj) => onFoot(jj) && jj.pointerId === e.pointerId) || this.jeeps.find(onFoot);
+      if (j) j.walker.mouseJet = true;
+    };
+    const noMenu = (e) => e.preventDefault();
     const down = (e) => {
+      mouseJet(e);
+      if (e.button === 2) return; // (the right button is just for jumping out and the jetpack)
       const p = toScreen(e);
       const q = this.world.toBoard(p.x, p.y); // that spot on the field
       presses[e.pointerId] = { t: performance.now(), p, q };
-      // A tap on a hitched trailer unhitches it (that finger doesn't drive).
-      if (!this.over && this.tapTrailer(q.x, q.y)) return;
+      // A tap on a hitched (or dragged) trailer lets it go (that finger doesn't drive).
+      if (!this.over && this.tapTrailer(q.x, q.y)) {
+        delete presses[e.pointerId];
+        return;
+      }
       const free = this.liveJeeps().filter((j) => j.pointerId === null);
       if (!free.length) return;
       free.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
@@ -898,10 +1026,13 @@ export default class ZombieGame {
       free[0].finger = p;
     };
     const move = (e) => {
+      mouseJet(e);
       const j = this.jeeps.find((jj) => jj.pointerId === e.pointerId);
       if (j) j.finger = toScreen(e);
     };
     const up = (e) => {
+      mouseJet(e);
+      if (e.button === 2 && !presses[e.pointerId]) return;
       const j = this.jeeps.find((jj) => jj.pointerId === e.pointerId);
       if (j) this.stopSteering(j);
       // A quick tap on a jeep: get out of it (or, on foot, go and get back in).
@@ -918,11 +1049,13 @@ export default class ZombieGame {
       if (tapped) this.toggleJeep(tapped);
     };
     stage.addEventListener('pointerdown', down);
+    stage.addEventListener('contextmenu', noMenu);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
     this.stopTouch = () => {
       stage.removeEventListener('pointerdown', down);
+      stage.removeEventListener('contextmenu', noMenu);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
@@ -988,6 +1121,7 @@ export default class ZombieGame {
       j.model.blade.setEnabled(this.hasBoost(j, 'dozer', now));
     }
     this.followCamera(s);
+    for (const j of this.jeeps) this.drawHealthBar(j);
     this.moveShots(s, now);
     this.updatePotions(now);
     this.updateBox(now);
@@ -1023,8 +1157,8 @@ export default class ZombieGame {
         z.flashUntil = 0;
         setVisibility(z.model, 1);
       }
-      // (Zombies come through the paths too, not through the trees.)
-      this.moveBy(z, z.r, Math.sin(z.heading) * z.speed * s, -Math.cos(z.heading) * z.speed * s);
+      // (Zombies come through the paths too, not through the trees - and round parked jeeps.)
+      this.walkZombie(z, s, now);
     }
     this.spreadZombies();
     for (const z of this.zombies) {
@@ -1042,10 +1176,17 @@ export default class ZombieGame {
       }
       for (const j of this.liveJeeps()) {
         if (now < j.safeUntil || this.hasBoost(j, 'shield', now)) continue;
-        if (j.park && j.walker.h > JET_SAFE) continue; // (up out of reach on the jetpack)
-        if (Math.hypot(z.x - j.x, z.y - j.y) < ((j.park ? WALKER_RADIUS : JEEP_RADIUS) + z.r) * 0.85) {
+        if (j.park && j.walker.h > JET_SAFE && JET_OVER.includes(z.kind)) continue; // (flying over it on the jetpack)
+        const small = JET_OVER.includes(z.kind);
+        // (A big one the jeep's pushing against counts as touching from a little further off.)
+        const reach = ((j.park ? WALKER_RADIUS : JEEP_RADIUS) + z.r) * (j.park || small ? 0.85 : 0.95);
+        const near = Math.hypot(z.x - j.x, z.y - j.y) < reach;
+        if (!j.park && !small && near && now < j.hitSafeUntil) { this.ram(j, z, now); continue; } // (still pushing into it)
+        if (!j.park && now < j.hitSafeUntil && !small) continue; // (the jeep was just hit - but it still runs over small ones)
+        if (near) {
           this.crash(j, z, now);
           if (this.over) return;
+          if (z.knockedOut) break; // (run over)
         }
       }
     }
@@ -1091,6 +1232,7 @@ export default class ZombieGame {
         j.walker.model.setEnabled(false);
         j.model.setDriver(j.color);
       }
+      j.hp = JEEP_HEALTH; // (a good-as-new jeep)
       Object.assign(j, {
         x: spot.x, y: spot.y, out: false, speed: 0,
         lastWheels: null, safeUntil: now + JOIN_SAFE_MS, boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 },
@@ -1166,9 +1308,17 @@ export default class ZombieGame {
     const R = this.world.reach; // (tilted, the bottom of the screen is a bit narrower)
     const reachX = 2 * R.halfBottom - 2 * JEEP_RADIUS - 20;
     const reachY = R.up + R.down - 2 * JEEP_RADIUS - 20;
+    // Big zombies and the boss are solid: the jeep pushes against them (ramming), not through them.
+    const solid = this.zombies.filter((z) => !JET_OVER.includes(z.kind) && Math.hypot(z.x - j.x, z.y - j.y) < JEEP_RADIUS + z.r + 60);
+    const x0 = j.x;
+    const y0 = j.y;
     this.moveBy(j, JEEP_RADIUS, Math.sin(j.heading) * j.speed * s, -Math.cos(j.heading) * j.speed * s,
       (x, y) => this.walkable(x, y, JEEP_RADIUS)
-        && (!other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY)));
+        && (!other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY))
+        && solid.every((z) => {
+          const d = Math.hypot(x - z.x, y - z.y);
+          return d >= (JEEP_RADIUS + z.r) * 0.8 || d >= Math.hypot(x0 - z.x, y0 - z.y); // (no closer than that - but backing away is fine)
+        }));
 
     j.model.position.copyFrom(this.world.at(j.x, j.y, 0));
     j.model.rotation.y = j.heading;
@@ -1445,10 +1595,17 @@ export default class ZombieGame {
     if (this.points >= BOX_PRICE) {
       this.points -= BOX_PRICE;
       this.drawPoints();
-      j.weapon = pick(Object.keys(WEAPONS).filter((k) => k !== 'gun' && k !== j.weapon));
-      const w = WEAPONS[j.weapon];
-      this.world.burst(b.x, b.y, { count: 20, color: w.color, size: [8, 16], dist: [50, 140], ms: 600, h: 30 });
-      this.popText(j.x, j.y - 60, w.name, w.color, 48);
+      if (this.trailers.length < TRAILER_MAX && Math.random() < BOX_TRAILER_CHANCE) {
+        // A turret trailer rolls out of the box: drive over it (or grab it on foot).
+        this.spawnTrailer(now, b.x, b.y);
+        this.world.burst(b.x, b.y, { count: 20, color: '#9dff6a', size: [8, 16], dist: [50, 140], ms: 600, h: 30 });
+        this.popText(j.x, j.y - 60, '🔫 Turret trailer!', '#9dff6a', 44);
+      } else {
+        j.weapon = pick(Object.keys(WEAPONS).filter((k) => k !== 'gun' && k !== j.weapon));
+        const w = WEAPONS[j.weapon];
+        this.world.burst(b.x, b.y, { count: 20, color: w.color, size: [8, 16], dist: [50, 140], ms: 600, h: 30 });
+        this.popText(j.x, j.y - 60, w.name, w.color, 48);
+      }
       b.moving = true;
       b.hiddenUntil = now + BOX_MOVE_MS;
       b.model.setEnabled(false);
@@ -1568,6 +1725,66 @@ export default class ZombieGame {
     this.holes = this.holes.filter((h) => !h.gone);
   }
 
+  // A zombie's step: straight on, but round any parked jeep (not through
+  // it). If one's blocking the way and it can't get round, it smashes it.
+  walkZombie(z, s, now) {
+    let mx = Math.sin(z.heading) * z.speed * s;
+    let my = -Math.cos(z.heading) * z.speed * s;
+    const parked = this.jeeps.filter((j) => j.park && !j.out);
+    if (!parked.length) {
+      this.moveBy(z, z.r, mx, my);
+      z.stuck = 0;
+      return;
+    }
+    const step = Math.hypot(mx, my);
+    let rounding = false;
+    for (const j of parked) {
+      const g = this.parkedGap(j, z.x, z.y);
+      const R = PARKED_RADIUS + z.r;
+      if (g.d > R + 40 || mx * g.nx + my * g.ny >= 0) continue; // (not heading into it)
+      // Turn to walk along its side, the way round nearer where it was going
+      // (and once it's picked a way, it keeps going that way).
+      const tx = -g.ny;
+      const ty = g.nx;
+      const along = mx * tx + my * ty;
+      if (!z.roundWay) z.roundWay = Math.abs(along) > step * 0.2 ? Math.sign(along) : (Math.random() < 0.5 ? 1 : -1);
+      const k = z.roundWay;
+      rounding = true;
+      const blend = Math.min(1, (R + 40 - g.d) / 40);
+      mx = mx * (1 - blend) + tx * k * step * blend;
+      my = my * (1 - blend) + ty * k * step * blend;
+      const m = Math.hypot(mx, my) || 1;
+      mx = mx / m * step;
+      my = my / m * step;
+    }
+    if (!rounding) z.roundWay = 0;
+    this.moveBy(z, z.r, mx, my, (x, y) => this.walkable(x, y, z.r)
+      && parked.every((j) => this.parkedGap(j, x, y).d >= PARKED_RADIUS + z.r - 0.5));
+    // Held up right by it, getting nowhere (it's in the way): smash it!
+    const near = parked.find((j) => this.parkedGap(j, z.x, z.y).d < PARKED_RADIUS + z.r + 12);
+    if (!near) {
+      z.holdUp = null;
+    } else if (!z.holdUp || Math.hypot(z.x - z.holdUp.x, z.y - z.holdUp.y) > 30) {
+      z.holdUp = { x: z.x, y: z.y, since: now }; // (still getting somewhere: start watching again from here)
+    }
+    if (near && now - z.holdUp.since > SMASH_STUCK_MS && now >= (z.nextSmash || 0)) {
+      z.nextSmash = now + SMASH_EVERY_MS;
+      this.hurtJeep(near, z, now, { knock: false });
+    }
+  }
+
+  // How far (x, y) is from parked jeep j's middle line (front to back), and
+  // which way is straight out from it (nx, ny).
+  parkedGap(j, x, y) {
+    const fx = Math.sin(j.heading);
+    const fy = -Math.cos(j.heading);
+    const along = Math.max(-PARKED_HALF, Math.min(PARKED_HALF, (x - j.park.x) * fx + (y - j.park.y) * fy));
+    const dx = x - (j.park.x + fx * along);
+    const dy = y - (j.park.y + fy * along);
+    const d = Math.hypot(dx, dy) || 0.001;
+    return { d, nx: dx / d, ny: dy / d };
+  }
+
   // Zombies push each other apart so they don't all pile into one blob.
   spreadZombies() {
     for (let i = 0; i < this.zombies.length; i++) {
@@ -1590,12 +1807,16 @@ export default class ZombieGame {
 
   // Swing a jeep's gun toward the closest zombie in range, and fire when lined up.
   // (Trailers use this too, with their own gun: w.)
+  // j.arc (the person's gun): it only swings this far either side of the
+  // way j faces, and only shoots zombies in front of it, inside that.
   aimTurret(j, now, s, w = WEAPONS[j.weapon]) {
     const o = j.park || j; // (on foot: the parked jeep's gun keeps shooting)
+    const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // (-PI..PI)
     let target = null;
     let best = TURRET_RANGE;
     for (const z of this.zombies) {
       const d = Math.hypot(z.x - o.x, z.y - o.y);
+      if (j.arc && Math.abs(turn(Math.atan2(z.x - o.x, -(z.y - o.y)) - j.heading)) > j.arc) continue;
       if (d < best) { best = d; target = z; }
     }
     if (target) {
@@ -1609,14 +1830,21 @@ export default class ZombieGame {
         j.lastShot = now;
       }
     }
+    if (j.arc) {
+      // Nothing to shoot: the arm comes back to point ahead. And never past the arc.
+      let rel = turn(j.turretAim - j.heading);
+      if (!target) rel -= Math.max(-TURRET_TURN * s, Math.min(TURRET_TURN * s, rel)) * 0.5;
+      j.turretAim = j.heading + Math.max(-j.arc, Math.min(j.arc, rel));
+    }
     // The gun sits on the jeep, so its turn is measured from the jeep's heading.
     j.model.turret.rotation.y = j.turretAim - j.heading;
   }
 
   fire(j, now, w = WEAPONS[j.weapon]) {
     const o = j.park || j;
-    const bx = o.x + Math.sin(j.turretAim) * 44; // the end of the barrel
-    const by = o.y - Math.cos(j.turretAim) * 44;
+    const barrel = j.barrel || 44;
+    const bx = o.x + Math.sin(j.turretAim) * barrel; // the end of the barrel
+    const by = o.y - Math.cos(j.turretAim) * barrel;
     for (let i = 0; i < w.shots; i++) {
       const off = w.shots > 1 ? (i / (w.shots - 1) - 0.5) * w.spread : (Math.random() - 0.5) * w.spread;
       const a = j.turretAim + off;
@@ -1709,10 +1937,7 @@ export default class ZombieGame {
     const { W, H } = this.world;
     if (now >= this.nextPotionAt) {
       this.nextPotionAt = now + between(...POTION_EVERY_MS);
-      // Now and then a turret trailer instead (if there's room for another).
-      const waiting = this.trailers.some((t) => !t.everHitched);
-      if (!waiting && this.trailers.length < TRAILER_MAX && Math.random() < TRAILER_CHANCE) this.spawnTrailer(now);
-      else this.spawnPotion(pick(Object.keys(POTIONS)), now);
+      this.spawnPotion(pick(Object.keys(POTIONS)), now);
     }
     // While a jeep is caught, a rescue potion pops up (a new one if it vanishes).
     const someoneCaught = this.jeeps.some((j) => j.out);
@@ -1881,14 +2106,9 @@ export default class ZombieGame {
   // ---------- Turret trailers ----------
 
   // A trailer turns up on the screen (away from the jeeps), waiting to be hitched.
-  spawnTrailer(now) {
-    let x;
-    let y;
-    for (let tries = 0; tries < 20; tries++) {
-      ({ x, y } = this.spotInView(90));
-      const j = this.closestJeep(x, y);
-      if (!j || Math.hypot(x - j.x, y - j.y) > 220) break;
-    }
+  // A turret trailer rolls out at (x, y) (bought from the weapon box: it's
+  // yours, so its gun's already going).
+  spawnTrailer(now, x, y) {
     const t = {
       x, y,
       heading: Math.random() * Math.PI * 2,
@@ -1896,7 +2116,7 @@ export default class ZombieGame {
       lastShot: 0,
       boost: {},           // (aimTurret looks for rapid fire here: trailers never have it)
       jeep: null,          // the jeep pulling it (null = standing on its own)
-      everHitched: false,  // a trailer nobody has hitched yet vanishes after a while
+      everHitched: true,   // (its gun shoots)
       noHitchUntil: 0,
       born: now,
       model: makeTrailer(this),
@@ -1916,15 +2136,19 @@ export default class ZombieGame {
   // Where trailer t's tow bar hooks on: the jeep's tow ball (the first
   // trailer), or the back of the trailer in front (a big jeep's second one).
   towAnchor(t) {
+    if (t.byHand) { // (dragged by someone on foot: they hold the tow bar)
+      const j = t.jeep;
+      return { x: j.x - Math.sin(j.walker.heading) * DRAG_HAND, y: j.y + Math.cos(j.walker.heading) * DRAG_HAND };
+    }
     if (!t.slot) return this.hitchPoint(t.jeep);
-    const front = this.trailers.find((o) => o.jeep === t.jeep && o.slot === t.slot - 1);
+    const front = this.trailers.find((o) => o.jeep === t.jeep && !o.byHand && o.slot === t.slot - 1);
     if (!front) return this.hitchPoint(t.jeep);
     return { x: front.x - Math.sin(front.heading) * TRAILER_BACK, y: front.y + Math.cos(front.heading) * TRAILER_BACK };
   }
 
   // How many trailers jeep j can tow.
   towRoom(j) {
-    return (j.big ? BIG_TRAILERS : 1) - this.trailers.filter((o) => o.jeep === j).length;
+    return (j.big ? BIG_TRAILERS : 1) - this.trailers.filter((o) => o.jeep === j && !o.byHand).length;
   }
 
   updateTrailers(now, s) {
@@ -1944,21 +2168,18 @@ export default class ZombieGame {
         t.heading = Math.atan2(h.x - t.x, -(h.y - t.y)); // the tow bar points at the tow ball
       } else {
         // Standing on its own: drive over it to hitch it on.
-        const age = now - t.born;
-        if (!t.everHitched) {
-          if (age > TRAILER_LASTS_MS) { t.gone = true; continue; }
-          setVisibility(t.model, age > TRAILER_LASTS_MS - 2000 && Math.floor(age / 150) % 2 ? 0.25 : 1);
-        }
         const free = (jj) => !jj.park && this.towRoom(jj) > 0; // (one trailer per jeep; two for a big jeep; not on foot)
         const j = now >= t.noHitchUntil && this.liveJeeps().find((jj) => free(jj)
           && Math.hypot(jj.x - t.x, jj.y - t.y) < JEEP_RADIUS + TRAILER_GRAB);
         if (j) this.hitch(t, j, now);
+        // On foot: walk into it and you grab it (one at a time) and drag it along.
+        const dragger = !j && now >= t.noHitchUntil && this.liveJeeps().find((jj) => jj.park && jj.walker.h < 10
+          && !this.trailers.some((o) => o.jeep === jj && o.byHand)
+          && Math.hypot(jj.x - t.x, jj.y - t.y) < DRAG_REACH);
+        if (dragger) this.grabTrailer(t, dragger);
       }
       // Its gun shoots zombies by itself (not before it's been hitched: until then it's a pickup).
       if (t.everHitched) this.aimTurret(t, now, s, this.trailerGun(t));
-      // The glowing ring says "drive over me" whenever it's not hitched.
-      t.model.ring.setEnabled(!t.jeep);
-      t.model.ring.scaling.setAll(1 + Math.sin(now / 180) * 0.08);
       t.model.position.copyFrom(this.world.at(t.x, t.y, 0));
       t.model.rotation.y = t.heading;
     }
@@ -1978,7 +2199,7 @@ export default class ZombieGame {
 
   hitch(t, j, now) {
     const first = !t.everHitched;
-    t.slot = this.trailers.filter((o) => o.jeep === j).length; // (0 = first, 1 = behind that one)
+    t.slot = this.trailers.filter((o) => o.jeep === j && !o.byHand).length; // (0 = first, 1 = behind that one)
     t.jeep = j;
     t.lastJeep = j;
     t.everHitched = true;
@@ -1999,15 +2220,30 @@ export default class ZombieGame {
     this.popText(t.x, t.y - 40, first ? 'Turret trailer!' : 'Hitched!', '#9dff6a', first ? 40 : 32);
   }
 
+  // Someone on foot (jeep j's driver) grabs trailer t by its tow bar.
+  grabTrailer(t, j) {
+    const first = !t.everHitched;
+    t.jeep = j;
+    t.byHand = true;
+    t.slot = 0;
+    t.lastJeep = j;
+    t.everHitched = true;
+    setVisibility(t.model, 1);
+    this.world.burst(t.x, t.y, { count: 8, color: '#9dff6a', size: [5, 10], dist: [25, 60], ms: 350, h: 20 });
+    this.popText(t.x, t.y - 40, first ? 'Turret trailer!' : 'Grabbed!', '#9dff6a', first ? 40 : 32);
+  }
+
   // Let trailer t go: it stays right there, still shooting.
   unhitch(t, now) {
     // (A trailer behind it hooks straight onto the jeep, or the one in front.)
-    for (const o of this.trailers) if (o.jeep && o.jeep === t.jeep && o.slot > t.slot) o.slot -= 1;
+    if (!t.byHand) for (const o of this.trailers) if (o.jeep && o.jeep === t.jeep && !o.byHand && o.slot > t.slot) o.slot -= 1;
+    const hand = t.byHand;
     t.jeep = null;
+    t.byHand = false;
     t.slot = 0;
     t.noHitchUntil = now + TRAILER_REHITCH_MS;
     this.world.burst(t.x, t.y, { count: 6, color: '#ffd84d', size: [4, 8], dist: [20, 50], ms: 300, h: 20 });
-    this.popText(t.x, t.y - 40, 'Unhitched!', '#ffd84d', 30);
+    this.popText(t.x, t.y - 40, hand ? 'Let go!' : 'Unhitched!', '#ffd84d', 30);
   }
 
   // A tap at (x, y) on the field: if it's on a hitched trailer, unhitch it.
@@ -2215,10 +2451,43 @@ export default class ZombieGame {
 
   // A zombie got jeep j. It's out; when no jeeps are left, the game is over.
   crash(j, zombie, now) {
-    if (j.armor > 0 && !j.park) { // (the armor's on the jeep: no help on foot)
-      this.armorHit(j, zombie, now);
+    if (!j.park) { // in the jeep: the armor takes it first, then the jeep's health
+      // Small zombies get run over (no bulldozer needed) - but it costs a bar.
+      // Big ones and the boss just get knocked back.
+      const runOver = JET_OVER.includes(zombie.kind);
+      if (runOver) {
+        this.world.burst(zombie.x, zombie.y, { count: 8, color: '#ffb347', size: [6, 12], dist: [30, 80], ms: 350 });
+        this.hurtZombie(zombie, zombie.hits, 0, 0, now);
+      }
+      if (!runOver) this.ram(j, zombie, now);
+      if (now < j.hitSafeUntil) return; // (just hit: this one's free)
+      if (j.armor > 0 && runOver) this.armorHit(j, zombie, now);
+      else if (j.armor > 0) { this.setArmor(j, j.armor - 1); this.popText(j.x, j.y - 60, j.armor ? `🛡️ Armor! ${j.armor} left` : '🛡️ Armor gone!', '#d8e0ec', 34); }
+      else this.hurtJeep(j, zombie, now, { knock: false });
+      j.hitSafeUntil = now + (runOver ? JEEP_HIT_SAFE_MS : RAM_HURT_MS); // (a few small ones in one go cost just the one bar)
       return;
     }
+    this.playerOut(j, zombie, now);
+  }
+
+  // Jeep j is driving into a big zombie or the boss: keep pushing and it
+  // gets hurt (a little at a time), and shoved along in front of the jeep.
+  ram(j, z, now) {
+    if (j.speed < RAM_SPEED) return;
+    if (z.kind !== 'boss' && this.lastDt) {
+      const k = RAM_SHOVE * this.lastDt / 1000;
+      this.moveBy(z, z.r, Math.sin(j.heading) * k, -Math.cos(j.heading) * k);
+    }
+    if (now < (z.nextRam || 0)) return;
+    z.nextRam = now + RAM_EVERY_MS;
+    this.world.burst((j.x + z.x) / 2, (j.y + z.y) / 2, { count: 5, color: '#ffb347', size: [5, 10], dist: [20, 50], ms: 250, h: 20 });
+    this.hurtZombie(z, RAM_DAMAGE, z.x - j.x, z.y - j.y, now);
+  }
+
+  // Player j is out (caught on foot, or the jeep's wrecked). When nobody's
+  // left, the game is over.
+  playerOut(j, zombie, now) {
+    if (j.out) return;
     j.out = true;
     this.stopSteering(j);
     wii.rumble(wii.list()[this.jeeps.indexOf(j)], 400); // buzz the remote that was driving it
@@ -3141,7 +3410,6 @@ function makeGarage(game) {
 
 // A turret trailer: a green flatbed on two wheels, a tow bar out the front
 // (+z) to the jeep's tow ball, and a gun turret like the jeep's on top.
-// The glowing ring round it (.ring) shows while it's not hitched.
 function makeTrailer(game) {
   const { scene } = game.world;
   const M = game.mats;
@@ -3173,8 +3441,6 @@ function makeTrailer(game) {
     part(BABYLON.MeshBuilder.CreateBox('barrel', { width: 4, height: 4, depth: 34 }, scene), M.gunDark, x, 9, 22, turret);
   }
   trailer.turret = turret;
-  const ring = part(BABYLON.MeshBuilder.CreateTorus('trailerRing', { diameter: 120, thickness: 5, tessellation: 36 }, scene), M.gold, 0, 2, 0);
-  trailer.ring = ring;
   return trailer;
 }
 
@@ -3239,6 +3505,13 @@ export function makePerson(scene, color, { seated = false } = {}) {
       glowMaterial(scene, '#ff9a2e'), 0, hips - 6, -10);
     flame.setEnabled(false);
     node.flame = flame;
+    // A gun held out in front (node.turret: the game turns it to aim).
+    const gun = new BABYLON.TransformNode('gun', scene);
+    gun.parent = node;
+    gun.position.set(9, hips + 18, 17); // (in the right hand: the game moves it with the arm)
+    put(BABYLON.MeshBuilder.CreateBox('gunBody', { width: 4, height: 5, depth: 9 }, scene), metal, 0, 0, 2, gun);
+    put(BABYLON.MeshBuilder.CreateBox('gunBarrel', { width: 2.4, height: 2.4, depth: 12 }, scene), pants, 0, 1, 10, gun);
+    node.turret = gun;
   }
   return node;
 }
