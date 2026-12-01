@@ -3506,6 +3506,16 @@ export default class Mountain {
     const down = (e) => {
       const now = performance.now();
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, r: null, t: now });
+      // A second finger while one is walking a climber about (on their side
+      // of the screen): the jetpack, while it's down. (Otherwise: zoom.)
+      const walker = [...fingers.values()].find((g) => g.r && !this.driving(g.r));
+      if (fingers.size === 2 && walker && e.pointerType !== 'mouse' && this.runnerFor(e.clientX, stage) === walker.r) {
+        const f = fingers.get(e.pointerId);
+        f.jet = walker.r;
+        f.swiping = true; // (not a tap)
+        walker.r.boosting = true;
+        return;
+      }
       if (fingers.size === 2) {
         // Two fingers: zooming, not running.
         for (const f of fingers.values()) {
@@ -3579,6 +3589,10 @@ export default class Mountain {
       fingers.delete(e.pointerId);
       if (fingers.size < 2) pinch = null;
       if (!f) return;
+      if (f.jet) {
+        f.jet.boosting = false;
+        return;
+      }
       if (f.r) stop(f.r);
       // A quick tap (finger hardly moved) on the spaceship (near the top),
       // the trailer (load or unhitch it) or the jeep (get in / get out).

@@ -896,7 +896,7 @@ export default class ZombieGame {
   walk(j, s, now, coop = null) {
     const w = j.walker;
     const remote = wii.list()[this.jeeps.indexOf(j)];
-    w.jet = !!w.jetBtn || !!w.mouseJet || !!(remote && remote.held.two); // (Wii button 2, or the right mouse button: the jetpack)
+    w.jet = !!w.jetBtn || !!w.mouseJet || w.twoFinger != null || !!(remote && remote.held.two); // (Wii button 2, or the right mouse button: the jetpack)
     const pad = coop ? j.pad : remote && wii.dpad(remote);
     let dx = 0;
     let dy = 0;
@@ -1142,6 +1142,14 @@ export default class ZombieGame {
         return;
       }
       const free = this.liveJeeps().filter((j) => j.pointerId === null);
+      // A second finger while one is walking you about: the jetpack, while it's down.
+      // (With two jeeps, it drives the other jeep instead, if that one's free.)
+      const walking = this.jeeps.find((j) => j.park && !j.out && j.walker && j.pointerId !== null && j.walker.twoFinger == null);
+      if (walking && e.pointerType !== 'mouse' && !free.length) {
+        delete presses[e.pointerId];
+        walking.walker.twoFinger = e.pointerId;
+        return;
+      }
       if (!free.length) return;
       free.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y));
       free[0].pointerId = e.pointerId;
@@ -1154,6 +1162,7 @@ export default class ZombieGame {
     };
     const up = (e) => {
       mouseJet(e);
+      for (const jj of this.jeeps) if (jj.walker?.twoFinger === e.pointerId) jj.walker.twoFinger = null;
       if (e.button === 2 && !presses[e.pointerId]) return;
       const j = this.jeeps.find((jj) => jj.pointerId === e.pointerId);
       if (j) this.stopSteering(j);

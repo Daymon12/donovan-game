@@ -802,7 +802,15 @@ byId('space-zoom').onpointerdown = (event) => {
 };
 
 let pointer = null;
+let jetFinger = null;
 let lastMove = 0;
+const jetUp = (event) => {
+  if (event.pointerId !== jetFinger) return;
+  jetFinger = null;
+  input({ type: 'jet', held: false });
+};
+window.addEventListener('pointerup', jetUp);
+window.addEventListener('pointercancel', jetUp);
 function point(event, tap) {
   const r = stage.getBoundingClientRect();
   const normalized = (v) => Math.max(0, Math.min(1, v));
@@ -813,7 +821,15 @@ const ownControls = () => hosting && mode !== 'zombie';
 stage.onpointerdown = (event) => {
   if (ownControls()) return;
   if (!hosting && video.paused && video.srcObject) void video.play().catch(() => {});
-  if (pointer !== null || event.button !== 0 || event.target.closest('button, .tap')) return;
+  if (event.button !== 0 || event.target.closest('button, .tap')) return;
+  if (pointer !== null) {
+    // A second finger while walking about: the jetpack, while it's down.
+    if (jetFinger === null && event.pointerType !== 'mouse' && !spaceMode()) {
+      jetFinger = event.pointerId;
+      input({ type: 'jet', held: true });
+    }
+    return;
+  }
   pointer = event.pointerId;
   stage.setPointerCapture(pointer);
   point(event, true);
