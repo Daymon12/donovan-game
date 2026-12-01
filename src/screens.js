@@ -19,7 +19,13 @@ import { isCommunityPlanet, communityScreen } from './community.js';
 let leave = () => {}; // cleans up the current screen
 
 function open(world, ui, screen) {
-  leave();
+  // (If tidying up the old screen goes wrong, still go to the new one:
+  // never stuck half way.)
+  try {
+    leave();
+  } catch (err) {
+    console.error('Leaving the screen went wrong:', err);
+  }
   ui.innerHTML = '';
   coopHere(null);
   leave = screen(world, ui) || (() => {});

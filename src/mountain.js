@@ -577,7 +577,7 @@ export default class Mountain {
       scene.fogColor = this.saved.fogColor;
       scene.fogStart = this.saved.fogStart;
       scene.fogEnd = this.saved.fogEnd;
-      this.lights.forEach((l, i) => { l.intensity = this.saved.light[i]; });
+      this.lights.forEach((l, i) => { l.intensity = this.saved.light?.[i] ?? l.intensity; });
       if (this.saved.sunDir) scene.getLightByName('sun').direction.copyFrom(this.saved.sunDir);
       for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
     }

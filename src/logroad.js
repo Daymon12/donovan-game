@@ -667,7 +667,7 @@ export default class LogRoad {
     const entry = {
       position: this.jeep.model.position.clone(), speed: this.jeep.vx,
       camera: this.camera.position.clone(), look: this.camera.getTarget().clone(), fov: this.camera.fov,
-      land: this.land, saved: this.saved, stars: this.oldStars,
+      land: this.land, saved: { ...this.saved, light: this.savedLight }, stars: this.oldStars, // (the lights from before the road, too)
       sky: this.scene.clearColor.clone(), fog: this.scene.fogColor.clone(),
       fogStart: this.scene.fogStart, fogEnd: this.scene.fogEnd,
       light: this.lights.map((l) => l.intensity),
