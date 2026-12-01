@@ -2,6 +2,7 @@
 import { createWorld } from './world.js';
 import { showTitle } from './screens.js';
 import * as sound from './sound.js';
+import { loadCommunityPlanets } from './community.js';
 import { setUpTouch, pressBackButton } from './touch.js';
 
 // The game's size matches the shape of the screen it starts on, so it fills
@@ -36,6 +37,7 @@ ui.innerHTML = '<div class="title" style="top:45%">Loading...</div>';
 const [world] = await Promise.all([
   createWorld(document.getElementById('view'), W, H),
   sound.loadAll(),
+  loadCommunityPlanets(), // other people's planets (planets/list.js)
 ]);
 window.world = world; // for testing from the browser console
 showTitle(world, ui);

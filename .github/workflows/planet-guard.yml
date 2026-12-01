@@ -1,0 +1,33 @@
+# Checks every pull request: someone else's changes may only touch their own
+# planet folder (see tools/planet-guard.mjs and planets/README.md).
+#
+# "pull_request" (not pull_request_target): the pull request's code runs with
+# no secrets and no write access, so a pull request can't do anything here
+# except pass or fail.
+name: planet-guard
+
+on:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  planet-guard:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      # The guard comes from the main branch, so a pull request can't change the rules it's checked by.
+      - name: Get the guard from main
+        run: git show "${{ github.event.pull_request.base.sha }}:tools/planet-guard.mjs" > "$RUNNER_TEMP/planet-guard.mjs"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Only your own planet
+        run: node "$RUNNER_TEMP/planet-guard.mjs" "$AUTHOR" "$BASE" "$HEAD"
+        env:
+          AUTHOR: ${{ github.event.pull_request.user.login }}
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD: ${{ github.event.pull_request.head.sha }}

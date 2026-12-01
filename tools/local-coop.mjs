@@ -134,7 +134,7 @@ createServer(async (req, res) => {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (!['GET', 'HEAD'].includes(req.method)) return json(res, 405, { error: 'Method unavailable.' });
     const path = decodeURIComponent(url.pathname === '/' ? '/lan.html' : url.pathname);
-    if (!/^\/(?:lan\.html|index\.html|manifest\.webmanifest|(?:src|lib|assets|icons)\/.+)$/.test(path)
+    if (!/^\/(?:lan\.html|index\.html|manifest\.webmanifest|(?:src|lib|assets|icons|planets)\/.+)$/.test(path)
       || path.split('/').some((part) => part.startsWith('.')) || path.includes('\\')) {
       return json(res, 404, { error: 'File not found.' });
     }
