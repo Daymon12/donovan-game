@@ -9,15 +9,11 @@
 // steep to walk up (you slide down them), and walk off the edge of the road
 // and you fall to the loop below.
 //
-// Two ways to move (the button bottom-left switches between them; point & go to start with):
-//   Auto run   - tap the road ahead of your climber (or behind to turn round)
-//                and they run along it that way, keeping to the side of the
-//                road you tapped, and keep going.
-//   Point & go - tap a spot and they walk to it, then stop.
-// Double-tap to stop. Hold the screen (or BOOST) for the jetpack - wide gaps
-// need it. Tap a higher bit of road, then jetpack, and you fly straight to
-// it. The bar at the top is its fuel; it fills up again while you're
-// standing on something.
+// Moving is like Zombie Jeep: hold your finger on the screen and your climber
+// goes toward it (and keeps following it as it moves); let go and they stop.
+// Hold JETPACK for the jetpack - wide gaps need it. Hold a finger on a higher
+// bit of road close by and the jetpack flies you straight up to it. The bar
+// at the top is its fuel; it fills up again while you're standing on something.
 // With two players the screen is split: left half Blue, right half Orange.
 //
 // The jeep 🚙: a little Zombie Jeep jeep (open-top: you can see who's
@@ -96,8 +92,8 @@ const REFILL = 0.7;           // ...and fills up this fast (per second) standing
 const HOP_MS = 260;           // hopping down off an edge: a puff of the jetpack this long...
 const LAND_SPEED = 4;         // ...and another before the ground, slowing to this...
 const LAND_PUSH = 80;         // ...with a stronger push than usual (so it's a quick puff)
-const HOLD_MS = 180;          // a press longer than this fires the jetpack
-const DOUBLE_TAP_MS = 320;    // two taps this close together = stop
+const TAP_MS = 300;           // a press shorter than this (that hardly moves) is a tap
+const STEER_MS = 90;          // how often a held finger re-picks where to go
 const PROBE = 0.5;            // walking: look this far ahead...
 const MAX_UP = 0.6;           // ...and it can't be more than this much higher (or it's a wall)
 const STEEP = 1.1;            // ground steeper than this (up per across) is a cliff: you slide down it
@@ -2698,13 +2694,6 @@ export default class Mountain {
     }
   }
 
-  // AUTO RUN button: switch between auto run and point & go.
-  toggleMode(r) {
-    r.mode = r.mode === 'auto' ? 'point' : 'auto';
-    r.running = false;
-    r.goal = null;
-  }
-
   moveRunner(r, s, now) {
     const P = this.P;
     // In the jeep: you go where it goes (moveCart drives it).
@@ -2754,7 +2743,7 @@ export default class Mountain {
     }
     r.moving = r.x !== fx || r.z !== fz;
     if (r.moving) r.face = faceAlong({ x: r.x - fx, z: r.z - fz });
-    // Jetpack: push up while BOOST (or a finger on the screen) is held and there's fuel
+    // Jetpack: push up while JETPACK is held and there's fuel
     // - or by itself, to get up to a higher bit of road you tapped.
     const up = r.aim && r.aim.y > r.y - 1 && r.y < r.aim.y + 2.5 && (!r.ground || r.fuel > 0.3);
     if (up && r.fuel <= 0) r.aim = null; // (out of fuel: down you come, and that's that)
@@ -2779,7 +2768,7 @@ export default class Mountain {
       }
     }
     const hop = now < (r.hopUntil || 0);
-    const jet = (r.boosting || r.touchJet || up || hop || brake) && r.fuel > 0;
+    const jet = (r.boosting || up || hop || brake) && r.fuel > 0;
     if (jet) {
       r.vy += (brake ? LAND_PUSH : BOOST_UP) * s;
       r.fuel = Math.max(0, r.fuel - s / FUEL_SECS);
@@ -2824,7 +2813,7 @@ export default class Mountain {
       this.drawHud();
       return;
     }
-    this.holdToJet(now);
+    this.holdToGo(now);
     if (this.crossing) this.walkBridge(s, now);
     else {
       if (this.farm?.hook) this.hookAtFarm(now); // (the trailer rolling out of the barn to the jeep)
@@ -3119,12 +3108,15 @@ export default class Mountain {
       const [a, b] = [...fingers.values()];
       return Math.hypot(a.x - b.x, a.y - b.y);
     };
-    // Holding a finger down (not zooming) fires that climber's jetpack.
-    this.holdToJet = (now) => {
-      for (const r of this.runners) r.touchJet = false;
+    // Holding a finger on the screen (not zooming): that climber goes toward
+    // the finger, and keeps following it as it moves (like Zombie Jeep). Let
+    // go and they stop. (Worked out a few times a second, not every frame.)
+    this.holdToGo = (now) => {
       if (pinch || this.crossing) return;
       for (const f of fingers.values()) {
-        if (f.r && !f.swiping && now - f.t > HOLD_MS) f.r.touchJet = true;
+        if (!f.r || now - (f.steered || 0) < STEER_MS) continue;
+        f.steered = now;
+        steerTo(f);
       }
     };
     const down = (e) => {
@@ -3132,42 +3124,31 @@ export default class Mountain {
       fingers.set(e.pointerId, { x: e.clientX, y: e.clientY, x0: e.clientX, y0: e.clientY, r: null, t: now });
       if (fingers.size === 2) {
         // Two fingers: zooming, not running.
-        for (const f of fingers.values()) f.r = null;
+        for (const f of fingers.values()) {
+          if (f.r) stop(f.r);
+          f.r = null;
+        }
         pinch = { d: spread(), zoom: this.zoom };
         return;
       }
       // Which climber: one player - always Blue. Two players - your half of
-      // the screen (left = Blue, right = Orange). What it does is decided when
-      // the finger lifts (a hold is the jetpack, not a tap).
-      fingers.get(e.pointerId).r = this.runnerFor(e.clientX, stage);
+      // the screen (left = Blue, right = Orange).
+      const f = fingers.get(e.pointerId);
+      f.r = this.runnerFor(e.clientX, stage);
+      // (a finger already steering that climber hands over to this one)
+      for (const g of fingers.values()) if (g !== f && g.r === f.r) g.r = null;
     };
-    // A quick tap on the mountain: run along the road that way (auto run) or
-    // walk to that spot (point & go). Two quick taps: stop.
-    const tapped = (f, now) => {
+    const stop = (r) => {
+      r.running = false;
+      r.goal = null;
+      if (r.ground && !r.aim?.across) r.aim = null;
+    };
+    // Head for the spot under finger f: walk there (or drive the jeep there).
+    const steerTo = (f) => {
       const r = f.r;
-      // Tapped the cart itself: get out of it (or in, if you're right by it).
-      // Tapped the trailer (hitched): unhitch it.
-      if (this.tapTrailer(this.canvasXY(f.x, f.y, canvas))) return;
-      if (this.tapCart(this.canvasXY(f.x, f.y, canvas), r)) return;
-      if (now - (r.lastTap || 0) < DOUBLE_TAP_MS) {
-        r.running = false;
-        r.goal = null;
-        r.aim = null;
-        r.lastTap = 0;
-        return;
-      }
-      r.lastTap = now;
       const P = this.P;
       const hit = this.pickGround(f.x, f.y, canvas);
-      if (!hit) {
-        // (the sky: just which way, by which side of the climber it is)
-        if (r.mode === 'auto') {
-          r.dir = this.runners.length > 1 ? this.halfSide(f.x, r, stage) : this.sideOf(this.canvasXY(f.x, f.y, canvas), r);
-          r.goal = null;
-          r.running = true;
-        }
-        return;
-      }
+      if (!hit) return; // (the sky: keep going where you were)
       const rc = roadAt(P, hit.x, hit.z, hit.y);
       const [o0, o1] = offRange(P, rc.a);
       const off = clamp(rc.off, o0, o1);
@@ -3179,30 +3160,24 @@ export default class Mountain {
       // (the other side of a gap with no bridge: fly over it too)
       const gap = Math.abs(baseY(P, rc.a) - baseY(P, r.ra)) <= 3 && P.gaps.find((g) => !g.built
         && Math.abs(g.y - baseY(P, r.ra)) < 2 && Math.min(r.ra, rc.a) < g.a1 && Math.max(r.ra, rc.a) > g.a0);
-      r.aim = close && (gap || Math.abs(baseY(P, rc.a) - baseY(P, r.ra)) > 3)
+      const aim = close && (gap || Math.abs(baseY(P, rc.a) - baseY(P, r.ra)) > 3)
         ? { ...G, across: gap ? (gap.a0 + gap.a1) / 2 : null } : null;
+      if (aim || !r.aim || r.ground) r.aim = aim;
       r.hopped = false;
-      // In the jeep, a tap just behind it: back up to there (and stop).
+      r.running = false;
+      // In the jeep, a finger just behind it: back up to there.
       if (this.driving(r)) {
         const c = this.cart;
         const dx = G.x - c.x;
         const dz = G.z - c.z;
         if (dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw) < -1 && Math.hypot(dx, dz) < BACK_UP && Math.abs(G.y - c.y) < 3) {
-          r.running = false;
           r.aim = null;
           r.goal = { ...G, back: true };
           return;
         }
       }
       if (Math.abs(rc.a - r.ra) > 1e-3) r.dir = Math.sign(rc.a - r.ra);
-      if (r.mode === 'auto') {
-        r.wantOff = off;
-        r.goal = null;
-        r.running = true;
-      } else {
-        r.running = false;
-        r.goal = G;
-      }
+      r.goal = G;
     };
     const move = (e) => {
       const f = fingers.get(e.pointerId);
@@ -3213,19 +3188,20 @@ export default class Mountain {
         this.setZoom(pinch.zoom * pinch.d / Math.max(10, spread()));
         return;
       }
-      if (Math.hypot(f.x - f.x0, f.y - f.y0) > swipeDist() / 2) f.swiping = true; // (moving the finger: not a tap, or a hold for the jetpack)
+      if (Math.hypot(f.x - f.x0, f.y - f.y0) > swipeDist() / 2) f.swiping = true; // (moving the finger: not a tap)
     };
     const up = (e) => {
       const f = fingers.get(e.pointerId);
-      const now = performance.now();
-      // A quick tap on the spaceship (near the top): off to space.
-      if (f && !pinch && !f.swiping && now - f.t < HOLD_MS && this.tapShip(this.canvasXY(f.x, f.y, canvas))) {
-        fingers.delete(e.pointerId);
-        return;
-      }
-      if (f?.r && !pinch && !this.crossing && !f.swiping && now - f.t < HOLD_MS) tapped(f, now);
       fingers.delete(e.pointerId);
       if (fingers.size < 2) pinch = null;
+      if (!f) return;
+      if (f.r) stop(f.r);
+      // A quick tap (finger hardly moved) on the spaceship (near the top),
+      // the hitched trailer (unhitch it) or the jeep (get in / get out).
+      if (f.swiping || performance.now() - f.t > TAP_MS) return;
+      const at = this.canvasXY(f.x, f.y, canvas);
+      if (this.tapShip(at)) return;
+      if (f.r && !this.crossing && !this.tapTrailer(at)) this.tapCart(at, f.r);
     };
     const wheel = (e) => {
       e.preventDefault();
@@ -3357,7 +3333,7 @@ export default class Mountain {
   showHint() {
     const { W, H } = this.world;
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = (this.atFarm() ? '🐔 First drive the jeep up to the farm to get the chickens!<br>' : '') + '👆 Tap the road to go there (a ledge up: the jetpack flies you) · 👆👆 Double-tap to stop<br>🚙 Drive the jeep to the top (tap it to get in or out) · Tap the 🐔 trailer to unhitch it, back into it to hook it on · At a gap: 🪙 buy the bridge posts, walk to one side, fly to the other'
+    hint.innerHTML = (this.atFarm() ? '🐔 First drive the jeep up to the farm to get the chickens!<br>' : '') + '👆 Hold your finger where to go, let go to stop (a ledge up: the jetpack flies you) · 🚀 Hold JETPACK to fly<br>🚙 Drive the jeep to the top (tap it to get in or out) · Tap the 🐔 trailer to unhitch it, back into it to hook it on · At a gap: 🪙 buy the bridge posts, walk to one side, fly to the other'
       + (this.zombiesOn ? '<br>🧟 Don\'t let the zombies get your jeep!' : '');
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px`, width: `${W * 0.88}px` });
     this.ui.append(hint);
@@ -3381,8 +3357,8 @@ export default class Mountain {
       { width: 300, height: 84, fontSize: 38, color: '#2ecc71' });
   }
 
-  // One player: AUTO RUN bottom-left, BOOST bottom-right. Two players (sitting
-  // side by side): each gets AUTO RUN + BOOST in their own bottom corner.
+  // One player: GET IN bottom-left, JETPACK bottom-right. Two players (sitting
+  // side by side): each gets GET IN + JETPACK in their own bottom corner.
   layoutControls() {
     const { W, H } = this.world;
     // Two players: show each player's half of the screen.
@@ -3409,15 +3385,13 @@ export default class Mountain {
       : [[[100, H - 100], [W - 100, H - 100]]];
     this.runners.forEach((r, i) => {
       const [[jx, jy], [bx, by]] = spots[i];
-      const run = this.roundButton(jx, jy, B, 'AUTO RUN', r.color, () => this.toggleMode(r), null);
-      run.classList.add('auto-run');
-      r.runBtn = run;
-      const boost = this.roundButton(bx, by, B, 'BOOST', r.color, () => { r.boosting = true; }, () => { r.boosting = false; });
-      // 🚙 Get in / get out (over the AUTO RUN button).
-      const car = this.roundButton(jx, jy - B - 22, B * 0.85, 'GET IN', r.color, () => this.jeepButton(r), null);
+      // 🚙 Get in / get out, and the jetpack (hold it) - like Zombie Jeep.
+      const car = this.roundButton(jx, jy, B, 'GET IN', r.color, () => this.jeepButton(r), null);
       car.classList.add('jeep-btn');
       r.jeepBtn = car;
-      this.controls.push(run, boost, car);
+      const boost = this.roundButton(bx, by, B, 'JETPACK', r.color, () => { r.boosting = true; }, () => { r.boosting = false; });
+      boost.classList.add('jeep-btn');
+      this.controls.push(boost, car);
       // Jetpack fuel bar (top middle; the second player's under the first).
       const wrap2 = el('div', 'climb-fuel');
       Object.assign(wrap2.style, { left: `${W / 2}px`, top: `${40 + i * 44}px` });
@@ -3474,18 +3448,11 @@ export default class Mountain {
       if (!f) return;
       f.fill.style.width = `${Math.round(r.fuel * 100)}%`;
       f.wrap.classList.toggle('empty', r.fuel < 0.05);
-      // The mode button: green AUTO RUN, or blue POINT & GO.
       if (r.jeepBtn) {
         const inJeep = this.driving(r);
         const label = inJeep ? '🚙 GET OUT' : '🚙 GET IN';
         if (r.jeepBtn.firstChild.textContent !== label) r.jeepBtn.firstChild.textContent = label;
         r.jeepBtn.classList.toggle('on', inJeep);
-      }
-      if (r.runBtn) {
-        const auto = r.mode === 'auto';
-        r.runBtn.firstChild.textContent = auto ? 'AUTO RUN' : 'POINT & GO';
-        r.runBtn.classList.toggle('on', auto);
-        r.runBtn.classList.toggle('point', !auto);
       }
     });
   }
