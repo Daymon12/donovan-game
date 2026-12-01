@@ -42,13 +42,17 @@ import { PLANETS, STATION, levelName, saveSpot, saveDamage, lastDamage } from '.
 
 const CHUNK = 900;            // size of one square of space (pixels)
 const LOAD_EDGE = 500;        // make squares this far past the edge of the screen
-// Asteroid sizes: how big, how many hits to smash, points for smashing it,
-// and how many times you can crash your ship into it before it breaks up
-// (no points for those).
+// Asteroid sizes: how big, how many hits to smash, points for smashing it.
+// Crashing your ship into one (no points for those):
+//   smashAt   - flying at least this fast (pixels/second through space) you
+//               smash straight through it, no bounce, losing smashCost blocks.
+//               Zoomed out you fly faster: 🔍 ~440, all the way out ~590.
+//   bumps     - slower than that you bounce off it (1 block each time), and
+//               it breaks up after this many bumps.
 const ROCK_SIZES = [
-  { chance: 0.5, r: [22, 30], hits: 3, points: 1, bumps: 1 },
-  { chance: 0.35, r: [38, 46], hits: 7, points: 3, bumps: 2 },
-  { chance: 0.15, r: [60, 72], hits: 14, points: 6, bumps: 3 },
+  { chance: 0.5, r: [22, 30], hits: 3, points: 1, smashAt: 0, smashCost: 0, bumps: 1 },
+  { chance: 0.35, r: [38, 46], hits: 7, points: 3, smashAt: 350, smashCost: 2, bumps: 2 },
+  { chance: 0.15, r: [60, 72], hits: 14, points: 6, smashAt: 550, smashCost: 3, bumps: 3 },
 ];
 const TANK = 28000;           // a full tank flies this far (pixels)
 // 💥 Bumping into asteroids: each bump knocks out one block of the damage
@@ -829,7 +833,7 @@ export default class Explore {
     for (const mesh of model.getChildMeshes()) if (mesh.material && !c.mats.includes(mesh.material)) c.mats.push(mesh.material);
     const a = rand() * Math.PI * 2;
     const rock = {
-      id: rid, x: p.x, y: p.y, r, model, hp: size.hits, points: size.points, bumps: size.bumps, scored: false,
+      id: rid, x: p.x, y: p.y, r, model, hp: size.hits, points: size.points, bumps: size.bumps, smashAt: size.smashAt, smashCost: size.smashCost, scored: false,
       vx: 0, vy: 0, drift: { x: Math.cos(a) * 6, y: Math.sin(a) * 6 }, turn: (rand() - 0.5) * 0.8,
     };
     model.position.copyFrom(this.world.at(p.x, p.y, 0));
@@ -871,9 +875,13 @@ export default class Explore {
     return best;
   }
 
-  // Ship into a rock: bounce off, and (unless it just got bumped) lose a block.
+  // Ship into a rock. Fast enough for that size (see ROCK_SIZES): smash
+  // straight through it, losing its smashCost blocks. Too slow: bounce off,
+  // and (unless it just got bumped) lose a block.
   bumpRocks(ship, now) {
     const me = (ship.hitW + ship.hitH) / 2;
+    const z = this.world.zoom || 1;
+    const speed = Math.hypot(ship.vx || 0, ship.vy || 0) / z; // (through space, not on the screen)
     for (const rock of [...this.rocks]) { // (a copy: bumps can break rocks)
       if (ship.tow?.obj === rock) continue; // (the rock on your hook doesn't hurt)
       const dx = ship.x - rock.x;
@@ -881,12 +889,22 @@ export default class Explore {
       const d = Math.hypot(dx, dy) || 1;
       const reach = rock.r + me;
       if (d >= reach) continue;
-      // Push them apart and knock the ship back (the rock gets a shove too).
       const nx = dx / d;
       const ny = dy / d;
+      if (speed >= rock.smashAt) {
+        // Smash! It explodes and the ship keeps going. Every rock counts,
+        // even one right after another (but not while coming back after a crash).
+        this.breakRock(rock, ship, { points: false });
+        if (rock.smashCost) {
+          this.world.burst(rock.x, rock.y, { count: 10, color: '#ff8a1f', size: [6, 14], dist: [rock.r, rock.r + 70], ms: 400 });
+          if (now >= (ship.comebackUntil || 0)) this.hurt(ship, now, rock.smashCost);
+          if (!ship.alive) return;
+        }
+        continue;
+      }
+      // Too slow: push them apart and knock the ship back (the rock gets a shove too).
       ship.x += nx * (reach - d);
       ship.y += ny * (reach - d);
-      const z = this.world.zoom || 1;
       ship.vx = nx * BUMP_BOUNCE * z; // (ship speeds are screen speeds)
       ship.vy = ny * BUMP_BOUNCE * z;
       ship.target = { x: ship.x, y: ship.y };
@@ -895,8 +913,8 @@ export default class Explore {
       ship.place();
       if (now < ship.safeUntil) continue;
       this.world.burst(rock.x + nx * rock.r, rock.y + ny * rock.r, { count: 10, color: '#c8a27a', size: [5, 11], dist: [20, 60], ms: 350 });
-      // The rock takes the bump too: small ones break up at once, medium
-      // ones after 2 bumps, big ones after 3. (No points for crashing!)
+      // The rock takes the bump too: medium ones break up after 2 bumps,
+      // big ones after 3. (No points for crashing!)
       rock.bumps -= 1;
       if (rock.bumps <= 0) this.breakRock(rock, ship, { points: false });
       this.hurt(ship, now);
@@ -904,9 +922,10 @@ export default class Explore {
     }
   }
 
-  // One block off the damage meter. None left: boom.
-  hurt(ship, now) {
-    ship.health -= 1;
+  // n blocks off the damage meter. None left: boom.
+  hurt(ship, now, n = 1) {
+    const before = ship.health;
+    ship.health = Math.max(0, ship.health - n);
     ship.iceCharge = 0;
     ship.repairT = 0;
     ship.flashUntil = now + 140;
@@ -916,7 +935,7 @@ export default class Explore {
     this.world.shake(150, 6);
     if (ship.health <= 0) {
       this.blowUp(ship, 'crash');
-    } else if (ship.health === 3) {
+    } else if (before > 3 && ship.health <= 3) {
       this.banner(ship.repair ? '⚠️ Lots of damage! Your 🔧 is fixing it' : '⚠️ Lots of damage! Fly to 🛠️ your space station', '#ff4d4d');
     }
   }
@@ -1117,6 +1136,7 @@ export default class Explore {
       ship.vy = 0;
       ship.alive = true;
       ship.safeUntil = performance.now() + 2000; // (a moment to get clear of any rocks)
+      ship.comebackUntil = ship.safeUntil;
       ship.model.setEnabled(true);
       ship.jet?.setEnabled(true);
       ship.place();
