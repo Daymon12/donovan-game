@@ -545,11 +545,14 @@ async function playFrames() {
   }
 }
 
+// The host's game picture for the other device, as sharp as the host draws
+// it (up to 1920 wide - an iPad screen is 2388).
+const PICTURE_WIDTH = 1920;
 function captureGame() {
-  if (lan) return canvas.captureStream(30);
   const frame = document.createElement('canvas');
-  frame.width = 960;
-  frame.height = Math.round(frame.width * H / W);
+  const scale = Math.min(1, PICTURE_WIDTH / canvas.width);
+  frame.width = Math.round(canvas.width * scale);
+  frame.height = Math.round(canvas.height * scale);
   const context = frame.getContext('2d', { alpha: false });
   let lastFrame = -Infinity;
   const observer = world.scene.onAfterRenderObservable.add(() => {
@@ -560,7 +563,26 @@ function captureGame() {
     }
   });
   stopCapture = () => world.scene.onAfterRenderObservable.remove(observer);
-  return frame.captureStream(30);
+  const picture = frame.captureStream(30);
+  for (const track of picture.getVideoTracks()) track.contentHint = 'detail'; // (keep it sharp)
+  return picture;
+}
+
+// Video calls start blurry and low: the two devices are on the same Wi-Fi,
+// so let the picture use lots of it and keep its full size.
+async function sharpenVideo(connection) {
+  for (const sender of connection.getSenders()) {
+    if (sender.track?.kind !== 'video') continue;
+    try {
+      const p = sender.getParameters();
+      if (!p.encodings?.length) p.encodings = [{}];
+      p.encodings[0].maxBitrate = 15_000_000;
+      p.encodings[0].maxFramerate = 30;
+      p.encodings[0].scaleResolutionDownBy = 1;
+      p.degradationPreference = 'maintain-resolution';
+      await sender.setParameters(p);
+    } catch { /* Older browsers: the normal picture. */ }
+  }
 }
 
 const sendSignal = (signal) => pairing?.send('signal', { signal });
@@ -582,6 +604,7 @@ async function openPeer() {
     const offer = await connection.createOffer();
     await connection.setLocalDescription(offer);
     sendSignal({ kind: 'description', data: connection.localDescription });
+    await sharpenVideo(connection);
   } else {
     connectionTimer = setTimeout(requestFallback, lan ? 6500 : 18_000);
     connection.ondatachannel = ({ channel: data }) => attachChannel(data);
@@ -889,4 +912,15 @@ window.addEventListener('blur', () => {
 window.addEventListener('pagehide', () => pairing?.close());
 
 // For testing from the browser console.
-window.coop = { status: () => ({ channel: channel?.readyState, peer: peer?.connectionState, fallback, mode, hosting, playing, role: mine.role }) };
+window.coop = {
+  // The picture being sent / shown: its size, frames per second and bitrate.
+  async video() {
+    const out = [];
+    for (const r of (await peer?.getStats())?.values() || []) {
+      if ((r.type === 'outbound-rtp' || r.type === 'inbound-rtp') && r.kind === 'video') {
+        out.push({ type: r.type, width: r.frameWidth, height: r.frameHeight, fps: r.framesPerSecond, bytes: r.bytesSent ?? r.bytesReceived, limit: r.qualityLimitationReason });
+      }
+    }
+    return out;
+  },
+  status: () => ({ channel: channel?.readyState, peer: peer?.connectionState, fallback, mode, hosting, playing, role: mine.role }) };
