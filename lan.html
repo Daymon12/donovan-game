@@ -1,0 +1,61 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+  <title>Donovan’s Games · Co-op</title>
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="stylesheet" href="src/style.css">
+  <link rel="stylesheet" href="src/local-coop.css">
+  <script type="module" src="src/local-coop.js"></script>
+</head>
+<body class="local-coop">
+  <main id="local-lobby">
+    <div id="lobby-sky"></div>
+    <header id="lobby-top">
+      <a id="local-back" href="index.html">◀ Back</a>
+      <h1>Co-op</h1>
+      <button type="button" id="lobby-name" title="Change your name"></button>
+    </header>
+    <!-- Everyone else on the Wi-Fi stands in the back row. Tap someone who's ready to join them. -->
+    <div id="lobby-crowd"></div>
+    <!-- Your party: the host in the middle, the other player a little behind at the side. -->
+    <div id="lobby-party">
+      <div id="lobby-floor"></div>
+      <div class="slot" id="slot-main"></div>
+      <div class="slot" id="slot-side"></div>
+    </div>
+    <p id="local-status" role="status"></p>
+    <div id="lobby-actions">
+      <button type="button" id="lobby-ready">Ready</button>
+      <button type="button" id="lobby-start">▶ Start</button>
+      <button type="button" id="lobby-leave" hidden>Leave party</button>
+    </div>
+  </main>
+  <div id="stage" hidden>
+    <canvas id="view" hidden></canvas>
+    <video id="local-video" autoplay muted playsinline hidden></video>
+    <img id="local-picture" alt="Shared game view" hidden>
+    <div id="ui"></div>
+    <!-- On the jeep planet (both devices), and for the player on the other device in space. -->
+    <div id="local-hud">
+      <div id="local-wave"></div>
+      <div id="local-role" role="status"></div>
+      <button id="local-seat" type="button">Get in</button>
+      <button id="local-jet" type="button">Jetpack</button>
+      <button id="local-exit" type="button">Leave</button>
+    </div>
+    <div id="space-hud" hidden>
+      <div id="space-pad">
+        <button type="button" class="tap" id="space-fire">⚡<span>Shoot</span></button>
+        <button type="button" class="tap space-power" data-power="electric">⚡</button>
+        <button type="button" class="tap space-power" data-power="freeze">❄️</button>
+        <button type="button" class="tap" id="space-zoom">🔍</button>
+        <button type="button" class="tap" id="space-boost">🚀<span>Boost</span></button>
+      </div>
+      <div id="space-gauges"><div id="space-health"></div><div id="space-fuel"><div></div></div></div>
+      <button id="space-exit" type="button" class="tap">Leave</button>
+    </div>
+  </div>
+</body>
+</html>

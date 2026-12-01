@@ -1,0 +1,14 @@
+name = "donovan-game-pairing"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+APP_ORIGIN = "https://daymon12.github.io"
+
+[[durable_objects.bindings]]
+name = "LOBBY"
+class_name = "PairingLobby"
+
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["PairingLobby"]

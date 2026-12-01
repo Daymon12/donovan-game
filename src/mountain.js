@@ -176,8 +176,10 @@ const HEN_RUN = 13;           // a chicken's top running speed (quicker than the
 const HEN_FLY = 15;           // ...and flying speed
 const COIN_SEEN = 18;         // a coin or star this close to the trailer...
 const FETCH_BEHIND = 3.5;     // ...that the back of the trailer has gone this far past (about 10 ft): a chicken scurries back for it
-const FARM_GRAB = 10;          // first peak: drive the jeep this close to the farm's barn door and the trailer hooks on
-const FARM_HOOK_MS = 1000;    // ...rolling out of the barn to the jeep (this long)
+const FARM_GRAB = 10;         // how close you must be to tap the parked trailer
+const FARM_NOTICE = 26;       // the first two zombies are visible on approach
+const FARM_WAVE_MS = 480;     // time between the four zombies leaving the cave
+const FARM_HOOK_MS = 1000;    // the loaded trailer rolls behind the jeep in this long
 const PEN = 2.6;              // half the size of the chickens' pen at the farm
 const SHIP_SIZE = 5.5;        // the spaceship on each summit (the climber is about 2 tall)
 const SHIP_REACH = 3;         // walk this close to it to get in
@@ -412,14 +414,15 @@ export default class Mountain {
   // ({ peak, coins, collected, zombiesOn, players }, see toTrip()).
   // onSpace(state): got in a spaceship (screens.js flies you off to space).
   // dropOff: you came by rocket from space - it lands and drops you off.
-  // driveIn: you drove here along the Log Road from Zombie Jeep (in the jeep).
-  constructor(world, ui, { onBack, onRestart, onSpace = null, resume = null, dropOff = false, driveIn = false }) {
+  // roadPreview: build the real mountain while Log Road still owns the camera.
+  constructor(world, ui, { onBack, onRestart, onSpace = null, resume = null, dropOff = false, roadPreview = false, paint = 'green', driver = null }) {
     this.world = world;
     this.ui = ui;
     this.scene = world.scene;
     this.onBack = onBack;
     this.onRestart = onRestart;
     this.onSpace = onSpace;
+    this.roadPreview = roadPreview;
     const { scene } = this;
     this.root = new BABYLON.TransformNode('mountain', scene);
     this.mats = [];
@@ -430,12 +433,14 @@ export default class Mountain {
       camera: scene.activeCamera, clear: scene.clearColor.clone(),
       fogMode: scene.fogMode, fogColor: scene.fogColor.clone(), fogStart: scene.fogStart, fogEnd: scene.fogEnd,
     };
-    const sky = hex('#8fd3ff');
-    scene.clearColor = new BABYLON.Color4(sky.r, sky.g, sky.b, 1);
-    scene.fogMode = BABYLON.Scene.FOGMODE_LINEAR;
-    scene.fogColor = hex('#b9e4ff');
-    scene.fogStart = 300;
-    scene.fogEnd = 1300;
+    if (!roadPreview) {
+      const sky = hex('#8fd3ff');
+      scene.clearColor = new BABYLON.Color4(sky.r, sky.g, sky.b, 1);
+      scene.fogMode = BABYLON.Scene.FOGMODE_LINEAR;
+      scene.fogColor = hex('#b9e4ff');
+      scene.fogStart = 300;
+      scene.fogEnd = 1300;
+    }
     this.oldStars = scene.meshes.filter((m) => /^star\d+$/.test(m.name) && m.isEnabled());
     for (const m of this.oldStars) m.setEnabled(false);
     this.glow = scene.getGlowLayerByName('glow');
@@ -443,7 +448,7 @@ export default class Mountain {
     this.lights = ['sky', 'sun'].map((n) => scene.getLightByName(n)).filter(Boolean);
     this.saved.light = this.lights.map((l) => l.intensity);
     this.saved.sunDir = scene.getLightByName('sun')?.direction.clone();
-    for (const l of this.lights) l.intensity *= l.name === 'sun' ? 0.5 : 0.75;
+    if (!roadPreview) for (const l of this.lights) l.intensity *= l.name === 'sun' ? 0.5 : 0.75;
     this.dayLight = this.lights.map((l) => l.intensity);
 
     // Our own camera: perspective, from above, circling the mountain with you.
@@ -451,7 +456,7 @@ export default class Mountain {
     this.camera.fov = 0.8;
     this.camera.minZ = 0.5;
     this.camera.maxZ = 4000;
-    scene.activeCamera = this.camera;
+    if (!roadPreview) scene.activeCamera = this.camera;
     this.zoom = ZOOM.start;
     this.look = null;
     this.camAngle = 0;
@@ -477,39 +482,105 @@ export default class Mountain {
 
     this.runners = [];
     this.addRunner(0);
-    this.makeCart();
+    if (driver) this.runners[0].color = driver;
+    this.makeCart(paint);
     this.makeChickens();
     // (the very start: no trailer yet - it's at the farm, with the chickens)
     if (!resume && this.cur === 0) this.makeFarm();
-    this.makeHud();
     this.started = false;
     this.lost = false;
+    if (roadPreview) {
+      this.cart.model.setEnabled(false);
+      for (const r of this.runners) r.model.setEnabled(false);
+      return;
+    }
+    this.makeHud();
     if (resume) this.resumeAtTop(resume);
-    else if (dropOff || driveIn) this.startClimbing();
+    else if (dropOff) this.startClimbing();
     else this.askZombies();
     this.setUpTouch();
     if (dropOff) this.dropOff(!!resume);
-    if (driveIn) setTimeout(() => { if (!this.destroyed) this.banner('🚙 You made it to the Mountain!', 'Drive the jeep to the top!'); }, 400);
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.mountain = this; // for testing from the browser console
   }
 
   get P() { return this.peaks[this.cur]; }
 
+  prepareRoadView(joinX, jeepScale) {
+    const { a0 } = this.P;
+    const start = roadSpot(this.P, a0);
+    const ahead = roadSpot(this.P, a0 + 0.015).subtract(start);
+    this.roadScale = jeepScale / this.cart.jeep.scaling.x;
+    this.root.scaling.setAll(this.roadScale);
+    this.root.rotation.y = -faceAlong(ahead);
+    const anchor = BABYLON.Vector3.TransformCoordinates(start, this.root.computeWorldMatrix(true));
+    this.root.position.set(joinX - anchor.x, -anchor.y, -anchor.z);
+  }
+
+  enterFromRoad(entry) {
+    const fromRoad = BABYLON.Matrix.Invert(this.root.computeWorldMatrix(true));
+    const map = (p) => BABYLON.Vector3.TransformCoordinates(p, fromRoad);
+    this.root.position.setAll(0);
+    this.root.rotation.setAll(0);
+    this.root.scaling.setAll(1);
+    entry.land.rotationQuaternion = BABYLON.Quaternion.Identity();
+    fromRoad.decompose(entry.land.scaling, entry.land.rotationQuaternion, entry.land.position);
+    entry.land.parent = this.root;
+    this.mats.push(...entry.materials);
+    this.saved = { ...entry.saved, sunDir: this.saved.sunDir };
+    this.oldStars = entry.stars;
+    for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(false);
+
+    const p = map(entry.position);
+    p.y = groundAt(this.P, p.x, p.z, p.y + 0.5);
+    const forward = BABYLON.Vector3.TransformNormal(BABYLON.Axis.X, fromRoad);
+    this.placeCart(p, faceAlong(forward));
+    this.cart.speed = Math.min(entry.speed / this.roadScale, DRIVE + 5);
+    this.cart.model.setEnabled(true);
+    Object.assign(this.runners[0], { x: p.x, y: p.y, z: p.z });
+    this.runners[0].model.setEnabled(true);
+    this.camAngle = Math.atan2(p.x - this.P.cx, this.P.cz - p.z);
+    this.look = map(entry.look);
+    const offset = map(entry.camera).subtract(this.look);
+    this.camDist = offset.length();
+    this.camDir = offset.normalize();
+    this.camera.position.copyFrom(map(entry.camera));
+    this.camera.setTarget(this.look);
+    this.camera.fov = entry.fov;
+    const { scene } = this;
+    scene.activeCamera = this.camera;
+    scene.clearColor = entry.sky;
+    scene.fogColor = entry.fog;
+    scene.fogMode = BABYLON.Scene.FOGMODE_LINEAR;
+    scene.fogStart = entry.fogStart / this.roadScale;
+    scene.fogEnd = entry.fogEnd / this.roadScale;
+    this.lights.forEach((l, i) => { l.intensity = entry.light[i]; });
+    this.dayLight = entry.light;
+    this.roadPreview = false;
+    this.roadCameraBlend = true;
+    this.makeHud();
+    this.startClimbing();
+    this.setUpTouch();
+    this.stopFrames = this.world.onFrame((now, dt) => this.update(now, dt));
+    window.mountain = this;
+  }
+
   destroy() {
     this.destroyed = true;
-    this.stopFrames();
-    this.stopTouch();
+    this.stopFrames?.();
+    this.stopTouch?.();
     const { scene } = this;
-    scene.activeCamera = this.saved.camera;
-    scene.clearColor = this.saved.clear;
-    scene.fogMode = this.saved.fogMode;
-    scene.fogColor = this.saved.fogColor;
-    scene.fogStart = this.saved.fogStart;
-    scene.fogEnd = this.saved.fogEnd;
-    this.lights.forEach((l, i) => { l.intensity = this.saved.light[i]; });
-    if (this.saved.sunDir) scene.getLightByName('sun').direction.copyFrom(this.saved.sunDir);
-    for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
+    if (!this.roadPreview) {
+      scene.activeCamera = this.saved.camera;
+      scene.clearColor = this.saved.clear;
+      scene.fogMode = this.saved.fogMode;
+      scene.fogColor = this.saved.fogColor;
+      scene.fogStart = this.saved.fogStart;
+      scene.fogEnd = this.saved.fogEnd;
+      this.lights.forEach((l, i) => { l.intensity = this.saved.light[i]; });
+      if (this.saved.sunDir) scene.getLightByName('sun').direction.copyFrom(this.saved.sunDir);
+      for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
+    }
     this.clearZombies();
     this.clearSwarm();
     this.clearBridgeCrowd();
@@ -518,7 +589,7 @@ export default class Mountain {
     this.root.dispose(false, false);
     for (const m of this.mats) m.dispose(false, true);
     this.camera.dispose();
-    this.ui.innerHTML = '';
+    if (!this.roadPreview) this.ui.innerHTML = '';
   }
 
   mat(color, { glow = 0, alpha = 1, shiny = 0.08 } = {}, list = this.mats) {
@@ -546,6 +617,10 @@ export default class Mountain {
     river.rotation.y = 0.5;
     river.material = this.mat('#4aa8e0', { glow: 0.2, shiny: 0.6 });
     river.parent = this.backdrop;
+    if (this.roadPreview) {
+      ground.setEnabled(false);
+      river.setEnabled(false);
+    }
     // Far away mountains with snowy tops, all the way round.
     const far = this.mat('#7d93b8');
     const farSnow = this.mat('#eef4ff', { glow: 0.3 });
@@ -1049,6 +1124,7 @@ export default class Mountain {
     const P = this.P;
     const sh = P.ship;
     const trip = this.toTrip();
+    if (!this.atFarm()) trip.chickens = this.chickens.length;
     for (const r of this.runners) r.model.setEnabled(false);
     this.banner('🚀 3, 2, 1... Blast off!', 'Off to space!');
     const from = sh.model.position.clone();
@@ -1470,7 +1546,7 @@ export default class Mountain {
         r.position.set(Math.cos(t) * 2, Math.sin(t) * 2.5 + 0.2, 0.15);
         r.rotation.set(0.3 * i, 0.5 * i, t);
       }
-      P.caves.push({ x: node.position.x + out.x * 1.2, y, z: node.position.z + out.z * 1.2, next: 0 });
+      P.caves.push({ x: node.position.x + out.x * 1.2, y, z: node.position.z + out.z * 1.2, next: 0, plaza: g });
     }
   }
 
@@ -1480,6 +1556,7 @@ export default class Mountain {
     if (!P.caves) this.makeCaves(P);
     for (const cave of P.caves) {
       if (this.zombies.length >= MAX_ZOMBIES) return;
+      if (cave.plaza === this.farm?.plaza && this.farm.caveLeft > 0) continue;
       if (now < cave.next) continue;
       const near = this.runners.some((r) => Math.hypot(r.x - cave.x, r.z - cave.z) < CAVE_WAKE && Math.abs(r.y - cave.y) < CAVE_LEVEL);
       if (!near) continue;
@@ -1660,13 +1737,12 @@ export default class Mountain {
   // A zombie comes from the bottom: on the first peak, up out of the ground
   // where the road starts (or out of the swarm, at `at`); on later peaks,
   // walking over the rope bridge after you.
-  addZombie(now, at = null) {
+  addZombie(now, at = null, { kind = Math.random() < 0.2 + 0.05 * this.cur ? 'fast' : 'slow', farm = false } = {}) {
     const P = this.P;
-    const kind = Math.random() < 0.2 + 0.05 * this.cur ? 'fast' : 'slow';
     const model = makeZombie(this, kind);
     model.scaling.setAll(ZOMBIE_H / (kind === 'fast' ? 106 : 112));
     model.walk();
-    const z = { x: 0, y: 0, z: 0, ra: 0, off: 0, vy: 0, ground: true, yaw: 0, kind, speed: ZOMBIE_SPEED[kind], model, born: now, pausedUntil: now + 700 };
+    const z = { x: 0, y: 0, z: 0, ra: 0, off: 0, vy: 0, ground: true, yaw: 0, kind, speed: ZOMBIE_SPEED[kind], model, born: now, pausedUntil: now + (farm ? 0 : 700), farm };
     const before = this.peaks[this.cur - 1];
     if (at) {
       z.x = at.x;
@@ -1680,6 +1756,7 @@ export default class Mountain {
       this.putOnRoad(z, P.startA - (6 + Math.random() * 10) / pathR(P, P.startA), (Math.random() - 0.5) * 2 * ROAD);
     }
     z.fallFrom = z.y;
+    if (at) model.position.set(z.x, z.y - 0.15, z.z);
     this.zombies.push(z);
   }
 
@@ -1712,6 +1789,17 @@ export default class Mountain {
     for (const q of this.runners) {
       const d = Math.abs(q.ra - z.ra) * pathR(P, z.ra) + Math.abs(q.y - z.y) * 3;
       if (d < best) { best = d; r = q; }
+    }
+    if (z.farm && this.atFarm()) {
+      let nearest = Infinity;
+      for (const ch of this.chickens) {
+        if (ch.inTrailer) continue;
+        const d = Math.hypot(ch.x - z.x, ch.z - z.z);
+        if (d >= nearest) continue;
+        nearest = d;
+        const { a, off } = roadAt(P, ch.x, ch.z, ch.y);
+        r = { x: ch.x, y: ch.y, z: ch.z, ra: a, off };
+      }
     }
     if (now > z.pausedUntil && z.ground) {
       // Up the road if you're above it, down if you're below - and when
@@ -1807,7 +1895,7 @@ export default class Mountain {
   // real car: it points somewhere (yaw), its front wheels steer, and it drives
   // forwards (or backs up) the way it's pointing - so it goes round bends,
   // and has to back up to turn round.
-  makeCart() {
+  makeCart(paint) {
     const { scene } = this;
     const node = new BABYLON.TransformNode('jeep', scene);
     node.parent = this.root;
@@ -1819,7 +1907,7 @@ export default class Mountain {
       armor: this.mat('#9aa6b8'),
     };
     // (the chicken from Zombie Jeep is still on the gun in the back 🐔)
-    const jeep = makeJeep({ world: this.world, root: node, mats }, 'green', { gunner: true });
+    const jeep = makeJeep({ world: this.world, root: node, mats }, paint, { gunner: true });
     jeep.scaling.setAll(JEEP_SIZE / 100); // (Zombie Jeep's jeep is 100 long)
     jeep.rotation.y = Math.PI / 2;        // (it's built facing +z; the climbers face +x)
     const r = this.runners[0];
@@ -1921,11 +2009,11 @@ export default class Mountain {
     t.model.rotation.set(t.roll, t.yaw, t.pitch);
   }
 
-  // A tap at screen spot `at` (canvas pixels) on the hitched trailer (nearer
-  // it than the jeep): unhitch it. It stays where it is, chickens and all.
+  // Tap the parked farm trailer to load it, or a hitched trailer to let it go.
   tapTrailer(at) {
     const t = this.trailer;
-    if (!t.hitched || this.crossing || !this.cart.pos) return false;
+    const farm = this.atFarm();
+    if ((!farm && !t.hitched) || this.crossing || !this.cart.pos) return false;
     const eng = this.scene.getEngine();
     const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
     const m = this.scene.getTransformMatrix();
@@ -1934,6 +2022,16 @@ export default class Mountain {
     const pc = screen(this.cart.pos.add(new BABYLON.Vector3(0, 0.8, 0)));
     const d = Math.hypot(pt.x - at.x, pt.y - at.y);
     if (d > eng.getRenderWidth() * 0.07 || d > Math.hypot(pc.x - at.x, pc.y - at.y)) return false;
+    if (farm) {
+      if (!this.farm.loading && this.farmNear(FARM_GRAB)) {
+        this.farm.loading = true;
+        this.farm.ring.setEnabled(false);
+        this.stopForFarmHitch();
+        bawk(0.3, 1);
+        this.pop('🐔 Into the trailer!', '#ffd84d');
+      }
+      return true;
+    }
     t.hitched = false;
     t.noHitchUntil = performance.now() + 1500;
     bawk(0.2, 1.1);
@@ -2186,10 +2284,7 @@ export default class Mountain {
 
   // ---------- The farm 🐔 (the start of the first peak) ----------
 
-  // On the first flat area cut into the mountain: a little red barn with the
-  // chickens' trailer parked in it, and a pen beside it with the chickens
-  // pecking about. Drive the jeep up to the barn door and the trailer rolls
-  // out and hooks on, and the chickens all run (or fly) over and hop in.
+  // The first flat area has a barn, a pen, and a trailer parked on the road.
   makeFarm() {
     const P = this.P;
     const g = P.gaps.find((q) => q.plaza);
@@ -2278,28 +2373,31 @@ export default class Mountain {
     }
     box(1.2, 0.25, 0.5, wood, penX + 1.2, 0.12, -front * 1.2); // (a feed trough)
     box(1, 0.08, 0.4, hay, penX + 1.2, 0.27, -front * 1.2);
-    // A glowing ring on the ground at the barn door (drive here!).
+    const roadA = g.a0 + (g.a1 - g.a0) * 0.62 - TAU;
+    const tp = roadSpot(P, roadA);
+    const park = tp.clone();
+    park.y = groundAt(P, tp.x, tp.z, tp.y + 0.5);
+    const trailerYaw = faceAlong(roadSpot(P, roadA + 0.02).subtract(tp));
+    // Highlight the parked trailer until the player taps it.
     const ring = BABYLON.MeshBuilder.CreateTorus('farm-ring', { diameter: 4.4, thickness: 0.18, tessellation: 40 }, scene);
-    part(ring, this.mat('#ffd84d', { glow: 1 }, P.mats), 0, 0.12, fz + front * 2.6);
-    // Where things are, in the world.
-    const at = (x, z) => ({ x: pos.x + f.x * x + side.x * z, z: pos.z + f.z * x + side.z * z });
+    const dx = park.x - pos.x;
+    const dz = park.z - pos.z;
+    part(ring, this.mat('#ffd84d', { glow: 1 }, P.mats), dx * f.x + dz * f.z, park.y - y + 0.12, dx * side.x + dz * side.z);
+    const entry = g.a0 - TAU;
+    const exit = g.a1 - TAU;
+    const course = [[0.19, -1.5], [0.46, -2.2], [0.8, -1.4], [0.73, 1.5], [0.32, 1.6]]
+      .map(([u, lane]) => roadSpot(P, entry + (exit - entry) * u, lane));
     this.farm = {
-      got: false, hook: null, node, ring, y, f, side,
-      door: at(0, fz + front * 1.5),
-      pen: at(penX, 0),
-      spots: this.chickens.map(() => null),
+      got: false, loading: false, hook: null, ring, park, plaza: g, course,
+      startedChase: false, caveLeft: 4, nextCave: null,
     };
-    // The trailer, parked in the barn (tow bar pointing up the road)...
     const t = this.trailer;
-    const tp = at(-0.6, 0);
-    Object.assign(t, { x: tp.x, z: tp.z, y, yaw, pitch: 0, roll: 0, hitched: false, noHitchUntil: Infinity });
+    Object.assign(t, { x: park.x, y: park.y, z: park.z, yaw: trailerYaw, pitch: 0, roll: 0, hitched: false, noHitchUntil: Infinity });
     this.placeTrailer();
-    // ...and the chickens in the pen.
     for (const ch of this.chickens) {
-      ch.inTrailer = false;
-      ch.job = null;
-      const p = this.penSpot();
-      Object.assign(ch, { x: p.x, z: p.z, y, flying: false, moving: false, face: Math.random() * TAU });
+      const p = course[ch.i];
+      Object.assign(ch, { x: p.x, z: p.z, y: groundAt(P, p.x, p.z, p.y + 0.5),
+        inTrailer: false, job: null, flying: false, moving: false, face: Math.random() * TAU, farmGoal: (ch.i + 1) % course.length });
       this.placeChicken(ch, new BABYLON.Vector3(ch.x, ch.y, ch.z), ch.face, 0);
     }
   }
@@ -2309,53 +2407,43 @@ export default class Mountain {
     return !!this.farm && !this.farm.got;
   }
 
-  // A random spot in the pen.
-  penSpot() {
-    const F = this.farm;
-    const u = (Math.random() * 2 - 1) * (PEN - 0.6);
-    const v = (Math.random() * 2 - 1) * (PEN - 0.6);
-    return { x: F.pen.x + F.f.x * u + F.side.x * v, z: F.pen.z + F.f.z * u + F.side.z * v };
+  farmNear(reach) {
+    const p = this.farm.park;
+    return this.runners.some((r) => Math.abs(r.y - p.y) < 2 && Math.hypot(r.x - p.x, r.z - p.z) <= reach);
   }
 
-  // In the pen: wander about a bit, stop and peck, wander again.
-  peckInPen(ch, s, now) {
-    const F = this.farm;
-    let T = F.spots[ch.i];
-    if (!T || (T.wait && now > T.wait)) T = F.spots[ch.i] = this.penSpot();
-    const dx = T.x - ch.x;
-    const dz = T.z - ch.z;
-    const d = Math.hypot(dx, dz);
-    ch.moving = !T.wait && d > 0.05;
-    if (ch.moving) {
-      const step = Math.min(d, 1.6 * s);
-      ch.x += dx / d * step;
-      ch.z += dz / d * step;
-      ch.face = faceAlong({ x: dx, z: dz });
-      if (d - step < 0.05) T.wait = now + 1000 + Math.random() * 3000;
-    }
-    ch.y = F.y;
-    this.placeChicken(ch, new BABYLON.Vector3(ch.x, ch.y, ch.z), ch.face, now);
-  }
-
-  // Every frame (till you've got them): the ring at the barn door pulses, and
-  // the jeep driven up to it starts the trailer rolling out to hook on.
+  // Two zombies are already on the terrace as you approach. Up close, the
+  // cave sends another four, one at a time.
   checkFarm(now) {
     const F = this.farm;
-    if (!F || F.got) return;
-    F.ring.scaling.setAll(1 + 0.08 * Math.sin(now / 220));
+    if (!F || this.cur !== 0) return;
+    if (!F.got && !F.loading) F.ring.scaling.setAll(1 + 0.08 * Math.sin(now / 220));
+    if (!this.zombiesOn || !F.caveLeft) return;
+    if (!F.startedChase && this.farmNear(FARM_NOTICE)) {
+      F.startedChase = true;
+      this.addZombie(now, F.course[0], { farm: true, kind: 'slow' });
+      this.addZombie(now, F.course[2], { farm: true, kind: 'slow' });
+    }
+    if (F.nextCave === null && this.farmNear(FARM_GRAB + 2)) F.nextCave = now + FARM_WAVE_MS;
+    if (F.nextCave === null || now < F.nextCave) return;
+    const cave = this.P.caves.find((q) => q.plaza === F.plaza);
+    if (!cave) return;
+    this.addZombie(now, cave, { farm: true, kind: F.caveLeft % 2 ? 'fast' : 'slow' });
+    F.caveLeft -= 1;
+    F.nextCave = now + FARM_WAVE_MS;
+    cave.next = now + 15000;
+  }
+
+  stopForFarmHitch() {
     const c = this.cart;
-    if (!c.held || Math.abs(c.y - F.y) > 2 || Math.hypot(c.x - F.door.x, c.z - F.door.z) > FARM_GRAB) return;
+    if (!c.held || Math.abs(c.y - this.trailer.y) > 2 || Math.hypot(c.x - this.trailer.x, c.z - this.trailer.z) > FARM_GRAB) return false;
     c.speed = 0;
     c.steer = 0;
     Object.assign(c.held, { running: false, goal: null, aim: null });
-    const t = this.trailer;
-    F.hook = { t0: now, x: t.x, z: t.z, yaw: t.yaw };
-    cluck(0.3, 1);
-    this.banner('🐔 The farm!', 'Bawk bawk! Here come the chickens!');
+    return true;
   }
 
-  // The trailer rolling out of the barn round behind the jeep; then hooked
-  // on, and the chickens all run over and hop in.
+  // Once loaded, the trailer rolls behind the jeep and hooks onto it.
   hookAtFarm(now) {
     const F = this.farm;
     const K = F.hook;
@@ -2373,17 +2461,9 @@ export default class Mountain {
     this.showCart();
     if (q < 1) return;
     F.hook = null;
-    F.got = true;
-    F.ring.setEnabled(false);
     t.hitched = true;
     t.noHitchUntil = 0;
     this.trailerBehind();
-    // (out of the pen they come, back to the trailer - see moveChickens)
-    for (const ch of this.chickens) {
-      ch.inTrailer = false;
-      ch.job = null;
-      ch.flying = false;
-    }
     bawk(0.3, 1);
     this.pop('🐔 Trailer hooked on!', '#ffd84d');
   }
@@ -2748,7 +2828,7 @@ export default class Mountain {
     const back = { x: t.x - Math.cos(t.yaw) * 1.25, z: t.z + Math.sin(t.yaw) * 1.25 };
     const passed = (it) => -((it.pos.x - back.x) * Math.cos(t.yaw) - (it.pos.z - back.z) * Math.sin(t.yaw));
     if (this.atFarm()) {
-      for (const ch of this.chickens) this.peckInPen(ch, s, now);
+      this.moveFarmChickens(s, now);
       return;
     }
     if (now >= this.nextCoinLook) {
@@ -2834,6 +2914,36 @@ export default class Mountain {
       this.nextFlap = now + 260;
       flap(0.1);
     }
+  }
+
+  moveFarmChickens(s, now) {
+    const F = this.farm;
+    const t = this.trailer;
+    const P = this.P;
+    for (const ch of this.chickens) {
+      if (ch.inTrailer) {
+        this.sitInTrailer(ch, now);
+        continue;
+      }
+      if (F.loading && Math.hypot(ch.x - t.x, ch.z - t.z) < 1.5 && Math.abs(ch.y - t.y) < 2) {
+        ch.inTrailer = true;
+        ch.flying = false;
+        this.sitInTrailer(ch, now);
+        cluck(0.2, 1.1);
+        continue;
+      }
+      let p = F.loading ? t : F.course[ch.farmGoal];
+      if (!F.loading && Math.hypot(ch.x - p.x, ch.z - p.z) < 0.8) {
+        ch.farmGoal = (ch.farmGoal + 1) % F.course.length;
+        p = F.course[ch.farmGoal];
+      }
+      const { a, off } = roadAt(P, p.x, p.z, p.y);
+      this.moveChicken(ch, { x: p.x, y: p.y, z: p.z, a, off, rush: F.loading }, s, now);
+    }
+    if (!F.loading || !this.chickens.every((ch) => ch.inTrailer)) return;
+    F.got = true;
+    if (this.stopForFarmHitch()) F.hook = { t0: now, x: t.x, z: t.z, yaw: t.yaw };
+    else t.noHitchUntil = 0;
   }
 
   // Walk along the road towards T (a spot on it) - or fly, if there's a gap
@@ -3083,13 +3193,13 @@ export default class Mountain {
     this.holdToGo(now);
     if (this.crossing) this.walkBridge(s, now);
     else {
-      if (this.farm?.hook) this.hookAtFarm(now); // (the trailer rolling out of the barn to the jeep)
+      if (this.farm?.hook) this.hookAtFarm(now);
       else {
         this.moveCart(s, now);
         this.moveTrailer(now);
-        this.checkFarm(now);
       }
       for (const r of this.runners) this.moveRunner(r, s, now);
+      this.checkFarm(now);
       this.moveChickens(s, now);
       this.checkGaps(now);
       if (this.zombiesOn) this.zombieTime(s, now);
@@ -3299,6 +3409,12 @@ export default class Mountain {
     const P = this.P;
     const rs = this.runners;
     const k = 1 - Math.pow(0.03, s);
+    if (this.roadCameraBlend) {
+      this.camera.fov += (0.8 - this.camera.fov) * k;
+      this.scene.fogStart += (300 - this.scene.fogStart) * k;
+      this.scene.fogEnd += (1300 - this.scene.fogEnd) * k;
+      if (Math.abs(this.scene.fogEnd - 1300) < 1) this.roadCameraBlend = false;
+    }
     const far = Math.max(210, P.peak * 2.6);
     let dist = Math.min(this.zoom, far);
     const Z = this.zoomOverride;
@@ -3465,7 +3581,7 @@ export default class Mountain {
       if (!f) return;
       if (f.r) stop(f.r);
       // A quick tap (finger hardly moved) on the spaceship (near the top),
-      // the hitched trailer (unhitch it) or the jeep (get in / get out).
+      // the trailer (load or unhitch it) or the jeep (get in / get out).
       if (f.swiping || performance.now() - f.t > TAP_MS) return;
       const at = this.canvasXY(f.x, f.y, canvas);
       if (this.tapShip(at)) return;
@@ -3601,7 +3717,7 @@ export default class Mountain {
   showHint() {
     const { W, H } = this.world;
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = (this.atFarm() ? '🐔 First drive the jeep up to the farm to get the chickens!<br>' : '') + '👆 Hold your finger where to go, let go to stop (a ledge up: the jetpack flies you) · 🚀 Hold JETPACK to fly<br>🚙 Drive the jeep to the top (tap it to get in or out) · Tap the 🐔 trailer to unhitch it, back into it to hook it on · At a gap: 🪙 buy the bridge posts, walk to one side, fly to the other'
+    hint.innerHTML = (this.atFarm() ? '🐔 At the farm, tap the parked trailer to call the chickens!<br>' : '') + '👆 Hold your finger where to go, let go to stop (a ledge up: the jetpack flies you) · 🚀 Hold JETPACK to fly<br>🚙 Drive the jeep to the top (tap it to get in or out) · Tap the 🐔 trailer to unhitch it, back into it to hook it on · At a gap: 🪙 buy the bridge posts, walk to one side, fly to the other'
       + (this.zombiesOn ? '<br>🧟 Don\'t let the zombies get your jeep!' : '');
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px`, width: `${W * 0.88}px` });
     this.ui.append(hint);

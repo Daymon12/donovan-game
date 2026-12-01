@@ -160,6 +160,7 @@ export function makePanel(ui, ship, { top, y, height, width }) {
   ship.onChange = draw;
 
   return {
+    el: panel,
     // Every frame: shade each power button by how much cool-down is left.
     update(now) {
       for (const key of Object.keys(buttons)) {

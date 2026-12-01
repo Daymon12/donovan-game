@@ -57,7 +57,10 @@ const ROCK_ROUND = false;
 export default class Game {
   // onPlanet(key): landed on a game planet out in space (see travel.js).
   // spawn: how you arrive out in space (see arrive() in explore.js).
-  constructor(world, ui, { onBack, onRestart, onPlanet = null, players = 2, free = null, spawn = null }) {
+  // net: two players on two devices (local-coop.js). The orange ship is
+  // steered from the other device (remoteInput), and both ships have to be
+  // over a planet to land on it.
+  constructor(world, ui, { onBack, onRestart, onPlanet = null, players = 2, free = null, spawn = null, net = null }) {
     this.world = world;
     this.ui = ui;
     this.onBack = onBack;
@@ -91,6 +94,11 @@ export default class Game {
     blue.panel = makePanel(ui, blue, { top: false, y: H - STRIP, height: STRIP, width: W });
     this.ships = [blue];
     if (!this.onePlayer) this.addPlayer2();
+    this.net = net;
+    if (net && this.ships[1]) {
+      this.ships[1].remote = true;
+      this.ships[1].panel.el.style.display = 'none'; // (its buttons are on the other device)
+    }
 
     // --- Asteroids: two staggered rows of 5 across the middle ---
     const sizes = rockRound ? shuffle([...ROCK_SIZES]) : [];
@@ -106,7 +114,7 @@ export default class Game {
     this.setUpTouch();
 
     // Small "back" button on the left edge of the middle (away from both players).
-    button(ui, SIDE_COLUMN / 2, H / 2, free ? '🏠 Home' : '◀ Back', () => this.onBack(),
+    button(ui, SIDE_COLUMN / 2, H / 2, free && !free.replayChickenFlight ? '🏠 Home' : '◀ Back', () => this.onBack(),
       { width: 100, height: 52, fontSize: 22 });
 
     // No rock round: straight out into space.
@@ -199,20 +207,26 @@ export default class Game {
       }
     };
 
+    const mine = () => this.ships.filter((s) => !s.remote); // (not the ship on the other device)
     const down = (e) => {
       const p = toBoard(e);
       fingers.set(e.pointerId, p);
-      if (this.explore && this.ships.length === 1 && fingers.size === 2) {
+      if (this.explore && mine().length === 1 && fingers.size === 2) {
         letGo(this.ships[0]);
         pinch = { d: Math.max(10, spread()), zoom: this.explore.zoomTo };
         return;
       }
       if (pinch) return;
-      let ship = p.y > H / 2 ? this.ships[0] : this.ships[1] || this.ships[0]; // (one player: anywhere drives blue)
+      if (this.explore) {
+        const q = this.world.toBoard(p.x, p.y);
+        if (this.explore.tapChickenPlanet(q.x, q.y)) return;
+      }
+      const ships = mine();
+      let ship = p.y > H / 2 ? ships[0] : ships[1] || ships[0]; // (one player: anywhere drives blue)
       if (this.explore && !joystick) {
         // Open space: a finger drives the nearest ship that's free.
         const q = this.world.toBoard(p.x, p.y);
-        const free = this.ships.filter((s) => s.pointerId === null);
+        const free = ships.filter((s) => s.pointerId === null);
         if (!free.length) return;
         ship = free.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
         // Tapped an asteroid: go after it and shoot it. Tapped empty space:
@@ -298,6 +312,79 @@ export default class Game {
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
       window.removeEventListener('pointercancel', up);
+    };
+  }
+
+  // ---------- The other device's player (net games) ----------
+
+  // A control from the other device, for ship slot (1 = orange).
+  // Points are 0..1 across the screen, like a finger on this one.
+  remoteInput(slot, a) {
+    const ship = this.ships[slot];
+    if (!ship?.remote || !a || typeof a !== 'object') return;
+    const { W, H } = this.world;
+    const clamp = (v) => Math.max(-1, Math.min(1, Number(v) || 0));
+    switch (a.type) {
+      case 'point': {
+        const p = { x: Math.max(0, Math.min(1, Number(a.x) || 0)) * W, y: Math.max(0, Math.min(1, Number(a.y) || 0)) * H };
+        if (a.tap && this.explore) {
+          const q = this.world.toBoard(p.x, p.y);
+          const rock = this.explore.rockAt(q.x, q.y);
+          if (rock) {
+            ship.pointerId = null;
+            ship.finger = null;
+            ship.chase(rock);
+            return;
+          }
+          ship.chase(null);
+        }
+        ship.pointerId = 'remote';
+        ship.aimAt(p.x, p.y);
+        break;
+      }
+      case 'release-point':
+        ship.pointerId = null;
+        ship.finger = null;
+        break;
+      case 'axes': {
+        const x = clamp(a.x);
+        const y = clamp(a.y);
+        ship.stick = x || y ? { x, y } : null;
+        if (!ship.stick) ship.target = { x: ship.x, y: ship.y };
+        break;
+      }
+      case 'fire':
+        ship.fireHeld = !!a.held;
+        ship.firing = !!a.held;
+        if (a.held) ship.tryFire(performance.now());
+        break;
+      case 'boost': ship.boosting = !!a.held; break;
+      case 'power':
+        if (a.key === 'electric' || a.key === 'freeze') {
+          ship.setPower(a.key);
+          ship.onChange?.();
+        }
+        break;
+      case 'zoom': this.explore?.toggleZoom(); break;
+      case 'stop':
+        ship.pointerId = null;
+        ship.finger = null;
+        ship.stick = null;
+        ship.fireHeld = false;
+        ship.firing = false;
+        ship.boosting = false;
+        break;
+    }
+  }
+
+  // What the other device's player sees on their buttons.
+  remoteState(slot) {
+    const ship = this.ships[slot];
+    if (!ship) return null;
+    return {
+      mode: 'space', power: ship.power, fuel: Math.round((ship.reserve ? 0 : ship.fuel) * 100) / 100,
+      reserve: !!ship.reserve, health: ship.health, maxHealth: ship.maxHealth,
+      banner: this.explore?.lastBanner ? { ...this.explore.lastBanner, age: performance.now() - this.explore.lastBanner.at } : null,
     };
   }
 

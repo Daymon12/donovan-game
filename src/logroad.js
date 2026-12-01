@@ -7,12 +7,12 @@
 //
 //   Swipe up / down (or tap above / below the jeep) to change lanes and
 //   dodge them. Hit one and it's a big bump: the jeep slows down and the
-//   zombies catch up a bit (they never quite get you).
+//   zombies catch up. Fast ones can reach the jeep, and the chicken gunner
+//   shoots at the chase pack and at zombies running out of the trees.
 //
-//   Some logs have a ramp leaning on them: drive up it and JUMP! (In the
-//   air you fly over any logs.) Right at the start a big log goes all the
-//   way across the road, with a ramp in the middle. Towing a turret trailer
-//   from Zombie Jeep? That first jump bounces it off.
+//   Two ramp jumps open the road, then zombies run in the lanes and out of
+//   the trees. The logs return after the zombie stretch. Towing a turret
+//   trailer from Zombie Jeep? The first jump bounces it off.
 //
 // At the end of the road there's a cliff, with a big ramp right up to the
 // edge: jump over the gap to the Mountain! (The zombies run straight off
@@ -22,42 +22,50 @@ import { hex } from './world.js';
 import { makeJeep, makeTrailer, makeZombie, bobZombieArms } from './zombie.js';
 
 const LENGTH = 22000;         // how long the road is
-const SPEED = 650;            // driving speed
+const SPEED = 590;            // driving speed
+const JEEP_SCALE = 1.16;
+const ZOMBIE_SCALE = 0.74;
 const SLOW = 0.35;            // hit a log: down to this share of the speed...
 const RECOVER_S = 1.3;        // ...and back up to full speed in this long
 const LANES = [-140, 0, 140]; // the three lanes (near, middle, far)
 const LANE_SWITCH = 9;        // how quickly the jeep slides over to its new lane
-const LOG_EVERY = [520, 900]; // distance between rows of logs
-const LOG_AHEAD = 3200;       // logs are put out this far ahead of the jeep
 const LOG_ROLL = 90;          // logs roll towards you this fast
-const ZOMBIE_GAP = 330;       // the zombies run this far behind the jeep (just in view)...
-const ZOMBIE_CLOSER = 70;     // ...a log hit lets them this much closer...
-const ZOMBIE_NEAREST = 180;   // ...but never closer than this
+const REAR_SPACING = { slow: 420, fast: 255 };
+const GUN_RANGE = 470;
+const SHOT_INTERVAL_MS = 720;
+const AMBUSHES = [[6100, 1], [9150, -1]];
+const ROAD_ZOMBIES = [[5200, 1, 'slow'], [6500, 0, 'fast'], [7600, 2, 'slow'], [8050, 1, 'fast'], [10100, 0, 'slow'], [10600, 2, 'fast']];
+const ROLLING_LOGS = [[14400, 0], [16100, 2], [18300, 1]];
 const INTRO_MS = 1800;        // the camera swinging down from above to the side
 const SWIPE = 25;             // a flick this far (screen pixels) changes lanes
 const GRAVITY = 1600;         // pulls the jeep back down after a jump
 const RAMP_LONG = 170;        // a ramp up onto a log is this long...
 const RAMP_HIGH = 58;         // ...and this high at the top
 const JUMP_UP = 560;          // off the top of a ramp: up this fast
-const FIRST_LOG = 1800;       // the big log right across the road (a ramp in the middle)
-const JUMP_ROWS = 0.3;        // this share of the rows of logs have a ramp in one lane (after the first few)
 const EDGE = LENGTH - 700;    // the end of the road: a cliff! (with a ramp right across, up to the edge)
 const GAP = 650;              // how wide the gap is
 const CLIFF_RAMP = 260;       // the cliff ramp: this long...
 const CLIFF_HIGH = 80;        // ...and this high
-const DROP = 1300;            // how far down the bottom of the gap is
-const TRAILER_BACK = 116;     // a towed trailer's middle is this far behind the jeep's (the next one 98 further)
+const DROP = 620;             // how far down the bottom of the gap is
+const JOIN_X = EDGE + GAP + 230;
+const MOUNTAIN_AHEAD = 8200;
+const TRAILER_BACK = 125;     // a towed trailer's middle is this far behind the jeep's (the next one 98 further)
 
 export default class LogRoad {
   // trailers: how many turret trailers the jeep was towing in Zombie Jeep.
-  constructor(world, ui, { onBack, onArrive, trailers = 0 }) {
+  constructor(world, ui, { onBack, prepareMountain, trailers = 0, entry = null }) {
     this.world = world;
     this.ui = ui;
     this.scene = world.scene;
-    this.onArrive = onArrive;
+    this.prepareMountain = prepareMountain;
+    this.entry = entry;
+    this.paint = entry?.paint || 'green';
+    this.driver = entry?.driver || '#2ec4ff';
     const { scene } = this;
     const { W, H } = world;
     this.root = new BABYLON.TransformNode('logroad', scene);
+    this.land = new BABYLON.TransformNode('cliff-approach', scene);
+    this.land.parent = this.root;
     this.mats = [];
 
     // Daytime in the forest: sky, fog far away, softer light.
@@ -76,18 +84,25 @@ export default class LogRoad {
     this.lights = ['sky', 'sun'].map((n) => scene.getLightByName(n)).filter(Boolean);
     this.savedLight = this.lights.map((l) => l.intensity);
     for (const l of this.lights) l.intensity *= l.name === 'sun' ? 0.55 : 0.8;
+    this.roadLight = this.lights.map((l) => l.intensity);
+    if (entry) this.lights.forEach((l) => { l.intensity = entry.light[l.name]; });
 
     this.camera = new BABYLON.TargetCamera('road-cam', new BABYLON.Vector3(0, 900, -1), scene);
-    this.camera.fov = 0.75;
+    this.camera.fov = W < H ? 0.92 : 0.75;
     this.camera.minZ = 5;
     this.camera.maxZ = 9000;
+    this.roadFov = this.camera.fov;
+    if (entry) {
+      this.camera.position.copyFrom(entry.camera);
+      this.camera.setTarget(entry.look);
+      this.camera.fov = entry.fov;
+    }
     scene.activeCamera = this.camera;
 
     this.ramps = [];
     this.logs = [];
     this.makeRoad();
     this.makeForest();
-    this.makeMountain();
 
     // The jeep (Zombie Jeep's own), facing along the road (+x).
     const jeepMats = {
@@ -96,10 +111,23 @@ export default class LogRoad {
     };
     const holder = new BABYLON.TransformNode('road-jeep', scene);
     holder.parent = this.root;
-    const jeep = makeJeep({ world, root: holder, mats: jeepMats }, 'green', { gunner: true }); // (the chicken's on the gun 🐔)
-    jeep.setDriver('#2ec4ff'); // (you, at the wheel)
+    const jeep = makeJeep({ world, root: holder, mats: jeepMats }, this.paint, { gunner: true });
+    jeep.setDriver(this.driver);
     jeep.rotation.y = Math.PI / 2;
+    jeep.scaling.setAll(entry?.scale ?? JEEP_SCALE);
+    this.jeepModel = jeep;
     this.jeep = { x: 0, y: 0, z: LANES[1], lane: 1, speed: SPEED, slowT: 1, hop: 0, air: false, vx: 0, vy: 0, pitch: 0, model: holder };
+    if (entry) {
+      Object.assign(this.jeep, { x: entry.position.x, z: entry.position.z, speed: entry.speed });
+      holder.position.copyFrom(entry.position);
+      holder.rotation.y = entry.heading - Math.PI / 2;
+    }
+    this.shot = BABYLON.MeshBuilder.CreateBox('road-shot', { width: 5, height: 5, depth: 1 }, scene);
+    this.shot.material = this.mat('#ffe14d');
+    this.shot.material.emissiveColor = hex('#ffe14d');
+    this.shot.parent = this.root;
+    this.shot.setEnabled(false);
+    this.nextShot = 0;
     // The turret trailers it was towing (a big jeep: two), hitched on behind.
     jeepMats.trailerBed = this.mat('#4d7a3a');
     this.trailers = [];
@@ -110,18 +138,18 @@ export default class LogRoad {
       this.trailers.push(t);
     }
 
-    // The zombies, running after you.
+    // Keep a small pack behind you. The middle stretch has zombies ahead in
+    // their own lanes, with two pairs that emerge from the woods.
     this.chasers = [];
-    for (let i = 0; i < 6; i++) {
-      const m = makeZombie({ world, root: this.root }, i % 3 ? 'fast' : 'slow');
-      m.rotation.y = Math.PI / 2;
-      this.chasers.push({ m, lane: i % 3, back: (i % 2) * 70 + Math.random() * 40, phase: Math.random() * 6, kind: i % 3 ? 'fast' : 'slow' });
-    }
-    this.zGap = ZOMBIE_GAP;
+    this.addChaser(-360, 0, 'fast');
+    this.addChaser(-460, 2, 'slow');
+    this.addChaser(-535, 1, 'slow');
+    this.nextAmbush = 0;
+    this.nextRoadZombie = 0;
+    this.nextRollingLog = 0;
 
-    this.addBigLog();
-    this.addRamp(EDGE, null, CLIFF_RAMP, CLIFF_HIGH, 470).cliff = true;
-    this.nextLogAt = FIRST_LOG + 900;
+    for (const x of [1800, 3420, 12400, 19700]) this.addBigLog(x);
+    this.addRamp(EDGE, null, CLIFF_RAMP, CLIFF_HIGH, 470, this.land).cliff = true;
     this.hits = 0;
     this.started = performance.now();
     this.done = false;
@@ -135,7 +163,7 @@ export default class LogRoad {
     this.barFill = bar.querySelector('.road-fill');
     this.barCar = bar.querySelector('.road-car');
     const hint = el('div', 'road-hint');
-    hint.textContent = '🧟 RUN! Swipe ↑ ↓ to dodge the logs 🪵 Ramps = JUMP!';
+    hint.textContent = 'Swipe ↑ ↓ to steer · Hit ramps to jump';
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px` });
     ui.append(hint);
     setTimeout(() => hint.remove(), 4500);
@@ -146,9 +174,19 @@ export default class LogRoad {
   }
 
   destroy() {
+    if (this.joined) {
+      this.mountain.destroy();
+      return;
+    }
+    this.mountain?.destroy();
+    this.clearRoad();
+  }
+
+  clearRoad(keepLand = false) {
     this.destroyed = true;
     this.stopFrames();
     this.stopTouch();
+    this.releaseEntry();
     const { scene } = this;
     scene.activeCamera = this.saved.camera;
     scene.clearColor = this.saved.clear;
@@ -158,10 +196,18 @@ export default class LogRoad {
     scene.fogEnd = this.saved.fogEnd;
     this.lights.forEach((l, i) => { l.intensity = this.savedLight[i]; });
     for (const m of this.oldStars) if (!m.isDisposed()) m.setEnabled(true);
-    this.root.dispose(false, true);
-    for (const m of this.mats) m.dispose(false, true);
+    const kept = keepLand ? new Set(this.land.getChildMeshes().map((m) => m.material)) : new Set();
+    this.root.dispose(false, false);
+    for (const m of this.mats) if (!kept.has(m)) m.dispose(false, true);
     this.camera.dispose();
     this.ui.innerHTML = '';
+    return kept;
+  }
+
+  releaseEntry() {
+    if (!this.entry) return;
+    this.entry.release();
+    this.entry = null;
   }
 
   mat(color, alpha = 1) {
@@ -180,64 +226,81 @@ export default class LogRoad {
   makeRoad() {
     const { scene } = this;
     const grass = this.mat('#5f9a3a');
-    const dirt = this.mat('#b98a5a');
-    const rock = this.mat('#8b6b4c');
-    for (const [from, to] of [[-2000, EDGE], [EDGE + GAP, LENGTH + 4000]]) {
+    const dirt = this.mat('#a98b63');
+    const rock = this.mat('#a07b5d');
+    rock.emissiveColor = hex('#33251e');
+    const extent = 65000;
+    for (const [from, to] of [[-extent, EDGE], [EDGE + GAP, extent]]) {
       const w = to - from;
       const mid = (from + to) / 2;
-      const cliff = BABYLON.MeshBuilder.CreateBox('road-cliff', { width: w, height: DROP, depth: 6000 }, scene);
-      cliff.position.set(mid, -3 - DROP / 2, 0);
+      const cliff = BABYLON.MeshBuilder.CreateBox('road-cliff', { width: 950, height: DROP, depth: extent * 2 }, scene);
+      cliff.position.set(to === EDGE ? EDGE - 475 : EDGE + GAP + 475, -3 - DROP / 2, 0);
       cliff.material = rock;
-      cliff.parent = this.root;
-      const ground = BABYLON.MeshBuilder.CreateGround('road-grass', { width: w, height: 6000 }, scene);
+      cliff.parent = this.land;
+      const ground = BABYLON.MeshBuilder.CreateGround('road-grass', { width: w, height: extent * 2 }, scene);
       ground.position.set(mid, -2, 0);
       ground.material = grass;
-      ground.parent = this.root;
-      const road = BABYLON.MeshBuilder.CreateGround('road', { width: w, height: 470 }, scene);
-      road.position.set(mid, 0, 0);
-      road.material = dirt;
-      road.parent = this.root;
+      ground.parent = this.land;
     }
-    const bottom = BABYLON.MeshBuilder.CreateGround('road-bottom', { width: GAP + 200, height: 6000 }, scene);
+    const start = this.entry ? 420 : -2000;
+    const road = BABYLON.MeshBuilder.CreateGround('road', { width: EDGE - start, height: 470 }, scene);
+    road.position.set((EDGE + start) / 2, 0, 0);
+    road.material = dirt;
+    road.parent = this.land;
+    if (this.entry) this.roadStrip('forest-exit', 0, start, 130, 235, 0, dirt);
+    this.roadStrip('cliff-landing', EDGE + GAP, JOIN_X + 22, 235, 72, -0.5, dirt);
+    const bottom = BABYLON.MeshBuilder.CreateGround('road-bottom', { width: GAP + 200, height: extent * 2 }, scene);
     bottom.position.set(EDGE + GAP / 2, -DROP, 0);
     bottom.material = this.mat('#5a4632');
-    bottom.parent = this.root;
-    const river = BABYLON.MeshBuilder.CreateGround('road-river', { width: 170, height: 6000 }, scene);
+    bottom.parent = this.land;
+    const river = BABYLON.MeshBuilder.CreateGround('road-river', { width: 245, height: extent * 2 }, scene);
     river.position.set(EDGE + GAP / 2, -DROP + 3, 0);
     river.material = this.mat('#3f8fd0');
-    river.parent = this.root;
+    river.parent = this.land;
     // Dashed lines between the lanes.
     const dash = BABYLON.MeshBuilder.CreateBox('road-dash', { width: 90, height: 1, depth: 8 }, scene);
     dash.material = this.mat('#f4ecd0');
-    dash.parent = this.root;
+    dash.parent = this.land;
     const mats = [];
     for (const z of [-70, 70]) {
-      for (let x = -1500; x < LENGTH + 2500; x += 220) {
-        if (x > EDGE - CLIFF_RAMP - 60 && x < EDGE + GAP + 60) continue; // (not on the ramp or over the gap)
+      for (let x = start + 500; x < EDGE - CLIFF_RAMP - 60; x += 220) {
         mats.push(BABYLON.Matrix.Translation(x, 1, z));
       }
     }
     thin(dash, mats);
   }
 
-  // Pine trees all along the far side of the road (the near side would be in
-  // the camera's way), and a few behind.
+  roadStrip(name, near, end, nearWidth, endWidth, endY, material) {
+    const landing = new BABYLON.Mesh(name, this.scene);
+    const patch = new BABYLON.VertexData();
+    patch.positions = [near, 0, -nearWidth, near, 0, nearWidth, end, endY, -endWidth, end, endY, endWidth];
+    patch.indices = [0, 2, 1, 1, 2, 3];
+    patch.normals = [0, 1, 0, 0, 1, 0, 0, 1, 0, 0, 1, 0];
+    patch.applyToMesh(landing);
+    landing.material = material;
+    landing.parent = this.land;
+  }
+
+  // Thick woods on the far shoulder and a sparser line along the near side.
   makeForest() {
     const { scene } = this;
     const leaves = BABYLON.MeshBuilder.CreateCylinder('road-tree', { diameterTop: 0, diameterBottom: 120, height: 230, tessellation: 7 }, scene);
     leaves.material = this.mat('#2f7d4a');
-    leaves.parent = this.root;
+    leaves.parent = this.land;
     const trunk = BABYLON.MeshBuilder.CreateCylinder('road-trunk', { diameter: 26, height: 60, tessellation: 6 }, scene);
     trunk.material = this.mat('#6b4a2e');
-    trunk.parent = this.root;
+    trunk.parent = this.land;
     const tops = [];
     const bottoms = [];
-    for (let x = -1500; x < LENGTH + 3000; x += 70 + Math.random() * 90) {
+    for (let x = this.entry ? 170 : -1500; x < JOIN_X + 65; x += 70 + Math.random() * 90) {
       if (x > EDGE - 100 && x < EDGE + GAP + 40) continue; // (none over the gap)
-      for (let row = 0; row < 3; row++) {
-        const z = 300 + row * 230 + Math.random() * 150;
-        const k = 0.7 + Math.random() * 0.7;
+      for (let row = 0; row < 4; row++) {
+        if (row === 3 && Math.random() < 0.65) continue;
+        const z = row === 3 ? -440 - Math.random() * 135 : 300 + row * 230 + Math.random() * 150;
+        const k = row === 3 ? 0.5 + Math.random() * 0.3 : 0.7 + Math.random() * 0.7;
         const tx = x + Math.random() * 60;
+        // Leave a break in the trees where each pair runs onto the road.
+        if (Math.abs(z) < 660 && AMBUSHES.some(([ax, side]) => z * side > 0 && Math.abs(tx - ax) < 155)) continue;
         tops.push(BABYLON.Matrix.Compose(new BABYLON.Vector3(k, k, k), BABYLON.Quaternion.Identity(), new BABYLON.Vector3(tx, 30 * k + 115 * k, z)));
         bottoms.push(BABYLON.Matrix.Compose(new BABYLON.Vector3(k, k, k), BABYLON.Quaternion.Identity(), new BABYLON.Vector3(tx, 30 * k, z)));
       }
@@ -246,23 +309,8 @@ export default class LogRoad {
     thin(trunk, bottoms);
   }
 
-  // The mountain at the end of the road (it looms up as you get close).
-  // (on the far side of the gap)
-  makeMountain() {
-    const { scene } = this;
-    const m = BABYLON.MeshBuilder.CreateCylinder('road-mountain', { diameterTop: 0, diameterBottom: 4200, height: 3200, tessellation: 40 }, scene);
-    m.position.set(LENGTH + 2600, 1600, 900);
-    m.material = this.mat('#a8724e');
-    m.parent = this.root;
-    const snow = BABYLON.MeshBuilder.CreateCylinder('road-snow', { diameterTop: 0, diameterBottom: 1100, height: 840, tessellation: 40 }, scene);
-    snow.position.set(LENGTH + 2600, 2780, 900);
-    snow.material = this.mat('#f4f8ff');
-    snow.parent = this.root;
-  }
-
   // A log lying across a lane, rolling towards you.
-  // (fixed: it doesn't roll - it has a ramp leaning on it.)
-  addLog(x, lane, { fixed = false } = {}) {
+  addLog(x, lane) {
     const node = new BABYLON.TransformNode('log', this.scene);
     node.parent = this.root;
     if (!this.logMats) this.logMats = { bark: this.mat('#6e4a2a'), wood: this.mat('#d9b27a') };
@@ -278,12 +326,12 @@ export default class LogRoad {
       ring.parent = node;
     }
     node.position.set(x, 25, LANES[lane]);
-    this.logs.push({ x, lane, node, hit: false, fixed });
+    this.logs.push({ x, lane, node, hit: false, fixed: false });
   }
 
-  // The big log right across the road at the start, with a ramp up onto it
+  // A big log right across the road, with a ramp up onto it
   // in the middle lane (the near and far lanes: bonk!).
-  addBigLog() {
+  addBigLog(x) {
     if (!this.logMats) this.logMats = { bark: this.mat('#6e4a2a'), wood: this.mat('#d9b27a') };
     const node = new BABYLON.TransformNode('big-log', this.scene);
     node.parent = this.root;
@@ -298,23 +346,23 @@ export default class LogRoad {
       ring.position.z = end * 236;
       ring.parent = node;
     }
-    node.position.set(FIRST_LOG, 30, 0);
-    for (const lane of [0, 2]) this.logs.push({ x: FIRST_LOG, lane, node, hit: false, fixed: true });
-    this.addRamp(FIRST_LOG - 26, 1, RAMP_LONG + 20, RAMP_HIGH + 8, 120);
+    node.position.set(x, 30, 0);
+    for (const lane of [0, 2]) this.logs.push({ x, lane, node, hit: false, fixed: true });
+    this.addRamp(x - 26, 1, RAMP_LONG + 20, RAMP_HIGH + 8, 120);
   }
 
   // A wooden ramp, up to x1 (in a lane, or lane null: right across the road).
-  addRamp(x1, lane, long, high, width) {
+  addRamp(x1, lane, long, high, width, parent = this.root) {
     if (!this.rampMat) this.rampMat = this.mat('#c99a5e');
     const z = lane == null ? 0 : LANES[lane];
     const plank = BABYLON.MeshBuilder.CreateBox('ramp', { width: Math.hypot(long, high), height: 8, depth: width }, this.scene);
     plank.material = this.rampMat;
-    plank.parent = this.root;
+    plank.parent = parent;
     plank.rotation.z = Math.atan2(high, long);
     plank.position.set(x1 - long / 2, high / 2 - 3, z);
     const post = BABYLON.MeshBuilder.CreateBox('ramp-post', { width: 12, height: high, depth: width - 10 }, this.scene);
     post.material = this.rampMat;
-    post.parent = this.root;
+    post.parent = parent;
     post.position.set(x1 - 8, high / 2 - 2, z);
     const r = { x0: x1 - long, x1, h: high, lane };
     this.ramps.push(r);
@@ -326,43 +374,40 @@ export default class LogRoad {
   update(now, dt) {
     const s = dt / 1000;
     const J = this.jeep;
+    const entry = this.entry;
+    const intro = Math.min(1, (now - this.started) / INTRO_MS);
     // Speed: back up to full after a bump.
     J.slowT = Math.min(1, J.slowT + s / RECOVER_S);
-    J.speed = SPEED * (SLOW + (1 - SLOW) * J.slowT);
+    const cruise = entry ? entry.speed + (SPEED - entry.speed) * intro : SPEED;
+    J.speed = cruise * (SLOW + (1 - SLOW) * J.slowT);
     if (J.air) J.x += J.vx * s; // (flying!)
     else if (!this.done) J.x += J.speed * s;
     else J.x += SPEED * 0.6 * s; // (rolling up to the mountain)
+    if (!this.mountain && J.x > JOIN_X - MOUNTAIN_AHEAD) {
+      this.mountain = this.prepareMountain(this.paint, this.driver);
+      this.mountain.prepareRoadView(JOIN_X, JEEP_SCALE);
+    }
+    if (J.x > EDGE - 640) J.lane = 1;
     J.z += (LANES[J.lane] - J.z) * Math.min(1, s * LANE_SWITCH);
     J.hop = Math.max(0, J.hop - s * 3);
     this.ride(s);
     const tilt = (LANES[J.lane] - J.z) / 140; // (leans into lane changes)
     J.model.position.set(J.x, J.y + 60 * Math.sin(Math.PI * J.hop) + (J.air ? 0 : Math.sin(now / 70) * 1.2), J.z);
-    J.model.rotation.y = -tilt * 0.35;
+    J.model.rotation.y = -tilt * 0.35 + (entry ? (entry.heading - Math.PI / 2) * (1 - intro) : 0);
     J.model.rotation.z = J.pitch; // (nose up going up a ramp)
+    if (entry && intro < 1) {
+      this.jeepModel.scaling.setAll(entry.scale + (JEEP_SCALE - entry.scale) * intro);
+      this.lights.forEach((l, i) => { l.intensity = entry.light[l.name] + (this.roadLight[i] - entry.light[l.name]) * intro; });
+    } else if (entry) {
+      this.jeepModel.scaling.setAll(JEEP_SCALE);
+      this.lights.forEach((l, i) => { l.intensity = this.roadLight[i]; });
+      if (J.x > 2300) this.releaseEntry();
+    }
 
-    // Logs: put more out ahead, roll them, bump into them.
-    while (this.nextLogAt < J.x + LOG_AHEAD && this.nextLogAt < EDGE - 1500) {
-      const x = this.nextLogAt;
-      if (x > 3800 && Math.random() < JUMP_ROWS) {
-        // A jump: a log with a ramp up onto it in one lane (and maybe a rolling log in another).
-        const r = Math.floor(Math.random() * 3);
-        this.addLog(x, r, { fixed: true });
-        this.addRamp(x - 22, r, RAMP_LONG, RAMP_HIGH, 120);
-        if (Math.random() < 0.5) {
-          const others = [0, 1, 2].filter((l) => l !== r);
-          this.addLog(x, others[Math.floor(Math.random() * 2)]);
-        }
-        this.rampLane = r;
-      } else {
-        // One lane is always clear (the lane with the ramp just before: so
-        // nothing rolls back into it). Later on, sometimes both the others have a log.
-        const free = this.rampLane ?? Math.floor(Math.random() * 3);
-        this.rampLane = null;
-        const others = [0, 1, 2].filter((l) => l !== free);
-        const two = Math.random() < 0.35 && x > 4000;
-        for (const l of two ? others : [others[Math.floor(Math.random() * 2)]]) this.addLog(x, l);
-      }
-      this.nextLogAt += LOG_EVERY[0] + Math.random() * (LOG_EVERY[1] - LOG_EVERY[0]);
+    const rolling = ROLLING_LOGS[this.nextRollingLog];
+    if (rolling && rolling[0] < J.x + 950) {
+      this.addLog(...rolling);
+      this.nextRollingLog += 1;
     }
     for (const g of this.logs) {
       if (g.hit) continue;
@@ -377,33 +422,130 @@ export default class LogRoad {
     for (const g of this.logs) if (!g.hit && g.x < J.x - 900) { if (!g.node.isDisposed()) g.node.dispose(); g.gone = true; }
     this.logs = this.logs.filter((g) => !g.gone);
 
-    // The zombies, running after you (closer after a bump, dropping back again).
-    this.zGap = Math.min(ZOMBIE_GAP, this.zGap + 25 * s);
-    for (const c of this.chasers) {
-      if (c.fall) {
-        // Off the cliff! Aaaah!
-        c.fall.vy -= GRAVITY * s;
-        c.m.position.x += 200 * s;
-        c.m.position.y += c.fall.vy * s;
-        c.m.rotation.x += s * 4;
-        if (c.m.position.y < -DROP) c.m.setEnabled(false);
-        continue;
-      }
-      const t = now / 1000 + c.phase;
-      const x = J.x - this.zGap - c.back;
-      c.m.position.set(x, Math.abs(Math.sin(t * 9)) * 6, LANES[c.lane] + Math.sin(t * 1.3) * 30);
-      bobZombieArms(c.m, c.kind);
-      if (x > EDGE) {
-        c.fall = { vy: 250 };
-        if (!this.fell) { this.fell = true; this.pop('🧟 Aaaaah!', '#9dff6a'); }
-      }
-    }
-
+    this.moveChasers(now, s);
+    this.updateGunner(now, s);
     this.moveCamera(now, s);
     const f = Math.min(1, J.x / LENGTH);
     this.barFill.style.width = `${f * 100}%`;
     this.barCar.style.left = `${f * 100}%`;
-    if (!this.done && !J.air && J.x >= EDGE + GAP) this.arrive();
+    if (J.cliff && !J.air && J.x >= JOIN_X) this.arrive();
+  }
+
+  addChaser(x, lane, kind, { oncoming = false, treeSide = 0 } = {}) {
+    const m = makeZombie(this, kind);
+    m.scaling.setAll(ZOMBIE_SCALE);
+    m.position.set(x, 0, treeSide ? treeSide * (kind === 'fast' ? 480 : 540) : LANES[lane]);
+    m.rotation.y = oncoming ? -Math.PI / 2 : Math.PI / 2;
+    this.chasers.push({ m, kind, lane, oncoming, treeSide, vx: oncoming ? -120 : SPEED,
+      health: kind === 'fast' ? 2 : 1, phase: Math.random() * 6 });
+  }
+
+  moveChasers(now, s) {
+    const J = this.jeep;
+    const roadZombie = ROAD_ZOMBIES[this.nextRoadZombie];
+    if (roadZombie && J.x > roadZombie[0] - 780) {
+      this.addChaser(...roadZombie, { oncoming: true });
+      this.nextRoadZombie += 1;
+    }
+    const ambush = AMBUSHES[this.nextAmbush];
+    if (ambush && J.x > ambush[0] - 500) {
+      const [x, side] = ambush;
+      this.addChaser(x - 50, side > 0 ? 2 : 0, 'fast', { oncoming: true, treeSide: side });
+      this.addChaser(x + 65, 1, 'slow', { oncoming: true, treeSide: side });
+      this.nextAmbush += 1;
+    }
+    for (const c of this.chasers) {
+      const p = c.m.position;
+      if (c.down) {
+        c.down += s;
+        p.z += (c.knock || 0) * s * Math.max(0, 1 - c.down * 2);
+        c.m.rotation.x = -Math.min(Math.PI / 2, c.down * 8);
+        continue;
+      }
+      if (c.fall) {
+        c.fall.vy -= GRAVITY * s;
+        p.x += 200 * s;
+        p.y += c.fall.vy * s;
+        c.m.rotation.x += s * 4;
+        continue;
+      }
+      const t = now / 1000 + c.phase;
+      const gap = J.x - p.x;
+      if (c.oncoming && gap > 170 && !c.treeSide) c.oncoming = false;
+      if (!c.oncoming && c.kind === 'fast' && !c.lungeUntil && J.speed < 485 && gap < 290 && Math.abs(p.z - J.z) < 65) {
+        c.lungeUntil = now + 850;
+      }
+      let speed = J.speed + Math.max(-210, Math.min(c.kind === 'fast' ? 125 : 45, (gap - REAR_SPACING[c.kind]) * 1.5));
+      if (c.oncoming) speed = c.treeSide ? -125 : c.kind === 'fast' ? -215 : -130;
+      if (now < c.lungeUntil) speed = 680;
+      c.vx += Math.max(-490 * s, Math.min(490 * s, speed - c.vx));
+      const laneZ = LANES[c.lane] + Math.sin(t * 2) * 16;
+      const laneSpeed = c.treeSide ? 390 : 95;
+      const vz = Math.max(-laneSpeed, Math.min(laneSpeed, (laneZ - p.z) * 5));
+      p.x += c.vx * s;
+      p.z += vz * s;
+      if (c.treeSide && Math.abs(p.z) < 245) c.treeSide = 0;
+      const want = Math.atan2(c.vx, vz);
+      const turn = want - c.m.rotation.y;
+      c.m.rotation.y += Math.atan2(Math.sin(turn), Math.cos(turn)) * Math.min(1, s * 9);
+      p.y = Math.abs(Math.sin(t * 11)) * 6;
+      bobZombieArms(c.m, c.kind);
+      if (p.x > EDGE) {
+        c.fall = { vy: 250 };
+        if (!this.fell) { this.fell = true; this.pop('🧟 Aaaaah!', '#9dff6a'); }
+      } else if (!this.done && J.y < 35 && Math.abs(J.x - p.x) < 94 && Math.abs(J.z - p.z) < 52) {
+        c.down = 0.001;
+        c.knock = (p.z < J.z ? -1 : 1) * 430;
+        J.slowT = Math.min(J.slowT, 0.7);
+        this.pop(c.oncoming ? '🧟 Bonk!' : '🧟 At the bumper!', '#9dff6a');
+      }
+    }
+    this.chasers = this.chasers.filter((c) => {
+      const p = c.m.position;
+      if (!(c.down > 0.65 || p.y < -DROP || p.x < J.x - 1150)) return true;
+      c.m.dispose();
+      return false;
+    });
+  }
+
+  updateGunner(now, s) {
+    if (now >= this.shotUntil) this.shot.setEnabled(false);
+    const J = this.jeep;
+    const turret = this.jeepModel.turret;
+    let target = null;
+    let closest = GUN_RANGE;
+    if (!this.done && !J.cliff) {
+      for (const c of this.chasers) {
+        if (c.down || c.fall || (c.treeSide && Math.abs(c.m.position.z) > 325)) continue;
+        const p = c.m.position;
+        const distance = Math.hypot(p.x - J.x, p.z - J.z);
+        if (distance < closest) { closest = distance; target = c; }
+      }
+    }
+    if (!target) {
+      turret.rotation.y *= 1 - Math.min(1, s * 4);
+      return;
+    }
+    const to = target.m.position.add(new BABYLON.Vector3(0, 55 * ZOMBIE_SCALE, 0));
+    J.model.computeWorldMatrix(true);
+    const jeepMatrix = this.jeepModel.computeWorldMatrix(true);
+    const local = BABYLON.Vector3.TransformCoordinates(to, BABYLON.Matrix.Invert(jeepMatrix));
+    const want = Math.atan2(local.x - turret.position.x, local.z - turret.position.z);
+    const diff = Math.atan2(Math.sin(want - turret.rotation.y), Math.cos(want - turret.rotation.y));
+    const delta = Math.max(-9 * s, Math.min(9 * s, diff));
+    turret.rotation.y += delta;
+    if (Math.abs(diff - delta) > 0.17 || now < this.nextShot) return;
+
+    this.nextShot = now + SHOT_INTERVAL_MS;
+    this.shotUntil = now + 90;
+    const from = BABYLON.Vector3.TransformCoordinates(new BABYLON.Vector3(0, 5, 52), turret.computeWorldMatrix(true));
+    const aim = to.subtract(from);
+    this.shot.position.copyFrom(BABYLON.Vector3.Center(from, to));
+    this.shot.rotation.set(-Math.atan2(aim.y, Math.hypot(aim.x, aim.z)), Math.atan2(aim.x, aim.z), 0);
+    this.shot.scaling.z = aim.length();
+    this.shot.setEnabled(true);
+    target.health -= 1;
+    if (target.health === 0) target.down = 0.001;
   }
 
   // Ramps and jumps: up a ramp (in its lane), off the top into the air,
@@ -418,7 +560,6 @@ export default class LogRoad {
       if (J.y <= 0 && J.vy < 0 && !overGap) {
         // Landed! (a little bounce)
         Object.assign(J, { y: 0, air: false, pitch: 0, hop: 0.35 });
-        if (J.cliff) this.arrive();
       }
       return;
     }
@@ -484,7 +625,6 @@ export default class LogRoad {
     J.slowT = 0;
     J.hop = 1;
     this.hits += 1;
-    this.zGap = Math.max(ZOMBIE_NEAREST, this.zGap - ZOMBIE_CLOSER);
     this.dropTrailers();
     if (g.fixed) {
       this.pop('🪵 Bonk!', '#ffd84d');
@@ -505,25 +645,36 @@ export default class LogRoad {
     const J = this.jeep;
     const t = Math.min(1, (now - this.started) / INTRO_MS);
     const e = t * t * (3 - 2 * t);
-    const side = new BABYLON.Vector3(J.x - 560, 360 + J.y * 0.8, -640); // (up with the jeep when it jumps)
-    const top = new BABYLON.Vector3(J.x, 1100, J.z - 2);
+    const reveal = Math.max(0, Math.min(1, (J.x - EDGE + 940) / 700));
+    const side = new BABYLON.Vector3(J.x - 500 - 130 * reveal, 580 + J.y * 0.65 + 430 * reveal, -735 - 225 * reveal);
+    const entry = this.entry;
+    const travel = entry ? new BABYLON.Vector3(J.x - entry.position.x, 0, J.z - entry.position.z) : null;
+    const top = entry ? entry.camera.add(travel) : new BABYLON.Vector3(J.x, 1100, J.z - 2);
     const want = BABYLON.Vector3.Lerp(top, side, e);
     if (!this.camAt) this.camAt = want.clone();
     this.camAt = t < 1 ? want : BABYLON.Vector3.Lerp(this.camAt, want, Math.min(1, s * 6));
     this.camera.position.copyFrom(this.camAt);
-    const look = BABYLON.Vector3.Lerp(new BABYLON.Vector3(J.x, 0, J.z), new BABYLON.Vector3(J.x + 200, J.y * 0.6, 40), e);
+    const startLook = entry ? entry.look.add(travel) : new BABYLON.Vector3(J.x, 0, J.z);
+    const look = BABYLON.Vector3.Lerp(startLook, new BABYLON.Vector3(J.x + 65 + 125 * reveal, J.y * 0.45 - 110 * reveal, 20), e);
+    this.camera.fov = entry ? entry.fov + (this.roadFov - entry.fov) * e : this.roadFov;
     this.camera.setTarget(look);
   }
 
-  // The end of the road: the mountain!
+  // The same landscape and camera framing carry through to Mountain Climb.
   arrive() {
     this.done = true;
-    const { W, H } = this.world;
-    const b = el('div', 'climb-banner');
-    b.innerHTML = '<div>⛰️ The Mountain!</div><div class="climb-banner-sub">You got away from the zombies!</div>';
-    Object.assign(b.style, { left: `${W / 2}px`, top: `${H * 0.32}px` });
-    this.ui.append(b);
-    setTimeout(() => { if (!this.destroyed) this.onArrive(); }, 2200);
+    this.joined = true;
+    const entry = {
+      position: this.jeep.model.position.clone(), speed: this.jeep.vx,
+      camera: this.camera.position.clone(), look: this.camera.getTarget().clone(), fov: this.camera.fov,
+      land: this.land, saved: this.saved, stars: this.oldStars,
+      sky: this.scene.clearColor.clone(), fog: this.scene.fogColor.clone(),
+      fogStart: this.scene.fogStart, fogEnd: this.scene.fogEnd,
+      light: this.lights.map((l) => l.intensity),
+    };
+    this.land.parent = null;
+    entry.materials = this.clearRoad(true);
+    this.mountain.enterFromRoad(entry);
   }
 
   pop(text, color) {
@@ -539,7 +690,7 @@ export default class LogRoad {
   // ---------- Steering: swipe (or tap above / below the jeep) to change lanes ----------
 
   changeLane(d) {
-    if (this.done) return;
+    if (this.done || this.jeep.x > EDGE - 640) return;
     this.jeep.lane = Math.max(0, Math.min(LANES.length - 1, this.jeep.lane + d));
   }
 

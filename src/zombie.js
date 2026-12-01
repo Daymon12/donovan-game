@@ -80,6 +80,7 @@ import * as sound from './sound.js';
 import * as wii from './wiimote.js';
 import * as stars from './stars.js';
 import { attached } from './jeepshop.js';
+import LocalJeepPlayers from './local-jeep.js';
 
 const JEEP_TOP_SPEED = 300;    // pixels per second
 const JEEP_TURN = 5;           // how fast it turns (radians per second)
@@ -321,7 +322,7 @@ export default class ZombieGame {
   // onSpace(state): got in the spaceship (screens.js flies you off to space).
   // dropOff: you came by rocket from space - it lands and drops you off.
   // onRoad(state): drove out along the road at wave 10 (screens.js: the Log Road).
-  constructor(world, ui, { onBack, onRestart, onSpace = null, onRoad = null, resume = null, dropOff = false }) {
+  constructor(world, ui, { onBack, onRestart, onSpace = null, onRoad = null, resume = null, dropOff = false, localCoop = false }) {
     this.world = world;
     this.ui = ui;
     this.onRestart = onRestart;
@@ -394,13 +395,22 @@ export default class ZombieGame {
     this.bossBar.style.display = 'none';
     ui.append(this.bossBar);
 
-    button(ui, 70, 40, '◀ Back', onBack, { width: 110, height: 52, fontSize: 22 });
-    this.makeFootButtons(this.jeeps[0], 0);
-    this.joinButton = button(ui, W - 90, 40, '+ Jeep 2', () => this.joinSecondJeep(),
-      { width: 150, height: 52, fontSize: 24, color: '#d9822b' });
+    if (localCoop) {
+      this.coop = new LocalJeepPlayers(this, {
+        makePerson, colors: PLAYER_COLORS, walkScale: WALKER_SCALE, jeepRadius: JEEP_RADIUS,
+        walkerRadius: WALKER_RADIUS, enterReach: GET_IN_REACH, jetSafe: JET_SAFE, jetOver: JET_OVER,
+      });
+      this.stopTouch = () => {};
+    } else {
+      button(ui, 70, 40, '◀ Back', onBack, { width: 110, height: 52, fontSize: 22 });
+      this.makeFootButtons(this.jeeps[0], 0);
+      this.joinButton = button(ui, W - 90, 40, '+ Jeep 2', () => this.joinSecondJeep(),
+        { width: 150, height: 52, fontSize: 24, color: '#d9822b' });
+      this.setUpTouch();
+    }
 
     // Wii Remotes (computer only): remote 1 drives the green jeep, remote 2 the orange one.
-    if (wii.supported) {
+    if (wii.supported && !localCoop) {
       this.wiiButton = button(ui, W - 105, 104, '', async () => {
         if (!(await wii.connect()) && !this.destroyed) this.wiiHelp();
       }, { width: 180, height: 52, fontSize: 22, color: '#3b8fd9' });
@@ -412,7 +422,6 @@ export default class ZombieGame {
     if (resume) this.resumeJeeps(resume);
     if (dropOff) this.dropOff();
 
-    this.setUpTouch();
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.game = this; // for testing from the browser console
   }
@@ -644,6 +653,15 @@ export default class ZombieGame {
     clearTimeout(this.timer);
     [this.sun.intensity, this.sky.intensity] = this.oldLight;
     this.root.dispose(false, false);
+    if (!this.roadScenery) this.disposeFieldMaterials();
+    this.world.originX = 0;
+    this.world.cameraX = 0;
+    this.world.cameraY = 0;
+    this.world.setTilt(0);
+    this.ui.innerHTML = '';
+  }
+
+  disposeFieldMaterials() {
     for (const m of Object.values(this.mats)) m.dispose();
     for (const a of this.areas) {
       a.dirtMat.dispose(false, true);
@@ -654,11 +672,6 @@ export default class ZombieGame {
     this.grassTexture.dispose();
     this.sandTexture.dispose();
     for (const m of this.treeMats) m.dispose();
-    this.world.originX = 0;
-    this.world.cameraX = 0;
-    this.world.cameraY = 0;
-    this.world.setTilt(0);
-    this.ui.innerHTML = '';
   }
 
   // ---------- Jeeps ----------
@@ -678,7 +691,7 @@ export default class ZombieGame {
       boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 }, // when each power-up runs out
       model: scaled(makeJeep(this, paint, { gunner: true }), JEEP_SCALE),
       hen: { state: 'gun', x: 0, y: 0, heading: 0, step: 0, model: null }, // the chicken gunner (see updateHen)
-      color: PLAYER_COLORS[paint === 'orange' ? 1 : 0],
+      paint, color: PLAYER_COLORS[paint === 'orange' ? 1 : 0],
       park: null,          // on foot: where the jeep's parked ({ x, y }); x, y is then the person
       walker: null,        // the person (made the first time they get out)
     };
@@ -880,11 +893,11 @@ export default class ZombieGame {
   }
 
   // Every frame on foot: walk (or fly) toward the finger, the D-pad, or the jeep.
-  walk(j, s, now) {
+  walk(j, s, now, coop = null) {
     const w = j.walker;
     const remote = wii.list()[this.jeeps.indexOf(j)];
     w.jet = !!w.jetBtn || !!w.mouseJet || !!(remote && remote.held.two); // (Wii button 2, or the right mouse button: the jetpack)
-    const pad = remote && wii.dpad(remote);
+    const pad = coop ? j.pad : remote && wii.dpad(remote);
     let dx = 0;
     let dy = 0;
     if (pad) {
@@ -920,7 +933,8 @@ export default class ZombieGame {
       const reachY = R.up + R.down - 2 * JEEP_RADIUS - 20;
       this.moveBy(j, WALKER_RADIUS, dx / dist * speed * s, dy / dist * speed * s,
         (x, y) => this.walkable(x, y, WALKER_RADIUS)
-          && (!other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY)));
+          && (coop ? coop.canMove(j, x, y)
+            : !other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY)));
       w.step += s * (w.h > 0 ? 4 : 12);
     }
     w.moving = moving;
@@ -933,8 +947,11 @@ export default class ZombieGame {
     const d = Math.hypot(j.x - j.park.x, j.y - j.park.y);
     if (d > GET_IN_REACH + 30) w.armed = true;
     if (w.h < 10 && ((w.armed && d < GET_IN_REACH * 0.8) || (w.goIn && d < GET_IN_REACH))) {
-      this.getIn(j);
-      return;
+      if (!coop || !coop.gunner) {
+        if (coop) coop.enter(j);
+        else this.getIn(j);
+        return;
+      }
     }
     this.placeWalker(j, now);
   }
@@ -1059,10 +1076,10 @@ export default class ZombieGame {
   }
 
   // The closest jeep that's still going (or null).
-  closestJeep(x, y) {
+  closestJeep(x, y, targets = this.liveJeeps()) {
     let best = null;
     let bestD = Infinity;
-    for (const j of this.liveJeeps()) {
+    for (const j of targets) {
       const d = Math.hypot(j.x - x, j.y - y);
       if (d < bestD) { bestD = d; best = j; }
     }
@@ -1170,6 +1187,10 @@ export default class ZombieGame {
   // ---------- Every frame ----------
 
   update(now, dt) {
+    if (this.roadExit) {
+      this.driveOutToRoad(dt / 1000);
+      return;
+    }
     if (this.over || this.leaving || this.arriving) return;
     this.lastDt = dt;
     const s = dt / 1000;
@@ -1208,10 +1229,12 @@ export default class ZombieGame {
 
     // A second Wii Remote pressing any button brings in Jeep 2.
     const remotes = wii.list();
-    if (remotes[1] && this.jeeps.length < 2 && wii.anyButton(remotes[1])) this.joinSecondJeep();
+    if (!this.coop && remotes[1] && this.jeeps.length < 2 && wii.anyButton(remotes[1])) this.joinSecondJeep();
 
-    for (const j of this.jeeps) this.drawFootButtons(j);
-    for (const j of this.liveJeeps()) {
+    if (this.coop) this.coop.update(s, now);
+    else for (const j of this.jeeps) {
+      this.drawFootButtons(j);
+      if (j.out) continue;
       // Wii Remote button 1: get out / get in.
       const remote = wii.list()[this.jeeps.indexOf(j)];
       const one = !!(remote && remote.held.one);
@@ -1250,7 +1273,7 @@ export default class ZombieGame {
     // (or the closest drum monkey, while one is out: they can't resist it).
     for (const z of this.zombies) {
       // (A turret trailer close by - closer than you - they go after that.)
-      const you = this.closestJeep(z.x, z.y);
+      const you = this.closestJeep(z.x, z.y, this.coop?.subjects());
       const tr = this.closestTrailer(z.x, z.y, you ? Math.min(TRAILER_AGGRO, Math.hypot(you.x - z.x, you.y - z.y)) : TRAILER_AGGRO);
       const j = this.closestMonkey(z.x, z.y) || tr || you;
       z.atTrailer = tr && Math.hypot(tr.x - z.x, tr.y - z.y) < TRAILER_REACH + z.r ? tr : null;
@@ -1286,6 +1309,7 @@ export default class ZombieGame {
         this.hurtZombie(z, z.hits, 0, 0, now);
         continue;
       }
+      this.coop?.touchZombie(z, now);
       for (const j of this.liveJeeps()) {
         if (now < j.safeUntil || this.hasBoost(j, 'shield', now)) continue;
         if (j.park && j.walker.h > JET_SAFE && JET_OVER.includes(z.kind)) continue; // (flying over it on the jetpack)
@@ -1379,12 +1403,12 @@ export default class ZombieGame {
     setTimeout(() => t.remove(), 900);
   }
 
-  driveJeep(j, s, now) {
+  driveJeep(j, s, now, controls) {
     const { W, H } = this.world;
     // Its Wii Remote (jeep 1 = remote 1, jeep 2 = remote 2), held sideways:
     // the jeep turns to face the way the D-pad points and drives; let go and it stops.
     const remote = wii.list()[this.jeeps.indexOf(j)];
-    const pad = remote && wii.dpad(remote);
+    const pad = controls === undefined ? remote && wii.dpad(remote) : controls;
     if (pad) {
       const want = Math.atan2(pad.x, -pad.y);
       let diff = want - j.heading;
@@ -1427,7 +1451,8 @@ export default class ZombieGame {
     const y0 = j.y;
     this.moveBy(j, JEEP_RADIUS, Math.sin(j.heading) * j.speed * s, -Math.cos(j.heading) * j.speed * s,
       (x, y) => this.walkable(x, y, JEEP_RADIUS)
-        && (!other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY))
+        && (this.coop ? this.coop.canMove(j, x, y)
+          : !other || (Math.abs(x - other.x) <= reachX && Math.abs(y - other.y) <= reachY))
         && solid.every((z) => {
           const d = Math.hypot(x - z.x, y - z.y);
           return d >= (JEEP_RADIUS + z.r) * 0.8 || d >= Math.hypot(x0 - z.x, y0 - z.y); // (no closer than that - but backing away is fine)
@@ -1575,7 +1600,7 @@ export default class ZombieGame {
   followCamera(s) {
     const { W, H } = this.world;
     const R = this.world.reach;
-    const live = this.liveJeeps();
+    const live = this.coop?.subjects() || this.liveJeeps();
     if (!live.length) return;
     // Where the middle of the screen may go.
     const minX = Math.min(...this.areas.map((a) => a.x)) + W / 2;
@@ -1922,12 +1947,13 @@ export default class ZombieGame {
   // (Trailers use this too, with their own gun: w.)
   // j.arc (the person's gun): it only swings this far either side of the
   // way j faces, and only shoots zombies in front of it, inside that.
-  aimTurret(j, now, s, w = WEAPONS[j.weapon]) {
+  aimTurret(j, now, s, w = WEAPONS[j.weapon], manual) {
     const o = j.park || j; // (on foot: the parked jeep's gun keeps shooting)
     const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a)); // (-PI..PI)
     let target = null;
     let best = TURRET_RANGE;
-    for (const z of this.zombies) {
+    const candidates = manual === undefined ? this.zombies : manual ? [manual] : [];
+    for (const z of candidates) {
       const d = Math.hypot(z.x - o.x, z.y - o.y);
       if (j.arc && Math.abs(turn(Math.atan2(z.x - o.x, -(z.y - o.y)) - j.heading)) > j.arc) continue;
       if (d < best) { best = d; target = z; }
@@ -2426,6 +2452,11 @@ export default class ZombieGame {
     label.textContent = '🛣️ To the Mountain ➜';
     this.ui.append(label);
     this.road = { x: wall, y: along, label };
+    const { scene } = this.world;
+    const road = BABYLON.MeshBuilder.CreateGround('road-exit', { width: 1180, height: 2 * GAP_HALF }, scene);
+    road.parent = B.node;
+    road.position.copyFrom(this.world.at(wall + 550, along, -0.6).subtract(B.node.position));
+    road.material = this.mats.dirt;
     this.hordeLeft = ROAD_HORDE;
     this.nextHordeAt = now + 1500;
     setTimeout(() => {
@@ -2458,13 +2489,50 @@ export default class ZombieGame {
     R.label.style.left = `${lx}px`;
     R.label.style.top = `${ly}px`;
     R.label.classList.toggle('far', lx !== sx || ly !== sy);
-    const j = this.liveJeeps().find((jj) => jj.x > R.x - 45 && Math.abs(jj.y - R.y) < GAP_HALF); // (into the gap in the trees)
+    const j = this.liveJeeps().find((jj) => !jj.park && jj.x > R.x - 45 && Math.abs(jj.y - R.y) < GAP_HALF);
     if (!j || this.leaving) return;
     this.leaving = true;
-    this.popText(j.x, j.y - 60, '🛣️ Go go go!', '#ffd84d', 44);
-    const trip = this.toTrip();
-    const trailers = this.trailers.filter((t) => t.jeep === j && !t.byHand).length; // (towing any? they come too)
-    setTimeout(() => { if (!this.destroyed) this.onRoad(trip, { trailers }); }, 500);
+    R.label.remove();
+    const trailers = this.trailers.filter((t) => t.jeep === j && !t.byHand);
+    this.roadExit = { j, trailers, speed: Math.max(220, j.speed) };
+  }
+
+  driveOutToRoad(s) {
+    const exit = this.roadExit;
+    const { j } = exit;
+    const { camera } = this.world;
+    const R = this.road;
+    const x = j.x;
+    const y = j.y;
+    exit.speed = Math.min(480, exit.speed + 360 * s);
+    j.x += exit.speed * s;
+    j.y += (R.y - j.y) * Math.min(1, 6 * s);
+    j.heading += Math.atan2(Math.sin(Math.PI / 2 - j.heading), Math.cos(Math.PI / 2 - j.heading)) * Math.min(1, 9 * s);
+    j.model.position.copyFrom(this.world.at(j.x, j.y));
+    j.model.rotation.y = j.heading;
+    for (const t of exit.trailers) {
+      t.model.position.x += j.x - x;
+      t.model.position.z -= j.y - y;
+    }
+    this.world.cameraX += j.x - x;
+    this.world.cameraY += j.y - y;
+    this.world.placeCamera();
+    if (j.x < R.x + 85) return;
+
+    const origin = this.world.at(R.x, R.y);
+    const fields = new BABYLON.TransformNode('zombie-road-fields', this.world.scene);
+    for (const area of this.areas) area.node.parent = fields;
+    this.forestGround.parent = fields;
+    fields.position.copyFrom(origin.scale(-1));
+    this.roadScenery = fields;
+    this.roadExit = null;
+    this.onRoad(this.toTrip(), { trailers: exit.trailers.length, entry: {
+      position: j.model.position.subtract(origin), camera: camera.position.subtract(origin),
+      look: camera.getTarget().subtract(origin), fov: camera.fov, heading: j.heading,
+      speed: exit.speed, scale: j.model.scaling.x, paint: j.paint, driver: j.color,
+      light: { sun: this.sun.intensity, sky: this.sky.intensity },
+      fields, release: () => { fields.dispose(); this.disposeFieldMaterials(); },
+    } });
   }
 
   // ---------- The garage 🔧: jeep upgrades ----------
@@ -2649,7 +2717,7 @@ export default class ZombieGame {
     if (this.liveJeeps().length > 0) return; // the other jeep keeps going
 
     this.over = true;
-    this.joinButton.remove();
+    this.joinButton?.remove();
     this.timer = setTimeout(() => this.showGameOver(), 700);
   }
 
@@ -2841,6 +2909,7 @@ function scaled(node, k) {
 function makeForest(game) {
   const { W, H, scene } = game.world;
   const ground = BABYLON.MeshBuilder.CreateGround('forest', { width: W * 6, height: H * 6 }, scene);
+  game.forestGround = ground;
   ground.parent = game.root;
   ground.position.copyFrom(game.world.at(W, 0, -40)); // (the middle of the whole map, under the fields' dirt)
   const m = new BABYLON.StandardMaterial('forest', scene);

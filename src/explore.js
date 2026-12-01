@@ -38,7 +38,8 @@
 import { el } from './hud.js';
 import { glowMaterial } from './world.js';
 import * as stars from './stars.js';
-import { PLANETS, STATION, levelName, saveSpot, saveDamage, lastDamage } from './travel.js';
+import { PLANETS, STATION, chickenPlanetUnlocked, levelName, saveSpot, saveDamage, lastDamage } from './travel.js';
+import ChickenFlight from './chickenflight.js';
 
 const CHUNK = 900;            // size of one square of space (pixels)
 const LOAD_EDGE = 500;        // make squares this far past the edge of the screen
@@ -196,6 +197,7 @@ export default class Explore {
   }
 
   destroy() {
+    this.chickenFlight?.destroy();
     for (const c of this.chunks.values()) this.unload(c);
     for (const st of this.stations) st.label.remove();
     this.arrow.remove();
@@ -227,15 +229,20 @@ export default class Explore {
       if (this.takeoff) this.flyTakeoff(now);
       else this.flyLanding(now);
       this.followCamera(s);
+      this.chickenFlight?.update(now, s);
       this.loadNearby();
       this.moveStars();
       for (const c of this.chunks.values()) this.animateChunk(c, now, s);
       return;
     }
+    if (!this.chickenFlight && this.free?.chickens && !this.place('chicken')) {
+      this.chickenFlight = new ChickenFlight(this, this.free.chickens, now);
+    }
     const before = ships.map((sh) => ({ x: sh.x, y: sh.y }));
     for (const ship of ships) ship.update(now, dt);
     for (const ship of ships) this.pullRope(ship, s);
     this.followCamera(s);
+    this.chickenFlight?.update(now, s);
     ships.forEach((sh, k) => this.burnFuel(sh, Math.hypot(sh.x - before[k].x, sh.y - before[k].y)));
     for (const sh of ships) this.reserveGas(sh, s);
     this.moveMapShips();
@@ -260,7 +267,7 @@ export default class Explore {
       this.visitStations(ship, now);
       this.visitPlanets(ship);
       this.visitUfos(ship, now);
-      if (this.visitGamePlanets(ship)) return;
+      if (this.chickenFlight?.phase !== 'boarding' && this.visitGamePlanets(ship)) return;
       if (this.enterWormhole(ship, now)) break;
     }
     if (this.stage >= 2) this.moveComets(now, s);
@@ -298,11 +305,25 @@ export default class Explore {
   // Your space station is in the same list (it's a place you can fly into),
   // with key 'station'.
   makeGamePlanets() {
-    this.gamePlanets = Object.entries(PLANETS).map(([key, look]) => this.makeGamePlanet(key, look));
+    this.gamePlanets = Object.entries(PLANETS).filter(([key]) => key !== 'chicken' || (!this.free?.replayChickenFlight && chickenPlanetUnlocked()))
+      .map(([key, look]) => this.makeGamePlanet(key, look));
     const at = { x: this.start.x + STATION.dx, y: this.start.y + STATION.dy };
     const st = this.makeStation(this.root, at, 'home', 'home');
     this.gamePlanets.push({ key: 'station', x: at.x, y: at.y, r: st.reach, look: STATION, station: st, label: st.label, mats: [], level: '', armed: true });
     this.home = this.free ? this.place(this.free.home) : null;
+  }
+
+  showChickenPlanet() {
+    const existing = this.place('chicken');
+    if (existing) return existing;
+    const planet = this.makeGamePlanet('chicken', PLANETS.chicken);
+    this.gamePlanets.push(planet);
+    return planet;
+  }
+
+  tapChickenPlanet(x, y) {
+    const p = this.place('chicken');
+    return !!p && Math.hypot(x - p.x, y - p.y) <= p.r && this.beginLanding(p);
   }
 
   place(key) {
@@ -310,6 +331,7 @@ export default class Explore {
   }
 
   saveSpot() {
+    if (this.free?.replayChickenFlight) return;
     const sh = this.game.ships[0];
     if (sh) saveSpot(sh.x, sh.y);
   }
@@ -318,9 +340,14 @@ export default class Explore {
   //   { kind: 'planet', key }  - lift off from that game's planet
   //   { kind: 'station' }      - fly out of your space station
   //   { kind: 'wormhole', key } - pop out of a wormhole next to that planet
+  //   { kind: 'chicken' }     - replay the chicken rescue after lift-off
   //   { kind: 'here', x, y }   - right where the ship was last
   arrive(spawn) {
     if (!spawn) return;
+    if (spawn.kind === 'chicken') {
+      const p = this.place('mountain');
+      spawn = { kind: 'here', x: p.x, y: p.y - TAKEOFF_RISE, quiet: true };
+    }
     if (spawn.kind === 'planet' || spawn.kind === 'station') {
       const p = this.place(spawn.kind === 'station' ? 'station' : spawn.key) || this.place('station');
       this.startTakeoff(p, spawn.kind === 'station' ? '🛠️ Off you go!' : '🚀 Lift off!');
@@ -340,7 +367,7 @@ export default class Explore {
       for (const p of this.gamePlanets) {
         if (Math.hypot(spawn.x - p.x, spawn.y - p.y) < p.r + HOME_ARM) p.armed = false;
       }
-      this.banner('🚀 Back where you were!', '#ffd84d');
+      if (!spawn.quiet) this.banner('🚀 Back where you were!', '#ffd84d');
     }
   }
 
@@ -373,9 +400,14 @@ export default class Explore {
     ring.parent = this.root;
     ring.position.copyFrom(this.world.at(x, y, -40));
     // Its name, and how far you've got in that game ("Wave 9").
-    const label = el('div', 'station-label home-label');
+    const label = el(key === 'chicken' ? 'button' : 'div', 'station-label home-label');
     const lvl = levelName(key);
     label.innerHTML = `${look.icon} ${look.name}${lvl ? `<div class="planet-level">⭐ ${lvl}</div>` : ''}`;
+    if (key === 'chicken') {
+      label.classList.add('tap');
+      label.addEventListener('pointerdown', (e) => e.stopPropagation());
+      label.addEventListener('click', () => this.beginLanding(this.place(key)));
+    }
     this.game.ui.append(label);
     return { key, x, y, r, body, ring, label, mats, look, level: lvl, armed: true };
   }
@@ -500,31 +532,59 @@ export default class Explore {
       sh.place();
     }
     if (T.near) this.banner(`⬇ Fly down to ${T.near.look.icon}!`, '#7dffb0');
-    else this.banner('✨ Fly to a planet! Pinch out 🔍 to see them', '#7dffb0');
+    else if (!this.free?.chickens) this.banner('✨ Fly to a planet! Pinch out 🔍 to see them', '#7dffb0');
   }
 
   // Over a game planet (one you've flown clear of): land on it.
   visitGamePlanets(ship) {
-    const onLand = this.free?.onLand || this.game.onPlanet;
-    if (!onLand) return false;
     for (const p of this.gamePlanets) {
       if (!p.armed) {
         if (this.game.ships.every((sh) => Math.hypot(sh.x - p.x, sh.y - p.y) > p.r + HOME_ARM)) p.armed = true;
         continue;
       }
-      if (Math.hypot(ship.x - p.x, ship.y - p.y) > p.r * 0.7) continue;
-      this.landing = { t0: performance.now(), planet: p, onLand, from: this.game.ships.map((sh) => ({ sh, x: sh.x, y: sh.y, scale: sh.model.scaling.clone() })) };
-      for (const sh of this.game.ships) {
-        sh.controlsOff = true;
-        sh.boosting = false;
-        sh.firing = false;
-        if (p.station) saveDamage(sh.name, 0); // docking fixes all the rock damage
+      const over = (sh) => Math.hypot(sh.x - p.x, sh.y - p.y) <= p.r * 0.7;
+      if (!over(ship)) continue;
+      // Two players on two devices: you both have to be on top of it.
+      const net = this.game.net;
+      if (net) {
+        if (net.planets && !net.planets.includes(p.key)) {
+          this.netHint(`${p.look.icon} ${p.look.name} is one player for now. Try 🧟 Zombie Planet!`, '#ffd84d');
+          continue;
+        }
+        if (!this.game.ships.every(over)) {
+          this.netHint(`${p.look.icon} Both ships on top of ${p.look.name} to land!`, '#7fe3ff');
+          continue;
+        }
       }
-      this.closeMap();
-      this.banner(p.station ? '🛠️ Docking!' : `${p.look.icon} Landing on ${p.look.name}!`, '#7dffb0');
-      return true;
+      return this.beginLanding(p);
     }
     return false;
+  }
+
+  // A hint that doesn't keep popping up while you wait on a planet.
+  netHint(text, color) {
+    const now = performance.now();
+    if (this.netHintText === text && now < this.netHintAt) return;
+    this.netHintText = text;
+    this.netHintAt = now + 4000;
+    this.banner(text, color);
+  }
+
+  beginLanding(p) {
+    const onLand = this.free?.onLand || this.game.onPlanet;
+    if (!p || !onLand || this.landing || this.takeoff || this.chickenFlight?.phase === 'boarding') return false;
+    this.closeMap();
+    const t0 = performance.now();
+    this.landing = { t0, planet: p, onLand, from: this.game.ships.map((sh) => ({ sh, x: sh.x, y: sh.y, scale: sh.model.scaling.clone() })) };
+    for (const sh of this.game.ships) {
+      sh.controlsOff = true;
+      sh.boosting = false;
+      sh.firing = false;
+      if (p.station) saveDamage(sh.name, 0);
+    }
+    if (p.key === 'chicken') this.chickenFlight?.land(t0);
+    this.banner(p.station ? '🛠️ Docking!' : `${p.look.icon} Landing on ${p.look.name}!`, '#7dffb0');
+    return true;
   }
 
   // Down onto the planet, getting smaller (further away), then into its game.
@@ -1668,6 +1728,7 @@ export default class Explore {
 
   banner(text, color) {
     const { W, H } = this.world;
+    this.lastBanner = { text, color, n: (this.lastBanner?.n || 0) + 1, at: performance.now() }; // (net games show it on the other device too)
     this.game.ui.querySelector('.space-banner')?.remove();
     const b = el('div', 'wave-banner space-banner');
     b.textContent = text;

@@ -13,6 +13,7 @@ import { hangarScreen, builderScreen, playerCount } from './shipbuilder.js';
 import * as travel from './travel.js';
 import { jeepScreen } from './jeepshop.js';
 import LogRoad from './logroad.js';
+import { chickenPlanetScreen } from './chickenflight.js';
 
 let leave = () => {}; // cleans up the current screen
 
@@ -29,8 +30,14 @@ function open(world, ui, screen) {
 let started = false;
 export function showTitle(world, ui) {
   const trip = !started && travel.load();
+  const query = new URLSearchParams(location.search);
+  const showSettings = !started && query.has('settings');
+  const rocks = !started && query.has('rocks'); // (Start in the co-op lobby with no one else: straight into space)
   started = true;
-  if (trip) open(world, ui, (w, u) => spaceScreen(w, u, trip));
+  if (rocks) history.replaceState(null, '', location.pathname);
+  if (showSettings) open(world, ui, settingsScreen);
+  else if (rocks) open(world, ui, spaceRocks);
+  else if (trip) open(world, ui, (w, u) => spaceScreen(w, u, trip));
   else open(world, ui, titleScreen);
 }
 
@@ -43,23 +50,27 @@ function titleScreen(world, ui) {
   ui.append(title);
 
   // Pick a game: one small tile per game.
-  const tilesY = H * 0.5;
+  const tilesY = H * 0.44;
   const pick = el('div', 'small');
   pick.textContent = 'Pick a game';
   Object.assign(pick.style, { left: `${W / 2}px`, top: `${tilesY - 140}px`, transform: 'translateX(-50%)', fontSize: '28px', color: '#c9cdf0' });
   ui.append(pick);
-  // Space Rocks: out into space, where your ship was last. Zombie Jeep and
-  // Mountain are wormholes: out you pop in space, right next to their planet.
+  // Zombie Jeep and Mountain warp near their planets. Log Road starts on the road.
   const games = [
-    ['🚀', 'Space Rocks', '#5b6ee1', spaceRocks],
     ['🧟', 'Zombie Jeep', '#3f8f3a', (w, u) => mainSpace(w, u, { kind: 'wormhole', key: 'zombie' }), true],
+    ['🪵', 'Log Road', '#825342', roadScreen, true],
     ['⛰️', 'Mountain', '#b8743f', (w, u) => mainSpace(w, u, { kind: 'wormhole', key: 'mountain' }), true],
+    ['🐔', 'Chicken Space', '#976724', chickenSpace, true],
+    ['🚀', 'Space Rocks', '#5b6ee1', spaceRocks],
     ['🐦', 'Bird Words', '#d35d8e', birdScreen],
   ];
-  const step = Math.min(270, (W - 40) / games.length);
+  const columns = W < 1050 ? 3 : 5;
+  const step = Math.min(270, (W - 40) / columns);
   games.forEach(([icon, name, color, screen, wormhole], i) => {
-    const x = W / 2 + (i - (games.length - 1) / 2) * step;
-    const t = tile(ui, x, tilesY, icon, name, color, () => open(world, ui, screen), step - 24);
+    const row = Math.floor(i / columns);
+    const count = Math.min(columns, games.length - row * columns);
+    const x = W / 2 + (i % columns - (count - 1) / 2) * step;
+    const t = tile(ui, x, tilesY + 214 * row, icon, name, color, () => open(world, ui, screen), step - 24);
     if (wormhole) t.classList.add('wormhole');
   });
 
@@ -75,6 +86,8 @@ function titleScreen(world, ui) {
   ui.append(status);
 
   let busy = false;
+  button(ui, 106, H - 52, '⚙ Settings', () => open(world, ui, settingsScreen),
+    { width: 176, height: 56, fontSize: 24, color: '#3a4070' });
   button(ui, W - 104, H - 52, '↻ Update', async () => {
     if (busy) return;
     busy = true;
@@ -87,7 +100,7 @@ function titleScreen(world, ui) {
 
 // ---------- Settings ----------
 
-function settingsScreen(world, ui) {
+function settingsScreen(world, ui, back = titleScreen) {
   const { W, H } = world;
 
   const title = el('div', 'title');
@@ -117,8 +130,10 @@ function settingsScreen(world, ui) {
     bullet.style.transform = `translate(${W / 2}px, ${y}px) translate(-50%, -50%) scale(${s})`;
   });
 
-  button(ui, W / 2, H * 0.93, '◀ Back', () => open(world, ui, hangar),
-    { width: 220, height: 80, fontSize: 34 });
+  button(ui, W / 2 - 134, H * 0.93, '◀ Back', () => open(world, ui, back),
+    { width: 220, height: 70, fontSize: 30 });
+  button(ui, W / 2 + 134, H * 0.93, 'Multiplayer', () => location.assign(new URL('lan.html?app', document.baseURI)),
+    { width: 240, height: 70, fontSize: 30, color: '#32644f' });
 
   return stop;
 }
@@ -164,15 +179,17 @@ function birdScreen(world, ui) {
 
 // resume: where to carry on from (that planet's top level, see travel.js).
 // dropOff: you came by rocket from space, so it lands and drops you off.
-function mountainScreen(world, ui, { resume = null, dropOff = false, driveIn = false } = {}) {
-  const game = new Mountain(world, ui, {
-    resume,
-    dropOff,
-    driveIn,
+function makeMountainGame(world, ui, options = {}) {
+  return new Mountain(world, ui, {
+    ...options,
     onBack: () => open(world, ui, titleScreen),
     onRestart: () => open(world, ui, mountainScreen),
     onSpace: (state) => flyToSpace(world, ui, 'mountain', state),
   });
+}
+
+function mountainScreen(world, ui, options) {
+  const game = makeMountainGame(world, ui, options);
   return () => game.destroy();
 }
 
@@ -183,9 +200,9 @@ function zombieScreen(world, ui, { resume = null, dropOff = false } = {}) {
     onBack: () => open(world, ui, titleScreen),
     onRestart: () => open(world, ui, zombieScreen),
     onSpace: (state) => flyToSpace(world, ui, 'zombie', state),
-    onRoad: (state, { trailers = 0 } = {}) => {
+    onRoad: (state, { trailers = 0, entry = null } = {}) => {
       travel.saveLevel('zombie', state); // (Zombie Planet remembers how far you got)
-      open(world, ui, (w, u) => roadScreen(w, u, { trailers }));
+      open(world, ui, (w, u) => roadScreen(w, u, { trailers, entry }));
     },
   });
   return () => game.destroy();
@@ -194,11 +211,12 @@ function zombieScreen(world, ui, { resume = null, dropOff = false } = {}) {
 // The Log Road: Zombie Jeep (wave 10) to the Mountain, in 3D. At the end of
 // it you're at the bottom of the Mountain, in the jeep.
 // (trailers: how many turret trailers the jeep was towing.)
-function roadScreen(world, ui, { trailers = 0 } = {}) {
+function roadScreen(world, ui, { trailers = 0, entry = null } = {}) {
   const road = new LogRoad(world, ui, {
     trailers,
+    entry,
     onBack: () => open(world, ui, titleScreen),
-    onArrive: () => open(world, ui, (w, u) => mountainScreen(w, u, { driveIn: true })),
+    prepareMountain: (paint, driver) => makeMountainGame(world, ui, { roadPreview: true, paint, driver }),
   });
   return () => road.destroy();
 }
@@ -210,18 +228,27 @@ const PLANET_SCREENS = { zombie: zombieScreen, mountain: mountainScreen };
 // Got in a game's spaceship: remember how far you'd got there (that's its
 // planet's level now), then lift off into space.
 function flyToSpace(world, ui, from, state) {
-  travel.saveLevel(from, state);
+  const { chickens, ...progress } = state;
+  travel.saveLevel(from, progress);
   const trip = { from };
+  if (from === 'mountain' && chickens && !travel.chickenPlanetUnlocked()) trip.chickens = chickens;
   travel.save(trip);
   open(world, ui, (w, u) => spaceScreen(w, u, trip));
 }
 
 // Landed on a game's planet: a rocket drops you off there, at its level.
 // (Docked at your space station: into the Hangar, to customize your ship.)
-function landOn(world, ui, key) {
-  travel.clear();
+function landOn(world, ui, key, { replay = false } = {}) {
+  if (!replay) travel.clear();
   if (key === 'station') {
     open(world, ui, hangar);
+    return;
+  }
+  if (key === 'chicken') {
+    open(world, ui, (w, u) => chickenPlanetScreen(w, u, () => {
+      const { dx, dy } = travel.PLANETS.chicken;
+      open(w, u, (sw, su) => mainSpace(sw, su, { kind: 'here', x: sw.W / 2 + dx, y: sw.H / 2 + dy - 450 }));
+    }));
     return;
   }
   open(world, ui, (w, u) => PLANET_SCREENS[key](w, u, { resume: travel.level(key), dropOff: true }));
@@ -229,16 +256,26 @@ function landOn(world, ui, key) {
 
 // Space Rocks, just flying about, lifting off from the planet you came from.
 // Fly to any planet to land there (or tap Home to go straight back).
-function spaceScreen(world, ui, trip) {
-  const land = (key) => landOn(world, ui, key);
+function spaceScreen(world, ui, trip, { replay = false } = {}) {
+  const land = (key) => landOn(world, ui, key, { replay });
+  const back = replay ? () => open(world, ui, titleScreen) : () => land(trip.from);
   const s = travel.level(trip.from) || {};
   const game = new Game(world, ui, {
     players: Math.min(2, Math.max(1, s.players || s.weapons?.length || 1)),
-    free: { home: trip.from, onLand: land },
-    onBack: () => land(trip.from),
-    onRestart: () => land(trip.from),
+    spawn: replay ? { kind: 'chicken' } : null,
+    free: {
+      home: trip.from, onLand: land, chickens: trip.chickens,
+      replayChickenFlight: replay,
+      onChickenHandoff: replay ? null : () => travel.save({ from: trip.from }),
+    },
+    onBack: back,
+    onRestart: back,
   });
   return () => game.destroy();
+}
+
+function chickenSpace(world, ui) {
+  return spaceScreen(world, ui, { from: 'mountain', chickens: 5 }, { replay: true });
 }
 
 // Space Rocks: out in space where your ship was last (the first time: out
@@ -266,7 +303,7 @@ function hangar(world, ui) {
     onBack: () => open(world, ui, titleScreen),
     onPlay: () => open(world, ui, (w, u) => mainSpace(w, u, { kind: 'station' })),
     onPlayers: () => open(world, ui, hangar),
-    onSettings: () => open(world, ui, settingsScreen),
+    onSettings: () => open(world, ui, (w, u) => settingsScreen(w, u, hangar)),
     onJeep: () => open(world, ui, (w, u) => jeepScreen(w, u, { onDone: () => open(world, ui, hangar) })),
     onBuild: (player) => open(world, ui, (w, u) => builderScreen(w, u, player, {
       onDone: () => open(world, ui, hangar),

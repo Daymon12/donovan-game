@@ -30,7 +30,22 @@ export const PLANETS = {
     level: (s) => s.peak || 0,
     levelName: (s) => `Peak ${(s.peak || 0) + 1}`,
   },
+  chicken: {
+    name: 'Chicken Planet', icon: '🐔', color: '#d4af58', kind: 'bands', dx: 2630, dy: -870,
+    level: () => 1,
+    levelName: () => '',
+  },
 };
+
+const CHICKEN_PLANET = 'donovan-chicken-planet';
+
+export function chickenPlanetUnlocked() {
+  return read(CHICKEN_PLANET) === true;
+}
+
+export function unlockChickenPlanet() {
+  write(CHICKEN_PLANET, true);
+}
 
 // Your space station: where you customize your ship (the Hangar). Fly in
 // to dock. It's out in space too, between the planets.

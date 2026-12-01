@@ -2,11 +2,12 @@
 // Strategy: try the internet first (so updates show up right away),
 // and fall back to the saved copy when offline.
 // Bump CACHE when you want to force-refresh everything.
-const CACHE = 'donovan-v58';
+const CACHE = 'donovan-v59';
 
 const FILES = [
   './',
   'index.html',
+  'lan.html',
   'manifest.webmanifest',
   'lib/babylon.js',
   'lib/babylonjs.loaders.min.js',
@@ -23,6 +24,11 @@ const FILES = [
   'src/rock.js',
   'src/bullets.js',
   'src/zombie.js',
+  'src/local-jeep.js',
+  'src/local-coop.js',
+  'src/local-coop.css',
+  'src/coop-config.js',
+  'src/online-pairing.js',
   'src/sound.js',
   'src/wiimote.js',
   'src/shipparts.js',
@@ -31,6 +37,7 @@ const FILES = [
   'src/travel.js',
   'src/jeepshop.js',
   'src/logroad.js',
+  'src/chickenflight.js',
   'src/stars.js',
   'src/mountain.js',
   'src/bird.js',
