@@ -20,7 +20,8 @@
 //     zombie goes after it instead of you, then - BOOM - it blows up: zombies
 //     and big zombies nearby are knocked out, and the boss loses half its health).
 //   - Turret trailers come out of the weapon box (some buys get a trailer
-//     instead of a weapon). Drive over one and it hitches on behind the jeep; its own gun shoots
+//     instead of a weapon). They have health bars too, and zombies near one
+//     go after it. Drive over one and it hitches on behind the jeep; its own gun shoots
 //     zombies by itself (with the same weapon as the jeep, once the jeep has
 //     bought one from the weapon box). Tap the trailer to unhitch it: it stays put and keeps
 //     shooting. Drive over it again to hitch it back on.
@@ -29,7 +30,7 @@
 //     Log Road (logroad.js): a 3D race to the Mountain.
 //   - Jeep parts 🚙: bought with stars in your space station (My Jeep, see
 //     jeepshop.js). Only 2 fit at once; the jeeps start each game with them:
-//       🛡️ Armor  - 3 armor plates: a zombie that gets you breaks a plate
+//       🛡️ Armor  - 3 armor plates (the fenders and bumpers go grey): a zombie that gets you breaks a plate
 //                   instead (and gets knocked back).
 //       🔧 Big jeep - a bit bigger, and it tows TWO turret trailers
 //                   (one behind the other).
@@ -47,8 +48,11 @@
 //   - Jeep health ❤️: 10 bars. Each zombie hit takes one, driving or parked.
 //     Zombies walk round a parked jeep, but if it's in their way they smash
 //     it. No bars left: the jeep's wrecked and that player is out.
-//   - A gun turret on top of each jeep swings round by itself and shoots
-//     the closest zombie (if it's near enough).
+//   - A gun on a post in each jeep's truck bed (a chicken mans it 🐔) swings
+//     all the way round by itself and shoots the closest zombie (if it's near
+//     enough). Get out and walk off (about 15 feet) and the chicken hops out
+//     and follows you - and the gun stops till you're back in and it's hopped
+//     back on.
 //   - Points: every zombie knocked out earns points (shown top left).
 //   - From wave 5 a weapon box sits somewhere on the map (a label points to
 //     it). Drive over it with enough points to buy a new weapon for that
@@ -107,12 +111,23 @@ const JET_OVER = ['slow', 'fast']; // the zombies you can fly over (big ones and
 const WALKER_BARREL = 26;      // the person's gun: bullets come out this far in front
 const DRAG_REACH = 46;         // on foot, walk this close to a turret trailer and you grab its tow bar
 const DRAG_HAND = 14;          // (you hold it this far behind you)
+// The chicken gunner 🐔: get out and go further than HEN_LEAVE from the
+// jeep and it hops out and follows you about (and the jeep's gun stops,
+// with nobody on it). Get back in and it runs back and hops on the gun again.
+const HEN_LEAVE = 180;         // about 15 feet (the person's about 5 and a half feet tall)
+const HEN_FOLLOW = 50;         // it keeps this far behind you...
+const HEN_SPEED = 230;         // ...running this fast to keep up
+const HEN_HOP_MS = 450;        // hopping out of (or into) the jeep takes this long
 const WALKER_GUN_ARC = 0.95;   // ...and they can only swing their arm this far (radians, about 55 degrees)
                                //    either side of the way they're facing - not all the way round like a turret
 // Jeep health ❤️: 10 bars. Every zombie hit takes one (driving or parked);
 // none left and the jeep's wrecked - that player is out. Drive into a small
 // zombie and you run it over (no bulldozer needed) - for a bar.
 const JEEP_HEALTH = 10;
+const HP_SHOW_MS = 1500;       // the health bar (faint, under the jeep) lights up this long after a hit
+const TRAILER_HEALTH = 10;     // turret trailers have health bars too...
+const TRAILER_AGGRO = 240;     // ...and zombies this close to one go after it (rather than you)
+const TRAILER_REACH = 40;      //    (this close to its middle - plus their size - they're hitting it)
 const JEEP_HIT_SAFE_MS = 700;  // after a hit, the jeep can't be hit again for this long...
 const JEEP_HIT_KNOCK = 70;     // ...and the zombie that hit it gets knocked back this far
 // Ramming 🐂: big zombies and the boss are too big to run over, but keep
@@ -602,6 +617,7 @@ export default class ZombieGame {
     for (const jj of this.jeeps) {
       jj.model.setEnabled(false);
       if (jj.walker) jj.walker.model.setEnabled(false);
+      if (jj.hen.model) jj.hen.model.setEnabled(false);
     }
     this.world.burst(j.x, j.y, { count: 12, color: '#7fe3ff', size: [6, 12], dist: [30, 80], ms: 400 });
     this.popText(sh.x, sh.y - 90, '🚀 3, 2, 1... Blast off!', '#ffd84d', 46);
@@ -660,7 +676,8 @@ export default class ZombieGame {
       out: false,          // caught by a zombie
       safeUntil: 0,
       boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 }, // when each power-up runs out
-      model: scaled(makeJeep(this, paint), JEEP_SCALE),
+      model: scaled(makeJeep(this, paint, { gunner: true }), JEEP_SCALE),
+      hen: { state: 'gun', x: 0, y: 0, heading: 0, step: 0, model: null }, // the chicken gunner (see updateHen)
       color: PLAYER_COLORS[paint === 'orange' ? 1 : 0],
       park: null,          // on foot: where the jeep's parked ({ x, y }); x, y is then the person
       walker: null,        // the person (made the first time they get out)
@@ -674,30 +691,32 @@ export default class ZombieGame {
 
   // ---------- Jeep health ❤️ ----------
 
-  // The jeep's health bars, floating over it.
-  makeHealthBar(j) {
+  // Health bars (a jeep's, or a turret trailer's): just under it, faint,
+  // lighting up for a moment when it gets hit.
+  makeHealthBar(thing, bars = JEEP_HEALTH) {
     const bar = el('div', 'jeep-hp');
-    for (let i = 0; i < JEEP_HEALTH; i++) bar.append(el('div'));
+    for (let i = 0; i < bars; i++) bar.append(el('div'));
     bar.style.display = 'none';
     this.ui.append(bar);
-    j.hpBar = bar;
+    thing.hpBar = bar;
+    thing.hpFlash = 0;
   }
 
-  drawHealthBar(j) {
-    const bar = j.hpBar;
-    if (j.out) {
+  drawHealthBar(thing, x, y, now, hidden = false) {
+    const bar = thing.hpBar;
+    if (hidden) {
       bar.style.display = 'none';
       return;
     }
-    const o = j.park || j;
-    const at = this.world.toScreen(o.x, o.y, 60);
+    const at = this.world.toScreen(x, y + 52);
     bar.style.display = '';
     bar.style.left = `${at.x}px`;
-    bar.style.top = `${at.y - 46}px`;
-    if (bar.hp !== j.hp) {
-      bar.hp = j.hp;
-      bar.classList.toggle('low', j.hp <= 3);
-      [...bar.children].forEach((c, i) => c.classList.toggle('gone', i >= j.hp));
+    bar.style.top = `${at.y}px`;
+    bar.classList.toggle('hit', now < thing.hpFlash);
+    if (bar.hp !== thing.hp) {
+      bar.hp = thing.hp;
+      bar.classList.toggle('low', thing.hp <= 3);
+      [...bar.children].forEach((c, i) => c.classList.toggle('gone', i >= thing.hp));
     }
   }
 
@@ -705,6 +724,7 @@ export default class ZombieGame {
   // parked in the way): one bar gone. None left: wrecked!
   hurtJeep(j, z, now, { knock = true } = {}) {
     j.hp -= 1;
+    j.hpFlash = now + HP_SHOW_MS;
     j.hitSafeUntil = now + JEEP_HIT_SAFE_MS;
     const o = j.park || j;
     if (knock) {
@@ -721,6 +741,91 @@ export default class ZombieGame {
     this.world.burst(o.x, o.y, { count: 22, color: '#ff8a1f', size: [8, 18], dist: [40, 150], ms: 650, h: 30 });
     this.popText(o.x, o.y - 70, '💥 Jeep wrecked!', '#ff8a1f', 40);
     this.playerOut(j, z, now);
+  }
+
+  // ---------- The chicken gunner 🐔 ----------
+
+  // Every frame: the chicken on jeep j's gun - sitting on it, hopping out,
+  // following you about on foot, running back, hopping back on.
+  updateHen(j, s, now) {
+    const H = j.hen;
+    const seat = j.model.hen;
+    const o = j.park || j;
+    if (!H.model) {
+      H.model = scaled(makeHen(this.world.scene), JEEP_SCALE * 0.85);
+      H.model.parent = this.root;
+      H.model.setEnabled(false);
+    }
+    const far = j.park && Math.hypot(j.x - j.park.x, j.y - j.park.y) > HEN_LEAVE;
+    const hop = (from, to, t) => {
+      const p = BABYLON.Vector3.Lerp(from, to, Math.min(1, t));
+      p.y += Math.sin(Math.PI * Math.min(1, t)) * 40;
+      H.model.position.copyFrom(p);
+    };
+    if (H.state === 'gun') {
+      if (!far) return;
+      // Off it hops, down beside the jeep on your side.
+      const d = Math.hypot(j.x - o.x, j.y - o.y) || 1;
+      H.x = o.x + (j.x - o.x) / d * 55;
+      H.y = o.y + (j.y - o.y) / d * 55;
+      Object.assign(H, { state: 'out', t0: now, from: j.model.henWorld(), heading: Math.atan2(j.x - o.x, -(j.y - o.y)) });
+      seat.setEnabled(false);
+      H.model.setEnabled(true);
+      H.model.rotation.y = H.heading;
+      this.popText(H.x, H.y - 50, '🐔 Bawk!', '#ffffff', 28);
+    }
+    if (H.state === 'out') {
+      const t = (now - H.t0) / HEN_HOP_MS;
+      hop(H.from, this.world.at(H.x, H.y, 0), t);
+      if (t >= 1) H.state = 'follow';
+      return;
+    }
+    if (H.state === 'in') {
+      const t = (now - H.t0) / HEN_HOP_MS;
+      hop(H.from, j.model.henWorld(), t);
+      if (t < 1) return;
+      H.state = 'gun';
+      H.model.setEnabled(false);
+      seat.setEnabled(true);
+      return;
+    }
+    // On the ground: after you (a little way behind), or back to the jeep
+    // once you're in it again.
+    if (H.state === 'follow' && !j.park) H.state = 'back';
+    if (H.state === 'back' && far) H.state = 'follow';
+    let tx;
+    let ty;
+    if (H.state === 'follow') {
+      const wh = j.walker.heading;
+      tx = j.x - Math.sin(wh) * HEN_FOLLOW;
+      ty = j.y + Math.cos(wh) * HEN_FOLLOW;
+    } else {
+      tx = o.x;
+      ty = o.y;
+    }
+    const dx = tx - H.x;
+    const dy = ty - H.y;
+    const dist = Math.hypot(dx, dy);
+    if (H.state === 'back' && dist < 50) {
+      Object.assign(H, { state: 'in', t0: now, from: H.model.position.clone() });
+      return;
+    }
+    const moving = dist > 10;
+    if (moving) {
+      const sp = Math.min(HEN_SPEED, dist * 4);
+      H.heading = Math.atan2(dx, -dy);
+      this.moveBy(H, 10, dx / dist * sp * s, dy / dist * sp * s);
+      H.step += s * 18;
+    }
+    H.model.position.copyFrom(this.world.at(H.x, H.y, moving ? Math.abs(Math.sin(H.step)) * 6 : 0));
+    H.model.rotation.y = H.heading;
+  }
+
+  // The chicken's straight back on the gun (a new jeep, or one that's just been put back).
+  henBackOnGun(j) {
+    j.hen.state = 'gun';
+    if (j.hen.model) j.hen.model.setEnabled(false);
+    j.model.hen.setEnabled(true);
   }
 
   // ---------- On foot 🚶 ----------
@@ -1114,14 +1219,15 @@ export default class ZombieGame {
       j.oneHeld = one;
       if (j.park) this.walk(j, s, now);
       else this.driveJeep(j, s, now);
-      this.aimTurret(j, now, s);
+      this.updateHen(j, s, now);
+      if (j.hen.state === 'gun') this.aimTurret(j, now, s); // (no chicken on the gun: it doesn't shoot)
       // Blink while safe after joining.
       setVisibility(j.model, !j.park && now < j.safeUntil && Math.floor(now / 125) % 2 ? 0.35 : 1);
       j.model.shield.setEnabled(this.hasBoost(j, 'shield', now));
       j.model.blade.setEnabled(this.hasBoost(j, 'dozer', now));
     }
     this.followCamera(s);
-    for (const j of this.jeeps) this.drawHealthBar(j);
+    for (const j of this.jeeps) this.drawHealthBar(j, (j.park || j).x, (j.park || j).y, now, j.out);
     this.moveShots(s, now);
     this.updatePotions(now);
     this.updateBox(now);
@@ -1143,7 +1249,12 @@ export default class ZombieGame {
     // Move zombies: each one turns toward the closest jeep and shuffles after it
     // (or the closest drum monkey, while one is out: they can't resist it).
     for (const z of this.zombies) {
-      const j = this.closestMonkey(z.x, z.y) || this.closestJeep(z.x, z.y);
+      // (A turret trailer close by - closer than you - they go after that.)
+      const you = this.closestJeep(z.x, z.y);
+      const tr = this.closestTrailer(z.x, z.y, you ? Math.min(TRAILER_AGGRO, Math.hypot(you.x - z.x, you.y - z.y)) : TRAILER_AGGRO);
+      const j = this.closestMonkey(z.x, z.y) || tr || you;
+      z.atTrailer = tr && Math.hypot(tr.x - z.x, tr.y - z.y) < TRAILER_REACH + z.r ? tr : null;
+      if (z.atTrailer) this.hitTrailer(z.atTrailer, z, now);
       if (j) {
         const want = Math.atan2(j.x - z.x, -(j.y - z.y)); // direction to the jeep
         let diff = want - z.heading;
@@ -1158,7 +1269,8 @@ export default class ZombieGame {
         setVisibility(z.model, 1);
       }
       // (Zombies come through the paths too, not through the trees - and round parked jeeps.)
-      this.walkZombie(z, s, now);
+      // One that's hitting a trailer stands there and smashes it.
+      if (!z.atTrailer) this.walkZombie(z, s, now);
     }
     this.spreadZombies();
     for (const z of this.zombies) {
@@ -1233,6 +1345,7 @@ export default class ZombieGame {
         j.model.setDriver(j.color);
       }
       j.hp = JEEP_HEALTH; // (a good-as-new jeep)
+      this.henBackOnGun(j);
       Object.assign(j, {
         x: spot.x, y: spot.y, out: false, speed: 0,
         lastWheels: null, safeUntil: now + JOIN_SAFE_MS, boost: { speed: 0, rapid: 0, shield: 0, dozer: 0, mines: 0 },
@@ -2119,8 +2232,10 @@ export default class ZombieGame {
       everHitched: true,   // (its gun shoots)
       noHitchUntil: 0,
       born: now,
+      hp: TRAILER_HEALTH,
       model: makeTrailer(this),
     };
+    this.makeHealthBar(t, TRAILER_HEALTH);
     t.turretAim = t.heading;
     this.trailers.push(t);
     this.world.burst(x, y, { count: 12, color: '#9dff6a', size: [6, 12], dist: [40, 90], ms: 450, h: 20 });
@@ -2183,7 +2298,11 @@ export default class ZombieGame {
       t.model.position.copyFrom(this.world.at(t.x, t.y, 0));
       t.model.rotation.y = t.heading;
     }
-    for (const t of this.trailers) if (t.gone) t.model.dispose();
+    for (const t of this.trailers) this.drawHealthBar(t, t.x, t.y, now);
+    for (const t of this.trailers) if (t.gone) {
+      t.model.dispose();
+      t.hpBar.remove();
+    }
     this.trailers = this.trailers.filter((t) => !t.gone);
   }
 
@@ -2218,6 +2337,33 @@ export default class ZombieGame {
     }
     this.world.burst(t.x, t.y, { count: 10, color: '#9dff6a', size: [5, 10], dist: [30, 70], ms: 400, h: 20 });
     this.popText(t.x, t.y - 40, first ? 'Turret trailer!' : 'Hitched!', '#9dff6a', first ? 40 : 32);
+  }
+
+  // The closest turret trailer within `reach` of (x, y) (or null).
+  closestTrailer(x, y, reach) {
+    let best = null;
+    let bestD = reach;
+    for (const t of this.trailers) {
+      if (t.gone) continue;
+      const d = Math.hypot(t.x - x, t.y - y);
+      if (d < bestD) { bestD = d; best = t; }
+    }
+    return best;
+  }
+
+  // Zombie z is hitting turret trailer t: a bar every SMASH_EVERY_MS. None left: wrecked!
+  hitTrailer(t, z, now) {
+    if (now < (z.nextSmash || 0)) return;
+    z.nextSmash = now + SMASH_EVERY_MS;
+    t.hp -= 1;
+    t.hpFlash = now + HP_SHOW_MS;
+    this.world.burst((t.x + z.x) / 2, (t.y + z.y) / 2, { count: 8, color: '#d6c3a0', size: [5, 10], dist: [20, 60], ms: 300, h: 25 });
+    if (t.hp > 0) return;
+    if (t.jeep) this.unhitch(t, now);
+    t.gone = true;
+    this.world.burst(t.x, t.y, { count: 20, color: '#ff8a1f', size: [8, 16], dist: [40, 130], ms: 600, h: 25 });
+    this.world.shake(200, 6);
+    this.popText(t.x, t.y - 50, '💥 Turret wrecked!', '#ff8a1f', 36);
   }
 
   // Someone on foot (jeep j's driver) grabs trailer t by its tow bar.
@@ -2430,7 +2576,8 @@ export default class ZombieGame {
   // 🛡️ Armor: n plates (shown on the jeep's sides and front).
   setArmor(j, n) {
     j.armor = n;
-    j.model.plates.forEach((p, i) => p.setEnabled(i < n));
+    j.model.setArmor(n);
+    j.hpFlash = performance.now() + HP_SHOW_MS; // (show the health bar)
   }
 
   // A zombie got a jeep with armor: a plate breaks off instead, the zombie
@@ -2496,6 +2643,7 @@ export default class ZombieGame {
     this.world.shake(350, 12);
     j.model.setEnabled(false);
     if (j.walker) j.walker.model.setEnabled(false);
+    if (j.hen.model) j.hen.model.setEnabled(false);
     for (const t of this.trailers) if (t.jeep === j) this.unhitch(t, now); // its trailer stays and keeps shooting
     if (this.liveJeeps().length > 0) return; // the other jeep keeps going
 
@@ -2912,20 +3060,23 @@ function makeTracks(game, area) {
   };
 }
 
-// A jeep: an open-top army jeep (like an old Willys), built from blocks
-// right here: a flat hood with a slotted grille, round headlights, flat
-// fenders, an open tub with two front seats and a bench in the back, a
-// fold-up windscreen, a spare wheel on the back, and a machine gun on a post
-// between the seats. About 100 long, its front pointing up the screen (+z),
-// sitting on the ground (y = 0).
+// A jeep: an open-top army truck-jeep, built from blocks right here: a flat
+// hood with a slotted grille and round headlights, flat fenders, an open cab
+// (two seats, a fold-up windscreen), and an open truck bed at the back with
+// a machine gun on a post in the middle of it - room for the gun (and a
+// chicken on its seat) to spin all the way round. About 100 long, its front
+// pointing up the screen (+z), sitting on the ground (y = 0).
 // paint = 'green' (player 1) or 'orange' (player 2).
 // jeep.setDriver(color) shows a driver sitting at the wheel in a jacket of
 // that colour (null: nobody in it). jeep.seatWorld() is the driver's seat,
 // in the world (where a chicken sits to drive it on the Mountain).
+// { gunner: true }: a chicken mans the gun (jeep.hen; jeep.henWorld() is
+// where it is in the world).
 const JEEP_PAINT = { green: '#5f7f3c', orange: '#d9822b' };
-const DRIVER_SEAT = [-11, 24, -2]; // (on the left, like a real jeep)
+const DRIVER_SEAT = [-11, 24, 9]; // (on the left, like a real jeep)
+const GUN_POST_Z = -28.5;          // the gun's post: the middle of the truck bed
 
-export function makeJeep(game, paint) {
+export function makeJeep(game, paint, { gunner = false } = {}) {
   const { scene } = game.world;
   const M = game.mats;
   const jeep = new BABYLON.TransformNode('jeep', scene);
@@ -2960,59 +3111,64 @@ export function makeJeep(game, paint) {
   const box = (w, h, d, m, x, y, z, parent) => put(BABYLON.MeshBuilder.CreateBox('jeepPart', { width: w, height: h, depth: d }, scene), m, x, y, z, parent);
   const cyl = (dia, h, m, x, y, z, parent) => put(BABYLON.MeshBuilder.CreateCylinder('jeepPart', { diameter: dia, height: h, tessellation: 18 }, scene), m, x, y, z, parent);
 
-  // Underneath, and the front bumper.
-  box(40, 6, 92, dark, 0, 12, 0);
-  box(54, 5, 4, dark, 0, 14, 51);
-  box(48, 4, 4, dark, 0, 15, -48);
-  // The open tub: a floor, low sides, the back, and the dashboard.
-  box(46, 3, 56, body, 0, 18, -18);
-  for (const x of [-21.5, 21.5]) box(3, 17, 56, body, x, 25, -18);
-  box(46, 17, 3, body, 0, 25, -44.5);
-  box(46, 20, 3, body, 0, 26, 8.5);
+  // Underneath, and the bumpers. (armorParts: the bits that go grey with 🛡️ armor -
+  // the back bumper and back fenders, the front fenders, the front bumper.)
+  const armorParts = [[], [], []];
+  box(40, 6, 96, dark, 0, 12, 0);
+  armorParts[2].push(box(54, 5, 4, dark, 0, 14, 51.5));
+  armorParts[0].push(box(52, 5, 4, dark, 0, 15, -51));
   // The hood and the grille (dark slots), with round headlights.
-  box(38, 11, 37, body, 0, 29, 28);
-  box(36, 21, 3, body, 0, 25, 47);
-  for (let i = 0; i < 7; i++) box(2.2, 14, 1, black, -9 + i * 3, 24, 48.8);
+  box(38, 11, 22, body, 0, 29, 37.5);
+  box(36, 21, 3, body, 0, 25, 48);
+  for (let i = 0; i < 7; i++) box(2.2, 14, 1, black, -9 + i * 3, 24, 49.8);
   for (const x of [-13.5, 13.5]) {
-    const light = cyl(7, 2, lamp, x, 30, 48.9);
+    const light = cyl(7, 2, lamp, x, 30, 49.9);
     light.rotation.x = Math.PI / 2;
   }
+  // The open cab: a floor, low sides, the dashboard in front and a wall behind the seats.
+  box(46, 3, 33, body, 0, 18, 9.5);
+  for (const x of [-21.5, 21.5]) box(3, 17, 33, body, x, 25, 9.5);
+  box(46, 20, 3, body, 0, 26, 26.5);
+  box(46, 22, 3, body, 0, 30, -7.5);
+  // The truck bed: a floor, sides and a tailgate.
+  box(46, 3, 41, dark, 0, 21.5, -28.5);
+  for (const x of [-21.5, 21.5]) box(3, 13, 41, body, x, 28, -28.5);
+  box(46, 13, 3, body, 0, 28, -49.5);
   // Flat fenders over the wheels.
   for (const x of [-25, 25]) {
-    box(11, 3, 30, body, x, 27, 31);
-    box(10, 3, 26, body, x, 27, -28);
+    armorParts[1].push(box(11, 3, 28, body, x, 27, 34));
+    armorParts[0].push(box(10, 3, 26, body, x, 36, -30));
   }
+  for (const m of armorParts.flat()) m.bare = m.material;
   // The fold-up windscreen: a frame with a bit of glass, leaning back.
   const screen = new BABYLON.TransformNode('windscreen', scene);
   screen.parent = jeep;
-  screen.position.set(0, 35, 10);
+  screen.position.set(0, 35, 26);
   screen.rotation.x = -0.2;
   for (const x of [-20, 20]) box(2, 20, 2, dark, x, 10, 0, screen);
   box(42, 2, 2, dark, 0, 20, 0, screen);
   box(38, 18, 0.6, glass, 0, 10, 0, screen);
-  // Seats: two at the front, a bench in the back.
+  // Two seats in the cab.
   for (const x of [-11, 11]) {
-    box(14, 4, 14, seatM, x, 21.5, -2);
-    const back = box(14, 14, 3, seatM, x, 29, -9.5);
+    box(14, 4, 14, seatM, x, 21.5, 9);
+    const back = box(14, 14, 3, seatM, x, 29, 1.5);
     back.rotation.x = -0.15;
   }
-  box(38, 4, 11, seatM, 0, 21.5, -34);
-  box(38, 11, 3, seatM, 0, 27, -41.5);
   // The steering wheel (on the driver's side).
   const wheelNode = new BABYLON.TransformNode('steering', scene);
   wheelNode.parent = jeep;
-  wheelNode.position.set(-11, 36, 9);
+  wheelNode.position.set(-11, 36, 20);
   wheelNode.rotation.x = -1.0;
   put(BABYLON.MeshBuilder.CreateTorus('steer', { diameter: 11, thickness: 1.4, tessellation: 18 }, scene), black, 0, 0, 0, wheelNode);
-  // The spare wheel on the back.
-  const spare = cyl(22, 6, tyre, 0, 30, -49);
+  // A spare wheel on the tailgate.
+  const spare = cyl(20, 5, tyre, 0, 28, -53.5);
   spare.rotation.x = Math.PI / 2;
-  const spareHub = cyl(10, 6.6, dark, 0, 30, -49);
+  const spareHub = cyl(9, 5.6, dark, 0, 28, -53.5);
   spareHub.rotation.x = Math.PI / 2;
 
   // Wheels: they spin as it drives (jeep.wheels: turn them round x).
   jeep.wheels = [];
-  for (const z of [30, -28]) {
+  for (const z of [34, -30]) {
     for (const x of [-25, 25]) {
       const w = new BABYLON.TransformNode('wheel', scene);
       w.parent = jeep;
@@ -3025,17 +3181,18 @@ export function makeJeep(game, paint) {
     }
   }
 
-  // The machine gun, on a post between the seats. It swings round by
-  // itself (the game turns jeep.turret to aim; it points forward to start with).
-  cyl(4, 40, M.gunDark, 0, 39, -20);
+  // The machine gun, on a post in the middle of the truck bed. It swings
+  // round by itself, all the way (the game turns jeep.turret to aim; it
+  // points forward to start with), over the top of the cab.
+  cyl(4, 38, M.gunDark, 0, 42, GUN_POST_Z);
   const turret = new BABYLON.TransformNode('turret', scene);
   turret.parent = jeep;
-  turret.position.set(0, 60, -20);
+  turret.position.set(0, 61, GUN_POST_Z);
   cyl(8, 4, M.gun, 0, 0, 0, turret);
-  box(7, 7, 18, M.gunDark, 0, 4, 2, turret);
-  box(3, 3, 36, M.gunDark, 0, 5, 27, turret);
-  box(5, 5, 4, M.gun, 0, 5, 44, turret);
-  box(7, 6, 9, dark, 6, 3, 0, turret); // (the ammo box)
+  box(7, 7, 18, M.gunDark, 0, 4, 7.5, turret);
+  box(3, 3, 36, M.gunDark, 0, 5, 32.5, turret);
+  box(5, 5, 4, M.gun, 0, 5, 49.5, turret);
+  box(7, 6, 9, dark, 6, 3, 5.5, turret); // (the ammo box)
   jeep.turret = turret;
 
   // The driver: sits at the wheel when someone's in it.
@@ -3086,17 +3243,27 @@ export function makeJeep(game, paint) {
   blade.setEnabled(false);
   jeep.blade = blade;
 
-  // Armor plates (the 🛡️ armor upgrade): one down each side and one on the
-  // front. One breaks off each time a zombie gets the jeep.
-  jeep.plates = [[-31, 0, 0], [31, 0, 0], [0, 49, Math.PI / 2]].map(([x, z, turn]) => {
-    const p = BABYLON.MeshBuilder.CreateBox('armorPlate', { width: 6, height: 20, depth: 64 }, scene);
-    p.material = M.armor;
-    p.position.set(x, 22, z);
-    p.rotation.y = turn;
-    p.parent = jeep;
-    p.setEnabled(false);
-    return p;
-  });
+  // 🛡️ Armor: with n plates the fenders and bumpers are armored (grey). Each
+  // hit takes one off, and that bit goes back to the jeep's own colour.
+  jeep.setArmor = (n) => armorParts.forEach((ms, i) => ms.forEach((m) => { m.material = i < n ? M.armor : m.bare; }));
+
+  // A chicken mans the gun 🐔: it sits on a little seat on an arm off the
+  // gun's post, its head just over the gun, and spins round with it.
+  if (gunner) {
+    box(3, 3, 11, M.gunDark, 0, -13, -5.5, turret);
+    box(11, 2.5, 11, seatM, 0, -13, -11, turret);
+    const hen = makeHen(scene);
+    hen.parent = turret;
+    hen.position.set(0, -11.75, -11);
+    hen.scaling.setAll(0.85);
+    jeep.hen = hen;
+    jeep.henWorld = () => {
+      const chain = [];
+      for (let n = hen; n; n = n.parent) chain.unshift(n);
+      for (const n of chain) n.computeWorldMatrix(true);
+      return hen.getAbsolutePosition().clone();
+    };
+  }
   return jeep;
 }
 
@@ -3442,6 +3609,42 @@ function makeTrailer(game) {
   }
   trailer.turret = turret;
   return trailer;
+}
+
+// ---------- A chicken ----------
+
+// A little white chicken (in jeep sizes: about 30 tall), facing +z.
+export function makeHen(scene) {
+  const node = new BABYLON.TransformNode('hen', scene);
+  const own = [];
+  const mat = (c) => {
+    const m = new BABYLON.StandardMaterial('hen-' + c, scene);
+    m.diffuseColor = hex(c);
+    m.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+    own.push(m);
+    return m;
+  };
+  node.onDisposeObservable.add(() => own.forEach((m) => m.dispose()));
+  const white = mat('#f6f2ea');
+  const red = mat('#e0322a');
+  const yellow = mat('#f2a524');
+  const black = mat('#1a1a1a');
+  const put = (mesh, m, x, y, z) => {
+    mesh.material = m;
+    mesh.parent = node;
+    mesh.position.set(x, y, z);
+    return mesh;
+  };
+  put(BABYLON.MeshBuilder.CreateSphere('henBody', { diameter: 18, segments: 10 }, scene), white, 0, 13, 0).scaling.set(0.85, 0.9, 1.15);
+  put(BABYLON.MeshBuilder.CreateSphere('henTail', { diameter: 10, segments: 6 }, scene), white, 0, 18, -9).scaling.set(0.5, 1.1, 0.6);
+  put(BABYLON.MeshBuilder.CreateSphere('henHead', { diameter: 10, segments: 8 }, scene), white, 0, 24, 6);
+  put(BABYLON.MeshBuilder.CreateBox('comb', { width: 1.5, height: 4, depth: 5 }, scene), red, 0, 29.5, 6);
+  put(BABYLON.MeshBuilder.CreateSphere('wattle', { diameter: 2.6, segments: 4 }, scene), red, 0, 20.5, 10);
+  const beak = put(BABYLON.MeshBuilder.CreateCylinder('beak', { diameterTop: 0, diameterBottom: 3.2, height: 4.5, tessellation: 6 }, scene), yellow, 0, 23.5, 12);
+  beak.rotation.x = Math.PI / 2;
+  for (const x of [-3, 3]) put(BABYLON.MeshBuilder.CreateSphere('eye', { diameter: 1.6, segments: 4 }, scene), black, x, 25.5, 10);
+  for (const x of [-2.5, 2.5]) put(BABYLON.MeshBuilder.CreateBox('leg', { width: 1.6, height: 6, depth: 1.6 }, scene), yellow, x, 3, 0);
+  return node;
 }
 
 // ---------- People ----------

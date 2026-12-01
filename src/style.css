@@ -472,12 +472,14 @@ html, body {
   -webkit-text-stroke: 2px #2a1a00; paint-order: stroke fill; text-shadow: 0 3px 0 rgba(0, 0, 0, 0.4); }
 .road-label { border-color: #7bd389; background: rgba(20, 60, 20, 0.85); }
 
-/* Zombie Jeep: a jeep's health bars (10), floating over it */
+/* Zombie Jeep: health bars (10) under a jeep or a turret trailer: faint, bright for a moment when it's hit */
 .jeep-hp {
   transform: translate(-50%, -50%);
   display: flex; gap: 2px; padding: 3px; border-radius: 6px;
   background: rgba(0, 0, 0, 0.5);
+  opacity: 0.35; transition: opacity 0.25s;
 }
+.jeep-hp.hit { opacity: 1; transition: opacity 0.05s; }
 .jeep-hp > div { width: 7px; height: 11px; border-radius: 2px; background: #5fe36a; }
 .jeep-hp.low > div { background: #ff5a4a; }
 .jeep-hp > div.gone { background: rgba(255, 255, 255, 0.18); }
