@@ -708,6 +708,16 @@ async function pickLobby() {
   return null;
 }
 
+// Small, in the corner: which network's lobby this is (the same code on
+// both devices = they can see each other).
+async function showNetwork(address) {
+  try {
+    const url = new URL('/network', address.replace(/^ws/, 'http'));
+    const { code, ipv6 } = await (await fetch(url, { cache: 'no-store' })).json();
+    if (code) byId('lobby-network').textContent = `Wi-Fi code ${code}${ipv6 ? ' · v6' : ''}`;
+  } catch { /* Just a hint. */ }
+}
+
 async function connectLobby() {
   status.textContent = 'Looking for players…';
   drawLobby();
@@ -718,6 +728,7 @@ async function connectLobby() {
     return;
   }
   lan = !!where.lan;
+  if (where.ws) void showNetwork(where.ws);
   const handlers = {
     onMessage(message) {
       dispatch = dispatch.then(() => receive(message)).catch((error) => {

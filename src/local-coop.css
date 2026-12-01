@@ -211,3 +211,6 @@
 #space-health::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--left, 100%); background: var(--color, #2ecc71); }
 #space-fuel > div { position: absolute; left: 0; right: 0; bottom: 0; background: #ffb347; }
 #space-fuel.low > div { background: #ff4d4d; animation: pulse 0.8s infinite; }
+
+/* The network code: two devices with the same code are in the same lobby. */
+#lobby-network { position: absolute; right: 16px; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 14px; color: #c9d4f5aa; }
