@@ -49,6 +49,20 @@ export function lastSpot() {
   return p && Number.isFinite(p.x) && Number.isFinite(p.y) ? p : null;
 }
 
+// ---------- Rock damage (only the space station fixes it) ----------
+
+const DAMAGE = 'donovan-space-damage';
+
+// How many health blocks each ship has lost: { Blue: 3, Orange: 0 }.
+export function saveDamage(name, lost) {
+  write(DAMAGE, { ...(read(DAMAGE) || {}), [name]: Math.max(0, Math.round(lost)) });
+}
+
+export function lastDamage(name) {
+  const n = (read(DAMAGE) || {})[name];
+  return Number.isFinite(n) ? n : 0;
+}
+
 // ---------- The trip (while you're out in space) ----------
 
 export function save(trip) {

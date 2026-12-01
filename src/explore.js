@@ -38,7 +38,7 @@
 import { el } from './hud.js';
 import { glowMaterial } from './world.js';
 import * as stars from './stars.js';
-import { PLANETS, STATION, levelName, saveSpot } from './travel.js';
+import { PLANETS, STATION, levelName, saveSpot, saveDamage, lastDamage } from './travel.js';
 
 const CHUNK = 900;            // size of one square of space (pixels)
 const LOAD_EDGE = 500;        // make squares this far past the edge of the screen
@@ -48,7 +48,13 @@ const ROCK_SIZES = [
   { chance: 0.35, r: [38, 46], hits: 7, points: 3 },
   { chance: 0.15, r: [60, 72], hits: 14, points: 6 },
 ];
-const TANK = 14000;           // a full tank flies this far (pixels)
+const TANK = 28000;           // a full tank flies this far (pixels)
+// 💥 Bumping into asteroids: each bump knocks out one block of the damage
+// meter (next to the gas). Lose them all and the ship blows up. Only your
+// space station fixes it - or a 🔧 Repair Bot on the ship, as you fly.
+const BUMP_SAFE_MS = 1000;    // after a bump, this long before another one counts (the ship blinks)
+const BUMP_BOUNCE = 220;      // how hard a bump knocks the ship back (pixels/second)
+const REPAIR_SECS = 8;        // a Repair Bot fixes one block this often (two bots: twice as fast)
 const FILL_COST = 5;          // points for a full tank at a gas station
 const FILL_MS = 900;          // how long the gauge takes to fill up
 const FEET_PER_PIXEL = 0.5;   // for the "how far to the gas" countdown
@@ -61,8 +67,8 @@ const MAP_SPAN = 8000;        // the map shows this many pixels of space across
 const MORE_STATIONS_AWAY = 2600; // other stations only this far from the start (find the first one!)
 const LOW_GAS = 0.3;          // below this the gauge pulses and an arrow points to the gas
 // Zoom: pinch out to see further (the 🔍 button flips between the two).
-const ZOOM_MIN = 0.3;         // all the way out: you see 3x as far each way
-const ZOOM_OUT = 0.4;         // where the 🔍 button takes you
+const ZOOM_MIN = 0.15;        // (ship.js too) all the way out: you see ~7x as far each way (all the planets)
+const ZOOM_OUT = 0.4;         // the 🔍 button's first step out (the second is all the way)
 const ZOOM_SPEED = 8;         // how quickly the view follows the pinch
 const MAP_ON = false;         // the old 🗺️ map and map stations (zoom replaced them)
 // Stages: space fills up bit by bit.
@@ -127,6 +133,8 @@ export default class Explore {
     };
 
     // Everyone starts with a full tank, and there's always a station close by.
+    // (Coming out of your space station: all fixed too.)
+    this.fixedUp = spawn?.kind === 'station';
     for (const ship of game.ships) this.addShip(ship);
     // The gas station is out there somewhere: you have to go and find it.
     // The map station is a little way past it, off to one side.
@@ -163,6 +171,11 @@ export default class Explore {
     ship.fuel = 1;
     ship.reserve = null;
     ship.panel.setFuel(1);
+    // Rock damage stays with you (between trips too) until the station fixes it.
+    if (this.fixedUp) saveDamage(ship.name, 0);
+    ship.health = Math.max(1, ship.maxHealth - lastDamage(ship.name));
+    ship.repairT = 0;
+    ship.onChange?.();
     ship.panel.spaceMode({
       mapIcon: MAP_ON ? '🗺️' : '🔍',
       onMap: () => {
@@ -235,6 +248,9 @@ export default class Explore {
     for (const ship of ships) {
       this.shootRocks(ship);
       if (!ship.alive) continue;
+      this.bumpRocks(ship, now);
+      if (!ship.alive) continue;
+      this.repairShip(ship, s);
       this.visitStations(ship, now);
       this.visitPlanets(ship);
       this.visitUfos(ship, now);
@@ -254,9 +270,10 @@ export default class Explore {
     this.zoomTo = clamp(z, ZOOM_MIN, 1);
   }
 
-  // 🔍: out, or back in again.
+  // 🔍: out, all the way out, then back in again.
   toggleZoom() {
-    this.setZoom(this.zoomTo > (1 + ZOOM_OUT) / 2 ? ZOOM_OUT : 1);
+    const z = this.zoomTo;
+    this.setZoom(z > (1 + ZOOM_OUT) / 2 ? ZOOM_OUT : z > (ZOOM_OUT + ZOOM_MIN) / 2 ? ZOOM_MIN : 1);
   }
 
   easeZoom(s) {
@@ -495,6 +512,7 @@ export default class Explore {
         sh.controlsOff = true;
         sh.boosting = false;
         sh.firing = false;
+        if (p.station) saveDamage(sh.name, 0); // docking fixes all the rock damage
       }
       this.closeMap();
       this.banner(p.station ? '🛠️ Docking!' : `${p.look.icon} Landing on ${p.look.name}!`, '#7dffb0');
@@ -838,6 +856,77 @@ export default class Explore {
     }
   }
 
+  // The asteroid under a tap (board spot), or null. A little extra room
+  // round each one so small rocks are easy to hit with a finger.
+  rockAt(x, y) {
+    const pad = 30 / (this.world.zoom || 1); // (30 pixels on the screen)
+    let best = null;
+    let bestD = Infinity;
+    for (const r of this.rocks) {
+      const d = Math.hypot(r.x - x, r.y - y) - r.r;
+      if (!r.scored && d < pad && d < bestD) { best = r; bestD = d; }
+    }
+    return best;
+  }
+
+  // Ship into a rock: bounce off, and (unless it just got bumped) lose a block.
+  bumpRocks(ship, now) {
+    const me = (ship.hitW + ship.hitH) / 2;
+    for (const rock of this.rocks) {
+      if (ship.tow?.obj === rock) continue; // (the rock on your hook doesn't hurt)
+      const dx = ship.x - rock.x;
+      const dy = ship.y - rock.y;
+      const d = Math.hypot(dx, dy) || 1;
+      const reach = rock.r + me;
+      if (d >= reach) continue;
+      // Push them apart and knock the ship back (the rock gets a shove too).
+      const nx = dx / d;
+      const ny = dy / d;
+      ship.x += nx * (reach - d);
+      ship.y += ny * (reach - d);
+      const z = this.world.zoom || 1;
+      ship.vx = nx * BUMP_BOUNCE * z; // (ship speeds are screen speeds)
+      ship.vy = ny * BUMP_BOUNCE * z;
+      ship.target = { x: ship.x, y: ship.y };
+      rock.vx -= nx * 90;
+      rock.vy -= ny * 90;
+      ship.place();
+      if (now < ship.safeUntil) continue;
+      this.world.burst(rock.x + nx * rock.r, rock.y + ny * rock.r, { count: 10, color: '#c8a27a', size: [5, 11], dist: [20, 60], ms: 350 });
+      this.hurt(ship, now);
+      if (!ship.alive) return;
+    }
+  }
+
+  // One block off the damage meter. None left: boom.
+  hurt(ship, now) {
+    ship.health -= 1;
+    ship.iceCharge = 0;
+    ship.repairT = 0;
+    ship.flashUntil = now + 140;
+    ship.safeUntil = now + BUMP_SAFE_MS;
+    saveDamage(ship.name, ship.maxHealth - ship.health);
+    ship.onChange?.();
+    this.world.shake(150, 6);
+    if (ship.health <= 0) {
+      this.blowUp(ship, 'crash');
+    } else if (ship.health === 3) {
+      this.banner(ship.repair ? '⚠️ Lots of damage! Your 🔧 is fixing it' : '⚠️ Lots of damage! Fly to 🛠️ your space station', '#ff4d4d');
+    }
+  }
+
+  // 🔧 Repair Bots fix the ship bit by bit (not straight after a bump).
+  repairShip(ship, s) {
+    if (!ship.repair || ship.health >= ship.maxHealth || performance.now() < ship.safeUntil) return;
+    ship.repairT = (ship.repairT || 0) + s * ship.repair;
+    if (ship.repairT < REPAIR_SECS) return;
+    ship.repairT = 0;
+    ship.health += 1;
+    saveDamage(ship.name, ship.maxHealth - ship.health);
+    ship.onChange?.();
+    this.popup('+1 🔧', ship.x, ship.y - 50, '#2ecc71', 30);
+  }
+
   // ---------- The grappling hook ----------
 
   // Where the hook is on the ship (its back), on the board.
@@ -986,18 +1075,28 @@ export default class Explore {
     if (ship.reserve <= 0) this.blowUp(ship);
   }
 
-  // The reserve ran out: boom. Back a moment later, next to the other ship
-  // (or at the nearest gas station), with a little gas.
-  blowUp(ship) {
+  // The reserve ran out (or, why = 'crash', too many rock bumps): boom.
+  // Back a moment later, next to the other ship (or at the nearest gas
+  // station), with a little gas. After a crash it's towed home to your space
+  // station instead and comes out all fixed.
+  blowUp(ship, why = 'gas') {
+    const crash = why === 'crash';
     ship.reserve = null;
     ship.boosting = false;
     ship.explode();
-    this.banner(`💥 ${ship.name} ran out of gas!`, '#ff4d4d');
+    this.banner(crash ? `💥 ${ship.name} smashed into too many rocks!` : `💥 ${ship.name} ran out of gas!`, '#ff4d4d');
     setTimeout(() => {
       if (this.game.destroyed) return;
       const other = this.game.ships.find((o) => o !== ship && o.alive);
+      const home = crash && this.place('station');
       let spot;
-      if (other) {
+      if (home) {
+        spot = { x: home.x, y: home.y + home.r + 120 };
+        this.setCamera(spot.x - this.world.W / 2, spot.y - this.world.H / 2);
+        ship.health = ship.maxHealth;
+        saveDamage(ship.name, 0);
+        ship.onChange?.();
+      } else if (other) {
         spot = { x: other.x + 120, y: other.y };
       } else {
         const st = this.allStations().sort((p, q) => Math.hypot(p.x - ship.x, p.y - ship.y) - Math.hypot(q.x - ship.x, q.y - ship.y))[0];
@@ -1010,11 +1109,13 @@ export default class Explore {
       ship.vx = 0;
       ship.vy = 0;
       ship.alive = true;
+      ship.safeUntil = performance.now() + 2000; // (a moment to get clear of any rocks)
       ship.model.setEnabled(true);
+      ship.jet?.setEnabled(true);
       ship.place();
-      this.setFuel(ship, 0.25);
+      this.setFuel(ship, crash ? Math.max(0.25, ship.fuel) : 0.25); // (a crash keeps your gas)
       this.world.burst(ship.x, ship.y, { count: 14, color: ship.color, size: [8, 16], dist: [40, 110], ms: 500 });
-      this.banner(`🚀 ${ship.name} is back!`, ship.color);
+      this.banner(home ? `🛠️ ${ship.name} is fixed and back!` : `🚀 ${ship.name} is back!`, ship.color);
     }, COME_BACK_MS);
   }
 

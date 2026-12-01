@@ -20,7 +20,7 @@
 // Health: 10 hits destroys the ship. It has 3 lives: after blowing up it
 // comes back (with full health and a short safe time) until all 3 are used.
 import * as settings from './settings.js';
-import { paint, setVisibility, hex } from './world.js';
+import { paint, setVisibility, hex, glowMaterial } from './world.js';
 import { makeBullet } from './bullets.js';
 import * as shipParts from './shipparts.js';
 
@@ -44,6 +44,7 @@ const HIT_H = 30;
 // Which way the Kenney ship model points; turn it so its nose faces "up" on screen.
 const MODEL_TURN = Math.PI;
 const CELL = 22;
+const ZOOM_MIN = 0.15;      // all the way zoomed out (explore.js ZOOM_MIN): the full light-speed jet
 // ⚡ Lightning heats the guns up. Let go before the bar is full - if it fills
 // up, the guns overheat and are stuck for a while.
 const HEAT_FULL_MS = 3000;     // nonstop lightning fills the heat bar in this long
@@ -105,7 +106,7 @@ export default class Ship {
       const mine = hex(color);
       paint(this.model, (c) => (isColourful(c) ? mine : c));
       Object.assign(this, { halfW: HALF_W, halfH: HALF_H, hitW: HIT_W, hitH: HIT_H, follow: FOLLOW_SPEED, maxHealth: MAX_HEALTH,
-        gasCap: 1, burn: 1, hasHook: false, heatUp: 1, coolDown: 1 });
+        gasCap: 1, burn: 1, hasHook: false, heatUp: 1, coolDown: 1, repair: 0 });
       this.guns = [{ ox: 0, muzzle: -HALF_H, P: { shots: [0], rate: 1, speed: 1, size: 1 }, last: 0 }];
       this.flames = [];
     }
@@ -136,6 +137,7 @@ export default class Ship {
     this.gasCap = st.gasCap;      // tank size (1 = normal)
     this.burn = st.burn;          // how thirsty the boosters are
     this.hasHook = st.hook;
+    this.repair = st.repair;      // Repair Bots (fix rock damage while you fly)
     this.heatUp = st.heatUp;
     this.coolDown = st.coolDown;
     const hook = this.model.parts.find((p) => p.P.kind === 'hook');
@@ -144,7 +146,55 @@ export default class Ship {
     this.guns = this.model.parts.filter((p) => p.P.kind === 'gun')
       .map((p) => ({ ox: p.ox, muzzle: p.oy - p.P.h * CELL / 2, P: p.P, node: p.node, last: 0 }))
       .sort((a, b2) => a.muzzle - b2.muzzle);
-    this.flames = this.model.parts.filter((p) => p.node.flame).map((p) => p.node.flame);
+    this.flames = this.model.parts.filter((p) => p.node.flame)
+      .map((p) => ({ mesh: p.node.flame, len: p.node.flameLen, z0: p.node.flame.position.z }));
+  }
+
+  // The classic ship's jet out the back (open space only): an orange flame
+  // with a white-hot middle. Its base sits at the origin and it points along -z,
+  // so scaling.z is how long it is (pixels) and scaling.x how wide.
+  makeJet() {
+    const scene = this.world.scene;
+    const jet = new BABYLON.TransformNode('jet', scene);
+    jet.parent = this.model.parent;
+    for (const [color, wide] of [['#ff9a2e', 1], ['#fff6c8', 0.45]]) {
+      const cone = BABYLON.MeshBuilder.CreateCylinder('jet', { diameterTop: 0, diameterBottom: wide, height: 1, tessellation: 12 }, scene);
+      cone.material = glowMaterial(scene, color);
+      cone.rotation.x = -Math.PI / 2; // the point goes backward
+      cone.position.z = -0.5;
+      cone.position.y = wide < 1 ? 0.5 : 0; // (the white part on top)
+      cone.parent = jet;
+    }
+    return jet;
+  }
+
+  // Booster flames: small up close, bigger while moving, always flickering a
+  // little. Zoomed out they stretch into a long light-speed jet, almost as
+  // long as the ship all the way out.
+  burnFlames(now, moved) {
+    const z = this.free ? this.world.zoom : 1;
+    const far = Math.max(0, Math.min(1, (1 - z) / (1 - ZOOM_MIN))) ** 1.5;
+    const go = Math.min(1, moved * z * 2.5); // (how fast it looks on the screen)
+    const blast = this.engine === 2 ? 1 : 0; // boosting: big flames
+    const power = Math.max(Math.min(1, moved * z * 6), blast); // (just cruising is enough for light speed)
+    const shipLen = this.halfH * 2;
+    for (const [i, fl] of this.flames.entries()) {
+      const flicker = 0.12 * Math.sin(now / 45 + i * 2);
+      const k = 0.4 + go * 0.9 + blast * 0.9 + flicker + far * power * shipLen * 0.85 / fl.len;
+      fl.mesh.scaling.y = k;
+      fl.mesh.scaling.x = fl.mesh.scaling.z = 1 + far * power * 0.5; // a fatter beam far out
+      fl.mesh.position.z = fl.z0 + fl.len / 2 * (1 - k); // (the base stays on the booster)
+    }
+    if (this.built || !this.free) return;
+    // The classic ship: its own jet, stuck to the back.
+    this.jet ||= this.makeJet();
+    const flicker = 2.5 * Math.sin(now / 40);
+    const len = 8 + go * 20 + blast * 22 + flicker + far * power * shipLen * 0.85;
+    const big = this.looksBigger();
+    const back = this.turn(0, HALF_H * 0.7 * big);
+    this.jet.position.copyFrom(this.world.at(this.x + back.x, this.y + back.y, 18));
+    this.jet.rotation.y = this.heading;
+    this.jet.scaling.set((12 + far * power * 10 + flicker) * big, 1, Math.max(4, len) * big);
   }
 
   // A spot measured on the ship as if it faced up (lx right, ly down)
@@ -236,14 +286,11 @@ export default class Ship {
     }
     const moved = Math.hypot(this.x - oldX, this.y - oldY) / Math.max(dt, 1);
     this.aimTurrets();
-    // Booster flames: bigger while moving, always flickering a little.
-    for (const [i, fl] of this.flames.entries()) {
-      const blast = this.engine === 2 ? 1 : 0; // boosting: big flames
-      fl.scaling.y = 0.55 + Math.min(1, moved * 2.5) + blast + 0.15 * Math.sin(now / 45 + i * 2);
-    }
+    this.burnFlames(now, moved);
     this.model.rotation.z += (lean - this.model.rotation.z) * 0.2;
 
     this.heatGuns(now, dt);
+    this.autoFire(now);
     if (this.firing) {
       this.tryFire(now);
       // Ice: grow the crystal; when full, blast it.
@@ -272,7 +319,89 @@ export default class Ship {
     setVisibility(this.model, v);
   }
 
+  // ---------- Tap a rock: chase it and shoot it ----------
+  //
+  // Out in space, tapping an asteroid picks it (a red ring goes round it):
+  // the ship flies over, stops a little way off, turns to face it and shoots
+  // until it's smashed. Tap another rock to switch, or empty space to stop
+  // shooting and fly there like normal. Without a picked rock it doesn't shoot
+  // by itself.
+
+  // rock = the asteroid to go after, or null to let it go.
+  chase(rock) {
+    if (rock === this.prey) return;
+    this.prey = rock;
+    if (!rock) {
+      this.firing = this.fireHeld;
+      this.target = { x: this.x, y: this.y };
+    }
+    this.markPrey(performance.now());
+  }
+
+  // The rock it's chasing, if it's still there (smashed or gone: stop).
+  chasing() {
+    const r = this.prey;
+    if (!r) return null;
+    if (r.scored || !this.alive || this.controlsOff || !(this.game.rocks || []).includes(r)) {
+      this.chase(null);
+      return null;
+    }
+    return r;
+  }
+
+  // How far off the rock to stop: clear of it, close enough to hit it.
+  standOff(rock) {
+    return rock.r + this.halfH + 110;
+  }
+
+  // Facing the rock (and near enough): fire! (The shoot button still works too.)
+  autoFire(now) {
+    const rock = this.chasing();
+    this.markPrey(now);
+    if (!rock) return;
+    const goal = Math.atan2(rock.x - this.x, -(rock.y - this.y));
+    const off = Math.abs(Math.atan2(Math.sin(goal - this.heading), Math.cos(goal - this.heading)));
+    const near = Math.hypot(rock.x - this.x, rock.y - this.y) < this.standOff(rock) + 450;
+    // ⚡ Lightning: rest the guns just before they'd get too hot, then carry on.
+    if (this.power === 'electric') {
+      if (this.heat > 0.85) this.resting = true;
+      else if (this.heat < 0.35) this.resting = false;
+    } else {
+      this.resting = false;
+    }
+    this.firing = this.fireHeld || (off < 0.3 && near && !this.resting);
+  }
+
+  // The red ring round the picked rock (it pulses a little).
+  markPrey(now) {
+    const rock = this.prey;
+    if (!rock) {
+      this.preyRing?.setEnabled(false);
+      return;
+    }
+    if (!this.preyRing) {
+      const scene = this.world.scene;
+      this.preyRing = BABYLON.MeshBuilder.CreateTorus('prey', { diameter: 1, thickness: 0.06, tessellation: 40 }, scene);
+      this.preyRing.material = glowMaterial(scene, '#ff4d4d');
+      this.preyRing.parent = this.model.parent;
+    }
+    this.preyRing.setEnabled(true);
+    this.preyRing.position.copyFrom(this.world.at(rock.x, rock.y, 30));
+    this.preyRing.scaling.setAll(rock.r * 2.6 * (1 + 0.06 * Math.sin(now / 120)));
+  }
+
+  // Zoomed out in space the ship is drawn bigger than it really is (only
+  // the look, not what it bumps into), so it's never just a dot.
+  // 1 = real size; all the way out it's about 2.5x.
+  looksBigger() {
+    return this.free ? Math.sqrt(1 / (this.world.zoom || 1)) : 1;
+  }
+
   place() {
+    this.baseScale ||= this.model.scaling.clone();
+    // (Only flying in open space. Taking off, landing and the other games grow
+    // and shrink the ship themselves: leave them be.)
+    if (this.free && !this.controlsOff) this.model.scaling.copyFrom(this.baseScale.scale(this.looksBigger()));
     this.model.position.copyFrom(this.world.at(this.x, this.y, 20));
     this.model.rotation.y = this.modelTurn + this.heading;
   }
@@ -288,6 +417,16 @@ export default class Ship {
       this.target.x = at.x;
       this.target.y = at.y;
     }
+    // Chasing a rock you tapped: fly to a spot a little way off it (on the
+    // side you're coming from), so it slows down and stops before it bumps it.
+    const rock = this.chasing();
+    if (rock) {
+      const ax = this.x - rock.x;
+      const ay = this.y - rock.y;
+      const ad = Math.hypot(ax, ay) || 1;
+      const off = this.standOff(rock);
+      this.target = { x: rock.x + ax / ad * off, y: rock.y + ay / ad * off };
+    }
     // Map open: hands off the controls (the ship just drifts to a stop).
     if (this.controlsOff) this.target = { x: this.x, y: this.y };
     // Out in space it's a calm, slow cruise. Out of gas (on reserve): just a
@@ -296,7 +435,7 @@ export default class Ship {
     const dx = this.target.x - this.x;
     const dy = this.target.y - this.y;
     const d = Math.hypot(dx, dy);
-    const steering = !this.controlsOff && (this.finger || this.stick) && d > 5;
+    const steering = !this.controlsOff && (this.finger || this.stick || rock) && d > 5;
     this.vx = this.vx || 0;
     this.vy = this.vy || 0;
     const speed0 = Math.hypot(this.vx, this.vy);
@@ -314,9 +453,9 @@ export default class Ship {
         this.vy *= top * BOOST_TOP / sp;
       }
       this.engine = 2;
-    } else if (speed0 > top * 1.05) {
+    } else if (speed0 > top * 1.05 && !rock) {
       // Faster than cruising: coast through space, slowing only a little.
-      // Steering gives it little nudges.
+      // Steering gives it little nudges. (Chasing a rock it brakes instead.)
       const keep = Math.pow(COAST_SLOWING, s);
       this.vx *= keep;
       this.vy *= keep;
@@ -326,18 +465,23 @@ export default class Ship {
         this.engine = 1;
       }
     } else {
-      const want = Math.min(top, d * 4);
+      // (How far the finger is on the screen sets the speed.)
+      const want = Math.min(top, d * (this.world.zoom || 1) * 4);
       const k = 1 - Math.pow(0.002, s); // speed catches up quickly, but smoothly
       this.vx += ((d ? dx / d * want : 0) - this.vx) * k;
       this.vy += ((d ? dy / d * want : 0) - this.vy) * k;
       this.engine = d > 3 ? 1 : 0;
     }
-    this.x += this.vx * s;
-    this.y += this.vy * s;
+    // Speeds are how fast it looks on the screen, so zoomed out (seeing
+    // further) the ship really goes faster: 3x out = 3x the speed through space.
+    const zoom = this.world.zoom || 1;
+    this.x += this.vx * s / zoom;
+    this.y += this.vy * s / zoom;
     const speed = Math.hypot(this.vx, this.vy);
     let turnBy = 0;
-    if (speed > 40) {
-      const goal = Math.atan2(this.vx, -this.vy);
+    if (rock || speed > 40) {
+      // Face the way it's going (or, chasing a rock, face the rock to shoot it).
+      const goal = rock ? Math.atan2(rock.x - this.x, -(rock.y - this.y)) : Math.atan2(this.vx, -this.vy);
       turnBy = Math.atan2(Math.sin(goal - this.heading), Math.cos(goal - this.heading));
       this.heading += clamp(turnBy, -7 * s, 7 * s);
     }
@@ -508,6 +652,7 @@ export default class Ship {
     this.firing = this.fireHeld; // keep shooting if the shoot button is still held
     this.safeUntil = performance.now() + SAFE_MS;
     this.model.setEnabled(true);
+    this.jet?.setEnabled(true);
     this.place();
     this.onChange?.();
   }
@@ -521,12 +666,16 @@ export default class Ship {
     this.world.shake(300, 10);
     this.model.setEnabled(false);
     this.chargeMesh.setEnabled(false);
+    this.jet?.setEnabled(false);
+    this.chase(null);
   }
 
   destroy() {
     clearTimeout(this.respawnTimer);
     // A built ship shares glow paint with other things: throw away only its own.
     if (this.built && !this.model.isDisposed()) this.model.dispose(false, false);
+    this.jet?.dispose(false, false); // (keeps the shared glow paint)
+    this.preyRing?.dispose(false, false);
   }
 }
 

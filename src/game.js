@@ -215,6 +215,15 @@ export default class Game {
         const free = this.ships.filter((s) => s.pointerId === null);
         if (!free.length) return;
         ship = free.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
+        // Tapped an asteroid: go after it and shoot it. Tapped empty space:
+        // stop chasing and fly there like normal.
+        const rock = this.explore.rockAt(q.x, q.y);
+        if (rock) {
+          ship.finger = null;
+          ship.chase(rock);
+          return;
+        }
+        ship.chase(null);
       }
       if (ship.pointerId !== null) return; // that ship already has a finger
       ship.pointerId = e.pointerId;

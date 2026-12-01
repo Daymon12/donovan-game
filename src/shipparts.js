@@ -77,6 +77,8 @@ export const PARTS = {
               say: 'Turns by itself to aim at rocks.', bad: 'Heavy.' },
   gasTank:  { name: 'Gas Tank',     place: 'top', kind: 'tank', w: 1, h: 1, icon: '⛽', weight: 0.8, gas: 0.5, price: 15,
               say: 'Extra gas so you can fly farther.' },
+  repair:   { name: 'Repair Bot',   place: 'top', kind: 'repair', w: 1, h: 1, icon: '🔧', weight: 0.8, price: 25,
+              say: 'Fixes rock damage while you fly. No trip to the space station!', bad: 'Takes a spot on top.' },
 };
 
 // Where each kind of part can go (for the details card).
@@ -92,7 +94,7 @@ export const PALETTE = [
   ['Body', ['hullL', 'hull1', 'hull2', 'hull4', 'tank', 'armor']],
   ['Wings', ['wing', 'delta', 'stubby', 'solar']],
   ['Back', ['thrust', 'ion', 'bigboost', 'hook']],
-  ['On top', ['blaster', 'twin', 'spread', 'laser', 'cannon', 'turret', 'gasTank']],
+  ['On top', ['blaster', 'twin', 'spread', 'laser', 'cannon', 'turret', 'gasTank', 'repair']],
 ];
 
 // Ready-made ships to start from (all free parts).
@@ -285,7 +287,7 @@ export function canFly(parts) {
 // ---------- What the ship can do ----------
 
 export function stats(parts) {
-  let cells = 0, weight = 0, armor = 0, thrust = 0, agility = 0, guns = 0, gas = 0, cool = 0, hot = 1, zaps = 0, hook = false;
+  let cells = 0, weight = 0, armor = 0, thrust = 0, agility = 0, guns = 0, gas = 0, cool = 0, hot = 1, zaps = 0, hook = false, repair = 0;
   for (const p of parts) {
     const P = PARTS[p.id];
     cells += P.w * P.h;
@@ -297,11 +299,13 @@ export function stats(parts) {
     cool += P.cool || 0;
     if (P.kind === 'gun') { guns += 1; zaps += 1; hot = Math.max(hot, P.hot || 1); }
     if (P.kind === 'hook') hook = true;
+    if (P.kind === 'repair') repair += 1;
   }
   // Boosters push, weight holds you back. 0.04 = crawl, 0.4 = zippy.
   const follow = Math.min(0.4, Math.max(0.04, 0.04 + 0.5 * thrust / Math.pow(Math.max(weight, 1), 0.75) + agility));
   return {
     cells, guns, weight, hook,
+    repair,                                      // Repair Bots: each one fixes damage faster
     maxHealth: Math.min(16, 8 + armor),
     follow,
     speedStars: Math.max(1, Math.min(5, Math.round(follow / 0.075))),
@@ -635,6 +639,15 @@ function makePart(scene, p, cell, m, side) {
       t.rotation.x = Math.PI / 2;
       add(t, m.flameRed, 0, s * 0.12, 0);
       box(s * 0.6, s * 0.05, s * 0.1, m.dark, 0, s * 0.4, 0);
+      break;
+    }
+    case 'repair': {
+      // A little dome with a glowing green + on top.
+      add(BABYLON.MeshBuilder.CreateCylinder('base', { diameter: s * 0.8, height: s * 0.18, tessellation: 16 }, scene), m.dark);
+      add(BABYLON.MeshBuilder.CreateSphere('dome', { diameter: s * 0.56, segments: 10, slice: 0.5 }, scene), m.metal, 0, s * 0.08, 0);
+      const plus = glowMaterial(scene, '#2ecc71');
+      box(s * 0.5, s * 0.08, s * 0.14, plus, 0, s * 0.36, 0);
+      box(s * 0.14, s * 0.08, s * 0.5, plus, 0, s * 0.36, 0);
       break;
     }
     case 'gun': {

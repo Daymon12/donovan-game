@@ -167,6 +167,12 @@ html, body {
 .space-banner { font-size: 64px; -webkit-text-stroke: 3px #1a1040; }
 .space-flash { inset: 0; background: #fff; animation: space-flash 0.7s forwards; }
 @keyframes space-flash { from { opacity: 0.95; } to { opacity: 0; } }
+/* Open space: the damage meter and the gas gauge, side by side. */
+.gauges { display: flex; gap: 6px; align-items: flex-end; }
+.damage { display: flex; flex-direction: column-reverse; gap: 2px; padding: 3px; height: 84px; box-sizing: border-box;
+  border: 3px solid #2ecc71; border-radius: 8px; background: rgba(10, 40, 20, 0.6); }
+.damage span { flex: 1; width: 16px; min-height: 2px; border-radius: 2px; }
+.damage.low { border-color: #ff4d4d; animation: fuel-pulse 0.6s ease-in-out infinite alternate; }
 .fuel { position: relative; width: 30px; height: 84px; border: 3px solid #ff4d4d; border-radius: 8px; box-sizing: border-box; background: rgba(60, 10, 10, 0.6); overflow: hidden; }
 .fuel::after { content: '⛽'; position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); font-size: 16px; }
 .fuel-fill { position: absolute; left: 0; right: 0; bottom: 0; background: #ff3b3b; box-shadow: 0 0 12px #ff3b3b; transition: height 0.15s; }

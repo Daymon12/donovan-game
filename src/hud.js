@@ -124,8 +124,15 @@ export function makePanel(ui, ship, { top, y, height, width }) {
   const fuel = el('div', 'fuel');
   const fuelFill = fuel.appendChild(el('div', 'fuel-fill'));
   const fuelSecs = fuel.appendChild(el('div', 'fuel-secs')); // reserve countdown
-  fuel.style.display = 'none';
-  info.append(score, health, lives, fuel);
+  // Damage meter, next to the gas (open space too): one block per health,
+  // bottom to top. Each rock you bump into knocks one out.
+  const damage = el('div', 'damage');
+  const dmgBlocks = [];
+  for (let i = 0; i < ship.maxHealth; i++) dmgBlocks.push(damage.appendChild(el('span')));
+  const gauges = el('div', 'gauges');
+  gauges.append(damage, fuel);
+  gauges.style.display = 'none';
+  info.append(score, health, lives, gauges);
 
   panel.append(powers, info);
   ui.append(panel);
@@ -142,6 +149,11 @@ export function makePanel(ui, ship, { top, y, height, width }) {
     blocks.forEach((b, i) => {
       b.style.background = i < ship.health ? color : 'transparent';
     });
+    dmgBlocks.forEach((b, i) => {
+      b.style.background = i < ship.health ? color : 'transparent';
+      b.style.boxShadow = i < ship.health ? `0 0 6px ${color}` : 'none';
+    });
+    damage.classList.toggle('low', left <= 0.3);
     icons.forEach((s, i) => s.classList.toggle('used', i >= ship.lives));
   }
   draw();
@@ -236,7 +248,7 @@ export function makePanel(ui, ship, { top, y, height, width }) {
     setFuel(f, reserve = null) {
       health.style.display = 'none';
       lives.style.display = 'none';
-      fuel.style.display = '';
+      gauges.style.display = '';
       fuel.classList.toggle('reserve', !!reserve);
       fuelFill.style.height = `${Math.round((reserve ? reserve.frac : f) * 100)}%`;
       fuelSecs.textContent = reserve ? String(Math.ceil(reserve.secs)) : '';
