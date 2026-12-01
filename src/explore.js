@@ -42,11 +42,13 @@ import { PLANETS, STATION, levelName, saveSpot, saveDamage, lastDamage } from '.
 
 const CHUNK = 900;            // size of one square of space (pixels)
 const LOAD_EDGE = 500;        // make squares this far past the edge of the screen
-// Asteroid sizes: how big, how many hits to smash, points for smashing it.
+// Asteroid sizes: how big, how many hits to smash, points for smashing it,
+// and how many times you can crash your ship into it before it breaks up
+// (no points for those).
 const ROCK_SIZES = [
-  { chance: 0.5, r: [22, 30], hits: 3, points: 1 },
-  { chance: 0.35, r: [38, 46], hits: 7, points: 3 },
-  { chance: 0.15, r: [60, 72], hits: 14, points: 6 },
+  { chance: 0.5, r: [22, 30], hits: 3, points: 1, bumps: 1 },
+  { chance: 0.35, r: [38, 46], hits: 7, points: 3, bumps: 2 },
+  { chance: 0.15, r: [60, 72], hits: 14, points: 6, bumps: 3 },
 ];
 const TANK = 28000;           // a full tank flies this far (pixels)
 // 💥 Bumping into asteroids: each bump knocks out one block of the damage
@@ -827,7 +829,7 @@ export default class Explore {
     for (const mesh of model.getChildMeshes()) if (mesh.material && !c.mats.includes(mesh.material)) c.mats.push(mesh.material);
     const a = rand() * Math.PI * 2;
     const rock = {
-      id: rid, x: p.x, y: p.y, r, model, hp: size.hits, points: size.points, scored: false,
+      id: rid, x: p.x, y: p.y, r, model, hp: size.hits, points: size.points, bumps: size.bumps, scored: false,
       vx: 0, vy: 0, drift: { x: Math.cos(a) * 6, y: Math.sin(a) * 6 }, turn: (rand() - 0.5) * 0.8,
     };
     model.position.copyFrom(this.world.at(p.x, p.y, 0));
@@ -872,7 +874,7 @@ export default class Explore {
   // Ship into a rock: bounce off, and (unless it just got bumped) lose a block.
   bumpRocks(ship, now) {
     const me = (ship.hitW + ship.hitH) / 2;
-    for (const rock of this.rocks) {
+    for (const rock of [...this.rocks]) { // (a copy: bumps can break rocks)
       if (ship.tow?.obj === rock) continue; // (the rock on your hook doesn't hurt)
       const dx = ship.x - rock.x;
       const dy = ship.y - rock.y;
@@ -893,6 +895,10 @@ export default class Explore {
       ship.place();
       if (now < ship.safeUntil) continue;
       this.world.burst(rock.x + nx * rock.r, rock.y + ny * rock.r, { count: 10, color: '#c8a27a', size: [5, 11], dist: [20, 60], ms: 350 });
+      // The rock takes the bump too: small ones break up at once, medium
+      // ones after 2 bumps, big ones after 3. (No points for crashing!)
+      rock.bumps -= 1;
+      if (rock.bumps <= 0) this.breakRock(rock, ship, { points: false });
       this.hurt(ship, now);
       if (!ship.alive) return;
     }
@@ -1026,7 +1032,8 @@ export default class Explore {
     }
   }
 
-  breakRock(rock, ship) {
+  // points: false = it broke up from crashing into it (no points).
+  breakRock(rock, ship, { points = true } = {}) {
     if (rock.scored) return;
     rock.scored = true;
     this.done.add(rock.id);
@@ -1038,7 +1045,7 @@ export default class Explore {
     rock.model.setEnabled(false); // (its paint is thrown away with its square)
     this.world.burst(rock.x, rock.y, { count: 14, color: '#c8a27a', size: [6, 14], dist: [rock.r, rock.r + 80], ms: 500 });
     this.world.burst(rock.x, rock.y, { count: 8, color: '#ffd84d', size: [5, 10], dist: [20, 70], ms: 450 });
-    this.addPoints(ship, rock.points, rock.x, rock.y);
+    if (points) this.addPoints(ship, rock.points, rock.x, rock.y);
   }
 
   // ---------- Fuel and space stations ----------
