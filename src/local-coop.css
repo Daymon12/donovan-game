@@ -182,35 +182,24 @@
 #lobby-leave { background: #c0463a; }
 
 /* ---------- The game ---------- */
-#local-video, #local-picture { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; touch-action: none; }
-#local-hud, #space-hud { position: absolute; inset: 0; pointer-events: none; }
-#local-hud > *, #space-hud > * { position: absolute; }
-#local-hud button, #space-hud button { pointer-events: auto; font-size: 32px; min-height: 62px; touch-action: none; border: 1px solid #a9baf5; background: #344778; border-radius: 10px; padding: 9px 15px; }
-#local-exit, #space-exit { left: 15px; top: 15px; }
-#local-seat { right: 18px; bottom: 18px; }
-#local-jet { right: 18px; bottom: 94px; }
-#local-role, #local-wave { background: #101428db; border-radius: 9px; padding: 8px 15px; font-size: 26px; }
-#local-role { bottom: 18px; left: 18px; max-width: 70%; }
-#local-wave { top: 18px; right: 18px; }
-
-/* The other device's ship buttons, where the host's own buttons are. */
-#space-pad { left: 0; right: 0; bottom: 0; height: 210px; background: linear-gradient(transparent, #05081cdd 45%); pointer-events: auto; }
-#space-pad button { position: absolute; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
-#space-pad button span { font-size: 20px; font-weight: 800; margin-top: 6px; }
-#space-pad button.pressed { transform: scale(.94); filter: brightness(1.3); }
-#space-fire { left: 24px; bottom: 26px; width: 158px; height: 158px; border-radius: 50% !important; font-size: 62px !important; background: #c74b2a !important; border: 4px solid #ffd0a8 !important; }
-.space-power { width: 74px; height: 74px; border-radius: 50% !important; font-size: 34px !important; }
-.space-power[data-power="electric"] { left: 196px; bottom: 120px; }
-.space-power[data-power="freeze"] { left: 210px; bottom: 34px; }
-.space-power.on { background: #ffe14d !important; border-color: #fff !important; box-shadow: 0 0 16px #ffe14d; }
-.space-power[data-power="freeze"].on { background: #9be7ff !important; box-shadow: 0 0 16px #9be7ff; }
-#space-zoom { left: 300px; bottom: 80px; width: 74px; height: 74px; border-radius: 50% !important; font-size: 34px !important; }
-#space-boost { left: 396px; bottom: 50px; width: 120px; height: 120px; border-radius: 50% !important; font-size: 44px !important; background: #3a59c9 !important; }
-#space-gauges { right: 26px; bottom: 26px; display: flex; gap: 14px; align-items: flex-end; height: 158px; }
-#space-health, #space-fuel { width: 30px; height: 100%; border-radius: 8px; border: 2px solid #fff8; background: #0008; position: relative; overflow: hidden; }
-#space-health::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: var(--left, 100%); background: var(--color, #2ecc71); }
-#space-fuel > div { position: absolute; left: 0; right: 0; bottom: 0; background: #ffb347; }
-#space-fuel.low > div { background: #ff4d4d; animation: pulse 0.8s infinite; }
+#coop-view { position: fixed; inset: 0; background: #0f1230; overflow: hidden; }
+/* The host: its own copy fills the screen; the other player's is behind it. */
+.game-frame { position: absolute; left: 0; top: 0; border: 0; display: block; }
+.game-frame.mine { width: 100%; height: 100%; z-index: 1; }
+.game-frame.theirs { z-index: 0; }
+#coop-view.hosting #coop-video, #coop-view.hosting #mirror-frame, #coop-view.hosting #touch-layer { display: none; }
+/* The other player: picture, then the copied buttons, then the touches. */
+#coop-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: fill; }
+#mirror-frame {
+  position: absolute; left: 0; top: 0; transform-origin: 0 0; pointer-events: none; overflow: hidden;
+  font: 16px 'Arial Rounded MT Bold', Arial, sans-serif; color: #fff;
+}
+#mirror-frame .edge-back { position: absolute; }
+#touch-layer { position: absolute; inset: 0; touch-action: none; }
+#coop-leave {
+  position: absolute; z-index: 5; left: 50%; top: max(6px, env(safe-area-inset-top)); transform: translateX(-50%);
+  font-size: 15px; padding: 5px 12px; border-radius: 99px; border: 1px solid #ffffff66; background: #10142899; opacity: .75;
+}
 
 /* The network code: two devices with the same code are in the same lobby. */
 #lobby-network { position: absolute; right: 16px; bottom: max(10px, env(safe-area-inset-bottom)); font-size: 14px; color: #c9d4f5aa; }

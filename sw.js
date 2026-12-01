@@ -2,7 +2,7 @@
 // Strategy: try the internet first (so updates show up right away),
 // and fall back to the saved copy when offline.
 // Bump CACHE when you want to force-refresh everything.
-const CACHE = 'donovan-v66';
+const CACHE = 'donovan-v67';
 
 const FILES = [
   './',
@@ -30,6 +30,7 @@ const FILES = [
   'src/coop-config.js',
   'src/online-pairing.js',
   'src/touch.js',
+  'src/profile.js',
   'src/sound.js',
   'src/wiimote.js',
   'src/shipparts.js',

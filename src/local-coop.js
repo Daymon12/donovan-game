@@ -4,16 +4,21 @@
 // Press Ready to host: other players can then tap you to join your party,
 // and stand next to you (a little behind, at the side). Not ready stops
 // hosting. Start goes straight out into Space Rocks: by yourself if no one
-// joined, or together. Together, both ships have to be on top of a planet
-// to land on it.
+// joined, or together.
 //
-// The host's device runs the game and sends its picture to the other device
-// (WebRTC); the other device sends its taps and buttons back.
+// Together: the host's device (the PC) runs a whole copy of the game for
+// each player, in its own frame - the host's own on the screen, the other
+// player's hidden behind it, the size and shape of their screen, with their
+// own saves (profile.js). The other device gets that copy's 3D picture as
+// video (WebRTC), its buttons and words copied over on top (so they're sharp
+// and every game works as it is), and its sound; its touches go back to its
+// copy. So the tablet does very little: show the picture, send the touches.
+//
 // The lobby runs on the pairing worker (pairing/) or on the home Wi-Fi
 // server (tools/local-coop.mjs), both with pairing/lobby.js.
 import { PAIRING_URL } from './coop-config.js';
 import { connectPairing, connectLan } from './online-pairing.js';
-import { setUpTouch, pressBackButton } from './touch.js';
+import { setUpTouch } from './touch.js';
 
 const byId = (id) => document.getElementById(id);
 const options = new URLSearchParams(location.search);
@@ -29,78 +34,51 @@ const readyButton = byId('lobby-ready');
 const startButton = byId('lobby-start');
 const leaveButton = byId('lobby-leave');
 const nameButton = byId('lobby-name');
-const stage = byId('stage');
-const canvas = byId('view');
-const ui = byId('ui');
-const video = byId('local-video');
-const picture = byId('local-picture');
-const jeepHud = byId('local-hud');
-const spaceHud = byId('space-hud');
-const seat = byId('local-seat');
-const jet = byId('local-jet');
-// The game's size: the shape of the screen of the device that's watching
-// (the other player's), short side 834 - like the game on its own (main.js).
-// So the picture fills that screen with no bars.
-let W = 1280;
-let H = 834;
-const myAspect = () => innerWidth / innerHeight;
-function sizeFor(aspect) {
-  const a = Number(aspect) > 0 ? Number(aspect) : 1.5;
-  const long = Math.round(834 * Math.min(2.2, Math.max(1.3, a >= 1 ? a : 1 / a)));
-  return a >= 1 ? { w: long, h: 834 } : { w: 834, h: long };
-}
-function setSize({ w, h }) {
-  W = w;
-  H = h;
-  Object.assign(stage.style, { width: `${W}px`, height: `${H}px` });
-  fit();
-}
+const view = byId('coop-view');
+const video = byId('coop-video');
+const mirrorFrame = byId('mirror-frame');
+const mirrorStage = byId('stage');
+const mirrorUi = byId('ui');
+const mirrorEdge = byId('mirror-edge');
+const touchLayer = byId('touch-layer');
 const HOST_COLOR = '#2ec4ff';  // (the blue ship)
 const GUEST_COLOR = '#ff7a45'; // (the orange ship)
 const CROWD_COLORS = ['#7dffb0', '#c77dff', '#ffd84d', '#ff6fae', '#5bd1c9', '#b0b8ff'];
 const NAME_KEY = 'donovan-lobby-name';
+const PROFILE_KEY = 'donovan-profile';
+const PICTURE_WIDTH = 1920; // (the other player's copy is drawn at most this wide)
 
 let pairing;
-let lan = false;        // the home Wi-Fi server (it can also send a slower picture if WebRTC can't connect)
+let lan = false;        // the home Wi-Fi server
 let me = null;          // my id in the lobby
 let players = [];
 let mine = { role: 'idle' };
 let notice = '';        // a message that stays until the next thing you press
 let myName = load(NAME_KEY) || (device === 'tablet' ? 'Tablet' : 'Computer');
+// This device's own saves on the host (its stars, ship, levels...): a name
+// for it that stays the same.
+let myProfile = load(PROFILE_KEY);
+if (!/^[a-z0-9]{6,40}$/.test(myProfile || '')) {
+  myProfile = Array.from(crypto.getRandomValues(new Uint8Array(10)), (b) => (b % 36).toString(36)).join('');
+  try { localStorage.setItem(PROFILE_KEY, myProfile); } catch { /* a new one next time */ }
+}
 
-let hostBoot;
-let world;
-let createWorld;
-let Game;
-let ZombieGame;
-let travel;
-let game;
-let mode = null;        // 'space' | 'zombie' while the host's game is running
-let hosting = false;    // this device runs the game
+let hosting = false;    // this device runs the games
 let playing = false;
-let timer;
-let state;
+let frames = null;      // the host's two copies of the game: { mine, theirs }
+let theirSize = null;   // the other player's screen { w, h }
+let mirrorTimer;
+let stopCapture;
 
 let peer;
 let channel;
 let stream;
-let stopCapture;
 let heartbeat;
 let connectionTimer;
 let peerCloseTimer;
 let pendingCandidates = [];
-let fallback = false;
-let disconnectFrameFeed;
-let pictureUrl;
 let dispatch = Promise.resolve();
-const pressed = new Set();
-
-function fit() {
-  const scale = Math.min(innerWidth / W, innerHeight / H);
-  stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
-}
-setSize({ w: W, h: H });
-window.addEventListener('resize', fit);
+let audio;
 
 function load(key) {
   try { return localStorage.getItem(key); } catch { return null; }
@@ -216,8 +194,13 @@ function showNotice(message) {
   drawLobby();
 }
 
-// Who you are in the lobby (and your screen's shape, for the host).
-const sayHello = () => pairing?.send('hello', { name: myName, device, aspect: Math.round(myAspect() * 1000) / 1000 });
+// Who you are in the lobby: your name, and your screen (the host makes your
+// copy of the game that size) and your saves' name.
+function myScreen() {
+  const dpr = Math.min(window.devicePixelRatio || 1, 2, PICTURE_WIDTH / Math.max(innerWidth, 1));
+  return { w: innerWidth, h: innerHeight, dpr: Math.round(dpr * 100) / 100 };
+}
+const sayHello = () => pairing?.send('hello', { name: myName, device, screen: myScreen(), profile: myProfile });
 window.addEventListener('resize', () => {
   clearTimeout(sayHello.timer);
   sayHello.timer = setTimeout(() => { if (!playing) sayHello(); }, 400);
@@ -235,14 +218,8 @@ nameButton.onclick = () => {
 
 readyButton.onclick = () => {
   notice = '';
-  if (mine.role === 'idle') {
-    if (!pairing?.send('ready')) return;
-    // Get the game ready now, so Start is quick.
-    hostBoot ||= loadHost();
-    hostBoot.catch((error) => showNotice(error.message));
-  } else if (mine.role === 'ready') {
-    pairing?.send('unready');
-  }
+  if (mine.role === 'idle') pairing?.send('ready');
+  else if (mine.role === 'ready') pairing?.send('unready');
 };
 
 leaveButton.onclick = () => {
@@ -261,345 +238,310 @@ startButton.onclick = async () => {
   location.assign(new URL('index.html?rocks', location.href));
 };
 
-// ---------- The host's game ----------
+// ---------- The host: a copy of the game for each player ----------
 
-function script(source) {
-  return new Promise((resolve, reject) => {
-    const tag = document.createElement('script');
-    tag.src = new URL(source, document.baseURI);
-    tag.onload = resolve;
-    tag.onerror = () => reject(new Error('Could not load the 3D game.'));
-    document.head.append(tag);
-  });
+function gameFrame(params, size) {
+  const frame = document.createElement('iframe');
+  const url = new URL('index.html', location.href);
+  url.search = new URLSearchParams({ rocks: '', coop: '', ...params }).toString();
+  frame.src = url.href;
+  frame.className = 'game-frame';
+  frame.allow = 'autoplay';
+  if (size) Object.assign(frame.style, { width: `${size.w}px`, height: `${size.h}px` });
+  view.append(frame);
+  return frame;
 }
 
-// The 3D game's code (when you press Ready, so Start is quick).
-async function loadHost() {
-  if (Game) return;
-  await script('lib/babylon.js');
-  await script('lib/babylonjs.loaders.min.js');
-  const [worlds, sound, zombie, space, trips] = await Promise.all([
-    import('./world.js'), import('./sound.js'), import('./zombie.js'), import('./game.js'), import('./travel.js'),
-  ]);
-  await sound.loadAll();
-  createWorld = worlds.createWorld;
-  ZombieGame = zombie.default;
-  Game = space.default;
-  travel = trips;
-}
-
-// The 3D world, the size of the other player's screen.
-async function makeWorld(size) {
-  if (world && world.W === size.w && world.H === size.h) return;
-  world?.engine.dispose();
-  world = null;
-  setSize(size);
-  canvas.hidden = false;
-  world = await createWorld(canvas, W, H);
+// The copy's 3D world is up and running.
+async function worldOf(frame) {
+  for (let i = 0; i < 300; i++) {
+    const w = frame.contentWindow?.world;
+    if (w?.scene) return w;
+    await new Promise((resolve) => setTimeout(resolve, 100));
+  }
+  throw new Error('The game didn’t start.');
 }
 
 async function startTogether() {
-  startButton.disabled = true;
-  status.textContent = 'Starting…';
-  hostBoot ||= loadHost();
-  try {
-    await hostBoot;
-    const guest = players.find((p) => p.id === mine.partner);
-    await makeWorld(sizeFor(guest?.aspect));
-  } catch (error) {
-    showNotice(error.message);
-    return;
-  }
-  if (!mine.partner || !pairing?.send('start')) {
+  const guest = players.find((p) => p.id === mine.partner);
+  if (!guest || !pairing?.send('start')) {
     showNotice('The other player left.');
     return;
   }
+  startButton.disabled = true;
   hosting = true;
   playing = true;
+  status.textContent = 'Starting…';
+  const s = guest.screen || { w: 1194, h: 834, dpr: 1.6 };
+  theirSize = { w: s.w, h: s.h };
+  frames = {
+    // Theirs first, behind; yours on top, on your screen.
+    theirs: gameFrame({ profile: guest.profile || 'guest', dpr: String(s.dpr || 1) }, theirSize),
+    mine: gameFrame({}),
+  };
+  frames.theirs.classList.add('theirs');
+  frames.mine.classList.add('mine');
   showGame();
-  openSpace({ kind: 'middle' }); // (between the planets: zoom out to see them both)
-  timer = setInterval(tick, 100);
   try {
+    await worldOf(frames.theirs);
     await openPeer();
   } catch (error) {
     endGame(error.message);
   }
 }
 
-function clearGame() {
-  game?.destroy();
-  game = null;
-  ui.innerHTML = '';
+// The picture of their copy: its 3D view, plus any other drawing it does
+// (like Bird Words' pictures). Its buttons and words go separately (mirror).
+function captureTheirs() {
+  const win = frames.theirs.contentWindow;
+  const doc = frames.theirs.contentDocument;
+  const world = win.world;
+  const canvas = doc.getElementById('view');
+  const frame = document.createElement('canvas');
+  const context = frame.getContext('2d', { alpha: false });
+  let lastFrame = -Infinity;
+  const draw = () => {
+    const now = performance.now();
+    if (now - lastFrame < 32) return;
+    lastFrame = now;
+    const scale = Math.min(1, PICTURE_WIDTH / Math.max(1, canvas.width));
+    const w = Math.round(canvas.width * scale);
+    const h = Math.round(canvas.height * scale);
+    if (frame.width !== w || frame.height !== h) Object.assign(frame, { width: w, height: h });
+    context.drawImage(canvas, 0, 0, w, h);
+    const box = canvas.getBoundingClientRect();
+    for (const extra of doc.querySelectorAll('#ui canvas')) {
+      const r = extra.getBoundingClientRect();
+      if (!r.width || !box.width) continue;
+      context.drawImage(extra, (r.left - box.left) * w / box.width, (r.top - box.top) * h / box.height, r.width * w / box.width, r.height * h / box.height);
+    }
+  };
+  const observer = world.scene.onAfterRenderObservable.add(draw);
+  stopCapture = () => world.scene.onAfterRenderObservable.remove(observer);
+  const picture = frame.captureStream(30);
+  for (const track of picture.getVideoTracks()) track.contentHint = 'detail';
+  // Their sound (profile.js sends it here instead of the PC's speakers).
+  for (const sound of [win.remoteAudio].filter(Boolean)) {
+    for (const track of sound.getAudioTracks()) picture.addTrack(track);
+  }
+  return picture;
 }
 
-// Out in space, two ships. Only Zombie Planet works with two players so far.
-function openSpace(spawn) {
-  clearGame();
-  mode = 'space';
-  game = new Game(world, ui, {
-    players: 2,
-    spawn,
-    net: { planets: ['zombie'] },
-    onBack: () => endGame(),
-    onRestart: () => openSpace({ kind: 'station' }),
-    onPlanet: (key) => { if (key === 'zombie') openZombie(); },
+// Their copy's buttons and words, sent over when they change (about 25
+// times a second at most), so they show sharp on their screen.
+function startMirror() {
+  let last = '';
+  mirrorTimer = setInterval(() => {
+    if (channel?.readyState !== 'open' || channel.bufferedAmount > 1_000_000) return;
+    const doc = frames?.theirs.contentDocument;
+    const stage = doc?.getElementById('stage');
+    const ui = doc?.getElementById('ui');
+    if (!stage || !ui) return;
+    const message = JSON.stringify({
+      t: 'ui', fw: frames.theirs.clientWidth, fh: frames.theirs.clientHeight,
+      stage: stage.getAttribute('style') || '', edge: doc.querySelector('.edge-back')?.getAttribute('style') || '',
+      html: ui.innerHTML,
+    });
+    if (message === last) return;
+    last = message;
+    sendBig(message);
+  }, 40);
+}
+
+// Data channel messages have a size limit: big ones go in pieces.
+let bigId = 0;
+function sendBig(text) {
+  const PIECE = 60_000;
+  if (text.length <= PIECE) {
+    channel.send(text);
+    return;
+  }
+  const id = ++bigId;
+  const count = Math.ceil(text.length / PIECE);
+  for (let i = 0; i < count; i++) {
+    channel.send(JSON.stringify({ t: 'piece', id, i, count, s: text.slice(i * PIECE, (i + 1) * PIECE) }));
+  }
+}
+
+// Their touch (or click, key, scroll) happens in their copy, like a finger
+// on it. Points come as 0..1 across their screen.
+function inject(m) {
+  const frame = frames?.theirs;
+  const win = frame?.contentWindow;
+  const doc = frame?.contentDocument;
+  if (!doc?.body || !m || typeof m !== 'object') return;
+  if (m.t === 'key' && (m.e === 'keydown' || m.e === 'keyup')) {
+    doc.body.dispatchEvent(new win.KeyboardEvent(m.e, { key: String(m.key).slice(0, 20), code: String(m.code).slice(0, 20), bubbles: true, cancelable: true }));
+    return;
+  }
+  const x = Math.max(0, Math.min(1, Number(m.x) || 0)) * frame.clientWidth;
+  const y = Math.max(0, Math.min(1, Number(m.y) || 0)) * frame.clientHeight;
+  const target = doc.elementFromPoint(x, y) || doc.body;
+  if (m.t === 'wheel') {
+    target.dispatchEvent(new win.WheelEvent('wheel', { deltaY: Number(m.dy) || 0, clientX: x, clientY: y, bubbles: true, cancelable: true }));
+    return;
+  }
+  if (m.t !== 'ptr' || !['down', 'move', 'up', 'cancel'].includes(m.e)) return;
+  const held = m.e === 'down' || m.e === 'move';
+  const mouse = m.pt === 'mouse';
+  target.dispatchEvent(new win.PointerEvent(`pointer${m.e}`, {
+    bubbles: true, cancelable: true, composed: true,
+    pointerId: 100 + (Number(m.id) % 50 || 0), pointerType: mouse ? 'mouse' : 'touch', isPrimary: !!m.primary,
+    clientX: x, clientY: y, screenX: x, screenY: y,
+    button: m.e === 'move' ? -1 : (Number(m.b) || 0), buttons: held ? (Number(m.bs) || 1) : 0,
+    width: mouse ? 1 : 22, height: mouse ? 1 : 22, pressure: held ? 0.5 : 0,
+  }));
+}
+
+// ---------- The other player: the picture, the buttons, the touches ----------
+
+// Make `into`'s children match `from`'s, changing only what's different (so
+// animations on the buttons keep going instead of starting over).
+function morph(into, from) {
+  const have = [...into.childNodes];
+  const want = [...from.childNodes];
+  want.forEach((w, i) => {
+    const h = have[i];
+    if (!h) into.append(document.importNode(w, true));
+    else if (h.nodeType !== w.nodeType || h.nodeName !== w.nodeName) into.replaceChild(document.importNode(w, true), h);
+    else if (w.nodeType !== 1) {
+      if (h.nodeValue !== w.nodeValue) h.nodeValue = w.nodeValue;
+    } else {
+      for (const a of [...h.attributes]) if (!w.hasAttribute(a.name)) h.removeAttribute(a.name);
+      for (const a of w.attributes) if (h.getAttribute(a.name) !== a.value) h.setAttribute(a.name, a.value);
+      morph(h, w);
+    }
   });
-  showHuds();
+  for (let i = have.length - 1; i >= want.length; i--) have[i].remove();
 }
 
-function openZombie() {
-  clearGame();
-  travel.clear();
-  mode = 'zombie';
-  game = new ZombieGame(world, ui, {
-    localCoop: true,
-    resume: travel.level('zombie'),
-    dropOff: true,
-    onBack: () => endGame(),
-    onRestart: openZombie,
-    onSpace: ({ chickens, ...progress }) => {
-      travel.saveLevel('zombie', progress);
-      openSpace({ kind: 'planet', key: 'zombie' });
-    },
+let mirrorSize = { w: innerWidth, h: innerHeight };
+function placeMirror() {
+  Object.assign(mirrorFrame.style, {
+    width: `${mirrorSize.w}px`, height: `${mirrorSize.h}px`,
+    transform: `scale(${innerWidth / mirrorSize.w}, ${innerHeight / mirrorSize.h})`,
   });
-  if (guestConnected()) game.coop.connect(1);
-  showHuds();
+}
+window.addEventListener('resize', placeMirror);
+
+const pieces = new Map();
+function guestMessage(text) {
+  let m;
+  try { m = JSON.parse(text); } catch { return; }
+  if (m.t === 'piece') {
+    const list = pieces.get(m.id) || [];
+    list[m.i] = m.s;
+    pieces.set(m.id, list);
+    if (list.filter((p) => p !== undefined).length === m.count) {
+      pieces.delete(m.id);
+      guestMessage(list.join(''));
+    }
+    return;
+  }
+  if (m.t !== 'ui') return;
+  if (m.fw !== mirrorSize.w || m.fh !== mirrorSize.h) {
+    mirrorSize = { w: m.fw, h: m.fh };
+    placeMirror();
+  }
+  if (mirrorStage.getAttribute('style') !== m.stage) mirrorStage.setAttribute('style', m.stage);
+  if (mirrorEdge.getAttribute('style') !== m.edge) mirrorEdge.setAttribute('style', m.edge);
+  const template = document.createElement('template');
+  template.innerHTML = m.html;
+  morph(mirrorUi, template.content);
 }
 
-const guestConnected = () => fallback || channel?.readyState === 'open';
-
-function jeepInfo(slot) {
-  return { mode: 'zombie', wave: game.clock.textContent, points: game.points, health: game.jeeps[0].hp, role: game.coop.role(slot) };
+function send(m) {
+  if (channel?.readyState === 'open' && channel.bufferedAmount < 65536) channel.send(JSON.stringify(m));
 }
 
-// Ten times a second: the host's own buttons, and what the other player's buttons show.
-function tick() {
-  if (!game || !hosting) return;
-  if (mode === 'zombie') drawJeepHud(jeepInfo(0));
-  const theirs = mode === 'zombie' ? jeepInfo(1) : game.remoteState(1);
-  if (!theirs) return;
-  if (channel?.readyState === 'open' && channel.bufferedAmount < 32768) channel.send(JSON.stringify(theirs));
-  else if (fallback) pairing?.send('relay', { kind: 'state', data: theirs });
+// Every touch on their screen goes to their copy of the game.
+function where(e) {
+  return { x: e.clientX / innerWidth, y: e.clientY / innerHeight };
+}
+let lastMove = 0;
+touchLayer.addEventListener('pointerdown', (e) => {
+  if (audio?.paused) void audio.play().catch(() => {});
+  if (video.paused) void video.play().catch(() => {});
+  try { touchLayer.setPointerCapture(e.pointerId); } catch { /* fine */ }
+  send({ t: 'ptr', e: 'down', id: e.pointerId, pt: e.pointerType, primary: e.isPrimary, b: e.button, bs: e.buttons, ...where(e) });
+});
+touchLayer.addEventListener('pointermove', (e) => {
+  const now = performance.now();
+  if (now - lastMove < 16 && e.pointerType === 'mouse' && !e.buttons) return;
+  lastMove = now;
+  send({ t: 'ptr', e: 'move', id: e.pointerId, pt: e.pointerType, primary: e.isPrimary, bs: e.buttons, ...where(e) });
+});
+for (const type of ['up', 'cancel']) {
+  touchLayer.addEventListener(`pointer${type}`, (e) => {
+    send({ t: 'ptr', e: type, id: e.pointerId, pt: e.pointerType, primary: e.isPrimary, b: e.button, ...where(e) });
+  });
+}
+touchLayer.addEventListener('wheel', (e) => {
+  e.preventDefault();
+  send({ t: 'wheel', dy: e.deltaY, ...where(e) });
+}, { passive: false });
+touchLayer.addEventListener('contextmenu', (e) => e.preventDefault());
+for (const type of ['keydown', 'keyup']) {
+  window.addEventListener(type, (e) => {
+    if (!playing || hosting) return;
+    if ([' ', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(e.key)) e.preventDefault();
+    send({ t: 'key', e: type, key: e.key, code: e.code });
+  });
 }
 
-// The other player's taps and buttons.
-function guestInput(action) {
-  if (!game || !action || typeof action !== 'object') return;
-  if (mode === 'zombie') game.coop.input(1, action);
-  else game.remoteInput(1, action);
-}
-
-// ---------- The game view (both devices) ----------
+// ---------- Both ----------
 
 function showGame() {
-  stage.hidden = false;
   lobbyEl.hidden = true;
-  canvas.hidden = !hosting;
-  video.hidden = hosting || fallback;
-  picture.hidden = hosting || !fallback;
-  if (hosting) world.engine.resize();
-  showHuds();
-}
-
-function showHuds(info = state) {
-  const what = hosting ? mode : info?.mode;
-  jeepHud.hidden = what !== 'zombie';
-  spaceHud.hidden = hosting || what !== 'space';
-}
-
-function drawJeepHud(info) {
-  byId('local-wave').textContent = [info.wave, `★ ${info.points}`, `Jeep ${info.health}`].filter(Boolean).join(' · ');
-  const hint = {
-    foot: coarse ? 'Hold where you want to walk' : 'WASD or hold to move · E to board',
-    driver: coarse ? 'Hold where you want to drive' : 'Drive with WASD or the mouse',
-    gunner: 'Tap a zombie to aim the turret',
-    ended: 'The jeep was wrecked. The host can restart.',
-  };
-  byId('local-role').textContent = info.role === 'ended' ? hint.ended : `${hosting ? 'Blue' : 'Orange'} · ${hint[info.role] || ''}`;
-  seat.hidden = info.role === 'ended';
-  seat.textContent = info.role === 'foot' ? 'Get in' : 'Get out';
-  jet.hidden = info.role !== 'foot';
-}
-
-const healthEl = byId('space-health');
-const fuelEl = byId('space-fuel').firstElementChild;
-const fireEl = byId('space-fire');
-function drawSpaceHud(info) {
-  const icons = { electric: '⚡', freeze: '❄️' };
-  fireEl.firstChild.textContent = icons[info.power] || '⚡';
-  for (const b of spaceHud.querySelectorAll('.space-power')) b.classList.toggle('on', b.dataset.power === info.power);
-  const left = info.health / Math.max(1, info.maxHealth);
-  healthEl.style.setProperty('--left', `${Math.round(left * 100)}%`);
-  healthEl.style.setProperty('--color', left > 0.6 ? '#2ecc71' : left > 0.3 ? '#ffd84d' : '#ff4d4d');
-  fuelEl.style.height = `${Math.round((info.reserve ? 0.04 : info.fuel) * 100)}%`;
-  fuelEl.parentElement.classList.toggle('low', info.reserve || info.fuel < 0.3);
-}
-
-// The other device: the host says what to show.
-let bannerShown = 0;
-function guestState(info) {
-  if (!info || typeof info !== 'object' || JSON.stringify(info) === JSON.stringify(state)) return;
-  state = info;
-  // The game's messages are on the host's screen, not in its picture: show them here too.
-  const b = info.banner;
-  if (b && b.n !== bannerShown && typeof b.text === 'string') {
-    if (b.age < 1500) showBanner(b.text.slice(0, 80), b.color);
-    bannerShown = b.n;
-  }
-  showHuds(info);
-  if (info.mode === 'space') drawSpaceHud(info);
-  else if (info.mode === 'zombie') drawJeepHud(info);
-}
-
-function showBanner(text, color) {
-  ui.querySelector('.space-banner')?.remove();
-  const b = document.createElement('div');
-  b.className = 'wave-banner space-banner';
-  b.textContent = text;
-  Object.assign(b.style, { left: `${W / 2}px`, top: `${H / 2}px`, color: /^#[0-9a-f]{3,8}$/i.test(color) ? color : '#ffd84d' });
-  ui.append(b);
-  setTimeout(() => b.remove(), 1800);
+  view.hidden = false;
+  view.classList.toggle('hosting', hosting);
+  placeMirror();
 }
 
 // Back to the lobby (for both: the server tells the other player).
 function endGame(message = '') {
   pairing?.send('leave');
   closePeer();
-  clearInterval(timer);
-  timer = null;
-  clearGame();
-  mode = null;
-  state = null;
-  bannerShown = 0;
+  clearInterval(mirrorTimer);
+  frames?.mine.remove();
+  frames?.theirs.remove();
+  frames = null;
+  mirrorUi.replaceChildren();
   hosting = false;
   playing = false;
-  stage.hidden = true;
+  view.hidden = true;
   lobbyEl.hidden = false;
   showNotice(message);
 }
-
-// ---------- Connecting the two devices ----------
+byId('coop-leave').onclick = () => endGame();
 
 function attachChannel(data) {
   channel = data;
   channel.onopen = () => {
     clearTimeout(connectionTimer);
     if (hosting) {
-      if (mode === 'zombie') game?.coop.connect(1);
-      tick();
+      startMirror();
     } else {
       showGame();
-      heartbeat = setInterval(() => {
-        if (data.readyState === 'open' && data.bufferedAmount < 32768) data.send('{"type":"heartbeat"}');
-      }, 500);
+      heartbeat = setInterval(() => send({ t: 'beat' }), 1000);
     }
   };
   data.onmessage = ({ data: message }) => {
-    if (typeof message !== 'string' || message.length > 1024) return;
-    try {
-      const parsed = JSON.parse(message);
-      if (hosting) guestInput(parsed);
-      else guestState(parsed);
-    } catch { /* Ignore messages the game doesn't recognize. */ }
+    if (typeof message !== 'string') return;
+    if (hosting) {
+      if (message.length > 512) return;
+      try { inject(JSON.parse(message)); } catch { /* Ignore messages the game doesn't recognize. */ }
+    } else guestMessage(message);
   };
   data.onclose = () => {
-    if (channel !== data) return;
-    if (hosting) {
-      if (mode === 'zombie') game?.coop.disconnect(1);
-      else game?.remoteInput(1, { type: 'stop' });
-    } else {
-      peerCloseTimer = setTimeout(() => {
-        if (channel === data && !fallback) endGame('The connection to the host closed.');
-      }, 1500);
-    }
+    if (channel !== data || hosting) return;
+    peerCloseTimer = setTimeout(() => {
+      if (channel === data) endGame('The connection to the host closed.');
+    }, 1500);
   };
 }
 
-// Can't connect directly: the home Wi-Fi server can pass a slower picture along instead.
-function requestFallback() {
-  clearTimeout(connectionTimer);
-  if (!playing || hosting || fallback) return;
-  if (!lan) {
-    endGame('Could not connect directly. Make sure both devices are on the same Wi-Fi.');
-    return;
-  }
-  closePeer();
-  fallback = true;
-  status.textContent = 'Connecting in compatibility mode…';
-  pairing.send('relay', { kind: 'fallback' });
-  void playFrames();
-  heartbeat = setInterval(() => sendInput({ type: 'heartbeat' }), 500);
-}
-
-function publishFrames() {
-  const frame = document.createElement('canvas');
-  frame.width = 960;
-  frame.height = Math.round(frame.width * H / W);
-  const context = frame.getContext('2d', { alpha: false });
-  let lastFrame = 0;
-  let sending = false;
-  const observer = world.scene.onAfterRenderObservable.add(() => {
-    const now = performance.now();
-    if (sending || now - lastFrame < 70) return;
-    lastFrame = now;
-    sending = true;
-    context.drawImage(canvas, 0, 0, frame.width, frame.height);
-    frame.toBlob(async (image) => {
-      try {
-        if (image && fallback && pairing?.key) {
-          await fetch(new URL('/api/frame', location.origin), { method: 'POST', headers: { 'X-Session': pairing.key }, body: image });
-        }
-      } catch { /* The next frame can retry. */ }
-      finally { sending = false; }
-    }, 'image/jpeg', 0.7);
-  });
-  return () => world.scene.onAfterRenderObservable.remove(observer);
-}
-
-async function playFrames() {
-  let frame = '';
-  picture.onload = showGame;
-  while (fallback && playing) {
-    try {
-      const url = new URL('/api/frame', location.origin);
-      url.searchParams.set('key', pairing.key);
-      url.searchParams.set('after', frame);
-      const response = await fetch(url);
-      if (response.status === 200) {
-        const image = await response.blob();
-        if (!fallback || !playing) return;
-        frame = response.headers.get('X-Frame');
-        if (pictureUrl) URL.revokeObjectURL(pictureUrl);
-        pictureUrl = URL.createObjectURL(image);
-        picture.src = pictureUrl;
-      }
-    } catch { /* Keep trying while the game is on. */ }
-    await new Promise((resolve) => setTimeout(resolve, 45));
-  }
-}
-
-// The host's game picture for the other device, as sharp as the host draws
-// it (up to 1920 wide - an iPad screen is 2388).
-const PICTURE_WIDTH = 1920;
-function captureGame() {
-  const frame = document.createElement('canvas');
-  const scale = Math.min(1, PICTURE_WIDTH / canvas.width);
-  frame.width = Math.round(canvas.width * scale);
-  frame.height = Math.round(canvas.height * scale);
-  const context = frame.getContext('2d', { alpha: false });
-  let lastFrame = -Infinity;
-  const observer = world.scene.onAfterRenderObservable.add(() => {
-    const now = performance.now();
-    if (now - lastFrame >= 32) {
-      context.drawImage(canvas, 0, 0, frame.width, frame.height);
-      lastFrame = now;
-    }
-  });
-  stopCapture = () => world.scene.onAfterRenderObservable.remove(observer);
-  const picture = frame.captureStream(30);
-  for (const track of picture.getVideoTracks()) track.contentHint = 'detail'; // (keep it sharp)
-  return picture;
-}
+const sendSignal = (signal) => pairing?.send('signal', { signal });
 
 // Video calls start blurry and low: the two devices are on the same Wi-Fi,
 // so let the picture use lots of it and keep its full size.
@@ -618,8 +560,6 @@ async function sharpenVideo(connection) {
   }
 }
 
-const sendSignal = (signal) => pairing?.send('signal', { signal });
-
 async function openPeer() {
   const connection = new RTCPeerConnection({ iceServers: [] });
   peer = connection;
@@ -628,10 +568,12 @@ async function openPeer() {
     if (candidate && peer === connection) sendSignal({ kind: 'candidate', data: candidate.toJSON() });
   };
   connection.onconnectionstatechange = () => {
-    if (peer === connection && connection.connectionState === 'failed' && !hosting) requestFallback();
+    if (peer === connection && connection.connectionState === 'failed') {
+      endGame('Could not connect directly. Make sure both devices are on the same Wi-Fi.');
+    }
   };
   if (hosting) {
-    stream = captureGame();
+    stream = captureTheirs();
     for (const track of stream.getTracks()) connection.addTrack(track, stream);
     attachChannel(connection.createDataChannel('game'));
     const offer = await connection.createOffer();
@@ -639,15 +581,17 @@ async function openPeer() {
     sendSignal({ kind: 'description', data: connection.localDescription });
     await sharpenVideo(connection);
   } else {
-    connectionTimer = setTimeout(requestFallback, lan ? 6500 : 18_000);
+    connectionTimer = setTimeout(() => endGame('Could not connect directly. Make sure both devices are on the same Wi-Fi.'), 20_000);
     connection.ondatachannel = ({ channel: data }) => attachChannel(data);
-    connection.ontrack = ({ streams }) => {
-      video.srcObject = streams[0];
-      video.onplaying = () => { clearTimeout(connectionTimer); showGame(); };
-      void video.play().catch(() => {
-        status.textContent = 'Tap the screen to watch the game.';
-        lobbyEl.onpointerup = () => { lobbyEl.onpointerup = null; void video.play().catch(() => {}); };
-      });
+    connection.ontrack = ({ track, streams }) => {
+      if (track.kind === 'audio') {
+        audio ||= new Audio();
+        audio.srcObject = new MediaStream([track]);
+        void audio.play().catch(() => { /* starts on the first touch */ });
+        return;
+      }
+      video.srcObject = streams[0] || new MediaStream([track]);
+      void video.play().catch(() => {});
     };
   }
 }
@@ -671,39 +615,28 @@ function closePeer() {
   clearTimeout(connectionTimer);
   clearTimeout(peerCloseTimer);
   clearInterval(heartbeat);
-  disconnectFrameFeed?.();
-  disconnectFrameFeed = null;
-  fallback = false;
-  picture.onload = null;
-  picture.removeAttribute('src');
-  if (pictureUrl) URL.revokeObjectURL(pictureUrl);
-  pictureUrl = null;
+  stopCapture?.();
+  stopCapture = null;
   const old = peer;
   peer = null;
   channel = null;
   old?.close();
-  stopCapture?.();
-  stopCapture = null;
-  stream?.getTracks().forEach((track) => track.stop());
+  stream?.getVideoTracks().forEach((track) => track.stop());
   stream = null;
   video.srcObject = null;
+  if (audio) audio.srcObject = null;
 }
 
 // The host pressed Start: join their game.
 async function startGuest() {
-  setSize(sizeFor(myAspect())); // (the host makes the game this shape too)
   playing = true;
   hosting = false;
   notice = '';
   status.textContent = 'Joining the game…';
-  if (lan && (!window.RTCPeerConnection || options.has('compatible'))) {
-    requestFallback();
-    return;
-  }
   try {
     await openPeer();
-  } catch {
-    requestFallback();
+  } catch (error) {
+    endGame(error.message);
   }
 }
 
@@ -722,10 +655,8 @@ async function receive(message) {
       if (!playing) drawLobby();
       break;
     case 'guest-left':
-      if (playing && hosting) {
-        // (Landing needs both ships, so the game can't go on without them.)
-        endGame('The other player left the game.');
-      } else {
+      if (playing && hosting) endGame('The other player left the game.');
+      else {
         notice = 'The other player left your party.';
         drawLobby();
       }
@@ -738,16 +669,7 @@ async function receive(message) {
       if (!hosting) await startGuest();
       break;
     case 'signal':
-      if (!fallback) await signal(message.signal);
-      break;
-    case 'relay':
-      if (message.kind === 'fallback' && hosting && playing) {
-        closePeer();
-        fallback = true;
-        disconnectFrameFeed = publishFrames();
-        if (mode === 'zombie') game?.coop.connect(1);
-      } else if (message.kind === 'input' && hosting) guestInput(message.data);
-      else if (message.kind === 'state' && !hosting) guestState(message.data);
+      await signal(message.signal);
       break;
     case 'error':
       if (!playing) showNotice(message.message);
@@ -776,7 +698,6 @@ async function showNetwork(address) {
 }
 
 async function connectLobby() {
-  status.textContent = 'Looking for players…';
   drawLobby();
   status.textContent = 'Looking for players…';
   const where = await pickLobby();
@@ -809,175 +730,13 @@ async function connectLobby() {
 
 void connectLobby();
 
-// No magnifier; swipe from the left edge: leave the game (or the lobby).
-setUpTouch({
-  findBack() {
-    if (!lobbyEl.hidden) return () => byId('local-back').click();
-    const visible = [byId('local-exit'), byId('space-exit')].find((b) => b.offsetParent !== null);
-    return pressBackButton(ui) || (visible ? () => visible.click() : null);
-  },
-});
-
-// ---------- Controls (the other device, and the host on the jeep planet) ----------
-
-function input(action) {
-  if (stage.hidden || !lobbyEl.hidden || !playing) return;
-  if (hosting) {
-    if (mode === 'zombie') game?.coop.input(0, action);
-  } else sendInput(action);
-}
-
-function sendInput(action) {
-  if (fallback) pairing?.send('relay', { kind: 'input', data: action });
-  else if (channel?.readyState === 'open' && channel.bufferedAmount < 32768) channel.send(JSON.stringify(action));
-}
-
-const spaceMode = () => !hosting && state?.mode === 'space';
-
-byId('local-exit').onclick = () => endGame();
-byId('space-exit').onclick = () => endGame();
-seat.onclick = () => input({ type: 'seat' });
-jet.onpointerdown = (event) => {
-  jet.setPointerCapture(event.pointerId);
-  input({ type: 'jet', held: true });
-};
-jet.onlostpointercapture = () => input({ type: 'jet', held: false });
-
-// Hold-down buttons (shoot, boost) and tap buttons (powers, zoom) for the space ship.
-function holdButton(button, type) {
-  button.onpointerdown = (event) => {
-    event.stopPropagation();
-    button.setPointerCapture(event.pointerId);
-    button.classList.add('pressed');
-    input({ type, held: true });
-  };
-  button.onlostpointercapture = () => {
-    button.classList.remove('pressed');
-    input({ type, held: false });
-  };
-}
-holdButton(fireEl, 'fire');
-holdButton(byId('space-boost'), 'boost');
-for (const b of spaceHud.querySelectorAll('.space-power')) {
-  b.onpointerdown = (event) => {
-    event.stopPropagation();
-    input({ type: 'power', key: b.dataset.power });
-  };
-}
-byId('space-zoom').onpointerdown = (event) => {
-  event.stopPropagation();
-  input({ type: 'zoom' });
-};
-
-let pointer = null;
-let jetFinger = null;
-const touches = new Map(); // fingers on the screen (for pinching)
-let pinch = null;
-const spread = () => {
-  const [a, b] = [...touches.values()];
-  return Math.hypot(a.x - b.x, a.y - b.y);
-};
-const fingerUp = (event) => {
-  touches.delete(event.pointerId);
-  if (touches.size < 2) pinch = null;
-};
-window.addEventListener('pointerup', fingerUp);
-window.addEventListener('pointercancel', fingerUp);
-let lastMove = 0;
-const jetUp = (event) => {
-  if (event.pointerId !== jetFinger) return;
-  jetFinger = null;
-  input({ type: 'jet', held: false });
-};
-window.addEventListener('pointerup', jetUp);
-window.addEventListener('pointercancel', jetUp);
-function point(event, tap) {
-  const r = stage.getBoundingClientRect();
-  const normalized = (v) => Math.max(0, Math.min(1, v));
-  input({ type: 'point', tap, x: normalized((event.clientX - r.left) / r.width), y: normalized((event.clientY - r.top) / r.height) });
-}
-// (The host in space uses the game's own touch controls.)
-const ownControls = () => hosting && mode !== 'zombie';
-stage.onpointerdown = (event) => {
-  if (ownControls()) return;
-  if (!hosting && video.paused && video.srcObject) void video.play().catch(() => {});
-  if (event.button !== 0 || event.target.closest('button, .tap')) return;
-  touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-  if (pointer !== null && spaceMode() && touches.size === 2) {
-    // Two fingers in space: pinch to zoom (and stop steering while pinching).
-    pinch = { last: spread(), at: 0 };
-    input({ type: 'release-point' });
-    return;
-  }
-  if (pointer !== null) {
-    // A second finger while walking about: the jetpack, while it's down.
-    if (jetFinger === null && event.pointerType !== 'mouse' && !spaceMode()) {
-      jetFinger = event.pointerId;
-      input({ type: 'jet', held: true });
-    }
-    return;
-  }
-  pointer = event.pointerId;
-  stage.setPointerCapture(pointer);
-  point(event, true);
-};
-stage.onpointermove = (event) => {
-  if (touches.has(event.pointerId)) touches.set(event.pointerId, { x: event.clientX, y: event.clientY });
-  if (pinch) {
-    const now = performance.now();
-    const d = spread();
-    if (touches.size === 2 && now - pinch.at > 50 && d > 10 && pinch.last > 10) {
-      input({ type: 'zoom-by', k: d / pinch.last });
-      pinch.last = d;
-      pinch.at = now;
-    }
-    return;
-  }
-  if (event.pointerId !== pointer || performance.now() - lastMove < 32) return;
-  lastMove = performance.now();
-  point(event, false);
-};
-stage.onlostpointercapture = (event) => {
-  if (event.pointerId !== pointer) return;
-  pointer = null;
-  input({ type: 'release-point' });
-};
-
-function updateAxes() {
-  const held = (...keys) => Number(keys.some((key) => pressed.has(key)));
-  input({ type: 'axes', x: held('d', 'arrowright') - held('a', 'arrowleft'), y: held('s', 'arrowdown') - held('w', 'arrowup') });
-}
-const directions = ['a', 'd', 'w', 's', 'arrowleft', 'arrowright', 'arrowup', 'arrowdown'];
-window.addEventListener('keydown', (event) => {
-  if (stage.hidden || event.repeat || ownControls()) return;
-  const key = event.key.toLowerCase();
-  if (directions.includes(key)) {
-    event.preventDefault();
-    pressed.add(key);
-    updateAxes();
-  } else if (key === 'e' && !spaceMode()) input({ type: 'seat' });
-  else if (key === 'shift' && spaceMode()) input({ type: 'boost', held: true });
-  else if (key === ' ') {
-    event.preventDefault();
-    input(spaceMode() ? { type: 'fire', held: true } : { type: 'jet', held: true });
-  }
-});
-window.addEventListener('keyup', (event) => {
-  if (ownControls()) return;
-  const key = event.key.toLowerCase();
-  if (pressed.delete(key)) updateAxes();
-  if (key === 'shift' && spaceMode()) input({ type: 'boost', held: false });
-  if (key === ' ') input(spaceMode() ? { type: 'fire', held: false } : { type: 'jet', held: false });
-});
-window.addEventListener('blur', () => {
-  pressed.clear();
-  if (!ownControls()) input({ type: 'stop' });
-});
+// No magnifier; swipe from the left edge leaves the lobby. (In a game the
+// swipe belongs to the game: it goes to its copy like any other touch.)
+setUpTouch({ findBack: () => (lobbyEl.hidden ? null : () => byId('local-back').click()) });
 window.addEventListener('pagehide', () => pairing?.close());
 
 // For testing from the browser console.
 window.coop = {
-  // The picture being sent / shown: its size, frames per second and bitrate.
   async video() {
     const out = [];
     for (const r of (await peer?.getStats())?.values() || []) {
@@ -987,4 +746,6 @@ window.coop = {
     }
     return out;
   },
-  status: () => ({ channel: channel?.readyState, peer: peer?.connectionState, fallback, mode, hosting, playing, role: mine.role }) };
+  status: () => ({ channel: channel?.readyState, peer: peer?.connectionState, hosting, playing, role: mine.role }),
+  frames: () => frames,
+};

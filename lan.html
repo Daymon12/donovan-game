@@ -33,30 +33,16 @@
       <button type="button" id="lobby-leave" hidden>Leave party</button>
     </div>
   </main>
-  <div id="stage" hidden>
-    <canvas id="view" hidden></canvas>
-    <video id="local-video" autoplay muted playsinline hidden></video>
-    <img id="local-picture" alt="Shared game view" hidden>
-    <div id="ui"></div>
-    <!-- On the jeep planet (both devices), and for the player on the other device in space. -->
-    <div id="local-hud">
-      <div id="local-wave"></div>
-      <div id="local-role" role="status"></div>
-      <button id="local-seat" type="button">Get in</button>
-      <button id="local-jet" type="button">Jetpack</button>
-      <button id="local-exit" type="button">Leave</button>
+  <!-- The game. The host: the copies of the game (frames). The other
+       player: the picture, the buttons and words on top, and the touches. -->
+  <div id="coop-view" hidden>
+    <video id="coop-video" autoplay muted playsinline></video>
+    <div id="mirror-frame">
+      <div id="stage"><div id="ui"></div></div>
+      <div id="mirror-edge" class="edge-back"></div>
     </div>
-    <div id="space-hud" hidden>
-      <div id="space-pad">
-        <button type="button" class="tap" id="space-fire">⚡<span>Shoot</span></button>
-        <button type="button" class="tap space-power" data-power="electric">⚡</button>
-        <button type="button" class="tap space-power" data-power="freeze">❄️</button>
-        <button type="button" class="tap" id="space-zoom">🔍</button>
-        <button type="button" class="tap" id="space-boost">🚀<span>Boost</span></button>
-      </div>
-      <div id="space-gauges"><div id="space-health"></div><div id="space-fuel"><div></div></div></div>
-      <button id="space-exit" type="button" class="tap">Leave</button>
-    </div>
+    <div id="touch-layer"></div>
+    <button id="coop-leave" type="button">✕ Leave co-op</button>
   </div>
 </body>
 </html>

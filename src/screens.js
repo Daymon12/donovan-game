@@ -132,7 +132,8 @@ function settingsScreen(world, ui, back = titleScreen) {
 
   button(ui, W / 2 - 134, H * 0.93, '◀ Back', () => open(world, ui, back),
     { width: 220, height: 70, fontSize: 30 });
-  button(ui, W / 2 + 134, H * 0.93, 'Multiplayer', () => location.assign(new URL('lan.html?app', document.baseURI)),
+  // (Not inside a co-op copy of the game: that's already multiplayer.)
+  if (window.parent === window) button(ui, W / 2 + 134, H * 0.93, 'Multiplayer', () => location.assign(new URL('lan.html?app', document.baseURI)),
     { width: 240, height: 70, fontSize: 30, color: '#32644f' });
 
   return stop;

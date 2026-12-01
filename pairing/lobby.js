@@ -37,8 +37,8 @@ export class Lobby {
 
   status() {
     const players = this.open().map((peer) => {
-      const { id, name, device, role, partner, host, aspect } = this.info(peer);
-      return { id, name, device, role, partner, host: !!host, aspect };
+      const { id, name, device, role, partner, host, screen, profile } = this.info(peer);
+      return { id, name, device, role, partner, host: !!host, screen, profile };
     });
     for (const peer of this.open()) {
       this.send(peer, 'lobby', { you: this.info(peer).id, players });
@@ -76,8 +76,12 @@ export class Lobby {
       case 'hello': {
         const name = String(data.name || '').replace(/[^\p{L}\p{N} '_-]/gu, '').trim().slice(0, 16);
         const device = data.device === 'tablet' ? 'tablet' : 'computer';
-        const aspect = Math.min(3, Math.max(0.3, Number(data.aspect) || 1.5)); // (screen shape: the host makes the game this shape)
-        this.set(peer, { name: name || (device === 'tablet' ? 'Tablet' : 'Computer'), device, aspect });
+        // Their screen (the host makes their copy of the game this size) and
+        // the name their saves go under on the host.
+        const n = (v, lo, hi, d) => Math.min(hi, Math.max(lo, Number(v) || d));
+        const screen = { w: Math.round(n(data.screen?.w, 200, 4000, 1194)), h: Math.round(n(data.screen?.h, 200, 4000, 834)), dpr: n(data.screen?.dpr, 0.5, 3, 1) };
+        const profile = /^[a-z0-9]{6,40}$/.test(data.profile) ? data.profile : null;
+        this.set(peer, { name: name || (device === 'tablet' ? 'Tablet' : 'Computer'), device, screen, profile });
         this.status();
         break;
       }
