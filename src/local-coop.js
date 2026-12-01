@@ -38,8 +38,23 @@ const jeepHud = byId('local-hud');
 const spaceHud = byId('space-hud');
 const seat = byId('local-seat');
 const jet = byId('local-jet');
-const W = 1280;
-const H = 834;
+// The game's size: the shape of the screen of the device that's watching
+// (the other player's), short side 834 - like the game on its own (main.js).
+// So the picture fills that screen with no bars.
+let W = 1280;
+let H = 834;
+const myAspect = () => innerWidth / innerHeight;
+function sizeFor(aspect) {
+  const a = Number(aspect) > 0 ? Number(aspect) : 1.5;
+  const long = Math.round(834 * Math.min(2.2, Math.max(1.3, a >= 1 ? a : 1 / a)));
+  return a >= 1 ? { w: long, h: 834 } : { w: 834, h: long };
+}
+function setSize({ w, h }) {
+  W = w;
+  H = h;
+  Object.assign(stage.style, { width: `${W}px`, height: `${H}px` });
+  fit();
+}
 const HOST_COLOR = '#2ec4ff';  // (the blue ship)
 const GUEST_COLOR = '#ff7a45'; // (the orange ship)
 const CROWD_COLORS = ['#7dffb0', '#c77dff', '#ffd84d', '#ff6fae', '#5bd1c9', '#b0b8ff'];
@@ -55,6 +70,7 @@ let myName = load(NAME_KEY) || (device === 'tablet' ? 'Tablet' : 'Computer');
 
 let hostBoot;
 let world;
+let createWorld;
 let Game;
 let ZombieGame;
 let travel;
@@ -79,12 +95,11 @@ let pictureUrl;
 let dispatch = Promise.resolve();
 const pressed = new Set();
 
-Object.assign(stage.style, { width: `${W}px`, height: `${H}px` });
 function fit() {
   const scale = Math.min(innerWidth / W, innerHeight / H);
   stage.style.transform = `translate(-50%, -50%) scale(${scale})`;
 }
-fit();
+setSize({ w: W, h: H });
 window.addEventListener('resize', fit);
 
 function load(key) {
@@ -201,6 +216,13 @@ function showNotice(message) {
   drawLobby();
 }
 
+// Who you are in the lobby (and your screen's shape, for the host).
+const sayHello = () => pairing?.send('hello', { name: myName, device, aspect: Math.round(myAspect() * 1000) / 1000 });
+window.addEventListener('resize', () => {
+  clearTimeout(sayHello.timer);
+  sayHello.timer = setTimeout(() => { if (!playing) sayHello(); }, 400);
+});
+
 nameButton.textContent = `✎ ${myName}`;
 nameButton.onclick = () => {
   const name = prompt('Your name in the lobby', myName)?.trim().slice(0, 16);
@@ -208,7 +230,7 @@ nameButton.onclick = () => {
   myName = name;
   try { localStorage.setItem(NAME_KEY, name); } catch { /* fine */ }
   nameButton.textContent = `✎ ${myName}`;
-  pairing?.send('hello', { name: myName, device });
+  sayHello();
 };
 
 readyButton.onclick = () => {
@@ -251,19 +273,29 @@ function script(source) {
   });
 }
 
+// The 3D game's code (when you press Ready, so Start is quick).
 async function loadHost() {
-  if (world) return;
+  if (Game) return;
   await script('lib/babylon.js');
   await script('lib/babylonjs.loaders.min.js');
-  const [{ createWorld }, sound, zombie, space, trips] = await Promise.all([
+  const [worlds, sound, zombie, space, trips] = await Promise.all([
     import('./world.js'), import('./sound.js'), import('./zombie.js'), import('./game.js'), import('./travel.js'),
   ]);
+  await sound.loadAll();
+  createWorld = worlds.createWorld;
   ZombieGame = zombie.default;
   Game = space.default;
   travel = trips;
+}
+
+// The 3D world, the size of the other player's screen.
+async function makeWorld(size) {
+  if (world && world.W === size.w && world.H === size.h) return;
+  world?.engine.dispose();
+  world = null;
+  setSize(size);
   canvas.hidden = false;
-  [world] = await Promise.all([createWorld(canvas, W, H), sound.loadAll()]);
-  canvas.hidden = true;
+  world = await createWorld(canvas, W, H);
 }
 
 async function startTogether() {
@@ -272,6 +304,8 @@ async function startTogether() {
   hostBoot ||= loadHost();
   try {
     await hostBoot;
+    const guest = players.find((p) => p.id === mine.partner);
+    await makeWorld(sizeFor(guest?.aspect));
   } catch (error) {
     showNotice(error.message);
     return;
@@ -657,6 +691,7 @@ function closePeer() {
 
 // The host pressed Start: join their game.
 async function startGuest() {
+  setSize(sizeFor(myAspect())); // (the host makes the game this shape too)
   playing = true;
   hosting = false;
   notice = '';
@@ -760,7 +795,7 @@ async function connectLobby() {
     },
     onStatus(connected) {
       if (connected) {
-        pairing.send('hello', { name: myName, device });
+        sayHello();
         return;
       }
       if (playing) endGame('Lost the lobby connection. Reconnecting…');

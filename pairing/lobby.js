@@ -37,8 +37,8 @@ export class Lobby {
 
   status() {
     const players = this.open().map((peer) => {
-      const { id, name, device, role, partner, host } = this.info(peer);
-      return { id, name, device, role, partner, host: !!host };
+      const { id, name, device, role, partner, host, aspect } = this.info(peer);
+      return { id, name, device, role, partner, host: !!host, aspect };
     });
     for (const peer of this.open()) {
       this.send(peer, 'lobby', { you: this.info(peer).id, players });
@@ -76,7 +76,8 @@ export class Lobby {
       case 'hello': {
         const name = String(data.name || '').replace(/[^\p{L}\p{N} '_-]/gu, '').trim().slice(0, 16);
         const device = data.device === 'tablet' ? 'tablet' : 'computer';
-        this.set(peer, { name: name || (device === 'tablet' ? 'Tablet' : 'Computer'), device });
+        const aspect = Math.min(3, Math.max(0.3, Number(data.aspect) || 1.5)); // (screen shape: the host makes the game this shape)
+        this.set(peer, { name: name || (device === 'tablet' ? 'Tablet' : 'Computer'), device, aspect });
         this.status();
         break;
       }

@@ -252,7 +252,7 @@ export async function createWorld(canvas, W, H) {
   };
 
   engine.runRenderLoop(() => scene.render());
-  window.addEventListener('resize', () => engine.resize());
+  window.addEventListener('resize', () => { if (!engine.isDisposed) engine.resize(); });
   return world;
 }
 
