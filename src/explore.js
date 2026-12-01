@@ -8,9 +8,10 @@
 //                    Bigger ones take longer and are worth more.
 //   ⛽ stations    - flying uses fuel (the red gauge). Fly into a space
 //                    station to sell points for gas.
-//   🗺️ map station - when BOTH ships are inside, a big map opens showing
-//                    where the gas stations are; tap one and the red arrow
-//                    points the way to it.
+//   🔍 zoom        - pinch outwards (or the 🔍 button, or the mouse wheel)
+//                    to see further: the view stays on your ship, everything
+//                    just gets smaller. (There used to be a 🗺️ map and map
+//                    stations instead; that's switched off - MAP_ON below.)
 //   🪐 planets     - fly over one to discover it (it gets a name)
 //   👽 a UFO       - say hi and it fills up your gas for free
 //   🌀 a wormhole  - flies you both somewhere far away
@@ -23,6 +24,13 @@
 // Mountain Planet - see travel.js), always in the same spots, and the map
 // shows them. Fly over one and a rocket drops you off in that game.
 //
+// Your space station 🛠️ is out here too: fly in to dock, and you're in the
+// Hangar, customizing your ship.
+//
+// How you arrive ({ spawn }): lifting off from a planet or out of your
+// station, popping out of a wormhole next to a planet, or right where your
+// ship was last (it's saved as you fly).
+//
 // Free flying ({ free }): you came by spaceship from one of those games. A
 // calm trip: the ship lifts off from that game's planet, there's no gas to
 // run out of (and no gas stations), and planets, UFOs and comets are out
@@ -30,7 +38,7 @@
 import { el } from './hud.js';
 import { glowMaterial } from './world.js';
 import * as stars from './stars.js';
-import { PLANETS, levelName } from './travel.js';
+import { PLANETS, STATION, levelName, saveSpot } from './travel.js';
 
 const CHUNK = 900;            // size of one square of space (pixels)
 const LOAD_EDGE = 500;        // make squares this far past the edge of the screen
@@ -52,6 +60,11 @@ const MAP_REACH = 170;        // the map station's pad (both ships have to fit i
 const MAP_SPAN = 8000;        // the map shows this many pixels of space across
 const MORE_STATIONS_AWAY = 2600; // other stations only this far from the start (find the first one!)
 const LOW_GAS = 0.3;          // below this the gauge pulses and an arrow points to the gas
+// Zoom: pinch out to see further (the 🔍 button flips between the two).
+const ZOOM_MIN = 0.3;         // all the way out: you see 3x as far each way
+const ZOOM_OUT = 0.4;         // where the 🔍 button takes you
+const ZOOM_SPEED = 8;         // how quickly the view follows the pinch
+const MAP_ON = false;         // the old 🗺️ map and map stations (zoom replaced them)
 // Stages: space fills up bit by bit.
 //   1 = just asteroids, and one gas station to find
 //   2 = planets, UFOs, wormholes, space clouds and comets too
@@ -76,7 +89,7 @@ const LAND_MS = 1300;         // flying down onto it to go home
 const HOME_ARM = 90;          // fly this far clear of it before you can land again
 
 export default class Explore {
-  constructor(game, { free = null } = {}) {
+  constructor(game, { free = null, spawn = null } = {}) {
     this.game = game;
     this.free = free;
     this.world = game.world;
@@ -124,7 +137,7 @@ export default class Explore {
       const d = STATION_FAR[0] + Math.random() * (STATION_FAR[1] - STATION_FAR[0]);
       const b = a + (Math.random() < 0.5 ? 0.3 : -0.3);
       this.stations.push(this.makeStation(this.root, { x: W / 2 + Math.cos(a) * d, y: H / 2 + Math.sin(a) * d }, 'gas', 'g0'));
-      this.stations.push(this.makeStation(this.root, { x: W / 2 + Math.cos(b) * (d + 350), y: H / 2 + Math.sin(b) * (d + 350) }, 'map', 'm0'));
+      if (MAP_ON) this.stations.push(this.makeStation(this.root, { x: W / 2 + Math.cos(b) * (d + 350), y: H / 2 + Math.sin(b) * (d + 350) }, 'map', 'm0'));
     }
     // The red arrow at the edge of the screen, with how far it is in feet.
     this.arrow = el('div', 'gas-pointer');
@@ -140,8 +153,9 @@ export default class Explore {
     for (const m of this.oldStars) m.setEnabled(false);
     this.starLayers = makeStarLayers(this);
 
+    this.zoomTo = 1; // (the view eases towards this zoom)
     this.makeGamePlanets();
-    if (free) this.startTakeoff();
+    this.arrive(spawn || (free ? { kind: 'planet', key: free.home } : null));
   }
 
   // A ship comes along: full tank, the map button and the Boost button.
@@ -150,7 +164,12 @@ export default class Explore {
     ship.reserve = null;
     ship.panel.setFuel(1);
     ship.panel.spaceMode({
-      onMap: () => (this.mapEl ? this.closeMap() : this.openMap()),
+      mapIcon: MAP_ON ? '🗺️' : '🔍',
+      onMap: () => {
+        if (!MAP_ON) this.toggleZoom();
+        else if (this.mapEl) this.closeMap();
+        else this.openMap();
+      },
       onBoost: (on) => { ship.boosting = on; },
       hook: ship.hasHook,
       onHook: () => this.toggleHook(ship),
@@ -170,6 +189,9 @@ export default class Explore {
       p.label.remove();
       for (const m of p.mats) m.dispose(false, true);
     }
+    this.hole?.dispose();
+    if (!this.takeoff && !this.landing) this.saveSpot();
+    this.world.setZoom(1);
     this.fog.dispose();
     this.root.dispose();
   }
@@ -179,6 +201,7 @@ export default class Explore {
   update(now, dt) {
     const s = dt / 1000;
     const ships = this.game.ships;
+    this.easeZoom(s);
     this.animatePlanets(now, s);
     if (this.takeoff || this.landing) {
       // Taking off from the home planet (or landing on it): the game flies the ship.
@@ -203,6 +226,12 @@ export default class Explore {
     for (const c of this.chunks.values()) this.animateChunk(c, now, s);
     for (const st of this.allStations(null)) this.animateStation(st, now, s);
 
+    // Remember where the ship is (Space Rocks starts you here next time).
+    if (now > (this.nextSave || 0)) {
+      this.nextSave = now + 1500;
+      this.saveSpot();
+    }
+
     for (const ship of ships) {
       this.shootRocks(ship);
       if (!ship.alive) continue;
@@ -218,14 +247,78 @@ export default class Explore {
     else this.pointToGas();
   }
 
+  // ---------- Zoom ----------
+
+  // z: 1 = normal, smaller = further out (ZOOM_MIN at most).
+  setZoom(z) {
+    this.zoomTo = clamp(z, ZOOM_MIN, 1);
+  }
+
+  // 🔍: out, or back in again.
+  toggleZoom() {
+    this.setZoom(this.zoomTo > (1 + ZOOM_OUT) / 2 ? ZOOM_OUT : 1);
+  }
+
+  easeZoom(s) {
+    const z = this.world.zoom;
+    if (Math.abs(z - this.zoomTo) < 0.002) {
+      if (z !== this.zoomTo) this.world.setZoom(this.zoomTo);
+      return;
+    }
+    this.world.setZoom(z + (this.zoomTo - z) * Math.min(1, s * ZOOM_SPEED));
+  }
+
   // ---------- The game planets (Zombie Planet, Mountain Planet...) ----------
 
   // Every game has a planet out here, always in the same spot (see travel.js).
   // Fly over one and you land: a rocket drops you off in that game.
+  // Your space station is in the same list (it's a place you can fly into),
+  // with key 'station'.
   makeGamePlanets() {
     this.gamePlanets = Object.entries(PLANETS).map(([key, look]) => this.makeGamePlanet(key, look));
-    this.home = this.free ? this.gamePlanets.find((p) => p.key === this.free.home) : null;
-    if (this.home) this.home.armed = false; // (fly away from it before you can land on it again)
+    const at = { x: this.start.x + STATION.dx, y: this.start.y + STATION.dy };
+    const st = this.makeStation(this.root, at, 'home', 'home');
+    this.gamePlanets.push({ key: 'station', x: at.x, y: at.y, r: st.reach, look: STATION, station: st, label: st.label, mats: [], level: '', armed: true });
+    this.home = this.free ? this.place(this.free.home) : null;
+  }
+
+  place(key) {
+    return this.gamePlanets.find((p) => p.key === key);
+  }
+
+  saveSpot() {
+    const sh = this.game.ships[0];
+    if (sh) saveSpot(sh.x, sh.y);
+  }
+
+  // How the ships arrive in space:
+  //   { kind: 'planet', key }  - lift off from that game's planet
+  //   { kind: 'station' }      - fly out of your space station
+  //   { kind: 'wormhole', key } - pop out of a wormhole next to that planet
+  //   { kind: 'here', x, y }   - right where the ship was last
+  arrive(spawn) {
+    if (!spawn) return;
+    if (spawn.kind === 'planet' || spawn.kind === 'station') {
+      const p = this.place(spawn.kind === 'station' ? 'station' : spawn.key) || this.place('station');
+      this.startTakeoff(p, spawn.kind === 'station' ? '🛠️ Off you go!' : '🚀 Lift off!');
+    } else if (spawn.kind === 'wormhole') {
+      const p = this.place(spawn.key);
+      this.startWormhole({ x: p.x, y: p.y - p.r - 320 }, p);
+    } else {
+      const ships = this.game.ships;
+      ships.forEach((sh, k) => {
+        sh.x = spawn.x + k * 120;
+        sh.y = spawn.y;
+        sh.target = { x: sh.x, y: sh.y };
+        sh.place();
+      });
+      this.setCamera(spawn.x - this.world.W / 2, spawn.y - this.world.H / 2);
+      // (Not straight back down onto a planet you were sitting over.)
+      for (const p of this.gamePlanets) {
+        if (Math.hypot(spawn.x - p.x, spawn.y - p.y) < p.r + HOME_ARM) p.armed = false;
+      }
+      this.banner('🚀 Back where you were!', '#ffd84d');
+    }
   }
 
   makeGamePlanet(key, look) {
@@ -265,12 +358,16 @@ export default class Explore {
   }
 
   animatePlanets(now, s) {
-    const { W, H, cameraX: cx, cameraY: cy } = this.world;
+    const { W, H } = this.world;
     for (const p of this.gamePlanets) {
+      if (p.station) {
+        this.animateStation(p.station, now, s);
+        continue;
+      }
       p.body.rotation.y += 0.15 * s;
       p.ring.scaling.setAll(1 + 0.03 * Math.sin(now / 300));
-      const x = p.x - cx;
-      const y = p.y - cy - p.r - 50;
+      const at = this.world.toScreen(p.x, p.y - p.r - 50);
+      const { x, y } = at;
       p.label.style.left = `${x}px`;
       p.label.style.top = `${y}px`;
       p.label.style.display = x < -160 || x > W + 160 || y < -60 || y > H + 60 ? 'none' : '';
@@ -280,9 +377,9 @@ export default class Explore {
   // Free flying: lift off from the planet you came from. The ship starts
   // small, down on the planet, and climbs up and away from it, getting
   // bigger (closer) as it goes.
-  startTakeoff() {
+  startTakeoff(home, text) {
     const ships = this.game.ships;
-    const home = this.home;
+    home.armed = false; // (fly away from it before you can land on it again)
     this.takeoff = { t0: performance.now(), puff: 0 };
     ships.forEach((sh, k) => {
       sh.scale0 = sh.model.scaling.clone();
@@ -295,7 +392,50 @@ export default class Explore {
     });
     this.setCamera(home.x - this.world.W / 2, home.y - this.world.H / 2);
     this.flyTakeoff(this.takeoff.t0);
-    this.banner('🚀 Lift off!', '#ffd84d');
+    this.banner(text, '#ffd84d');
+  }
+
+  // Whoosh: a wormhole opens and the ships spin out of it, right next to a
+  // planet (the Zombie Jeep and Mountain tiles bring you here).
+  startWormhole(at, p) {
+    const ships = this.game.ships;
+    this.takeoff = { t0: performance.now(), puff: 0, wormhole: true, near: p };
+    ships.forEach((sh, k) => {
+      sh.scale0 = sh.model.scaling.clone();
+      sh.liftFrom = { x: at.x + (k - (ships.length - 1) / 2) * 50, y: at.y };
+      sh.liftTo = { x: at.x + (k - (ships.length - 1) / 2) * 140, y: at.y - 40 };
+      sh.controlsOff = true;
+      sh.vx = 0;
+      sh.vy = 0;
+    });
+    // The wormhole: a glowing purple ring with a swirl of bits going round.
+    const { scene } = this;
+    const hole = new BABYLON.TransformNode('arrive-hole', scene);
+    hole.parent = this.root;
+    hole.position.copyFrom(this.world.at(at.x, at.y, -20));
+    const ring = BABYLON.MeshBuilder.CreateTorus('arrive-hole', { diameter: 170, thickness: 16, tessellation: 40 }, scene);
+    ring.material = glowMaterial(scene, '#c77dff');
+    ring.parent = hole;
+    const disc = BABYLON.MeshBuilder.CreateDisc('arrive-hole', { radius: 78, tessellation: 32 }, scene);
+    disc.material = this.holeMat;
+    disc.rotation.x = Math.PI / 2;
+    disc.parent = hole;
+    disc.position.y = -2;
+    const swirl = new BABYLON.TransformNode('arrive-hole', scene);
+    swirl.parent = hole;
+    for (let k = 0; k < 22; k++) {
+      const bit = BABYLON.MeshBuilder.CreateSphere('arrive-hole', { diameter: 5 + k * 0.4, segments: 4 }, scene);
+      bit.material = glowMaterial(scene, k % 2 ? '#c77dff' : '#ffffff');
+      bit.parent = swirl;
+      bit.position.set(Math.cos(k * 0.9) * (10 + k * 3), 2, Math.sin(k * 0.9) * (10 + k * 3));
+    }
+    hole.swirl = swirl;
+    hole.scaling.setAll(0.05);
+    this.hole = hole;
+    this.setCamera(at.x - this.world.W / 2, at.y + 140 - this.world.H / 2);
+    this.flash();
+    this.flyTakeoff(this.takeoff.t0);
+    this.banner('🌀 Whoosh!', '#c77dff');
   }
 
   flyTakeoff(now) {
@@ -304,22 +444,40 @@ export default class Explore {
     const e = t * t * (3 - 2 * t); // slow, faster, then slowing down at the top
     const puff = now > T.puff;
     if (puff) T.puff = now + 70;
+    if (this.hole) {
+      // The wormhole opens up, swirls, and closes again at the end.
+      this.hole.scaling.setAll(Math.max(0.05, Math.min(1, t * 4, (1 - t) * 3)));
+      this.hole.swirl.rotation.y -= 0.15;
+    }
     for (const sh of this.game.ships) {
       sh.x = sh.liftFrom.x + (sh.liftTo.x - sh.liftFrom.x) * e;
       sh.y = sh.liftFrom.y + (sh.liftTo.y - sh.liftFrom.y) * e;
-      sh.model.scaling.copyFrom(sh.scale0.scale(0.2 + 0.8 * e));
+      if (T.wormhole) {
+        // Spinning out of the wormhole, growing as it comes.
+        const k = Math.max(0, (t - 0.2) / 0.8);
+        sh.model.scaling.copyFrom(sh.scale0.scale(0.02 + 0.98 * k));
+        sh.heading = (1 - k) * Math.PI * 4;
+        if (puff && t > 0.2 && t < 0.9) this.world.burst(sh.x, sh.y, { count: 3, color: Math.random() < 0.5 ? '#c77dff' : '#ffffff', size: [5, 12], dist: [30, 90], ms: 450, h: 10 });
+      } else {
+        sh.model.scaling.copyFrom(sh.scale0.scale(0.2 + 0.8 * e));
+        // Rocket smoke out the back.
+        if (puff && t < 0.95) this.world.burst(sh.x, sh.y + 30 * (0.2 + 0.8 * e), { count: 3, color: Math.random() < 0.5 ? '#ffb347' : '#fff2c4', size: [5, 12], dist: [10, 40], ms: 450, h: 10 });
+      }
       sh.place();
-      // Rocket smoke out the back.
-      if (puff && t < 0.95) this.world.burst(sh.x, sh.y + 30 * (0.2 + 0.8 * e), { count: 3, color: Math.random() < 0.5 ? '#ffb347' : '#fff2c4', size: [5, 12], dist: [10, 40], ms: 450, h: 10 });
     }
     if (t < 1) return;
     this.takeoff = null;
+    this.hole?.dispose();
+    this.hole = null;
     for (const sh of this.game.ships) {
       sh.model.scaling.copyFrom(sh.scale0);
+      sh.heading = 0;
       sh.controlsOff = false;
       sh.target = { x: sh.x, y: sh.y };
+      sh.place();
     }
-    this.banner('✨ Fly to a planet! 🗺️ shows them all', '#7dffb0');
+    if (T.near) this.banner(`⬇ Fly down to ${T.near.look.icon}!`, '#7dffb0');
+    else this.banner('✨ Fly to a planet! Pinch out 🔍 to see them', '#7dffb0');
   }
 
   // Over a game planet (one you've flown clear of): land on it.
@@ -339,7 +497,7 @@ export default class Explore {
         sh.firing = false;
       }
       this.closeMap();
-      this.banner(`${p.look.icon} Landing on ${p.look.name}!`, '#7dffb0');
+      this.banner(p.station ? '🛠️ Docking!' : `${p.look.icon} Landing on ${p.look.name}!`, '#7dffb0');
       return true;
     }
     return false;
@@ -368,10 +526,11 @@ export default class Explore {
   pointHome() {
     const p = this.target || this.home;
     if (this.target && this.game.ships.some((sh) => Math.hypot(sh.x - p.x, sh.y - p.y) < (p.r || STATION_REACH))) this.target = null;
-    const { W, H, cameraX: cx, cameraY: cy } = this.world;
-    const dx = p.x - cx - W / 2;
-    const dy = p.y - cy - H / 2;
-    const r = p.r || STATION_REACH;
+    const { W, H, cameraX: cx, cameraY: cy, zoom: z } = this.world;
+    // (dx, dy: from the middle of the screen, in screen pixels)
+    const dx = (p.x - cx - W / 2) * z;
+    const dy = (p.y - cy - H / 2) * z;
+    const r = (p.r || STATION_REACH) * z;
     if (Math.abs(dx) < W / 2 + r * 0.5 && Math.abs(dy) < H / 2 + r * 0.5) {
       this.arrow.style.display = 'none';
       return;
@@ -382,7 +541,7 @@ export default class Explore {
     this.arrow.style.left = `${W / 2 + dx * k}px`;
     this.arrow.style.top = `${H / 2 + dy * k}px`;
     this.arrowHead.style.transform = `rotate(${Math.atan2(dy, dx)}rad)`;
-    const feet = Math.max(0, Math.hypot(dx, dy) - r) * FEET_PER_PIXEL;
+    const feet = Math.max(0, Math.hypot(dx, dy) - r) / z * FEET_PER_PIXEL;
     this.arrowFeet.textContent = `${p.look?.icon || '⛽'} ${Math.round(feet / 10) * 10} ft`;
   }
 
@@ -397,11 +556,12 @@ export default class Explore {
     const cy = this.world.cameraY + (midY - H / 2 - this.world.cameraY) * k;
     this.setCamera(cx, cy);
     // The edge of the screen is a wall, so neither ship gets lost.
+    const v = this.world.view();
     for (const sh of ships) {
       const mx = sh.halfW + 10;
       const my = sh.halfH + 10;
-      const x = clamp(sh.x, cx + mx, cx + W - mx);
-      const y = clamp(sh.y, cy + my, cy + H - my);
+      const x = clamp(sh.x, v.left + mx, v.right - mx);
+      const y = clamp(sh.y, v.top + my, v.bottom - my);
       if (x !== sh.x) sh.vx = 0;
       if (y !== sh.y) sh.vy = 0;
       sh.x = x;
@@ -417,15 +577,22 @@ export default class Explore {
     this.world.camera.position.z = -cy;
   }
 
+  // (Zoomed out, the stars spread over the bigger view but stay the same
+  // size on the screen.)
   moveStars() {
-    const { W, H, cameraX: cx, cameraY: cy } = this.world;
-    const tw = W + 100;
-    const th = H + 100;
+    const { W, H, cameraX: cx, cameraY: cy, zoom: z } = this.world;
+    const v = this.world.view();
+    const tw = (W + 100) / z;
+    const th = (H + 100) / z;
     for (const layer of this.starLayers) {
       for (const st of layer.stars) {
-        const sx = mod(st.x - cx * layer.p, tw) - 50;
-        const sy = mod(st.y - cy * layer.p, th) - 50;
-        st.mesh.position.copyFrom(this.world.at(cx + sx, cy + sy, layer.h));
+        const sx = mod(st.x / z - cx * layer.p, tw) - 50 / z;
+        const sy = mod(st.y / z - cy * layer.p, th) - 50 / z;
+        st.mesh.position.copyFrom(this.world.at(v.left + sx, v.top + sy, layer.h));
+        if (st.z !== z) {
+          st.z = z;
+          st.mesh.scaling.setAll(st.size / z);
+        }
       }
     }
   }
@@ -433,11 +600,11 @@ export default class Explore {
   // ---------- Squares of space ----------
 
   loadNearby() {
-    const { W, H, cameraX: cx, cameraY: cy } = this.world;
-    const x0 = Math.floor((cx - LOAD_EDGE) / CHUNK);
-    const x1 = Math.floor((cx + W + LOAD_EDGE) / CHUNK);
-    const y0 = Math.floor((cy - LOAD_EDGE) / CHUNK);
-    const y1 = Math.floor((cy + H + LOAD_EDGE) / CHUNK);
+    const v = this.world.view();
+    const x0 = Math.floor((v.left - LOAD_EDGE) / CHUNK);
+    const x1 = Math.floor((v.right + LOAD_EDGE) / CHUNK);
+    const y0 = Math.floor((v.top - LOAD_EDGE) / CHUNK);
+    const y1 = Math.floor((v.bottom + LOAD_EDGE) / CHUNK);
     for (let i = x0; i <= x1; i++) {
       for (let j = y0; j <= y1; j++) {
         const key = `${i},${j}`;
@@ -462,7 +629,7 @@ export default class Explore {
     const spot = (edge = 100) => ({ x: ox + edge + rand() * (CHUNK - 2 * edge), y: oy + edge + rand() * (CHUNK - 2 * edge) });
     // Keep the spot right where the ships are clear (when space first opens).
     const clear = (p, room) => this.game.ships.every((sh) => Math.hypot(sh.x - p.x, sh.y - p.y) > room)
-      && Object.values(PLANETS).every((g) => Math.hypot(this.start.x + g.dx - p.x, this.start.y + g.dy - p.y) > room + HOME_R + 60); // (and off the game planets)
+      && [...Object.values(PLANETS), STATION].every((g) => Math.hypot(this.start.x + g.dx - p.x, this.start.y + g.dy - p.y) > room + HOME_R + 60); // (and off the game planets and the station)
     let n = 0;
     const id = () => `${i},${j},${n++}`;
 
@@ -868,17 +1035,20 @@ export default class Explore {
     const out = [];
     const gas = rand() < 0.12;
     const gp = spot();
-    const map = rand() < 0.04;
+    const map = rand() < 0.04 && MAP_ON;
     const mp = spot();
     if (gas && far(gp)) out.push({ ...gp, kind: 'gas', key: `g${i},${j}` });
     if (map && far(mp) && Math.hypot(mp.x - gp.x, mp.y - gp.y) > 400) out.push({ ...mp, kind: 'map', key: `m${i},${j}` });
     return out;
   }
 
+  // kind: 'gas', 'map', or 'home' (your own space station, where you
+  // customize your ship: bigger, gold).
   makeStation(parent, p, kind = 'gas', key = '') {
     const isMap = kind === 'map';
-    const reach = isMap ? MAP_REACH : STATION_REACH;
-    const lights = isMap ? '#7fe3ff' : '#ffe9a8';
+    const isHome = kind === 'home';
+    const reach = isMap ? MAP_REACH : isHome ? 150 : STATION_REACH;
+    const lights = isMap ? '#7fe3ff' : isHome ? '#ffd84d' : '#ffe9a8';
     const { scene } = this;
     const m = this.stationMats;
     const node = new BABYLON.TransformNode('station', scene);
@@ -935,11 +1105,11 @@ export default class Explore {
     }
     // A glowing pad round it: fly in here (red = gas, blue = map).
     const pad = BABYLON.MeshBuilder.CreateTorus('station', { diameter: reach * 2, thickness: 5, tessellation: 48 }, scene);
-    pad.material = glowMaterial(scene, isMap ? '#2ec4ff' : '#ff4d4d');
+    pad.material = glowMaterial(scene, isMap ? '#2ec4ff' : isHome ? '#ffd84d' : '#ff4d4d');
     pad.parent = node;
     pad.position.y = -20;
-    const label = el('div', isMap ? 'station-label map-label' : 'station-label');
-    label.textContent = isMap ? '🗺️ MAP' : '⛽ GAS';
+    const label = el('div', isMap ? 'station-label map-label' : isHome ? 'station-label my-station-label' : 'station-label');
+    label.textContent = isMap ? '🗺️ MAP' : isHome ? `${STATION.icon} ${STATION.name.toUpperCase()}` : '⛽ GAS';
     this.game.ui.append(label);
     return { kind, key, reach, x: p.x, y: p.y, spinner, dish, pad, label };
   }
@@ -948,9 +1118,8 @@ export default class Explore {
     st.spinner.rotation.y += 0.4 * s;
     if (st.dish) st.dish.rotation.y -= 1.2 * s;
     st.pad.scaling.setAll(1 + 0.04 * Math.sin(now / 250));
-    const { W, H, cameraX: cx, cameraY: cy } = this.world;
-    const x = st.x - cx;
-    const y = st.y - cy - st.reach - 10;
+    const { W, H } = this.world;
+    const { x, y } = this.world.toScreen(st.x, st.y - st.reach - 10);
     st.label.style.left = `${x}px`;
     st.label.style.top = `${y}px`;
     st.label.style.display = x < -80 || x > W + 80 || y < -60 || y > H + 60 ? 'none' : '';
@@ -968,8 +1137,9 @@ export default class Explore {
     if (!st && low) {
       st = this.allStations().sort((p, q) => Math.hypot(p.x - cx - W / 2, p.y - cy - H / 2) - Math.hypot(q.x - cx - W / 2, q.y - cy - H / 2))[0];
     }
-    const dx = st ? st.x - cx - W / 2 : 0;
-    const dy = st ? st.y - cy - H / 2 : 0;
+    const z = this.world.zoom;
+    const dx = st ? (st.x - cx - W / 2) * z : 0;
+    const dy = st ? (st.y - cy - H / 2) * z : 0;
     const onScreen = Math.abs(dx) < W / 2 && Math.abs(dy) < H / 2;
     if (!st || onScreen) {
       this.arrow.style.display = 'none';
@@ -991,6 +1161,7 @@ export default class Explore {
 
   // Both ships in a map station: open the map (once per visit).
   visitMapStations() {
+    if (!MAP_ON) return;
     const ships = this.game.ships;
     const maps = this.allStations('map');
     const inside = (sh, t) => Math.hypot(sh.x - t.x, sh.y - t.y) < t.reach;
@@ -1316,7 +1487,7 @@ export default class Explore {
       this.nextComet = now + COMET_EVERY[0] + Math.random() * (COMET_EVERY[1] - COMET_EVERY[0]);
       // From off one side of the screen, across, to off the other side.
       const a = Math.random() * Math.PI * 2;
-      const far = Math.hypot(W, H) / 2 + 100;
+      const far = Math.hypot(W, H) / 2 / this.world.zoom + 100;
       const mid = { x: cx + W / 2 + (Math.random() - 0.5) * W * 0.6, y: cy + H / 2 + (Math.random() - 0.5) * H * 0.6 };
       const mesh = BABYLON.MeshBuilder.CreateSphere('comet', { diameter: 22, segments: 8 }, this.scene);
       mesh.material = glowMaterial(this.scene, '#e8fbff');
@@ -1357,8 +1528,9 @@ export default class Explore {
   popup(text, x, y, color, size = 40) {
     const plus = el('div', 'plus');
     plus.textContent = text;
-    plus.style.left = `${x - this.world.cameraX}px`;
-    plus.style.top = `${y - this.world.cameraY}px`;
+    const at = this.world.toScreen(x, y);
+    plus.style.left = `${at.x}px`;
+    plus.style.top = `${at.y}px`;
     plus.style.color = color;
     plus.style.fontSize = `${size}px`;
     plus.style.setProperty('--rise', '-60px');
@@ -1397,8 +1569,9 @@ function makeStarLayers(ex) {
     for (let i = 0; i < count; i++) {
       const mesh = source.createInstance('spacestar');
       mesh.parent = ex.root;
-      mesh.scaling.setAll(size[0] + Math.random() * (size[1] - size[0]));
-      stars.push({ x: Math.random() * (world.W + 100), y: Math.random() * (world.H + 100), mesh });
+      const s = size[0] + Math.random() * (size[1] - size[0]);
+      mesh.scaling.setAll(s);
+      stars.push({ x: Math.random() * (world.W + 100), y: Math.random() * (world.H + 100), mesh, size: s, z: 1 });
     }
     layers.push({ p, h, source, stars });
   }

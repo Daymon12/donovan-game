@@ -2,7 +2,7 @@
 // Strategy: try the internet first (so updates show up right away),
 // and fall back to the saved copy when offline.
 // Bump CACHE when you want to force-refresh everything.
-const CACHE = 'donovan-v46';
+const CACHE = 'donovan-v47';
 
 const FILES = [
   './',
@@ -29,6 +29,8 @@ const FILES = [
   'src/shipbuilder.js',
   'src/explore.js',
   'src/travel.js',
+  'src/jeepshop.js',
+  'src/logroad.js',
   'src/stars.js',
   'src/mountain.js',
   'src/bird.js',

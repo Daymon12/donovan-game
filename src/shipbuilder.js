@@ -1,6 +1,6 @@
-// The Hangar (before Space Rocks) and the Ship Builder.
+// The Hangar (inside your space station, out in Space Rocks) and the Ship Builder.
 //
-// Hangar: the players' ships, a "Build" button for each, and Play.
+// Hangar: the players' ships, a "Build" button for each, and Fly out.
 // Builder: see below.
 import { button, el } from './hud.js';
 import * as parts from './shipparts.js';
@@ -23,12 +23,13 @@ function setPlayerCount(n) {
 }
 
 // onPlayers() is called after a player is added or taken away (redraw the hangar).
-export function hangarScreen(world, ui, { onBack, onPlay, onBuild, onPlayers, onSettings }) {
+// onJeep(): the 🚙 My Jeep garage (jeepshop.js).
+export function hangarScreen(world, ui, { onBack, onPlay, onBuild, onPlayers, onSettings, onJeep }) {
   const { W, H } = world;
   const root = new BABYLON.TransformNode('hangar', world.scene);
 
   const title = el('div', 'title');
-  title.textContent = 'Hangar';
+  title.textContent = '🛠️ My Space Station';
   title.style.top = `${H * 0.12}px`;
   title.style.fontSize = '70px';
   ui.append(title);
@@ -70,7 +71,8 @@ export function hangarScreen(world, ui, { onBack, onPlay, onBuild, onPlayers, on
     ui.append(tag);
   }
 
-  button(ui, W / 2, H * 0.86, '▶ Play', onPlay, { width: 280, height: 96, fontSize: 48, color: '#2ecc71' });
+  button(ui, W / 2, H * 0.86, '🚀 Fly out', onPlay, { width: 300, height: 96, fontSize: 48, color: '#2ecc71' });
+  if (onJeep) button(ui, W / 2 - 330, H * 0.86, '🚙 My Jeep', onJeep, { width: 250, height: 80, fontSize: 32, color: '#3f8f3a' });
   button(ui, 90, 50, '◀ Back', onBack, { width: 140, height: 60, fontSize: 26 });
   button(ui, W - 110, 50, '⚙️ Settings', onSettings, { width: 190, height: 60, fontSize: 24, color: '#3a4070' });
 

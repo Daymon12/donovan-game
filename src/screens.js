@@ -11,6 +11,8 @@ import Mountain from './mountain.js';
 import BirdGame from './bird.js';
 import { hangarScreen, builderScreen, playerCount } from './shipbuilder.js';
 import * as travel from './travel.js';
+import { jeepScreen } from './jeepshop.js';
+import LogRoad from './logroad.js';
 
 let leave = () => {}; // cleans up the current screen
 
@@ -46,16 +48,19 @@ function titleScreen(world, ui) {
   pick.textContent = 'Pick a game';
   Object.assign(pick.style, { left: `${W / 2}px`, top: `${tilesY - 140}px`, transform: 'translateX(-50%)', fontSize: '28px', color: '#c9cdf0' });
   ui.append(pick);
+  // Space Rocks: out into space, where your ship was last. Zombie Jeep and
+  // Mountain are wormholes: out you pop in space, right next to their planet.
   const games = [
-    ['🚀', 'Space Rocks', '#5b6ee1', hangar],
-    ['🧟', 'Zombie Jeep', '#3f8f3a', zombieScreen],
-    ['⛰️', 'Mountain', '#b8743f', mountainScreen],
+    ['🚀', 'Space Rocks', '#5b6ee1', spaceRocks],
+    ['🧟', 'Zombie Jeep', '#3f8f3a', (w, u) => mainSpace(w, u, { kind: 'wormhole', key: 'zombie' }), true],
+    ['⛰️', 'Mountain', '#b8743f', (w, u) => mainSpace(w, u, { kind: 'wormhole', key: 'mountain' }), true],
     ['🐦', 'Bird Words', '#d35d8e', birdScreen],
   ];
   const step = Math.min(270, (W - 40) / games.length);
-  games.forEach(([icon, name, color, screen], i) => {
+  games.forEach(([icon, name, color, screen, wormhole], i) => {
     const x = W / 2 + (i - (games.length - 1) / 2) * step;
-    tile(ui, x, tilesY, icon, name, color, () => open(world, ui, screen), step - 24);
+    const t = tile(ui, x, tilesY, icon, name, color, () => open(world, ui, screen), step - 24);
+    if (wormhole) t.classList.add('wormhole');
   });
 
   // Grown-up corner: version number, update. (Settings are in the Hangar.)
@@ -144,6 +149,7 @@ function tile(ui, x, y, icon, name, color, onPress, width = 240) {
   const label = el('div', 'tile-name');
   label.textContent = name;
   t.append(pic, label);
+  return t;
 }
 
 // ---------- Games ----------
@@ -158,10 +164,11 @@ function birdScreen(world, ui) {
 
 // resume: where to carry on from (that planet's top level, see travel.js).
 // dropOff: you came by rocket from space, so it lands and drops you off.
-function mountainScreen(world, ui, { resume = null, dropOff = false } = {}) {
+function mountainScreen(world, ui, { resume = null, dropOff = false, driveIn = false } = {}) {
   const game = new Mountain(world, ui, {
     resume,
     dropOff,
+    driveIn,
     onBack: () => open(world, ui, titleScreen),
     onRestart: () => open(world, ui, mountainScreen),
     onSpace: (state) => flyToSpace(world, ui, 'mountain', state),
@@ -176,8 +183,22 @@ function zombieScreen(world, ui, { resume = null, dropOff = false } = {}) {
     onBack: () => open(world, ui, titleScreen),
     onRestart: () => open(world, ui, zombieScreen),
     onSpace: (state) => flyToSpace(world, ui, 'zombie', state),
+    onRoad: (state) => {
+      travel.saveLevel('zombie', state); // (Zombie Planet remembers how far you got)
+      open(world, ui, roadScreen);
+    },
   });
   return () => game.destroy();
+}
+
+// The Log Road: Zombie Jeep (wave 10) to the Mountain, in 3D. At the end of
+// it you're at the bottom of the Mountain, in the jeep.
+function roadScreen(world, ui) {
+  const road = new LogRoad(world, ui, {
+    onBack: () => open(world, ui, titleScreen),
+    onArrive: () => open(world, ui, (w, u) => mountainScreen(w, u, { driveIn: true })),
+  });
+  return () => road.destroy();
 }
 
 // ---------- Space: Space Rocks is the galaxy, the games are planets (travel.js) ----------
@@ -194,8 +215,13 @@ function flyToSpace(world, ui, from, state) {
 }
 
 // Landed on a game's planet: a rocket drops you off there, at its level.
+// (Docked at your space station: into the Hangar, to customize your ship.)
 function landOn(world, ui, key) {
   travel.clear();
+  if (key === 'station') {
+    open(world, ui, hangar);
+    return;
+  }
   open(world, ui, (w, u) => PLANET_SCREENS[key](w, u, { resume: travel.level(key), dropOff: true }));
 }
 
@@ -213,25 +239,35 @@ function spaceScreen(world, ui, trip) {
   return () => game.destroy();
 }
 
-// Space Rocks starts in the Hangar: build your ship, then Play.
+// Space Rocks: out in space where your ship was last (the first time: out
+// of your space station).
+function spaceRocks(world, ui) {
+  const spot = travel.lastSpot();
+  return mainSpace(world, ui, spot ? { kind: 'here', ...spot } : { kind: 'station' });
+}
+
+// Space Rocks out in space. spawn = how you arrive (see arrive() in explore.js).
+function mainSpace(world, ui, spawn) {
+  const game = new Game(world, ui, {
+    players: playerCount(),
+    spawn,
+    onBack: () => open(world, ui, titleScreen),
+    onRestart: () => open(world, ui, spaceRocks),
+    onPlanet: (key) => landOn(world, ui, key),
+  });
+  return () => game.destroy();
+}
+
+// The Hangar, inside your space station: build your ship, then fly out.
 function hangar(world, ui) {
   return hangarScreen(world, ui, {
     onBack: () => open(world, ui, titleScreen),
-    onPlay: () => open(world, ui, gameScreen),
+    onPlay: () => open(world, ui, (w, u) => mainSpace(w, u, { kind: 'station' })),
     onPlayers: () => open(world, ui, hangar),
     onSettings: () => open(world, ui, settingsScreen),
+    onJeep: () => open(world, ui, (w, u) => jeepScreen(w, u, { onDone: () => open(world, ui, hangar) })),
     onBuild: (player) => open(world, ui, (w, u) => builderScreen(w, u, player, {
       onDone: () => open(world, ui, hangar),
     })),
   });
-}
-
-function gameScreen(world, ui) {
-  const game = new Game(world, ui, {
-    players: playerCount(),
-    onBack: () => open(world, ui, hangar),
-    onRestart: () => open(world, ui, gameScreen),
-    onPlanet: (key) => landOn(world, ui, key),
-  });
-  return () => game.destroy();
 }

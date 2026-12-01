@@ -56,13 +56,15 @@ const ROCK_ROUND = false;
 
 export default class Game {
   // onPlanet(key): landed on a game planet out in space (see travel.js).
-  constructor(world, ui, { onBack, onRestart, onPlanet = null, players = 2, free = null }) {
+  // spawn: how you arrive out in space (see arrive() in explore.js).
+  constructor(world, ui, { onBack, onRestart, onPlanet = null, players = 2, free = null, spawn = null }) {
     this.world = world;
     this.ui = ui;
     this.onBack = onBack;
     this.onRestart = onRestart;
     this.free = free; // free flying: { home: 'zombie' | 'mountain', onLand(key) }
     this.onPlanet = onPlanet;
+    this.spawn = spawn;
     const { W, H } = world;
     this.root = new BABYLON.TransformNode('game', world.scene);
     const STRIP = Math.round(H * STRIP_SHARE);
@@ -178,12 +180,38 @@ export default class Game {
       return { x: (e.clientX - r.left) * W / r.width, y: (e.clientY - r.top) * H / r.height };
     };
 
+    // Out in space, pinch with two fingers to zoom (one player only: with
+    // two players each finger is driving a ship). The mouse wheel too.
+    const fingers = new Map();
+    let pinch = null;
+    const spread = () => {
+      const [a, b] = [...fingers.values()];
+      return Math.hypot(a.x - b.x, a.y - b.y);
+    };
+    const letGo = (ship) => {
+      ship.pointerId = null;
+      ship.finger = null;
+      if (ship.stickFrom) {
+        ship.stickFrom = null;
+        ship.stick = null;
+        ship.target = { x: ship.x, y: ship.y };
+        ship.stickEl.remove();
+      }
+    };
+
     const down = (e) => {
       const p = toBoard(e);
+      fingers.set(e.pointerId, p);
+      if (this.explore && this.ships.length === 1 && fingers.size === 2) {
+        letGo(this.ships[0]);
+        pinch = { d: Math.max(10, spread()), zoom: this.explore.zoomTo };
+        return;
+      }
+      if (pinch) return;
       let ship = p.y > H / 2 ? this.ships[0] : this.ships[1] || this.ships[0]; // (one player: anywhere drives blue)
       if (this.explore && !joystick) {
         // Open space: a finger drives the nearest ship that's free.
-        const q = { x: p.x + this.world.cameraX, y: p.y + this.world.cameraY };
+        const q = this.world.toBoard(p.x, p.y);
         const free = this.ships.filter((s) => s.pointerId === null);
         if (!free.length) return;
         ship = free.sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0];
@@ -206,6 +234,11 @@ export default class Game {
       }
     };
     const move = (e) => {
+      if (fingers.has(e.pointerId)) fingers.set(e.pointerId, toBoard(e));
+      if (pinch && fingers.size === 2) {
+        this.explore?.setZoom(pinch.zoom * spread() / pinch.d);
+        return;
+      }
       const ship = this.ships.find((s) => s.pointerId === e.pointerId);
       if (!ship) return;
       const p = toBoard(e);
@@ -224,6 +257,8 @@ export default class Game {
       }
     };
     const up = (e) => {
+      fingers.delete(e.pointerId);
+      if (fingers.size === 0) pinch = null;
       const ship = this.ships.find((s) => s.pointerId === e.pointerId);
       if (ship) {
         ship.pointerId = null;
@@ -238,11 +273,18 @@ export default class Game {
       }
     };
 
+    const wheel = (e) => {
+      if (!this.explore) return;
+      e.preventDefault();
+      this.explore.setZoom(this.explore.zoomTo * Math.exp(-e.deltaY * 0.0012));
+    };
     stage.addEventListener('pointerdown', down);
     window.addEventListener('pointermove', move);
     window.addEventListener('pointerup', up);
     window.addEventListener('pointercancel', up);
+    stage.addEventListener('wheel', wheel, { passive: false });
     this.stopTouch = () => {
+      stage.removeEventListener('wheel', wheel);
       stage.removeEventListener('pointerdown', down);
       window.removeEventListener('pointermove', move);
       window.removeEventListener('pointerup', up);
@@ -520,9 +562,9 @@ export default class Game {
       ship.firing = ship.fireHeld;
       ship.onChange?.();
     }
-    this.explore = new Explore(this, { free: this.free });
+    this.explore = new Explore(this, { free: this.free, spawn: this.spawn });
     if (this.free) return; // (the take-off says hello; no new game button)
-    this.explore.banner('🚀 Go explore!', '#ffd84d');
+    if (!this.spawn) this.explore.banner('🚀 Go explore!', '#ffd84d');
     // Back is on the left already; a new game button on the right.
     button(this.ui, W - SIDE_COLUMN / 2, H / 2, '↻ New', () => this.onRestart(),
       { width: 100, height: 52, fontSize: 22, color: '#2ecc71' });

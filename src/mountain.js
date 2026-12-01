@@ -1,42 +1,50 @@
-// Mountain Climb: run up a big round mountain on a path of ledges that
-// spirals AROUND it. At the top, a rope bridge takes you across to the next,
-// taller peak - and on it goes, peak after peak (each one a new look, and a
-// little harder).
+// Mountain Climb: run up a big mountain on a road that spirals AROUND it.
+// At the top, a rope bridge takes you across to the next, taller peak - and
+// on it goes, peak after peak (each one a new look, and a little harder).
 //
-// Two ways to move (the AUTO RUN button switches between them):
-//   Auto run   - tap ahead of your climber (or behind to turn round) and they
-//                run round the path that way, and keep going.
+// Each mountain is ONE piece of ground (one mesh): a heightmap with the road
+// cut into it as a shelf that winds round and up, with a cliff between one
+// time round and the next. Everybody walks on that ground for real: anywhere
+// flat enough is walkable (the road, the meadow at the bottom), cliffs are too
+// steep to walk up (you slide down them), and walk off the edge of the road
+// and you fall to the loop below.
+//
+// Two ways to move (the button bottom-left switches between them; point & go to start with):
+//   Auto run   - tap the road ahead of your climber (or behind to turn round)
+//                and they run along it that way, keeping to the side of the
+//                road you tapped, and keep going.
 //   Point & go - tap a spot and they walk to it, then stop.
 // Double-tap to stop. Hold the screen (or BOOST) for the jetpack - wide gaps
-// need it. The bar at the top is its fuel; it fills up again while you're
-// standing on something. The path has 2 lanes (4 in the wide bits): swipe up
-// to move in towards the mountain, down to move out towards the edge. Out in
-// lane 3 or 4 when the path narrows again and you go over the edge (you drop
-// to the loop below). Steps up are climbed on their own.
+// need it. Tap a higher bit of road, then jetpack, and you fly straight to
+// it. The bar at the top is its fuel; it fills up again while you're
+// standing on something.
 // With two players the screen is split: left half Blue, right half Orange.
 //
-// The cart 🛒: a mine cart on a rope that follows you. You need it with you
-// at the top before the bridge to the next peak opens. Walk into it to grab
-// it. It can't fly: jetpack over a gap and the rope lets go. So collect
-// coins 🪙 on the way - stand at a gap with 3 and a plank bridge gets built
-// across it. Then fetch the cart and pull it over.
+// The jeep 🚙: a little Zombie Jeep jeep. You need it with you at the top
+// before the bridge to the next peak opens. Get in (walk into it, tap it, or
+// GET IN) and drive it - it really steers round the bends (and backs up to
+// turn round). Get out (tap it, or GET OUT) and it stays parked. It can't fly
+// (no jetpack in the jeep), and it stops at the edge rather than drive off, so
+// collect coins 🪙 on the way - stand at a gap with 3 and a plank bridge gets
+// built across it. Then drive the jeep over. At the top, you drive it across
+// the rope bridge to the next peak.
 //
 // Zombies 🧟: 15 seconds into a peak the camera pulls back, the sky goes
 // dusky, and a swarm of zombies pours out of the forest all round the
 // mountain. (The swarm is hundreds of simple zombies, all drawn in one go, so
-// it isn't heavy.) At the bottom of the path they turn into the proper
+// it isn't heavy.) At the bottom of the road they turn into the proper
 // Zombie Jeep zombies - up to 20 at a time - and climb after you: there's no
-// going back down. They can't fly, so they
-// fall off at any gap that hasn't got a bridge (but your coin bridges let them
-// across too!). They follow you over the rope bridge to the next peak. One
-// bumps into you and you get knocked back, drop the cart and lose a coin.
-// Jetpack over them or swipe to another lane to get past. If the zombies get
-// to your cart, you lose! (Zombies can be switched off at the start.)
+// going back down. They can't fly, so they fall off at any gap that hasn't
+// got a bridge (but your coin bridges let them across too!). They follow you
+// over the rope bridge to the next peak. One bumps into you and you get
+// knocked back and lose a coin. Jetpack over them or go round them - or drive
+// the jeep into them: it knocks them flying. But if the zombies get to the
+// jeep while it's parked, you lose! (Zombies can be switched off at the start.)
 //
 // Chickens 🐔: 5 little chickens follow you everywhere (over the rope
 // bridges too). Run past a coin and one of them squawks and dashes off to
 // get it for you. They fly when they have to - over gaps, and up or down to
-// another loop of the path to keep up with you.
+// another loop of the road to keep up with you.
 //
 // The spaceship 🚀: a Space Rocks ship is parked on top of every peak, at
 // the far end of the summit. Walk into it, or tap it once you're up near the
@@ -49,68 +57,105 @@
 // mountain turns as you go. Pinch (or the mouse wheel) to zoom in close, or
 // all the way out to see the whole mountain.
 //
-// "Mountain units": the climber is about 2 tall, the first mountain 80. Where
-// a climber is on the path is an angle round the mountain (a) and a height (y).
+// "Mountain units": the climber is about 2 tall, the first mountain about 70.
+// Everybody has a real spot (x, y, z). Where that is along the road is `a`:
+// how far round the spiral (an angle that keeps growing as you go up, one
+// TAU for each time round), and `off`: how far out from the middle of the
+// road (+ = out towards the edge, - = in towards the cliff).
 import { button, el } from './hud.js';
 import { glowMaterial, hex } from './world.js';
 import * as stars from './stars.js';
-import { makeZombie, bobZombieArms } from './zombie.js';
+import { makeZombie, bobZombieArms, makeJeep } from './zombie.js';
 import { cluck, bawk, flap } from './sound.js';
 
-const FIRST_PEAK = 80;        // how tall the first mountain is
-const TALLER = 35;            // each next mountain is this much taller
-const MAX_PEAK = 260;
-const WIDE = 0.475;           // a mountain's radius at the bottom = its height x this
-const TOP_R = 7;              // the path goes up until the mountain is this thin
-const LOOP_RISE = 7;          // one time round the mountain climbs this much
+const LOOP_RISE = 11;         // one time round the mountain climbs this much...
+const LOOP_IN = 11;           // ...and comes this much in towards the middle
+const BELOW_IN = 2.5;         // (later peaks: under where the road starts, steep rock)
+const ROAD = 3;               // half the road's width
+const VERGE = 0.7;            // the strip of grass along each edge of the road
+const ROAD_WIDE = 4.6;        // ...in the wide bits (and on the summit)
+const TOP_R = 10;             // the summit is this far out from the middle
+const TIP_RISE = 30;          // (how pointy the tip above the summit is)
+const SUMMIT_LEN = 15;        // how long the summit platform is
+const FIRST_LOOPS = 4;        // times round the first mountain...
+const MAX_LOOPS = 7;          // ...one more each peak, up to this many
+const START_CAP = 110;        // a later peak's road starts no higher than this (the rope bridge goes down to it)
+const MAX_GAPS = 12;          // at most this many gaps on one peak
+const PLAZAS = 3;             // big flat areas on each peak (with a gap in the road above for a rope bridge)
+const PLAZA_LEN = 28;         // ...this long
+const WOBBLE = 2.2;           // the mountain bulges in and out this much as you go round
+const BRIDGE_W = 3.4;          // every bridge is this wide (in the middle of the road)
+const BRIDGE_MIN = 34;        // the rope bridges are at least this long
 const RUN = 7;                // running speed
-const CROSS = 11;             // walking speed across a bridge
+const CROSS = 12;             // walking speed across a bridge
 const GRAVITY = 30;
 const BOOST_UP = 48;          // jetpack push (stronger than gravity)
 const FUEL_SECS = 1.6;        // a full jetpack lasts this long
-const REFILL = 0.7;           // ...and fills up this fast (per second) standing on a ledge
+const REFILL = 0.7;           // ...and fills up this fast (per second) standing on the ground
+const HOP_MS = 260;           // hopping down off an edge: a puff of the jetpack this long...
+const LAND_SPEED = 4;         // ...and another before the ground, slowing to this...
+const LAND_PUSH = 80;         // ...with a stronger push than usual (so it's a quick puff)
 const HOLD_MS = 180;          // a press longer than this fires the jetpack
 const DOUBLE_TAP_MS = 320;    // two taps this close together = stop
-const STEP = 1.5;             // steps up this high are just climbed (no jumping)
-const LANE_W = 1.5;           // how wide one lane is
-const LANE0 = 0.95;           // the inside lane is this far out from the rock
-const MAX_LANES = 4;
-const SWIPE = 0.035;          // a swipe is a flick this far (share of the screen height)
-const OUT = LANE0 + LANE_W / 2; // (the middle of a 2-lane path)
+const PROBE = 0.5;            // walking: look this far ahead...
+const MAX_UP = 0.6;           // ...and it can't be more than this much higher (or it's a wall)
+const STEEP = 1.1;            // ground steeper than this (up per across) is a cliff: you slide down it
+const SLIDE = 7;              // ...this fast
+const LOOK = 3;               // walking along the road: aim this far ahead
+const SWIPE = 0.035;          // moving a finger this far (share of the screen height) isn't a tap or a hold
 const METERS = 10;            // height shown = units x this
-const COINS_PER_BRIDGE = 3;   // coins to build a plank bridge over a gap
-const TRAIL = 2.6;            // the cart rolls this far behind (or in front of) you
-const NEAR_GAP = 1.8;         // standing this close to a gap's edge builds the bridge
+const POST_COST = 2;          // coins for each pair of bridge posts...
+const COINS_PER_BRIDGE = 2 * POST_COST; // ...so a bridge (posts at both ends) costs this
+const TRAIL = 3.4;            // (where the jeep is parked, behind you, when you start a peak)
+const JEEP_SIZE = 4.8;        // the jeep: this long (the climber is about 2 tall)
+const WHEELBASE = 3;          // front wheels to back wheels
+const MAX_STEER = 0.75;       // how far the front wheels turn
+const DRIVE = 10.5;           // driving speed (you run at 7)
+const REVERSE = 4;            // backing up (to turn round)
+const BACK_UP = 12;           // tap this close behind the jeep and it backs up to there...
+const BACK_SPEED = 5;         // ...this fast
+const JEEP_GO = 9;            // speeding up (per second)...
+const JEEP_STOP = 22;         // ...and braking
+const JEEP_EDGE = 1.7;        // the jeep keeps this far from the edges of the road
+const JEEP_LOOK = 5.5;        // driving along the road: aim this far ahead
+const JEEP_REACH = 2.6;       // walk this close to the parked jeep to get in
+const NEAR_GAP = 1.8;         // walk this close to a gap's edge to put in a bridge post
+const GAP_STOP = 12;          // the jeep stops about this far back from a gap (its middle to the edge)
+const CHICKEN_HOP_MS = 650;    // a chicken hopping into (or out of) the jeep takes this long...
+const CHICKEN_PARK = 9;       // ...and it drives this far past the end of the bridge
+const HOP_SPEED = 13;         // (anyone in its way jetpacks on up the road this fast)
+const BUILD_MS = 1400;        // a gap bridge takes this long to build
 const ZOMBIES_AFTER = 15;     // seconds into the first peak before the horde starts coming
 const ZOMBIES_FOLLOW = 6;     // on later peaks: they start coming over the bridge this long after you
-const ZOMBIE_EVERY = 1.8;     // a new one this often (seconds)...
-const MAX_ZOMBIES = 20;       // ...up to this many at once
+const MAX_ZOMBIES = 20;       // up to this many on the road at once
 const ZOMBIE_H = 2.3;         // how tall a zombie is (the climbers are about 2.4)
 const ZOMBIE_SPEED = { slow: 1.7, fast: 2.5 }; // really slow (you run at 7)
 const ZOMBIE_BRIDGE = 3;      // ...quicker walking over a rope bridge (so they catch up)
 const SWARM = 220;            // zombies in the swarm that comes out of the forest
 const SWARM_SPEED = [1.2, 2.4];
-const TO_TRAIL_MS = 900;      // at the bottom of the path, one joins the trail this often
+const TO_TRAIL_MS = 900;      // at the bottom of the road, one joins the trail this often
 const FOREST = 150;           // trees in the ring of forest round each mountain
 const NIGHT = { sky: '#1b2647', fog: '#263357', light: 0.42 }; // how dark dusk gets
 const BRIDGE_CROWD = 70;      // zombies streaming over the rope bridge after you
 const LAMP = 1.5;             // how bright a climber's headlamp is (at dusk)
 const BUMPED_SAFE = 1.6;      // after a bump, zombies can't get you again for this long (seconds)
-const CHICKENS = [            // (feathers, and which lane each likes)
+const CHICKENS = [            // (feathers, and which side of the road each likes: 0 = in, 1 = out)
   { body: '#ffffff', lane: 0.2 },
   { body: '#c97b3d', lane: 1.0 },
   { body: '#fff4dc', lane: 0.6 },
   { body: '#e8a33a', lane: 0.1 },
   { body: '#3b3434', lane: 0.9 },
 ];
-const FLOCK_BEHIND = 4.2;     // the first chicken walks this far behind you...
-const FLOCK_GAP = 1.1;        // ...and each next one this much further back
-const HEN_RUN = 9;            // a chicken's top running speed (you run at 7)
-const HEN_FLY = 11;           // ...and flying speed
-const COIN_SEEN = 28;         // a coin you ran past this close (along the path) gets fetched
+const HITCH = JEEP_SIZE / 2 - 0.1; // the jeep's tow ball is this far behind its middle...
+const TOW = 3.1;              // ...and the middle of the trailer this far behind that
+const TRAILER_GRAB = 1.5;     // back the tow ball this close to the trailer's tow bar and it hooks on
+const SEATS = [[-0.8, -0.5], [-0.8, 0.5], [0.1, -0.5], [0.1, 0.5], [-0.35, 0]]; // (where each chicken sits in the trailer)
+const HEN_RUN = 13;           // a chicken's top running speed (quicker than the jeep, 10.5, so it catches up)
+const HEN_FLY = 15;           // ...and flying speed
+const COIN_SEEN = 18;         // a coin or star this close to the trailer...
+const FETCH_BEHIND = 3.5;     // ...that the back of the trailer has gone this far past (about 10 ft): a chicken scurries back for it
 const SHIP_SIZE = 5.5;        // the spaceship on each summit (the climber is about 2 tall)
-const SHIP_LANE = 2.3;        // it's parked out towards the edge of the summit...
-const SHIP_REACH = 2.2;       // ...walk this close to it to get in
+const SHIP_REACH = 3;         // walk this close to it to get in
 const SHIP_TAP_LOOPS = 1.5;   // tapping it works once you're this many loops from the top
 const ZOOM = { near: 8, start: 34 };
 const PLAYERS = [
@@ -122,38 +167,228 @@ const TAU = Math.PI * 2;
 // Each peak has its own look. After the last one they start again (but
 // keep getting taller and harder).
 const THEMES = [
-  { name: 'Green Peak', icon: '🌲', rock: '#a8724e', path: '#7cc04a', lines: '#e9f5b8', stone: '#b98a62', base: '#5f9a3a', top: '#f4f8ff', trees: 0.22 },
-  { name: 'Rocky Peak', icon: '🪨', rock: '#8c8f98', path: '#a9b07c', lines: '#eef0d8', stone: '#9a9aa4', base: '#7f8a5c', top: '#f4f8ff', trees: 0.08 },
-  { name: 'Snow Peak', icon: '❄️', rock: '#b9c8dc', path: '#eef5ff', lines: '#8fb4e0', stone: '#a7b9d2', base: '#dfe9f5', top: '#ffffff', trees: 0.12 },
-  { name: 'Volcano', icon: '🌋', rock: '#4a3a38', path: '#7a6650', lines: '#ffb070', stone: '#3c302e', base: '#5a4a3c', top: '#ff6a1a', glowTop: true, trees: 0 },
-  { name: 'Crystal Peak', icon: '💎', rock: '#6a50a0', path: '#c4a4ff', lines: '#ffffff', stone: '#7d62b8', base: '#8f78c8', top: '#e6d6ff', glowTop: true, trees: 0 },
+  { name: 'Green Peak', icon: '🌲', rock: '#a8724e', path: '#7cc04a', lines: '#e9f5b8', stone: '#b98a62', base: '#5f9a3a', top: '#f4f8ff', dirt: '#c9a26c', floor: '#c2a274', trees: 0.22 },
+  { name: 'Rocky Peak', icon: '🪨', rock: '#8c8f98', path: '#a9b07c', lines: '#eef0d8', stone: '#9a9aa4', base: '#7f8a5c', top: '#f4f8ff', dirt: '#b7a283', floor: '#a99a84', trees: 0.08 },
+  { name: 'Snow Peak', icon: '❄️', rock: '#b9c8dc', path: '#eef5ff', lines: '#8fb4e0', stone: '#a7b9d2', base: '#dfe9f5', top: '#ffffff', dirt: '#d9d1c3', floor: '#cfd8e6', trees: 0.12 },
+  { name: 'Volcano', icon: '🌋', rock: '#4a3a38', path: '#7a6650', lines: '#ffb070', stone: '#3c302e', base: '#5a4a3c', top: '#ff6a1a', glowTop: true, dirt: '#8a6a4c', floor: '#6e5646', trees: 0 },
+  { name: 'Crystal Peak', icon: '💎', rock: '#6a50a0', path: '#c4a4ff', lines: '#ffffff', stone: '#7d62b8', base: '#8f78c8', top: '#e6d6ff', glowTop: true, dirt: '#d8c6f4', floor: '#b8a2e0', trees: 0 },
 ];
 
-// ---- A peak's shape: P = { cx, cz, peak, baseR } ----
-const rockR = (P, y) => P.baseR * (1 - Math.min(P.peak, Math.max(0, y)) / P.peak);
-// The mountain isn't a perfect cone: it bulges out and dips in as you go
-// round (ridges and gullies), and the bumps drift as you go up. wave() is
-// how much (as a share of the cone's radius: about -0.2 .. 0.2). The rock,
-// the path, the climbers and the cart all use the same shape.
-const wave = (P, a, y) => 0.09 * Math.sin(3 * a + P.wave[0] + y * 0.06)
-  + 0.06 * Math.sin(5 * a + P.wave[1] - y * 0.09)
-  + 0.05 * Math.sin(2 * a + P.wave[2] + y * 0.03);
-// How far out the rock really is, at angle a and height y.
-const rockAt = (P, y, a) => rockR(P, y) * (1 + wave(P, a, y));
-const runR = (P, y) => rockR(P, y) + OUT; // (an average: for turning distances into angles)
-// How far out lane `lane` (0 = inside, can be in between while moving) is at height y.
-const laneR = (P, y, lane, a) => rockAt(P, y, a) + LANE0 + lane * LANE_W;
-// Where angle a, height y is (angle 0 = the side facing -z).
-const spot = (P, a, y, r = rockAt(P, y, a) + OUT) => new BABYLON.Vector3(P.cx + Math.sin(a) * r, y, P.cz - Math.cos(a) * r);
-const wrap = (a) => ((a % TAU) + TAU) % TAU;               // 0 .. 2π
+// ---- A peak's shape ----
+// The road's middle line spirals in as it goes up: at `a` it is cr(P, a) out
+// from the peak's middle, and the road there is at height roadY(P, a). (On
+// later peaks, under where the road starts, the rock goes down steeper.)
+const cr = (P, a) => (a >= P.aKnee
+  ? TOP_R + LOOP_IN * (P.aEnd - a) / TAU
+  : P.rKnee + P.below * (P.aKnee - a) / TAU);
+// ...and the other way: how far round the spiral is `dd` out from the middle.
+const sOf = (P, dd) => (dd <= P.rKnee
+  ? P.aEnd + TAU * (TOP_R - dd) / LOOP_IN
+  : P.aKnee - TAU * (dd - P.rKnee) / P.below);
+// The spiral's height (no gaps): up the road, the flat summit, then the tip.
+const baseY = (P, a) => (a <= P.aTop ? Math.max(0, P.startY + LOOP_RISE * (a - P.startA) / TAU)
+  : a <= P.aEnd ? P.summitY : P.summitY + TIP_RISE * (a - P.aEnd) / TAU);
+// What `a` is at height y (the other way round).
+const aOfY = (P, y) => (y <= P.summitY ? P.startA + TAU * (y - P.startY) / LOOP_RISE : P.aEnd + TAU * (y - P.summitY) / TIP_RISE);
+// The road's surface: a gap is a notch right down to the loop below.
+function roadY(P, a) {
+  let y = baseY(P, a);
+  for (const g of P.gaps) if (a > g.a0 && a < g.a1) y -= LOOP_RISE;
+  return y;
+}
+// Half the road's width at a (0 where there's no road).
+function roadW(P, a) {
+  if (a < P.a0 || a > P.aEnd) return 0;
+  const i = (a - P.a0) / P.wStep;
+  const i0 = Math.floor(i);
+  const t = P.wTab;
+  return i0 + 1 < t.length ? t[i0] + (t[i0 + 1] - t[i0]) * (i - i0) : t[t.length - 1];
+}
+// The mountain isn't perfectly round: it bulges out and in as you go round
+// (ridges and gullies). Less of it right up at the tip.
+const wob = (P, th) => WOBBLE * (0.5 * Math.sin(3 * th + P.wave[0]) + 0.3 * Math.sin(5 * th + P.wave[1]) + 0.4 * Math.sin(2 * th + P.wave[2]));
+const wobble = (P, th, dd) => dd + wob(P, th) * Math.min(1, dd / 20);
+function unwobble(P, th, d) {
+  const w = wob(P, th);
+  return Math.max(0, d >= 20 + w ? d - w : d / (1 + w / 20));
+}
+// Where on the road: `a` along it, `off` out from its middle (+ = outwards).
+function roadSpot(P, a, off = 0, y = Math.max(0, roadY(P, a))) {
+  const d = wobble(P, a, Math.max(0, cr(P, a) + off));
+  return new BABYLON.Vector3(P.cx + Math.sin(a) * d, y, P.cz - Math.cos(a) * d);
+}
+// Height of the ground between road loop `lo` and the one above it (lo +
+// TAU, further in), `dd` out from the middle: flat on the road, a cliff
+// between.
+function pairH(P, lo, dd) {
+  const hi = lo + TAU;
+  const rl = cr(P, lo);
+  const span = rl - cr(P, hi);
+  let hl = roadW(P, lo);
+  let hh = roadW(P, hi);
+  if (hl + hh > span - 0.4) {
+    const k = (span - 0.4) / (hl + hh);
+    hl *= k;
+    hh *= k;
+  }
+  const yl = roadY(P, lo);
+  const yh = roadY(P, hi);
+  const xin = rl - dd;
+  if (xin <= hl) return yl;
+  if (xin >= span - hh) return yh;
+  return yl + (yh - yl) * (xin - hl) / (span - hh - hl);
+}
+// How high the mountain's ground is at (x, z).
+function terrainH(P, x, z) {
+  const dx = x - P.cx;
+  const dz = z - P.cz;
+  const th = Math.atan2(dx, -dz);
+  const dd = unwobble(P, th, Math.hypot(dx, dz));
+  const s = sOf(P, dd);
+  return Math.max(0, pairH(P, th + TAU * Math.floor((s - th) / TAU), dd));
+}
+// Which bit of road (x, z) is on, for someone at height y: { a, off, hw }.
+// (The loop of road nearest in height - so someone who fell into a gap is on
+// the loop below, out past its edge.)
+function roadAt(P, x, z, y) {
+  const dx = x - P.cx;
+  const dz = z - P.cz;
+  const th = Math.atan2(dx, -dz);
+  const dd = unwobble(P, th, Math.hypot(dx, dz));
+  const lo = th + TAU * Math.floor((sOf(P, dd) - th) / TAU);
+  let best = null;
+  let score = Infinity;
+  for (const a of [lo - TAU, lo, lo + TAU]) {
+    const off = dd - cr(P, a);
+    const hw = roadW(P, a);
+    const sc = Math.abs(y - baseY(P, a)) * 2 + Math.max(0, Math.abs(off) - Math.max(hw, 1));
+    if (sc < score) { score = sc; best = { a, off, hw }; }
+  }
+  return best;
+}
+const pathR = (P, a) => Math.max(4, cr(P, a)); // (for turning distances along the road into `a`)
+// How far out the mountain is at height y (roughly - for keeping the camera out of it).
+const rockAt = (P, y, th) => Math.max(0, wobble(P, th, Math.max(0, cr(P, aOfY(P, y)) + ROAD_WIDE)));
+// The middle of the road near height y, at angle th round the mountain.
+function spot(P, th, y) {
+  const a = aOfY(P, y);
+  return roadSpot(P, th + TAU * Math.round((a - th) / TAU), 0, y);
+}
 const turn = (a) => Math.atan2(Math.sin(a), Math.cos(a));  // -π .. π (the short way round)
+const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
+
+// How far in (the first, negative) and out (the second) from the middle of
+// the road at a you can go: to its edges - or, beside a big flat area, in
+// right across it to the cliff at the back.
+function offRange(P, a, edge = 0.7) {
+  const hw = roadW(P, a);
+  let inner = hw;
+  for (const g of P.gaps) {
+    if (g.plaza && a + TAU > g.a0 && a + TAU < g.a1) inner = cr(P, a) - cr(P, a + TAU) + roadW(P, a + TAU);
+  }
+  return [-Math.max(0, inner - edge), Math.max(0, hw - edge)];
+}
+// A spot along the road ahead (dir = 1 up, -1 down) for someone at `here`,
+// `look` along, drifting over towards `wantOff` (but never off the edge).
+function follow(P, here, dir, wantOff, look, edge = 0.7) {
+  const a = clamp(here.a + dir * look / pathR(P, here.a), P.pathStart, P.aEnd - 0.6 / pathR(P, P.aEnd));
+  // (keep to the middle for a bridge just ahead, or you'd walk off its side)
+  const R = pathR(P, a);
+  const bridge = P.gaps.some((g) => g.built && a > g.a0 - 2 / R && here.a < g.a1 + 0.5 / R);
+  // (in across a flat area only once you're beside it, all the way from here
+  // to there - so you don't cut the corner of the cliff going in or out)
+  const [o0, o1] = bridge ? [-0.3, 0.3] : [here.a, (here.a + a) / 2, a].map((x) => offRange(P, x, edge))
+    .reduce(([p0, p1], [q0, q1]) => [Math.max(p0, q0), Math.min(p1, q1)]);
+  const off = clamp(here.off + clamp(wantOff - here.off, -look * 0.6, look * 0.6), o0, o1);
+  return roadSpot(P, a, off);
+}
+// The ground at (x, z) for someone at height y: the mountain, or a plank
+// bridge over a gap (once it's built).
+function groundAt(P, x, z, y) {
+  let h = terrainH(P, x, z);
+  for (const g of P.gaps) {
+    if (!g.built || Math.hypot(x - g.cx, z - g.cz) > g.rad) continue;
+    const rc = roadAt(P, x, z, Math.max(y, g.y - 0.5));
+    const pad = 0.3 / pathR(P, rc.a);
+    if (rc.a > g.a0 - pad && rc.a < g.a1 + pad && Math.abs(rc.off) < BRIDGE_W / 2 + 0.2) {
+      const deck = baseY(P, rc.a);
+      if (y > deck - 1.2) h = Math.max(h, deck);
+    }
+  }
+  return h;
+}
+// Which way the ground slopes down at (x, z) and how steep: { x, z, k }.
+function downhill(P, x, z, y) {
+  const e = 0.3;
+  const gx = (groundAt(P, x + e, z, y) - groundAt(P, x - e, z, y)) / (2 * e);
+  const gz = (groundAt(P, x, z + e, y) - groundAt(P, x, z - e, y)) / (2 * e);
+  const k = Math.hypot(gx, gz);
+  return { x: k ? -gx / k : 0, z: k ? -gz / k : 0, k };
+}
+// Can e take a step (dx, dz)? Not if the ground just ahead is a wall.
+function canStep(P, e, dx, dz) {
+  const l = Math.hypot(dx, dz);
+  if (l < 1e-6) return false;
+  return groundAt(P, e.x + dx / l * PROBE, e.z + dz / l * PROBE, e.y + 0.5) - e.y <= MAX_UP;
+}
+// Move e towards (tx, tz), up to `step`, over the ground. It can't go up
+// anything steeper than a steep ramp (it slides along the wall instead) -
+// but it can walk off an edge.
+function walk(P, e, tx, tz, step) {
+  let dx = tx - e.x;
+  let dz = tz - e.z;
+  const len = Math.hypot(dx, dz);
+  if (len < 1e-3 || step <= 0) return false;
+  const k = Math.min(step, len) / len;
+  dx *= k;
+  dz *= k;
+  if (!canStep(P, e, dx, dz)) {
+    const l = Math.hypot(dx, dz);
+    const n = downhill(P, e.x + dx / l * PROBE, e.z + dz / l * PROBE, e.y + 0.5);
+    const into = dx * n.x + dz * n.z;
+    if (into >= 0) return false;
+    dx -= into * n.x;
+    dz -= into * n.z;
+    if (Math.hypot(dx, dz) < 1e-4 || !canStep(P, e, dx, dz)) return false;
+  }
+  e.x += dx;
+  e.z += dz;
+  return true;
+}
+// Gravity, landing on the ground, and sliding down anything too steep to
+// stand on. Returns how far e fell, when it lands (0 the rest of the time).
+function fall(P, e, s) {
+  e.vy = Math.max(-28, Math.min(16, e.vy - GRAVITY * s));
+  const was = e.ground;
+  e.y += e.vy * s;
+  let g = groundAt(P, e.x, e.z, e.y + 0.5);
+  e.ground = e.y <= g || (was && e.vy <= 0 && e.y - g < 0.6);
+  if (!e.ground) return 0;
+  e.vy = 0;
+  const dh = downhill(P, e.x, e.z, g + 0.5);
+  if (dh.k > STEEP) {
+    e.x += dh.x * SLIDE * s;
+    e.z += dh.z * SLIDE * s;
+    g = groundAt(P, e.x, e.z, g + 0.5);
+  }
+  e.y = g;
+  const drop = (e.fallFrom ?? g) - g;
+  e.fallFrom = g;
+  return drop;
+}
+// How far out the foot of the mountain is at angle th (where the swarm stops).
+function footAt(P, th) {
+  const n = P.foot.length;
+  return P.foot[((Math.round(th / TAU * n) % n) + n) % n];
+}
 
 export default class Mountain {
   // resume: back from space - carry on from the top of the peak you left
   // ({ peak, coins, collected, zombiesOn, players }, see toTrip()).
   // onSpace(state): got in a spaceship (screens.js flies you off to space).
   // dropOff: you came by rocket from space - it lands and drops you off.
-  constructor(world, ui, { onBack, onRestart, onSpace = null, resume = null, dropOff = false }) {
+  // driveIn: you drove here along the Log Road from Zombie Jeep (in the jeep).
+  constructor(world, ui, { onBack, onRestart, onSpace = null, resume = null, dropOff = false, driveIn = false }) {
     this.world = world;
     this.ui = ui;
     this.scene = world.scene;
@@ -223,10 +458,11 @@ export default class Mountain {
     this.started = false;
     this.lost = false;
     if (resume) this.resumeAtTop(resume);
-    else if (dropOff) this.startClimbing();
+    else if (dropOff || driveIn) this.startClimbing();
     else this.askZombies();
     this.setUpTouch();
     if (dropOff) this.dropOff(!!resume);
+    if (driveIn) setTimeout(() => { if (!this.destroyed) this.banner('🚙 You made it to the Mountain!', 'Drive the jeep to the top!'); }, 400);
     this.stopFrames = world.onFrame((now, dt) => this.update(now, dt));
     window.mountain = this; // for testing from the browser console
   }
@@ -331,57 +567,57 @@ export default class Mountain {
   makePeak(k) {
     const { scene } = this;
     const theme = THEMES[k % THEMES.length];
-    const peak = Math.min(MAX_PEAK, FIRST_PEAK + TALLER * k);
-    const P = { k, theme, peak, baseR: peak * WIDE, mats: [], trees: [], ledges: [], gems: [], gaps: [], coins: [],
-      wave: [k * 1.7 + 0.4, k * 2.3 + 1, k * 0.9 + 2] };
-    // Where it stands: the first at the middle, each next one beyond the last
-    // one's summit (far enough that their bottoms don't bump).
+    const loops = Math.min(MAX_LOOPS, FIRST_LOOPS + k);
     const prev = this.peaks[k - 1];
+    const P = { k, theme, loops, cx: 0, cz: 0, mats: [], trees: [], gems: [], gaps: [], coins: [], segs: [], wides: [],
+      wave: [k * 1.7 + 0.4, k * 2.3 + 1, k * 0.9 + 2] };
+    // The spiral: the road starts at startA (on a later peak, on the side
+    // facing the old one, at the height of the bridge), goes round `loops`
+    // times, then there's the flat summit, then the tip.
+    P.startA = prev ? prev.outA + Math.PI : 0.25;
+    P.startY = prev ? Math.min(prev.summitY, START_CAP) : 0;
+    P.below = prev ? BELOW_IN : LOOP_IN;
+    P.aTop = P.startA + loops * TAU;
+    P.sLen = SUMMIT_LEN / (TOP_R + 2);
+    P.aEnd = P.aTop + P.sLen;
+    P.outA = P.aTop + P.sLen / 2; // (the bridge to the next peak leaves from the middle of the summit)
+    P.summitY = P.startY + loops * LOOP_RISE;
+    P.aApex = P.aEnd + TAU * TOP_R / LOOP_IN;
+    P.peak = baseY(P, P.aApex);
+    const R = (a) => TOP_R + LOOP_IN * (P.aEnd - a) / TAU;
+    // (a later peak's road reaches back a bit past where the bridge lands; on
+    // the first, it starts flat across the meadow, then goes up)
+    P.a0 = P.startA - (prev ? 6 : 30) / R(P.startA);
+    P.aKnee = P.a0 - TAU;
+    P.rKnee = R(P.aKnee);
+    P.pathStart = P.a0 + 0.6 / R(P.a0);
+    this.planRoad(P);
+    P.baseR = cr(P, aOfY(P, 0)) + ROAD_WIDE + 2;
+    // Where it stands: the first in the middle, each next one out beyond the
+    // last one's summit, a rope bridge away.
     if (prev) {
-      const D = (prev.baseR + P.baseR) * 1.22 + 16; // (room for the bulges too)
+      const fromD = wobble(prev, prev.outA, cr(prev, prev.outA) + roadW(prev, prev.outA) + 0.6);
+      const toD = wobble(P, P.startA, cr(P, P.startA) + roadW(P, P.startA) + 0.6);
+      // (only the roads need room: below where both roads start, their
+      // bottoms can run into each other, like a mountain range)
+      const out = (Q, y) => Math.max(0, cr(Q, aOfY(Q, y))) + ROAD_WIDE + WOBBLE * 1.2;
+      let D = fromD + BRIDGE_MIN + toD;
+      for (let y = Math.min(prev.startY, P.startY); y <= Math.max(prev.summitY, P.summitY); y += 2) D = Math.max(D, out(prev, y) + out(P, y) + 4);
       P.cx = prev.cx + Math.sin(prev.outA) * D;
       P.cz = prev.cz - Math.cos(prev.outA) * D;
-      P.startA = prev.outA + Math.PI; // the path starts on the side facing the old peak
-      P.startY = prev.summitY;        // ...at the height of the bridge
-    } else {
-      P.cx = 0;
-      P.cz = 0;
-      P.startA = 0.25;
-      P.startY = 0.6; // (the first ledge is one step up from the ground)
     }
     P.node = new BABYLON.TransformNode(`peak${k}`, scene);
     P.node.parent = this.root;
-    const m = (c, o) => this.mat(c, o, P.mats);
-
-    // The mountain: a big cone of rock, grass round the bottom.
-    const rock = new BABYLON.StandardMaterial('rock', scene);
-    rock.diffuseTexture = rockTexture(scene, theme.rock, k + 3);
-    rock.diffuseTexture.uScale = 8;
-    rock.diffuseTexture.vScale = 3;
-    rock.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
-    P.mats.push(rock);
-    const cone = BABYLON.MeshBuilder.CreateCylinder('peak', { diameterTop: 0, diameterBottom: P.baseR * 2, height: peak, tessellation: 72, subdivisions: 40, updatable: true }, scene);
-    cone.position.set(P.cx, peak / 2, P.cz);
-    bend(cone, P);
-    cone.material = rock;
-    cone.parent = P.node;
-    const grassTop = peak * 0.16;
-    const grassCone = BABYLON.MeshBuilder.CreateCylinder('grassy', { diameterTop: rockR(P, grassTop) * 2 + 0.6, diameterBottom: P.baseR * 2 + 1, height: grassTop, tessellation: 72, subdivisions: 8, updatable: true }, scene);
-    grassCone.position.set(P.cx, grassTop / 2 - 0.4, P.cz);
-    bend(grassCone, P);
-    grassCone.material = m(theme.base);
-    grassCone.parent = P.node;
-
-    this.makePath(P);
-
-    // The tip above the summit platform: snow (or lava, or crystal).
-    const tipFrom = P.summitY - 1;
-    const tip = BABYLON.MeshBuilder.CreateCylinder('tip', { diameterTop: 0, diameterBottom: rockR(P, tipFrom) * 2 + 0.6, height: peak - tipFrom, tessellation: 72, subdivisions: 10, updatable: true }, scene);
-    tip.position.set(P.cx, (peak + tipFrom) / 2, P.cz);
-    bend(tip, P);
-    tip.material = m(theme.top, { glow: theme.glowTop ? 0.6 : 0.25 });
-    tip.parent = P.node;
-
+    this.makeTerrain(P);
+    // (where the foot of it is, all the way round)
+    P.foot = new Float32Array(64);
+    for (let i = 0; i < 64; i++) {
+      const th = i / 64 * TAU;
+      let d = P.baseR + 12;
+      while (d > 4 && terrainH(P, P.cx + Math.sin(th) * d, P.cz - Math.cos(th) * d) < 0.3) d -= 1;
+      P.foot[i] = d + 1.5;
+    }
+    this.makeRoadThings(P);
     // A ring of forest all the way round the bottom (where the zombies come from).
     this.makeForest(P);
     this.peaks[k] = P;
@@ -391,14 +627,223 @@ export default class Mountain {
     return P;
   }
 
+  // Plan the road: where the wide bits are, and the gaps (the jetpack, or a
+  // coin bridge, gets you over those). Later peaks have more gaps.
+  planRoad(P) {
+    const rand = seeded(7 + P.k * 31);
+    const gapChance = Math.min(0.2, 0.08 + 0.03 * P.k);
+    // Three big flat areas cut into the mountain, spread up it and round it:
+    // the road one loop up is cut away right down to the road below, so
+    // there's a wide flat floor with a tall cliff behind it - and a long gap
+    // in the upper road, for a rope bridge (built with coins).
+    const plazas = [];
+    // (in order up the mountain)
+    const from = P.startA + 0.8 * TAU;
+    const to = P.aTop - 1.6;
+    for (let i = 0; i < PLAZAS; i++) {
+      let a0 = from + (to - from) * (i + 0.3 + rand() * 0.4) / PLAZAS;
+      // (round the mountain from each other - never one right above another)
+      const near = (x) => plazas.some(([p0]) => Math.abs(turn(x - p0)) < 1.8);
+      const a = a0;
+      for (let n = 1; n <= 14 && (near(a0) || a0 + PLAZA_LEN / cr(P, a0) > P.aTop - 0.5); n++) a0 = a + Math.ceil(n / 2) * 0.9 * (n % 2 ? 1 : -1);
+      const a1 = a0 + PLAZA_LEN / cr(P, a0);
+      if (a1 < P.aTop - 0.5) plazas.push([a0, a1]);
+    }
+    plazas.sort((x, y) => x[0] - y[0]);
+    // (no other gaps in or right under a flat area)
+    const clear = (x0, x1) => plazas.every(([p0, p1]) => (x1 < p0 - 0.3 || x0 > p1 + 0.3) && (x1 < p0 - TAU - 0.3 || x0 > p1 - TAU + 0.3));
+    let a = P.startA;
+    let wide = 0;
+    let gapBefore = true;
+    let pi = 0;
+    if (P.k) P.wides.push([P.a0, P.startA + 10 / cr(P, P.startA)]); // (a wide landing where the bridge comes in)
+    while (a < P.aTop - 1e-6) {
+      let len = Math.min((8 + rand() * 6) / cr(P, a), P.aTop - a);
+      const plaza = pi < plazas.length && a + len >= plazas[pi][0] - 1e-6 ? plazas[pi++] : null;
+      if (plaza) len = Math.max(0, plaza[0] - a);
+      if (!wide && rand() < 0.15 + 0.02 * P.k) wide = 2 + Math.floor(rand() * 3);
+      const seg = { a0: a, a1: a + len, gapAfter: false };
+      if (len > 1e-6) P.segs.push(seg);
+      else if (P.segs.length) P.segs[P.segs.length - 1].gapAfter = true;
+      if (wide) {
+        P.wides.push([seg.a0, seg.a1]);
+        wide -= 1;
+      }
+      a += len;
+      if (plaza) {
+        P.gaps.push({ a0: plaza[0], a1: plaza[1], y: baseY(P, plaza[0]), built: false, plaza: true });
+        P.wides.push([plaza[0], plaza[1]]); // (a deeper floor)
+        seg.gapAfter = true;
+        a = plaza[1];
+        gapBefore = true;
+        continue;
+      }
+      const gap = (4.5 + rand() * 1.5) / cr(P, a);
+      if (!gapBefore && a > P.startA + 0.6 * TAU && a + gap < P.aTop - 0.4 && rand() < gapChance
+        && P.gaps.length < Math.min(MAX_GAPS, 4 + 2 * P.k) && clear(a, a + gap)) {
+        P.gaps.push({ a0: a, a1: a + gap, y: baseY(P, a), built: false });
+        seg.gapAfter = true;
+        a += gap;
+        gapBefore = true;
+      } else {
+        gapBefore = false;
+      }
+    }
+    P.wides.push([P.aTop, P.aEnd]); // (the summit)
+    // How wide the road is all the way along, ready to look up (the wide bits
+    // widen and narrow gently).
+    P.wStep = 0.004;
+    const n = Math.ceil((P.aEnd - P.a0) / P.wStep) + 2;
+    P.wTab = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      const x = P.a0 + i * P.wStep;
+      const T = 3 / cr(P, x);
+      let w = 0;
+      for (const [w0, w1] of P.wides) w = Math.max(w, x < w0 ? 1 - (w0 - x) / T : x > w1 ? 1 - (x - w1) / T : 1);
+      w = Math.max(0, Math.min(1, w));
+      P.wTab[i] = ROAD + (ROAD_WIDE - ROAD) * w * w * (3 - 2 * w);
+    }
+  }
+
+  // The mountain: ONE mesh. It's a long strip that winds round with the road:
+  // each column goes across from the middle of the road at `a`, up the cliff,
+  // to the middle of the road one loop higher. So the road edges and the cliffs
+  // are sharp, and it takes few points (it's quick to draw on the iPad).
+  makeTerrain(P) {
+    const { scene } = this;
+    const theme = P.theme;
+    const rand = seeded(91 + P.k * 17);
+    // Columns: closer together along the road, further apart down below.
+    // (Two right next to each other where the road suddenly changes - the
+    // ends of the road and of each gap - so those are straight walls.)
+    const breaks = [P.a0, P.aTop, P.aEnd];
+    for (const g of P.gaps) breaks.push(g.a0, g.a1);
+    for (const b of [...breaks]) breaks.push(b - TAU);
+    breaks.sort((x, y) => x - y);
+    const aMin = Math.min(aOfY(P, 0), P.a0) - TAU - 0.05;
+    const cols = [];
+    let bi = 0;
+    for (let a = aMin; a < P.aApex;) {
+      cols.push(a);
+      let next = a + Math.min(0.12, (a < P.aKnee ? 2.5 : 0.9) / Math.max(4, cr(P, a)));
+      while (bi < breaks.length && breaks[bi] <= a + 1e-5) bi++;
+      if (bi < breaks.length && breaks[bi] < next) {
+        const b = breaks[bi++];
+        if (b - 2e-4 > a) cols.push(b - 2e-4);
+        next = b + 2e-4;
+      }
+      a = next;
+    }
+    cols.push(P.aApex);
+    // Rows across each column (in from the middle of the lower road): its
+    // inner half (dirt, then a strip of grass at the edge), up the cliff, the
+    // higher road's outer half (grass at the edge, then dirt). Where the
+    // colour or the slope changes suddenly there are two rows in the same
+    // place, so the edge is crisp.
+    const ROWS = 13;
+    const CREASES = [1, 3, 8, 10];
+    const pos = [];
+    const colors = [];
+    const uvs = [];
+    const idx = [];
+    const rock = hex(theme.rock);
+    const dirt = hex(theme.dirt);
+    const verge = hex(theme.path);
+    const grass = hex(theme.base);
+    const top = hex(theme.top);
+    const deep = hex(theme.stone);
+    const floor = hex(theme.floor);
+    const inGap = (a) => P.gaps.some((g) => a > g.a0 && a < g.a1);
+    const inPlaza = (a) => P.gaps.some((g) => g.plaza && a > g.a0 - 1e-4 && a < g.a1 + 1e-4);
+    let u = 0;
+    cols.forEach((lo, i) => {
+      if (i) u += (lo - cols[i - 1]) * Math.max(4, cr(P, lo)) / 9;
+      const hi = lo + TAU;
+      const rl = cr(P, lo);
+      const span = rl - cr(P, hi);
+      let hl = roadW(P, lo);
+      let hh = roadW(P, hi);
+      if (hl + hh > span - 0.4) {
+        const k = (span - 0.4) / (hl + hh);
+        hl *= k;
+        hh *= k;
+      }
+      const yl = roadY(P, lo);
+      const yh = roadY(P, hi);
+      const cliff = span - hh - hl;
+      const e1 = Math.max(0, hl - VERGE);
+      const e2 = span - Math.max(0, hh - VERGE);
+      const xs = [0, e1, e1, hl, hl, hl + cliff * 0.25, hl + cliff * 0.5, hl + cliff * 0.75, span - hh, span - hh, e2, e2, span];
+      for (let j = 0; j < ROWS; j++) {
+        let xin = xs[j];
+        let y = j <= 3 ? yl : j >= 9 ? yh : yl + (yh - yl) * (xin - hl) / Math.max(1e-6, cliff);
+        const lower = j <= 3;
+        const upper = j >= 9;
+        const A = lower ? lo : hi;
+        let c;
+        if ((lower || upper) && (lower ? hl : hh) > 0.05 && !inGap(A)) {
+          // The road: dirt, with grass along the edges (none on the side of a flat area).
+          const edge = j === 2 || j === 3 || j === 9 || j === 10;
+          c = (edge ? (lower && inPlaza(hi) ? floor : verge) : dirt).scale(0.94 + 0.1 * rand());
+        } else {
+          // (rough rock on the cliffs)
+          if (j >= 5 && j <= 7 && cliff > 1 && !inPlaza(hi)) {
+            xin += (rand() - 0.5) * Math.min(0.8, cliff * 0.2);
+            y += (rand() - 0.5) * 0.8;
+          }
+          const h = Math.max(0, y);
+          c = h > P.summitY + 0.5 ? top
+            : h < 1.2 ? grass
+              : BABYLON.Color3.Lerp(rock, grass, Math.max(0, 1 - h / 9) * 0.7);
+          if ((lower || upper) && inGap(A)) c = deep; // (down in a gap)
+          if ((j >= 4 && inPlaza(hi)) || (lower && inPlaza(lo))) c = floor; // (a big flat area)
+          c = c.scale(0.86 + 0.22 * rand());
+        }
+        if (rl - xin < 0) y = pairH(P, lo, 0); // (right in the middle: the very tip)
+        y = Math.max(0, y);
+        const d = wobble(P, lo, Math.max(0, rl - xin));
+        pos.push(P.cx + Math.sin(lo) * d, y, P.cz - Math.cos(lo) * d);
+        colors.push(c.r, c.g, c.b, 1);
+        uvs.push(u, y / 9 + j * 0.05);
+      }
+      if (i) {
+        const p0 = (i - 1) * ROWS;
+        const p1 = i * ROWS;
+        for (let j = 0; j < ROWS - 1; j++) {
+          if (CREASES.includes(j)) continue;
+          idx.push(p0 + j, p1 + j, p0 + j + 1, p1 + j, p1 + j + 1, p0 + j + 1);
+        }
+      }
+    });
+    const normals = [];
+    BABYLON.VertexData.ComputeNormals(pos, idx, normals);
+    const vd = new BABYLON.VertexData();
+    vd.positions = pos;
+    vd.indices = idx;
+    vd.normals = normals;
+    vd.colors = colors;
+    vd.uvs = uvs;
+    const mesh = new BABYLON.Mesh(`ground${P.k}`, scene);
+    vd.applyToMesh(mesh);
+    const mat = new BABYLON.StandardMaterial('mountain', scene);
+    mat.diffuseTexture = rockTexture(scene, '#d4d4d4', P.k + 3);
+    mat.specularColor = new BABYLON.Color3(0.04, 0.04, 0.04);
+    mat.backFaceCulling = false;
+    if (theme.glowTop) mat.emissiveColor = hex(theme.top).scale(0.05);
+    P.mats.push(mat);
+    mesh.material = mat;
+    mesh.parent = P.node;
+    mesh.subdivide(40); // (quicker to find where a tap lands)
+    P.terrain = mesh;
+  }
+
   // ---------- The spaceship 🚀 (and coming back from space) ----------
 
   // Parked at the far end of the summit, out towards the edge, nose pointing
-  // along the path.
+  // along the road.
   makeShip(P) {
-    const S = P.summit;
-    const a = P.outA + (S.a1 - S.a0) * 0.32;
-    const pos = spot(P, a, P.summitY, laneR(P, P.summitY, SHIP_LANE, a));
+    const a = P.outA + P.sLen * 0.32;
+    const pos = roadSpot(P, a, 1.6, P.summitY);
     const model = this.world.spawn('ship', SHIP_SIZE);
     model.parent = P.node;
     model.position.set(pos.x, P.summitY + 0.9, pos.z);
@@ -409,25 +854,49 @@ export default class Mountain {
     ring.material = this.mat('#7fe3ff', { glow: 1 }, P.mats);
     ring.parent = P.node;
     ring.position.set(pos.x, P.summitY + 0.1, pos.z);
-    P.ship = { a, lane: SHIP_LANE, pos, model, ring, y: P.summitY + 0.9 };
+    P.ship = { a, pos, model, ring, y: P.summitY + 0.9 };
   }
 
-  // Back from space: on the summit by the ship, with the cart, chickens
-  // just behind. (The game then carries on over the bridge to the next peak.)
+  // Put e (a climber, the jeep, a chicken, a zombie) on the road at a, `off`
+  // out from its middle (dy above it), facing up the road.
+  putOnRoad(e, a, off = 0, dy = 0) {
+    const P = this.P;
+    const p = roadSpot(P, a, off);
+    e.x = p.x;
+    e.z = p.z;
+    e.y = p.y + dy;
+    e.ra = a;
+    e.off = off;
+    e.fallFrom = p.y;
+    e.face = faceAlong(roadSpot(P, a + 0.02, off).subtract(p));
+  }
+
+  // Park the jeep on the road at a (dir: 1 = facing up the road, -1 = down).
+  parkCart(a, off, dir) {
+    const c = this.cart;
+    this.putOnRoad(c, a, off);
+    c.yaw = c.face + (dir < 0 ? Math.PI : 0);
+    c.speed = 0;
+    c.steer = 0;
+    this.showCart();
+    if (this.trailer?.hitched) this.trailerBehind();
+  }
+
+  // Back from space: on the summit by the ship, with the cart and its
+  // trailer of chickens. (The game then carries on over the bridge to the next peak.)
   resumeAtTop(R) {
     const P = this.P;
     if (R.players > 1) this.addPlayer2();
-    const R0 = runR(P, P.summitY);
-    const a = P.ship.a - 3.2 / R0;
+    const R0 = pathR(P, P.aTop);
+    const a = P.ship.a - 3.6 / R0;
     this.runners.forEach((r, i) => {
-      Object.assign(r, { a: a - i * 1.6 / R0, y: P.summitY + 0.2, vy: 0, ground: false, dir: 1, lane: 1 - i, laneF: 1 - i, fuel: 1 });
+      this.putOnRoad(r, a - i * 1.6 / R0, i ? -1.6 : 0, 0.2);
+      Object.assign(r, { vy: 0, ground: false, dir: 1, fuel: 1 });
     });
-    Object.assign(this.cart, { a: a - TRAIL / R0, y: P.summitY, held: this.runners[0] });
-    for (const ch of this.chickens) {
-      ch.a = a - (FLOCK_BEHIND + ch.i * FLOCK_GAP) / R0;
-      ch.y = P.summitY;
-      ch.flying = true; // (they flutter down onto whatever's there)
-    }
+    this.trailer.hitched = true;
+    this.parkCart(a - TRAIL / R0, 0, 1);
+    this.cart.held = this.runners[0];
+    this.chickensIn();
     this.camAngle = P.ship.a - 0.4;
     this.shipArmed = false; // (walk away from it before it'll take you again)
     this.zombiesOn = R.zombiesOn !== false;
@@ -453,8 +922,8 @@ export default class Mountain {
     let sh = P.ship;
     if (!top) {
       const r = this.runners[0];
-      const a = r.a + 0.05;
-      const pos = spot(P, a, 0, laneR(P, 0, 1, a) + 4.5);
+      const a = r.ra + 0.05;
+      const pos = roadSpot(P, a, ROAD + 4.5, 0);
       const model = this.world.spawn('ship', SHIP_SIZE);
       model.parent = this.root;
       model.rotation.y = -a + Math.PI / 2;
@@ -473,7 +942,7 @@ export default class Mountain {
       this.arriving = false;
       for (const r of this.runners) r.model.setEnabled(true);
       bawk(0.25, 1);
-      this.banner(`🚀 ${P.theme.icon} Mountain Planet!`, top ? `Peak ${this.cur + 1} - on to the next one!` : 'Pull the cart 🛒 to the top!');
+      this.banner(`🚀 ${P.theme.icon} Mountain Planet!`, top ? `Peak ${this.cur + 1} - on to the next one!` : 'Drive the jeep 🚙 to the top!');
       // Off it goes again.
       if (top) {
         P.ship = null;
@@ -510,8 +979,7 @@ export default class Mountain {
     sh.model.position.y = sh.y + Math.sin(now / 500) * 0.25;
     sh.ring.scaling.setAll(1 + 0.06 * Math.sin(now / 250));
     if (this.crossing) return false;
-    const near = (r) => Math.abs(turn(r.a - sh.a)) * runR(P, r.y) < SHIP_REACH && Math.abs(r.y - P.summitY) < 1.5
-      && Math.abs(r.laneF - sh.lane) < 1.4;
+    const near = (r) => Math.hypot(r.x - sh.pos.x, r.z - sh.pos.z) < SHIP_REACH && Math.abs(r.y - P.summitY) < 1.5;
     if (!this.shipArmed) {
       if (!this.runners.some(near)) this.shipArmed = true;
       return false;
@@ -605,102 +1073,29 @@ export default class Mountain {
     return t;
   }
 
-  // The path: ledges spiralling up round the mountain, then a wide summit
-  // platform (where the bridge to the next peak starts).
-  makePath(P) {
+  // Things along the road: trees, the flag on the summit, gold stars and coins.
+  makeRoadThings(P) {
     const { scene } = this;
-    const theme = P.theme;
-    const stone = this.mat(theme.stone, {}, P.mats);
-    const grass = this.mat(theme.path, {}, P.mats);
-    const lines = this.mat(theme.lines, {}, P.mats);
-    const built = []; // (all the pieces, joined up at the end so the iPad draws them fast)
-    // A ledge from angle a0 to a1 at height y, `lanes` wide (2 or 4): a curved
-    // shelf made of short straight pieces, from a bit inside the rock out past
-    // the last lane.
-    const addLedge = (a0, a1, y, lanes) => {
-      const r = runR(P, y);
-      if ((a1 - a0) * r < 1.5) return null;
-      const wide0 = LANE0 - LANE_W / 2 + lanes * LANE_W + 0.15; // (from the rock to the outside edge)
-      const pieces = Math.max(1, Math.ceil((a1 - a0) * (rockR(P, y) + wide0) / 1.6)); // (short pieces, so the curve is smooth)
-      for (let k = 0; k < pieces; k++) {
-        const b0 = a0 + (a1 - a0) * k / pieces;
-        const b1 = a0 + (a1 - a0) * (k + 1) / pieces;
-        const mid = (b0 + b1) / 2;
-        const inner = rockAt(P, y, mid) - 0.6;
-        const outer = rockAt(P, y, mid) + wide0;
-        const depth = outer - inner;
-        const len = 2 * Math.sin((b1 - b0) / 2) * outer + 0.3;
-        const at = spot(P, mid, y, (inner + outer) / 2);
-        const body = BABYLON.MeshBuilder.CreateBox('ledge', { width: len, height: 1.4, depth }, scene);
-        body.position.set(at.x, y - 0.7, at.z);
-        body.rotation.y = -mid;
-        body.material = stone;
-        body.parent = P.node;
-        built.push(body);
-        const top = BABYLON.MeshBuilder.CreateBox('path', { width: len + 0.05, height: 0.3, depth: depth + 0.1 }, scene);
-        top.position.set(at.x, y - 0.1, at.z);
-        top.rotation.y = -mid;
-        top.material = grass;
-        top.parent = P.node;
-        built.push(top);
-        for (let l = 1; l < lanes; l++) {
-          const lineAt = spot(P, mid, y, rockAt(P, y, mid) + LANE0 - LANE_W / 2 + l * LANE_W);
-          const line = BABYLON.MeshBuilder.CreateBox('lane', { width: len * 0.55, height: 0.05, depth: 0.14 }, scene);
-          line.position.set(lineAt.x, y + 0.07, lineAt.z);
-          line.rotation.y = -mid;
-          line.material = lines;
-          line.parent = P.node;
-          built.push(line);
-        }
-      }
-      const L = { a0, a1, y, r, lanes };
-      P.ledges.push(L);
-      return L;
-    };
-
-    // Round and round: each ledge a bit higher than the last (one time round
-    // climbs LOOP_RISE). Between ledges: a step up, or now and then a gap for
-    // the jetpack. Later peaks have more gaps and more wide bits.
-    const rand = seeded(7 + P.k * 31);
-    const gapChance = Math.min(0.3, 0.15 + 0.04 * P.k);
-    let a = P.startA;
-    let y = P.startY;
-    let wide = P.k ? 2 : 0; // (a wide landing where the bridge comes in)
-    let lastY = y;
-    // On a peak you reached by bridge, the first ledge reaches back past where
-    // the bridge lands (so there's ground under you there), and that's where
-    // the path starts - you can't walk off the back of it.
-    const back = P.k ? 5 / runR(P, y) : 0;
-    P.pathStart = P.k ? a - back + 0.6 / runR(P, y) : -Infinity;
-    while (rockR(P, y) > TOP_R) {
-      const r = runR(P, y);
-      const len = (5 + rand() * 6) / r;            // (angles: arc length / radius)
-      if (!wide && rand() < 0.15 + 0.02 * P.k) wide = 2 + Math.floor(rand() * 3);
-      addLedge(P.ledges.length ? a : a - back, a + len, y, wide ? 4 : 2);
-      lastY = y;
-      if (wide) wide -= 1;
-      const gap = rand() < gapChance && P.ledges.length > 2 ? 4.5 + rand() * 1.5 : 0;
-      const step = len + gap / r;
-      if (gap) P.gaps.push({ a0: a + len, a1: a + step, y: lastY, built: false }); // (a coin bridge can go here)
-      a += step;
-      // (never more than a step the cart can roll up - even after a gap)
-      y += Math.min(LOOP_RISE * step / TAU, STEP - 0.15);
-      if (rand() < P.theme.trees) {
-        const ta = a - step + len * rand();
-        const t = spot(P, ta, lastY, rockAt(P, lastY, ta) + 0.3);
-        this.tree(P, t.x, lastY, t.z, 2.5 + rand() * 2);
-      }
+    const rand = seeded(13 + P.k * 7);
+    // (each gap: where it is, for a quick "near it?" check)
+    for (const g of P.gaps) {
+      const m = (g.a0 + g.a1) / 2;
+      const c = roadSpot(P, m);
+      g.cx = c.x;
+      g.cz = c.z;
+      g.rad = (g.a1 - g.a0) * pathR(P, m) / 2 + ROAD_WIDE + 2;
     }
-    // The summit: one step up, a wide platform with a flag. (Just another
-    // ledge - so you land ON it, not under it.)
-    const sy = lastY + 0.6;
-    const sLen = 9 / runR(P, sy);
-    const S = addLedge(a, a + sLen, sy, 4);
-    S.summit = true;
-    P.summitY = sy;
-    P.summit = S;
-    P.outA = a + sLen / 2; // the bridge leaves from the middle of it
-    const flagAt = spot(P, P.outA - sLen * 0.3, sy, laneR(P, sy, 0, P.outA - sLen * 0.3));
+    // Trees here and there, on the inside of the road.
+    for (const S of P.segs) {
+      if (rand() >= P.theme.trees) continue;
+      const a = S.a0 + (S.a1 - S.a0) * rand();
+      const t = roadSpot(P, a, -(roadW(P, a) - 0.4));
+      this.tree(P, t.x, t.y, t.z, 2.5 + rand() * 2);
+    }
+    // The flag on the summit.
+    const sy = P.summitY;
+    const fa = P.outA - P.sLen * 0.3;
+    const flagAt = roadSpot(P, fa, -(roadW(P, fa) - 1.2), sy);
     const pole = BABYLON.MeshBuilder.CreateCylinder('pole', { diameter: 0.25, height: 6 }, scene);
     pole.position.set(flagAt.x, sy + 3, flagAt.z);
     pole.material = this.mat('#dddddd', {}, P.mats);
@@ -710,34 +1105,30 @@ export default class Mountain {
     P.flag.material = this.mat('#ff4d4d', { glow: 0.3 }, P.mats);
     P.flag.parent = P.node;
 
-    merge(built, P.node);
-
-    // Gold stars along the way, in different lanes.
+    // Gold stars along the way, here and there across the road.
     const gemMat = glowMaterial(scene, '#ffd84d');
-    P.ledges.forEach((L, i) => {
-      if (i % 3 !== 1 || L.summit) return;
+    P.segs.forEach((S, i) => {
+      if (i % 3 !== 1) return;
       const g = BABYLON.MeshBuilder.CreatePolyhedron('star', { type: 1, size: 0.55 }, scene);
       g.material = gemMat;
       g.parent = P.node;
-      const ga = (L.a0 + L.a1) / 2;
-      const gy = L.y + 1.4;
-      const lane = Math.floor(seededPick(i + P.k * 100) * L.lanes);
-      g.position.copyFrom(spot(P, ga, gy, laneR(P, L.y, lane, ga)));
-      P.gems.push({ a: ga, y: gy, lane, m: g });
+      const a = (S.a0 + S.a1) / 2;
+      const off = (seededPick(i + P.k * 100) * 2 - 1) * (roadW(P, a) - 0.9);
+      const p = roadSpot(P, a, off);
+      p.y += 1.4;
+      g.position.copyFrom(p);
+      P.gems.push({ a, off, pos: p, m: g, star: true, lift: 1.4 });
     });
 
-    // Coins 🪙 (for building bridges over gaps): on every other ledge, in the
-    // middle of the path so you pick them up whichever lane you're in. And
-    // always enough: if you've picked up every coin so far, you have the 3 you
-    // need at each gap (extra coins go on the ledges just before a gap).
+    // Coins 🪙 (for building bridges over gaps): on every other bit of road,
+    // in the middle. And always enough: if you've picked up every coin so far,
+    // you have the 3 you need at each gap (extra coins go just before a gap).
     const coinMat = glowMaterial(scene, '#ffae1f');
-    const gapAfter = (L) => P.gaps.some((g) => Math.abs(g.a0 - L.a1) < 1e-6);
     let bank = 0;
-    P.ledges.forEach((L, i) => {
-      if (L.summit) return;
+    P.segs.forEach((S, i) => {
       let n = i % 2 ? 0 : 1;
       bank += n;
-      if (gapAfter(L)) {
+      if (S.gapAfter) {
         if (bank < COINS_PER_BRIDGE) {
           n += COINS_PER_BRIDGE - bank;
           bank = COINS_PER_BRIDGE;
@@ -748,44 +1139,133 @@ export default class Mountain {
         const c = BABYLON.MeshBuilder.CreateCylinder('coin', { diameter: 0.9, height: 0.14, tessellation: 18 }, scene);
         c.material = coinMat;
         c.parent = P.node;
-        const ca = L.a0 + (L.a1 - L.a0) * (n > 1 ? 0.15 + 0.6 * k / (n - 1) : 0.3);
-        const cy = L.y + 1.2;
-        c.position.copyFrom(spot(P, ca, cy, laneR(P, L.y, (L.lanes - 1) / 2, ca)));
-        P.coins.push({ a: ca, y: cy, m: c });
+        const a = S.a0 + (S.a1 - S.a0) * (n > 1 ? 0.15 + 0.6 * k / (n - 1) : 0.3);
+        const p = roadSpot(P, a);
+        p.y += 1.2;
+        c.position.copyFrom(p);
+        P.coins.push({ a, off: 0, pos: p, y: p.y, m: c, lift: 1.2 });
       }
     });
   }
 
-  // A plank bridge over gap g (built with coins).
-  buildGapBridge(P, g) {
-    const { scene } = this;
-    g.built = true;
-    const wood = this.mat('#a8743f', {}, P.mats);
+  // Where the posts at end `end` of gap g go (0 = the lower end, 1 = the
+  // upper end): one each side of the bridge.
+  postSpots(P, g, end) {
+    const pad = 0.35 / pathR(P, g.a0);
+    const a = end ? g.a1 + pad : g.a0 - pad;
+    return [-1, 1].map((side) => {
+      const p = roadSpot(P, a, side * BRIDGE_W / 2, baseY(P, a) + 0.8);
+      return p;
+    });
+  }
+
+  // Bang in the posts at end `end` of gap g.
+  placePosts(P, g, end) {
     const dark = this.mat('#6a4424', {}, P.mats);
-    const y = g.y;
-    const wide0 = LANE0 - LANE_W / 2 + MAX_LANES * LANE_W + 0.15; // (as wide as the widest path)
-    const planks = Math.max(3, Math.ceil((g.a1 - g.a0) * (rockR(P, y) + wide0) / 0.8));
-    for (let i = 0; i < planks; i++) {
-      const mid = g.a0 + (g.a1 - g.a0) * (i + 0.5) / planks;
-      const inner = rockAt(P, y, mid) - 0.2;
-      const outer = rockAt(P, y, mid) + wide0;
-      const at = spot(P, mid, y, (inner + outer) / 2);
-      const plank = BABYLON.MeshBuilder.CreateBox('plank', { width: 0.65, height: 0.25, depth: outer - inner }, scene);
-      plank.position.set(at.x, y - 0.12, at.z);
+    g.posts = g.posts || [];
+    for (const p of this.postSpots(P, g, end)) {
+      const post = BABYLON.MeshBuilder.CreateCylinder('post', { diameter: 0.35, height: 2.4, tessellation: 8 }, this.scene);
+      post.position.copyFrom(p);
+      post.material = dark;
+      post.parent = P.node;
+      g.posts.push(post);
+      // (in it goes, with a thump)
+      this.world.animate(250, (t) => { post.position.y = p.y + 1.5 * (1 - t); });
+    }
+    cluck(0.2, 0.7);
+  }
+
+  // The glowing see-through posts that show where to go next.
+  ghostPosts() {
+    if (this.ghost) return this.ghost;
+    const { scene } = this;
+    const node = new BABYLON.TransformNode('ghost-posts', scene);
+    node.parent = this.root;
+    const glow = this.mat('#ffe27a', { glow: 0.9, alpha: 0.45 });
+    node.posts = [0, 1].map(() => {
+      const m = BABYLON.MeshBuilder.CreateCylinder('ghost-post', { diameter: 0.4, height: 2.4, tessellation: 8 }, scene);
+      m.material = glow;
+      m.parent = node;
+      return m;
+    });
+    node.ring = BABYLON.MeshBuilder.CreateTorus('ghost-ring', { diameter: BRIDGE_W + 0.8, thickness: 0.15, tessellation: 32 }, scene);
+    node.ring.material = this.mat('#ffe27a', { glow: 1 });
+    node.ring.parent = node;
+    this.ghost = node;
+    return node;
+  }
+
+  // A bridge over gap g: the same as the rope bridges between the mountains
+  // - wooden planks, rope rails, posts at each end. It builds plank by plank
+  // out from the end with the first posts (`from` = 0 or 1).
+  buildGapBridge(P, g, start = 0) {
+    const { scene } = this;
+    g.building = true;
+    const wood = this.mat('#9a6a3c', {}, P.mats);
+    const dark = this.mat('#6a4424', {}, P.mats);
+    const pad = 0.35 / pathR(P, g.a0);
+    const from = g.a0 - pad;
+    const len = g.a1 - g.a0 + 2 * pad;
+    const n = Math.max(4, Math.ceil(len * pathR(P, g.a0) / 0.9));
+    const planks = [];
+    for (let i = 0; i < n; i++) {
+      const mid = from + len * (i + 0.5) / n;
+      const at = roadSpot(P, mid, 0, baseY(P, mid) - 0.12);
+      const plank = BABYLON.MeshBuilder.CreateBox('plank', { width: 0.7, height: 0.2, depth: BRIDGE_W }, scene);
+      plank.position.copyFrom(at);
       plank.rotation.y = -mid;
       plank.material = i % 3 ? wood : dark;
       plank.parent = P.node;
+      plank.setEnabled(false);
+      planks.push(plank);
     }
-    P.ledges.push({ a0: g.a0 - 0.02, a1: g.a1 + 0.02, y, r: runR(P, y), lanes: MAX_LANES });
-    this.pop('🌉 Bridge built!', '#ffd84d');
+    if (start) planks.reverse();
+    // Rope rails along both sides (the posts are in already).
+    const rails = [];
+    const rope = this.mat('#d8c08a', {}, P.mats);
+    for (const side of [-1, 1]) {
+      const at = (t) => {
+        const a = from + len * t;
+        return roadSpot(P, a, side * BRIDGE_W / 2, baseY(P, a) + 1.1);
+      };
+      const bits = 16;
+      for (let i = 0; i < bits; i++) {
+        const p0 = at(i / bits);
+        const p1 = at((i + 1) / bits);
+        const piece = BABYLON.MeshBuilder.CreateCylinder('rope', { diameter: 0.12, height: BABYLON.Vector3.Distance(p0, p1) + 0.05, tessellation: 6 }, scene);
+        piece.position.copyFrom(p0.add(p1).scale(0.5));
+        piece.lookAt(p1);
+        piece.rotation.x += Math.PI / 2;
+        piece.material = rope;
+        piece.parent = P.node;
+        rails.push(piece);
+      }
+    }
+    for (const r of rails) r.setEnabled(false);
+    // Plank by plank, then the ropes - and it's done.
+    let shown = 0;
+    this.world.animate(BUILD_MS, (t) => {
+      while (shown < Math.ceil(t * n)) planks[shown++].setEnabled(true);
+    }, () => {
+      if (this.destroyed || P.node.isDisposed()) return;
+      for (const r of rails) r.setEnabled(true);
+      merge([...planks, ...rails, ...(g.posts || [])], P.node);
+      g.posts = null;
+      g.building = false;
+      g.built = true;
+      bawk(0.25, 1.1);
+      // (the jeep's waiting at it with nobody in: a chicken drives it over to you)
+      if (this.cart.waitGap === g && !this.cart.held && !this.crossing) this.startChickenDrive(g);
+      else this.banner('🌉 Bridge built!', this.cart.held ? 'Drive across!' : 'Now run back and drive the jeep across');
+    });
   }
 
-  // A rope bridge from the top of peak A to the start of the path on peak B:
+  // A rope bridge from the top of peak A to the start of the road on peak B:
   // wooden planks with a little sag, rope rails, posts at each end.
   makeBridge(A, B) {
     const { scene } = this;
-    const from = spot(A, A.outA, A.summitY, laneR(A, A.summitY, 3, A.outA) + 0.6);
-    const to = spot(B, B.startA, B.startY, laneR(B, B.startY, 3, B.startA) + 0.6);
+    const from = roadSpot(A, A.outA, roadW(A, A.outA) + 0.6, A.summitY);
+    const to = roadSpot(B, B.startA, roadW(B, B.startA) + 0.6, B.startY);
     const len = BABYLON.Vector3.Distance(from, to);
     const sag = Math.min(4, len * 0.04);
     const dir = to.subtract(from).normalize();
@@ -832,23 +1312,19 @@ export default class Mountain {
     merge(built, A.node);
   }
 
-  // Is angle a over ledge L? (Any time round - angles wrap.)
-  over(L, a, y) {
-    const pad = 0.3 / runR(this.P, y);
-    return wrap(a - L.a0 + pad) <= L.a1 - L.a0 + 2 * pad;
-  }
-
   // ---------- Climbers ----------
 
   addRunner(i) {
     const P = PLAYERS[i];
     const r = {
       i, name: P.name, color: P.color,
-      a: -0.1 - i * 0.08, y: 0, vy: 0, dir: 1, running: false, goal: null, mode: 'auto', lane: 0, laneF: 0, ground: true,
+      x: 0, y: 0, z: 0, ra: 0, off: 0, face: 0, vy: 0, dir: 1, running: false, goal: null, aim: null, wantOff: 0, mode: 'point', ground: true,
       fuel: 1, boosting: false,
     };
     r.model = this.makeRunnerModel(P.color);
     this.runners.push(r);
+    // (on the meadow, just before the road starts)
+    this.putOnRoad(r, this.P.startA - (8 + i * 2.5) / pathR(this.P, this.P.startA), i ? 1.4 : -0.6);
     return r;
   }
 
@@ -974,7 +1450,7 @@ export default class Mountain {
         continue;
       }
       z.wait -= s;
-      const edge = rockAt(P, 0, z.a) + 3; // (the foot of the mountain)
+      const edge = footAt(P, z.a) + 2; // (the foot of the mountain)
       let moving = false;
       if (z.wait <= 0) {
         if (z.d > edge) {
@@ -991,7 +1467,7 @@ export default class Mountain {
           if (Math.abs(toStart) < 0.3 && this.zombies.length < MAX_ZOMBIES && now >= S.nextToTrail) {
             S.nextToTrail = now + TO_TRAIL_MS;
             z.gone = true;
-            this.addZombie(now, { a: z.a, y: 0 });
+            this.addZombie(now, new BABYLON.Vector3(P.cx + Math.sin(z.a) * z.d, 0, P.cz - Math.cos(z.a) * z.d));
             continue;
           }
         }
@@ -1039,7 +1515,7 @@ export default class Mountain {
           if (this.zombies.length < MAX_ZOMBIES && now >= C.next && waiting === 0) {
             C.next = now + TO_TRAIL_MS * 0.7;
             z.gone = true;
-            this.addZombie(now, { a: P.startA + 0.02, y: P.startY });
+            this.addZombie(now, roadSpot(P, P.startA + 0.02, (Math.random() - 0.5) * 2 * ROAD));
           } else {
             waiting += 1;
           }
@@ -1086,30 +1562,28 @@ export default class Mountain {
   }
 
   // A zombie comes from the bottom: on the first peak, up out of the ground
-  // where the path starts; on later peaks, walking over the rope bridge
-  // after you.
+  // where the road starts (or out of the swarm, at `at`); on later peaks,
+  // walking over the rope bridge after you.
   addZombie(now, at = null) {
     const P = this.P;
     const kind = Math.random() < 0.2 + 0.05 * this.cur ? 'fast' : 'slow';
     const model = makeZombie(this, kind);
     model.scaling.setAll(ZOMBIE_H / (kind === 'fast' ? 106 : 112));
     model.walk();
-    const z = { a: 0, y: 0, vy: 0, ground: true, lane: 0, laneF: 0, kind, speed: ZOMBIE_SPEED[kind], model, born: now, pausedUntil: now + 700 };
+    const z = { x: 0, y: 0, z: 0, ra: 0, off: 0, vy: 0, ground: true, yaw: 0, kind, speed: ZOMBIE_SPEED[kind], model, born: now, pausedUntil: now + 700 };
     const before = this.peaks[this.cur - 1];
     if (at) {
-      // (out of the swarm, at the foot of the path)
-      z.a = at.a;
-      z.y = at.y;
-      z.lane = z.laneF = Math.random() < 0.5 ? 0 : 1;
+      z.x = at.x;
+      z.z = at.z;
+      z.y = groundAt(P, at.x, at.z, at.y + 1);
       z.born = now - 1000;
     } else if (before?.bridge) {
       z.onBridge = { t: 0, B: before.bridge, side: (Math.random() - 0.5) * 2.4 };
       z.born = now - 1000; // (no climbing out of the ground: they walk on)
     } else {
-      z.a = P.startA - (6 + Math.random() * 10) / runR(P, 0);
-      z.y = 0;
-      z.lane = z.laneF = Math.random() < 0.5 ? 0 : 1;
+      this.putOnRoad(z, P.startA - (6 + Math.random() * 10) / pathR(P, P.startA), (Math.random() - 0.5) * 2 * ROAD);
     }
+    z.fallFrom = z.y;
     this.zombies.push(z);
   }
 
@@ -1121,9 +1595,9 @@ export default class Mountain {
       W.t += ZOMBIE_BRIDGE * s / W.B.len;
       if (W.t >= 1) {
         z.onBridge = null;
-        z.a = P.startA + 0.02;
-        z.y = P.startY;
-        z.lane = z.laneF = Math.floor(Math.random() * 4);
+        this.putOnRoad(z, P.startA + 0.02, (Math.random() - 0.5) * 2 * ROAD);
+        z.vy = 0;
+        z.ground = true;
       } else {
         const along = W.B.to.subtract(W.B.from).normalize();
         const side = new BABYLON.Vector3(along.z, 0, -along.x).scale(W.side);
@@ -1133,89 +1607,92 @@ export default class Mountain {
         return;
       }
     }
-    // Go after the nearest climber (along the path).
+    const here = roadAt(P, z.x, z.z, z.y);
+    z.ra = here.a;
+    z.off = here.off;
+    // Go after the nearest climber (along the road).
     let r = this.runners[0];
     let best = Infinity;
     for (const q of this.runners) {
-      const d = Math.abs(q.a - z.a) * runR(P, q.y) + Math.abs(q.y - z.y) * 3;
+      const d = Math.abs(q.ra - z.ra) * pathR(P, z.ra) + Math.abs(q.y - z.y) * 3;
       if (d < best) { best = d; r = q; }
     }
-    const R = laneR(P, z.y, z.laneF, z.a);
-    if (now > z.pausedUntil) {
-      // Up the path if you're above it, down if you're below, else straight at you.
-      const dir = r.y > z.y + 2 ? 1 : r.y < z.y - 2 ? -1 : Math.sign(r.a - z.a) || 1;
-      z.dir = dir;
-      z.a += dir * z.speed * s / R;
-      // Slowly drift over to your lane.
-      z.laneF += Math.max(-0.6 * s, Math.min(0.6 * s, r.laneF - z.laneF));
+    if (now > z.pausedUntil && z.ground) {
+      // Up the road if you're above it, down if you're below - and when
+      // it's right by you, straight at you.
+      const dir = r.y > z.y + 2 ? 1 : r.y < z.y - 2 ? -1 : Math.sign(r.ra - z.ra) || 1;
+      const close = Math.abs(r.y - z.y) < 2 && Math.hypot(r.x - z.x, r.z - z.z) < 5;
+      const want = close ? r : follow(P, here, dir, r.off, 2.5);
+      const fx = z.x;
+      const fz = z.z;
+      walk(P, z, want.x, want.z, z.speed * s);
+      if (z.x !== fx || z.z !== fz) z.yaw = Math.atan2(z.x - fx, z.z - fz);
     }
-    // Falling, and landing on the path (no flying: a gap with no bridge = down it goes).
-    z.vy = Math.max(-28, z.vy - GRAVITY * s);
-    const wasGround = z.ground;
-    if (wasGround) z.fallFrom = z.y;
-    const oldY = z.y;
-    z.y += z.vy * s;
-    z.ground = false;
-    for (const L of P.ledges) {
-      if (Math.abs(L.y - z.y) > 3 || !this.over(L, z.a, z.y)) continue;
-      if (z.laneF > L.lanes - 0.5) continue;
-      const falling = z.vy <= 0 && oldY >= L.y - 0.05 && z.y <= L.y;
-      const stepUp = wasGround && z.vy <= 0 && L.y > oldY && L.y - oldY <= STEP;
-      if (falling || stepUp) {
-        z.y = L.y;
-        z.vy = 0;
-        z.ground = true;
-      }
-    }
-    if (z.y <= 0) {
-      z.y = 0;
-      z.vy = 0;
-      z.ground = true;
-    }
-    // Fallen off (a gap with no bridge)? It's out of the game.
-    if (z.fallFrom - z.y > 3 || (this.cur > 0 && z.y < P.startY - 10)) {
+    // Falling (no flying: walk into a gap with no bridge and down it goes).
+    const drop = fall(P, z, s);
+    // Fallen off? It's out of the game.
+    if (drop > 3 || (this.cur > 0 && z.y < P.startY - 10)) {
       this.dropZombie(z);
       return;
     }
-    // Put it there: climbing up out of the path when it first comes.
+    // Put it there: climbing up out of the ground when it first comes.
     const m = z.model;
-    m.position.copyFrom(spot(P, z.a, z.y - 0.15, laneR(P, z.y, z.laneF, z.a)));
+    m.position.set(z.x, z.y - 0.15, z.z);
     const grow = Math.min(1, (now - z.born) / 600);
     m.position.y -= (1 - grow) * ZOMBIE_H;
-    const t = (z.dir || 1);
-    m.rotation.y = Math.atan2(Math.cos(z.a) * t, Math.sin(z.a) * t); // (facing along the path)
+    m.rotation.y = z.yaw;
     bobZombieArms(m, z.kind);
-    // Got to the cart? Then they've got it - you lose!
+    // Got to the jeep? Driving, it knocks them flying. Parked: they've got it - you lose!
     const c = this.cart;
-    if (Math.abs(turn(c.a - z.a)) * runR(P, c.y) < 1.3 && Math.abs(c.y - z.y) < 1.5) {
+    if (Math.hypot(c.x - z.x, c.z - z.z) < 2.3 && Math.abs(c.y - z.y) < 1.5) {
+      if (c.held || this.chickenDrive) {
+        this.runOver(z);
+        return;
+      }
       this.lose();
       return;
     }
     // Bumped into a climber?
     for (const q of this.runners) {
-      if (now < (q.safeUntil || 0)) continue;
-      if (Math.abs(turn(q.a - z.a)) * runR(P, q.y) < 1.1 && Math.abs(q.y - z.y) < 1.6 && Math.abs(q.laneF - z.laneF) < 0.8) {
-        this.bump(q, z, now);
-      }
+      if (now < (q.safeUntil || 0) || this.driving(q)) continue;
+      if (Math.hypot(q.x - z.x, q.z - z.z) < 1.1 && Math.abs(q.y - z.y) < 1.6) this.bump(q, z, now);
     }
   }
 
-  // A zombie got you: knocked back (up and away), the cart lets go, a coin
-  // drops. Then a moment where they can't get you again.
+  // A zombie got you: knocked back (up and away), a coin drops. Then a
+  // moment where they can't get you again.
   bump(r, z, now) {
-    const P = this.P;
     r.safeUntil = now + BUMPED_SAFE * 1000;
     r.vy = 9;
     r.ground = false;
-    r.a += (Math.sign(r.a - z.a) || -z.dir || 1) * 2.2 / runR(P, r.y);
+    const dx = r.x - z.x;
+    const dz = r.z - z.z;
+    const l = Math.hypot(dx, dz) || 1;
+    r.knock = { x: dx / l * 3, z: dz / l * 3 };
+    r.knockUntil = now + 320;
     r.running = false;
     r.goal = null;
     z.pausedUntil = now + 1200;
-    if (this.cart.held === r) this.letGoCart('🧟 Bonk! You dropped the cart');
-    else this.pop('🧟 Bonk!', r.color);
+    this.pop('🧟 Bonk!', r.color);
     if (this.coins > 0) {
       this.coins -= 1;
       setTimeout(() => this.pop('-1 🪙', '#ffae1f'), 500);
+    }
+  }
+
+  // The jeep drove into a zombie: off it goes, flying.
+  runOver(z) {
+    const m = z.model;
+    const from = m.position.clone();
+    const out = new BABYLON.Vector3(from.x - this.P.cx, 0, from.z - this.P.cz).normalize();
+    this.zombies.splice(this.zombies.indexOf(z), 1);
+    this.world.animate(700, (t) => {
+      m.position.set(from.x + out.x * 9 * t, from.y + 6 * Math.sin(Math.PI * t) - 4 * t * t, from.z + out.z * 9 * t);
+      m.rotation.z = t * 8;
+    }, () => m.dispose());
+    if (performance.now() > (this.bonkAt || 0)) {
+      this.bonkAt = performance.now() + 800;
+      this.pop('🚙 Bonk!', '#ffd84d');
     }
   }
 
@@ -1228,128 +1705,373 @@ export default class Mountain {
     for (const z of [...this.zombies]) this.dropZombie(z);
   }
 
-  // ---------- The cart ----------
+  // ---------- The jeep ----------
 
+  // The jeep: the same jeep as in Zombie Jeep (its model, made small). It's a
+  // real car: it points somewhere (yaw), its front wheels steer, and it drives
+  // forwards (or backs up) the way it's pointing - so it goes round bends,
+  // and has to back up to turn round.
   makeCart() {
     const { scene } = this;
-    const node = new BABYLON.TransformNode('cart', scene);
+    const node = new BABYLON.TransformNode('jeep', scene);
     node.parent = this.root;
-    const wood = this.mat('#8a5a2b');
-    const metal = this.mat('#5a5f6e', { shiny: 0.5 });
-    const gold = glowMaterial(scene, '#ffd84d');
-    const box = (w, h, d, m, x, y, z) => {
-      const b = BABYLON.MeshBuilder.CreateBox('cart', { width: w, height: h, depth: d }, scene);
-      b.material = m;
-      b.parent = node;
-      b.position.set(x, y, z);
-      return b;
+    const mats = {
+      gun: this.mat('#5d6470', { shiny: 0.4 }),
+      gunDark: this.mat('#2e3238', { shiny: 0.3 }),
+      shield: this.mat('#7fd3ff', { alpha: 0.3, glow: 0.4 }),
+      dozer: this.mat('#ffb21f'),
+      armor: this.mat('#9aa6b8'),
     };
-    box(1.7, 0.8, 1.2, wood, 0, 0.75, 0);         // the tub
-    box(1.8, 0.12, 1.3, metal, 0, 1.18, 0);       // rim
-    box(1.8, 0.12, 1.3, metal, 0, 0.36, 0);       // bottom band
-    for (const [x, z] of [[-0.55, -0.62], [0.55, -0.62], [-0.55, 0.62], [0.55, 0.62]]) {
-      const w = BABYLON.MeshBuilder.CreateCylinder('wheel', { diameter: 0.55, height: 0.14, tessellation: 12 }, scene);
-      w.rotation.x = Math.PI / 2;
-      w.material = metal;
-      w.parent = node;
-      w.position.set(x, 0.28, z);
-    }
-    // Treasure inside!
-    for (let i = 0; i < 6; i++) {
-      const n = BABYLON.MeshBuilder.CreateSphere('nugget', { diameter: 0.32 + Math.random() * 0.15, segments: 6 }, scene);
-      n.material = gold;
-      n.parent = node;
-      n.position.set((Math.random() - 0.5) * 1.1, 1.15 + Math.random() * 0.12, (Math.random() - 0.5) * 0.7);
-    }
-    const rope = BABYLON.MeshBuilder.CreateCylinder('cartRope', { diameter: 0.07, height: 1, tessellation: 6 }, scene);
-    rope.material = this.mat('#d8c08a');
-    rope.parent = this.root;
+    const jeep = makeJeep({ world: this.world, root: node, mats }, 'green');
+    jeep.scaling.setAll(JEEP_SIZE / 100); // (Zombie Jeep's jeep is 100 long)
+    jeep.rotation.y = Math.PI / 2;        // (it's built facing +z; the climbers face +x)
     const r = this.runners[0];
-    this.cart = { a: r.a - TRAIL / runR(this.P, 0), y: 0, lane: 0, held: r, model: node, rope };
+    this.cart = { x: 0, y: 0, z: 0, ra: 0, off: 0, yaw: 0, speed: 0, steer: 0, pitch: 0, roll: 0, held: r, model: node, jeep };
+    this.trailer = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, hitched: true, noHitchUntil: 0, model: this.makeTrailerModel() };
+    this.parkCart(r.ra - TRAIL / pathR(this.P, r.ra), r.off, 1);
   }
 
-  // Where the cart can stand at angle a, near height y (a ledge, a coin
-  // bridge, or the ground) - or null if there's nothing there (a gap!).
-  cartGround(P, a, y) {
-    let best = null;
-    for (const L of P.ledges) {
-      if (Math.abs(L.y - y) > STEP + 0.05 || !this.over(L, a, y)) continue;
-      if (best === null || L.y > best) best = L.y;
+  // ---------- The trailer 🐔 ----------
+
+  // The chickens' trailer: a wooden flatbed with low sides and straw in it,
+  // two wheels, and a tow bar out the front (+x) to the jeep's tow ball.
+  makeTrailerModel() {
+    const { scene } = this;
+    const node = new BABYLON.TransformNode('trailer', scene);
+    node.parent = this.root;
+    const wood = this.mat('#9a6a3c');
+    const dark = this.mat('#6a4424');
+    const metal = this.mat('#4a4f58', { shiny: 0.4 });
+    const part = (mesh, mat, x, y, z) => { mesh.material = mat; mesh.parent = node; mesh.position.set(x, y, z); return mesh; };
+    part(BABYLON.MeshBuilder.CreateBox('bed', { width: 2.6, height: 0.2, depth: 2.2 }, scene), wood, 0, 0.75, 0);
+    part(BABYLON.MeshBuilder.CreateBox('straw', { width: 2.3, height: 0.08, depth: 1.9 }, scene), this.mat('#e8cf6a'), 0, 0.88, 0);
+    for (const z of [-1.05, 1.05]) part(BABYLON.MeshBuilder.CreateBox('side', { width: 2.6, height: 0.45, depth: 0.12 }, scene), dark, 0, 1.05, z);
+    for (const x of [-1.25, 1.25]) part(BABYLON.MeshBuilder.CreateBox('end', { width: 0.12, height: 0.45, depth: 2.2 }, scene), dark, x, 1.05, 0);
+    for (const z of [-1.2, 1.2]) {
+      part(BABYLON.MeshBuilder.CreateCylinder('wheel', { diameter: 0.8, height: 0.25, tessellation: 14 }, scene), metal, -0.1, 0.4, z).rotation.x = Math.PI / 2;
     }
-    if (best === null && y <= STEP) best = 0;
-    return best;
+    part(BABYLON.MeshBuilder.CreateBox('towbar', { width: TOW - 1.25, height: 0.12, depth: 0.15 }, scene), metal, (TOW + 1.25) / 2, 0.55, 0);
+    part(BABYLON.MeshBuilder.CreateSphere('towcup', { diameter: 0.3, segments: 6 }, scene), metal, TOW, 0.55, 0);
+    return node;
   }
 
-  letGoCart(why) {
-    this.cart.dropped = this.cart.held;
-    this.cart.held = null;
-    this.pop(why, '#ffd84d');
+  // Where the jeep's tow ball is.
+  hitchPoint() {
+    const c = this.cart;
+    return { x: c.x - Math.cos(c.yaw) * HITCH, z: c.z + Math.sin(c.yaw) * HITCH };
   }
 
-  // Every frame: the cart rolls along behind whoever's holding it. If it
-  // would roll into a gap (or they fly or fall away), the rope lets go.
-  // Walk into it to grab it again.
-  moveCart(s) {
+  // Put the trailer straight behind the jeep.
+  trailerBehind() {
+    const t = this.trailer;
+    const c = this.cart;
+    const h = this.hitchPoint();
+    t.yaw = c.yaw;
+    t.x = h.x - Math.cos(c.yaw) * TOW;
+    t.z = h.z + Math.sin(c.yaw) * TOW;
+    t.y = c.y;
+    this.placeTrailer();
+  }
+
+  // Every frame: hitched, the tow bar keeps it TOW behind the tow ball, so it
+  // swings round behind the jeep on the bends (like a real trailer). Not
+  // hitched: back the jeep into it (the tow ball to its tow bar) to hook it on.
+  moveTrailer(now) {
+    const t = this.trailer;
+    const c = this.cart;
+    const P = this.P;
+    const h = this.hitchPoint();
+    if (t.hitched) {
+      let dx = t.x - h.x;
+      let dz = t.z - h.z;
+      let d = Math.hypot(dx, dz);
+      if (d < 0.01) { dx = -Math.cos(c.yaw); dz = Math.sin(c.yaw); d = 1; }
+      t.x = h.x + dx / d * TOW;
+      t.z = h.z + dz / d * TOW;
+      t.yaw = faceAlong({ x: h.x - t.x, z: h.z - t.z });
+    } else if (c.held && c.speed < -0.2 && now > t.noHitchUntil && Math.abs(c.y - t.y) < 1.5) {
+      const cup = { x: t.x + Math.cos(t.yaw) * TOW, z: t.z - Math.sin(t.yaw) * TOW };
+      if (Math.hypot(h.x - cup.x, h.z - cup.z) < TRAILER_GRAB) {
+        t.hitched = true;
+        c.speed = 0;
+        if (c.held.goal?.back) c.held.goal = null;
+        cluck(0.25, 1.1);
+        this.pop('🐔 Trailer hooked on!', '#ffd84d');
+      }
+    }
+    // On the ground, tipped to match it (on a rope bridge: level with the jeep).
+    if (this.crossing) {
+      t.y = c.y;
+      t.pitch = 0;
+      t.roll = 0;
+    } else {
+      const f = { x: Math.cos(t.yaw), z: -Math.sin(t.yaw) };
+      const side = { x: Math.sin(t.yaw), z: Math.cos(t.yaw) };
+      const at = (fx, sx) => groundAt(P, t.x + f.x * fx + side.x * sx, t.z + f.z * fx + side.z * sx, Math.max(t.y, c.y) + 0.5);
+      const hf = at(1.1, 0);
+      const hb = at(-1.1, 0);
+      t.y = Math.max(at(0, 0), (hf + hb) / 2);
+      if (t.hitched) t.y = Math.max(t.y, c.y - 1.5);
+      t.pitch = Math.atan2(hf - hb, 2.2);
+      t.roll = Math.atan2(at(0, -1.1) - at(0, 1.1), 2.2);
+    }
+    this.placeTrailer();
+  }
+
+  placeTrailer() {
+    const t = this.trailer;
+    t.model.position.set(t.x, t.y, t.z);
+    t.model.rotation.set(t.roll, t.yaw, t.pitch);
+  }
+
+  // A tap at screen spot `at` (canvas pixels) on the hitched trailer (nearer
+  // it than the jeep): unhitch it. It stays where it is, chickens and all.
+  tapTrailer(at) {
+    const t = this.trailer;
+    if (!t.hitched || this.crossing || !this.cart.pos) return false;
+    const eng = this.scene.getEngine();
+    const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
+    const m = this.scene.getTransformMatrix();
+    const screen = (p) => BABYLON.Vector3.Project(p, BABYLON.Matrix.Identity(), m, view);
+    const pt = screen(new BABYLON.Vector3(t.x, t.y + 0.9, t.z));
+    const pc = screen(this.cart.pos.add(new BABYLON.Vector3(0, 0.8, 0)));
+    const d = Math.hypot(pt.x - at.x, pt.y - at.y);
+    if (d > eng.getRenderWidth() * 0.07 || d > Math.hypot(pc.x - at.x, pc.y - at.y)) return false;
+    t.hitched = false;
+    t.noHitchUntil = performance.now() + 1500;
+    bawk(0.2, 1.1);
+    this.pop('🐔 Trailer off! Back into it to hook it on', '#ffd84d');
+    return true;
+  }
+
+  // Is climber r driving the jeep?
+  driving(r) {
+    return this.cart.held === r;
+  }
+
+  // Out of the jeep: you hop out beside it (on whichever side there's
+  // road), and it stays parked.
+  getOut(r, why = '🚙 Out you get!') {
+    const c = this.cart;
+    if (c.held !== r) return;
+    const P = this.P;
+    c.held = null;
+    c.dropped = r; // (no hopping straight back in)
+    c.speed = 0;
+    const f = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
+    const side = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) };
+    let best = null;
+    let bestOut = Infinity;
+    for (const [v, k] of [[side, 2.3], [side, -2.3], [f, -3.4], [f, 3.4]]) {
+      const x = c.x + v.x * k;
+      const z = c.z + v.z * k;
+      const g = groundAt(P, x, z, c.y + 0.5);
+      if (Math.abs(g - c.y) > 0.8) continue;
+      const rc = roadAt(P, x, z, g);
+      const out = Math.abs(rc.off) - rc.hw; // (how far off the road that is)
+      if (out < bestOut - 0.5) { bestOut = out; best = { x, z, y: g }; } // (beside it, if there's road there)
+    }
+    Object.assign(r, best || { x: c.x, y: c.y, z: c.z });
+    r.vy = 0;
+    r.ground = true;
+    r.fallFrom = r.y;
+    r.running = false;
+    r.goal = null;
+    r.face = c.yaw;
+    this.pop(why, r.color);
+  }
+
+  // In you get (if you're right by it, and nobody else is driving).
+  getIn(r) {
+    const c = this.cart;
+    if (c.held || !r.ground || this.crossing || this.chickenDrive) return false;
+    if (Math.hypot(r.x - c.x, r.z - c.z) > JEEP_REACH + 1.2 || Math.abs(r.y - c.y) > 1.3) return false;
+    c.held = r;
+    r.vy = 0;
+    r.boosting = false;
+    r.aim = null;
+    this.pop('🚙 In the jeep! Drive!', r.color);
+    return true;
+  }
+
+  // The GET IN / GET OUT button.
+  jeepButton(r) {
+    if (this.crossing || !this.started) return;
+    if (this.driving(r)) this.getOut(r);
+    else if (!this.getIn(r)) this.pop(this.cart.held ? '🚙 Someone\'s driving!' : '🚙 Walk over to the jeep first', r.color);
+  }
+
+  // Every frame: the driver says where to go (along the road, or to the
+  // spot they tapped), and the jeep steers there. Parked, walk into it to
+  // get in.
+  moveCart(s, now) {
     const c = this.cart;
     const P = this.P;
     const r = c.held;
-    if (r) {
-      if (Math.abs(r.y - c.y) > 3.2) {
-        this.letGoCart(this.coins >= COINS_PER_BRIDGE || r.vy > 0
-          ? '🛒 The cart can\'t fly! Build a bridge'
-          : '🛒 The cart let go!');
-      } else {
-        const R = laneR(P, r.y, r.laneF, r.a);
-        const side = Math.sign(turn(c.a - r.a)) || -r.dir;   // (it stays on the side it's on: pulled or pushed)
-        const want = Math.max(P.pathStart, r.a + side * TRAIL / R);
-        if (Math.abs(turn(want - c.a)) * R > 0.01) {
-          const gy = this.cartGround(P, want, c.y);
-          if (gy === null) this.letGoCart(`🛒 Stuck at a gap! ${COINS_PER_BRIDGE} 🪙 builds a bridge`);
-          else {
-            c.a = want;
-            c.y = gy;
-          }
-        }
-        c.lane += (Math.min(r.laneF, 1) - c.lane) * (1 - Math.pow(0.001, s));
+    const here = roadAt(P, c.x, c.z, c.y);
+    c.ra = here.a;
+    c.off = here.off;
+    // A chicken driving it over a new bridge?
+    if (this.chickenDrive) {
+      this.driveCart(this.chickenDriving(here, now), s, now);
+      this.showCart();
+      return;
+    }
+    let want = null;
+    let back = false;
+    if (r?.goal?.back) {
+      // Backing up to a spot just behind.
+      if (Math.hypot(r.goal.x - c.x, r.goal.z - c.z) < 1.3) r.goal = null;
+      else {
+        want = r.goal;
+        back = true;
       }
-    } else {
+    } else if (r?.running) {
+      want = follow(P, here, r.dir, r.wantOff, JEEP_LOOK, JEEP_EDGE);
+    } else if (r?.goal) {
+      const G = r.goal;
+      const sameLoop = Math.abs(baseY(P, G.a) - baseY(P, here.a)) < 3;
+      const along = Math.abs(G.a - here.a) * pathR(P, here.a);
+      if (sameLoop && along < 1.5) r.goal = null;
+      else want = sameLoop && along < JEEP_LOOK ? G : follow(P, here, Math.sign(G.a - here.a) || 1, G.off, JEEP_LOOK, JEEP_EDGE);
+    }
+    // A gap (no bridge yet) coming up: stop well back from it (so you can see
+    // the posts and the gap), and out you get to build the bridge.
+    if (r && want && !back) {
+      const R = pathR(P, c.ra);
+      const g = P.gaps.find((q) => !q.built && Math.abs(q.y - baseY(P, c.ra)) < 2
+        && (r.dir > 0 ? q.a0 - c.ra : c.ra - q.a1) > 0 && (r.dir > 0 ? q.a0 - c.ra : c.ra - q.a1) * R < GAP_STOP);
+      if (g) {
+        want = null;
+        if (Math.abs(c.speed) < 0.3) {
+          c.waitGap = g; // (it waits: walking past it won't get you back in till the bridge is built)
+          this.getOut(r, '🚙 Out you get!');
+          this.banner('🌉 Build the bridge!', 'Walk to the glowing posts, then fly to the other side');
+        }
+      }
+    }
+    this.driveCart(want, s, now, back);
+    if (!r) {
       for (const q of this.runners) {
-        // (walk into it to grab it - but not one you just let go of while you're still beside it)
-        const close = Math.abs(turn(q.a - c.a)) * runR(P, q.y) < 1.8 && Math.abs(q.y - c.y) < 1.3;
+        // (walk into it to get in - but not right after getting out, while you're still beside it)
+        const close = Math.hypot(q.x - c.x, q.z - c.z) < JEEP_REACH && Math.abs(q.y - c.y) < 1.3;
         if (c.dropped === q) {
           if (!close) c.dropped = null;
           continue;
         }
-        if (q.ground && close) {
-          c.held = q;
-          this.pop('🛒 Got the cart!', q.color);
-          break;
-        }
+        if (close && !(c.waitGap && !c.waitGap.built) && this.getIn(q)) break;
       }
     }
-    this.placeCart(spot(P, c.a, c.y, laneR(P, c.y, c.lane, c.a)), -c.a);
+    this.showCart();
   }
 
+  // Steer towards `want` (or stop, if there's nowhere to go), drive (back =
+  // in reverse, the back of the jeep towards it), and sit on the ground
+  // tipped to match it.
+  driveCart(want, s, now, back = false) {
+    const c = this.cart;
+    const P = this.P;
+    let target = 0;
+    let steer = 0;
+    let err = 0;
+    if (want && back) {
+      // (going backwards, the wheels turn the other way to swing the back round)
+      err = turn(faceAlong({ x: want.x - c.x, z: want.z - c.z }) - c.yaw - Math.PI);
+      steer = clamp(-err * 1.8, -MAX_STEER, MAX_STEER);
+      target = -BACK_SPEED * Math.min(1, Math.hypot(want.x - c.x, want.z - c.z) / 2.5); // (slowing down as it gets there)
+    } else if (want) {
+      err = turn(faceAlong({ x: want.x - c.x, z: want.z - c.z }) - c.yaw);
+      if (now < (c.backUntil || 0)) {
+        // Backing up to turn round: wheels the other way.
+        target = -REVERSE;
+        steer = -Math.sign(err) * MAX_STEER;
+      } else {
+        steer = clamp(err * 1.8, -MAX_STEER, MAX_STEER);
+        target = DRIVE * Math.max(0.3, 1 - Math.abs(err) / 1.4); // (slow down round tight bends)
+      }
+    }
+    c.steer += (steer - c.steer) * (1 - Math.pow(0.002, s));
+    const braking = Math.abs(c.speed) > 0.05 && (target === 0 || Math.sign(target) !== Math.sign(c.speed));
+    const acc = (braking ? JEEP_STOP : JEEP_GO) * s;
+    c.speed += clamp(target - c.speed, -acc, acc);
+    const f = { x: Math.cos(c.yaw), z: -Math.sin(c.yaw) };
+    const side = { x: Math.sin(c.yaw), z: Math.cos(c.yaw) };
+    if (Math.abs(c.speed) > 0.01) {
+      // Look where it's going (the middle and both corners): a wall, or an
+      // edge it would drive off? Then stop.
+      const ahead = Math.sign(c.speed) * (JEEP_SIZE / 2 + 0.9);
+      let blocked = null;
+      for (const k of [0, 1, -1]) {
+        const g = groundAt(P, c.x + f.x * ahead + side.x * k, c.z + f.z * ahead + side.z * k, c.y + 0.5);
+        if (g > c.y + 1) blocked = 'wall';
+        else if (g < c.y - 1.1 && !blocked) blocked = 'edge';
+      }
+      if (blocked) {
+        const forwards = c.speed > 0;
+        c.speed = 0;
+        if (!forwards) {
+          c.backUntil = 0; // (can't back up any more: forwards again)
+          if (back && c.held) c.held.goal = null;
+        } else if (want && Math.abs(err) > 0.45) {
+          c.backUntil = now + 900; // (it wants to turn: back up a bit, turning, then try again)
+        } else if (c.held) {
+          c.held.running = false;
+          c.held.goal = null;
+          // A gap (no bridge yet): it waits here, and out you get to build one.
+          const gap = this.gapAhead();
+          if (gap) {
+            c.waitGap = gap; // (it waits: walking past it won't get you back in till the bridge is built)
+            this.getOut(c.held, '🚙 Out you get!');
+            this.banner('🌉 Build the bridge!', 'Walk to the glowing posts, then fly to the other side');
+          }
+        }
+      } else {
+        c.x += f.x * c.speed * s;
+        c.z += f.z * c.speed * s;
+        c.yaw += c.speed * Math.tan(c.steer) / WHEELBASE * s;
+      }
+    }
+    // Sitting on the ground, tipped to match it.
+    const at = (fx, sx) => groundAt(P, c.x + f.x * fx + side.x * sx, c.z + f.z * fx + side.z * sx, c.y + 0.5);
+    const hf = at(WHEELBASE / 2, 0);
+    const hb = at(-WHEELBASE / 2, 0);
+    const hl = at(0, 1.1);
+    const hr = at(0, -1.1);
+    c.y = Math.max(at(0, 0), (hf + hb) / 2);
+    const k = 1 - Math.pow(0.001, s);
+    c.pitch += (Math.atan2(hf - hb, WHEELBASE) - c.pitch) * k;
+    c.roll += (Math.atan2(hr - hl, 2.2) - c.roll) * k;
+  }
+
+  // Is there a gap (no bridge yet) just ahead of the jeep?
+  gapAhead() {
+    const c = this.cart;
+    const P = this.P;
+    return P.gaps.find((g) => !g.built && Math.abs(g.y - baseY(P, c.ra)) < 2
+      && Math.min(Math.abs(c.ra - g.a0), Math.abs(c.ra - g.a1)) * pathR(P, c.ra) < 6);
+  }
+
+  // Put the jeep at pos, facing `face` (crossing a rope bridge).
   placeCart(pos, face) {
     const c = this.cart;
-    c.model.position.copyFrom(pos);
-    c.model.rotation.y = face;
-    c.pos = pos;
-    // The rope, from the holder's hand to the cart.
-    const r = c.held;
-    c.rope.setEnabled(!!r);
-    if (!r) return;
-    const hand = r.model.position.add(new BABYLON.Vector3(0, 1.2, 0));
-    const end = pos.add(new BABYLON.Vector3(0, 0.9, 0));
-    const len = BABYLON.Vector3.Distance(hand, end);
-    c.rope.position.copyFrom(hand.add(end).scale(0.5));
-    c.rope.scaling.y = Math.max(0.1, len);
-    c.rope.lookAt(end);
-    c.rope.rotation.x += Math.PI / 2;
+    c.x = pos.x;
+    c.y = pos.y;
+    c.z = pos.z;
+    c.yaw = face;
+    c.pitch = 0;
+    c.roll = 0;
+    this.showCart();
   }
 
-  // A tap at screen spot `at` (canvas pixels): was it on the cart? Then let
-  // go of it - or, if it's loose and climber r is right next to it, grab it.
+  showCart() {
+    const c = this.cart;
+    c.model.position.set(c.x, c.y, c.z);
+    c.model.rotation.set(c.roll, c.yaw, c.pitch);
+    c.pos = c.model.position;
+  }
+
+  // A tap at screen spot `at` (canvas pixels): was it on the jeep? Then get
+  // out of it - or, if climber r is right by it, get in.
   tapCart(at, r) {
     const c = this.cart;
     if (!c.pos || this.crossing) return false;
@@ -1358,15 +2080,10 @@ export default class Mountain {
     const p = BABYLON.Vector3.Project(c.pos.add(new BABYLON.Vector3(0, 0.8, 0)), BABYLON.Matrix.Identity(), this.scene.getTransformMatrix(), view);
     if (Math.hypot(p.x - at.x, p.y - at.y) > eng.getRenderWidth() * 0.07) return false;
     if (c.held) {
-      this.letGoCart('🛒 Let go of the cart');
+      this.getOut(c.held);
       return true;
     }
-    if (r.ground && Math.abs(turn(r.a - c.a)) * runR(this.P, r.y) < 4 && Math.abs(r.y - c.y) < 1.3) {
-      c.held = r;
-      this.pop('🛒 Got the cart!', r.color);
-      return true;
-    }
-    return false;
+    return this.getIn(r);
   }
 
   // ---------- Chickens 🐔 ----------
@@ -1375,20 +2092,139 @@ export default class Mountain {
     const red = this.mat('#e0302a');
     const beak = this.mat('#ffb21f');
     const eye = this.mat('#111111');
-    const R = runR(this.P, 0);
-    const lead = this.runners[0];
-    this.chickens = CHICKENS.map((C, i) => {
-      const ch = {
-        i, a: lead.a - (FLOCK_BEHIND + i * FLOCK_GAP) / R, y: 0, lane: C.lane, homeLane: C.lane,
-        dir: 1, flying: false, moving: false, job: null, phase: Math.random() * 10,
-        model: this.makeChickenModel(this.mat(C.body), red, beak, eye),
-      };
-      this.placeChicken(ch, spot(this.P, ch.a, ch.y, laneR(this.P, 0, ch.lane, ch.a)), -ch.a, 0);
-      return ch;
-    });
+    this.chickens = CHICKENS.map((C, i) => ({
+      i, x: 0, y: 0, z: 0, ra: 0, off: 0, face: 0, vy: 0, ground: true,
+      dir: 1, flying: false, moving: false, job: null, inTrailer: true, phase: Math.random() * 10,
+      model: this.makeChickenModel(this.mat(C.body), red, beak, eye),
+    }));
+    this.chickensIn();
     this.nextCluck = 0;
     this.nextFlap = 0;
     this.nextCoinLook = 0;
+  }
+
+  // Everybody back in the trailer (no coin hunting).
+  chickensIn() {
+    for (const ch of this.chickens) {
+      if (ch.job) ch.job.hen = null;
+      ch.job = null;
+      ch.inTrailer = true;
+      ch.flying = false;
+      this.sitInTrailer(ch, 0);
+    }
+  }
+
+  // Where chicken ch's seat in the trailer is.
+  seat(ch) {
+    const t = this.trailer;
+    const [sx, sz] = SEATS[ch.i % SEATS.length];
+    const f = { x: Math.cos(t.yaw), z: -Math.sin(t.yaw) };
+    const side = { x: Math.sin(t.yaw), z: Math.cos(t.yaw) };
+    return new BABYLON.Vector3(t.x + f.x * sx + side.x * sz, t.y + 0.9 + Math.tan(t.pitch) * sx, t.z + f.z * sx + side.z * sz);
+  }
+
+  // Sitting in the trailer: looking about, now and then pecking at the straw.
+  sitInTrailer(ch, now) {
+    const p = this.seat(ch);
+    ch.x = p.x;
+    ch.y = p.y;
+    ch.z = p.z;
+    ch.moving = false;
+    ch.face = this.trailer.yaw + (ch.i % 2 ? 0.5 : -0.5) + Math.sin(now / 1700 + ch.phase) * 0.6;
+    this.placeChicken(ch, p, ch.face, now);
+  }
+
+  // A new bridge, and the jeep's waiting at it with nobody in: a chicken hops
+  // from the trailer into the jeep, drives it over the bridge (to you, on the
+  // other side), and hops back into the trailer.
+  startChickenDrive(g) {
+    const c = this.cart;
+    const ch = this.chickens.find((q) => q.inTrailer && !q.job) || this.chickens[0];
+    if (ch.job) {
+      ch.job.hen = null;
+      ch.job = null;
+    }
+    ch.inTrailer = false;
+    const mid = (g.a0 + g.a1) / 2;
+    this.chickenDrive = { g, ch, phase: 'in', t0: performance.now(), from: new BABYLON.Vector3(ch.x, ch.y, ch.z), dir: Math.sign(mid - c.ra) || 1 };
+    bawk(0.3, 1);
+    this.banner('🌉 Bridge built!', '🐔 Bawk! A chicken drives the jeep across!');
+    // Anyone standing where the jeep's going (on the bridge, or just past it,
+    // where it stops): the jetpack hops them on up the road, out of its way.
+    const P = this.P;
+    const R = pathR(P, g.a1);
+    const far = this.chickenDrive.dir > 0 ? g.a1 : g.a0;
+    for (const r of this.runners) {
+      if (this.driving(r) || Math.abs(baseY(P, r.ra) - g.y) > 3) continue;
+      const along = (r.ra - far) * this.chickenDrive.dir * R; // (how far past the far end)
+      if (along < -(g.a1 - g.a0) * R - 2 || along > CHICKEN_PARK + 5) continue;
+      const a = far + this.chickenDrive.dir * (CHICKEN_PARK + 9) / R;
+      const [o0, o1] = offRange(P, a);
+      const off = clamp(r.off, o0, o1);
+      const p = roadSpot(P, a, off);
+      Object.assign(r, { running: false, goal: null, hopped: false, aim: { a, off, x: p.x, y: p.y, z: p.z, across: null, hop: true } });
+    }
+  }
+
+  // Where a chicken sits to drive the jeep: up on top, at the front.
+  jeepSeat() {
+    const c = this.cart;
+    return new BABYLON.Vector3(c.x + Math.cos(c.yaw) * 0.4, c.y + 1.75, c.z - Math.sin(c.yaw) * 0.4);
+  }
+
+  // Every frame of the chicken's drive: hop in, drive over the bridge, stop
+  // the other side, hop out. Returns where the jeep should go (or null: stopped).
+  chickenDriving(here, now) {
+    const D = this.chickenDrive;
+    const { ch, g } = D;
+    const c = this.cart;
+    const P = this.P;
+    const hop = (from, to, t) => {
+      const p = BABYLON.Vector3.Lerp(from, to, t);
+      p.y += Math.sin(Math.PI * t) * 1.6;
+      ch.flying = t < 1;
+      ch.moving = true;
+      this.placeChicken(ch, p, faceAlong(to.subtract(from)), now);
+      Object.assign(ch, { x: p.x, y: p.y, z: p.z });
+    };
+    const sitInJeep = () => {
+      const p = this.jeepSeat();
+      ch.flying = false;
+      ch.moving = false;
+      this.placeChicken(ch, p, c.yaw, now);
+      Object.assign(ch, { x: p.x, y: p.y, z: p.z });
+    };
+    const t = (now - D.t0) / CHICKEN_HOP_MS;
+    if (D.phase === 'in') {
+      hop(D.from, this.jeepSeat(), Math.min(1, t));
+      if (t >= 1) {
+        D.phase = 'drive';
+        cluck(0.3, 1.3);
+      }
+      return null;
+    }
+    if (D.phase === 'drive') {
+      sitInJeep();
+      const past = (D.dir > 0 ? c.ra - g.a1 : g.a0 - c.ra) * pathR(P, c.ra);
+      if (past < CHICKEN_PARK) return follow(P, here, D.dir, 0, JEEP_LOOK, JEEP_EDGE);
+      D.phase = 'stop';
+      return null;
+    }
+    if (D.phase === 'stop') {
+      sitInJeep();
+      if (Math.abs(c.speed) < 0.3) Object.assign(D, { phase: 'out', t0: now, from: this.jeepSeat() });
+      return null;
+    }
+    // Out it hops, back to its seat in the trailer.
+    hop(D.from, this.seat(ch), Math.min(1, t));
+    if (t >= 1) {
+      ch.inTrailer = true;
+      ch.flying = false;
+      this.chickenDrive = null;
+      c.waitGap = null;
+      cluck(0.25, 1.1);
+    }
+    return null;
   }
 
   // A little chicken, built facing +x (like the climbers).
@@ -1431,50 +2267,76 @@ export default class Mountain {
     return node;
   }
 
-  // Every frame: the flock follows you. A coin you ran past? The nearest
-  // free chicken squawks and runs (or flies) to get it.
+  // Every frame: the chickens ride in the trailer. A coin or a star the
+  // trailer has gone a good way past? A chicken
+  // squawks, hops out and runs (or flies) to get it, then back to the
+  // trailer and in it hops.
   moveChickens(s, now) {
     const P = this.P;
-    const lead = this.runners[0];
+    const t = this.trailer;
+    // (how far the back of the trailer has gone past it)
+    const back = { x: t.x - Math.cos(t.yaw) * 1.25, z: t.z + Math.sin(t.yaw) * 1.25 };
+    const passed = (it) => -((it.pos.x - back.x) * Math.cos(t.yaw) - (it.pos.z - back.z) * Math.sin(t.yaw));
     if (now >= this.nextCoinLook) {
       this.nextCoinLook = now + 250;
-      const R = runR(P, lead.y);
-      for (const c of P.coins) {
-        if (c.got || c.hen) continue;
-        const behind = (lead.a - c.a) * lead.dir * R; // (how far back along the path you left it)
-        if (behind < 2.5 || behind > COIN_SEEN || Math.abs(lead.y + 1.2 - c.y) > 9) continue;
-        let best = null;
-        let bestD = Infinity;
-        for (const ch of this.chickens) {
-          if (ch.job) continue;
-          const d = Math.abs(ch.a - c.a) * R + Math.abs(ch.y + 1.2 - c.y) * 2;
-          if (d < bestD) { best = ch; bestD = d; }
-        }
-        if (!best) break;
-        best.job = c;
-        c.hen = best;
-        bawk(0.3, 0.9 + best.i * 0.06);
-        this.pop('🐔 Bawk! A coin!', '#ffd84d');
+      for (const c of [...P.coins, ...P.gems]) {
+        if (c.got || c.hen || passed(c) < FETCH_BEHIND) continue; // (wait till the trailer's a good way past it)
+        if (Math.hypot(c.pos.x - t.x, c.pos.z - t.z) > COIN_SEEN || Math.abs(c.pos.y - c.lift - t.y) > 3) continue;
+        const ch = this.chickens.find((q) => q.inTrailer && !q.job);
+        if (!ch) break;
+        ch.job = c;
+        c.hen = ch;
+        bawk(0.3, 0.9 + ch.i * 0.06);
+        this.pop(c.star ? '🐔 Bawk! A star!' : '🐔 Bawk! A coin!', '#ffd84d');
       }
     }
     for (const ch of this.chickens) {
       const c = ch.job;
-      const R = runR(P, lead.y);
-      // (someone else got it - or you've run so far ahead it gives up and comes back)
-      if (c && (c.got || Math.abs(ch.a - lead.a) * R > 60)) { ch.job = null; c.hen = null; }
-      const T = ch.job
-        ? { a: c.a, y: c.y - 1.2, lane: 0.5, rush: true }
-        : { a: Math.max(P.pathStart, lead.a - lead.dir * (FLOCK_BEHIND + ch.i * FLOCK_GAP) / R), y: lead.y, lane: ch.homeLane, rush: false };
+      if (this.chickenDrive?.ch === ch) continue; // (driving the jeep! see chickenDriving)
+      if (ch.inTrailer && !c) {
+        this.sitInTrailer(ch, now);
+        continue;
+      }
+      if (ch.inTrailer) {
+        // Out it hops (and flutters down).
+        ch.inTrailer = false;
+        ch.flying = true;
+        cluck(0.16, 1.2);
+      }
+      // (someone else got it - or the trailer's gone so far it gives up and comes back)
+      if (c && (c.got || Math.hypot(ch.x - t.x, ch.z - t.z) > 40)) { ch.job = null; c.hen = null; }
+      let T;
+      if (ch.job) {
+        T = { a: c.a, off: c.off, x: c.pos.x, z: c.pos.z, y: c.pos.y - c.lift, rush: true };
+      } else {
+        // Back to the trailer (flying, if it's far).
+        const rc = roadAt(P, t.x, t.z, t.y);
+        T = { a: rc.a, off: rc.off, x: t.x, z: t.z, y: t.y, rush: true, fly: Math.hypot(ch.x - t.x, ch.z - t.z) > 10 };
+        if (Math.hypot(ch.x - t.x, ch.z - t.z) < 1.8 && Math.abs(ch.y - t.y) < 2.5) {
+          ch.inTrailer = true; // (in it hops)
+          ch.flying = false;
+          cluck(0.2, 1.1);
+          this.sitInTrailer(ch, now);
+          continue;
+        }
+      }
+      if (T.fly && !ch.flying) ch.flying = true;
       this.moveChicken(ch, T, s, now);
       // Got there? Peck it up!
-      if (ch.job && Math.abs(turn(ch.a - c.a)) * runR(P, ch.y) < 1 && Math.abs(ch.y + 1.2 - c.y) < 1.8) {
+      if (ch.job && Math.hypot(ch.x - c.pos.x, ch.z - c.pos.z) < 1 && Math.abs(ch.y + c.lift - c.pos.y) < 1.8) {
         c.got = true;
         c.m.setEnabled(false);
         c.hen = null;
         ch.job = null;
-        this.coins += 1;
         cluck(0.28, 1.15);
-        this.pop('🐔 +1 🪙', '#ffd84d');
+        if (c.star) {
+          this.collected += 1;
+          stars.add(1);
+          this.pop('🐔 +1 ⭐', '#ffd84d');
+        } else {
+          this.coins += 1;
+          this.pop('🐔 +1 🪙', '#ffd84d');
+        }
       }
     }
     // Now and then one of them clucks to itself (and wings make a noise).
@@ -1489,51 +2351,60 @@ export default class Mountain {
     }
   }
 
-  // Walk along the path towards T (a spot on it) - or fly, if there's a gap
+  // Walk along the road towards T (a spot on it) - or fly, if there's a gap
   // in the way or T is up or down on another loop.
   moveChicken(ch, T, s, now) {
     const P = this.P;
-    const R = runR(P, ch.y);
-    const da = T.a - ch.a;
-    const dist = Math.abs(da) * R;
-    ch.lane += (T.lane - ch.lane) * (1 - Math.pow(0.05, s));
-    ch.moving = false;
+    const here = roadAt(P, ch.x, ch.z, ch.y);
+    ch.ra = here.a;
+    ch.off = here.off;
+    const dist = Math.abs(T.a - here.a) * pathR(P, here.a);
+    const fx = ch.x;
+    const fz = ch.z;
     if (!ch.flying) {
       const speed = T.rush ? HEN_RUN : Math.min(HEN_RUN, Math.max(0, dist - 0.3) * 2.5); // (slows down as it catches up)
-      const step = Math.sign(da) * Math.min(Math.abs(da), speed * s / R);
-      const gy = this.cartGround(P, ch.a + step, ch.y);
-      if (Math.abs(T.y - ch.y) > 3 || gy === null) {
+      const want = dist < 2.5 ? T : follow(P, here, Math.sign(T.a - here.a) || 1, T.off, 2);
+      let fly = Math.abs(T.y - ch.y) > 3;
+      if (!fly && speed > 0.01) {
+        const l = Math.hypot(want.x - ch.x, want.z - ch.z) || 1;
+        fly = groundAt(P, ch.x + (want.x - ch.x) / l * 1.2, ch.z + (want.z - ch.z) / l * 1.2, ch.y + 0.5) < ch.y - 1.5; // (a gap!)
+      }
+      if (fly) {
         ch.flying = true; // (up, up and away!)
         cluck(0.16, 1.2);
       } else {
-        ch.a += step;
-        ch.y = gy;
-        ch.moving = Math.abs(step) > 1e-6;
-        if (ch.moving) ch.dir = Math.sign(step);
+        walk(P, ch, want.x, want.z, speed * s);
+        const g = groundAt(P, ch.x, ch.z, ch.y + 0.5);
+        if (g < ch.y - 0.8) ch.flying = true;
+        else ch.y = g;
       }
     }
     if (ch.flying) {
-      // Fly a little above the spot, then drop down onto it.
-      const ty = T.y + (dist > 2 ? 1.4 : 0.1);
-      const step = Math.sign(da) * Math.min(Math.abs(da), HEN_FLY * s / R);
-      ch.a += step;
-      if (Math.abs(step) > 1e-6) ch.dir = Math.sign(step);
-      ch.y += Math.max(-9, Math.min(9, (ty - ch.y) * 3.5)) * s;
-      ch.moving = true;
-      if (dist < 1.2 && Math.abs(T.y - ch.y) < 2) {
-        let land = null;
-        for (const L of P.ledges) {
-          if (L.y <= ch.y + 0.4 && L.y >= ch.y - 2.5 && this.over(L, ch.a, ch.y) && (land === null || L.y > land)) land = L.y;
-        }
-        if (land === null && ch.y < 2.5 && this.cur === 0) land = 0; // (the meadow at the bottom)
-        if (land !== null) {
-          ch.y = land;
-          ch.flying = false;
-        }
+      // Fly a little above the spot (over anything in the way), then drop down onto it.
+      const flat = Math.hypot(T.x - ch.x, T.z - ch.z);
+      const ty = T.y + (flat > 2 ? 1.4 : 0.1);
+      const step = Math.min(flat, HEN_FLY * s);
+      if (flat > 1e-3) {
+        ch.x += (T.x - ch.x) / flat * step;
+        ch.z += (T.z - ch.z) / flat * step;
+      }
+      ch.y += clamp((ty - ch.y) * 3.5, -9, 9) * s;
+      const g = groundAt(P, ch.x, ch.z, ch.y + 0.5);
+      if (ch.y < g) ch.y = g;
+      if (flat < 1.2 && Math.abs(T.y - ch.y) < 2 && ch.y - g < 2.5) {
+        ch.y = g;
+        ch.flying = false;
       }
     }
-    if (!ch.moving && !ch.flying) ch.dir = Math.sign(turn(this.runners[0].a - ch.a)) || ch.dir; // (look at you)
-    this.placeChicken(ch, spot(P, ch.a, ch.y, laneR(P, ch.y, ch.lane, ch.a)), -ch.a + (ch.dir > 0 ? 0 : Math.PI), now);
+    const moved = Math.hypot(ch.x - fx, ch.z - fz);
+    ch.moving = moved > 1e-4 || ch.flying;
+    if (moved > 1e-4) {
+      ch.face = faceAlong({ x: ch.x - fx, z: ch.z - fz });
+    } else if (!ch.flying) {
+      const lead = this.runners[0]; // (look at you)
+      ch.face = faceAlong({ x: lead.x - ch.x, z: lead.z - ch.z });
+    }
+    this.placeChicken(ch, new BABYLON.Vector3(ch.x, ch.y, ch.z), ch.face, now);
   }
 
   placeChicken(ch, pos, face, now) {
@@ -1554,25 +2425,53 @@ export default class Mountain {
     m.head.rotation.z = run ? Math.sin(t * 16) * 0.15 : peck;
   }
 
-  // Standing at the edge of a gap with enough coins: build a bridge over it.
+  // Building a bridge over a gap: walk up to its edge (on foot) and the first
+  // posts go in; then get over to the other side (fly!) and the finish posts
+  // go in - and the bridge builds. Glowing see-through posts show where to go.
   checkGaps(now) {
     const P = this.P;
+    let show = null;
     for (const g of P.gaps) {
-      if (g.built) continue;
+      if (g.built || g.building) continue;
       for (const r of this.runners) {
-        if (!r.ground || Math.abs(r.y - g.y) > 1.8) continue;
-        const R = runR(P, r.y);
-        const near = Math.min(Math.abs(turn(r.a - g.a0)), Math.abs(turn(r.a - g.a1))) * R < NEAR_GAP;
-        if (!near) continue;
-        if (this.coins >= COINS_PER_BRIDGE) {
-          this.coins -= COINS_PER_BRIDGE;
-          this.buildGapBridge(P, g);
-        } else if (now > (g.hintAt || 0)) {
-          g.hintAt = now + 5000;
-          this.pop(`Need ${COINS_PER_BRIDGE} 🪙 for a bridge`, '#ffd84d');
+        if (this.driving(r) || Math.abs(baseY(P, r.ra) - g.y) > 1.8) continue;
+        const R = pathR(P, r.ra);
+        const d = [Math.abs(r.ra - g.a0) * R, Math.abs(r.ra - g.a1) * R];
+        // (which side of the gap: below its lower end, or above its upper one)
+        const side = r.ra < g.a0 + 0.2 / R ? 0 : r.ra > g.a1 - 0.2 / R ? 1 : -1;
+        const end = g.first == null ? (d[0] < d[1] ? 0 : 1) : 1 - g.first;
+        if (g.first == null && d[end] > 14) continue;
+        if (!show || g.first != null) show = { g, end };
+        if (!r.ground || side !== end || d[end] > NEAR_GAP + 0.8) continue;
+        // (the posts cost coins)
+        if (this.coins < POST_COST) {
+          if (now > (g.hintAt || 0)) {
+            g.hintAt = now + 4000;
+            this.pop(`Need ${POST_COST} 🪙 for the posts`, '#ffd84d');
+          }
+          break;
+        }
+        this.coins -= POST_COST;
+        this.pop(`-${POST_COST} 🪙`, '#ffae1f');
+        this.placePosts(P, g, end);
+        if (g.first == null) {
+          g.first = end;
+          this.banner('🌉 First posts in!', 'Now fly over to the other side 🎒');
+        } else {
+          this.buildGapBridge(P, g, g.first);
         }
         break;
       }
+    }
+    // The glowing posts: at the end of the gap to go to next.
+    const G = this.ghostPosts();
+    G.setEnabled(!!show);
+    if (show) {
+      const [p0, p1] = this.postSpots(P, show.g, show.end);
+      G.posts[0].position.copyFrom(p0);
+      G.posts[1].position.copyFrom(p1);
+      G.ring.position.set((p0.x + p1.x) / 2, p0.y - 1.1, (p0.z + p1.z) / 2);
+      G.ring.scaling.setAll(1 + 0.08 * Math.sin(now / 150));
     }
   }
 
@@ -1585,71 +2484,92 @@ export default class Mountain {
 
   moveRunner(r, s, now) {
     const P = this.P;
-    // Slide over to the lane you swiped to.
-    r.laneF += (r.lane - r.laneF) * (1 - Math.pow(0.0005, s));
-    const myR = laneR(P, r.y, r.laneF, r.a);
-    // Auto run: keep going. Point & go: walk to the spot, then stop.
-    r.moving = false;
-    if (r.running) {
-      r.a += r.dir * RUN * s / myR;
-      r.moving = true;
-    } else if (r.goal !== null) {
-      const left = r.goal - r.a;
-      if (Math.abs(left) * myR > 0.2) {
-        r.dir = Math.sign(left);
-        r.a += r.dir * Math.min(Math.abs(left), RUN * s / myR);
-        r.moving = true;
-      } else {
+    // In the jeep: you go where it goes (moveCart drives it).
+    if (this.driving(r)) {
+      const c = this.cart;
+      Object.assign(r, { x: c.x, y: c.y, z: c.z, ra: c.ra, off: c.off, vy: 0, ground: true, fallFrom: c.y, moving: Math.abs(c.speed) > 0.1, face: c.yaw });
+      r.fuel = Math.min(1, r.fuel + REFILL * s);
+      r.model.setEnabled(false);
+      return;
+    }
+    const here = roadAt(P, r.x, r.z, r.y);
+    r.ra = here.a;
+    r.off = here.off;
+    // Where to: knocked back by a zombie; flying straight at a bit of road on
+    // another loop that you tapped; along the road (auto run); or to the spot
+    // you tapped (point & go).
+    if (r.aim && r.ground && ((r.aim.across == null && !r.aim.hop && Math.abs(baseY(P, r.aim.a) - baseY(P, here.a)) < 3)
+      || (r.aim.across != null && (Math.sign(here.a - r.aim.across) === Math.sign(r.aim.a - r.aim.across) || r.y < r.aim.y - 3))
+      || (Math.hypot(r.aim.x - r.x, r.aim.z - r.z) < 2.5 && Math.abs(r.aim.y - r.y) < 2))) r.aim = null; // (made it there - or fell in)
+    let want = null;
+    if (now < (r.knockUntil || 0)) {
+      want = { x: r.x + r.knock.x, z: r.z + r.knock.z };
+    } else if (r.aim && (!r.ground || r.aim.y < r.y - 2 || r.fuel > 0.3)) {
+      // Straight there: up with the jetpack (see below), or off the edge and down.
+      want = r.aim;
+    } else if (r.running) {
+      want = follow(P, here, r.dir, r.wantOff, LOOK);
+    } else if (r.goal) {
+      const G = r.goal;
+      const sameLoop = Math.abs(baseY(P, G.a) - baseY(P, here.a)) < 3;
+      if (sameLoop && Math.hypot(G.x - r.x, G.z - r.z) < 0.25) {
         r.goal = null;
+      } else {
+        if (Math.abs(G.a - here.a) > 1e-3) r.dir = Math.sign(G.a - here.a);
+        want = sameLoop && Math.abs(G.a - here.a) * pathR(P, here.a) < LOOK ? G : follow(P, here, r.dir, G.off, LOOK);
       }
     }
-    // Jetpack: push up while BOOST (or a finger on the screen) is held and there's fuel.
-    const jet = (r.boosting || r.touchJet) && r.fuel > 0;
-    if (jet) {
-      r.vy += BOOST_UP * s;
-      r.fuel = Math.max(0, r.fuel - s / FUEL_SECS);
-    }
-    r.vy = Math.max(-28, Math.min(16, r.vy - GRAVITY * s));
-
-    // Up / down: land on ledges from above (you can fly up through them).
-    const wasGround = r.ground;
-    const oldY = r.y;
-    r.y += r.vy * s;
-    r.ground = false;
-    r.on = null;
-    for (const L of P.ledges) {
-      if (Math.abs(L.y - r.y) > 3 || !this.over(L, r.a, r.y)) continue;
-      if (r.laneF > L.lanes - 0.5) continue; // out past the edge of a narrow bit: over you go!
-      const falling = r.vy <= 0 && oldY >= L.y - 0.05 && r.y <= L.y;
-      const stepUp = wasGround && r.vy <= 0 && L.y > oldY && L.y - oldY <= STEP; // a small step: just walk up it
-      if (falling || stepUp) {
-        r.y = L.y;
-        r.vy = 0;
-        r.ground = true;
-        r.on = L;
-      }
-    }
-    if (r.y <= 0) {
-      r.y = 0;
-      r.vy = 0;
-      r.ground = true;
-    }
-    // The start of the path (after a bridge): stop there.
-    if (r.a < P.pathStart) {
-      r.a = P.pathStart;
+    const fx = r.x;
+    const fz = r.z;
+    if (want) walk(P, r, want.x, want.z, (want === r.aim && r.aim.hop ? HOP_SPEED : RUN) * s); // (hopping out of the jeep's way: quick!)
+    // (not back past where the road starts)
+    if ((r.x !== fx || r.z !== fz) && roadAt(P, r.x, r.z, r.y).a < P.pathStart) {
+      r.x = fx;
+      r.z = fz;
       r.running = false;
       r.goal = null;
     }
-    // Fell right off the bottom of the path (on a later peak)? Back to where the bridge came in.
+    r.moving = r.x !== fx || r.z !== fz;
+    if (r.moving) r.face = faceAlong({ x: r.x - fx, z: r.z - fz });
+    // Jetpack: push up while BOOST (or a finger on the screen) is held and there's fuel
+    // - or by itself, to get up to a higher bit of road you tapped.
+    const up = r.aim && r.aim.y > r.y - 1 && r.y < r.aim.y + 2.5 && (!r.ground || r.fuel > 0.3);
+    if (up && r.fuel <= 0) r.aim = null; // (out of fuel: down you come, and that's that)
+    // Hopping down to a lower bit of road: a puff of the jetpack right at the
+    // edge (a little hop off it), then down, then another puff just before
+    // the ground (to land gently).
+    let brake = false;
+    if (r.ground && !r.aim) r.hopped = false;
+    if (r.aim && r.aim.y < r.y - 1.5) {
+      if (r.ground && !r.hopped) {
+        const l = Math.hypot(r.aim.x - r.x, r.aim.z - r.z) || 1;
+        const ahead = groundAt(P, r.x + (r.aim.x - r.x) / l * 0.9, r.z + (r.aim.z - r.z) / l * 0.9, r.y + 0.5);
+        if (ahead < r.y - 1.5) {
+          r.hopped = true;
+          r.hopUntil = now + HOP_MS;
+        }
+      } else if (!r.ground) {
+        // (start just high enough up to slow down to a gentle speed by the ground)
+        const above = r.y - r.aim.y; // (how high above where you will land - not the cliff you are falling past)
+        const need = Math.max(0, (r.vy * r.vy - LAND_SPEED * LAND_SPEED) / (2 * (LAND_PUSH - GRAVITY)));
+        brake = r.vy < -LAND_SPEED && above > 0.2 && above < need + 1.5;
+      }
+    }
+    const hop = now < (r.hopUntil || 0);
+    const jet = (r.boosting || r.touchJet || up || hop || brake) && r.fuel > 0;
+    if (jet) {
+      r.vy += (brake ? LAND_PUSH : BOOST_UP) * s;
+      r.fuel = Math.max(0, r.fuel - s / FUEL_SECS);
+    }
+    fall(P, r, s);
+    // Fell right off the bottom of the road (on a later peak)? Back to where the bridge came in.
     if (this.cur > 0 && r.y < P.startY - 12) {
-      r.a = P.startA;
-      r.y = P.startY + 0.5;
-      r.vy = 0;
-      r.lane = r.laneF = 1;
+      this.putOnRoad(r, P.startA, 0, 0.5);
+      Object.assign(r, { vy: 0, ground: false, running: false, goal: null, aim: null });
       this.pop('Oops! Back to the bridge', r.color);
     }
     if (r.ground) r.fuel = Math.min(1, r.fuel + REFILL * s);
-    this.placeModel(r, spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a)), -r.a + (r.dir > 0 ? 0 : Math.PI), jet, now);
+    this.placeModel(r, new BABYLON.Vector3(r.x, r.y, r.z), r.face, jet, now);
     r.model.setEnabled(!(now < (r.safeUntil || 0) && Math.floor(now / 110) % 2)); // (blink after a bump)
   }
 
@@ -1672,7 +2592,7 @@ export default class Mountain {
   // ---------- Every frame ----------
 
   update(now, dt) {
-    const s = dt / 1000;
+    const s = Math.min(0.05, dt / 1000);
     const P = this.P;
     if (this.lost || !this.started || this.leaving || this.arriving) {
       // (waiting to start, or the zombies got the cart: everything stands still)
@@ -1684,8 +2604,9 @@ export default class Mountain {
     this.holdToJet(now);
     if (this.crossing) this.walkBridge(s, now);
     else {
+      this.moveCart(s, now);
+      this.moveTrailer(now);
       for (const r of this.runners) this.moveRunner(r, s, now);
-      this.moveCart(s);
       this.moveChickens(s, now);
       this.checkGaps(now);
       if (this.zombiesOn) this.zombieTime(s, now);
@@ -1697,12 +2618,13 @@ export default class Mountain {
       c.rotation.y = -c.angle;
     }
     // Stars: spin, and get picked up.
+    const near = (r, p, d) => Math.hypot(r.x - p.x, r.z - p.z) < d && Math.abs(r.y + 1 - p.y) < 1.6;
     for (const g of P.gems) {
       if (g.got) continue;
       g.m.rotation.y = now / 400;
       if (this.crossing) continue;
       for (const r of this.runners) {
-        if (Math.abs(turn(r.a - g.a)) * runR(P, r.y) < 1.2 && Math.abs(r.y + 1 - g.y) < 1.6 && Math.abs(r.laneF - g.lane) < 0.6) {
+        if (near(r, g.pos, 1.3)) {
           g.got = true;
           g.m.setEnabled(false);
           this.collected += 1;
@@ -1712,13 +2634,13 @@ export default class Mountain {
         }
       }
     }
-    // Coins: spin, and get picked up (any lane).
+    // Coins: spin, and get picked up (a bit wider in the jeep).
     for (const c of P.coins) {
       if (c.got) continue;
       c.m.rotation.y = now / 300;
       if (this.crossing) continue;
       for (const r of this.runners) {
-        if (Math.abs(turn(r.a - c.a)) * runR(P, r.y) < 1.2 && Math.abs(r.y + 1 - c.y) < 1.6) {
+        if (near(r, c.pos, this.driving(r) ? 2.2 : 1.3)) {
           c.got = true;
           c.m.setEnabled(false);
           this.coins += 1;
@@ -1734,11 +2656,13 @@ export default class Mountain {
       return;
     }
     // Made it to the top (with the cart): across the bridge to the next peak!
-    if (!this.crossing && this.runners.some((r) => r.ground && r.on === this.P.summit)) {
+    // (this.P, not P: you might have just stepped off a bridge onto the next peak)
+    const top = this.P;
+    if (!this.crossing && this.runners.some((r) => r.ground && r.ra >= top.aTop - 0.02 && r.y > top.summitY - 0.8)) {
       if (this.cart.held) this.startCrossing();
       else if (now > (this.cartHintAt || 0)) {
         this.cartHintAt = now + 5000;
-        this.banner('🛒 Bring the cart!', 'It has to come to the top with you');
+        this.banner('🚙 Bring the jeep!', 'It has to come to the top with you');
       }
     }
     this.moveCamera(s);
@@ -1754,30 +2678,31 @@ export default class Mountain {
     const P = this.P;
     const next = this.peaks[this.cur + 1];
     stars.add(15);
-    this.banner(`${P.theme.icon} ${P.theme.name}! +15 ⭐`, `You brought the cart! Next: ${next.theme.icon} ${next.theme.name}`);
+    this.banner(`${P.theme.icon} ${P.theme.name}! +15 ⭐`, `You brought the jeep! Next: ${next.theme.icon} ${next.theme.name}`);
     const B = P.bridge;
     // Each climber: from where they are (a climber left behind gets a lift)
     // to the start of the bridge, then across it.
     this.crossing = {
       t: 0,
+      speed: Math.max(CROSS, (B.len + 20) / 6), // (long bridges: quicker, so it never takes long)
       runners: this.runners.map((r, i) => {
-        const here = spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a));
+        const here = new BABYLON.Vector3(r.x, r.y, r.z);
         const start = B.from.add(new BABYLON.Vector3(0, 0, 0));
         const lead = BABYLON.Vector3.Distance(here, start);
         return { r, here, start, lead, delay: i * 0.35 };
       }),
     };
-    // The cart rolls across after them.
+    // The jeep drives across (its driver in it, so it goes when they go).
     const c = this.cart;
     const cartHere = c.pos.clone();
-    this.crossing.cart = { here: cartHere, start: B.from, lead: BABYLON.Vector3.Distance(cartHere, B.from), delay: this.runners.length * 0.35 + 0.15 };
-    // ...and the chickens after that.
-    this.crossing.hens = this.chickens.map((ch, i) => {
-      if (ch.job) ch.job.hen = null;
-      ch.job = null;
-      const here = ch.model.position.clone();
-      return { ch, here, lead: BABYLON.Vector3.Distance(here, B.from), delay: this.crossing.cart.delay + 0.35 + i * 0.22 };
-    });
+    const driver = this.crossing.runners.find((w) => w.r === c.held);
+    this.crossing.cart = { here: cartHere, start: B.from, lead: BABYLON.Vector3.Distance(cartHere, B.from), delay: driver ? driver.delay : this.runners.length * 0.35 + 0.15 };
+    // ...towing the trailer, with all the chickens in it.
+    if (!this.trailer.hitched) {
+      this.trailer.hitched = true; // (left it behind? the jeep fetches it)
+      this.trailerBehind();
+    }
+    this.chickensIn();
     bawk(0.25, 1);
     for (const r of this.runners) {
       r.running = false;
@@ -1793,7 +2718,7 @@ export default class Mountain {
     let done = true;
     for (const w of C.runners) {
       const r = w.r;
-      const d = Math.max(0, (C.t - w.delay) * CROSS);
+      const d = Math.max(0, (C.t - w.delay) * C.speed);
       let pos;
       let face;
       let flying = false;
@@ -1817,10 +2742,11 @@ export default class Mountain {
       // (side by side on the bridge, not on top of each other)
       const sideways = new BABYLON.Vector3(B.to.z - B.from.z, 0, B.from.x - B.to.x).normalize().scale((r.i - 0.5) * 1.4 * (this.runners.length > 1 ? 1 : 0));
       this.placeModel(r, pos.add(sideways), face, flying, now);
+      r.model.setEnabled(!this.driving(r)); // (the driver's in the jeep)
     }
-    // The cart, rolling along behind.
+    // The jeep, driving across.
     const w = C.cart;
-    const d = Math.max(0, (C.t - w.delay) * CROSS);
+    const d = Math.max(0, (C.t - w.delay) * C.speed);
     let cpos;
     if (d < w.lead) {
       cpos = BABYLON.Vector3.Lerp(w.here, w.start, d / w.lead);
@@ -1831,60 +2757,27 @@ export default class Mountain {
       if (t < 1) done = false;
     }
     this.placeCart(cpos, faceAlong(B.to.subtract(B.from)));
-    // The chickens, trotting along at the back (fluttering up if they were behind).
-    const across = new BABYLON.Vector3(B.to.z - B.from.z, 0, B.from.x - B.to.x).normalize();
-    for (const h of C.hens) {
-      const { ch } = h;
-      const d = Math.max(0, (C.t - h.delay) * CROSS);
-      let pos;
-      let dir;
-      if (d < h.lead) {
-        const t = d / h.lead;
-        pos = BABYLON.Vector3.Lerp(h.here, B.from, t);
-        ch.flying = B.from.y - h.here.y > 1.5;
-        if (ch.flying) pos.y += Math.sin(Math.PI * t) * 2.5;
-        dir = B.from.subtract(h.here);
-        done = false;
-      } else {
-        ch.flying = false;
-        const t = Math.min(1, (d - h.lead) / B.len);
-        pos = B.at(t).add(across.scale((ch.homeLane - 0.5) * 1.6));
-        dir = B.to.subtract(B.from);
-        if (t < 1) done = false;
-      }
-      ch.moving = true;
-      this.placeChicken(ch, pos, faceAlong(dir), now);
-    }
+    // The trailer behind it, the chickens riding in it.
+    this.moveTrailer(now);
+    for (const ch of this.chickens) this.sitInTrailer(ch, now);
     if (done) this.arrive();
   }
 
-  // Off the bridge onto the next peak: its path starts right here.
+  // Off the bridge onto the next peak: its road starts right here.
   arrive() {
-    const old = this.P;
     this.cur += 1;
     const P = this.P;
     this.crossing = null;
-    // The cart first, then the climbers just ahead of it (pulling it).
-    this.cart.a = P.startA + 0.03;
-    this.cart.y = P.startY;
+    // The jeep first (driven by Blue), then the others just ahead of it.
     this.cart.held = this.runners[0];
+    this.parkCart(P.startA + 0.03, 0, 1);
+    const R = pathR(P, P.startA);
     this.runners.forEach((r, i) => {
-      r.a = P.startA + 0.03 + TRAIL / runR(P, P.startY) + i * 0.05;
-      r.y = P.startY;
-      r.vy = 0;
-      r.ground = true;
-      r.on = null;
-      r.dir = 1;
-      r.lane = r.laneF = i;
-      r.fuel = 1;
+      this.putOnRoad(r, P.startA + 0.03 + (i ? (TRAIL + 1) / R : 0), i ? 1.5 : 0);
+      Object.assign(r, { vy: 0, ground: true, dir: 1, fuel: 1, running: false, goal: null, aim: null, wantOff: 0 });
     });
-    // The chickens just behind the cart.
-    for (const ch of this.chickens) {
-      ch.a = Math.max(P.pathStart, P.startA + 0.03 - (1.2 + ch.i * 0.5) / runR(P, P.startY));
-      ch.y = P.startY;
-      ch.flying = false;
-      ch.dir = 1;
-    }
+    // (the trailer came across behind the jeep, the chickens in it)
+    this.chickensIn();
     // Keep the camera where it is, just measured from the new peak.
     const c = this.camera.position;
     this.camAngle = Math.atan2(c.x - P.cx, -(c.z - P.cz));
@@ -1900,7 +2793,6 @@ export default class Mountain {
     this.makePeak(this.cur + 1);
     const gone = this.peaks[this.cur - 2];
     if (gone) this.dropPeak(gone);
-    void old;
   }
 
   banner(title, sub) {
@@ -1940,18 +2832,20 @@ export default class Mountain {
       dir = new BABYLON.Vector3(along.z, 0.5, -along.x).add(along.scale(-0.35)).normalize();
       dist = Math.max(dist, 30);
     } else {
-      // Average angle (the short way round) and height.
-      const a = Math.atan2(rs.reduce((t, r) => t + Math.sin(r.a), 0), rs.reduce((t, r) => t + Math.cos(r.a), 0));
-      const y = rs.reduce((t, r) => t + r.y, 0) / rs.length;
+      // Average angle (the short way round) and height. (A chicken driving
+      // the jeep over a bridge: watch the jeep, then glide back to you.)
+      const who = this.chickenDrive ? [this.cart] : rs;
+      const ang = (r) => Math.atan2(r.x - P.cx, -(r.z - P.cz));
+      const a = Math.atan2(who.reduce((t, r) => t + Math.sin(ang(r)), 0), who.reduce((t, r) => t + Math.cos(ang(r)), 0));
+      const y = who.reduce((t, r) => t + r.y, 0) / who.length;
       // (the zoom-out moment: from the far side, away from the next mountain)
       const aim = this.zoomOverride ? P.outA + Math.PI : a;
       this.camAngle += turn(aim - this.camAngle) * (this.zoomOverride ? 1 - Math.pow(0.3, s) : k);
-      if (rs.length > 1) {
-        const p = rs.map((r) => spot(P, r.a, r.y, laneR(P, r.y, r.laneF, r.a)));
-        dist = Math.max(dist, BABYLON.Vector3.Distance(p[0], p[1]) * 1.3 + 12);
+      if (who.length > 1) {
+        dist = Math.max(dist, Math.hypot(rs[0].x - rs[1].x, rs[0].y - rs[1].y, rs[0].z - rs[1].z) * 1.3 + 12);
       }
       const t = Math.min(1, Math.max(0, ((this.camDist ?? dist) - ZOOM.start) / (far - ZOOM.start)));
-      const near = spot(P, this.camAngle, y + 1.5);
+      const near = this.chickenDrive ? new BABYLON.Vector3(this.cart.x, this.cart.y + 1.5, this.cart.z) : spot(P, this.camAngle, y + 1.5);
       const whole = new BABYLON.Vector3(P.cx, P.peak * 0.42, P.cz);
       want = BABYLON.Vector3.Lerp(near, whole, t * t);
       const ca = this.camAngle - 0.18;
@@ -2019,28 +2913,67 @@ export default class Mountain {
       // the finger lifts (a hold is the jetpack, not a tap).
       fingers.get(e.pointerId).r = this.runnerFor(e.clientX, stage);
     };
-    // A quick tap: run that way (auto run) or walk there (point & go).
-    // Two quick taps: stop.
+    // A quick tap on the mountain: run along the road that way (auto run) or
+    // walk to that spot (point & go). Two quick taps: stop.
     const tapped = (f, now) => {
       const r = f.r;
-      // Tapped the cart itself: let go of it (or grab it, if you're right by it).
+      // Tapped the cart itself: get out of it (or in, if you're right by it).
+      // Tapped the trailer (hitched): unhitch it.
+      if (this.tapTrailer(this.canvasXY(f.x, f.y, canvas))) return;
       if (this.tapCart(this.canvasXY(f.x, f.y, canvas), r)) return;
       if (now - (r.lastTap || 0) < DOUBLE_TAP_MS) {
         r.running = false;
         r.goal = null;
+        r.aim = null;
         r.lastTap = 0;
         return;
       }
       r.lastTap = now;
-      const at = this.canvasXY(f.x, f.y, canvas);
+      const P = this.P;
+      const hit = this.pickGround(f.x, f.y, canvas);
+      if (!hit) {
+        // (the sky: just which way, by which side of the climber it is)
+        if (r.mode === 'auto') {
+          r.dir = this.runners.length > 1 ? this.halfSide(f.x, r, stage) : this.sideOf(this.canvasXY(f.x, f.y, canvas), r);
+          r.goal = null;
+          r.running = true;
+        }
+        return;
+      }
+      const rc = roadAt(P, hit.x, hit.z, hit.y);
+      const [o0, o1] = offRange(P, rc.a);
+      const off = clamp(rc.off, o0, o1);
+      const p = roadSpot(P, rc.a, off);
+      const G = { a: rc.a, off, x: p.x, y: p.y, z: p.z };
+      // A bit of road a loop up (or down), not too far: straight there - the
+      // jetpack flies you up, or you hop off the edge and down.
+      const close = !this.driving(r) && Math.hypot(G.x - r.x, G.z - r.z) < 30;
+      // (the other side of a gap with no bridge: fly over it too)
+      const gap = Math.abs(baseY(P, rc.a) - baseY(P, r.ra)) <= 3 && P.gaps.find((g) => !g.built
+        && Math.abs(g.y - baseY(P, r.ra)) < 2 && Math.min(r.ra, rc.a) < g.a1 && Math.max(r.ra, rc.a) > g.a0);
+      r.aim = close && (gap || Math.abs(baseY(P, rc.a) - baseY(P, r.ra)) > 3)
+        ? { ...G, across: gap ? (gap.a0 + gap.a1) / 2 : null } : null;
+      r.hopped = false;
+      // In the jeep, a tap just behind it: back up to there (and stop).
+      if (this.driving(r)) {
+        const c = this.cart;
+        const dx = G.x - c.x;
+        const dz = G.z - c.z;
+        if (dx * Math.cos(c.yaw) - dz * Math.sin(c.yaw) < -1 && Math.hypot(dx, dz) < BACK_UP && Math.abs(G.y - c.y) < 3) {
+          r.running = false;
+          r.aim = null;
+          r.goal = { ...G, back: true };
+          return;
+        }
+      }
+      if (Math.abs(rc.a - r.ra) > 1e-3) r.dir = Math.sign(rc.a - r.ra);
       if (r.mode === 'auto') {
-        // Two players: the left part of your half = left, the right part = right.
-        r.dir = this.runners.length > 1 ? this.halfSide(f.x, r, stage) : this.sideOf(at, r).dir;
+        r.wantOff = off;
         r.goal = null;
         r.running = true;
       } else {
         r.running = false;
-        r.goal = r.a + this.sideOf(at, r).angle;
+        r.goal = G;
       }
     };
     const move = (e) => {
@@ -2052,15 +2985,7 @@ export default class Mountain {
         this.setZoom(pinch.zoom * pinch.d / Math.max(10, spread()));
         return;
       }
-      // A quick flick up or down changes lanes (as soon as it's far enough).
-      const dy = f.y - f.y0;
-      if (f.r && !f.swiped && !this.crossing && Math.abs(dy) > swipeDist() && Math.abs(dy) > Math.abs(f.x - f.x0)) {
-        f.swiped = true;
-        f.swiping = true;
-        f.r.lane = Math.max(0, Math.min(MAX_LANES - 1, f.r.lane + (dy < 0 ? -1 : 1)));
-      } else if (Math.hypot(f.x - f.x0, dy) > swipeDist() / 2) {
-        f.swiping = true; // (moving the finger: not a hold for the jetpack)
-      }
+      if (Math.hypot(f.x - f.x0, f.y - f.y0) > swipeDist() / 2) f.swiping = true; // (moving the finger: not a tap, or a hold for the jetpack)
     };
     const up = (e) => {
       const f = fingers.get(e.pointerId);
@@ -2099,25 +3024,34 @@ export default class Mountain {
     return { x: (cx - rect.left) * eng.getRenderWidth() / rect.width, y: (cy - rect.top) * eng.getRenderHeight() / rect.height };
   }
 
-  // Where climber r is on the screen, and where a step further round would be.
+  // Where on the mountain the screen spot (client x, y) is - or null (the sky).
+  pickGround(cx, cy, canvas) {
+    const rect = canvas.getBoundingClientRect();
+    const eng = this.scene.getEngine();
+    const k = eng.getHardwareScalingLevel();
+    const x = (cx - rect.left) * eng.getRenderWidth() / rect.width * k;
+    const y = (cy - rect.top) * eng.getRenderHeight() / rect.height * k;
+    const P = this.P;
+    const hit = this.scene.pick(x, y, (m) => m === P.terrain, false, this.camera);
+    return hit?.hit ? hit.pickedPoint : null;
+  }
+
+  // Where climber r is on the screen, and where a step further up the road would be.
   onScreen(r) {
     const eng = this.scene.getEngine();
     const view = this.camera.viewport.toGlobal(eng.getRenderWidth(), eng.getRenderHeight());
     const m = this.scene.getTransformMatrix();
-    const here = BABYLON.Vector3.Project(spot(this.P, r.a, r.y + 1), BABYLON.Matrix.Identity(), m, view);
-    const ahead = BABYLON.Vector3.Project(spot(this.P, r.a + 0.05, r.y + 1), BABYLON.Matrix.Identity(), m, view);
-    return { here, ahead };
+    const ahead = roadSpot(this.P, r.ra + 0.05, r.off, r.y + 1);
+    return {
+      here: BABYLON.Vector3.Project(new BABYLON.Vector3(r.x, r.y + 1, r.z), BABYLON.Matrix.Identity(), m, view),
+      ahead: BABYLON.Vector3.Project(ahead, BABYLON.Matrix.Identity(), m, view),
+    };
   }
 
-  // dir: which way round the path the tap is (1 = the way the angle grows).
-  // angle: how far round the path that spot is (for point & go).
+  // Which way along the road (1 = up it) a tap at screen spot `at` is.
   sideOf(at, r) {
     const { here, ahead } = this.onScreen(r);
-    const plusIsRight = ahead.x > here.x;
-    const dir = (at.x > here.x) === plusIsRight ? 1 : -1;
-    const perAngle = Math.max(1, Math.abs(ahead.x - here.x) / 0.05); // screen pixels per bit of angle
-    const angle = dir * Math.min(Math.PI / 2, Math.abs(at.x - here.x) / perAngle);
-    return { dir, angle };
+    return (at.x > here.x) === (ahead.x > here.x) ? 1 : -1;
   }
 
   // Two players: which climber a finger at screen x (client) belongs to.
@@ -2174,7 +3108,7 @@ export default class Mountain {
     const box = el('div', 'climb-start tap');
     Object.assign(box.style, { left: `${W / 2}px`, top: `${H * 0.45}px` });
     box.innerHTML = '<div class="climb-start-title">⛰️ Mountain Climb</div>'
-      + '<div class="climb-start-sub">Pull the cart 🛒 to the top of every peak!</div>';
+      + '<div class="climb-start-sub">Drive the jeep 🚙 to the top of every peak!</div>';
     const row = box.appendChild(el('div', 'climb-start-row'));
     for (const [on, label, note] of [[true, '🧟 Zombies', 'They chase you up the mountain'], [false, '🙂 No zombies', 'Just climbing']]) {
       const b = row.appendChild(el('div', `climb-choice${on === pick ? ' on' : ''}`));
@@ -2195,8 +3129,8 @@ export default class Mountain {
   showHint() {
     const { W, H } = this.world;
     const hint = el('div', 'climb-hint');
-    hint.innerHTML = '👆 Tap ahead to run · Hold for jetpack · 👆👆 Double-tap to stop<br>Swipe ↑↓ for lanes · 🛒 Pull the cart to the top (tap it to let go) · 3 🪙 build a bridge'
-      + (this.zombiesOn ? '<br>🧟 Don\'t let the zombies get your cart!' : '');
+    hint.innerHTML = '👆 Tap the road to go there (a ledge up: the jetpack flies you) · 👆👆 Double-tap to stop<br>🚙 Drive the jeep to the top (tap it to get in or out) · Tap the 🐔 trailer to unhitch it, back into it to hook it on · At a gap: 🪙 buy the bridge posts, walk to one side, fly to the other'
+      + (this.zombiesOn ? '<br>🧟 Don\'t let the zombies get your jeep!' : '');
     Object.assign(hint.style, { left: `${W / 2}px`, top: `${H * 0.3}px`, width: `${W * 0.88}px` });
     this.ui.append(hint);
     setTimeout(() => hint.remove(), 6000);
@@ -2212,7 +3146,7 @@ export default class Mountain {
     const box = el('div', 'winner');
     box.style.top = `${H * 0.3}px`;
     const best = Math.max(...this.runners.map((r) => r.y));
-    box.innerHTML = '<div class="winner-title" style="color:#7bd389">🧟 They got the cart!</div>'
+    box.innerHTML = '<div class="winner-title" style="color:#7bd389">🧟 They got the jeep!</div>'
       + `<div class="winner-sub">You made it to ${Math.round(best * METERS)} m · ${this.P.theme.icon} Peak ${this.cur + 1}</div>`;
     this.ui.append(box);
     button(this.ui, W / 2, H * 0.3 + 150, 'Climb again', () => this.onRestart(),
@@ -2251,7 +3185,11 @@ export default class Mountain {
       run.classList.add('auto-run');
       r.runBtn = run;
       const boost = this.roundButton(bx, by, B, 'BOOST', r.color, () => { r.boosting = true; }, () => { r.boosting = false; });
-      this.controls.push(run, boost);
+      // 🚙 Get in / get out (over the AUTO RUN button).
+      const car = this.roundButton(jx, jy - B - 22, B * 0.85, 'GET IN', r.color, () => this.jeepButton(r), null);
+      car.classList.add('jeep-btn');
+      r.jeepBtn = car;
+      this.controls.push(run, boost, car);
       // Jetpack fuel bar (top middle; the second player's under the first).
       const wrap2 = el('div', 'climb-fuel');
       Object.assign(wrap2.style, { left: `${W / 2}px`, top: `${40 + i * 44}px` });
@@ -2292,9 +3230,7 @@ export default class Mountain {
     const r = this.addRunner(1);
     // Start next to blue.
     const b = this.runners[0];
-    r.a = b.a - 2 / runR(this.P, b.y);
-    r.y = b.y;
-    r.lane = r.laneF = 1;
+    this.putOnRoad(r, b.ra - 2 / pathR(this.P, b.ra), clamp(b.off + 1.5, -ROAD + 0.7, ROAD - 0.7));
     r.dir = b.dir;
     this.layoutControls();
   }
@@ -2303,7 +3239,7 @@ export default class Mountain {
     const best = Math.max(...this.runners.map((r) => (this.crossing ? r.pos?.y ?? r.y : r.y)));
     this.altEl.textContent = `⛰️ ${Math.round(best * METERS)} m`;
     this.starEl.textContent = `⭐ ${this.collected}`;
-    this.coinEl.textContent = `🪙 ${this.coins}  ${this.cart.held ? '🛒✓' : '🛒'}`;
+    this.coinEl.textContent = `🪙 ${this.coins}  ${this.cart.held ? '🚙✓' : '🚙'}`;
     this.peakEl.textContent = `${this.P.theme.icon} Peak ${this.cur + 1}`;
     this.runners.forEach((r, i) => {
       const f = this.fuelEls[i];
@@ -2311,6 +3247,12 @@ export default class Mountain {
       f.fill.style.width = `${Math.round(r.fuel * 100)}%`;
       f.wrap.classList.toggle('empty', r.fuel < 0.05);
       // The mode button: green AUTO RUN, or blue POINT & GO.
+      if (r.jeepBtn) {
+        const inJeep = this.driving(r);
+        const label = inJeep ? '🚙 GET OUT' : '🚙 GET IN';
+        if (r.jeepBtn.firstChild.textContent !== label) r.jeepBtn.firstChild.textContent = label;
+        r.jeepBtn.classList.toggle('on', inJeep);
+      }
       if (r.runBtn) {
         const auto = r.mode === 'auto';
         r.runBtn.firstChild.textContent = auto ? 'AUTO RUN' : 'POINT & GO';
@@ -2332,25 +3274,6 @@ export default class Mountain {
 }
 
 // ---------- Helpers ----------
-
-// Bend a round (cone-shaped) mesh of peak P into its wavy shape: every point
-// moves in or out from the middle by the same wave() the path uses.
-function bend(mesh, P) {
-  const pos = mesh.getVerticesData(BABYLON.VertexBuffer.PositionKind);
-  const y0 = mesh.position.y;
-  for (let i = 0; i < pos.length; i += 3) {
-    const x = pos[i];
-    const z = pos[i + 2];
-    if (Math.hypot(x, z) < 1e-4) continue;
-    const k = 1 + wave(P, Math.atan2(x, -z), pos[i + 1] + y0);
-    pos[i] = x * k;
-    pos[i + 2] = z * k;
-  }
-  mesh.updateVerticesData(BABYLON.VertexBuffer.PositionKind, pos);
-  const normals = [];
-  BABYLON.VertexData.ComputeNormals(pos, mesh.getIndices(), normals);
-  mesh.updateVerticesData(BABYLON.VertexBuffer.NormalKind, normals);
-}
 
 // One mesh made of simple coloured parts (for thin instances: drawn many
 // times at once). parts: [kind 'box'|'cyl'|'sph', options, x, y, colour].
@@ -2451,3 +3374,6 @@ function seeded(seed) {
     return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
   };
 }
+
+// (for testing from the browser console)
+export const ground = { groundAt, terrainH, roadAt, roadW, roadY, baseY, cr };

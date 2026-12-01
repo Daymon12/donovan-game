@@ -284,8 +284,9 @@ export default class Ship {
     if (this.finger) {
       // The finger is on the screen and the view moves, so the spot it
       // points at moves too: hold a finger out in front and the ship keeps going.
-      this.target.x = this.finger.x + this.world.cameraX;
-      this.target.y = this.finger.y + this.world.cameraY;
+      const at = this.world.toBoard(this.finger.x, this.finger.y); // (zoomed out too)
+      this.target.x = at.x;
+      this.target.y = at.y;
     }
     // Map open: hands off the controls (the ship just drifts to a stop).
     if (this.controlsOff) this.target = { x: this.x, y: this.y };
@@ -449,14 +450,15 @@ export default class Ship {
   }
 
   moveBullets(dt) {
-    const { W, H, cameraX: cx, cameraY: cy } = this.world;
+    const { W, H } = this.world;
+    const v = this.world.view();
     for (const b of this.bullets) {
       b.x += b.vx * dt / 1000;
       b.y += b.vy * dt / 1000;
       b.mesh.position.x = b.x - W / 2;
       b.mesh.position.z = H / 2 - b.y;
       // Gone once it leaves the screen (in open space the view moves).
-      if (b.y < cy - 60 || b.y > cy + H + 60 || b.x < cx - 60 || b.x > cx + W + 60) this.removeBullet(b);
+      if (b.y < v.top - 60 || b.y > v.bottom + 60 || b.x < v.left - 60 || b.x > v.right + 60) this.removeBullet(b);
     }
   }
 

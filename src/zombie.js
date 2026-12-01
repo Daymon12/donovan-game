@@ -20,8 +20,22 @@
 //     and big zombies nearby are knocked out, and the boss loses half its health).
 //   - Turret trailers turn up now and then too (with a glowing ring round them).
 //     Drive over one and it hitches on behind the jeep; its own gun shoots
-//     zombies by itself. Tap the trailer to unhitch it: it stays put and keeps
+//     zombies by itself (with the same weapon as the jeep, once the jeep has
+//     bought one from the weapon box). Tap the trailer to unhitch it: it stays put and keeps
 //     shooting. Drive over it again to hitch it back on.
+//   - Wave 10: a road 🛣️ opens out of field B (on the right), and a horde of
+//     zombies comes after you. Drive out along the road and you're on the
+//     Log Road (logroad.js): a 3D race to the Mountain.
+//   - Jeep parts 🚙: bought with stars in your space station (My Jeep, see
+//     jeepshop.js). Only 2 fit at once; the jeeps start each game with them:
+//       🛡️ Armor  - 3 armor plates: a zombie that gets you breaks a plate
+//                   instead (and gets knocked back).
+//       🔧 Big jeep - a bit bigger, and it tows TWO turret trailers
+//                   (one behind the other).
+//       ⚡ Turbo   - a faster engine.
+//       🧲 Magnet - potions nearby float over to the jeep.
+//     (There was a garage pad 🔧 on the map selling these too; it's switched
+//     off now - GARAGE_ON.)
 //   - A gun turret on top of each jeep swings round by itself and shoots
 //     the closest zombie (if it's near enough).
 //   - Points: every zombie knocked out earns points (shown top left).
@@ -50,6 +64,7 @@ import { hex, glowMaterial, setVisibility, paint as paintModel } from './world.j
 import * as sound from './sound.js';
 import * as wii from './wiimote.js';
 import * as stars from './stars.js';
+import { attached } from './jeepshop.js';
 
 const JEEP_TOP_SPEED = 300;    // pixels per second
 const JEEP_TURN = 5;           // how fast it turns (radians per second)
@@ -128,6 +143,27 @@ const TOW_LENGTH = 62;         // from the tow ball to the middle of the trailer
 const TRAILER_GRAB = 30;       // drive this close (plus the jeep's size) to hitch on
 const TRAILER_TAP = 70;        // a tap this close to a hitched trailer unhitches it
 const TRAILER_REHITCH_MS = 1500; // just unhitched: can't hitch back on for this long
+const TRAILER_BACK = 36;       // a big jeep's second trailer hooks on this far behind the first one's middle
+// The garage 🔧: jeep upgrades. (Switched off: parts are bought in the
+// space station now. The upgrades below are what those parts do.)
+const GARAGE_ON = false;
+const GARAGE_WAVE = 3;         // it turns up at this wave
+const GARAGE_PRICE = 250;      // points for one upgrade
+const GARAGE_REACH = 70;       // drive this close (plus the jeep's size) to the garage pad
+const GARAGE_MOVE_MS = 1500;   // after a buy it vanishes, then pops up somewhere else
+const ARMOR_PLATES = 3;        // 🛡️ hits the armor takes before a zombie can catch the jeep
+const ARMOR_SAFE_MS = 1200;    // ...and after a plate breaks, the jeep can't be hit for this long
+const ARMOR_KNOCK = 90;        // the zombie that broke it gets knocked back this far
+const BIG_JEEP = 1.18;         // 🔧 how much bigger a big jeep looks
+const BIG_TRAILERS = 2;        //    trailers a big jeep can tow (a normal jeep: 1)
+const TURBO = 1.25;            // ⚡ top speed x1.25
+const MAGNET_REACH = 300;      // 🧲 potions this close float over to the jeep...
+const MAGNET_PULL = 260;       //    ...this fast
+const UPGRADES = {
+  armor: { label: '🛡️ Armor!', color: '#b8c4d6', has: (j) => j.armor > 0 },
+  big: { label: '🔧 Big jeep! Tows 2 trailers', color: '#ff9f1a', has: (j) => j.big },
+  turbo: { label: '⚡ Turbo engine!', color: '#ffe14d', has: (j) => j.turbo },
+};
 const TRAILER_GUN = { name: 'Trailer gun', ms: 320, shots: 1, spread: 0.08, damage: 1, speed: 800, size: 5, color: '#9dff6a' };
 // Rescue potion: only shows up while a jeep is caught. Grab it and that jeep comes back.
 const RESCUE = { color: '#ff4d6d', label: 'Rescue!' };
@@ -168,6 +204,11 @@ const BOX_WAVE = 5;            // the box first shows up at this wave
 const BOX_PRICE = 300;         // points for one go
 const BOX_MOVE_MS = 1500;      // after a buy it vanishes, then pops up somewhere else
 
+// The road 🛣️ to the Mountain: opens at this wave, with a horde behind you.
+const ROAD_WAVE = 10;
+const ROAD_HORDE = 14;         // fast zombies that come after you when it opens...
+const ROAD_HORDE_MS = 280;     // ...one this often
+
 // The spaceship 🚀: lands at this wave. Drive into it to fly off to space.
 const SHIP_WAVE = 9;
 const SHIP_SIZE = 130;         // (the Space Rocks ship, a bit bigger than the jeep)
@@ -201,11 +242,13 @@ export default class ZombieGame {
   // ({ wave, points, weapons, ship: { x, y } }, see toTrip()).
   // onSpace(state): got in the spaceship (screens.js flies you off to space).
   // dropOff: you came by rocket from space - it lands and drops you off.
-  constructor(world, ui, { onBack, onRestart, onSpace = null, resume = null, dropOff = false }) {
+  // onRoad(state): drove out along the road at wave 10 (screens.js: the Log Road).
+  constructor(world, ui, { onBack, onRestart, onSpace = null, onRoad = null, resume = null, dropOff = false }) {
     this.world = world;
     this.ui = ui;
     this.onRestart = onRestart;
     this.onSpace = onSpace;
+    this.onRoad = onRoad;
     const { W, H } = world;
     this.root = new BABYLON.TransformNode('zombie-game', world.scene);
     this.mats = makeMaterials(world.scene);
@@ -227,6 +270,7 @@ export default class ZombieGame {
 
     // Jeep 1 starts in the middle, pointing up. Jeep 2 joins with the button.
     this.jeeps = [this.makeJeep(W / 2, H / 2, 'green')];
+    this.fitParts(this.jeeps[0]);
     this.shots = [];
 
     this.zombies = [];   // zombies out of the ground, chasing
@@ -236,6 +280,7 @@ export default class ZombieGame {
     this.mines = [];     // land mines on the ground
     this.monkeys = [];   // drum monkeys (zombies chase these instead of the jeeps)
     this.trailers = [];  // turret trailers (hitched to a jeep, or standing on their own)
+    this.garage = null;  // the garage pad 🔧 (upgrades a jeep to a big jeep)
     this.started = performance.now();
     this.wave = 1;
     this.waveStarted = this.started;
@@ -307,7 +352,9 @@ export default class ZombieGame {
     const now = performance.now();
     const weapons = R.weapons || [];
     if (weapons.length > 1) this.joinSecondJeep();
-    this.jeeps.forEach((j, i) => { if (WEAPONS[weapons[i]]) j.weapon = weapons[i]; });
+    this.jeeps.forEach((j, i) => {
+      if (WEAPONS[weapons[i]]) j.weapon = weapons[i];
+    });
     if (this.wave >= BOX_WAVE) this.placeBox(now);
     if (this.wave >= SHIP_WAVE) {
       this.placeShip(R.ship);
@@ -327,6 +374,7 @@ export default class ZombieGame {
         j.model.rotation.y = j.heading;
       });
     }
+    if (this.wave >= ROAD_WAVE) this.openRoad(now);
     // The view jumps straight to the jeeps (no sliding across the map).
     this.followCamera(1);
     this.drawPoints();
@@ -345,6 +393,8 @@ export default class ZombieGame {
     sh.label.style.display = 'none';
     this.arriving = true;
     for (const j of this.jeeps) j.model.setEnabled(false);
+    // (Where each jeep ends up: it drives there out of the ship.)
+    const ends = this.jeeps.map((j) => ({ x: j.x, y: j.y }));
     const size = sh.model.scaling.clone();
     sh.model.position.copyFrom(this.world.at(sh.x, sh.y - 260, 330));
     sh.model.scaling.copyFrom(size.scale(2.6));
@@ -355,20 +405,46 @@ export default class ZombieGame {
       if (Math.random() < 0.5) this.world.burst(sh.x, sh.y - 260 * (1 - e) + 50, { count: 2, color: Math.random() < 0.5 ? '#ffb347' : '#fff2c4', size: [6, 14], dist: [10, 40], ms: 450, h: 20 });
     }, () => {
       if (this.destroyed) return;
+      this.world.shake(200, 5);
+      this.driveOut(sh, ends);
+    });
+  }
+
+  // Landed: the back of the ship opens and out drives the jeep (the second
+  // one just after), down a little ramp of dust, to where it starts.
+  driveOut(sh, ends) {
+    const DRIVE_MS = 1100;
+    this.jeeps.forEach((j, i) => {
+      const end = ends[i];
+      const heading = Math.atan2(end.x - sh.x, -(end.y - sh.y)); // (0 = up the screen)
+      j.heading = heading;
+      j.x = sh.x;
+      j.y = sh.y;
+      j.model.position.copyFrom(this.world.at(sh.x, sh.y, 0));
+      j.model.rotation.y = heading;
+      setTimeout(() => {
+        if (this.destroyed) return;
+        j.model.setEnabled(true);
+        this.world.animate(DRIVE_MS, (t) => {
+          const e = 1 - (1 - t) * (1 - t); // fast out of the ship, then slowing down
+          j.x = sh.x + (end.x - sh.x) * e;
+          j.y = sh.y + (end.y - sh.y) * e;
+          j.model.position.copyFrom(this.world.at(j.x, j.y, 0));
+          if (Math.random() < 0.4) this.world.burst(j.x - Math.sin(heading) * 40, j.y + Math.cos(heading) * 40, { count: 2, color: '#c8a27a', size: [5, 10], dist: [10, 30], ms: 400, h: 4 });
+        });
+      }, i * 450);
+    });
+    setTimeout(() => {
+      if (this.destroyed) return;
       this.arriving = false;
       sh.label.style.display = '';
       const now = performance.now();
       // A short head start: no zombies for a moment, and the jeeps blink (safe).
       this.nextZombieAt = Math.max(this.nextZombieAt, now + FIRST_ZOMBIE_MS);
-      for (const j of this.jeeps) {
-        j.model.setEnabled(true);
-        j.safeUntil = now + JOIN_SAFE_MS;
-        this.world.burst(j.x, j.y, { count: 12, color: '#7fe3ff', size: [6, 12], dist: [30, 90], ms: 450 });
-      }
-      this.world.shake(200, 5);
+      for (const j of this.jeeps) j.safeUntil = now + JOIN_SAFE_MS;
       this.popText(this.jeeps[0].x, this.jeeps[0].y - 70, '🧟 Zombie Planet!', '#7dffb0', 44);
       this.shipFliesAway();
-    });
+    }, DRIVE_MS + (this.jeeps.length - 1) * 450 + 100);
   }
 
   // The rocket lifts off again and goes.
@@ -546,6 +622,7 @@ export default class ZombieGame {
     const safest = this.safeSpot();
     const jeep = this.makeJeep(safest.x, safest.y, 'orange');
     jeep.safeUntil = performance.now() + JOIN_SAFE_MS;
+    this.fitParts(jeep);
     this.jeeps.push(jeep);
     this.joinButton.remove();
     this.world.burst(jeep.x, jeep.y, { count: 10, color: '#ffb347', size: [6, 12], dist: [40, 90], ms: 450 });
@@ -641,6 +718,7 @@ export default class ZombieGame {
 
   update(now, dt) {
     if (this.over || this.leaving || this.arriving) return;
+    this.lastDt = dt;
     const s = dt / 1000;
     for (const a of this.areas) a.tracks.update(now);
     // Music down while the wave track plays, back up after.
@@ -672,6 +750,7 @@ export default class ZombieGame {
       this.openPaths();
       if (this.wave === BOX_WAVE) this.placeBox(now);
       if (this.wave >= SHIP_WAVE && !this.ship) this.placeShip(); // (it lands again every wave from 9)
+      if (this.wave >= ROAD_WAVE) this.openRoad(now);
     }
 
     // A second Wii Remote pressing any button brings in Jeep 2.
@@ -693,6 +772,8 @@ export default class ZombieGame {
     this.updateMines(now);
     this.updateMonkeys(now);
     this.updateTrailers(now, s);
+    this.updateGarage(now);
+    this.updateRoad(now);
     this.updateShip(now);
 
     // New zombies (quicker each wave), but none while the wave track plays.
@@ -825,7 +906,7 @@ export default class ZombieGame {
       let diff = want - j.heading;
       diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // shortest way round
       j.heading += Math.max(-JEEP_TURN * s, Math.min(JEEP_TURN * s, diff));
-      const top = JEEP_TOP_SPEED * (this.hasBoost(j, 'speed', now) ? SPEED_BOOST : 1);
+      const top = JEEP_TOP_SPEED * (this.hasBoost(j, 'speed', now) ? SPEED_BOOST : 1) * (j.turbo ? TURBO : 1);
       j.speed += Math.max(-JEEP_BRAKE * s, Math.min(900 * s, top - j.speed));
     } else if (j.finger) {
       const dx = j.finger.x + this.world.cameraX - j.x; // (finger is on the screen; the view moves)
@@ -838,7 +919,7 @@ export default class ZombieGame {
         diff = Math.atan2(Math.sin(diff), Math.cos(diff)); // shortest way round
         j.heading += Math.max(-JEEP_TURN * s, Math.min(JEEP_TURN * s, diff));
         // Speed up, but slow down when nearly at the finger.
-        const top = JEEP_TOP_SPEED * (this.hasBoost(j, 'speed', now) ? SPEED_BOOST : 1);
+        const top = JEEP_TOP_SPEED * (this.hasBoost(j, 'speed', now) ? SPEED_BOOST : 1) * (j.turbo ? TURBO : 1);
         const wantSpeed = Math.min(top, dist * 4);
         j.speed += Math.max(-JEEP_BRAKE * s, Math.min(900 * s, wantSpeed - j.speed));
       } else {
@@ -1429,6 +1510,14 @@ export default class ZombieGame {
 
     for (const p of this.potions) {
       const age = now - p.born;
+      // 🧲 A jeep with the magnet pulls nearby potions over to it.
+      const mag = this.liveJeeps().find((j) => j.magnet && Math.hypot(j.x - p.x, j.y - p.y) < MAGNET_REACH);
+      if (mag) {
+        const d = Math.hypot(mag.x - p.x, mag.y - p.y) || 1;
+        const step = Math.min(d, MAGNET_PULL * (this.lastDt || 16) / 1000);
+        p.x += (mag.x - p.x) / d * step;
+        p.y += (mag.y - p.y) / d * step;
+      }
       // Bob up and down and slowly turn, so it catches the eye.
       p.model.position.copyFrom(this.world.at(p.x, p.y, 20 + Math.sin(age / 200) * 8));
       p.model.rotation.y = age / 500;
@@ -1599,15 +1688,32 @@ export default class ZombieGame {
 
   // The tow ball on the back of jeep j.
   hitchPoint(j) {
-    return { x: j.x - Math.sin(j.heading) * HITCH_BACK, y: j.y + Math.cos(j.heading) * HITCH_BACK };
+    const back = HITCH_BACK * (j.big ? BIG_JEEP : 1);
+    return { x: j.x - Math.sin(j.heading) * back, y: j.y + Math.cos(j.heading) * back };
+  }
+
+  // Where trailer t's tow bar hooks on: the jeep's tow ball (the first
+  // trailer), or the back of the trailer in front (a big jeep's second one).
+  towAnchor(t) {
+    if (!t.slot) return this.hitchPoint(t.jeep);
+    const front = this.trailers.find((o) => o.jeep === t.jeep && o.slot === t.slot - 1);
+    if (!front) return this.hitchPoint(t.jeep);
+    return { x: front.x - Math.sin(front.heading) * TRAILER_BACK, y: front.y + Math.cos(front.heading) * TRAILER_BACK };
+  }
+
+  // How many trailers jeep j can tow.
+  towRoom(j) {
+    return (j.big ? BIG_TRAILERS : 1) - this.trailers.filter((o) => o.jeep === j).length;
   }
 
   updateTrailers(now, s) {
-    for (const t of this.trailers) {
+    // (Front trailers first, so a second trailer follows where the first one is now.)
+    const order = [...this.trailers].sort((a, b) => (a.slot || 0) - (b.slot || 0));
+    for (const t of order) {
       if (t.jeep) {
         // Hitched: the tow bar keeps it TOW_LENGTH behind the tow ball, so it
         // swings round behind the jeep when it turns (like a real trailer).
-        const h = this.hitchPoint(t.jeep);
+        const h = this.towAnchor(t);
         let dx = t.x - h.x;
         let dy = t.y - h.y;
         let d = Math.hypot(dx, dy);
@@ -1622,13 +1728,13 @@ export default class ZombieGame {
           if (age > TRAILER_LASTS_MS) { t.gone = true; continue; }
           setVisibility(t.model, age > TRAILER_LASTS_MS - 2000 && Math.floor(age / 150) % 2 ? 0.25 : 1);
         }
-        const free = (jj) => !this.trailers.some((o) => o.jeep === jj); // (one trailer per jeep)
+        const free = (jj) => this.towRoom(jj) > 0; // (one trailer per jeep; two for a big jeep)
         const j = now >= t.noHitchUntil && this.liveJeeps().find((jj) => free(jj)
           && Math.hypot(jj.x - t.x, jj.y - t.y) < JEEP_RADIUS + TRAILER_GRAB);
         if (j) this.hitch(t, j, now);
       }
       // Its gun shoots zombies by itself (not before it's been hitched: until then it's a pickup).
-      if (t.everHitched) this.aimTurret(t, now, s, TRAILER_GUN);
+      if (t.everHitched) this.aimTurret(t, now, s, this.trailerGun(t));
       // The glowing ring says "drive over me" whenever it's not hitched.
       t.model.ring.setEnabled(!t.jeep);
       t.model.ring.scaling.setAll(1 + Math.sin(now / 180) * 0.08);
@@ -1640,14 +1746,25 @@ export default class ZombieGame {
   }
 
   // Hitch trailer t onto jeep j.
+  // A trailer's gun is the same weapon as its jeep's (a machine gun jeep
+  // tows a machine gun trailer). Unhitched, it keeps the weapon of the last
+  // jeep that towed it. (A jeep with just the starting gun: the trailer
+  // keeps its own quick green gun.)
+  trailerGun(t) {
+    const j = t.jeep || t.lastJeep;
+    return j && j.weapon !== 'gun' ? WEAPONS[j.weapon] : TRAILER_GUN;
+  }
+
   hitch(t, j, now) {
     const first = !t.everHitched;
+    t.slot = this.trailers.filter((o) => o.jeep === j).length; // (0 = first, 1 = behind that one)
     t.jeep = j;
+    t.lastJeep = j;
     t.everHitched = true;
     setVisibility(t.model, 1);
     // If it's not already behind the jeep (you drove over it from the
     // front or the side), it swings round to the back.
-    const h = this.hitchPoint(j);
+    const h = this.towAnchor(t);
     const bx = -Math.sin(j.heading);
     const by = Math.cos(j.heading);
     const dx = t.x - h.x;
@@ -1663,7 +1780,10 @@ export default class ZombieGame {
 
   // Let trailer t go: it stays right there, still shooting.
   unhitch(t, now) {
+    // (A trailer behind it hooks straight onto the jeep, or the one in front.)
+    for (const o of this.trailers) if (o.jeep && o.jeep === t.jeep && o.slot > t.slot) o.slot -= 1;
     t.jeep = null;
+    t.slot = 0;
     t.noHitchUntil = now + TRAILER_REHITCH_MS;
     this.world.burst(t.x, t.y, { count: 6, color: '#ffd84d', size: [4, 8], dist: [20, 50], ms: 300, h: 20 });
     this.popText(t.x, t.y - 40, 'Unhitched!', '#ffd84d', 30);
@@ -1682,10 +1802,201 @@ export default class ZombieGame {
     return true;
   }
 
+  // ---------- The road 🛣️ to the Mountain (wave 10) ----------
+
+  // The trees on the right of field B part, a road leads out, and a horde of
+  // fast zombies comes after you: time to go!
+  openRoad(now) {
+    if (this.road || !this.onRoad) return;
+    // (Any path that should be open by now and isn't, opens first - the road goes out of field B.)
+    for (const o of OPENINGS) if (o.wave <= this.wave && !this.fields[o.b]) this.openPath(o, { quiet: true });
+    const B = this.fields[1];
+    if (!B) return;
+    const wall = B.x + B.w;
+    const along = B.y + B.h * 0.5;
+    this.paths.push({ vertical: true, along, wall, toward: 1 });
+    const gap = { side: 'right', at: along - B.y };
+    B.gaps.push(gap);
+    redrawGrass(this, B);
+    this.clearPath(B, gap);
+    this.makeArrows();
+    const label = el('div', 'box-label road-label');
+    label.textContent = '🛣️ To the Mountain ➜';
+    this.ui.append(label);
+    this.road = { x: wall, y: along, label };
+    this.hordeLeft = ROAD_HORDE;
+    this.nextHordeAt = now + 1500;
+    setTimeout(() => {
+      if (this.destroyed) return;
+      const { W, H } = this.world;
+      const msg = el('div', 'wave-banner');
+      msg.textContent = '🧟 RUN! Take the road ➜';
+      Object.assign(msg.style, { left: `${W / 2}px`, top: `${H / 2 + 110}px`, fontSize: '64px' });
+      this.ui.append(msg);
+      setTimeout(() => msg.remove(), 2600);
+    }, 900);
+  }
+
+  // The horde comes out (a few at a time), the label points the way, and a
+  // jeep driving out along the road is off to the Log Road.
+  updateRoad(now) {
+    const R = this.road;
+    if (!R) return;
+    if (this.hordeLeft > 0 && now >= this.nextHordeAt) {
+      this.hordeLeft -= 1;
+      this.nextHordeAt = now + ROAD_HORDE_MS;
+      this.spawnZombie(now, 'fast');
+    }
+    const { W, H } = this.world;
+    const sx = R.x - 40 - this.world.cameraX;
+    const sy = R.y - 90 - this.world.cameraY;
+    const lx = Math.max(160, Math.min(W - 160, sx));
+    const ly = Math.max(170, Math.min(H - 40, sy));
+    R.label.style.left = `${lx}px`;
+    R.label.style.top = `${ly}px`;
+    R.label.classList.toggle('far', lx !== sx || ly !== sy);
+    const j = this.liveJeeps().find((jj) => jj.x > R.x - 45 && Math.abs(jj.y - R.y) < GAP_HALF); // (into the gap in the trees)
+    if (!j || this.leaving) return;
+    this.leaving = true;
+    this.popText(j.x, j.y - 60, '🛣️ Go go go!', '#ffd84d', 44);
+    const trip = this.toTrip();
+    setTimeout(() => { if (!this.destroyed) this.onRoad(trip); }, 500);
+  }
+
+  // ---------- The garage 🔧: jeep upgrades ----------
+
+  // A jeep's upgrades it hasn't got yet.
+  missingUpgrades(j) {
+    return Object.keys(UPGRADES).filter((k) => !UPGRADES[k].has(j));
+  }
+
+  // The pad turns up at wave 3 (and stays while a jeep still has something
+  // to buy). Drive on with enough points: an upgrade!
+  updateGarage(now) {
+    if (!GARAGE_ON) return;
+    const needed = this.liveJeeps().some((j) => this.missingUpgrades(j).length);
+    if (!this.garage) {
+      if (this.wave >= GARAGE_WAVE && needed) this.placeGarage();
+      return;
+    }
+    const g = this.garage;
+    if (g.moving) {
+      if (now < g.hiddenUntil) return;
+      this.placeGarage();
+    }
+    g.model.ring.scaling.setAll(1 + 0.05 * Math.sin(now / 220));
+    g.model.wrench.rotation.y = now / 600;
+    // The label sits above the pad (or waits at the edge of the screen, pointing).
+    const { W, H } = this.world;
+    const sx = g.x - this.world.cameraX;
+    const sy = g.y - this.world.cameraY - 80;
+    const lx = Math.max(130, Math.min(W - 130, sx));
+    const ly = Math.max(170, Math.min(H - 40, sy));
+    g.label.style.left = `${lx}px`;
+    g.label.style.top = `${ly}px`;
+    g.label.classList.toggle('far', lx !== sx || ly !== sy);
+    const j = this.liveJeeps().find((jj) => Math.hypot(jj.x - g.x, jj.y - g.y) < JEEP_RADIUS + GARAGE_REACH);
+    if (!j) return;
+    const choices = this.missingUpgrades(j);
+    if (!choices.length) {
+      if (now > g.nagUntil) {
+        this.popText(g.x, g.y - 60, 'All upgraded! ⭐', '#ffffff', 30);
+        g.nagUntil = now + 1500;
+      }
+      return;
+    }
+    if (this.points < GARAGE_PRICE) {
+      if (now > g.nagUntil) {
+        this.popText(g.x, g.y - 60, `Need ${GARAGE_PRICE} ⭐`, '#ffffff', 30);
+        g.nagUntil = now + 1500;
+      }
+      return;
+    }
+    this.points -= GARAGE_PRICE;
+    this.drawPoints();
+    const kind = pick(choices);
+    if (kind === 'armor') this.setArmor(j, ARMOR_PLATES);
+    if (kind === 'big') this.makeBig(j, true);
+    if (kind === 'turbo') j.turbo = true;
+    const u = UPGRADES[kind];
+    this.world.burst(j.x, j.y, { count: 20, color: u.color, size: [6, 14], dist: [40, 120], ms: 550, h: 20 });
+    this.world.shake(150, 4);
+    this.popText(j.x, j.y - 70, u.label, u.color, 42);
+    // Off it goes, then pops up somewhere else (like the weapon box).
+    g.moving = true;
+    g.hiddenUntil = now + GARAGE_MOVE_MS;
+    g.model.setEnabled(false);
+    g.label.style.display = 'none';
+  }
+
+  placeGarage() {
+    let x;
+    let y;
+    for (let tries = 0; tries < 30; tries++) {
+      const a = pick(this.areas);
+      x = a.x + between(170, a.w - 170);
+      y = a.y + between(190, a.h - 170);
+      const clear = (o) => !o || Math.hypot(o.x - x, o.y - y) > 260;
+      if (this.liveJeeps().every((j) => Math.hypot(j.x - x, j.y - y) > 300) && clear(this.box) && clear(this.ship)) break;
+    }
+    if (!this.garage) {
+      const label = el('div', 'box-label garage-label');
+      label.textContent = `🔧 ${GARAGE_PRICE} ⭐`;
+      this.ui.append(label);
+      this.garage = { model: makeGarage(this), label, nagUntil: 0 };
+      this.popText(x, y - 70, '🔧 Garage!', '#ff9f1a', 40);
+    }
+    const g = this.garage;
+    Object.assign(g, { x, y, moving: false, hiddenUntil: 0 });
+    g.model.setEnabled(true);
+    g.model.position.copyFrom(this.world.at(x, y, 0));
+    g.label.style.display = '';
+    this.world.burst(x, y, { count: 14, color: '#ff9f1a', size: [6, 12], dist: [40, 110], ms: 500, h: 20 });
+  }
+
+  // The parts on the jeep in the space station (My Jeep): fit them to jeep j.
+  fitParts(j) {
+    const on = attached();
+    if (on.includes('armor')) this.setArmor(j, ARMOR_PLATES);
+    if (on.includes('big')) this.makeBig(j);
+    if (on.includes('turbo')) j.turbo = true;
+    if (on.includes('magnet')) j.magnet = true;
+  }
+
+  // 🔧 Jeep j becomes a big jeep: a bit bigger, and room for two trailers.
+  makeBig(j) {
+    j.big = true;
+    j.model.scaling.setAll(BIG_JEEP);
+  }
+
+  // 🛡️ Armor: n plates (shown on the jeep's sides and front).
+  setArmor(j, n) {
+    j.armor = n;
+    j.model.plates.forEach((p, i) => p.setEnabled(i < n));
+  }
+
+  // A zombie got a jeep with armor: a plate breaks off instead, the zombie
+  // is knocked back, and the jeep can't be hit for a moment.
+  armorHit(j, z, now) {
+    this.setArmor(j, j.armor - 1);
+    j.safeUntil = now + ARMOR_SAFE_MS;
+    const dx = z.x - j.x;
+    const dy = z.y - j.y;
+    const d = Math.hypot(dx, dy) || 1;
+    this.moveBy(z, z.r, dx / d * ARMOR_KNOCK, dy / d * ARMOR_KNOCK);
+    this.world.burst((j.x + z.x) / 2, (j.y + z.y) / 2, { count: 12, color: '#b8c4d6', size: [6, 12], dist: [30, 90], ms: 450 });
+    this.world.shake(180, 6);
+    this.popText(j.x, j.y - 60, j.armor ? `🛡️ Armor! ${j.armor} left` : '🛡️ Armor gone!', '#d8e0ec', 34);
+  }
+
   // ---------- Getting caught ----------
 
   // A zombie got jeep j. It's out; when no jeeps are left, the game is over.
   crash(j, zombie, now) {
+    if (j.armor > 0) {
+      this.armorHit(j, zombie, now);
+      return;
+    }
     j.out = true;
     this.stopSteering(j);
     wii.rumble(wii.list()[this.jeeps.indexOf(j)], 400); // buzz the remote that was driving it
@@ -1757,6 +2068,7 @@ function makeMaterials(scene) {
     drumRed: m('drumRed', '#d23b2b'),
     drumTop: m('drumTop', '#f5efe0'),
     trailerBed: m('trailerBed', '#4d7a3a'),
+    armor: m('armor', '#9aa6b8'),
   };
 }
 
@@ -2094,7 +2406,7 @@ function makeTracks(game, area) {
 const JEEP_LENGTH = 100;
 const ORANGE_TINT = new BABYLON.Color3(1, 0.62, 0.3);
 
-function makeJeep(game, paint) {
+export function makeJeep(game, paint) {
   const { scene } = game.world;
   const M = game.mats;
   const jeep = new BABYLON.TransformNode('jeep', scene);
@@ -2150,6 +2462,18 @@ function makeJeep(game, paint) {
   }
   blade.setEnabled(false);
   jeep.blade = blade;
+
+  // Armor plates (the 🛡️ armor upgrade): one down each side and one on the
+  // front. One breaks off each time a zombie gets the jeep.
+  jeep.plates = [[-31, 0, 0], [31, 0, 0], [0, 49, Math.PI / 2]].map(([x, z, turn]) => {
+    const p = BABYLON.MeshBuilder.CreateBox('armorPlate', { width: 6, height: 20, depth: 64 }, scene);
+    p.material = M.armor;
+    p.position.set(x, 22, z);
+    p.rotation.y = turn;
+    p.parent = jeep;
+    p.setEnabled(false);
+    return p;
+  });
   jeep.wheels = [];
   return jeep;
 }
@@ -2425,6 +2749,41 @@ function makeMonkey(game) {
   monkey.scaling.setAll(1.6);
   Object.assign(monkey, { body, arms, drumTop, fuse });
   return monkey;
+}
+
+// The garage pad 🔧: a concrete pad with a glowing orange ring and a big
+// spinning wrench over it.
+function makeGarage(game) {
+  const { scene } = game.world;
+  const M = game.mats;
+  const node = new BABYLON.TransformNode('garage', scene);
+  node.parent = game.root;
+  const pad = BABYLON.MeshBuilder.CreateCylinder('garagePad', { diameter: 130, height: 4, tessellation: 32 }, scene);
+  pad.material = M.gunDark;
+  pad.parent = node;
+  pad.position.y = 2;
+  const ring = BABYLON.MeshBuilder.CreateTorus('garageRing', { diameter: 150, thickness: 6, tessellation: 40 }, scene);
+  ring.material = glowMaterial(scene, '#ff9f1a');
+  ring.parent = node;
+  ring.position.y = 4;
+  node.ring = ring;
+  // The wrench: a handle, and a C-shaped head at each end.
+  const wrench = new BABYLON.TransformNode('wrench', scene);
+  wrench.parent = node;
+  wrench.position.y = 40;
+  const steel = glowMaterial(scene, '#ffd9a0');
+  const handle = BABYLON.MeshBuilder.CreateBox('wrench', { width: 10, height: 6, depth: 70 }, scene);
+  handle.material = steel;
+  handle.parent = wrench;
+  for (const end of [-1, 1]) {
+    const head = BABYLON.MeshBuilder.CreateTorus('wrench', { diameter: 26, thickness: 7, tessellation: 16, arc: 0.7 }, scene);
+    head.material = steel;
+    head.parent = wrench;
+    head.position.z = end * 38;
+    head.rotation.y = end > 0 ? 0 : Math.PI;
+  }
+  node.wrench = wrench;
+  return node;
 }
 
 // A turret trailer: a green flatbed on two wheels, a tow bar out the front

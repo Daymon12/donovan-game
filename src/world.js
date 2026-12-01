@@ -68,6 +68,33 @@ export async function createWorld(canvas, W, H) {
     cameraX: 0,
     cameraY: 0, // (board pixels down: the camera itself moves along -z)
 
+    // Zoom (Space Rocks: pinch to zoom out). 1 = normal; 0.5 = you see twice
+    // as far each way and everything looks half the size. The middle of the
+    // screen stays where it is.
+    zoom: 1,
+    setZoom(z) {
+      world.zoom = z;
+      camera.orthoLeft = -W / 2 / z;
+      camera.orthoRight = W / 2 / z;
+      camera.orthoTop = H / 2 / z;
+      camera.orthoBottom = -H / 2 / z;
+    },
+    // Board spot -> where it is on the screen, and back again.
+    toScreen(x, y) {
+      return { x: (x - world.cameraX - W / 2) * world.zoom + W / 2, y: (y - world.cameraY - H / 2) * world.zoom + H / 2 };
+    },
+    toBoard(sx, sy) {
+      return { x: (sx - W / 2) / world.zoom + world.cameraX + W / 2, y: (sy - H / 2) / world.zoom + world.cameraY + H / 2 };
+    },
+    // The part of the board you can see right now.
+    view() {
+      const w = W / world.zoom;
+      const h = H / world.zoom;
+      const left = world.cameraX + W / 2 - w / 2;
+      const top = world.cameraY + H / 2 - h / 2;
+      return { left, top, right: left + w, bottom: top + h, w, h };
+    },
+
     // Board spot (x, y) -> 3D position. h = height above the board.
     at(x, y, h = 0) {
       return new BABYLON.Vector3(x + world.originX - W / 2, h, H / 2 - y);

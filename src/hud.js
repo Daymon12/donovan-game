@@ -170,11 +170,12 @@ export function makePanel(ui, ship, { top, y, height, width }) {
     },
     // Open space: the 🔥 button becomes the 🗺️ map (onMap), and a Boost
     // button appears - hold it to fire the thrusters (onBoost(true/false)).
-    spaceMode({ onMap, onBoost, hook, onHook }) {
+    // mapIcon: what the map button shows ('🔍' when it's the zoom button instead).
+    spaceMode({ onMap, onBoost, hook, onHook, mapIcon = '🗺️' }) {
       const old = buttons.lava;
       delete buttons.lava;
       const mapBtn = el('div', 'power map-btn tap');
-      mapBtn.textContent = '🗺️';
+      mapBtn.textContent = mapIcon;
       mapBtn.style.fontSize = `${Math.round(small * 0.5)}px`;
       mapBtn.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
