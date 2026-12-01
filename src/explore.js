@@ -406,7 +406,7 @@ export default class Explore {
     if (key === 'chicken') {
       label.classList.add('tap');
       label.addEventListener('pointerdown', (e) => e.stopPropagation());
-      label.addEventListener('click', () => this.beginLanding(this.place(key)));
+      label.addEventListener('pointerup', () => this.beginLanding(this.place(key)));
     }
     this.game.ui.append(label);
     return { key, x, y, r, body, ring, label, mats, look, level: lvl, armed: true };

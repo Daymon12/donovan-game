@@ -2,6 +2,7 @@
 import { createWorld } from './world.js';
 import { showTitle } from './screens.js';
 import * as sound from './sound.js';
+import { setUpTouch, pressBackButton } from './touch.js';
 
 // The game's size matches the shape of the screen it starts on, so it fills
 // the whole iPad with no empty bands. The short side is always 834
@@ -21,6 +22,7 @@ const H = startedPortrait ? LONG_SIDE : SHORT_SIDE;
 // pixels, scaled to fit the screen (like Phaser's FIT mode).
 const stage = document.getElementById('stage');
 const ui = document.getElementById('ui');
+setUpTouch({ findBack: () => pressBackButton(ui) }); // no magnifier; swipe from the left edge = Back
 stage.style.width = `${W}px`;
 stage.style.height = `${H}px`;
 function fit() {

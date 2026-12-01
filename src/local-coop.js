@@ -13,6 +13,7 @@
 // server (tools/local-coop.mjs), both with pairing/lobby.js.
 import { PAIRING_URL } from './coop-config.js';
 import { connectPairing, connectLan } from './online-pairing.js';
+import { setUpTouch, pressBackButton } from './touch.js';
 
 const byId = (id) => document.getElementById(id);
 const options = new URLSearchParams(location.search);
@@ -150,7 +151,7 @@ function figure(p, { inParty = false } = {}) {
     pill.className = 'join-pill';
     pill.textContent = 'Tap to join';
     f.append(pill);
-    f.onclick = () => {
+    f.onpointerup = () => {
       notice = '';
       if (pairing?.send('join', { host: p.id })) status.textContent = `Joining ${p.name}…`;
     };
@@ -589,7 +590,7 @@ async function openPeer() {
       video.onplaying = () => { clearTimeout(connectionTimer); showGame(); };
       void video.play().catch(() => {
         status.textContent = 'Tap the screen to watch the game.';
-        lobbyEl.onclick = () => { lobbyEl.onclick = null; void video.play().catch(() => {}); };
+        lobbyEl.onpointerup = () => { lobbyEl.onpointerup = null; void video.play().catch(() => {}); };
       });
     };
   }
@@ -739,6 +740,15 @@ async function connectLobby() {
 }
 
 void connectLobby();
+
+// No magnifier; swipe from the left edge: leave the game (or the lobby).
+setUpTouch({
+  findBack() {
+    if (!lobbyEl.hidden) return () => byId('local-back').click();
+    const visible = [byId('local-exit'), byId('space-exit')].find((b) => b.offsetParent !== null);
+    return pressBackButton(ui) || (visible ? () => visible.click() : null);
+  },
+});
 
 // ---------- Controls (the other device, and the host on the jeep planet) ----------
 
