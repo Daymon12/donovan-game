@@ -1,0 +1,78 @@
+'use strict';
+// The funnel's door: git runs this before every commit in the repo (tools/git-hooks/). Commits that touch nothing in rebuild/
+// pass straight through, so the old game keeps working as before. A commit that touches rebuild/ must:
+//   1. hold only rebuild/ files (plus the harness wiring in WIRING), so each rebuild commit is about the rebuild alone;
+//   2. have everything in rebuild/ staged, so the checks see exactly what gets committed;
+//   3. pass node rebuild/tools/check.cjs (the gate and every test);
+//   4. be named "Rebuild R<n>: <what changed>" for a step in memory/plan.yaml that is doing or done.
+// Every verdict is logged to rebuild/memory/log/gate.jsonl (local, out of git), so it shows what the funnel caught.
+// Usage (git hooks only): node rebuild/tools/commit-guard.cjs pre | msg <message file>
+const fs = require('node:fs');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
+const { readPlan, stepById } = require('./plan-file.cjs');
+const { runAll } = require('./check.cjs');
+
+const ROOT = path.resolve(__dirname, '..');
+const REPO = path.resolve(ROOT, '..');
+const WIRING = new Set(['.claude/settings.json', '.gitignore']);
+const MESSAGE = /^Rebuild (R\d+): (\S.{7,})$/;
+
+const git = args => spawnSync('git', ['-C', REPO, ...args], { encoding: 'utf8' }).stdout || '';
+const staged = () => git(['diff', '--cached', '--name-only', '-z']).split('\0').filter(Boolean);
+
+function log(entry) {
+  const dir = path.join(ROOT, 'memory', 'log');
+  fs.mkdirSync(dir, { recursive: true });
+  fs.appendFileSync(path.join(dir, 'gate.jsonl'), JSON.stringify({ time: new Date().toISOString(), ...entry }) + '\n');
+}
+
+// Rule 1 and 2. Returns the reasons the commit may not go ahead ([] = fine).
+function shapeProblems(files, statusLines) {
+  const out = [];
+  const others = files.filter(f => !f.startsWith('rebuild/') && !WIRING.has(f));
+  if (others.length) out.push(`A rebuild commit holds only rebuild/ files. Commit these on their own: ${others.join(', ')}`);
+  const loose = statusLines.filter(l => l.slice(1, 2) !== ' ' || l.startsWith('??')).map(l => l.slice(3));
+  if (loose.length) out.push(`Stage all of rebuild/ so the checks see what is committed (ship.cjs does this): ${loose.join(', ')}`);
+  return out;
+}
+
+// Rule 4 on the first line of a commit message.
+function messageProblem(message, plan) {
+  const first = String(message).split(/\r?\n/)[0].trim();
+  const m = first.match(MESSAGE);
+  if (!m) return `Name a rebuild commit "Rebuild R<n>: <what changed for Donovan or the rebuild>" (got "${first}")`;
+  const step = stepById(plan, m[1]);
+  if (!step) return `${m[1]} is not a step in rebuild/memory/plan.yaml`;
+  if (step.status === 'todo') return `${m[1]} is still todo: set it to doing in the plan first (one step at a time)`;
+  return '';
+}
+
+function pre() {
+  const files = staged();
+  if (!files.some(f => f.startsWith('rebuild/'))) return 0;
+  const problems = shapeProblems(files, git(['status', '--porcelain', '--', 'rebuild']).split('\n').filter(Boolean));
+  if (problems.length) {
+    log({ hook: 'pre', ok: false, reason: 'shape', problems });
+    problems.forEach(p => console.error('rebuild commit refused: ' + p));
+    return 1;
+  }
+  const failed = runAll(true);
+  log({ hook: 'pre', ok: !failed.length, files: files.length, failed });
+  if (failed.length) console.error('rebuild commit refused: the checks failed. Fix the code (never the rules), then commit again.');
+  return failed.length ? 1 : 0;
+}
+
+function msg(file) {
+  if (!staged().some(f => f.startsWith('rebuild/'))) return 0;
+  const problem = messageProblem(fs.readFileSync(file, 'utf8'), readPlan(ROOT));
+  log({ hook: 'msg', ok: !problem, problem: problem || undefined });
+  if (problem) console.error('rebuild commit refused: ' + problem);
+  return problem ? 1 : 0;
+}
+
+module.exports = { WIRING, MESSAGE, shapeProblems, messageProblem };
+if (require.main === module) {
+  const [mode, file] = process.argv.slice(2);
+  process.exitCode = mode === 'pre' ? pre() : mode === 'msg' ? msg(file) : 2;
+}

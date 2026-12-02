@@ -1,0 +1,5 @@
+{
+  "private": true,
+  "type": "module",
+  "description": "Marks rebuild/*.js as ES modules so node --check and the tests read them like the browser does. No dependencies."
+}

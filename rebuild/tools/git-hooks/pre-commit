@@ -1,0 +1,4 @@
+#!/bin/sh
+# Rebuild funnel: commits touching rebuild/ must pass its checks (rebuild/tools/commit-guard.cjs). Others pass through.
+# Enabled once per clone with: git config core.hooksPath rebuild/tools/git-hooks
+exec node rebuild/tools/commit-guard.cjs pre

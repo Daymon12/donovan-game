@@ -1,0 +1,155 @@
+# THE SPEC: what the owner wants the game to be. It is the front of the funnel, before plan.yaml.
+#
+#   owner's words  ->  spec.yaml (ideas: raw -> shaped -> agreed)  ->  plan.yaml (a step)  ->  gate + commits  ->  game
+#
+# FOR THE OWNER: just talk. Say ideas, changes, likes, dislikes, "Donovan loves X", "Y annoys him", in any order, as
+# messy as you like. Claude files each one here in your own words, then shapes it and asks what it needs to know.
+# Nothing becomes code until you have agreed it. Say "show the spec" (or "show the farm ideas") to see where it stands.
+#
+# FOR CLAUDE: how to keep this file. tools/gate.cjs checks its shape, so a bad entry blocks the next commit.
+#   - File every idea the owner gives, the same turn, as status raw. "said" keeps his words (trimmed, never reworded).
+#     One idea per entry: split a message holding three ideas into three. Never drop one silently; status dropped + why.
+#   - Shape it (status shaped): "want" is your restatement in a line; "questions" is what you still need to ask
+#     ("; " between questions). Ask them in your reply, a few at a time, the biggest first.
+#   - Agreed: the owner said yes to the "want". It needs "seen_when": how anyone can see it is there in the game.
+#   - Planned: a plan step (plan.yaml) carries it; "step" names it (R5). Built: that step shipped it.
+#   - Ideas that are really rules ("he must never lose his chickens") also get a guardrail entry below: a check, test or
+#     gate rule that keeps it true forever. Guardrails are how the spec gets into the funnel's walls, not only its steps.
+#   - Questions are yours to ask the owner; answered ones keep the answer; parked ones keep why.
+#   - Pillars are the few promises every mode keeps. Modes: what each one IS, in one line, so ports keep the heart of it.
+#   - Ship spec edits like any rebuild work: node rebuild/tools/ship.cjs R1 "Spec: <what was added>".
+#   - A list item that starts with "word:" must be quoted. One line per value.
+#
+# Shapes (fields in [] are needed from that status on):
+#   ideas:      id S<n>, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step],
+#               [dropped: why]. kind: feature, change, fix, feel, rule, remove. status: raw, shaped, agreed, planned, built, dropped.
+#               area: whole-game, core, kit, shell, or a mode (space, bird, zombie, logroad, mountain, farm, coop).
+#   questions:  id Q<n>, ask, area, status (open, answered, parked), [answered: answer], [parked: why].
+#   pillars:    id P<n>, text, status (proposed, agreed, dropped).
+#   modes:      name, is (one line), status (proposed, agreed), keep (what must survive the port).
+#   guardrails: id G<n>, rule, why, from (S/P ids), status (proposed, agreed, built, dropped), [built: built_by].
+
+game:
+  - "For Donovan; played on an iPad from the home screen, works offline (from the old game)"
+  - "A hub in space: every other game is a planet you fly to (from the old game)"
+  - "Co-op on a second device over the LAN or online pairing (from the old game)"
+
+pillars:
+  - id: P1
+    text: "Donovan can play every mode without reading instructions"
+    status: proposed
+  - id: P2
+    text: "Nothing he earned is ever lost: stars, ships, chickens, farm and levels carry over, including into the rebuild"
+    status: proposed
+  - id: P3
+    text: "Works offline on the iPad home screen"
+    status: proposed
+  - id: P4
+    text: "Every mode moves the same way: one joystick, tap-to-go, the jetpack"
+    status: proposed
+  - id: P5
+    text: "Back always works, from anywhere, and never freezes"
+    status: proposed
+
+modes:
+  - name: space
+    is: "Space Rocks: fly your built ship around the galaxy, smash asteroids, land on planets to enter the other games"
+    status: proposed
+    keep: ask the owner
+  - name: bird
+    is: "Bird Words: read sight-word sentences, fly the bird to the tree, win birds"
+    status: proposed
+    keep: ask the owner
+  - name: zombie
+    is: "Zombie Jeep: drive a jeep with a chicken gunner, survive zombie waves, buy upgrades in the jeep shop"
+    status: proposed
+    keep: ask the owner
+  - name: logroad
+    is: "Log Road: drive the jeep and trailer down a road of logs, ramps and a cliff"
+    status: proposed
+    keep: ask the owner
+  - name: mountain
+    is: "Mountain Climb: drive and walk up a mountain with your chickens, caves with zombies, a spaceship on top"
+    status: proposed
+    keep: ask the owner
+  - name: farm
+    is: "Chicken Farm: dig, chop trees, break rocks, store wood and hay in the barn, mow, raise chickens"
+    status: proposed
+    keep: ask the owner
+  - name: coop
+    is: "Co-op: a second player joins from another device"
+    status: proposed
+    keep: ask the owner
+
+ideas:
+  - id: S1
+    said: "do what you are saying to do to tighten up the mechanics and unify"
+    date: 2026-12-02
+    area: whole-game
+    kind: change
+    status: planned
+    want: "One shared core and kit (controls, camera, characters, saving, Back) that every mode is rebuilt on"
+    questions: none
+    seen_when: "every mode moves, saves and goes Back the same way, and no mode carries its own copy of the shared parts"
+    step: R2
+
+questions:
+  - id: Q1
+    ask: "How old is Donovan, and how well does he read? (sets how much text, how hard Bird Words gets, button sizes)"
+    area: whole-game
+    status: open
+  - id: Q2
+    ask: "Which modes does he play most, which does he skip, and why do you think?"
+    area: whole-game
+    status: open
+  - id: Q3
+    ask: "In each mode, what is the one thing he would be upset to lose? (fills each mode's keep)"
+    area: whole-game
+    status: open
+  - id: Q4
+    ask: "Should modes merge, split or go? (Log Road and Mountain share the jeep; is Log Road its own place?)"
+    area: whole-game
+    status: open
+  - id: Q5
+    ask: "One progress thread across every mode (stars, ship parts, chickens) or does each mode stand alone?"
+    area: whole-game
+    status: open
+  - id: Q6
+    ask: "Is co-op still played, and by whom on which devices? Keep, simplify or drop it?"
+    area: coop
+    status: open
+  - id: Q7
+    ask: "The Space Rocks rock round is switched off in the old game. Bring it back or drop it?"
+    area: space
+    status: open
+  - id: Q8
+    ask: "Should the rebuild look like the old game, or is this the time for a new look?"
+    area: whole-game
+    status: open
+  - id: Q9
+    ask: "How long does he play at a time, and does he play alone? (sets saving, checkpoints, and anything online)"
+    area: whole-game
+    status: open
+
+guardrails:
+  - id: G1
+    rule: "Touch and pointer input lives only in kit/controls; modes cannot write their own"
+    why: "keeps every mode moving the same way"
+    from: P4
+    status: built
+    built_by: tools/areas.json owners (gate rule owner)
+  - id: G2
+    rule: "Every save version has an upgrade test from a fixture of the real old save keys"
+    why: "nothing he earned is lost"
+    from: P2
+    status: proposed
+  - id: G3
+    rule: "The smoke page enters every mode, presses Back, and fails if it freezes or leaves anything behind"
+    why: "Back always works"
+    from: P5
+    status: proposed
+  - id: G4
+    rule: "The offline file list is generated, and the gate fails when it is out of date"
+    why: "works offline"
+    from: P3
+    status: proposed

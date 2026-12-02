@@ -1,0 +1,84 @@
+# Rebuild of Donovan's Games
+
+The game is rebuilt here, in `rebuild/`, one plan step at a time, on a shared core and kit. The old game at the repo root
+keeps running and shipping until the switch-over step. Everything that enters `rebuild/` goes through the funnel below.
+
+## The spec (what the game should be)
+
+`rebuild/memory/spec.yaml` is the front of the funnel: owner's words -> spec idea (raw -> shaped -> agreed) -> plan step ->
+gate and commits -> game. **Nothing becomes a plan step until the owner has agreed it in the spec.** The rules for keeping it
+are at the top of the file; the short version:
+
+- The owner just talks. File every idea the same turn as `raw`, in his words, one idea per entry. Never drop one silently.
+- Shape it (`want` in a line, `questions`), ask the questions a few at a time, biggest first. His yes makes it `agreed`
+  (with `seen_when`). A plan step that carries it makes it `planned` (`step: R5`).
+- Ideas that are rules ("never lose his chickens") also get a `guardrails` entry: the test or gate rule that keeps it true.
+- `pillars` are the promises every mode keeps; `modes` say what each mode *is* and what must survive its port.
+- `node rebuild/tools/spec-file.cjs` shows it by area (`farm`, `space`, ...); `--open` lists what you still owe.
+- While R1 is the step in hand, the prompt hook reminds you on every message to catch ideas.
+
+## Memory
+
+`rebuild/memory/plan.yaml` is the rebuild's memory: goal, owner decisions, steps (R0, R1, ...), lessons, slips. The hooks
+bring it in (`harness/prompt.cjs`: a one-line status on a session's first prompt, the full brief the first time the
+rebuild comes up). Rebuild facts go in the plan, never in Claude's own memory folder.
+
+- **decisions:** what the owner settled, with the date: `"Bird Words keeps the old voice files (owner 2026-12-05)"`.
+- **lessons:** what a step taught that the next step should know (one line each).
+- **slips:** what went wrong: `"what | caught by gate, test, preview, claude or owner | the check that would have caught it sooner"`.
+  Several slips of one kind caught late point at a missing guardrail: propose the gate rule or test to the owner.
+- Quote a list item that starts with `word:` so it stays text. `node rebuild/tools/plan-file.cjs` prints where things stand.
+
+## Architecture (enforced by the gate)
+
+`rebuild/tools/areas.json` is the architecture. Game layers import only downward: **core < kit < mode < shell**.
+
+| Layer | Folder | What |
+|---|---|---|
+| core | `src/core/` | engine, stage, one scene per mode, screen manager, save, settings, sound, ui helpers, net |
+| kit | `src/kit/` | entities, controls, camera: the parts every mode builds from |
+| mode | `src/modes/<name>/` | one area per folder, automatically. `index.js` exports default `{ enter, update, exit }`; numbers in `tuning.js` |
+| shell | `src/main.js`, `src/shell/` | start-up, title, space map. Reaches a mode only through its `index.js` |
+
+- One mode never imports another; what two modes share moves down to kit.
+- Imports are relative paths to files inside `rebuild/`. Babylon is the global `BABYLON` (from `../lib`). Assets load from `../assets`.
+- **Owners:** some capabilities have one owner file, and only it may touch them: the engine and render loop (`core/engine.js`),
+  making a scene (`core/scene.js`), storage (`core/save.js`), screen size (`core/stage.js`), audio (`core/sound.js`),
+  touch and pointer listeners (`kit/controls/`), the network (`core/net.js`, `core/assets.js`). Everyone else asks the owner.
+- Changing `layers`, `owners` or an area in `areas.json` is a design decision: tell the owner first.
+
+## Gate rules (all hard; there is no baseline)
+
+`node rebuild/tools/gate.cjs` (`--areas` for each area's size). A failure means fix the code. Never weaken a rule, a test or the
+area map to pass.
+
+- File at most **800 lines** (past 600, plan the split), function at most **60**, line at most **160** characters.
+- Every file opens with a comment saying what it is for.
+- No `console.log`/`debugger` in `src/`, no TODO/FIXME/"for now", no empty `catch`, no HTML strings (`innerHTML`,
+  `insertAdjacentHTML`) in `src/`: screens are built with the ui helpers.
+- Every file is in exactly one area; every `src/` file is named by a test in `tests/`; every area with files has a test.
+- The plan reads, step ids are unique, one step is `doing`, and a `done` step has `audited: <date> | <what was fixed, or clean>`.
+
+## The funnel
+
+1. **Start a step:** set it `doing` in the plan (one at a time). `node rebuild/tools/plan-file.cjs` lists the old files it
+   replaces and the old-game commits since `legacy_base` that touched them: port those too.
+2. **Port in small pieces:** read the old code, copy it in, and reshape it to fit the layers and limits. Never import the old game.
+   Pull shared parts down to kit or core instead of copying them twice.
+3. **Test behaviour:** `tests/<area>-<topic>.tests.mjs` for game files (plain node, `node:assert`), named after the files they cover.
+4. **Check:** `node rebuild/tools/check.cjs --quiet` (gate plus every test).
+5. **Ship:** `node rebuild/tools/ship.cjs R<n> "<what changed>"`. It stages all of `rebuild/` and commits. The git hooks refuse a
+   commit unless it holds only `rebuild/` files, everything in `rebuild/` is staged, the checks pass, and it is named
+   `Rebuild R<n>: ...` for a step that is doing or done. A step may take many ships. Never `--no-verify`. Never push (the owner does).
+6. **See it:** for anything that renders, start the `game` preview server and open `http://localhost:8080/rebuild/` at iPad size.
+7. **Finish the step (audit):** the done_when is met and seen; `check.cjs` passes; no file in the touched areas is near 800 lines
+   without a planned split; nothing duplicated across areas; nothing half-switched left behind; every old file in `replaces` is
+   fully covered. Then write `status: done`, the `audited:` line, any lessons and slips, and ship that as the step's last commit.
+
+The Stop hook (`harness/stop.cjs`) holds a turn once while `rebuild/` has uncommitted work or a done step has no commit.
+Answer it by shipping, or say in one line what is half done.
+
+## Never
+
+- Change old-game files in a rebuild commit. Fixes to the old game are their own commits, outside the funnel.
+- Turn the hooks off or work around them. Setup once per clone: `git config core.hooksPath rebuild/tools/git-hooks`.

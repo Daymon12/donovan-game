@@ -1,0 +1,40 @@
+{
+ "about": "The rebuild's architecture. Game layers import only downward: core < kit < mode < shell. Each folder in src/modes/ is its own area (mode-<name>) automatically. owners: a capability only its owner files may touch. Read by tools/gate-areas.cjs.",
+ "layers": { "core": 0, "kit": 1, "mode": 2, "shell": 3 },
+ "modesDir": "src/modes",
+ "areas": {
+  "core": {
+   "type": "core",
+   "purpose": "Engine, stage, one scene per mode, screen manager (enter/update/exit, Back), versioned save, settings, sound, ui helpers, version.",
+   "files": ["src/core/**"],
+   "tests": ["tests/core*.tests.*"]
+  },
+  "kit": {
+   "type": "kit",
+   "purpose": "Parts every mode builds from: entities (jeep, hen, person, zombie, tree, rock, ship), controls (joystick, tap-to-go, jetpack), camera.",
+   "files": ["src/kit/**"],
+   "tests": ["tests/kit*.tests.*"]
+  },
+  "shell": {
+   "type": "shell",
+   "purpose": "Start-up, the title screen and the space map that sends you to each mode. Knows modes only by their index.js.",
+   "files": ["index.html", "src/main.js", "src/shell/**", "src/style.css"],
+   "tests": ["tests/shell*.tests.*"]
+  },
+  "tooling": {
+   "type": "tooling",
+   "purpose": "The funnel: gate, checks, commit guard, ship, plan, and the Claude Code hooks. Never imported by the game.",
+   "files": ["tools/**", "harness/**", "tests/helpers/**"],
+   "tests": ["tests/tooling*.tests.*"]
+  }
+ },
+ "owners": {
+  "the render loop and engine": { "pattern": "\\bnew\\s+BABYLON\\s*\\.\\s*Engine\\b|\\.runRenderLoop\\s*\\(", "files": ["src/core/engine.js"] },
+  "making a scene": { "pattern": "\\bnew\\s+BABYLON\\s*\\.\\s*Scene\\b", "files": ["src/core/scene.js"] },
+  "saving": { "pattern": "\\b(localStorage|sessionStorage|indexedDB)\\b", "files": ["src/core/save.js"] },
+  "screen size": { "pattern": "\\b(innerWidth|innerHeight|visualViewport|devicePixelRatio)\\b", "files": ["src/core/stage.js"] },
+  "audio": { "pattern": "\\bnew\\s+(Audio|AudioContext|webkitAudioContext)\\b", "files": ["src/core/sound.js"] },
+  "touch and pointer input": { "pattern": "addEventListener\\s*\\(\\s*['\"](touch|pointer)", "files": ["src/kit/controls/**", "src/core/stage.js"] },
+  "the network": { "pattern": "\\b(fetch\\s*\\(|new\\s+WebSocket\\b|new\\s+RTCPeerConnection\\b)", "files": ["src/core/net.js", "src/core/assets.js"] }
+ }
+}

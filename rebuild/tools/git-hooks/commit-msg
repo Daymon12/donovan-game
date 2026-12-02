@@ -1,0 +1,3 @@
+#!/bin/sh
+# Rebuild funnel: a commit touching rebuild/ is named "Rebuild R<n>: ..." after a plan step (rebuild/tools/commit-guard.cjs).
+exec node rebuild/tools/commit-guard.cjs msg "$1"
