@@ -232,6 +232,8 @@ class ChickenFarm {
     for (const it of saved.items) this.dropItem(it.kind, it.x, it.y, { quiet: true });
     this.me.seeds = saved.seeds;
     this.me.holding = saved.holding;
+    for (const kind of KINDS) this.store[kind] = Math.min(this.store[kind], this.barnRoom()); // (never more than it holds)
+    if (this.me.holding && this.roomFor(this.me.holding) < 0) this.me.holding = null; // (nowhere to put it)
     this.me.chainsaw = saved.chainsaw;
     this.setPail(saved.water);
     this.showCarrying();
@@ -416,7 +418,7 @@ class ChickenFarm {
     this.drawDirt(k);
     this.world.burst(x, y, { count: 12, color: '#c9a46b', size: [5, 10], dist: [20, 60], ms: 450, h: 10 });
     if (back) { // (the fence's wood goes back in the barn)
-      this.store.wood += back;
+      this.store.wood = Math.min(this.barnRoom(), this.store.wood + back);
       this.popText(x, y, `+${back} 🪵 🏚️`);
     }
     this.showStatus();
@@ -727,7 +729,7 @@ class ChickenFarm {
       if (edges.has(e)) this.buildFence(e, { quiet: true, gate: gateEdges.has(e) });
       else back++; // (not on the edge any more: its wood goes back in the barn)
     }
-    if (back) this.store.wood += back;
+    if (back) this.store.wood = Math.min(this.barnRoom(), this.store.wood + back);
   }
 
   buildFence(e, { quiet = false, gate = false } = {}) {
@@ -1141,9 +1143,25 @@ class ChickenFarm {
 
   pay(cost, back = false) {
     const k = back ? 1 : -1;
-    this.store.wood = Math.max(0, this.store.wood + k * (cost.wood || 0));
-    this.store.hay = Math.max(0, this.store.hay + k * (cost.hay || 0));
+    for (const kind of KINDS) this.store[kind] = clamp(this.store[kind] + k * (cost[kind] || 0), 0, this.barnRoom());
     this.showStatus();
+  }
+
+  // Room left in the barn for logs, hay or rocks, counting the ones already
+  // on their way there (on the ground, in your hands, in the trailer).
+  roomFor(kind) {
+    const onTheWay = this.items.filter((it) => it.kind === kind).length
+      + (this.me?.holding === kind ? 1 : 0)
+      + (this.atv?.load.filter((k) => k === kind).length || 0);
+    return this.barnRoom() - this.store[kind] - onTheWay;
+  }
+
+  noRoomLabel(kind) {
+    return { label: `🏚️ Barn full of ${ICON[kind]}`, off: true, full: kind };
+  }
+
+  noRoomHint(kind) {
+    this.hint(`🏚️ No room in the barn for more ${ICON[kind]}! Build with what's there, or ⬆️ upgrade the barn.`, 3500);
   }
 
   costText(cost) {
@@ -1699,6 +1717,10 @@ class ChickenFarm {
     if (me.chop) return this.chopping(now);
     if (me.dig) return this.digging(now);
     if (me.pendingChop && this.chopWhenThere(now)) return;
+    if (me.pendingMount && !me.driving && Math.hypot(this.atv.x - me.x, this.atv.y - me.y) < 60) {
+      me.pendingMount = false;
+      this.getOnAtv();
+    }
     let goal = me.target;
     if (me.finger) goal = this.world.toBoard(me.finger.x, me.finger.y);
     const dx = goal ? goal.x - me.x : 0;
@@ -1868,6 +1890,8 @@ class ChickenFarm {
   // Walk to the open square next to the tree that's closest to you, then chop.
   goChop(trees) {
     const me = this.me;
+    const kind = [].concat(trees)[0]?.isRock ? 'rock' : 'wood';
+    if (this.roomFor(kind) <= 0) return this.noRoomHint(kind);
     const open = this.reachable();
     for (const tree of [].concat(trees)) {
       const { i, j } = this.tileOf(tree.x, tree.y);
@@ -2100,6 +2124,13 @@ class ChickenFarm {
     this.placeAtv();
     for (const crop of [...this.crops.values()]) {
       if (!crop.ripe || Math.hypot(crop.x - a.x, crop.y - a.y) > MOW_REACH) continue;
+      if (this.roomFor('hay') <= 0) {
+        if (performance.now() > (this.fullHintAt || 0)) {
+          this.fullHintAt = performance.now() + 4000;
+          this.noRoomHint('hay');
+        }
+        continue;
+      }
       this.harvest(crop);
       sound.drum(true, 0.25);
       if (a.load.length < TRAILER_HOLD) {
@@ -2220,8 +2251,9 @@ class ChickenFarm {
     sound.boom(0.25);
     // Logs fall on the ground (on the yard side): carry them to the barn.
     const toward = Math.atan2(me.y - tree.y, me.x - tree.x);
-    for (let n = 0; n < WOOD_PER_TREE; n++) {
-      const a = toward + (n - (WOOD_PER_TREE - 1) / 2) * 0.9;
+    const logs = clamp(this.roomFor('wood'), 1, WOOD_PER_TREE);
+    for (let n = 0; n < logs; n++) {
+      const a = toward + (n - (logs - 1) / 2) * 0.9;
       this.dropItem('wood', tree.x + Math.cos(a) * 26, tree.y + Math.sin(a) * 26);
     }
     this.hint('🪵 Logs! Carry them to the barn door one at a time, or load them on the 🚜 mower\'s trailer.', 3500);
@@ -2430,13 +2462,13 @@ class ChickenFarm {
     }
     const crop = this.ripeCropNear(me.x, me.y, 70);
     if (crop) {
-      list.push({ label: '🪓 Cut hay', go: () => this.startChop(crop) });
+      list.push(this.roomFor('hay') > 0 ? { label: '🪓 Cut hay', go: () => this.startChop(crop) } : this.noRoomLabel('hay'));
     }
     const rock = this.rockNear(me.x, me.y, 75);
-    if (rock) list.push({ label: '⛏️ Break rock', go: () => this.startChop(rock) });
+    if (rock) list.push(this.roomFor('rock') > 0 ? { label: '⛏️ Break rock', go: () => this.startChop(rock) } : this.noRoomLabel('rock'));
     const tree = this.trees.filter((t) => !t.down && Math.hypot(t.x - me.x, t.y - me.y) < CHOP_REACH)
       .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
-    if (tree) list.push({ label: '🪓 Chop tree', go: () => this.startChop(tree) });
+    if (tree) list.push(this.roomFor('wood') > 0 ? { label: '🪓 Chop tree', go: () => this.startChop(tree) } : this.noRoomLabel('wood'));
     const dig = this.digAction();
     if (dig) list.push(dig);
     if (me.seeds > 0) {
@@ -2619,6 +2651,18 @@ class ChickenFarm {
         me.twoFinger = e.pointerId;
         return;
       }
+      // Tapped the mower: get on it (walking over first), or off it.
+      const mower = this.world.toScreen(this.atv.x, this.atv.y, 30);
+      if (Math.hypot(p.x - mower.x, p.y - mower.y) < 48) {
+        if (me.driving) return this.getOffAtv();
+        if (Math.hypot(this.atv.x - me.x, this.atv.y - me.y) < 60) return this.getOnAtv();
+        me.pendingChop = null;
+        me.finger = null;
+        me.target = { x: this.atv.x, y: this.atv.y + 30 };
+        me.pendingMount = true;
+        return;
+      }
+      me.pendingMount = false;
       // Tapped the barn: make a farmer.
       const b = this.barn;
       if (Math.abs(q.x - b.x) < b.w / 2 && q.y > b.y - b.h / 2 - 40 && q.y < b.y + b.h / 2 + 10) return this.tapBarn();
