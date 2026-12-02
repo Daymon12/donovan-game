@@ -1117,6 +1117,22 @@ ideas:
     questions: none
     seen_when: "long press a crate and let go: it floats; tap an empty bit of floor: it settles back in the slot or circle it came from; tap a circle instead and it goes there"
     step: R6
+  - id: S119
+    said: "the buildings and the ship doesnt move yet."
+    date: 2026-12-02
+    area: kit
+    kind: feature
+    status: shaped
+    want: "The force also lifts, moves and rotates buildings and the ship itself (and its parts when it is being built), not only cargo and chickens: the rotate emblem and the X beside the player are for these (S117). The station has no buildings yet and the parked ship cannot be picked up; both come with the ship builder and building (R7 and later)"
+    questions: "Does lifting the whole ship mean moving where it is parked in the station, or only moving the parts of it in the builder?; Can buildings be put anywhere on the floor, or only on a grid?"
+  - id: S120
+    said: "also like in chicken planet where it shows a dock on the bottom of things. maybe that could be whats in the ship. build a little ui. dont build suggest."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "A dock along the bottom of the screen like the farm's build bar, showing what is in the ship: one card per ship slot (a crate's item with its count, a chicken's face), the owner asked for a suggestion of it, not a build yet. Lifting out of it and putting back into it is the force's job"
+    questions: "Is the dock always showing, or does it open when you tap the ship?; Does it replace the row of rings in front of the ship, or sit beside it?; Icons only with a small number badge for counts (no words, pillar P1), or names like the farm's bar?; Do buildings you can place also live in the dock?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
