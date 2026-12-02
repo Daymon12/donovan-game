@@ -31,6 +31,8 @@
 #   guardrails: id G<n>, rule, why, from (S/P ids), status (proposed, agreed, built, dropped), [built: built_by].
 
 game:
+  - "VISION (owner 2026-12-02): a universe that gives small, rough games a home. Anyone with a game idea makes a galaxy, joins the universe and presents it, instead of it being lost in the flood of junk on Steam. The stock game ties it together; a community lives in a server instance that pays for itself through its users"
+  - "NOW: build the stock game, local-wifi ready and able to hook to an online server (Oracle) later; make it possible for someone to build a galaxy and define what that is; then let close friends in to find the limits. Rules left open get decided as the game takes shape"
   - "For Donovan; played on an iPad from the home screen, works offline (from the old game)"
   - "A hub in space: every other game is a planet you fly to (from the old game)"
   - "Co-op on a second device over the LAN or online pairing (from the old game)"
@@ -676,7 +678,37 @@ ideas:
     kind: change
     status: shaped
     want: "The only standard every galaxy must meet: your avatar can come in, play there, and leave. Nothing else is required, not even a stock-style station: a creator's station can be the game itself (a shooter lobby, anything). Carrying things in is an extra a galaxy can choose: one that says it takes cargo must use the standard item list and pass the edge tests; one that does not, you arrive with only your avatar and your ship and cargo wait safely at the door (guardrail G21)"
-    questions: "Your earlier rule S18 / pillar P6 says every planet must support your chickens and assets. Is that now only for stock planets and galaxies that choose to take cargo, with everywhere else being avatar-only? What is in the avatar: just the character and its look, or also a name and rank shown to other players?"
+    questions: "Decided as the game takes shape (owner 2026-12-02): is S18 / P6 only for stock planets and cargo-taking galaxies? What is in the avatar beyond the character and its look?"
+  - id: S74
+    said: "The idea now is make the game local wifi ready. and able to hook to oracle once that becomes the direction. Get it ready to be unleashed to my close friends to see ok what can be the limits, what makes sense."
+    date: 2026-12-02
+    area: whole-game
+    kind: feature
+    status: shaped
+    want: "The first goal is a friends release: the stock game plays over local wifi now, and all multiplayer goes through one connection layer that can later point at an online server without touching the game (guardrail G23). Close friends play it and help find the limits"
+    questions: "How do friends get it: the GitHub Pages link as today, and they make galaxies through GitHub? How many friends, and are any of them going to build a galaxy in the first round?"
+  - id: S75
+    said: "the stock game needs built and the ability to have it possible for someone to build a galaxy and what defines that."
+    date: 2026-12-02
+    area: universe
+    kind: feature
+    status: shaped
+    want: "Two things ship for friends: the stock game, and the galaxy kit: a starter galaxy folder that runs out of the box, comes with the funnel (gate, checks, plan, spec) for the creator's agent, and a written definition of a galaxy (what it gets, what it must do: the avatar can join, play and leave) (guardrails G20, G21, G24)"
+    questions: none
+  - id: S76
+    said: "The idea of it is the junky clankers that people try to put on steam can have a home. have an idea join the universe and present it. There is a mass flux of junk, an nowhere to put it."
+    date: 2026-12-02
+    area: universe
+    kind: feature
+    status: shaped
+    want: "The universe is a home for small, rough games: anyone with an idea makes a galaxy and presents it in the universe, where players can fly to it, instead of it disappearing on Steam"
+    questions: "Is there any review before a galaxy can be visited (by you, by votes), or is everything that passes the standard tests open to all?"
+  - id: S77
+    said: "With the write monitization a community can live in a server instance and pay for itself through the users"
+    date: 2026-12-02
+    area: universe
+    kind: feature
+    status: raw
 
 questions:
   - id: Q1
@@ -835,4 +867,14 @@ guardrails:
     rule: "Galaxies run sandboxed: a galaxy's code runs in a walled-off frame in the browser and can talk to the stock game only through the galaxy kit's messages; it can never read your save, your account or another galaxy. Test: a hostile test galaxy tries each of these and fails"
     why: "a visitor runs code written by a stranger; the sandbox is what makes 'anything inside a galaxy' safe"
     from: S72, S25, S70
+    status: proposed
+  - id: G23
+    rule: "One connection layer: all multiplayer goes through core/net.js, which has one shape and two plugs: local wifi now, the online server later. Game code never knows which plug is in. Test: a two-player session runs the same over a fake plug as over the local one"
+    why: "hooking to an online server later is swapping a plug, not rewriting the game"
+    from: S74, S45
+    status: proposed
+  - id: G24
+    rule: "The starter galaxy works out of the box: making a new galaxy folder from the kit gives one that passes the gate, the avatar test and its own checks with no edits, and the test that proves it runs in this repo's checks"
+    why: "a friend's first galaxy starts green, so any red is theirs to read, not ours to explain"
+    from: S75, S69, G20
     status: proposed
