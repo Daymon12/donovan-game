@@ -33,6 +33,19 @@
 //      straw hat, and fills the water bowls and feeders for you (it cuts ripe
 //      grain for the feeders, and plants that square again).
 //
+// 🏚️ The barn is your storehouse. Building uses the 🪵 wood and 🌾 hay in the
+//    barn (the costs are on the build buttons), so bring them there: you can
+//    carry one log, one bundle of hay or one rock at a time, or load up to 5
+//    in the trailer of the 🚜 riding mower and drive it to the barn door.
+//    (Hay in your hands can still go straight into a feeder.) The barn holds
+//    10 of each to start; ⬆️ upgrade it at the door with 5 farmer chickens
+//    for 10 more room.
+// 🚜 Drive the riding mower over ripe grain to cut it (the hay goes in the trailer).
+// 🪨 Rocks lie about (you can't walk through them): ⛏️ break one with your
+//    pickaxe for a rock to carry to the barn. 🪚 At the barn door, 5 rocks
+//    upgrade your axe to a chainsaw: it cuts trees and hay much quicker.
+// 🏠 Each hen house has room for 15 chickens.
+//
 // Build things from the bar at the bottom (pick one, then tap the yard).
 // The farm is saved on the device.
 import { button, el } from './hud.js';
@@ -46,7 +59,8 @@ const HEN_COLORS = ['#f6f2ea', '#c97b3d', '#fff4dc', '#e8a33a', '#63554f', '#d9d
 const CHICK_COLOR = '#ffe27a';
 const HEN_SCALE = 1.9;
 const CHICK_SCALE = 0.9;
-const MAX_HENS = 14;
+const MAX_HENS = 150;       // (never more than this, whatever happens)
+const HENS_PER_COOP = 15;  // a hen house has room for this many chickens
 const MAX_THINGS = 40;
 const TREE_GREENS = ['#3f7d3a', '#2f6a35', '#4f9045', '#26592e', '#5a9440', '#3a7a55'];
 
@@ -63,7 +77,7 @@ const OVER_FENCE = 40;     // fly higher than this and you go over fences (and b
 const REACH = 62;          // walk this close to something to use it
 const TAP_MS = 280;
 const CHOP_MS = 900;       // chopping a tree takes this long...
-const WOOD_PER_TREE = 2;   // ...and gives this much wood (chopped trees don't grow back)
+const WOOD_PER_TREE = 2;   // ...and drops this many logs (chopped trees don't grow back)
 const CHOP_REACH = 85;     // stand this close to a tree to chop it
 
 // The chickens.
@@ -86,7 +100,24 @@ const MORE_LAND_Y = 600;   // ...and below it
 const DIG_MS = 700;        // digging a square takes this long
 const SEED_BAG = 4;        // a bag of seeds plants this many squares
 const GROW_GRAIN_MS = 30000; // watered seeds take this long to ripen
-const GRAIN_CARRY = 3;     // you can carry this many bundles of grain
+const BARN_ROOM = 10;      // the barn holds this much wood and this much hay, for each level
+const BARN_TOP = 5;        // the highest barn level
+const UPGRADE_FARMERS = 5; // farmer chickens it takes to upgrade the barn
+const TRAILER_HOLD = 5;    // logs (or bundles of hay) the ATV's trailer holds
+const ATV_SPEED = 300;      // (the riding mower)
+const MOW_REACH = 36;      // the mower cuts ripe grain this close
+const CHAINSAW_MS = 320;   // the chainsaw cuts a tree (or hay) this quick
+const CHAINSAW_ROCKS = 5;  // rocks it takes to upgrade the axe to a chainsaw
+const ICON = { wood: '🪵', hay: '🌾', rock: '🪨' };
+const KINDS = ['wood', 'hay', 'rock'];
+const PICK_REACH = 38;     // walk this close to a log or hay to pick it up
+const LOAD_REACH = 75;     // drive this close to load it into the trailer
+const DOOR_REACH = 80;     // this close to the barn door to put things in it
+// What things cost to build (out of the barn).
+const COSTS = {
+  house: { wood: 3, hay: 2 }, nest: { hay: 1 }, food: { wood: 1 }, water: { wood: 1 },
+  army: { wood: 5 }, school: { wood: 4 }, flowers: {}, fence: { wood: 1 },
+};
 const UPGRADES = {
   2: '👓 Glasses: lays eggs twice as fast!',
   3: '🎓 Cap: brings its eggs to your basket! (tap the barn to make it a farmer)',
@@ -167,8 +198,12 @@ class ChickenFarm {
 
     const saved = load();
     this.basket = saved.basket;
-    this.wood = saved.wood;
+    this.store = saved.store; // what's in the barn: { level, wood, hay }
+    this.items = [];          // logs and hay lying on the ground
     this.chopped = new Set(saved.chopped);
+    this.mined = new Set(saved.mined); // (rocks you've broken)
+    this.rocks = [];
+    this.rockAt = new Map();
     this.crops = new Map();
     this.makeTiles(saved.dug);
 
@@ -176,6 +211,7 @@ class ChickenFarm {
     this.makeStream();
     this.makeTrees();
     this.makeBarn();
+    this.makeSilos();
     this.makeSacks();
     this.makeShip();
     this.makeFences(saved.fences, saved.gates);
@@ -188,11 +224,15 @@ class ChickenFarm {
         thing.eggs = t.eggs.slice(0, HOUSE_EGGS).map((ms) => performance.now() + clamp(+ms || 0, 0, EGG_MS));
       }
     }
+    this.makeYardRocks();
     for (const h of saved.hens) this.addHen(h);
     for (const c of saved.crops) if (this.dirt.has(c.k)) this.plant(c.k, c.age);
     this.makePlayer();
+    this.makeAtv(saved.atv);
+    for (const it of saved.items) this.dropItem(it.kind, it.x, it.y, { quiet: true });
     this.me.seeds = saved.seeds;
-    this.me.grain = saved.grain;
+    this.me.holding = saved.holding;
+    this.me.chainsaw = saved.chainsaw;
     this.setPail(saved.water);
     this.showCarrying();
 
@@ -232,6 +272,7 @@ class ChickenFarm {
     // The dirt squares.
     this.dirtMeshes = new Map();
     for (const k of this.dirt) this.drawDirt(k);
+    for (const k of this.barnTiles) this.drawDirt(k); // (the barn stands on dirt too)
     // Some tufts of grass on the yard, so it isn't flat brown.
     const y = this.yard;
     for (let i = 0; i < 26; i++) {
@@ -275,7 +316,9 @@ class ChickenFarm {
         const x0 = i * TILE;
         const y0 = j * TILE;
         const k = this.tileKey(i, j);
-        if (x0 < barn.x + barn.w / 2 && x0 + TILE > barn.x - barn.w / 2 && y0 < barn.y + barn.h / 2 && y0 + TILE > barn.y - barn.h / 2) {
+        // (Squares the barn stands on. The row in front of its door is yard.)
+        if (x0 < barn.x + barn.w / 2 && x0 + TILE > barn.x - barn.w / 2 && y0 < barn.y + barn.h / 2 && y0 + TILE > barn.y - barn.h / 2
+          && y0 + TILE / 2 < barn.y + barn.h / 2) {
           this.barnTiles.add(k);
           continue;
         }
@@ -319,7 +362,7 @@ class ChickenFarm {
         if (c.x < this.bounds.left || c.x > this.bounds.right || c.y < this.bounds.top || c.y > this.bounds.bottom) continue;
         const nextToYard = [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([a, b]) => this.dirt.has(this.tileKey(i + a, j + b)));
         if (!nextToYard) continue;
-        if (this.trees.some((t) => !t.down && t.key === k)) continue;
+        if (this.trees.some((t) => !t.down && t.key === k) || this.rockAt.has(k)) continue;
         const d = Math.hypot(c.x - me.x, c.y - me.y);
         if (d < 80 && (!best || d < best.d)) best = { k, d, ...c };
       }
@@ -372,9 +415,9 @@ class ChickenFarm {
     this.dirt.add(k);
     this.drawDirt(k);
     this.world.burst(x, y, { count: 12, color: '#c9a46b', size: [5, 10], dist: [20, 60], ms: 450, h: 10 });
-    if (back) {
-      this.wood += back;
-      this.popText(x, y, `+${back} 🪵`);
+    if (back) { // (the fence's wood goes back in the barn)
+      this.store.wood += back;
+      this.popText(x, y, `+${back} 🪵 🏚️`);
     }
     this.showStatus();
     this.save();
@@ -414,6 +457,10 @@ class ChickenFarm {
         const { x, y } = this.tileCenter(k);
         if (x > stream.left - 10 && x < yard.left) continue; // (the stream and its bank: the way to the water)
         if (Math.hypot(x - (yard.right - 50), y - (yard.bottom - 40)) < 120) continue; // (round your ship's pad)
+        if (tileRandom(i, j, 7) < 0.07) { // (a rock here, not a tree)
+          if (!this.mined.has(k)) this.placeRock(k, x + (tileRandom(i, j, 2) - 0.5) * 16, y + (tileRandom(i, j, 3) - 0.5) * 16, tileRandom(i, j, 4));
+          continue;
+        }
         if (tileRandom(i, j, 1) > 0.93 || this.chopped.has(k)) continue; // (thick forest right up to the yard)
         const r = (n) => tileRandom(i, j, n);
         const tree = { key: k, x: x + (r(2) - 0.5) * 20, y: y + (r(3) - 0.5) * 20, size: 95 + r(4) * 55, look: r(5), turn: r(6) };
@@ -422,6 +469,61 @@ class ChickenFarm {
         this.treeAt.set(k, tree);
       }
     }
+  }
+
+  // A boulder on a square (you can't walk through it: break it with the pickaxe).
+  placeRock(k, x, y, r = Math.random()) {
+    if (!this.rockBase) {
+      this.rockBase = BABYLON.MeshBuilder.CreatePolyhedron('rock', { type: 2, size: 14 }, this.scene);
+      this.rockBase.material = this.mat('#8d939c');
+      this.rockBase.convertToFlatShadedMesh();
+      this.rockBase.parent = this.root;
+      this.rockBase.position.set(0, -5000, 0); // (out of sight: only its copies show)
+    }
+    const node = this.rockBase.createInstance('rock');
+    node.parent = this.root;
+    const size = 1.5 + r * 0.9;
+    node.scaling.set(size, size * 0.75, size * (0.9 + r * 0.3));
+    node.rotation.y = r * 6.28;
+    node.position.copyFrom(this.world.at(x, y, 9 * size * 0.75));
+    const rock = { key: k, x, y, node, size, down: false, isRock: true };
+    this.rocks.push(rock);
+    this.rockAt.set(k, rock);
+    return rock;
+  }
+
+  // A few rocks in the yard to start with (the same ones every visit, until you break them).
+  makeYardRocks() {
+    for (const k of this.startDirt) {
+      const { i, j, x, y } = this.tileCenter(k);
+      if (tileRandom(i, j, 8) > 0.05 || this.mined.has(k) || this.rockAt.has(k)) continue;
+      const busy = this.things.some((t) => Math.hypot(t.x - x, t.y - y) < t.r + 40)
+        || Math.hypot(x - this.shipSpot.x, y - this.shipSpot.y) < 130
+        || Math.hypot(x - this.sacks.x, y - this.sacks.y) < 90
+        || Math.hypot(x - this.barnDoor().x, y - this.barnDoor().y) < 120
+        || this.crops.has(k) || y < this.yard.top + 90;
+      if (!busy) this.placeRock(k, x, y, tileRandom(i, j, 4));
+    }
+  }
+
+  rockTapped(q, p) {
+    let best = null;
+    for (const r of this.rocks) {
+      if (r.down || Math.abs(r.x - q.x) > 90 || Math.abs(r.y - q.y) > 140) continue;
+      const base = this.world.toScreen(r.x, r.y, 0);
+      if (Math.abs(p.x - base.x) > 30 || p.y < base.y - 40 || p.y > base.y + 15) continue;
+      if (!best || base.y > best.y) best = { r, y: base.y };
+    }
+    return best && [best.r];
+  }
+
+  rockNear(x, y, reach) {
+    let best = null;
+    for (const r of this.rocks) {
+      const d = Math.hypot(r.x - x, r.y - y);
+      if (!r.down && d < reach && (!best || d < best.d)) best = { r, d };
+    }
+    return best?.r;
   }
 
   // The trees are copies of a few shared models (two kinds of pine, each in
@@ -489,6 +591,23 @@ class ChickenFarm {
     const hay = BABYLON.MeshBuilder.CreateSphere('hay', { diameter: 60, segments: 10 }, scene);
     this.put(hay, '#e3c159', 125, 18, 0, node);
     hay.scaling.y = 0.7;
+  }
+
+  // A silo beside the barn for each time it's been upgraded.
+  makeSilos() {
+    this.silos?.dispose(false, false);
+    this.silos = new BABYLON.TransformNode('silos', this.scene);
+    this.silos.parent = this.root;
+    const b = this.barn;
+    for (let n = 1; n < this.store.level; n++) {
+      const x = b.x - b.w / 2 - 30 - (n - 1) * 46;
+      const silo = new BABYLON.TransformNode('silo', this.scene);
+      silo.parent = this.silos;
+      silo.position.copyFrom(this.world.at(x, b.y - 20, 0));
+      this.put(BABYLON.MeshBuilder.CreateCylinder('silo', { diameter: 38, height: 110, tessellation: 18 }, this.scene), '#c9cfd8', 0, 55, 0, silo);
+      this.put(BABYLON.MeshBuilder.CreateSphere('silo-top', { diameter: 38, segments: 12, slice: 0.5 }, this.scene), '#8d96a8', 0, 110, 0, silo);
+      for (const y of [30, 65, 95]) this.put(BABYLON.MeshBuilder.CreateTorus('silo-band', { diameter: 39, thickness: 2, tessellation: 18 }, this.scene), '#b8352b', 0, y, 0, silo);
+    }
   }
 
   // The pile of feed sacks by the barn (grab one for a feeder).
@@ -588,7 +707,7 @@ class ChickenFarm {
   // (the barn is a wall already).
   fenceEdges() {
     const edges = [];
-    for (const k of this.dirt) {
+    for (const k of [...this.dirt, ...this.barnTiles]) { // (round the barn too: it's inside the fence)
       const { i, j } = this.tileCenter(k);
       for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
         const n = this.tileKey(i + a, j + b);
@@ -603,7 +722,12 @@ class ChickenFarm {
     this.fences = new Map();
     const edges = new Set(this.fenceEdges());
     const gateEdges = new Set(gates);
-    for (const e of built) if (edges.has(e)) this.buildFence(e, { quiet: true, gate: gateEdges.has(e) });
+    let back = 0;
+    for (const e of built) {
+      if (edges.has(e)) this.buildFence(e, { quiet: true, gate: gateEdges.has(e) });
+      else back++; // (not on the edge any more: its wood goes back in the barn)
+    }
+    if (back) this.store.wood += back;
   }
 
   buildFence(e, { quiet = false, gate = false } = {}) {
@@ -995,6 +1119,77 @@ class ChickenFarm {
     }
   }
 
+  barnRoom() {
+    return BARN_ROOM * this.store.level;
+  }
+
+  // Where you put things in the barn: in front of its door.
+  barnDoor() {
+    return { x: this.barn.x, y: this.barn.y + this.barn.h / 2 + 22 };
+  }
+
+  // Put one log or hay in the barn (false: it's full of that).
+  storeOne(kind) {
+    if (this.store[kind] >= this.barnRoom()) return false;
+    this.store[kind]++;
+    return true;
+  }
+
+  canAfford(cost) {
+    return (cost.wood || 0) <= this.store.wood && (cost.hay || 0) <= this.store.hay;
+  }
+
+  pay(cost, back = false) {
+    const k = back ? 1 : -1;
+    this.store.wood = Math.max(0, this.store.wood + k * (cost.wood || 0));
+    this.store.hay = Math.max(0, this.store.hay + k * (cost.hay || 0));
+    this.showStatus();
+  }
+
+  costText(cost) {
+    return [cost.wood ? `🪵${cost.wood}` : '', cost.hay ? `🌾${cost.hay}` : ''].filter(Boolean).join(' ') || 'free';
+  }
+
+  // Not enough in the barn: say what's missing.
+  needHint(cost) {
+    const need = [];
+    if ((cost.wood || 0) > this.store.wood) need.push(`🪵 ${cost.wood} wood (barn has ${this.store.wood})`);
+    if ((cost.hay || 0) > this.store.hay) need.push(`🌾 ${cost.hay} hay (barn has ${this.store.hay})`);
+    this.hint(`🏚️ Needs ${need.join(' and ')} in the barn! Bring it to the barn door.`, 3500);
+  }
+
+  // 🪚 Rocks from the barn upgrade your axe to a chainsaw.
+  makeChainsaw() {
+    if (this.me.chainsaw || this.store.rock < CHAINSAW_ROCKS) return;
+    this.store.rock -= CHAINSAW_ROCKS;
+    this.me.chainsaw = true;
+    const door = this.barnDoor();
+    this.world.burst(door.x, door.y, { count: 24, color: '#ff9a2e', size: [5, 12], dist: [40, 120], ms: 800, h: 40 });
+    sound.boom(0.3);
+    this.hint('🪚 Chainsaw! Trees and hay come down much quicker now.', 3500);
+    this.showStatus();
+    this.save();
+  }
+
+  // ⬆️ 5 farmer chickens move into the barn to run it: room for 10 more of everything.
+  upgradeBarn() {
+    if (this.store.level >= BARN_TOP) return;
+    const farmers = this.hens.filter((h) => h.farmer && h.age >= 1);
+    if (farmers.length < UPGRADE_FARMERS) return;
+    const door = this.barnDoor();
+    for (const h of farmers.slice(0, UPGRADE_FARMERS)) {
+      this.world.burst(h.x, h.y, { count: 10, color: '#f0c64a', size: [5, 10], dist: [20, 60], ms: 500, h: 30 });
+      this.removeHen(h);
+    }
+    this.store.level++;
+    this.makeSilos();
+    this.world.burst(door.x, door.y - 40, { count: 30, color: '#ffe066', size: [6, 14], dist: [50, 150], ms: 900, h: 60 });
+    sound.boom(0.3);
+    this.hint(`🏚️ Barn level ${this.store.level}! It holds ${this.barnRoom()} wood and ${this.barnRoom()} hay. (Your 5 farmers run it now.)`, 4000);
+    this.showStatus();
+    this.save();
+  }
+
   // Tap the barn: the smartest chicken (that's smart enough) becomes a farmer.
   tapBarn() {
     const smart = this.hens
@@ -1362,11 +1557,18 @@ class ChickenFarm {
     this.save();
   }
 
+  // Room for chickens: 15 in each hen house.
+  henRoom() {
+    return HENS_PER_COOP * this.things.filter((t) => t.type === 'house').length;
+  }
+
   // Put an egg from your basket in a hen house: a chick hatches after a while.
   eggIntoHouse(house) {
     if (this.basket <= 0 || house.eggs.length >= HOUSE_EGGS) return;
     const coming = this.things.reduce((n, t) => n + (t.eggs?.length || 0), 0);
-    if (this.hens.length + coming >= MAX_HENS) return this.hint('🐔 The farm is full of chickens!');
+    if (this.hens.length + coming >= Math.min(MAX_HENS, this.henRoom())) {
+      return this.hint(`🏠 The hen houses are full (${HENS_PER_COOP} chickens each)! Build another hen house.`, 3500);
+    }
     this.basket--;
     house.eggs.push(performance.now() + EGG_MS);
     sound.cluck(0.2, 1.4);
@@ -1419,6 +1621,14 @@ class ChickenFarm {
     pouch.position.set(9, 14, 4);
     pouch.scaling.setAll(0.4);
     pouch.setEnabled(false);
+    const log = this.makeLog(); // (a log, held in front of you)
+    log.parent = m;
+    log.position.set(0, 30, 12);
+    log.setEnabled(false);
+    const heldRock = this.makeRockItem(); // (a rock, held in front of you)
+    heldRock.parent = m;
+    heldRock.position.set(0, 30, 12);
+    heldRock.setEnabled(false);
     // An axe, out while you chop.
     const axe = new BABYLON.TransformNode('axe', this.scene);
     axe.parent = m.arms[1];
@@ -1426,6 +1636,14 @@ class ChickenFarm {
     this.put(BABYLON.MeshBuilder.CreateBox('axe-handle', { width: 2, height: 2, depth: 16 }, this.scene), '#8a5a32', 0, 0, 6, axe);
     this.put(BABYLON.MeshBuilder.CreateBox('axe-head', { width: 2, height: 8, depth: 6 }, this.scene), '#b8bec9', 0, 3, 13, axe);
     axe.setEnabled(false);
+    // The chainsaw (once you've made it), out while you cut.
+    const saw = new BABYLON.TransformNode('chainsaw', this.scene);
+    saw.parent = m.arms[1];
+    saw.position.set(0, -17, 3);
+    this.put(BABYLON.MeshBuilder.CreateBox('saw-body', { width: 6, height: 7, depth: 10 }, this.scene), '#ff7a1a', 0, 0, 4, saw);
+    this.put(BABYLON.MeshBuilder.CreateBox('saw-handle', { width: 2, height: 2, depth: 8 }, this.scene), '#2a2a2a', 0, 5, 3, saw);
+    this.put(BABYLON.MeshBuilder.CreateBox('saw-bar', { width: 1.6, height: 3.4, depth: 18 }, this.scene), '#c9cfd8', 0, -1, 17, saw);
+    saw.setEnabled(false);
     // A pickaxe, out while you dig.
     const pickaxe = new BABYLON.TransformNode('pickaxe', this.scene);
     pickaxe.parent = m.arms[1];
@@ -1435,7 +1653,7 @@ class ChickenFarm {
     head.rotation.x = Math.PI / 2;
     pickaxe.setEnabled(false);
     this.me = {
-      model: m, pail, sack, pouch, axe, pick: pickaxe, water: 0, waterSource: null, seeds: 0, grain: 0, dig: null,
+      model: m, pail, sack, pouch, log, rock: heldRock, axe, saw, pick: pickaxe, chainsaw: false, water: 0, waterSource: null, seeds: 0, holding: null, driving: false, dig: null,
       x: this.shipSpot.x - 100, y: this.shipSpot.y - 10, h: 0, vh: 0, fuel: 1,
       heading: Math.PI, step: 0, moving: false, finger: null, target: null, jetBtn: false, twoFinger: null,
       shipArmed: false, chop: null, fenceHintAt: 0, coop: null,
@@ -1452,19 +1670,24 @@ class ChickenFarm {
   // A standing tree on that spot's square? (The forest is too thick to go into.)
   inForest(x, y) {
     const { i, j } = this.tileOf(x, y);
-    const tree = this.treeAt.get(this.tileKey(i, j));
-    return !!tree && !tree.down;
+    const k = this.tileKey(i, j);
+    const tree = this.treeAt.get(k);
+    const rock = this.rockAt.get(k);
+    return (!!tree && !tree.down) || (!!rock && !rock.down); // (rocks are in the way too)
   }
 
   canStep(x0, y0, x1, y1) {
     if (this.inForest(x1, y1) && !this.inForest(x0, y0)) return false; // (not even on the jetpack: the trees are too tall)
+    if (this.me.driving) { // (the mower fits through a gate, but not over a fence)
+      return this.walkable(x1, y1) && !this.fenceBlocks(x0, y0, x1, y1, true);
+    }
     if (this.me.h > OVER_FENCE) return true; // (flying over fences and buildings)
     return this.walkable(x1, y1) && !this.fenceBlocks(x0, y0, x1, y1, true);
   }
 
   updateMe(now, s) {
     const me = this.me;
-    const jet = me.jetBtn || me.twoFinger != null;
+    const jet = (me.jetBtn || me.twoFinger != null) && !me.driving;
     if (jet && me.fuel > 0 && !me.chop && !me.dig) {
       me.vh = JET_UP;
       me.fuel = Math.max(0, me.fuel - s / JET_FUEL_SECS);
@@ -1483,7 +1706,7 @@ class ChickenFarm {
     const dist = Math.hypot(dx, dy);
     me.moving = dist > 6;
     if (me.moving) {
-      const speed = Math.min((me.h > 0 ? JET_SPEED : WALK_SPEED * (me.water > 0 ? 0.85 : 1)), dist * 5) * s;
+      const speed = Math.min((me.driving ? ATV_SPEED : me.h > 0 ? JET_SPEED : WALK_SPEED * (me.water > 0 || me.holding === 'wood' || me.holding === 'rock' ? 0.85 : 1)), dist * 5) * s;
       me.heading = Math.atan2(dx, -dy);
       const { bounds } = this;
       const nx = clamp(me.x + dx / dist * speed, bounds.left, bounds.right);
@@ -1508,7 +1731,8 @@ class ChickenFarm {
       me.target = null;
     }
     this.placeMe();
-    if (me.h < 20) this.touchThings();
+    if (me.driving) this.driveAtv();
+    else if (me.h < 20) this.touchThings();
     else me.coop = null;
   }
 
@@ -1519,7 +1743,7 @@ class ChickenFarm {
     const me = this.me;
     const { i, j } = this.tileOf(me.x, me.y);
     const k = this.tileKey(i, j);
-    if (!this.dirt.has(k) || this.crops.has(k)) return null;
+    if (!this.dirt.has(k) || this.crops.has(k) || this.rockAt.has(k)) return null;
     const c = this.tileCenter(k);
     if (this.things.some((t) => Math.hypot(t.x - c.x, t.y - c.y) < t.r + 20)) return null;
     if (Math.hypot(c.x - this.shipSpot.x, c.y - this.shipSpot.y) < this.shipSpot.r + 30) return null;
@@ -1712,41 +1936,275 @@ class ChickenFarm {
     return false;
   }
 
+  // ---------- Logs and hay on the ground ----------
+
+  makeLog() {
+    const node = new BABYLON.TransformNode('log', this.scene);
+    const log = BABYLON.MeshBuilder.CreateCylinder('log', { diameter: 11, height: 34, tessellation: 10 }, this.scene);
+    this.put(log, '#8a5a32', 0, 0, 0, node).rotation.z = Math.PI / 2;
+    for (const x of [-17.2, 17.2]) {
+      const end = BABYLON.MeshBuilder.CreateCylinder('log-end', { diameter: 9, height: 0.6, tessellation: 10 }, this.scene);
+      this.put(end, '#d9b27a', x, 0, 0, node).rotation.z = Math.PI / 2;
+    }
+    return node;
+  }
+
+  makeRockItem() {
+    const rock = BABYLON.MeshBuilder.CreatePolyhedron('rock-item', { type: 2, size: 7 }, this.scene);
+    rock.material = this.mat('#8d939c');
+    rock.convertToFlatShadedMesh();
+    rock.scaling.y = 0.8;
+    return rock;
+  }
+
+  makeItem(kind) {
+    return kind === 'wood' ? this.makeLog() : kind === 'rock' ? this.makeRockItem() : this.makeSack('grain');
+  }
+
+  dropItem(kind, x, y, { quiet = false } = {}) {
+    const node = this.makeItem(kind);
+    node.parent = this.root;
+    node.position.copyFrom(this.world.at(x, y, kind === 'hay' ? 0 : 6));
+    node.rotation.y = Math.random() * Math.PI;
+    if (kind === 'hay') node.scaling.setAll(0.7);
+    const item = { kind, x, y, node };
+    this.items.push(item);
+    if (!quiet) this.world.burst(x, y, { count: 6, color: kind === 'wood' ? '#c79a5e' : kind === 'rock' ? '#9aa0aa' : '#f0c64a', size: [3, 7], dist: [10, 30], ms: 350, h: 10 });
+    return item;
+  }
+
+  takeItem(item) {
+    this.items.splice(this.items.indexOf(item), 1);
+    item.node.dispose(false, false);
+  }
+
+  // In your hands: one log or one bundle of hay (null: nothing).
+  hold(kind) {
+    this.me.holding = kind;
+    this.showCarrying();
+  }
+
+  // ---------- The ATV and its trailer ----------
+
+  makeAtv(saved) {
+    const s = this.scene;
+    // A riding lawnmower: green, with a yellow seat, a steering wheel, and the
+    // cutting deck underneath (it cuts ripe grain you drive over).
+    const body = new BABYLON.TransformNode('mower', s);
+    body.parent = this.root;
+    body.scaling.setAll(1.5);
+    this.put(BABYLON.MeshBuilder.CreateBox('mower-body', { width: 26, height: 10, depth: 44 }, s), '#3f8f3a', 0, 16, 0, body);
+    this.put(BABYLON.MeshBuilder.CreateBox('mower-hood', { width: 24, height: 9, depth: 16 }, s), '#3f8f3a', 0, 23, 13, body);
+    this.put(BABYLON.MeshBuilder.CreateBox('mower-grille', { width: 18, height: 6, depth: 1 }, s), '#2a2a2a', 0, 22, 21.5, body);
+    this.put(BABYLON.MeshBuilder.CreateBox('mower-seat', { width: 18, height: 5, depth: 14 }, s), '#f2c12e', 0, 24, -10, body);
+    this.put(BABYLON.MeshBuilder.CreateBox('mower-back', { width: 18, height: 12, depth: 3 }, s), '#f2c12e', 0, 30, -17, body);
+    this.put(BABYLON.MeshBuilder.CreateCylinder('mower-column', { diameter: 2, height: 14, tessellation: 6 }, s), '#2a2a2a', 0, 31, 6, body).rotation.x = -0.4;
+    this.put(BABYLON.MeshBuilder.CreateTorus('mower-wheel', { diameter: 11, thickness: 1.6, tessellation: 16 }, s), '#2a2a2a', 0, 37, 3, body).rotation.x = -0.5;
+    const deck = this.put(BABYLON.MeshBuilder.CreateCylinder('mower-deck', { diameter: 40, height: 4, tessellation: 18 }, s), '#5d6470', 0, 6, 4, body);
+    deck.scaling.x = 1.15;
+    for (const [x, z, d] of [[-17, -14, 20], [17, -14, 20], [-14, 16, 13], [14, 16, 13]]) {
+      const wheel = BABYLON.MeshBuilder.CreateCylinder('mower-tyre', { diameter: d, height: 7, tessellation: 14 }, s);
+      this.put(wheel, '#1d1d1d', x, d / 2, z, body).rotation.z = Math.PI / 2;
+    }
+    this.put(BABYLON.MeshBuilder.CreateBox('mower-hitch', { width: 3, height: 3, depth: 16 }, s), '#3a3a3a', 0, 10, -28, body);
+    const trailer = new BABYLON.TransformNode('trailer', s);
+    trailer.parent = this.root;
+    trailer.scaling.setAll(1.4);
+    this.put(BABYLON.MeshBuilder.CreateBox('trailer-bed', { width: 34, height: 4, depth: 40 }, s), '#8a5a32', 0, 13, 0, trailer);
+    for (const [w, d, x, z] of [[2, 40, -16, 0], [2, 40, 16, 0], [34, 2, 0, 19], [34, 2, 0, -19]]) {
+      this.put(BABYLON.MeshBuilder.CreateBox('trailer-side', { width: w, height: 10, depth: d }, s), '#a77a45', x, 20, z, trailer);
+    }
+    for (const x of [-20, 20]) {
+      const wheel = BABYLON.MeshBuilder.CreateCylinder('trailer-wheel', { diameter: 16, height: 6, tessellation: 14 }, s);
+      this.put(wheel, '#1d1d1d', x, 8, 0, trailer).rotation.z = Math.PI / 2;
+    }
+    const home = { x: this.barn.x + this.barn.w / 2 + 70, y: this.yard.top + 110 };
+    const x = Number.isFinite(saved?.x) ? saved.x : home.x;
+    const y = Number.isFinite(saved?.y) ? saved.y : home.y;
+    const heading = Number.isFinite(saved?.heading) ? saved.heading : Math.PI;
+    this.atv = { node: body, trailer: { node: trailer, x: x - Math.sin(heading) * 78, y: y + Math.cos(heading) * 78, heading }, x, y, heading, load: [], loadNodes: [] };
+    for (const kind of (saved?.load || []).slice(0, TRAILER_HOLD)) this.loadTrailer(kind);
+    this.placeAtv();
+  }
+
+  // Something in the trailer (it shows, stacked in the back).
+  loadTrailer(kind) {
+    const a = this.atv;
+    a.load.push(kind);
+    const node = this.makeItem(kind);
+    node.parent = a.trailer.node;
+    const n = a.load.length - 1;
+    node.position.set(0, 20 + Math.floor(n / 3) * 10, -12 + (n % 3) * 12);
+    node.scaling.setAll(kind === 'wood' ? 0.85 : kind === 'rock' ? 1 : 0.5);
+    a.loadNodes.push(node);
+  }
+
+  unloadTrailer() {
+    const a = this.atv;
+    a.load.pop();
+    a.loadNodes.pop()?.dispose(false, false);
+  }
+
+  placeAtv() {
+    const a = this.atv;
+    a.node.position.copyFrom(this.world.at(a.x, a.y, 0));
+    a.node.rotation.y = a.heading;
+    // The trailer is pulled along behind on its hitch.
+    const t = a.trailer;
+    const hx = a.x - Math.sin(a.heading) * 54;
+    const hy = a.y + Math.cos(a.heading) * 54;
+    const dx = hx - t.x;
+    const dy = hy - t.y;
+    const d = Math.hypot(dx, dy) || 1;
+    t.x = hx - (dx / d) * 32;
+    t.y = hy - (dy / d) * 32;
+    t.heading = Math.atan2(dx, -dy);
+    t.node.position.copyFrom(this.world.at(t.x, t.y, 0));
+    t.node.rotation.y = t.heading;
+  }
+
+  getOnAtv() {
+    const me = this.me;
+    if (me.holding) { // (put what you're carrying in the trailer)
+      if (this.atv.load.length < TRAILER_HOLD) this.loadTrailer(me.holding);
+      else this.dropItem(me.holding, me.x + 20, me.y + 20);
+      this.hold(null);
+    }
+    me.driving = true;
+    me.x = this.atv.x;
+    me.y = this.atv.y;
+    me.h = 0;
+    me.target = null;
+    me.finger = null;
+    me.heading = this.atv.heading;
+    sound.boom(0.15);
+    this.hint(`🚜 Drive over ripe grain to cut it, and over logs, hay and rocks to load the trailer (${TRAILER_HOLD} at most). Then drive to the barn door.`, 4500);
+  }
+
+  getOffAtv() {
+    const me = this.me;
+    me.driving = false;
+    me.x = this.atv.x + Math.cos(this.atv.heading) * 46;
+    me.y = this.atv.y + Math.sin(this.atv.heading) * 46;
+    this.placeMe();
+    this.save();
+  }
+
+  // While you drive: the ATV goes where you go, and picks things up and puts them in the barn.
+  driveAtv() {
+    const me = this.me;
+    const a = this.atv;
+    a.x = me.x;
+    a.y = me.y;
+    a.heading = me.heading;
+    this.placeAtv();
+    for (const crop of [...this.crops.values()]) {
+      if (!crop.ripe || Math.hypot(crop.x - a.x, crop.y - a.y) > MOW_REACH) continue;
+      this.harvest(crop);
+      sound.drum(true, 0.25);
+      if (a.load.length < TRAILER_HOLD) {
+        this.loadTrailer('hay');
+        this.popText(crop.x, crop.y, `✂️ 🌾 ${a.load.length}/${TRAILER_HOLD}`);
+      } else {
+        this.dropItem('hay', crop.x, crop.y);
+        this.popText(crop.x, crop.y, '✂️ 🌾 (trailer full)');
+      }
+    }
+    for (const item of [...this.items]) {
+      if (a.load.length >= TRAILER_HOLD) break;
+      const near = Math.min(Math.hypot(item.x - a.x, item.y - a.y), Math.hypot(item.x - a.trailer.x, item.y - a.trailer.y));
+      if (near > LOAD_REACH) continue;
+      this.takeItem(item);
+      this.loadTrailer(item.kind);
+      sound.drum(false, 0.25);
+      this.popText(a.trailer.x, a.trailer.y, `${ICON[item.kind]} ${a.load.length}/${TRAILER_HOLD}`);
+    }
+    const door = this.barnDoor();
+    if (a.load.length && Math.min(Math.hypot(door.x - a.x, door.y - a.y), Math.hypot(door.x - a.trailer.x, door.y - a.trailer.y)) < DOOR_REACH + 30) {
+      let stored = 0;
+      for (let n = a.load.length - 1; n >= 0; n--) {
+        if (!this.storeOne(a.load[n])) continue;
+        a.load.splice(n, 1);
+        a.loadNodes.splice(n, 1)[0].dispose(false, false);
+        stored++;
+      }
+      a.loadNodes.forEach((node, n) => node.position.set(0, 20 + Math.floor(n / 3) * 10, -12 + (n % 3) * 12));
+      if (stored) {
+        sound.clap(0.3);
+        this.popText(door.x, door.y, `🏚️ +${stored}`);
+        this.save();
+      }
+      if (a.load.length && performance.now() > (this.fullHintAt || 0)) {
+        this.fullHintAt = performance.now() + 4000;
+        this.hint(`🏚️ The barn is full! ⬆️ Upgrade it with ${UPGRADE_FARMERS} farmer chickens.`, 3500);
+      }
+      this.showStatus();
+    }
+  }
+
   // Chop chop chop... timber! Wood for fences.
   startChop(target) {
     const me = this.me;
-    me.chop = target.k && this.crops.get(target.k) === target ? { crop: target, t0: performance.now(), hits: 0 } : { tree: target, t0: performance.now(), hits: 0 };
+    const crop = target.k && this.crops.get(target.k) === target;
+    me.chop = { [target.isRock ? 'rock' : crop ? 'crop' : 'tree']: target, t0: performance.now(), hits: 0 };
+    me.chop.ms = target.isRock ? CHOP_MS : me.chainsaw ? CHAINSAW_MS : CHOP_MS;
     me.target = null;
     me.finger = null;
     me.heading = Math.atan2(target.x - me.x, -(target.y - me.y));
-    me.axe.setEnabled(true);
+    (target.isRock ? me.pick : me.chainsaw ? me.saw : me.axe).setEnabled(true);
   }
 
   chopping(now) {
     const me = this.me;
     const c = me.chop;
-    const t = (now - c.t0) / CHOP_MS;
+    const t = (now - c.t0) / c.ms;
+    const saw = me.chainsaw && !c.rock;
     me.moving = false;
     this.placeMe();
-    me.model.arms[1].rotation.set(-Math.PI / 2 - Math.sin(t * Math.PI * 6) * 0.9, 0, 0);
-    const hits = Math.floor(t * 3);
-    const what = c.tree || c.crop;
+    // (Swinging the axe or the pickaxe; the chainsaw is held out and buzzes.)
+    me.model.arms[1].rotation.set(saw ? -Math.PI / 2 + Math.sin(now / 30) * 0.06 : -Math.PI / 2 - Math.sin(t * Math.PI * 6) * 0.9, 0, 0);
+    const hits = Math.floor(t * (saw ? 5 : 3));
+    const what = c.tree || c.crop || c.rock;
     if (hits > c.hits) {
       c.hits = hits;
-      sound.drum(false, 0.45);
-      this.world.burst(what.x, what.y, { count: 5, color: c.crop ? '#f0c64a' : '#c79a5e', size: [3, 7], dist: [15, 40], ms: 350, h: c.crop ? 12 : 25 });
+      if (saw) sound.drum(true, 0.2);
+      else sound.drum(false, 0.45);
+      this.world.burst(what.x, what.y, { count: 5, color: c.crop ? '#f0c64a' : c.rock ? '#b8bec9' : '#c79a5e', size: [3, 7], dist: [15, 40], ms: 350, h: c.crop ? 12 : c.rock ? 15 : 25 });
       if (c.tree) c.tree.node.rotation.z = (hits % 2 ? 1 : -1) * 0.05;
     }
     if (t < 1) return;
     me.chop = null;
     me.axe.setEnabled(false);
+    me.saw.setEnabled(false);
+    me.pick.setEnabled(false);
+    if (c.rock) {
+      const rock = c.rock;
+      rock.down = true;
+      this.rockAt.delete(rock.key);
+      this.mined.add(rock.key);
+      this.world.burst(rock.x, rock.y, { count: 16, color: '#9aa0aa', size: [5, 11], dist: [20, 60], ms: 500, h: 12 });
+      rock.node.dispose();
+      sound.boom(0.2);
+      if (!me.holding) {
+        this.hold('rock');
+        this.hint('🪨 Got a rock! Take it to the barn. (5 rocks there make a 🪚 chainsaw.)', 3500);
+      } else {
+        this.dropItem('rock', rock.x, rock.y);
+        this.hint('🪨 Your hands are full, so the rock is on the ground.');
+      }
+      this.save();
+      return;
+    }
     if (c.crop) {
       if (!this.crops.has(c.crop.k)) return;
       this.harvest(c.crop);
-      me.grain = Math.min(GRAIN_CARRY, me.grain + 1);
-      this.showCarrying();
-      this.popText(c.crop.x, c.crop.y, '+1 🌾');
-      this.hint('🌾 Got hay! Take it to a feeder.');
+      if (!me.holding) {
+        this.hold('hay');
+        this.hint('🌾 Got hay! Feed it to the chickens, or take it to the barn to build with.');
+      } else {
+        this.dropItem('hay', c.crop.x, c.crop.y);
+        this.hint('🌾 Your hands are full, so the hay is on the ground.');
+      }
       return;
     }
     const tree = c.tree;
@@ -1760,16 +2218,22 @@ class ChickenFarm {
       node.dispose(false, false);
     });
     sound.boom(0.25);
-    this.wood += WOOD_PER_TREE;
-    this.popText(tree.x, tree.y, `+${WOOD_PER_TREE} 🪵`);
-    this.showStatus();
+    // Logs fall on the ground (on the yard side): carry them to the barn.
+    const toward = Math.atan2(me.y - tree.y, me.x - tree.x);
+    for (let n = 0; n < WOOD_PER_TREE; n++) {
+      const a = toward + (n - (WOOD_PER_TREE - 1) / 2) * 0.9;
+      this.dropItem('wood', tree.x + Math.cos(a) * 26, tree.y + Math.sin(a) * 26);
+    }
+    this.hint('🪵 Logs! Carry them to the barn door one at a time, or load them on the 🚜 mower\'s trailer.', 3500);
     this.save();
   }
 
   // What you're carrying shows on you (and in the counts at the top).
   showCarrying() {
     const me = this.me;
-    me.sack.setEnabled(me.grain > 0);
+    me.sack.setEnabled(me.holding === 'hay');
+    me.log.setEnabled(me.holding === 'wood');
+    me.rock.setEnabled(me.holding === 'rock');
     me.pouch.setEnabled(me.seeds > 0);
     this.showStatus();
   }
@@ -1783,7 +2247,17 @@ class ChickenFarm {
     m.legs[0].rotation.x = swing + (me.h > 0 ? 0.25 : 0);
     m.legs[1].rotation.x = -swing + (me.h > 0 ? 0.1 : 0);
     m.arms[0].rotation.x = me.water > 0 ? 0 : -swing; // (holding the pail)
-    m.arms[1].rotation.set(me.grain ? -Math.PI + 0.4 : swing, 0, 0); // (holding the grain on the shoulder)
+    const inFront = me.holding === 'wood' || me.holding === 'rock';
+    m.arms[1].rotation.set(me.holding === 'hay' ? -Math.PI + 0.4 : inFront ? -1.1 : swing, 0, 0); // (hay on the shoulder, a log or rock in front)
+    if (inFront) m.arms[0].rotation.x = -1.1;
+    // Riding the ATV: sitting on its seat.
+    if (me.driving) {
+      m.position.y += 2; // (hips on the seat)
+      m.legs[0].rotation.x = -1.3;
+      m.legs[1].rotation.x = -1.3;
+      m.arms[0].rotation.x = -1.2;
+      m.arms[1].rotation.set(-1.2, 0, 0);
+    }
     const flying = me.h > 0 && me.vh > 0;
     m.flame.setEnabled(flying);
     if (flying) m.flame.scaling.y = 0.8 + Math.random() * 0.5;
@@ -1866,9 +2340,8 @@ class ChickenFarm {
         this.popText(t.x, t.y, t.level === 1 ? '💧 Full!' : '💧 Water added');
         this.save();
       }
-      if (t.type === 'food' && me.grain > 0 && t.level < 0.99) {
-        me.grain--;
-        this.showCarrying();
+      if (t.type === 'food' && me.holding === 'hay' && t.level < 0.99) {
+        this.hold(null);
         this.setLevel(t, 1);
         this.world.burst(t.x, t.y, { count: 14, color: '#f0c64a', size: [5, 10], dist: [20, 60], ms: 500, h: 20 });
         sound.drum(true, 0.3);
@@ -1878,6 +2351,30 @@ class ChickenFarm {
     }
     for (const e of [...this.eggs]) {
       if (Math.hypot(me.x - e.x, me.y - e.y) < 40) this.collectEgg(e);
+    }
+    // Pick up a log or hay (one thing at a time).
+    if (!me.holding) {
+      const item = this.items.find((it) => Math.hypot(it.x - me.x, it.y - me.y) < PICK_REACH);
+      if (item) {
+        this.takeItem(item);
+        this.hold(item.kind);
+        sound.drum(false, 0.25);
+        this.hint(item.kind === 'hay' ? '🌾 Got hay! Feed the chickens, or take it to the barn.' : `${ICON[item.kind]} Got a ${item.kind === 'wood' ? 'log' : 'rock'}! Take it to the barn door.`);
+      }
+    }
+    // At the barn door: put it in the barn.
+    const door = this.barnDoor();
+    if (me.holding && Math.hypot(door.x - me.x, door.y - me.y) < DOOR_REACH) {
+      const kind = me.holding;
+      if (this.storeOne(kind)) {
+        this.hold(null);
+        sound.clap(0.3);
+        this.popText(door.x, door.y, `🏚️ ${ICON[kind]} ${this.store[kind]}/${this.barnRoom()}`);
+        this.save();
+      } else if (performance.now() > (this.fullHintAt || 0)) {
+        this.fullHintAt = performance.now() + 4000;
+        this.hint(`🏚️ The barn is full of ${kind === 'wood' ? 'wood' : kind === 'rock' ? 'rocks' : 'hay'}! ⬆️ Upgrade it with ${UPGRADE_FARMERS} farmer chickens.`, 3500);
+      }
     }
     const coop = this.coopAtDoor(me.x, me.y);
     if (coop && coop !== me.coop && this.basket > 0) {
@@ -1895,8 +2392,23 @@ class ChickenFarm {
   // Everything you could do where you're standing, most useful first.
   nearbyActions(now) {
     const me = this.me;
+    if (me.driving) return [{ label: '🚶 Get off', go: () => this.getOffAtv() }];
     if (me.h >= 20 || me.chop || me.dig) return [];
     const list = [];
+    if (Math.hypot(this.atv.x - me.x, this.atv.y - me.y) < 60) list.push({ label: '🚜 Ride mower', go: () => this.getOnAtv() });
+    const door = this.barnDoor();
+    if (Math.hypot(door.x - me.x, door.y - me.y) < DOOR_REACH + 20) {
+      const farmers = this.hens.filter((h) => h.farmer && h.age >= 1).length;
+      if (!me.chainsaw) {
+        list.push(this.store.rock >= CHAINSAW_ROCKS
+          ? { label: `🪚 Chainsaw (🪨${CHAINSAW_ROCKS})`, go: () => this.makeChainsaw() }
+          : { label: `🪚 Chainsaw: 🪨 ${this.store.rock}/${CHAINSAW_ROCKS}`, off: true });
+      }
+      if (this.store.level >= BARN_TOP) list.push({ label: '🏚️ Biggest barn!', off: true });
+      else list.push(farmers >= UPGRADE_FARMERS
+        ? { label: `⬆️ Upgrade barn (${UPGRADE_FARMERS} 👨‍🌾)`, go: () => this.upgradeBarn() }
+        : { label: `⬆️ Barn: ${farmers}/${UPGRADE_FARMERS} 👨‍🌾`, off: true });
+    }
     const near = (t, extra = 40) => Math.hypot(t.x - me.x, t.y - me.y) < t.r + extra;
     if (me.water === 0) {
       const bowl = this.things
@@ -1918,10 +2430,10 @@ class ChickenFarm {
     }
     const crop = this.ripeCropNear(me.x, me.y, 70);
     if (crop) {
-      list.push(me.grain < GRAIN_CARRY
-        ? { label: '🪓 Cut hay', go: () => this.startChop(crop) }
-        : { label: '🌾 Hands full!', off: true });
+      list.push({ label: '🪓 Cut hay', go: () => this.startChop(crop) });
     }
+    const rock = this.rockNear(me.x, me.y, 75);
+    if (rock) list.push({ label: '⛏️ Break rock', go: () => this.startChop(rock) });
     const tree = this.trees.filter((t) => !t.down && Math.hypot(t.x - me.x, t.y - me.y) < CHOP_REACH)
       .sort((a, b) => Math.hypot(a.x - me.x, a.y - me.y) - Math.hypot(b.x - me.x, b.y - me.y))[0];
     if (tree) list.push({ label: '🪓 Chop tree', go: () => this.startChop(tree) });
@@ -2111,7 +2623,7 @@ class ChickenFarm {
       const b = this.barn;
       if (Math.abs(q.x - b.x) < b.w / 2 && q.y > b.y - b.h / 2 - 40 && q.y < b.y + b.h / 2 + 10) return this.tapBarn();
       // Tapped a tree: walk over to it and chop it down.
-      const tree = !this.coopAtDoor(q.x, q.y) && !this.cropAt(q.x, q.y) && this.treeTapped(q, p);
+      const tree = !this.coopAtDoor(q.x, q.y) && !this.cropAt(q.x, q.y) && (this.treeTapped(q, p) || this.rockTapped(q, p));
       if (tree) return this.goChop(tree);
       me.pendingChop = null;
       me.pointerId = e.pointerId;
@@ -2144,6 +2656,7 @@ class ChickenFarm {
       const t = this.thingAt(x, y);
       if (t) {
         this.remove(t);
+        this.pay(COSTS[t.type] || {}, true); // (what it cost goes back in the barn)
         this.save();
         return;
       }
@@ -2153,8 +2666,7 @@ class ChickenFarm {
       });
       if (e) {
         this.removeFence(e);
-        this.wood++;
-        this.showStatus();
+        this.pay(COSTS.fence, true);
         this.save();
       }
       return;
@@ -2166,7 +2678,11 @@ class ChickenFarm {
     if (Math.hypot(x - this.shipSpot.x, y - this.shipSpot.y) < this.shipSpot.r + r) return this.hint("That's where your ship is parked! 🚀");
     if (this.things.find((t) => Math.hypot(t.x - x, t.y - y) < t.r + r - 6)) return this.hint('Too close! Pick another spot.');
     if ([...this.crops.values()].some((c) => Math.hypot(c.x - x, c.y - y) < r + 25)) return this.hint('🌱 That spot is planted! Pick another spot.');
+    if (this.rockNear(x, y, r + 22)) return this.hint('🪨 A rock is in the way! ⛏️ Break it first.');
     if (SOLID.has(this.tool) && Math.hypot(x - this.me.x, y - this.me.y) < r + 20) return this.hint("You're standing there! 🧍");
+    const cost = COSTS[this.tool] || {};
+    if (!this.canAfford(cost)) return this.needHint(cost);
+    this.pay(cost);
     this.build(this.tool, x, y);
     this.save();
   }
@@ -2178,8 +2694,8 @@ class ChickenFarm {
       .filter((c) => c.d < 80)
       .sort((a, b) => a.d - b.d)[0];
     if (!near) return this.hint('🪵 Tap the edge of the dirt to put a fence there.');
-    if (this.wood < 1) return this.hint('🪓 You need wood! Walk to a tree and chop it.', 3000);
-    this.wood--;
+    if (!this.canAfford(COSTS.fence)) return this.needHint(COSTS.fence);
+    this.pay(COSTS.fence);
     this.buildFence(near.e);
     const left = this.fenceTotal() - this.fenceCount();
     this.hint(left ? `🪵 Fence: ${left} more to go all the way round` : '🎉 The fence goes all the way round! No more running away!', 3000);
@@ -2207,7 +2723,8 @@ class ChickenFarm {
     this.toolButtons = {};
     for (const t of TOOLS) {
       const b = el('div', 'farm-tool tap');
-      b.innerHTML = `<div class="farm-tool-icon">${t.icon}</div><div class="farm-tool-name">${t.name}</div>`;
+      const cost = COSTS[t.key];
+      b.innerHTML = `<div class="farm-tool-icon">${t.icon}</div><div class="farm-tool-name">${t.name}</div>${cost ? `<div class="farm-tool-cost">${this.costText(cost)}</div>` : ''}`;
       b.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
         this.pickTool(this.tool === t.key ? null : t.key);
@@ -2250,8 +2767,8 @@ class ChickenFarm {
     this.tool = key;
     for (const [k, b] of Object.entries(this.toolButtons)) b.classList.toggle('picked', k === key);
     if (key === 'tidy') this.hint('Tap something to take it away 🧹 (tap yourself to walk)');
-    else if (key === 'fence') this.hint(`🪵 Tap the edge of the dirt: one wood each (you have ${this.wood}). Tap yourself to walk.`, 3500);
-    else if (key) this.hint(`Tap the yard to put a ${TOOL[key].name} ${TOOL[key].icon} (tap yourself to walk)`);
+    else if (key === 'fence') this.hint(`🪵 Tap the edge of the dirt: one wood each (the barn has ${this.store.wood}). Tap yourself to walk.`, 3500);
+    else if (key) this.hint(`Tap the yard to put a ${TOOL[key].name} ${TOOL[key].icon} (${this.costText(COSTS[key] || {})} from the barn; tap yourself to walk)`, 3500);
     else this.hint('🚶 Walking!');
   }
 
@@ -2280,11 +2797,13 @@ class ChickenFarm {
     const chicks = this.hens.length - grown.length;
     const part = (icon, n, title) => `<span class="farm-count" title="${title}">${icon} ${n}</span>`;
     const html = [
-      part('🥚', this.basket, 'Eggs'), part('🪵', this.wood, 'Wood'),
-      this.me?.seeds ? part('🌱', this.me.seeds, 'Seeds') : '', this.me?.grain ? part('🌾', this.me.grain, 'Hay') : '',
+      part('🥚', this.basket, 'Eggs'), this.me?.seeds ? part('🌱', this.me.seeds, 'Seeds') : '',
+      '<span class="farm-gap"></span>',
+      part(`🏚️${this.store.level}`, '', 'Barn level'), part('🪵', `${this.store.wood}/${this.barnRoom()}`, 'Wood in the barn'), part('🌾', `${this.store.hay}/${this.barnRoom()}`, 'Hay in the barn'), part('🪨', `${this.store.rock}/${this.barnRoom()}`, 'Rocks in the barn'),
+      this.me?.chainsaw ? part('🪚', '', 'Chainsaw') : '',
       '<span class="farm-gap"></span>',
       part('🐔', hens, 'Chickens'), part('🎖️', soldiers, 'Army chickens'), part('👨‍🌾', farmers, 'Farmer chickens'),
-      chicks ? part('🐣', chicks, 'Chicks') : '',
+      chicks ? part('🐣', chicks, 'Chicks') : '', part('🏠', `${this.hens.length}/${this.henRoom()}`, 'Room in the hen houses'),
     ].join('');
     if (this.status.innerHTML !== html) this.status.innerHTML = html;
   }
@@ -2296,7 +2815,12 @@ class ChickenFarm {
       localStorage.setItem(SAVE, JSON.stringify({
         v: 4,
         basket: this.basket,
-        wood: this.wood,
+        store: this.store,
+        items: this.items.map((it) => ({ kind: it.kind, x: Math.round(it.x), y: Math.round(it.y) })),
+        atv: this.atv && { x: Math.round(this.atv.x), y: Math.round(this.atv.y), heading: +this.atv.heading.toFixed(2), load: this.atv.load },
+        holding: this.me?.holding || null,
+        chainsaw: !!this.me?.chainsaw,
+        mined: [...this.mined],
         hens: this.hens.map((h) => ({
           color: h.color, xp: h.xp, age: Math.round(h.age * 100) / 100,
           ...(h.soldier ? { soldier: true } : {}), ...(h.farmer ? { farmer: true } : {}),
@@ -2312,7 +2836,6 @@ class ChickenFarm {
         chopped: [...this.chopped].filter((k) => !this.dirt.has(k)), // (dug squares never grow trees anyway)
         crops: [...this.crops.values()].map((c) => ({ k: c.k, age: c.wateredAt === null ? null : Math.round(now - c.wateredAt) })),
         seeds: this.me?.seeds || 0,
-        grain: this.me?.grain || 0,
         water: this.me?.water || 0,
       }));
     } catch { /* no storage: not remembered */ }
@@ -2354,7 +2877,18 @@ function load() {
   if (!hens.length) hens.push({ color: 0, xp: 0, age: 1 }, { color: 1, xp: 0, age: 1 }); // (never an empty farm)
   return {
     basket: Number.isFinite(s?.basket) ? s.basket : 0,
-    wood: (Number.isFinite(s?.wood) ? s.wood : 0) + oldFences,
+    // What's in the barn (wood you had before the barn kept it goes in there).
+    store: {
+      level: clamp(Math.floor(+s?.store?.level) || 1, 1, BARN_TOP),
+      wood: Math.max(0, Number.isFinite(s?.store?.wood) ? s.store.wood : (Number.isFinite(s?.wood) ? s.wood : 0) + oldFences),
+      hay: Math.max(0, Number.isFinite(s?.store?.hay) ? s.store.hay : 0),
+      rock: Math.max(0, Number.isFinite(s?.store?.rock) ? s.store.rock : 0),
+    },
+    items: Array.isArray(s?.items) ? s.items.filter((it) => KINDS.includes(it?.kind) && Number.isFinite(it.x) && Number.isFinite(it.y)).slice(0, 200) : [],
+    atv: s?.atv && Number.isFinite(s.atv.x) ? { x: s.atv.x, y: s.atv.y, heading: +s.atv.heading || 0, load: Array.isArray(s.atv.load) ? s.atv.load.filter((k) => KINDS.includes(k)) : [] } : null,
+    holding: KINDS.includes(s?.holding) ? s.holding : (s?.grain > 0 ? 'hay' : null),
+    chainsaw: !!s?.chainsaw,
+    mined: Array.isArray(s?.mined) ? s.mined.filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)) : [],
     hens,
     // (Old fence pieces don't carry over: fences go round the edge now.)
     things: Array.isArray(s?.things)
@@ -2368,7 +2902,6 @@ function load() {
         .map((c) => ({ k: c.k, age: c.age == null ? null : clamp(+c.age || 0, 0, GROW_GRAIN_MS) }))
       : [],
     seeds: s?.v === 4 ? clamp(+s.seeds || 0, 0, SEED_BAG) : 0,
-    grain: s?.v === 4 ? clamp(+s.grain || 0, 0, GRAIN_CARRY) : 0,
     water: s?.v === 4 ? clamp(+s.water || 0, 0, 1) : 0,
     chopped: s?.v === 4 && Array.isArray(s.chopped) ? s.chopped.filter((k) => typeof k === 'string' && /^-?\d+,-?\d+$/.test(k)) : [],
   };

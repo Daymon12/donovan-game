@@ -560,3 +560,5 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .farm-eggs { display: flex; align-items: center; gap: 14px; }
 .farm-count { white-space: nowrap; }
 .farm-gap { width: 2px; height: 28px; background: rgba(107, 74, 30, 0.3); }
+.farm-tool-cost { font-size: 13px; font-weight: bold; color: #8a5a32; margin-top: 2px; white-space: nowrap; }
+.farm-eggs { font-size: 24px; gap: 10px; flex-wrap: wrap; max-width: calc(100% - 60px); }
