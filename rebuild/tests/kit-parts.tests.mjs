@@ -100,8 +100,8 @@ run({
     g.up(10, 10, 5800);
     seen.length = 0;
     g.down(10, 10, 8000); g.up(10, 10, 8080);
-    g.down(300, 300, 8200); g.tick(8800);
-    assert.deepEqual(seen.slice(-1), ['hold'], 'a press far from the click is not again');
+    g.down(300, 300, 8200); g.tick(8800); // (the second click, somewhere else)
+    assert.deepEqual(seen.slice(-1), ['hold:again'], 'the second click can be anywhere: a fast press elsewhere is again too');
     g.up(300, 300, 8900);
     seen.length = 0;
     g.down(10, 10, 12000); g.up(10, 10, 12080);

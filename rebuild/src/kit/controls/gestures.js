@@ -7,7 +7,7 @@
 export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
 
 // emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdMove (the held finger slides), holdEnd, dragStart, drag,
-// dragEnd. A hold or a drag start that came right after a click (a press within doubleMs of a tap, near it) says again: true,
+// dragEnd. A hold or a drag start that came right after a click (a press within doubleMs of a tap, anywhere) says again: true,
 // the click-then-click-and-hold (S123). attachGestures also says press (a finger went down) and release (it came up or was cancelled), so a thing can
 // show it is touched at once (S108); they are signals, not actions.
 export function createGestures(emit, { tuning = TUNING } = {}) {
@@ -15,7 +15,7 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
   const far = (a, b, d) => Math.hypot(a.x - b.x, a.y - b.y) > d;
   return {
     down(x, y, t) {
-      const again = !!lastClick && t - lastClick.t <= tuning.doubleMs && !far(lastClick, { x, y }, tuning.doubleSlop * 2);
+      const again = !!lastClick && t - lastClick.t <= tuning.doubleMs; // (anywhere: the second click can be elsewhere)
       down = { x, y, t, state: 'pressing', again };
     },
     move(x, y, t) {
