@@ -149,4 +149,3 @@ lessons:
   - "A step's replaces lists only old files it fully covers; a file split across steps goes with the step that finishes it (R2 audit)"
   - "The owner designs in bursts and changes rules as he goes: restate each idea as a one-line want, ask a few questions, and retire an old idea with a why instead of editing it away (R1)"
   - "The guard needs all of rebuild/ staged, so work from two steps cannot be split into two commits: ship a step's piece before starting the next (R0 and the R1 spec setup went in as one R0 commit)"
-slips: []

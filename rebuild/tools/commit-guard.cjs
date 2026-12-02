@@ -5,7 +5,8 @@
 //   2. have everything in rebuild/ staged, so the checks see exactly what gets committed;
 //   3. pass node rebuild/tools/check.cjs (the gate and every test);
 //   4. be named "Rebuild R<n>: <what changed>" for a step in memory/plan.yaml that is doing or done;
-//   5. come after every failed check run has been reviewed (logged in memory/problems.yaml, reviewed: moved on).
+//   5. come after every failed check that teaches something new has been reviewed (logged in memory/problems.yaml,
+//      reviewed: moved on). Known gate rules and tests being written pass by themselves (problems.cjs needsReview).
 // Every verdict is logged to rebuild/memory/log/gate.jsonl (local, out of git), so it shows what the funnel caught.
 // Usage (git hooks only): node rebuild/tools/commit-guard.cjs pre | msg <message file>
 const fs = require('node:fs');
@@ -13,7 +14,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { readPlan, stepById } = require('./plan-file.cjs');
 const { runAll } = require('./check.cjs');
-const { readProblems, failuresSince } = require('./problems.cjs');
+const { needsReview } = require('./problems.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const REPO = path.resolve(ROOT, '..');
@@ -62,7 +63,7 @@ function pre() {
   const files = staged();
   if (!files.some(f => f.startsWith('rebuild/'))) return 0;
   const problems = shapeProblems(files, git(['status', '--porcelain', '--', 'rebuild']).split('\n').filter(Boolean));
-  const review = reviewProblem(failuresSince(ROOT, Date.parse(readProblems(ROOT)?.reviewed || '') || 0));
+  const review = reviewProblem(needsReview(ROOT, files));
   if (review) problems.push(review);
   if (problems.length) {
     log({ hook: 'pre', ok: false, reason: 'shape', problems });

@@ -7,6 +7,7 @@
 const { readInput, touchSession, sessionRecord, ROOT } = require('./state.cjs');
 const { readPlan, currentStep, stepLine, statusText } = require('../tools/plan-file.cjs');
 const { readSpec, summary } = require('../tools/spec-file.cjs');
+const { readProblems } = require('../tools/problems.cjs');
 
 const ABOUT_REBUILD = /\brebuild\b|\bR\d{1,2}\b|\bspec\b/i;
 // While the plan is active every prompt carries this (the spec takes ideas during every step), so none said in passing is lost.
@@ -27,6 +28,17 @@ function specLine() {
   }
 }
 
+// The problem log in brief: open ones, and the last few with the check that now catches them sooner.
+function problemsLine() {
+  try {
+    const all = readProblems(ROOT)?.problems || [], open = all.filter(p => p.status === 'open');
+    const recent = all.slice(-4).map(p => `  - ${p.id} ${p.what} -> ${p.status === 'guarded' ? p.guard : p.why || p.status}`);
+    return [`Problem log (rebuild/memory/problems.yaml): ${all.length} logged, ${open.length} open. Recent:`, ...recent].join('\n');
+  } catch (error) {
+    return `rebuild/memory/problems.yaml does not read: ${error.message}`;
+  }
+}
+
 function tail(list, n) {
   return (Array.isArray(list) ? list : []).slice(-n).map(x => '  - ' + (typeof x === 'string' ? x : JSON.stringify(x)));
 }
@@ -34,10 +46,10 @@ function tail(list, n) {
 function fullBrief(plan) {
   const out = ['REBUILD BRIEF (memory: rebuild/memory/plan.yaml and spec.yaml; rules: rebuild/CLAUDE.md, read it before editing rebuild/)',
     statusText(ROOT), specLine()].filter(Boolean);
-  const lessons = tail(plan.lessons, 8), slips = tail(plan.slips, 5), decisions = tail(plan.decisions, 6);
+  const lessons = tail(plan.lessons, 8), decisions = tail(plan.decisions, 6);
   if (decisions.length) out.push('Owner decisions:', ...decisions);
   if (lessons.length) out.push('Lessons so far:', ...lessons);
-  if (slips.length) out.push('Recent slips (what went wrong | who caught it | the check that would catch it sooner):', ...slips);
+  out.push(problemsLine());
   out.push('Funnel: edit, node rebuild/tools/check.cjs --quiet, then node rebuild/tools/ship.cjs R<n> "<what changed>".');
   return out.join('\n');
 }

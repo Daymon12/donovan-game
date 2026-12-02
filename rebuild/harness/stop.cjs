@@ -8,7 +8,7 @@
 // sessions about the old game are not touched. Wired in .claude/settings.json; tested by tests/tooling-harness.tests.cjs.
 const { readInput, uncommitted, committedSteps, ROOT } = require('./state.cjs');
 const { readPlan, planIssues } = require('../tools/plan-file.cjs');
-const { readProblems, failuresSince } = require('../tools/problems.cjs');
+const { needsReview } = require('../tools/problems.cjs');
 
 function planProblems(plan, committed) {
   const out = planIssues(plan).map(i => i.detail);
@@ -40,7 +40,7 @@ function holdReason({ dirty, plan, planError, committed, unreviewed = [] }) {
 
 function unreviewedRuns() {
   try {
-    return failuresSince(ROOT, Date.parse(readProblems(ROOT)?.reviewed || '') || 0);
+    return needsReview(ROOT, uncommitted());
   } catch {
     return []; // an unreadable log is reported by the gate; the hook stays quiet rather than guessing
   }

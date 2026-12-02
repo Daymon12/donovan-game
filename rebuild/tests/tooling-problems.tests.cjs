@@ -79,6 +79,19 @@ run({
     const runs = [{ failed: [{ suite: 'tools/gate.cjs', first: '[owner] saving' }] }];
     assert.match(reviewProblem(runs), /1 failed check run\(s\) not reviewed \(\[owner\] saving\)/);
   },
+  'review gate asks only about new kinds of failure and tests broken in files nobody touched': () => {
+    const fs = require('node:fs'), os = require('node:os');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rebuild-review-'));
+    fs.mkdirSync(path.join(root, 'memory/log'), { recursive: true });
+    const known = ['reviewed: 2020-01-01T00:00:00Z', 'problems:', ...ENTRY, '    status: guarded', '    guard: rule: line-length'].join('\n');
+    fs.writeFileSync(path.join(root, 'memory/problems.yaml'), known);
+    const failed = [{ suite: 'tools/gate.cjs', first: 'a.js:1 [line-length] 170' }, { suite: 'tests/x.tests.mjs', first: 'not ok' },
+      { suite: 'tests/y.tests.mjs', first: 'not ok' }, { suite: 'tools/gate.cjs', first: 'b.js:2 [owner] saving' }];
+    fs.writeFileSync(path.join(root, 'memory/log/checks.jsonl'), JSON.stringify({ time: new Date().toISOString(), failed }) + '\n');
+    const left = problems.needsReview(root, ['rebuild/tests/x.tests.mjs']).flatMap(r => r.failed.map(f => f.first));
+    assert.deepEqual(left, ['not ok', 'b.js:2 [owner] saving']);
+    fs.rmSync(root, { recursive: true, force: true });
+  },
   'hooks read input that starts with a byte-order mark': () => {
     const r = spawnSync(process.execPath, [path.join(REBUILD, 'harness/stop.cjs')], { input: '﻿{"stop_hook_active":true}', encoding: 'utf8' });
     assert.equal(r.status, 0);

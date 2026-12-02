@@ -73,6 +73,23 @@ function failedRuns(root) {
 // The failures that happened after `since` (ms), for the stop hook and ship.
 const failuresSince = (root, since) => failedRuns(root).filter(r => Date.parse(r.time) > since);
 
+// Gate rules the log already knows (a problem names them as its guard): a repeat of a known kind teaches nothing new.
+const knownRules = log => new Set((log?.problems || []).map(p => (String(p.guard || '').match(/^rule: *([a-z-]+)$/) || [])[1]).filter(Boolean));
+
+// The failures that still need a look, so the loop asks only when there is something to learn. Passed by itself:
+// a gate rule the log already knows, and a test file being changed right now (red while it is written). Still asked:
+// a new kind of failure, and any test failing in a file nobody touched (a regression).
+function needsReview(root, changed = []) {
+  const log = readProblems(root), known = knownRules(log), touched = new Set(changed.map(f => f.replace(/^rebuild\//, '')));
+  const runs = failuresSince(root, Date.parse(log?.reviewed || '') || 0);
+  const open = f => {
+    const rule = (String(f.first).match(/\[([a-z-]+)\]/) || [])[1];
+    if (f.suite === 'tools/gate.cjs' && rule && known.has(rule)) return false;
+    return !touched.has(f.suite);
+  };
+  return runs.map(r => ({ ...r, failed: (r.failed || []).filter(open) })).filter(r => r.failed.length);
+}
+
 // Which suites and gate rules failed most: repeats point at a check that should run earlier or a rule that is unclear.
 function recurring(runs) {
   const counts = {};
@@ -94,5 +111,6 @@ function report(root) {
   return out.join('\n');
 }
 
-module.exports = { FILE, CHECKS_LOG, readProblems, problemIssues, guardExists, failedRuns, failuresSince, recurring, report };
+module.exports = { FILE, CHECKS_LOG, readProblems, problemIssues, guardExists, failedRuns, failuresSince, knownRules, needsReview, recurring,
+  report };
 if (require.main === module) console.log(report(path.resolve(__dirname, '..')));

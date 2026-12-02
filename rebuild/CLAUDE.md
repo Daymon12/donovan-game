@@ -40,7 +40,7 @@ Nothing waits for a clean-up later. Each gate is code, not a promise:
 
 | Gate | When | What it refuses |
 |---|---|---|
-| Review gate (`commit-guard.cjs`) | every commit | committing while any failed check run is not reviewed (logged, `reviewed:` moved on) |
+| Review gate (`commit-guard.cjs`) | every commit | committing while a new kind of failure, or a test failing in a file you did not touch, is not reviewed (known gate rules and tests being written pass by themselves) |
 | Checks (`check.cjs`) | every commit | any gate rule or test failing |
 | Problem gate (`problems.cjs`) | every commit | a guard that points at nothing; an open problem whose step is done (found in old code = fix it now) |
 | Step gate (`gate-steps.cjs`) | marking a step done | a guard in its `guards:` not built; a spec idea it carries not built; a replaced old file not named in the code |
@@ -52,14 +52,18 @@ problem gates), or at once if it is in a finished step's code (problem gate bloc
 
 ## Memory
 
-`rebuild/memory/plan.yaml` is the rebuild's memory: goal, owner decisions, steps (R0, R1, ...), lessons, slips. The hooks
-bring it in (`harness/prompt.cjs`: a one-line status on a session's first prompt, the full brief the first time the
-rebuild comes up). Rebuild facts go in the plan, never in Claude's own memory folder.
+The rebuild's memory is three files, brought in by the hooks (`harness/prompt.cjs`: a one-line status on a session's
+first prompt, the full brief, with plan, spec and problem log, the first time the rebuild comes up). Rebuild facts go
+in them, never in Claude's own memory folder.
 
-- **decisions:** what the owner settled, with the date: `"Bird Words keeps the old voice files (owner 2026-12-05)"`.
-- **lessons:** what a step taught that the next step should know (one line each).
-- **slips:** what went wrong: `"what | caught by gate, test, preview, claude or owner | the check that would have caught it sooner"`.
-  Several slips of one kind caught late point at a missing guardrail: propose the gate rule or test to the owner.
+- `memory/plan.yaml`: goal, owner **decisions** (with the date), steps (R0, R1, ...) and **lessons** (what a step
+  taught that the next step should know, one line each).
+- `memory/spec.yaml`: what the game should be (see The spec).
+- `memory/problems.yaml`: what went wrong and what guards it now (see The problem log).
+
+The loop: build, a check fails or a bug shows, it is logged with its guard, the guard runs on every later commit, and
+the brief carries the lesson into the next session. It is there to make building easier: known kinds of failure and
+tests being written pass by themselves; it only stops you for something new to learn.
 - Quote a list item that starts with `word:` so it stays text. `node rebuild/tools/plan-file.cjs` prints where things stand.
 
 ## Architecture (enforced by the gate)
@@ -106,7 +110,7 @@ area map to pass.
 6. **See it:** for anything that renders, start the `game` preview server and open `http://localhost:8080/rebuild/` at iPad size.
 7. **Finish the step (audit):** the done_when is met and seen; `check.cjs` passes; no file in the touched areas is near 800 lines
    without a planned split; nothing duplicated across areas; nothing half-switched left behind; every old file in `replaces` is
-   fully covered. Then write `status: done`, the `audited:` line, any lessons and slips, and ship that as the step's last commit.
+   fully covered. Then write `status: done`, the `audited:` line, any lessons and problems, and ship that as the step's last commit.
 
 The Stop hook (`harness/stop.cjs`) holds a turn once while `rebuild/` has uncommitted work or a done step has no commit.
 Answer it by shipping, or say in one line what is half done.
