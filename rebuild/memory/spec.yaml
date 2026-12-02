@@ -589,6 +589,14 @@ ideas:
     status: shaped
     want: "Your inventory is always on screen on a planet (what you carry, and the ship's slots), and you can drop from it with the x anywhere, any time, so you are never stuck sorting at the ship while zombies come (guardrail G18)"
     questions: "Should the always-on inventory be a small slot bar at the edge of the screen (no text, just icons and the x)? When you reach a full ship, should the things that do not fit flash so you know what to drop?"
+  - id: S63
+    said: "maybe your ship has a fence around it like the dock in the chicken planet. zombies cant get in there. you can drop inventory or whatever in a box in that safe area."
+    date: 2026-12-02
+    area: planets
+    kind: feature
+    status: shaped
+    want: "Wherever your ship lands, it sits inside a fenced safe pad like chicken planet's dock: zombies and other enemies cannot get in. Inside is a drop box where you can leave things, so sorting at a full ship is always done in safety. The planet kit builds the pad, so every planet has one (guardrail G18)"
+    questions: "What happens to things in the drop box when you fly away: left on that planet for your next visit, or gone? Can the drop box hold as much as you like, or does it have slots too?"
 
 questions:
   - id: Q1
@@ -724,7 +732,7 @@ guardrails:
     from: S58, S59, S37
     status: proposed
   - id: G18
-    rule: "Never stuck: on every planet the inventory bar is reachable and its drop works at any moment; boarding a full ship is refused with what does not fit shown, never silently lost. Test: a full ship, carried items, zombies attacking, and a drop from the bar frees room to board"
+    rule: "Never stuck: on every planet the ship lands inside a fenced safe pad (built by the planet kit) that no enemy can enter, with a drop box inside; the inventory bar's drop works at any moment; boarding a full ship is refused with what does not fit shown, never silently lost. Tests: no enemy path ever enters the pad; a full ship, carried items and zombies outside, and a drop into the box frees room to board"
     why: "the player is never trapped sorting inventory while in danger"
-    from: S61, S62
+    from: S61, S62, S63
     status: proposed
