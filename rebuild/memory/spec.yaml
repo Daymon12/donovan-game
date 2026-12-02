@@ -1181,7 +1181,9 @@ ideas:
     status: shaped
     want: "The station gets a second story reached from the outside edge of the room by metal stairs and ladders: one set of stairs and two ladders, only on the sides (not the back or front), in a space station look. The two things to build are the ladder and the stairs. The jetpack's doubled height (S124) is part of why"
     answered: "Walkway round the sides (owner 2026-12-02): the second floor is a walkway along the inside of the side walls, not a full upper deck"
-    questions: "How high is it: about the new jetpack top (180)?; Which sides: one side with the stairs and the other with the two ladders, or all three on one side?; Can the jetpack reach the upper floor directly, or only the stairs and ladders?; What is on the second floor: space for more buildings, or a place to see from?"
+    said_more: "couldnt you use the assets and what not. what is stationary vs what moves around? for now to do mechanics i guess the fastest way to get everything done for mechanics if its blocky it can always becomes nicer? so just a ladder up to a platform deck like thing. and the stairs can just be up to the landing pad for the ship. think star wars hanger. you are looking into it. there is usually like metal two storys. the 2nd story looks down at where the ships dock."
+    answered_more: "Blocky is fine, mechanics first (looks come later). A hangar feel (Star Wars): the second story is a metal platform deck that looks down at where the ship docks. A ladder goes up to the platform deck; the stairs go up to the ship's landing pad"
+    questions: "Does the ship stay on its landing pad, or can it still be lifted and moved (S122)? If the pad is fixed, the ship can only be turned?; Is the platform deck along the back wall (looking down at the ship) or the side walls?; Two ladders to the platform: both to the same deck, one each side?; Can the jetpack reach the deck directly, or only the ladder and stairs?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
