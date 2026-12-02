@@ -68,9 +68,9 @@ run({
   },
   'prompt hook: a short line first, the full brief once when the rebuild comes up': () => {
     assert.match(prompt.briefFor({ prompt: 'fix the farm' }, plan, null), /^Rebuild \(rebuild\/\): R1 \[doing\]/);
-    assert.equal(prompt.briefFor({ prompt: 'fix the farm' }, plan, { seen: 'x' }), '');
+    assert.match(prompt.briefFor({ prompt: 'fix the farm' }, plan, { seen: 'x' }), /^Spec intake is open/);
     assert.match(prompt.briefFor({ prompt: 'carry on with the rebuild' }, plan, { seen: 'x' }), /^REBUILD BRIEF/);
-    assert.equal(prompt.briefFor({ prompt: 'now R1 again' }, plan, { seen: 'x', full: true }), '');
+    assert.match(prompt.briefFor({ prompt: 'now R1 again' }, plan, { seen: 'x', full: true }), /^Spec intake is open/);
   },
   'stop hook: silent when clean, holds for uncommitted work or an unshipped done step': () => {
     const clean = { dirty: [], plan, planError: '', committed: new Set(['R0']) };

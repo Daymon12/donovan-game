@@ -9,8 +9,8 @@ const { readPlan, currentStep, stepLine, statusText } = require('../tools/plan-f
 const { readSpec, summary } = require('../tools/spec-file.cjs');
 
 const ABOUT_REBUILD = /\brebuild\b|\bR\d{1,2}\b|\bspec\b/i;
-// While the step in hand is the spec, every prompt carries this, so an idea said in passing is never lost.
-const SPEC_CATCH = 'Spec intake is open (R1): if this message gives an idea, change, like or dislike for the game (not a request to ' +
+// While the plan is active every prompt carries this (the spec takes ideas during every step), so none said in passing is lost.
+const SPEC_CATCH = 'Spec intake is open: if this message gives an idea, change, like or dislike for the game (not a request to ' +
   'change the old game today), file it in rebuild/memory/spec.yaml as raw this turn, in his words (rules at the top of that file).';
 
 function shortLine(plan) {
@@ -45,7 +45,7 @@ function fullBrief(plan) {
 // The text to add for this prompt ('' adds nothing).
 function briefFor(input, plan, record) {
   if (!plan) return '';
-  const intake = currentStep(plan)?.area === 'spec' ? SPEC_CATCH : '';
+  const intake = plan.status === 'active' ? SPEC_CATCH : '';
   let text = '';
   if (ABOUT_REBUILD.test(input.prompt || '') && !record?.full) text = fullBrief(plan);
   else if (!record) text = shortLine(plan);

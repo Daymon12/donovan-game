@@ -15,7 +15,8 @@ are at the top of the file; the short version:
 - Ideas that are rules ("never lose his chickens") also get a `guardrails` entry: the test or gate rule that keeps it true.
 - `pillars` are the promises every mode keeps; `modes` say what each mode *is* and what must survive its port.
 - `node rebuild/tools/spec-file.cjs` shows it by area (`farm`, `space`, ...); `--open` lists what you still owe.
-- While R1 is the step in hand, the prompt hook reminds you on every message to catch ideas.
+- While the plan is active, the prompt hook reminds you on every message to catch ideas: the spec takes ideas during
+  every step. Before a step starts, agree with the owner the spec ideas it carries (mark them agreed, then planned).
 
 ## Memory
 

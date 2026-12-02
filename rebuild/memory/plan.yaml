@@ -2,15 +2,17 @@
 # What the game should be lives in spec.yaml; a step carries agreed spec ideas into code.
 # Shape: top-level "key: value"; lists as "  - item" or "  - key: value" maps continued with "    key: value".
 # Quote a list item that starts with "word:" so it stays text. Steps: one doing at a time; done needs an audited: line.
-goal: "Rebuild Donovan's Games on a shared core and kit, one mode at a time, through the funnel, until it replaces the old game"
+goal: "A friends release: the stock game rebuilt on a shared core (station first, then space, the story planets and local co-op), plus the galaxy kit so a friend can build a galaxy; local wifi now, an online server later"
 status: active
 legacy_base: d16f267
 decisions:
-  - "The rebuild lives in rebuild/; the old game keeps running and shipping at the root until the switch-over step (setup 2026-12-02)"
+  - "The rebuild lives in rebuild/; the old game keeps running and shipping at the root until the release step (setup 2026-12-02)"
   - "No debt baseline: every gate rule is hard from the first commit (setup 2026-12-02)"
   - "Port, never import: old code is copied in and reshaped to fit the rules; the gate refuses imports that leave rebuild/ (setup 2026-12-02)"
   - "Babylon.js and the assets stay where they are; the rebuild loads ../lib and ../assets (setup 2026-12-02)"
   - "First find out what the owner wants (R1, spec.yaml); a change reaches a step only once it is agreed there (owner 2026-12-02)"
+  - "Re-planned around the friends release, station first (owner 2026-12-02). The spec keeps taking ideas during every step; before a step starts, the spec ideas it carries are agreed with the owner"
+  - "Keep today's look while rebuilding; graphics changes come later as their own steps (proposed 2026-12-02, Q8)"
 steps:
   - id: R0
     area: tooling
@@ -21,106 +23,106 @@ steps:
     audited: "2026-12-02 | fixed: hook input with a byte-order mark, untracked files hidden in folders; 25 fixture cases cover every gate rule"
   - id: R1
     area: spec
-    title: "Spec: find out what the owner wants from the game (memory/spec.yaml) before any game code is written"
+    title: "Spec: find out what the owner wants (memory/spec.yaml), enough to start building"
     status: doing
     replaces: none
-    done_when: "pillars and every mode's is and keep agreed; no raw or shaped ideas left; every question answered or parked; every agreed idea has a step; every agreed guardrail has a step or is built"
+    done_when: "the vision is written; the pillars and the ideas R2 to R6 carry (foundation and station) are agreed; everything else may stay open and is settled before the step that carries it"
   - id: R2
     area: core
-    title: "Core: stage fit, engine and render loop, one scene per mode, screen manager (enter/update/exit, Back, swipe), ui helpers"
+    title: "Foundation: stage fit, engine and render loop, one scene per place, Back, ui helpers with no hint text (G16)"
     status: todo
     replaces: src/main.js, src/world.js, src/screens.js, src/hud.js, src/touch.js
-    done_when: "a demo mode enters and exits 20 times in a test with nothing left behind; the preview shows the title and Back works"
+    done_when: "a demo place enters and leaves 20 times in a test with nothing left behind; the preview shows an empty scene at iPad size; Back works"
   - id: R3
     area: core
-    title: "Core: one versioned save with upgrades (reads the old game's keys once so Donovan keeps his progress), settings, stars, sound"
+    title: "Save and the lists: one versioned save that imports the old game's data, item, vehicle, chicken and skin lists, slot containers, one wallet, the trip record, station members"
     status: todo
-    replaces: src/settings.js, src/stars.js, src/sound.js, src/version.js, src/update.js, src/profile.js
-    done_when: "a test upgrades a fixture of every old save key with nothing lost; saving lives only in src/core/save.js"
+    replaces: src/settings.js, src/stars.js, src/version.js, src/update.js, src/profile.js
+    done_when: "tests prove G2 (old save imports with nothing lost), G8, G9, G11, G13, G14 and G19; storage lives only in core/save.js"
   - id: R4
     area: tooling
-    title: "Release: version in one file, rebuild/sw.js written from the file list by a script, gate rule that it is in sync"
+    title: "Release and smoke: version in one file, the offline file list generated (G4), a smoke page that enters every place, presses Back and finds leaks (G3)"
     status: todo
-    replaces: none
-    done_when: "adding a game file without regenerating sw.js fails the gate"
+    replaces: sw.js
+    done_when: "adding a game file without regenerating the list fails the gate; a place that throws or leaks fails the smoke page"
   - id: R5
-    area: tooling
-    title: "Smoke page: rebuild/smoke.html enters each mode, runs it 10 seconds, leaves, reports errors and leftover meshes"
+    area: kit
+    title: "Station parts: run controls and camera, Donovan with skins, his ship from builder parts, hen, crate, sound"
     status: todo
-    replaces: none
-    done_when: "a mode that throws or leaks fails the smoke page; Claude runs it in the browser preview before shipping any mode step"
+    replaces: src/sound.js
+    done_when: "each part is built and disposed in a test; Donovan runs around an empty scene in the preview with the same controls every place will use"
   - id: R6
-    area: kit
-    title: "Kit controls: one joystick, tap-to-go, jetpack and second-finger rules for every mode"
+    area: station
+    title: "The space station: run around, your ship parked, chicken pen (5, pick up, walk home), floor spots, crates from ship slots, changing room, co-op dock, Launch"
     status: todo
     replaces: none
-    done_when: "controls are tested with fake touches; no mode has its own touch code (owner rule)"
+    done_when: "the owner and Donovan play it on the iPad: the game opens straight into the station with no title and no hint text; Launch stays dark until R7"
   - id: R7
-    area: kit
-    title: "Kit camera: one follow camera with settings per mode"
+    area: space
+    title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
     status: todo
-    replaces: none
-    done_when: "every mode can use it with a tuning entry; tested without a screen"
+    replaces: src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js
+    done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
   - id: R8
     area: kit
-    title: "Kit entities: hen, person, zombie, jeep, trailer, tree, rock and ship models, each its own file"
+    title: "Planet kit: safe pad with a drop box, joining and reviving, crew and cargo in and out, co-op declared, the inventory bar"
     status: todo
     replaces: none
-    done_when: "each entity is built and disposed in a test with a fake BABYLON; none over 300 lines"
+    done_when: "a test planet built only with the kit passes G7, G15, G17 and G18"
   - id: R9
-    area: mode-bird
-    title: "Bird Words, the first mode through the funnel (proves the pipeline end to end)"
-    status: todo
-    replaces: src/bird.js
-    done_when: "plays a sentence in the preview at iPad size; smoke page passes; no file over 600 lines"
-  - id: R10
-    area: shell
-    title: "Shell: title, space map and travel between modes, community planets"
-    status: todo
-    replaces: src/travel.js, src/community.js, src/style.css, index.html
-    done_when: "every ported mode is reached from the map and Back returns to it"
-  - id: R11
-    area: mode-space
-    title: "Space Rocks: flight, rocks, bullets, hangar, ship builder, exploring, chicken flight"
-    status: todo
-    replaces: src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/chickenflight.js
-    done_when: "matches the old mode in the preview; smoke page passes"
-  - id: R12
-    area: mode-zombie
-    title: "Zombie Jeep and the jeep shop"
-    status: todo
-    replaces: src/zombie.js, src/jeepshop.js
-    done_when: "matches the old mode in the preview; smoke page passes"
-  - id: R13
-    area: mode-logroad
-    title: "Log Road"
-    status: todo
-    replaces: src/logroad.js
-    done_when: "matches the old mode in the preview; smoke page passes"
-  - id: R14
-    area: mode-mountain
-    title: "Mountain Climb"
-    status: todo
-    replaces: src/mountain.js
-    done_when: "matches the old mode in the preview; smoke page passes"
-  - id: R15
-    area: mode-farm
-    title: "Chicken Farm"
-    status: todo
-    replaces: src/chickenfarm.js
-    done_when: "matches the old mode in the preview, including farm features added to the old game since legacy_base"
-  - id: R16
     area: core
-    title: "Co-op as an input layer: a second player is another input; LAN, online pairing and Wiimote in core/net.js"
+    title: "One connection layer and local co-op: net.js with the local wifi plug and a fake plug, the PC hosts and the tablet joins, the guest's ship at the dock, Ready and Launch together"
     status: todo
     replaces: src/local-coop.js, src/local-coop.css, src/local-jeep.js, src/online-pairing.js, src/coop-config.js, src/wiimote.js, lan.html
-    done_when: "two players play a mode on two devices in the preview"
-  - id: R17
-    area: shell
-    title: "Switch-over: the rebuild becomes the game at the root"
+    done_when: "G23 passes; the owner on the PC and Donovan on the tablet launch together from the station"
+  - id: R10
+    area: zombie
+    title: "Zombie Jeep on the planet kit (story step 1), its levels as data, the jeep workshop replacing the jeep shop"
+    status: todo
+    replaces: src/zombie.js, src/jeepshop.js
+    done_when: "plays like today in the preview, alone and together; smoke page passes"
+  - id: R11
+    area: logroad
+    title: "Log Road on the planet kit (story step 2), plus the second road with the full-width log jump"
+    status: todo
+    replaces: src/logroad.js
+    done_when: "plays like today plus the second road; smoke page passes"
+  - id: R12
+    area: mountain
+    title: "Mountain Climb on the planet kit (story step 3), peaks as data"
+    status: todo
+    replaces: src/mountain.js
+    done_when: "plays like today in the preview; smoke page passes"
+  - id: R13
+    area: chickens
+    title: "Chicken planet and chicken flight (story step 5): the story runs from Zombie Jeep to your station for the first time"
+    status: todo
+    replaces: src/chickenfarm.js, src/chickenflight.js
+    done_when: "a new save plays the whole story and arrives at the station; farm features added to the old game since legacy_base are in"
+  - id: R14
+    area: bird
+    title: "Bird Words exactly as it is, as a planet that shows text"
+    status: todo
+    replaces: src/bird.js
+    done_when: "plays exactly like today; it is the only place that shows text"
+  - id: R15
+    area: universe
+    title: "Galaxy kit: the starter galaxy folder with the funnel, the sandbox frame, the stock line contract, members in place of owner.txt, the avatar test, and the written definition of a galaxy"
+    status: todo
+    replaces: src/community.js
+    done_when: "G5, G20, G21, G22 and G24 pass; the stock planets sit in the home galaxy by reference"
+  - id: R16
+    area: universe
+    title: "Example galaxy, built only from the starter kit by a fresh agent following its own docs"
     status: todo
     replaces: none
-    done_when: "the owner says yes after Donovan plays every mode on the iPad"
+    done_when: "it is visited from the station alone and together, and it needed no change outside its folder"
+  - id: R17
+    area: whole-game
+    title: "Friends release: the rebuild becomes the game at the root, deployed, friends invited"
+    status: todo
+    replaces: index.html, src/style.css
+    done_when: "the owner says yes after Donovan plays the story on the iPad; the first friends are in"
 lessons:
   - "The guard needs all of rebuild/ staged, so work from two steps cannot be split into two commits: ship a step's piece before starting the next (R0 and the R1 spec setup went in as one R0 commit)"
 slips: []

@@ -48,9 +48,10 @@ run({
   'spec: the real spec.yaml reads clean against the real plan': () => {
     assert.equal(specs.specIssues(specs.readSpec(REBUILD), readPlan(REBUILD)).map(i => i.detail).join('\n'), '');
   },
-  'prompt hook: while the spec step is in hand every prompt carries the idea catch': () => {
+  'prompt hook: while the plan is active every prompt carries the idea catch, whatever the step': () => {
     assert.match(prompt.briefFor({ prompt: 'the chickens should fly' }, PLAN, { seen: 'x', full: true }), /Spec intake is open/);
     const core = { ...PLAN, steps: [{ ...PLAN.steps[0], area: 'core' }] };
-    assert.equal(prompt.briefFor({ prompt: 'the chickens should fly' }, core, { seen: 'x', full: true }), '');
+    assert.match(prompt.briefFor({ prompt: 'the chickens should fly' }, core, { seen: 'x', full: true }), /Spec intake is open/);
+    assert.equal(prompt.briefFor({ prompt: 'the chickens should fly' }, { ...PLAN, status: 'finished' }, { seen: 'x', full: true }), '');
   },
 });
