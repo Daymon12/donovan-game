@@ -142,6 +142,20 @@ run({
     assert.ok(person.position.z > 100 && Math.abs(person.position.x) < 1, 'went where the finger slid');
     person.dispose();
   },
+  'in the air the legs dangle and keep kicking, even hovering in one spot; on the ground they stand still (S100)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    w.jetpack(true);
+    for (let i = 0; i < 60; i++) w.update(16);
+    assert.ok(person.position.y > 0 && !w.walking, 'hovering');
+    const legs = [];
+    for (let i = 0; i < 30; i++) { w.update(16); legs.push(person.legs[0].rotation.x); }
+    assert.ok(Math.max(...legs) - Math.min(...legs) > 0.2, 'the legs keep kicking while hovering');
+    assert.ok(legs.every(a => a > -0.1), 'and hang forward, not running');
+    w.jetpack(false);
+    for (let i = 0; i < 100; i++) w.update(16);
+    assert.equal(person.legs[0].rotation.x, 0, 'standing on the ground');
+    person.dispose();
+  },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);
     hen.kind = 'chicken';

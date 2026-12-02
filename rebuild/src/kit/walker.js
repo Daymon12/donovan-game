@@ -2,12 +2,12 @@
 // goes, swinging a person's arms and legs, and calling arrive() on getting there. Running into things is a distance
 // check (touches), so "carry a crate into the ship" works the same everywhere. The jetpack lifts while it is on (and the player
 // flies toward the goal; kit/controls/actions.js addJetpack says when).
-import { swing } from './person.js';
+import { swing, dangle } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 90, fall: 0.2 });
 
 export function createWalker(node, { tuning = TUNING } = {}) {
-  let goal = null, walked = 0, jet = false;
+  let goal = null, walked = 0, jet = false, clock = 0;
   const walker = {
     node,
     // Walk to {x, z}; arrive() runs once on getting there (or never, if a new goal replaces it).
@@ -30,7 +30,9 @@ export function createWalker(node, { tuning = TUNING } = {}) {
     update(dtMs) {
       const p = node.position;
       p.y = jet ? Math.min(tuning.jetHeight, p.y + tuning.jetLift * dtMs) : Math.max(0, p.y - tuning.fall * dtMs);
-      if (!goal) return node.legs && swing(node, 0);
+      clock += dtMs;
+      const pose = d => node.legs && (p.y > 0 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
+      if (!goal) return pose(0);
       const dx = goal.x - p.x, dz = goal.z - p.z, d = Math.hypot(dx, dz), step = tuning.speed * dtMs;
       node.rotation.y = Math.atan2(dx, dz);
       if (d <= Math.max(step, tuning.reach)) {
@@ -38,14 +40,14 @@ export function createWalker(node, { tuning = TUNING } = {}) {
         p.z = goal.z;
         const { arrive } = goal;
         goal = null;
-        if (node.legs) swing(node, 0);
+        pose(0);
         if (arrive) arrive();
         return undefined;
       }
       p.x += (dx / d) * step;
       p.z += (dz / d) * step;
       walked += step;
-      return node.legs && swing(node, walked);
+      return pose(walked);
     },
   };
   return walker;

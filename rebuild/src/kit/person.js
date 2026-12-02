@@ -1,5 +1,6 @@
 // A person: The player (and later the other players and drivers), about 60 tall standing, facing +z, with a jetpack on
-// the back (person.flame shows while it fires). person.arms and person.legs swing for walking. The jacket colour comes
+// the back (person.flame shows while it fires). person.arms and person.legs swing for walking and
+// dangle and kick in the air (S100). The jacket colour comes
 // from the skin. Ported from the old src/zombie.js makePerson (standing; the seated driver comes with the jeep).
 import { modelRoot, place, glow } from './paint.js';
 
@@ -38,4 +39,15 @@ export function swing(person, walked) {
   person.legs[1].rotation.x = -a;
   person.arms[0].rotation.x = -a * 0.8;
   person.arms[1].rotation.x = a * 0.8;
+}
+
+// In the air (S100): legs hang a little bent and kick gently, arms lift out a bit, and the flame flickers. t: time in ms.
+// Like the old games' dangling legs (src/zombie.js placeWalker), with a kick so the player never looks frozen.
+export function dangle(person, t) {
+  const kick = Math.sin(t * 0.009) * 0.3;
+  person.legs[0].rotation.x = 0.3 + kick;
+  person.legs[1].rotation.x = 0.15 - kick;
+  person.arms[0].rotation.x = -0.25;
+  person.arms[1].rotation.x = -0.25;
+  if (person.flame) person.flame.scaling.y = 0.85 + Math.abs(Math.sin(t * 0.031)) * 0.4;
 }

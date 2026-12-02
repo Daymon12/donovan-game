@@ -928,6 +928,17 @@ ideas:
     questions: none
     seen_when: "hold to jet, then slide the finger around: the player follows it through the air"
     step: R6
+  - id: S100
+    said: "when he jets up he jumps then his legs stop moving."
+    date: 2026-12-02
+    area: kit
+    kind: feel
+    status: planned
+    want: "The player looks alive while jetpacking: no stiff freeze in the air"
+    questions: none
+    answered: "Dangle and kick (owner 2026-12-02): legs hang a little bent and kick gently, the flame flickers"
+    seen_when: "jet up and hover: the legs hang and keep kicking; land and they stand"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
