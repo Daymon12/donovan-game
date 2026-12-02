@@ -14,7 +14,8 @@ export const TUNING = Object.freeze({
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
   spots: { x: 130, z: -40, cols: 4, gap: 100, pad: 70 },
   changing: { x: -20, z: 420 },
-  dock: { x: -430, z: -300, size: 260 },
+  // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
+  dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2 },
   stars: 70,
   // Wiggle (held slot, ready to throw away) and shake (a move that cannot happen): how far and how fast.
   feel: { wiggle: 0.18, wiggleMs: 260, shake: 0.12, shakeMs: 400 },

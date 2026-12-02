@@ -880,6 +880,16 @@ ideas:
     area: station
     kind: change
     status: raw
+  - id: S95
+    said: "look at chicken planet. the way that the dock looks. put that in the station."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    want: "The station's co-op dock looks like the chicken farm's Ship Dock: metal pad, glowing landing ring, metal fence and a sliding double gate with yellow stripes"
+    questions: none
+    seen_when: "the station's co-op dock is a metal pad with a green glowing ring, a metal fence and a striped double gate facing into the room"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

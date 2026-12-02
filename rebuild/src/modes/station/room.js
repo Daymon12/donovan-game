@@ -1,14 +1,15 @@
 // The station's room: the floor, low walls, space outside, and one builder per station room in the rooms list
 // (guardrail G8: the station builds what the list holds; adding a room is a list entry plus its builder here).
 // Each room is a node with a kind, so the action map knows what a tap on it means: the pen, the floor spots, the
-// changing room and the co-op dock (dark and empty until co-op, S50).
+// changing room and the co-op dock (the farm's Ship Dock, empty until co-op, S50, S95).
 import { modelRoot, place, glow } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 
 const M = () => BABYLON.MeshBuilder;
 
 function box(scene, root, color, [w, h, d], [x, y, z]) {
-  return place(M().CreateBox('part', { width: w, height: h, depth: d }, scene), root.material(color), root, x, y, z);
+  const material = typeof color === 'string' ? root.material(color) : color; // (a colour, or a material to share)
+  return place(M().CreateBox('part', { width: w, height: h, depth: d }, scene), material, root, x, y, z);
 }
 
 function buildShell(scene) {
@@ -76,14 +77,54 @@ function buildChanging(scene) {
   return root;
 }
 
-// The co-op dock (S50): an empty landing pad, dark until a guest's ship can land there (co-op, R9).
-function buildDock(scene) {
-  const { x, z, size } = TUNING.dock, root = modelRoot('dock', scene);
-  root.position.set(x, 0, z);
-  place(M().CreateBox('dockPad', { width: size, height: 3, depth: size }, scene), root.material('#20243f'), root, 0, 1.5, 0);
-  for (const [w, d, px, pz] of [[size, 6, 0, size / 2], [size, 6, 0, -size / 2], [6, size, size / 2, 0], [6, size, -size / 2, 0]]) {
-    box(scene, root, '#3a3f66', [w, 4, d], [px, 4, pz]);
+// The co-op dock (S50, S95): the chicken farm's Ship Dock, ported from the old src/chickenfarm.js (make_dock): a metal
+// pad with a glowing landing ring, a metal fence round it and a sliding double gate with yellow stripes. Built at the
+// farm's size (DOCK_HALF 90, gate 50) and scaled to TUNING.dock.size; it turns so its gate faces into the station.
+// Empty until a guest's ship can land there (co-op, R9).
+const DOCK = { half: 90, gate: 50, metal: '#b9c2cc', dark: '#6f7884' };
+
+function dockFence(scene, root, paint) {
+  const { half: H, gate: G, metal, dark } = DOCK;
+  const rail = (w, d, x, z) => { for (const y of [12, 26]) box(scene, root, paint(metal), [w, 3, d], [x, y, z]); };
+  const post = (x, z) => box(scene, root, paint(dark), [4, 34, 4], [x, 17, z]);
+  rail(H * 2, 2, 0, H); // (the back)
+  rail(2, H * 2, -H, 0); // (the sides)
+  rail(2, H * 2, H, 0);
+  for (const sx of [-1, 1]) rail(H - G, 2, sx * (H + G) / 2, -H); // (the front, either side of the gate)
+  for (let a = -H; a <= H; a += 30) {
+    post(a, H);
+    post(-H, a);
+    post(H, a);
+    if (Math.abs(a) >= G) post(a, -H);
   }
+  for (const x of [-G, G]) post(x, -H);
+}
+
+// The gate: two shut panels of bars in a frame, one either side of the gateway.
+function dockGate(scene, root, paint) {
+  const { half: H, gate: G, metal, dark } = DOCK;
+  return [-1, 1].map(side => {
+    const panel = new BABYLON.TransformNode('dockGate', scene);
+    panel.parent = root;
+    panel.position.set(side * G / 2, 0, -H - 4);
+    for (const y of [4, 30]) box(scene, panel, paint(dark), [G - 2, 3, 3], [0, y, 0]);
+    for (let x = -G / 2 + 4; x < G / 2; x += 7) box(scene, panel, paint(metal), [2, 26, 2], [x, 17, 0]);
+    return panel;
+  });
+}
+
+function buildDock(scene) {
+  const { x, z, size, turn } = TUNING.dock, root = modelRoot('dock', scene), { half: H, gate: G } = DOCK;
+  const mats = new Map(), paint = color => mats.get(color) ?? mats.set(color, root.material(color)).get(color);
+  root.position.set(x, 0, z);
+  root.rotation.y = turn;
+  root.scaling.setAll(size / (H * 2));
+  root.pad = box(scene, root, paint('#7d8594'), [H * 2, 2, H * 2], [0, 1, 0]);
+  place(M().CreateCylinder('dockPad', { diameter: 110, height: 4, tessellation: 24 }, scene), paint('#9aa0b5'), root, 0, 3, 0);
+  place(M().CreateTorus('dockRing', { diameter: 114, thickness: 4, tessellation: 40 }, scene), glow(scene, '#7dffb0'), root, 0, 6, 0);
+  for (let sx = -G + 6; sx < G; sx += 20) box(scene, root, paint('#f0c020'), [10, 2.4, 8], [sx, 2, -H + 6]); // (stripes in the gateway)
+  dockFence(scene, root, paint);
+  root.gate = dockGate(scene, root, paint);
   root.kind = 'dock';
   return root;
 }
