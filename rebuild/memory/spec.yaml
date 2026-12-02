@@ -162,7 +162,7 @@ ideas:
     date: 2026-12-02
     area: whole-game
     kind: rule
-    status: planned
+    status: built
     want: "Vehicles, station rooms, chicken ranks and upgrades are lists the game reads, so adding one is adding an entry, not rewriting the lobby (pillar P7, guardrail G8)"
     questions: none
     seen_when: "vehicles, items, chickens, skins and rooms are entries in lists, and tests add one without changing game code"
@@ -326,7 +326,7 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: feature
-    status: planned
+    status: built
     want: "One inventory system: your ship and your station each hold a limited number of slots; when both are full you must drop something to pick up more (guardrail G13)"
     questions: "Is today's farm barn storage (wood, hay) the station's storage, or separate? (Moving things between ship and station is answered: dock, S38)"
     seen_when: "the ship and the station each hold a set number of slots; a full one refuses more (tested)"
@@ -352,7 +352,7 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: rule
-    status: planned
+    status: built
     want: "A slot holds one kind of thing, up to a stack size; rocks stack 5 per slot (the stack size is data per item, guardrails G10, G13)"
     questions: "Can one slot mix kinds (2 rocks and 3 eggs), or is it one kind per slot?"
     seen_when: "a slot holds one kind of thing up to its stack size; rocks stack 5 (tested)"
@@ -379,7 +379,7 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: rule
-    status: planned
+    status: built
     want: "Each chicken fills one slot (a stack of 1, since every chicken has its own name and rank), so a bigger hull carries more chickens (this is how S7's 'more chickens' upgrade works)"
     questions: none
     seen_when: "each chicken fills one slot of its own (tested)"
@@ -465,7 +465,7 @@ ideas:
     date: 2026-12-02
     area: whole-game
     kind: rule
-    status: planned
+    status: built
     want: "One currency and one set of assets across every mode: the jeep you upgrade is the same jeep in Zombie Jeep, Log Road and Mountain (guardrail G14)"
     questions: none
     seen_when: "one wallet and one garage in the save; every place reads and spends through core (tested)"
@@ -843,7 +843,8 @@ guardrails:
     rule: "Every save version has an upgrade test from a fixture of the real old save keys"
     why: "nothing he earned is lost"
     from: P2
-    status: proposed
+    status: built
+    built_by: tests/core-save.tests.mjs: the old saves import with nothing lost; every save key in the old game is imported; every version upgrades (R3)
   - id: G3
     rule: "The smoke page enters every mode, presses Back, and fails if it freezes or leaves anything behind"
     why: "Back always works"
@@ -878,7 +879,8 @@ guardrails:
     rule: "A chicken is an inventory item with its own identity (name, rank); it leaves your slots only through a recorded event (moved to the station, dropped, ship exploded, died, retired); a save test fails if one goes missing any other way"
     why: "veteran chickens matter, so none vanish by a bug"
     from: S16, S34, S35, S36, P2
-    status: proposed
+    status: built
+    built_by: src/core/inventory.js events and trip.js; tests: chickens never wiggle-deleted, exploding marks chickens lost (R3)
   - id: G10
     rule: "Universe rules are data: what is lost on quitting or dying away, where saving happens, planet costs and the max per galaxy live in one rules file; each rule has a test, and the gate fails if game code writes the numbers itself"
     why: "the rules are not set in stone and must change without rewriting the game"
@@ -888,7 +890,8 @@ guardrails:
     rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save; a ship explosion empties the ship's slots; dying on a planet changes nothing. Tests: quit mid-trip and reload gives the pre-trip save; explode and the slots are recorded lost; die in Zombie Jeep and the cargo is untouched"
     why: "save only at home; quitting away or exploding costs exactly what the rules say, no more and no less"
     from: S21, S22, S36, S37, P2
-    status: proposed
+    status: built
+    built_by: src/core/trip.js and save.js; tests: gains reach the save only at home, quitting away, exploding, dying on a planet, no saving away (R3)
   - id: G12
     rule: "The galaxy kit enforces the limits: planet count, planet cost, what a planet may give or take (no making stars from nothing), and every galaxy is loaded by a test that fails when one breaks a limit"
     why: "contributors work inside the universe's rules"
@@ -898,12 +901,14 @@ guardrails:
     rule: "One inventory: everything you can carry is an item type in a registry (name, icon, stack size); the ship, the station and any future vehicle are containers whose slot counts come from data. No mode keeps its own pile. Tests: a full container refuses more, a stack never passes its size, dropping removes exactly that slot and is recorded"
     why: "one way to hold things everywhere, room for new items, and nothing lost except by a drop or a rule"
     from: S28, S30, S31, S32, S34, S38, S52, P7
-    status: proposed
+    status: built
+    built_by: src/core/inventory.js and lists.js; tests: stacks, full refuses, chickens one per slot, every change an event (R3)
   - id: G14
     rule: "One wallet and one garage: currency and owned assets live in one place in the save; a mode reads and spends them through core, never keeps its own copy (the owner rule for saving already blocks a mode's own storage)"
     why: "the same jeep and the same stars in every mode"
     from: S44
-    status: proposed
+    status: built
+    built_by: src/core/wallet.js; storage owned by core/save.js only (gate owner rule); test: one pile of stars (R3)
   - id: G15
     rule: "Every planet declares whether it supports co-op; the gate fails if a planet does not say, and the smoke page checks that an unsupported planet shows 'not available' to a second player instead of breaking"
     why: "co-op grows planet by planet without breaking the rest"
@@ -929,7 +934,8 @@ guardrails:
     rule: "Station membership: a station keeps a members list in its save; every action in a station (pick up, drop, take a crate, launch from its dock) asks core whether you are a member. Tests: a non-member can do nothing, a member can, leaving removes you and makes you homeless"
     why: "nobody acts in a station unless they were let in"
     from: S64, S65, S66
-    status: proposed
+    status: built
+    built_by: src/core/members.js; test: only members act, letting in, leaving leaves you homeless (R3)
   - id: G20
     rule: "Stock galaxy by reference: a new galaxy folder lists the stock planets and story instead of copying them, so fixes to the stock game reach every galaxy; galaxy folders list their members (replacing owner.txt), and planet-guard lets only members change a folder. Test: an empty new galaxy plays the stock story from start to station"
     why: "anyone can start their own galaxy with the whole stock game, and members-only folders keep the sandbox"

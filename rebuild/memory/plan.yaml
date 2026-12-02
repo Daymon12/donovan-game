@@ -38,14 +38,15 @@ steps:
   - id: R3
     area: core
     title: "Save and the lists: one versioned save that imports the old game's data, item, vehicle, chicken and skin lists, slot containers, one wallet, the trip record, station members"
-    status: todo
-    replaces: src/settings.js, src/stars.js, src/version.js, src/update.js, src/profile.js
+    status: done
+    replaces: src/stars.js
     done_when: "tests prove G2 (old save imports with nothing lost), G8, G9, G11, G13, G14 and G19; storage lives only in core/save.js"
+    audited: "2026-12-02 | fixed: the ship key is donovan-ship2-blue (found in the real browser, B11); replaces claimed 4 old files R3 does not port, moved to R4, R9, R14 and a new gate rule (B12); the gate refused node built-ins in tests (B10). G2, G9, G11, G13, G14, G19 built; G8's gate half and G10's rule tests come with R6"
   - id: R4
     area: tooling
     title: "Release and smoke: version in one file, the offline file list generated (G4), a smoke page that enters every place, presses Back and finds leaks (G3)"
     status: todo
-    replaces: sw.js
+    replaces: sw.js, src/version.js, src/update.js
     done_when: "adding a game file without regenerating the list fails the gate; a place that throws or leaks fails the smoke page"
   - id: R5
     area: kit
@@ -58,7 +59,7 @@ steps:
     title: "The space station (replaces the old title screens): run around, your ship parked, chicken pen (5, pick up, walk home), floor spots, crates from ship slots, changing room, co-op dock, Launch"
     status: todo
     replaces: src/screens.js
-    done_when: "the owner and Donovan play it on the iPad: the game opens straight into the station with no title and no hint text; Launch stays dark until R7"
+    done_when: "the owner and Donovan play it on the iPad: the game opens straight into the station with no title and no hint text, loading the save (core/save.js) at start-up; Launch stays dark until R7; G8's gate half (no list written in place code) and G10's per-rule tests are built"
   - id: R7
     area: space
     title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
@@ -75,7 +76,7 @@ steps:
     area: core
     title: "One connection layer and local co-op: net.js with the local wifi plug and a fake plug, the PC hosts and the tablet joins, the guest's ship at the dock, Ready and Launch together"
     status: todo
-    replaces: src/local-coop.js, src/local-coop.css, src/local-jeep.js, src/online-pairing.js, src/coop-config.js, src/wiimote.js, lan.html
+    replaces: src/local-coop.js, src/local-coop.css, src/local-jeep.js, src/online-pairing.js, src/coop-config.js, src/wiimote.js, lan.html, src/profile.js
     done_when: "G23 passes; the owner on the PC and Donovan on the tablet launch together from the station"
   - id: R10
     area: zombie
@@ -105,7 +106,7 @@ steps:
     area: bird
     title: "Bird Words exactly as it is, as a planet that shows text"
     status: todo
-    replaces: src/bird.js
+    replaces: src/bird.js, src/settings.js
     done_when: "plays exactly like today; it is the only place that shows text"
   - id: R15
     area: universe
@@ -124,8 +125,9 @@ steps:
     title: "Friends release: the rebuild becomes the game at the root, deployed, friends invited"
     status: todo
     replaces: index.html, src/style.css
-    done_when: "the owner says yes after Donovan plays the story on the iPad; the first friends are in"
+    done_when: "the owner says yes after Donovan plays the story on the iPad; the save is imported again from the old game at switch-over, so play since the first import is not lost; the first friends are in"
 lessons:
+  - "Build test fixtures from a real browser's storage, not from reading the code: the old game names player one 'blue', which the code reading missed (R3, B11)"
   - "A step's replaces lists only old files it fully covers; a file split across steps goes with the step that finishes it (R2 audit)"
   - "The owner designs in bursts and changes rules as he goes: restate each idea as a one-line want, ask a few questions, and retire an old idea with a why instead of editing it away (R1)"
   - "The guard needs all of rebuild/ staged, so work from two steps cannot be split into two commits: ship a step's piece before starting the next (R0 and the R1 spec setup went in as one R0 commit)"

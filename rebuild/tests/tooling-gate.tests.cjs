@@ -38,6 +38,11 @@ run({
     'src/core/scene.js', 'html-string', true),
   'import from the old game': () => expectRule({ ...BASE, 'src/core/scene.js': OK + "import '../../../src/hud.js';\n" }, 'src/core/scene.js', 'import', true),
   'bare package import': () => expectRule({ ...BASE, 'src/core/scene.js': OK + "import * as T from 'three';\n" }, 'src/core/scene.js', 'import', true),
+  'tests may import node built-ins, the game may not': () => {
+    const found = gateFindings({ ...BASE, 'tests/core-scene.tests.mjs': PURPOSE + "import fs from 'node:fs';\n// core/scene.js\n" });
+    assert.deepEqual(found, []);
+    expectRule({ ...BASE, 'src/core/scene.js': OK + "import fs from 'node:fs';\n" }, 'src/core/scene.js', 'import', true);
+  },
   'import of a missing file': () => expectRule({ ...BASE, 'src/core/scene.js': OK + "import './nope.js';\n" }, 'src/core/scene.js', 'import', true),
   'kit importing a mode (upward)': () => expectRule({ ...BASE, ...modeFiles('bird', MODE),
     'src/kit/hen.js': OK + "import bird from '../modes/bird/index.js';\n", 'tests/kit-hen.tests.mjs': PURPOSE }, 'src/kit/hen.js', 'import', true),

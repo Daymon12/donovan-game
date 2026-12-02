@@ -1,0 +1,179 @@
+// Tests R3's save and lists with no browser: core/lists.js (G8), core/inventory.js (G13, G9), core/wallet.js (G14),
+// core/trip.js (G11), core/members.js (G19), core/legacy.js and core/save.js (G2: the old game's saves import with
+// nothing lost, and every key the old game writes is known), and core/rules.js (the numbers come from one place).
+import fs from 'node:fs';
+import path from 'node:path';
+import fixture from './helpers/fixture.cjs';
+import { RULES } from '../src/core/rules.js';
+import { createLists, stockLists } from '../src/core/lists.js';
+import { makeContainer, put, drop, move, take, empty, isFull, count } from '../src/core/inventory.js';
+import { earn, spend, stars } from '../src/core/wallet.js';
+import { startTrip, earnAway, explode, dieOnPlanet, comeHome, quitAway } from '../src/core/trip.js';
+import { makeStation, mayAct, letIn, leave } from '../src/core/members.js';
+import { fromLegacy, LEGACY_KEYS, LEGACY_PREFIXES, NOT_KEYS, isLegacyKey } from '../src/core/legacy.js';
+import { load, write, upgrade, UPGRADES, VERSION, SAVE_KEY } from '../src/core/save.js';
+
+const { run, assert, REBUILD } = fixture;
+const lists = stockLists();
+const fakeStorage = (keys = {}) => {
+  const m = new Map(Object.entries(keys));
+  return { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null),
+    setItem: (k, v) => m.set(k, String(v)), map: m };
+};
+// A realistic old save: every key the old game writes.
+const OLD = {
+  'donovan-stars': '412', 'donovan-owned': '["hull4","armor"]', 'donovan-jeep': '{"owned":["armor"],"on":["armor"]}',
+  'donovan-ship2-blue': '[{"id":"core","col":2,"row":2},{"id":"hull4","col":1,"row":1}]',
+  'donovan-ship2-orange': '[{"id":"core","col":1,"row":1}]',
+  'donovan-chicken-farm': '{"v":4,"hens":[{"color":2,"xp":40,"age":1,"soldier":true},{"color":1,"xp":3,"age":0.4}],"fences":["a"]}',
+  'donovan-chicken-passengers': '[{"color":3,"xp":90,"age":1}]', 'donovan-chicken-planet': 'true',
+  'donovan-planets': '{"zombie":{"wave":9},"mountain":{"peak":2}}', 'donovan-settings': '{"birdFlying":1}',
+  'donovan-mountain-zombies': 'off', birdWon: '3', birdPick: '2', birdSentence: '14', 'donovan-trip': '{broken json',
+  'player:tab123:donovan-stars': '55', 'donovan-planet-lava': '{"score":3}',
+};
+
+run({
+  'lists: the stock game has rocks (stack 5), chickens (stack 1, never deleted), the ship, jeep and tractor': () => {
+    assert.equal(lists.get('items', 'rock').stack, 5);
+    assert.equal(lists.get('items', 'chicken').deletable, false);
+    assert.deepEqual(lists.all('vehicles').map(v => v.id), ['ship', 'jeep', 'tractor']);
+  },
+  'lists: a new entry is added without changing any code, and a bad one fails at once': () => {
+    const l = createLists().add('items', 'egg', { icon: '🥚', stack: 12, deletable: true });
+    assert.equal(l.get('items', 'egg').stack, 12);
+    assert.throws(() => l.add('items', 'egg', { icon: '🥚', stack: 12, deletable: true }), /already in the list/);
+    assert.throws(() => l.add('items', 'Bad Id', { icon: 'x', stack: 1, deletable: true }), /not a list id/);
+    assert.throws(() => l.add('items', 'goo', { icon: 'x', stack: 0, deletable: true }), /stack is a whole number/);
+    assert.throws(() => l.add('vehicles', 'cart', { icon: 'x' }), /needs kind/);
+  },
+  'inventory: rocks fill a stack of 5 before a new slot, and a full container refuses the rest': () => {
+    const box = makeContainer(2);
+    assert.equal(put(box, lists, 'rock', 7), 0);
+    assert.deepEqual(box.slots.map(s => s.count), [5, 2]);
+    assert.equal(put(box, lists, 'rock', 6), 3);
+    assert.ok(isFull(box));
+    assert.equal(count(box, 'rock'), 10);
+  },
+  'inventory: each chicken fills its own slot and can never be wiggle-deleted': () => {
+    const box = makeContainer(3), seen = [];
+    put(box, lists, 'chicken', 1, { who: 'c1' });
+    put(box, lists, 'chicken', 1, { who: 'c2' });
+    assert.deepEqual(box.slots.slice(0, 2).map(s => s.who), ['c1', 'c2']);
+    assert.equal(drop(box, lists, 0, { events: e => seen.push(e) }), false);
+    assert.deepEqual(seen, []);
+    assert.throws(() => put(box, lists, 'chicken', 1), /chicken is someone/);
+  },
+  'inventory: deleting, moving, taking and emptying each record an event': () => {
+    const box = makeContainer(3), seen = [], events = e => seen.push(e.type);
+    put(box, lists, 'rock', 3, { events });
+    put(box, lists, 'chicken', 1, { who: 'c9', events });
+    assert.ok(move(box, 0, 2, { events }));
+    assert.equal(take(box, 1, { events }).who, 'c9');
+    put(box, lists, 'rock', 1, { events });
+    assert.ok(drop(box, lists, 2, { events }));
+    put(box, lists, 'rock', 2, { events });
+    empty(box, { events });
+    assert.deepEqual(seen, ['put', 'put', 'moved', 'taken', 'put', 'dropped', 'put', 'lost']);
+    assert.ok(box.slots.every(s => s === null));
+  },
+  'wallet: one pile of stars; spending more than you have changes nothing': () => {
+    const save = { wallet: { stars: 10 } };
+    earn(save, 5);
+    assert.equal(spend(save, 20), false);
+    assert.equal(stars(save), 15);
+    assert.equal(spend(save, 15), true);
+    assert.throws(() => earn(save, -3), /whole number/);
+  },
+  'trip: stars and things gained away reach the save only when you come home': () => {
+    const save = fromLegacy(OLD, lists);
+    startTrip(save);
+    earnAway(save, 7);
+    put(save.trip.ship, lists, 'rock', 4);
+    assert.equal(stars(save), 412);
+    assert.equal(count(save.ship, 'rock'), 0);
+    comeHome(save);
+    assert.equal(stars(save), 419);
+    assert.equal(count(save.ship, 'rock'), 4);
+  },
+  'trip: quitting away keeps the save exactly as it was when you left': () => {
+    const save = fromLegacy(OLD, lists), before = JSON.stringify(save);
+    startTrip(save);
+    earnAway(save, 50);
+    quitAway(save);
+    assert.equal(JSON.stringify(save), before);
+  },
+  'trip: the ship exploding loses its slots and its chickens; dying on a planet loses nothing': () => {
+    const save = fromLegacy(OLD, lists);
+    startTrip(save);
+    put(save.trip.ship, lists, 'rock', 2);
+    dieOnPlanet(save);
+    assert.equal(count(save.trip.ship, 'rock'), 2);
+    const lost = explode(save);
+    assert.deepEqual(lost.map(s => s.item).sort(), ['chicken', 'rock']);
+    assert.equal(save.chickens.find(c => c.id === 'c3').at, 'lost');
+    assert.ok(save.trip.lost.every(e => e.type === 'lost' && e.why === 'exploded'));
+    comeHome(save);
+    assert.equal(count(save.ship, 'chicken'), 0);
+  },
+  'members: only members act in a station; a member lets you in; leaving your only station leaves you homeless': () => {
+    const home = makeStation('home', 'dad'), other = makeStation('far', 'stranger');
+    assert.equal(mayAct(home, 'donovan'), false);
+    assert.equal(letIn(home, 'stranger', 'donovan'), false);
+    assert.equal(letIn(home, 'dad', 'donovan'), true);
+    assert.equal(mayAct(home, 'donovan'), true);
+    assert.equal(leave([home, other], home, 'donovan'), true);
+    assert.equal(leave([home, other], home, 'dad'), true);
+    letIn(other, 'stranger', 'dad');
+    assert.equal(leave([home, other], home, 'dad'), false);
+  },
+  'legacy: the old saves import with nothing lost': () => {
+    const save = fromLegacy(OLD, lists);
+    assert.equal(save.wallet.stars, 412);
+    assert.deepEqual(save.ownedParts, ['hull4', 'armor']);
+    assert.deepEqual(save.garage.jeep, { owned: ['armor'], on: ['armor'] });
+    assert.equal(save.shipParts.length, 2, 'player one\'s ship is saved under donovan-ship2-blue in the old game');
+    assert.deepEqual(save.chickens.map(c => [c.id, c.at, c.xp, c.soldier]), [['c1', 'farm', 40, true], ['c2', 'farm', 3, false], ['c3', 'ship', 90, false]]);
+    assert.equal(save.ship.slots[0].who, 'c3');
+    assert.deepEqual(save.planets.bird, { won: 3, pick: 2, sentence: 14 });
+    assert.equal(save.planets.mountainZombies, false);
+    assert.deepEqual(save.legacy.keys, OLD);
+  },
+  'legacy: a new save with no old game starts with the starting stars and an empty ship': () => {
+    const save = fromLegacy({}, lists);
+    assert.equal(save.wallet.stars, RULES.startingStars);
+    assert.equal(save.ship.slots.length, RULES.shipSlotsDefault);
+    assert.equal(save.stations[0].floor.slots.length, RULES.stationSpotsAtFirst);
+    assert.deepEqual(save.chickens, []);
+  },
+  'every save key in the old game is imported': () => {
+    const src = path.join(REBUILD, '..', 'src');
+    const text = fs.readdirSync(src).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
+    const found = new Set([...text.matchAll(/['`]((?:donovan-[a-z0-9-]+)|(?:bird[A-Z][a-zA-Z]+))/g)].map(m => m[1]));
+    const unknown = [...found].filter(k => !isLegacyKey(k) && !NOT_KEYS.includes(k) && !LEGACY_PREFIXES.some(p => p.startsWith(k)));
+    assert.deepEqual(unknown, [], 'the old game saves a key the rebuild does not import: add it to core/legacy.js');
+  },
+  'save: the first load builds the save from the old game, writes it, and the old keys stay untouched': () => {
+    const storage = fakeStorage({ ...OLD, unrelated: 'x' });
+    const save = load(lists, storage);
+    assert.equal(save.wallet.stars, 412);
+    assert.equal(Object.keys(save.legacy.keys).includes('unrelated'), false);
+    assert.equal(storage.getItem('donovan-stars'), '412');
+    save.wallet.stars = 1;
+    write(save, storage);
+    assert.equal(load(lists, storage).wallet.stars, 1);
+    assert.ok(storage.getItem(SAVE_KEY));
+  },
+  'save: nothing is saved while away from home': () => {
+    const storage = fakeStorage(), save = load(lists, storage);
+    startTrip(save);
+    earnAway(save, 99);
+    assert.equal(write(save, storage), false);
+    assert.equal(load(lists, storage).trip, null);
+  },
+  'save: every version upgrades from the one before, and a newer save is refused': () => {
+    assert.equal(Object.keys(UPGRADES).length, VERSION - 1);
+    assert.equal(upgrade({ version: 1, x: 1 }).x, 1);
+    assert.throws(() => upgrade({ version: VERSION + 1 }), /newer game/);
+    assert.ok(LEGACY_KEYS.length > 10);
+  },
+});

@@ -1,0 +1,48 @@
+// The save: the one owner of storage on the device. One versioned save under one key. The first time, it is built
+// from the old game's saves (core/legacy.js), which stay untouched so the old game keeps working. Every later version
+// has an upgrade from the one before (guardrail G2: each has a test). Saving happens only at home (S21): while a trip
+// is going, write() refuses, so quitting away can never keep what the rules say is lost.
+import { RULES } from './rules.js';
+import { fromLegacy, isLegacyKey } from './legacy.js';
+
+export const SAVE_KEY = 'rebuild-save';
+export const VERSION = 1;
+// UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
+export const UPGRADES = {};
+
+export function upgrade(save) {
+  let s = save;
+  while (s.version < VERSION) {
+    const step = UPGRADES[s.version];
+    if (!step) throw Error(`No upgrade from save version ${s.version}`);
+    s = { ...step(s), version: s.version + 1 };
+  }
+  if (s.version > VERSION) throw Error(`This save is from a newer game (version ${s.version})`);
+  return s;
+}
+
+// Every old-game key and its text, read from storage.
+function legacyKeys(storage) {
+  const keys = {};
+  for (let i = 0; i < storage.length; i++) {
+    const key = storage.key(i);
+    if (key && isLegacyKey(key)) keys[key] = storage.getItem(key);
+  }
+  return keys;
+}
+
+// The save on this device: the rebuild's own, upgraded; or a new one built from the old game's saves.
+export function load(lists, storage = globalThis.localStorage) {
+  const raw = storage.getItem(SAVE_KEY);
+  if (raw) return upgrade(JSON.parse(raw));
+  const save = fromLegacy(legacyKeys(storage), lists);
+  write(save, storage);
+  return save;
+}
+
+// Writes the save. Refused while away from home (returns false): the trip is kept in memory only.
+export function write(save, storage = globalThis.localStorage) {
+  if (RULES.saveOnlyAtHome && save.trip) return false;
+  storage.setItem(SAVE_KEY, JSON.stringify(save));
+  return true;
+}

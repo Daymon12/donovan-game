@@ -44,15 +44,20 @@ function analyze(root = ROOT) {
   const log = readSafe(() => readProblems(root), PROBLEMS, 'problems', issues);
   const testsText = files.filter(f => f.startsWith('tests/')).map(f => sources[f]).join('\n');
   if (log) issues.push(...problemIssues(log, { spec, plan, testsText }));
-  if (plan) issues.push(...replacesIssues(root, plan));
+  if (plan) issues.push(...replacesIssues(root, plan, files.filter(f => f.startsWith('src/')).map(f => sources[f]).join('\n')));
   return { files, issues };
 }
 
-// Every old-game file a step says it replaces must exist (guards problem B8: a step claiming files by mistake).
-function replacesIssues(root, plan) {
-  const repo = path.resolve(root, '..');
-  return (plan.steps || []).flatMap(s => listOf(s.replaces).filter(f => !fs.existsSync(path.join(repo, f)))
-    .map(f => ({ file: 'memory/plan.yaml', rule: 'plan', line: 1, detail: `${s.id} replaces ${f}, which is not a file in the old game` })));
+// Every old-game file a step replaces must exist, and once the step is done the rebuild code that ports it must name
+// it ("Ported from the old src/stars.js"). Guards problems B8 and B12: a step claiming old files it does not cover.
+function replacesIssues(root, plan, gameText) {
+  const repo = path.resolve(root, '..'), out = [];
+  const add = detail => out.push({ file: 'memory/plan.yaml', rule: 'plan', line: 1, detail });
+  for (const s of plan.steps || []) for (const f of listOf(s.replaces)) {
+    if (!fs.existsSync(path.join(repo, f))) add(`${s.id} replaces ${f}, which is not a file in the old game`);
+    else if (s.status === 'done' && !gameText.includes(f)) add(`${s.id} is done but no rebuild code says it ports ${f} (name it in a comment)`);
+  }
+  return out;
 }
 
 function readSafe(read, file, rule, issues) {
