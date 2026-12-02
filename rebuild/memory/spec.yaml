@@ -957,6 +957,54 @@ ideas:
     questions: none
     seen_when: "hold to fly: he climbs to the top height, the flame goes out and he drops; let go, press again on the ground and he flies again"
     step: R6
+  - id: S103
+    said: "ok so he doesnt hold the box in his hands currently its on his head."
+    date: 2026-12-02
+    area: kit
+    kind: fix
+    status: planned
+    want: "What the player carries (a crate or a chicken) is held out in front of him in both hands, arms forward, like the old farm; never on his head"
+    questions: none
+    seen_when: "pick up a crate: it is in front of his chest with his arms out holding it, and it stays that way walking and flying"
+    step: R6
+  - id: S104
+    said: "and figure out colision detection."
+    date: 2026-12-02
+    area: kit
+    kind: feature
+    status: planned
+    want: "Solid things stop the player and he slides along them (old farm's canStep: straight, then along x, then along z); low things he can jetpack over, tall walls never; gates are open gaps or open as he comes up; the same in every mode, so it lives in kit"
+    questions: none
+    seen_when: "in the station he cannot walk through the ship, the pen fence, the dock fence, the changing booth or the walls; the pen and booth have an open front, the dock gate opens, and he flies over the low fences"
+    step: R6
+  - id: S105
+    said: "also make the inventory spots circle with the border white and the middle turned off."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    want: "The ship's slots and the floor spots are circles with a white border and a dark middle that is turned off; the middle lights up only when the thing in your hands can go there"
+    questions: none
+    seen_when: "the slots and spots are white rings with dark middles; carrying a crate lights the middles of the free spots"
+    step: R6
+  - id: S106
+    said: "what i am concenred is alot of these things i already implemented in the old game. what can you bring over?"
+    date: 2026-12-02
+    area: whole-game
+    kind: rule
+    status: shaped
+    want: "Before building a mechanic new, look in the old game first and port what is there (carrying, collision, gates, jetpack, fuel); only invent what the old game does not have"
+    questions: "Should the rebuild's step brief list the old game's matching functions for each mechanic before it starts (a gate rule: a new kit mechanic names the old code it came from)?"
+  - id: S107
+    said: "also the drop off should be quicker for the jet pack. it looks like he just floats down. the jetpack should spit and splutter like the gas is cutting out. it kinda starts dropping as its sputtering out then the jet cuts off fully"
+    date: 2026-12-02
+    area: kit
+    kind: feel
+    status: planned
+    want: "At the top the jetpack sputters like it is out of gas: the flame flickers and shrinks, he starts to drop between the spurts, then it cuts off fully; every drop (cut-out or letting go) is a fast fall that speeds up like gravity, not a slow float"
+    questions: none
+    seen_when: "fly to the top: the flame spits and flickers while he starts to sink, then goes out and he drops fast; let go in the air and he falls quickly"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

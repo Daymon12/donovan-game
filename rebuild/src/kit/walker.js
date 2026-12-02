@@ -2,28 +2,51 @@
 // goes, swinging a person's arms and legs, and calling arrive() on getting there. Running into things is a distance
 // check (touches), so "carry a crate into the ship" works the same everywhere. The jetpack lifts while it is on (and
 // the player flies toward the goal; kit/controls/actions.js addJetpack says when). It cuts out at jetHeight above the
-// spot it was lit from (S102): the flame goes out, they drop, and it lights again only once they are on the ground.
+// spot it was lit from (S102): it sputters (the flame spits and flickers while they start to sink), then cuts out, and it
+// lights again only once they are on the ground (S107). Every fall speeds up like gravity: quick, never a float.
+// Blockers (kit/collide.js, S104) stop them like the old farm's canStep: straight on, else slide along x, else along z;
+// a goal inside a solid (the ship) counts as reached as soon as they are touching it. goTo can route through waypoints.
 import { swing, dangle } from './person.js';
 
-export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 90, fall: 0.2 });
+export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 90, touch: 70,
+  gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75 });
 
-export function createWalker(node, { tuning = TUNING } = {}) {
-  let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false;
+export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
+  let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0;
+  const num = key => tuning[key] ?? TUNING[key];
   const light = on => {
     jet = on;
     if (node.flame) node.flame.setEnabled(on);
   };
-  // The cut-off: at jetHeight above the take-off spot the flame goes out until they land again.
+  // The cut-off: at jetHeight above the take-off spot it starts to sputter, and when that is over the flame is out.
   const burn = () => {
     const y = node.position.y;
-    if (jet && y - from >= tuning.jetHeight) { light(false); spent = true; }
-    if (!jet && y === 0) spent = false;
+    if (jet && y - from >= tuning.jetHeight) {
+      jet = false;
+      spent = true;
+      sputter = num('sputterMs');
+    }
+    if (!jet && y === 0) {
+      spent = false;
+      sputter = 0;
+    }
+  };
+  // Sputtering: the flame spits (on for less and less of each spurt) and shrinks. Returns whether it is lit this frame.
+  const spit = dtMs => {
+    sputter = Math.max(0, sputter - dtMs);
+    const left = sputter / num('sputterMs'), lit = sputter > 0 && (clock % 130) / 130 < 0.15 + 0.5 * left;
+    if (node.flame) {
+      node.flame.setEnabled(lit);
+      node.flame.scaling.y = 0.4 + 0.5 * left;
+    }
+    return lit;
   };
   const walker = {
     node,
-    // Walk to {x, z}; arrive() runs once on getting there (or never, if a new goal replaces it).
-    goTo(point, arrive = null) {
-      goal = { x: point.x, z: point.z, arrive };
+    // Walk to {x, z}, through the via points first (a gate); arrive() runs once on getting there (or never, if a new
+    // goal replaces it or something blocks the way).
+    goTo(point, arrive = null, via = []) {
+      goal = { x: point.x, z: point.z, arrive, via: [...via] };
     },
     stop() {
       goal = null;
@@ -46,28 +69,65 @@ export function createWalker(node, { tuning = TUNING } = {}) {
     },
     update(dtMs) {
       const p = node.position;
-      burn();
-      p.y = jet ? Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs) : Math.max(0, p.y - tuning.fall * dtMs);
       clock += dtMs;
+      burn();
+      const lit = sputter > 0 ? spit(dtMs) : false;
+      if (jet) {
+        fallV = 0;
+        p.y = Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs);
+      } else {
+        // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
+        fallV = Math.min(num('fallMax'), fallV + num('gravity') * dtMs * (lit ? 1 - num('sputterThrust') : 1));
+        p.y = Math.max(0, p.y - fallV * dtMs);
+        if (p.y === 0) fallV = 0;
+      }
       const pose = d => node.legs && (p.y > 0 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
       if (!goal) return pose(0);
-      const dx = goal.x - p.x, dz = goal.z - p.z, d = Math.hypot(dx, dz), step = tuning.speed * dtMs;
+      const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
+      const step = tuning.speed * dtMs, mid = !!goal.via.length;
       node.rotation.y = Math.atan2(dx, dz);
-      if (d <= Math.max(step, tuning.reach)) {
-        p.x = goal.x;
-        p.z = goal.z;
-        const { arrive } = goal;
-        goal = null;
-        pose(0);
-        if (arrive) arrive();
-        return undefined;
-      }
-      p.x += (dx / d) * step;
-      p.z += (dz / d) * step;
+      if (d <= Math.max(step, tuning.reach)) return reached(aim, mid, pose);
+      if (!mid && d <= tuning.touch && blockers?.blocked(goal.x, goal.z, 0)) return finish(pose); // (touching the ship)
+      const nx = p.x + (dx / d) * step, nz = p.z + (dz / d) * step;
+      // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
+      const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
+      // Straight on, else slide along x, else along z; a slide that hardly moves them is not getting anywhere.
+      const slide = Math.abs(nx - p.x) > step * 0.1, along = Math.abs(nz - p.z) > step * 0.1;
+      if (free(nx, nz)) [p.x, p.z] = [nx, nz];
+      else if (slide && free(nx, p.z)) p.x = nx;
+      else if (along && free(p.x, nz)) p.z = nz;
+      else return stuck(pose);
       walked += step;
       return pose(walked);
     },
   };
+  // Got to the aim point: a waypoint moves on to the next, the goal arrives.
+  function reached(aim, mid, pose) {
+    node.position.x = aim.x;
+    node.position.z = aim.z;
+    if (mid) {
+      goal.via.shift();
+      return pose(0);
+    }
+    const { arrive } = goal;
+    goal = null;
+    pose(0);
+    if (arrive) arrive();
+    return undefined;
+  }
+  // Arrive where they stand (the goal is inside something solid, and they are touching it).
+  function finish(pose) {
+    const { arrive } = goal;
+    goal = null;
+    pose(0);
+    if (arrive) arrive();
+    return undefined;
+  }
+  // Blocked every way: they stop there.
+  function stuck(pose) {
+    goal = null;
+    return pose(0);
+  }
   return walker;
 }
 

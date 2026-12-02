@@ -2,8 +2,9 @@
 // kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js), every kind
 // of ship part has a model, the controls turn the same pointer moves into the same gestures from a finger and a mouse
 // (kit/controls/gestures.js, guardrail G25), the action map finds the thing under the finger or falls back to the
-// ground (kit/controls/actions.js), the jetpack's one way in (tap, then hold the floor: fly there, S97), and walking,
-// the jetpack and the follow camera move (kit/walker.js, kit/camera.js).
+// ground (kit/controls/actions.js), solid things that stop a walker (kit/collide.js), the round pads (kit/pad.js), the
+// jetpack's one way in (tap, then hold the floor: fly there, S97), and walking, the jetpack and the follow camera move
+// (kit/walker.js, kit/camera.js).
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 
@@ -14,6 +15,8 @@ const { makePerson } = await import('../src/kit/person.js');
 const { makeCrate } = await import('../src/kit/crate.js');
 const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src/kit/ship/parts.js');
 const { buildShip } = await import('../src/kit/ship/model.js');
+const { createBlockers } = await import('../src/kit/collide.js');
+const { makePad } = await import('../src/kit/pad.js');
 const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
 const { createWalker, touches, TUNING: WALK } = await import('../src/kit/walker.js');
@@ -165,13 +168,13 @@ run({
     while (w.jetting && frames++ < 400) { w.update(16); top = Math.max(top, person.position.y); }
     assert.ok(frames < 400, 'it cut out by itself, with the finger still down');
     assert.equal(top, WALK.jetHeight, 'right at the top height');
-    assert.equal(person.flame.enabled, false, 'the flame went out');
     w.jetpack(false);
     w.update(16);
     w.jetpack(true);
     assert.equal(w.jetting, false, 'no lighting it again in the air');
     for (let i = 0; i < 100; i++) w.update(16);
     assert.equal(person.position.y, 0, 'landed');
+    assert.equal(person.flame.enabled, false, 'the flame went out for good');
     w.jetpack(true);
     assert.equal(w.jetting, true, 'lights again from the ground');
     w.update(16);
@@ -181,6 +184,81 @@ run({
     for (let i = 0; i < 400 && w.jetting; i++) w.update(16);
     assert.ok(person.position.y <= WALK.jetHeight);
     person.dispose();
+  },
+  'at the top the jetpack sputters: the flame flickers while he starts to sink, then it cuts out and he falls fast (S107)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    w.jetpack(true);
+    while (w.jetting) w.update(16);
+    const top = person.position.y, seen = new Set();
+    for (let i = 0; i < 20; i++) { w.update(16); seen.add(person.flame.enabled); }
+    assert.deepEqual([...seen].sort(), [false, true], 'the flame spits on and off');
+    assert.ok(person.position.y < top, 'sinking while it sputters');
+    for (let i = 0; i < 60; i++) w.update(16);
+    assert.equal(person.flame.enabled, false);
+    // A fall speeds up like gravity: the second half of a drop is quicker than the first.
+    const q = createWalker(makePerson(scene)), start = 80;
+    q.node.position.y = start;
+    const heights = [];
+    for (let i = 0; i < 40 && q.node.position.y > 0; i++) { q.update(16); heights.push(q.node.position.y); }
+    const half = heights.findIndex(h => h <= start / 2);
+    assert.ok(half > 0 && heights.length < 2 * half, 'the second half takes less time than the first');
+    assert.ok(heights.length * 16 < 450, 'a quick drop, not a float');
+    person.dispose();
+  },
+  'collision: solid things stop a walker, who slides along them; low ones can be flown over, tall ones never (S104)': () => {
+    const blockers = createBlockers({ minX: -500, maxX: 500, minZ: -500, maxZ: 500 });
+    blockers.add({ x: 100, z: 0, w: 20, d: 200, h: 34 }); // (a low fence)
+    blockers.add({ x: 0, z: 300, r: 40, h: 70 });
+    let open = false;
+    blockers.add({ x: -100, z: 0, w: 20, d: 100, h: 34, open: () => open }); // (a gate)
+    const person = makePerson(scene), w = createWalker(person, { blockers });
+    w.goTo({ x: 300, z: 20 });
+    for (let i = 0; i < 100; i++) w.update(16);
+    assert.ok(person.position.x < 100, 'stopped by the fence');
+    assert.equal(w.walking, false);
+    person.position.set(0, 0, 90);
+    w.goTo({ x: 300, z: 140 }); // (slides along the fence instead of sticking: it ends up past the fence's end)
+    for (let i = 0; i < 400; i++) w.update(16);
+    assert.ok(person.position.x >= 99 || person.position.z > 90, 'kept sliding along the fence');
+    person.position.set(0, 60, 0);
+    w.goTo({ x: 300, z: 0 });
+    for (let i = 0; i < 200; i++) { w.jetpack(true); w.update(16); }
+    assert.equal(blockers.blocked(100, 0, 60), false, 'flying higher than the fence goes over it');
+    assert.equal(blockers.blocked(0, 300, 60), true, 'but not a tall thing');
+    assert.equal(blockers.blocked(-100, 0), true, 'a shut gate is solid');
+    open = true;
+    assert.equal(blockers.blocked(-100, 0), false, 'and open it is not');
+    assert.equal(blockers.blocked(600, 0, 500), true, 'the edge of the room is never passable');
+    person.dispose();
+  },
+  'collision: a goal inside a solid (the ship) is reached by touching it; a waypoint is passed on the way (S104)': () => {
+    const blockers = createBlockers();
+    blockers.add({ x: 200, z: 0, r: 50, h: 70 });
+    const person = makePerson(scene), w = createWalker(person, { blockers });
+    let arrived = 0;
+    w.goTo({ x: 200, z: 0 }, () => arrived++);
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.equal(arrived, 1, 'touching the solid counts as getting there');
+    assert.ok(Math.hypot(person.position.x - 200, person.position.z) >= 49, 'and not inside it');
+    person.position.set(0, 0, 0);
+    w.goTo({ x: 0, z: 300 }, () => arrived++, [{ x: 100, z: 0 }]);
+    w.update(16);
+    assert.ok(person.position.x > 0 && person.position.z === 0, 'going to the waypoint first');
+    for (let i = 0; i < 400; i++) w.update(16);
+    assert.equal(arrived, 2);
+    person.dispose();
+  },
+  'a pad is a white ring with a dark middle that is turned off, and its middle lights when told to (S105)': () => {
+    const root = new BABYLON.TransformNode('padRoot', scene);
+    root.material = () => new BABYLON.StandardMaterial('m', scene);
+    const meshes = live.meshes, middle = makePad(scene, root, 60);
+    assert.equal(live.meshes - meshes, 2, 'a ring and a middle');
+    const ring = scene.meshes.find(m => m.name === 'padRing');
+    assert.equal(ring.material.isGlow, true, 'the border glows');
+    assert.equal(ring.material.emissiveColor.hex, '#ffffff', 'white');
+    assert.ok(!middle.material.emissiveColor || middle.material.emissiveColor.r === 0, 'the middle is off');
+    root.dispose();
+    scene.meshes.filter(m => m.name === 'padRing' || m.name === 'padMiddle').forEach(m => m.dispose());
   },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);

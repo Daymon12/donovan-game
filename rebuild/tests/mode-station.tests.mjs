@@ -1,6 +1,6 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
 // src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
-// src/modes/station/feel.js, src/modes/station/dock.js) and the moves it makes
+// src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js) and the moves it makes
 // in the save (src/core/home.js) with a fake Babylon and page: every room in the rooms list is built (G8), the ship
 // is parked, Launch is dark, taps move crates between the ship's slots and the floor spots, chickens go from the ship
 // to the pen and back, the pen holds five, the changing room changes the look, the jetpack flies to a held spot, and nothing moves for a non-member.
@@ -15,6 +15,7 @@ const station = (await import('../src/modes/station/index.js')).default;
 const { TUNING } = await import('../src/modes/station/tuning.js');
 const { spotInPen } = await import('../src/modes/station/pen.js');
 const { gatewayAt } = await import('../src/modes/station/dock.js');
+const { stationBlockers, penRoute } = await import('../src/modes/station/solids.js');
 const { ROOM_BUILDERS } = await import('../src/modes/station/room.js');
 const { stockLists } = await import('../src/core/lists.js');
 const { fromLegacy } = await import('../src/core/legacy.js');
@@ -100,7 +101,9 @@ run({
     const rockSlot = save.ship.slots.findIndex(x => x?.item === 'rock');
     tap(slots.find(n => n.slot === rockSlot));
     assert.deepEqual(save.hands, { item: 'rock', count: 4 });
-    assert.ok(byKind('held').length, 'the crate is over the head of the player');
+    const held = byKind('held')[0];
+    assert.ok(held.position.z > 10 && held.position.y < 40, 'the crate is held out in front of his chest, not over his head');
+    assert.ok(s.player.carrying, 'both arms are out to hold it');
     tap(byKind('spot')[2]);
     assert.equal(save.hands, null);
     assert.deepEqual(home.homeOf(save).floor.slots[2], { item: 'rock', count: 4 });
@@ -252,6 +255,46 @@ run({
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     for (let i = 0; i < 100; i++) place.update(16);
     assert.equal(s.player.position.y, 0, 'down again');
+  },
+  'the slots and the floor spots are white rings with dark middles, and a free spot lights its middle for a crate (S105)': () => {
+    const { s, tap, byKind, scene } = enter(upgrade(fromLegacy({}, lists)));
+    assert.equal(scene.meshes.filter(m => m.name === 'padRing').length, byKind('slot').length + byKind('spot').length);
+    const spot = byKind('spot')[0];
+    assert.ok(!spot.pad.material.emissiveColor || spot.pad.material.emissiveColor.r === 0, 'the middle is off with empty hands');
+    tap(byKind('slot').find(n => s.save.ship.slots[n.slot]));
+    s.place?.update?.(16);
+    assert.ok(spot.glowing, 'the free spot is marked as a place to go');
+  },
+  'solid things stop the player: the ship, the booth, the pen fence and a shut dock gate; the pen and booth have open fronts (S104)': () => {
+    const gate = { open: 0 }, blockers = stationBlockers(() => gate), { pen, dock, ship, changing } = TUNING;
+    assert.equal(blockers.blocked(ship.x, ship.z), true, 'the ship');
+    assert.equal(blockers.blocked(changing.x, changing.z + 40), true, 'the back of the booth');
+    assert.equal(blockers.blocked(changing.x, changing.z - 20), false, 'inside the booth, through its open front');
+    assert.equal(blockers.blocked(pen.x - pen.width / 2, pen.z), true, 'the pen fence');
+    assert.equal(blockers.blocked(pen.x + pen.width / 2, pen.z), false, 'the gap in the pen fence');
+    assert.equal(blockers.blocked(pen.x, pen.z - pen.depth / 2, 60), false, 'a low fence can be flown over');
+    assert.equal(blockers.blocked(dock.x, dock.z + dock.size / 2), true, 'the back of the dock fence');
+    const gateway = gatewayAt();
+    assert.equal(blockers.blocked(gateway.x, gateway.z), true, 'the dock gate is shut');
+    gate.open = 1;
+    assert.equal(blockers.blocked(gateway.x, gateway.z), false, 'and open when it has slid apart');
+    assert.equal(blockers.blocked(TUNING.room.width, 0, 500), true, 'the walls are the edge of the room');
+  },
+  'the player cannot walk through the ship or the pen fence, and goes through the pen gap to a chicken in the pen (S104)': () => {
+    const { s, save, tap, byKind } = enter();
+    tap({ position: { x: TUNING.ship.x - 200, z: TUNING.ship.z } }, { x: TUNING.ship.x - 200, z: TUNING.ship.z });
+    tap({ position: { x: TUNING.ship.x + 100, z: TUNING.ship.z } }, { x: TUNING.ship.x + 100, z: TUNING.ship.z });
+    assert.ok(Math.hypot(s.player.position.x - TUNING.ship.x, s.player.position.z - TUNING.ship.z) >= 50, 'stopped at the ship');
+    assert.deepEqual(penRoute({ x: 0, z: 0 }, { x: TUNING.pen.x, z: TUNING.pen.z }).length, 2, 'two waypoints through the gap');
+    assert.deepEqual(penRoute({ x: 0, z: 0 }, { x: 10, z: 10 }), [], 'none when both are outside');
+    const who = save.ship.slots.find(x => x?.who)?.who;
+    tap(byKind('slot').find(n => save.ship.slots[n.slot]?.who === who));
+    tap(byKind('pen')[0], { x: TUNING.pen.x, z: TUNING.pen.z });
+    const hen = byKind('chicken').find(n => n.who === who);
+    tap(hen);
+    assert.equal(save.hands.who, who, 'walked round to the gap, in, and picked the chicken up');
+    tap(byKind('spot')[0]);
+    assert.ok(s.player.position.x > TUNING.pen.x + TUNING.pen.width / 2 - 100, 'and out through the gap again');
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();

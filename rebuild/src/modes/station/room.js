@@ -3,6 +3,7 @@
 // Each room is a node with a kind, so the action map knows what a tap on it means: the pen, the floor spots, the
 // changing room and the co-op dock (the farm's Ship Dock, empty until co-op, S50, S95).
 import { modelRoot, place, glow } from '../../kit/paint.js';
+import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
 import { GATE } from './dock.js';
 
@@ -37,13 +38,15 @@ function buildPen(scene) {
   root.pad = place(M().CreateGround('penFloor', { width, height: depth }, scene), root.material('#7c6a3c'), root, 0, 1, 0);
   const posts = [];
   for (let i = 0; i <= 6; i++) posts.push([-width / 2 + (width * i) / 6, -depth / 2], [-width / 2 + (width * i) / 6, depth / 2]);
-  for (let i = 1; i < 4; i++) posts.push([-width / 2, -depth / 2 + (depth * i) / 4], [width / 2, -depth / 2 + (depth * i) / 4]);
+  for (let i = 1; i < 4; i++) posts.push([-width / 2, -depth / 2 + (depth * i) / 4]);
+  const gap = TUNING.solid.penGap, side = (depth - gap) / 2;
+  posts.push([width / 2, -gap / 2], [width / 2, gap / 2]); // (the room-facing side has a gap to walk through)
   for (const [px, pz] of posts) box(scene, root, '#c9a46a', [6, 34, 6], [px, 17, pz]);
   for (const y of [14, 28]) {
     box(scene, root, '#e0c088', [width, 4, 3], [0, y, -depth / 2]);
     box(scene, root, '#e0c088', [width, 4, 3], [0, y, depth / 2]);
     box(scene, root, '#e0c088', [3, 4, depth], [-width / 2, y, 0]);
-    box(scene, root, '#e0c088', [3, 4, depth], [width / 2, y, 0]);
+    for (const sign of [-1, 1]) box(scene, root, '#e0c088', [3, 4, side], [width / 2, y, (sign * (gap + side)) / 2]);
   }
   box(scene, root, '#f2c94c', [70, 10, 20], [-110, 5, depth / 2 - 30]);
   place(M().CreateCylinder('water', { diameter: 40, height: 8 }, scene), root.material('#4aa8ff'), root, 110, 4, depth / 2 - 35);
@@ -58,7 +61,7 @@ function buildSpots(scene, { floor }) {
   return floor.slots.map((_, i) => {
     const root = modelRoot('spot', scene);
     root.position.set(x + (i % cols) * gap, 0, z - Math.floor(i / cols) * gap); // (rows run away from the ship)
-    root.pad = place(M().CreateBox('spotPad', { width: pad, height: 2, depth: pad }, scene), root.material('#9aa3d8'), root, 0, 1, 0);
+    root.pad = makePad(scene, root, pad);
     root.kind = 'spot';
     root.spot = i;
     return root;

@@ -16,6 +16,10 @@ export const TUNING = Object.freeze({
   changing: { x: -20, z: 420 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
+  // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.
+  solid: { fence: 12, fenceH: 34, ship: { r: 55, h: 70 }, boothH: 110, penGap: 100, margin: 30 },
+  // What he carries: out in front of his chest (height and distance from his middle) at this size.
+  hands: { y: 18, z: 28, scale: 0.7 },
   stars: 70,
   // Wiggle (held slot, ready to throw away) and shake (a move that cannot happen): how far and how fast.
   feel: { wiggle: 0.18, wiggleMs: 260, shake: 0.12, shakeMs: 400 },

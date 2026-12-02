@@ -13,7 +13,7 @@ export function spotInPen(rand = Math.random) {
 
 export function createPen(scene, chickens, { rand = Math.random } = {}) {
   const hens = new Map();
-  const tuning = { speed: TUNING.hen.speed, reach: TUNING.hen.reach, jetLift: 0, jetHeight: 0, fall: 1 };
+  const tuning = { speed: TUNING.hen.speed, reach: TUNING.hen.reach, jetLift: 0, jetHeight: 0 };
   const wander = hen => hen.walker.goTo(spotInPen(rand), () => { hen.rest = TUNING.hen.restMs * (0.5 + rand()); });
   const add = (who, from) => {
     const node = makeHen(scene, { color: chickens.find(c => c.id === who)?.color ?? 0 });

@@ -6,6 +6,7 @@
 import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, nextSkin, throwAway } from '../../core/home.js';
 import { slotX } from './cargo.js';
+import { penRoute } from './solids.js';
 import { TUNING } from './tuning.js';
 
 export const shipFront = () => ({ x: TUNING.ship.x, z: TUNING.ship.z + TUNING.slots.z - TUNING.slots.pad });
@@ -24,7 +25,10 @@ function helpers(game, s, walker) {
     if (ok) { game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); } else feel.shake(refused);
     return ok;
   };
-  const go = (where, then, refused) => walker.goTo(where.position || where, () => done(then(), refused));
+  const go = (where, then, refused) => {
+    const to = where.position || where; // (the pen has one way in, so a trip in or out goes through its gap)
+    walker.goTo(to, () => done(then(), refused), penRoute(s.player.position, to));
+  };
   const climb = into => {
     s.aboard = into;
     s.player.setEnabled(!into);
@@ -56,8 +60,9 @@ export function stationTaps(scene, game, s, walker) {
     },
   });
   const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
-  on('ground', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walker.goTo(point)) });
-  on('pen', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walker.goTo(point)) });
+  const walk = point => walker.goTo(point, null, penRoute(s.player.position, point));
+  on('ground', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)) });
+  on('pen', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)) });
   on('ship', {
     tap: () => {
       if (s.aboard) return climb(false);

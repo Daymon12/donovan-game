@@ -1,9 +1,10 @@
 // The station's things, drawn from the save (S52, S38: inventory is real things in the world): the ship's slots as a
 // row of pads always in view in front of it (S94: hidden slots left nothing to find), a crate on every filled floor
-// spot, and whatever the player carries, held over their head. refresh() redraws them all from the save after every move.
+// spot, and whatever the player carries, held out in front of them in both hands (S103). refresh() redraws them all from the save after every move.
 import { makeCrate } from '../../kit/crate.js';
 import { makeHen } from '../../kit/hen.js';
-import { modelRoot, place } from '../../kit/paint.js';
+import { modelRoot } from '../../kit/paint.js';
+import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
 
 // A model of what a slot holds: a hen for a chicken, a crate for anything else.
@@ -27,8 +28,7 @@ export function createCargo(scene, { lists, save, station, player, spots }) {
   const pads = () => save.ship.slots.forEach((slot, i) => {
     const pad = modelRoot('slot', scene);
     pad.position.set(slotX(i, save.ship.slots.length), 0, TUNING.ship.z + TUNING.slots.z);
-    const s = TUNING.slots.pad;
-    place(BABYLON.MeshBuilder.CreateBox('slotPad', { width: s, height: 3, depth: s }, scene), pad.material(slot ? '#2ec4ff' : '#1d5f80'), pad, 0, 1.5, 0);
+    makePad(scene, pad, TUNING.slots.pad);
     pad.kind = 'slot';
     pad.slot = i;
     shown.push(pad);
@@ -48,10 +48,12 @@ export function createCargo(scene, { lists, save, station, player, spots }) {
     shown.push(crate);
   });
   const held = () => {
+    player.carrying = !!save.hands; // (arms out, kit/person.js)
     if (!save.hands) return;
     const item = thing(scene, lists, save, save.hands);
     item.parent = player;
-    item.position.set(0, 64, 0);
+    item.scaling.setAll(TUNING.hands.scale);
+    item.position.set(0, TUNING.hands.y, TUNING.hands.z);
     item.kind = 'held';
     shown.push(item);
   };

@@ -20,6 +20,7 @@ import { createFeel } from './feel.js';
 import { stationTaps, wiggleNode, jacketColor } from './taps.js';
 import { addLaunch } from './launch.js';
 import { createDockGate } from './dock.js';
+import { stationBlockers } from './solids.js';
 import { TUNING } from './tuning.js';
 
 // Where the thing in your hands can go glows (S94, no words needed, pillar P1): free white squares for a crate, the pen
@@ -54,7 +55,7 @@ export default {
     return {
       enter({ scene, canvas, ui, game, cleanup }) {
         s = buildStation(scene, game);
-        walker = createWalker(s.player);
+        walker = createWalker(s.player, { blockers: stationBlockers(() => s?.dockGate) });
         follow = makeFollowCamera(scene, s.player);
         const actions = stationTaps(scene, game, s, walker);
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
