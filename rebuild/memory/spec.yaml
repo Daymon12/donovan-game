@@ -1163,6 +1163,24 @@ ideas:
     questions: none
     seen_when: "standing still: click, then click again quickly and hold it down: the flame lights and he flies after the finger; a single press and hold from standing still only walks him"
     step: R6
+  - id: S124
+    said: "you need to be able to fly about double the height."
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: planned
+    want: "The jetpack goes about twice as high as now: the top height, where it sputters and cuts out, doubles (90 to 180). Everything else about it stays the same"
+    questions: none
+    seen_when: "hold the jetpack and he climbs about twice as high before it sputters and cuts out"
+    step: R6
+  - id: S125
+    said: "because there are two things you need to build. a ladder and stairs. around the outside of the spaceboard is metal stairing to a second floor. there is ones stairs. and two ladders to be able to get to the second story. that is only on the side. think space station vibe."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "The station gets a second story reached from the outside edge of the room by metal stairs and ladders: one set of stairs and two ladders, only on the sides (not the back or front), in a space station look. The two things to build are the ladder and the stairs. The jetpack's doubled height (S124) is part of why"
+    questions: "Is the second floor a walkway or balcony running round the inside of the side walls, or a full upper deck over part of the room?; How high is it: about the new jetpack top (180)?; Which sides: one side with the stairs and the other with the two ladders, or all three on one side?; Can the jetpack reach the upper floor directly, or only the stairs and ladders?; What is on the second floor: space for more buildings, or a place to see from?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

@@ -222,6 +222,7 @@ run({
     while (w.jetting && frames++ < 400) { w.update(16); top = Math.max(top, person.position.y); }
     assert.ok(frames < 400, 'it cut out by itself, with the finger still down');
     assert.equal(top, WALK.jetHeight, 'right at the top height');
+    assert.equal(WALK.jetHeight, 180, 'twice as high as it was (S124)');
     w.jetpack(false);
     w.update(16);
     w.jetpack(true);
