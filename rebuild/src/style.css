@@ -61,3 +61,17 @@ html, body {
   pointer-events: none;
   transform: translate(-60px, -50%);
 }
+
+/* Launch (S9): bottom centre of the station; dark until space exists (R7). */
+.launch {
+  position: absolute;
+  left: 50%;
+  bottom: 28px;
+  transform: translateX(-50%);
+}
+
+.dark {
+  opacity: 0.35;
+  filter: grayscale(1);
+  pointer-events: none;
+}

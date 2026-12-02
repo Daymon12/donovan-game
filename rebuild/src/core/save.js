@@ -6,9 +6,12 @@ import { RULES } from './rules.js';
 import { fromLegacy, isLegacyKey } from './legacy.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 1;
+export const VERSION = 2;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
-export const UPGRADES = {};
+export const UPGRADES = {
+  // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
+  1: s => ({ ...s, hands: null }),
+};
 
 export function upgrade(save) {
   let s = save;
@@ -35,7 +38,7 @@ function legacyKeys(storage) {
 export function load(lists, storage = globalThis.localStorage) {
   const raw = storage.getItem(SAVE_KEY);
   if (raw) return upgrade(JSON.parse(raw));
-  const save = fromLegacy(legacyKeys(storage), lists);
+  const save = upgrade(fromLegacy(legacyKeys(storage), lists));
   write(save, storage);
   return save;
 }

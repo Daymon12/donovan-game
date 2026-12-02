@@ -1,6 +1,7 @@
 // A stand-in for the browser page in node tests: elements with children, styles, classes, attributes and events, a
-// document with the rebuild's stage, canvas and ui layer, and a window with a size. install({ width, height })
-// puts document and window on globalThis and returns { win, doc } plus fire(target, type, fields) to send events.
+// document with the rebuild's stage, canvas and ui layer, a window with a size, and the page's storage (empty).
+// install({ width, height }) puts them on globalThis and returns { win, doc } plus fire(target, type, fields) to send events.
+import { fakeStorage } from './fake-storage.mjs';
 
 class FakeElement {
   constructor(tag) {
@@ -51,5 +52,6 @@ export function install({ width = 1194, height = 834, ratio = 2 } = {}) {
   const win = Object.assign(target(), { innerWidth: width, innerHeight: height, devicePixelRatio: ratio });
   globalThis.document = doc;
   globalThis.window = win;
+  globalThis.localStorage = fakeStorage();
   return { win, doc };
 }

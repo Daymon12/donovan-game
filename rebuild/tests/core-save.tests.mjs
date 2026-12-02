@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import fixture from './helpers/fixture.cjs';
+import { fakeStorage } from './helpers/fake-storage.mjs';
 import { RULES } from '../src/core/rules.js';
 import { createLists, stockLists } from '../src/core/lists.js';
 import { makeContainer, put, drop, move, take, empty, isFull, count } from '../src/core/inventory.js';
@@ -15,11 +16,7 @@ import { load, write, upgrade, UPGRADES, VERSION, SAVE_KEY } from '../src/core/s
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
-const fakeStorage = (keys = {}) => {
-  const m = new Map(Object.entries(keys));
-  return { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null),
-    setItem: (k, v) => m.set(k, String(v)), map: m };
-};
+
 // A realistic old save: every key the old game writes (under a made-up prefix word: the import must not depend on it).
 const OLD = {
   'oldgame-stars': '412', 'oldgame-owned': '["hull4","armor"]', 'oldgame-jeep': '{"owned":["armor"],"on":["armor"]}',
@@ -175,6 +172,8 @@ run({
   'save: every version upgrades from the one before, and a newer save is refused': () => {
     assert.equal(Object.keys(UPGRADES).length, VERSION - 1);
     assert.equal(upgrade({ version: 1, x: 1 }).x, 1);
+    assert.equal(upgrade({ version: 1 }).hands, null, 'version 2: the player carries nothing yet');
+    assert.equal(load(lists, fakeStorage()).version, VERSION, 'a save built from the old game is upgraded before it is written');
     assert.throws(() => upgrade({ version: VERSION + 1 }), /newer game/);
     assert.ok(LEGACY_NAMES.length > 10);
   },

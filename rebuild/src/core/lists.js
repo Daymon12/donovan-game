@@ -47,6 +47,7 @@ export function stockLists() {
     .add('vehicles', 'jeep', { icon: '🚙', kind: 'ground' })
     .add('vehicles', 'tractor', { icon: '🚜', kind: 'ground' })
     .add('skins', 'classic', { icon: '🧑', jacket: '#2ec4ff' })
+    .add('skins', 'orange', { icon: '🧑', jacket: '#ff7a45' })   // player two's jacket in the old game
     .add('rooms', 'pen', { icon: '🐔' })
     .add('rooms', 'changing-room', { icon: '👕' })
     .add('rooms', 'dock', { icon: '🛸' })

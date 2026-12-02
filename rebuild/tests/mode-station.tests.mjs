@@ -1,0 +1,143 @@
+// Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
+// src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js) and the moves it makes
+// in the save (src/core/home.js) with a fake Babylon and page: every room in the rooms list is built (G8), the ship
+// is parked, Launch is dark, taps move crates between the ship's slots and the floor spots, chickens go from the ship
+// to the pen and back, the pen holds five, the changing room changes the look, and nothing moves for a non-member.
+import fixture from './helpers/fixture.cjs';
+import { install as installBabylon } from './helpers/fake-babylon.mjs';
+import { install as installDom } from './helpers/fake-dom.mjs';
+
+const { run, assert } = fixture;
+installBabylon();
+installDom();
+const station = (await import('../src/modes/station/index.js')).default;
+const { TUNING } = await import('../src/modes/station/tuning.js');
+const { spotInPen } = await import('../src/modes/station/pen.js');
+const { ROOM_BUILDERS } = await import('../src/modes/station/room.js');
+const { stockLists } = await import('../src/core/lists.js');
+const { fromLegacy } = await import('../src/core/legacy.js');
+const { upgrade } = await import('../src/core/save.js');
+const { RULES } = await import('../src/core/rules.js');
+const { put } = await import('../src/core/inventory.js');
+const home = await import('../src/core/home.js');
+
+const lists = stockLists();
+// A save with three chickens aboard the ship and a crate of rocks in it.
+function newSave() {
+  const save = upgrade(fromLegacy({ 'g-chicken-passengers': '[{"color":1},{"color":2},{"color":3}]' }, lists));
+  save.ship = { slots: [...save.ship.slots, null, null] };
+  put(save.ship, lists, 'rock', 4);
+  return save;
+}
+
+// Enters the station with a fake canvas; tap(node) taps what is under the finger, then lets the player walk there.
+function enter(save = newSave()) {
+  const scene = new BABYLON.Scene({}), place = station.make(), ui = document.createElement('div');
+  const listeners = {}, kept = [];
+  const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
+  const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
+  place.enter({ scene, canvas, ui, game, cleanup: () => {} });
+  const within = (mesh, node) => { for (let n = mesh; n; n = n.parent) if (n === node) return true; return false; };
+  const tap = (node, point = node.position) => {
+    const mesh = scene.meshes.find(m => within(m, node));
+    scene.pickResult = { hit: true, pickedMesh: mesh || null, pickedPoint: point };
+    listeners.pointerdown({ pointerId: 1, clientX: 5, clientY: 5 });
+    listeners.pointerup({ pointerId: 1, clientX: 5, clientY: 5 });
+    for (let i = 0; i < 400; i++) place.update(16);
+  };
+  return { scene, place, ui, save, kept, tap, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
+}
+
+run({
+  'the station builds every room in the rooms list, parks the ship and shows Launch dark': () => {
+    const { s, ui, byKind } = enter();
+    for (const room of lists.all('rooms')) assert.ok(ROOM_BUILDERS[room.id], `a builder for room ${room.id}`);
+    assert.equal(byKind('spot').length, RULES.stationSpotsAtFirst);
+    assert.equal(byKind('pen').length, 1);
+    assert.equal(byKind('changing-room').length, 1);
+    assert.equal(byKind('dock').length, 1);
+    assert.equal(s.ship.position.x, TUNING.ship.x);
+    const launch = ui.children.find(c => c.className.includes('launch'));
+    assert.ok(launch.className.includes('dark') && launch.getAttribute('disabled') !== null, 'Launch is dark until space exists');
+  },
+  'tap the ship to open its slots, take the crate out and set it on a floor spot, then put it back': () => {
+    const { s, save, kept, tap, byKind } = enter();
+    tap(s.ship);
+    const slots = byKind('slot');
+    assert.equal(slots.length, save.ship.slots.length);
+    const rockSlot = save.ship.slots.findIndex(x => x?.item === 'rock');
+    tap(slots.find(n => n.slot === rockSlot));
+    assert.deepEqual(save.hands, { item: 'rock', count: 4 });
+    assert.ok(byKind('held').length, 'the crate is over the head of the player');
+    tap(byKind('spot')[2]);
+    assert.equal(save.hands, null);
+    assert.deepEqual(home.homeOf(save).floor.slots[2], { item: 'rock', count: 4 });
+    assert.equal(kept.at(-1).stations[0].floor.slots[2].count, 4, 'every move is saved');
+    tap(byKind('crate')[0]);
+    assert.equal(save.hands.item, 'rock');
+    tap(s.ship);
+    assert.equal(save.hands, null);
+    assert.equal(save.ship.slots.filter(x => x?.item === 'rock').length, 1);
+  },
+  'chickens: from the ship into the pen, where they walk home; pick one up and put it back': () => {
+    const { s, save, tap, byKind } = enter();
+    s.cargo.setOpen(true);
+    const who = save.ship.slots.find(x => x?.who).who, i = save.ship.slots.findIndex(x => x?.who === who);
+    tap(byKind('slot').find(n => n.slot === i));
+    assert.equal(save.hands.who, who);
+    tap(byKind('pen')[0], { x: TUNING.pen.x, z: TUNING.pen.z });
+    assert.deepEqual(home.homeOf(save).pen, [who]);
+    assert.equal(save.chickens.find(c => c.id === who).at, 'pen');
+    const hen = byKind('chicken').find(n => n.who === who);
+    const { x, z, width, depth } = TUNING.pen;
+    assert.ok(Math.abs(hen.position.x - x) <= width / 2 && Math.abs(hen.position.z - z) <= depth / 2, 'the hen is inside the fence');
+    tap(hen);
+    assert.equal(save.hands.who, who);
+    tap({ position: { x: 0, z: 0 } }, { x: 0, z: 0 });
+    assert.deepEqual(home.homeOf(save).pen, [who], 'put down on the floor, it goes home to the pen');
+  },
+  'the pen holds five chickens; a crate never goes in the pen and a chicken never sits on a spot': () => {
+    const save = newSave(), here = home.homeOf(save);
+    for (let i = 0; i < 7; i++) save.chickens.push({ id: `p${i}`, color: 0, at: 'pen' });
+    here.pen = save.chickens.filter(c => c.at === 'pen').slice(0, RULES.penAtFirst).map(c => c.id);
+    save.hands = { item: 'chicken', count: 1, who: 'p6' };
+    assert.equal(home.intoPen(save), false);
+    assert.equal(home.ontoSpot(save, 0), false);
+    save.hands = { item: 'rock', count: 1 };
+    assert.equal(home.intoPen(save), false);
+    assert.equal(home.ontoSpot(save, 0), true);
+  },
+  'a crate too big for the ship stays in the arms, and nothing moves for a non-member or while away': () => {
+    const save = newSave();
+    save.ship.slots = save.ship.slots.map(() => ({ item: 'rock', count: 5 }));
+    save.hands = { item: 'rock', count: 3 };
+    assert.equal(home.intoShip(save, lists), false);
+    assert.deepEqual(save.hands, { item: 'rock', count: 3 });
+    assert.ok(save.ship.slots.every(x => x.count === 5), 'nothing half went in');
+    const stranger = { ...home.homeOf(save), members: ['someone-else'] };
+    assert.equal(home.ontoSpot(save, 0, stranger), false);
+    save.trip = { ship: save.ship };
+    assert.equal(home.ontoSpot(save, 0), false);
+  },
+  'the changing room changes the look to the next skin in the list': () => {
+    const { s, save, tap, byKind } = enter();
+    tap(byKind('changing-room')[0]);
+    assert.equal(save.skin, 'orange');
+    assert.equal(s.player.jacket.diffuseColor.hex, lists.get('skins', 'orange').jacket);
+    tap(byKind('changing-room')[0]);
+    assert.equal(save.skin, 'classic');
+  },
+  'spots in the pen are inside the fence': () => {
+    for (const r of [0, 0.5, 1]) {
+      const p = spotInPen(() => r);
+      assert.ok(Math.abs(p.x - TUNING.pen.x) < TUNING.pen.width / 2 && Math.abs(p.z - TUNING.pen.z) < TUNING.pen.depth / 2);
+    }
+  },
+  'leaving the station leaves nothing behind': () => {
+    const { scene, place } = enter();
+    place.exit();
+    scene.dispose();
+    assert.equal(scene.nodes.length, 0);
+  },
+});

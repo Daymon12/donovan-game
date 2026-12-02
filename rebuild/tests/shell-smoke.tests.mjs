@@ -3,6 +3,7 @@
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom } from './helpers/fake-dom.mjs';
+import { fakeStorage } from './helpers/fake-storage.mjs';
 
 const { run, assert } = fixture;
 const live = installBabylon();
@@ -12,14 +13,17 @@ const { PLACES, FIRST } = await import('../src/shell/place-list.js');
 const { createStage } = await import('../src/core/stage.js');
 const { createEngine } = await import('../src/core/engine.js');
 const { createPlaces } = await import('../src/core/places.js');
+const { stockLists } = await import('../src/core/lists.js');
+const { load } = await import('../src/core/save.js');
 
 const stage = createStage(win, doc), engine = createEngine(stage);
 const calm = { make: () => ({ enter() {}, update() {}, exit() {} }) };
 const throws = { make: () => ({ enter() {}, update() { throw Error('boom in update'); }, exit() {} }) };
 // Leaves an element on the stage itself, outside its own ui layer, so leaving the place does not remove it.
 const leaks = { make: () => ({ enter({ ui }) { ui.parent.append(doc.createElement('div')); }, update() {}, exit() {} }) };
+const lists = stockLists(), save = load(lists, fakeStorage());
 const smoke = kinds => {
-  const places = createPlaces({ engine, stage });
+  const places = createPlaces({ engine, stage, game: { lists, save, keep: () => true } });
   places.add(FIRST, PLACES[FIRST]);
   for (const [name, kind] of Object.entries(kinds)) places.add(name, kind);
   return smokeAll({ places, count: () => ({ scenes: live.scenes, ui: stage.ui.children.length }), names: Object.keys(kinds), frames: 5 });
@@ -42,5 +46,9 @@ run({
     assert.equal(report.ok, false);
     assert.deepEqual(report.places.leaks.left, { scenes: 0, ui: 1 });
   },
-  'place list: the first place is in the list': () => assert.ok(PLACES[FIRST]),
+  'place list: the first place is in the list, and every place passes the smoke test': () => {
+    assert.ok(PLACES[FIRST]);
+    const report = smoke({ again: PLACES[FIRST], ...PLACES });
+    assert.equal(report.ok, true, JSON.stringify(report.places));
+  },
 });

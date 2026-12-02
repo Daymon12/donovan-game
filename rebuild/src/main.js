@@ -1,21 +1,27 @@
-// Start-up: builds the stage and the engine, adds every place from the place list, opens the first one, and keeps the
+// Start-up: builds the stage and the engine, loads the save (core/save.js; the first time, from the old game's saves),
+// adds every place from the place list, opens the first one (the station: no title screen, S2), and keeps the
 // game ready to play offline (the service worker, written by tools/offline.cjs). Back (edge swipe, Escape) always
 // goes to the place manager, which never freezes when there is nowhere to go.
 import { createStage } from './core/stage.js';
 import { createEngine } from './core/engine.js';
 import { createPlaces } from './core/places.js';
+import { stockLists } from './core/lists.js';
+import { load, write } from './core/save.js';
 import { addAll, FIRST } from './shell/place-list.js';
 
-export function start(win = window, doc = document) {
+// storage: where the save lives (the browser's own storage when not given; tests pass a fake one).
+export function start(win = window, doc = document, { storage } = {}) {
   const stage = createStage(win, doc);
   const engine = createEngine(stage);
-  const places = createPlaces({ engine, stage });
+  const lists = stockLists(), save = load(lists, storage);
+  const game = { lists, save, keep: () => write(save, storage) };
+  const places = createPlaces({ engine, stage, game });
   addAll(places);
   stage.onBack(() => places.back());
   win.addEventListener('resize', () => engine.resize());
   places.go(FIRST);
   engine.start(dt => places.frame(dt));
-  return { stage, engine, places };
+  return { stage, engine, places, game };
 }
 
 // The game page only (not the smoke page or tests): start, and register the offline copy.
