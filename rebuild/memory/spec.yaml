@@ -350,9 +350,10 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: feature
-    status: shaped
+    status: dropped
     want: "Each slot has a small x; tapping it drops the whole slot and that inventory is gone"
-    questions: "Should tapping the slot itself do something else (show what is in it), so a stray tap never throws things away? Gone for good, or left floating in space where you could pick it back up?"
+    questions: none
+    why: "Replaced by S79 (owner 2026-12-02): no x; hold a slot to make the slots wiggle, then tap one to delete it"
   - id: S33
     said: "clicking the spaceship drops these slots below you."
     date: 2026-12-02
@@ -716,8 +717,17 @@ ideas:
     kind: rule
     status: agreed
     want: "Tap-to-act everywhere: tapping a thing does that thing's action (asteroid: shoot it; jeep: get in; chicken: pick it up); carrying something and running into your ship puts it in; press and hold on your own character starts the jetpack. A mouse click is a tap, so phone, tablet and PC play the same. No on-screen buttons for actions (pillar P4, guardrail G25)"
-    questions: "How do you walk: tap the ground to go there (as Bird Words' tap-to-go), or drag? Today's Launch button and the slot x are buttons: is Launch tapping your ship once you are in it, and dropping a slot dragging the crate out instead of an x?"
+    questions: "How do you walk: tap the ground to go there (as Bird Words' tap-to-go), or drag? Is Launch tapping your ship once you are in it? (Dropping a slot is answered by S79)"
     seen_when: "on phone, tablet and PC, every action in the station and on a planet is done by tapping, holding or running into things, with no action buttons on screen"
+  - id: S79
+    said: "we can do long presses. for inventory. hold the inventory slot they wiggle like the ipad icons tap again it deletes it. tap and drag moves it to another slot. also double tap for things. not sure yet. but they need to be all the same throughout the stock game."
+    date: 2026-12-02
+    area: inventory
+    kind: feature
+    status: agreed
+    want: "Inventory gestures, the same everywhere in the stock game: hold a slot and the slots wiggle like iPad icons; tap a wiggling slot to delete it; tap and drag a slot to move it to another slot. Double tap is kept free for something later (replaces the x of S32, guardrail G25)"
+    questions: "Deleting a chicken this way loses it for good: should a wiggling chicken slot put the chicken down on the ground instead of deleting it? How do the slots stop wiggling: tap anywhere else?"
+    seen_when: "in the station and on a planet, holding a slot makes them wiggle, tapping one deletes it, dragging moves it, and it works the same with a finger and a mouse"
 
 questions:
   - id: Q1
@@ -888,7 +898,7 @@ guardrails:
     from: S75, S69, G20
     status: proposed
   - id: G25
-    rule: "One action map: kit/controls turns touch, mouse and pen into the same taps, holds and drags; every tappable thing declares its action in a list (tap jeep: get in; tap chicken: pick up; hold self: jetpack; touch ship while carrying: put in). The ui helpers' button is allowed only in an owner-approved list of places; the gate fails anywhere else. Test: the same tap from touch and from a mouse runs the same action"
+    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold self: jetpack; hold slot: wiggle; tap wiggling slot: delete; drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places; the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
     why: "easy controls that are the same throughout the game, on phone, tablet and PC"
-    from: S78, P4, G1
+    from: S78, S79, P4, G1
     status: proposed
