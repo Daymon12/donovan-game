@@ -597,6 +597,38 @@ ideas:
     status: shaped
     want: "Wherever your ship lands, it sits inside a fenced safe pad like chicken planet's dock: zombies and other enemies cannot get in. Inside is a drop box where you can leave things, so sorting at a full ship is always done in safety. The planet kit builds the pad, so every planet has one (guardrail G18)"
     questions: "What happens to things in the drop box when you fly away: left on that planet for your next visit, or gone? Can the drop box hold as much as you like, or does it have slots too?"
+  - id: S64
+    said: "join a spacestation it becomes your home. leave a spacestation you dont have a home. you only have a spaceship at that point, if you loose. you loose. nowhere to go."
+    date: 2026-12-02
+    area: station
+    kind: rule
+    status: shaped
+    want: "Joining a station makes it your home. Leaving it makes you homeless: you have only your ship and its slots, nowhere to save, and if the ship is destroyed you have lost (builds on S57)"
+    questions: "When a homeless player loses, what happens: start over with a new ship, or the save is over? Can a homeless player still save anywhere, or is the game only kept until they lose?"
+  - id: S65
+    said: "you can build a galaxy is your other choice, but you cant do anything in other peoples space stations, unless they let you join."
+    date: 2026-12-02
+    area: station
+    kind: rule
+    status: shaped
+    want: "Your choices are: join someone's station (only if they let you in), stay homeless, or build your own galaxy with its own station. In a station you are not a member of, you can do nothing (guardrail G19)"
+    questions: "How does someone let you in: an invite, or tapping Accept when you ask?"
+  - id: S66
+    said: "if you join, anyone can go to your space station and steal stuff. because its not yours anymore."
+    date: 2026-12-02
+    area: station
+    kind: rule
+    status: shaped
+    want: "Two readings, to be picked: (a) when you join another station, your old station is left unowned and anyone can take what is in it; or (b) in a shared station everything belongs to all members, so any member can take anything"
+    questions: "Which one: (a) your old station is up for grabs, or (b) members can take from the shared station? Stealing by people outside your house needs an online server (S45 is local only for now), so is it for later?"
+  - id: S67
+    said: "a user can either just join a spacestation and contribute to that folder. or build your own folder and automatically get the stock stuff to play the stock game."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "On the code side, a contributor either joins an existing galaxy folder (added to its members, so they may change it) or makes their own galaxy folder, which starts as the stock game (the stock planets and story by reference, not copies) and grows from there (guardrails G5, G20)"
+    questions: "Are players and contributors the same people (every player has a GitHub folder), or is the folder only for people who write planets, while players join stations in the game?"
 
 questions:
   - id: Q1
@@ -735,4 +767,14 @@ guardrails:
     rule: "Never stuck: on every planet the ship lands inside a fenced safe pad (built by the planet kit) that no enemy can enter, with a drop box inside; the inventory bar's drop works at any moment; boarding a full ship is refused with what does not fit shown, never silently lost. Tests: no enemy path ever enters the pad; a full ship, carried items and zombies outside, and a drop into the box frees room to board"
     why: "the player is never trapped sorting inventory while in danger"
     from: S61, S62, S63
+    status: proposed
+  - id: G19
+    rule: "Station membership: a station keeps a members list in its save; every action in a station (pick up, drop, take a crate, launch from its dock) asks core whether you are a member. Tests: a non-member can do nothing, a member can, leaving removes you and makes you homeless"
+    why: "nobody acts in a station unless they were let in"
+    from: S64, S65, S66
+    status: proposed
+  - id: G20
+    rule: "Stock galaxy by reference: a new galaxy folder lists the stock planets and story instead of copying them, so fixes to the stock game reach every galaxy; galaxy folders list their members (replacing owner.txt), and planet-guard lets only members change a folder. Test: an empty new galaxy plays the stock story from start to station"
+    why: "anyone can start their own galaxy with the whole stock game, and members-only folders keep the sandbox"
+    from: S67, S24, S13
     status: proposed
