@@ -1107,6 +1107,16 @@ ideas:
     answered: "Owner 2026-12-02: this is where the buttons will be: next to the player; cargo shows the delete X; buildings and the ship also show rotate. The force's choices are an approved place for buttons beside Launch"
     seen_when: "lift a crate: an X appears beside the player and deletes it when tapped; a chicken shows no X; when the lifted thing can be rotated (the ship builder, R7) a rotate emblem shows beside the X; the emblems follow him and vanish when it is put down"
     step: R6
+  - id: S118
+    said: "if you have long pressed on something. then let go instead of moving. to cancel just click somewhere it makes the item settle where it was."
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: planned
+    want: "After a long press, if you let go without moving, the thing stays floating. To cancel, tap anywhere that is not a place it can go and it settles back exactly where it came from (the same slot, circle, floor spot or the pen). Tapping a place it can go (a circle, the ship, the pen) still sends it there; the X still deletes it. In the kit force, so every mode cancels the same way"
+    questions: none
+    seen_when: "long press a crate and let go: it floats; tap an empty bit of floor: it settles back in the slot or circle it came from; tap a circle instead and it goes there"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

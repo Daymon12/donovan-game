@@ -295,7 +295,7 @@ run({
     assert.equal(mesh.material.emissiveColor.r, before, 'and back to how it was');
     hen.dispose();
   },
-  'the force (S112): it lifts and floats, follows a held finger, lands where it is let go, and a tap sends it or puts it down': () => {
+  'the force (S112, S118): it lifts and floats, follows a held finger, lands where it is let go, a tap on a target sends it, any other cancels': () => {
     const player = makePerson(scene), thing = new BABYLON.TransformNode('thing', scene), log = [];
     const walker = createWalker(player);
     let floor = { x: 0, y: 0, z: 0 }, under = null;
@@ -305,6 +305,8 @@ run({
       discard: () => (log.push('discard'), true),
       refuse: () => log.push('refuse'),
       done: how => log.push(`done:${how}`),
+      isTarget: pt => pt.x < 100,
+      settle: () => (log.push('settle'), true),
     };
     const force = createForce({ player, walker, find: () => under, pickFloor: () => floor, rules });
     const actions = addForce(createActions(() => null), force);
@@ -335,10 +337,18 @@ run({
     floor = { x: 500, z: 0 };
     under = null;
     actions.handle({ type: 'tap', x: 1, y: 1 });
-    assert.deepEqual(log, ['refuse'], 'a tap where it cannot go refuses and it keeps floating');
+    assert.deepEqual(log, ['settle', 'done:put'], 'a tap that is not a place it can go cancels: it settles back where it came from');
+    assert.equal(force.active, false);
+    log.length = 0;
+    force.begin({ ok: true, node: thing });
+    floor = { x: 50, z: 0 };
+    actions.handle({ type: 'tap', x: 1, y: 1 });
+    assert.deepEqual(log, ['put:50', 'done:put'], 'a tap on a place it can go sends it there');
+    log.length = 0;
+    force.begin({ ok: true, node: thing });
     under = { node: thing };
     actions.handle({ type: 'tap', x: 1, y: 1 });
-    assert.deepEqual(log, ['refuse', 'put:5', 'done:put'], 'a tap on the floating thing puts it down where it is');
+    assert.deepEqual(log, ['settle', 'done:put'], 'a tap on the floating thing itself, not moved, cancels too');
     assert.equal(force.active, false);
     player.dispose();
     thing.dispose();

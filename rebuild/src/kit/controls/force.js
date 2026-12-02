@@ -1,13 +1,15 @@
-// The force (S111, S112, guardrail G27): hold something and the player stands still and points one hand at it; it lifts
-// off the ground and stays floating, so things move without him going there. While it floats: press and hold it and slide
-// a finger and it follows and drops where you let go; or tap somewhere and it goes there; or tap the floating thing to put
-// it down where it is; or use the choices beside the player: delete it, or rotate it (S117). Let go of a dragged thing
-// off the edge of the floor and it is flung away. This is the mechanic, the same in every mode; a mode supplies only
-// its rules: what can be lifted and where it may land.
+// The force (S111, S112, guardrail G27): hold something and the player stands still and points one hand at it; it
+// lifts off the ground and stays floating, so things move without him going there. While it floats: press and hold it
+// and slide a finger and it follows and drops where you let go; or tap a place it can go and it goes there; or tap
+// anywhere else to cancel and it settles back where it came from (S118); or use the choices beside the player: delete
+// it, or rotate it (S117). Let go of a dragged thing off the edge of the floor and it is flung away. This is the
+// mechanic, the same in every mode; a mode supplies only its rules: what can be lifted and where it may land.
 //   rules.lift(source)      takes the thing up from where it was: { node (what floats), from: {x, z} }, or null.
 //   rules.put(pt, thing)    puts it down at pt (thing: what is under the finger, or null): true when it landed.
 //   rules.discard()         throws it away (a flung or tapped crate): false when it must not be (a chicken).
 //   rules.refuse(node)      the thing cannot go there (a shake).   rules.done(how)  it is over: 'put' or 'discard'.
+//   rules.isTarget(pt, thing)  optional: whether a tap there is a place it can go (a circle, the ship); elsewhere cancels.
+//   rules.settle()          puts it back exactly where it came from; true when it did. A tap that is not a target does this.
 //   rules.canDiscard()      optional: whether it may be deleted (cargo yes, a chicken never): shows the X beside the player.
 //   rules.rotate()          optional: turns it (a building, a ship part): shows the rotate emblem beside the player.
 //   rules.hover(at)         optional: called each frame with where it floats, so the mode can mark where it would land.
@@ -55,6 +57,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     choices?.show(list);
   };
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
+  const settle = () => (rules.settle?.() ? (over('put'), true) : refuse()); // (cancel: back where it came from, S118)
   const discard = () => (rules.discard() ? (over('discard'), true) : refuse()); // (a chicken is never thrown away)
   return {
     get active() {
@@ -98,12 +101,13 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       if (pickFloor(g.x, g.y)) put(state.at, null); // (where the thing is, not where the finger is)
       else discard();
     },
-    // A tap while it floats: on the thing itself puts it down where it is; anywhere else sends it there. (Deleting is the
-    // X beside the player.)
+    // A tap while it floats: on a place it can go sends it there; on the thing itself or anywhere else cancels, and it
+    // settles back where it came from (S118). A thing the finger dragged and could not put down stays where it was dragged.
     tap(g) {
       const thing = find(g), pt = pickFloor(g.x, g.y);
-      if (thing?.node === state.node) return put(state.at, null);
-      return pt ? put(pt, thing) : refuse();
+      if (thing?.node === state.node) return state.moved ? put(state.at, null) : settle();
+      if (pt && (rules.isTarget?.(pt, thing) ?? true)) return put(pt, thing);
+      return settle();
     },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
     update(dtMs) {

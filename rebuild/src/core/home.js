@@ -59,6 +59,17 @@ export function flingAway(save, station = homeOf(save)) {
   return true;
 }
 
+// Puts what the player carries back into ship slot i, the one it came out of (S118), when that slot is still empty: unlike
+// intoShip it never joins another stack. False when the slot is taken or nothing is carried.
+export function backIntoShip(save, i, station = homeOf(save)) {
+  const held = save.hands;
+  if (!canAct(save, station) || !held || save.ship.slots[i] !== null) return false;
+  save.ship.slots[i] = held.who ? { item: held.item, count: 1, who: held.who } : { item: held.item, count: held.count };
+  if (held.who) chicken(save, held.who).at = 'ship';
+  save.hands = null;
+  return true;
+}
+
 // Floor spot i (a station slot): set a crate down on an empty spot, or pick one up. Chickens live in the pen, not on spots.
 export function ontoSpot(save, i, station = homeOf(save)) {
   const held = save.hands;

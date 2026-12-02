@@ -9,7 +9,7 @@ import { RULES, LOSSES } from '../src/core/rules.js';
 import { stockLists } from '../src/core/lists.js';
 import { fromLegacy } from '../src/core/legacy.js';
 import { upgrade, write } from '../src/core/save.js';
-import { intoPen, ontoFloor, fromFloor, flingAway, looseOf } from '../src/core/home.js';
+import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoShip } from '../src/core/home.js';
 import { put } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 
@@ -58,6 +58,18 @@ const tests = {
     assert.equal(flingAway(save), false, 'and is never thrown away');
     save.hands = { item: 'rock', count: 1 };
     assert.equal(flingAway(save), true);
+    assert.equal(save.hands, null);
+  },
+  'a thing taken out of a ship slot goes back into that same slot, never joining another stack; a taken slot refuses it (S118)': () => {
+    const save = newSave();
+    save.ship.slots[1] = { item: 'rock', count: 3 };
+    save.ship.slots[2] = { item: 'rock', count: 2 };
+    assert.equal(fromShip(save, 2), true);
+    assert.equal(backIntoShip(save, 1), false, 'slot 1 is taken');
+    assert.deepEqual(save.hands, { item: 'rock', count: 2 }, 'and nothing was lost');
+    assert.equal(backIntoShip(save, 2), true);
+    assert.deepEqual(save.ship.slots[2], { item: 'rock', count: 2 }, 'back in its own slot, not merged into the stack in slot 1');
+    assert.deepEqual(save.ship.slots[1], { item: 'rock', count: 3 });
     assert.equal(save.hands, null);
   },
   'penAtFirst: the pen takes this many chickens and no more': () => {
