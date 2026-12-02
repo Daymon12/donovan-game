@@ -890,6 +890,22 @@ ideas:
     questions: none
     seen_when: "the station's co-op dock is a metal pad with a green glowing ring, a metal fence and a striped double gate facing into the room"
     step: R6
+  - id: S96
+    said: "so everything we build for mechanics in the space station should be the same everywhere else. we are defining the mechanics of the game."
+    date: 2026-12-02
+    area: whole-game
+    kind: rule
+    status: shaped
+    want: "The station is where the game's mechanics are defined: every gesture and move built there (tap, hold, carry, run into, jetpack) lives in kit/controls and works the same in every mode (backs pillar P4 and its one-action-map guardrail)"
+    questions: "Should a test check that every mode uses the kit's action map, with no gestures of its own?"
+  - id: S97
+    said: "like he should be able to use his jet pack. you tap then tap and hold and the jetpack will start going up."
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: shaped
+    want: "The jetpack starts with a tap and then a tap-and-hold (a double tap whose second press stays down): the player rises while the finger stays down and comes down when it lifts, the same in the station and every mode"
+    questions: "Today the jetpack is press-and-hold on the player; should tap-then-hold replace that or work as well?; Tap-then-hold anywhere on the screen, or on the player only?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
