@@ -37,7 +37,7 @@ game:
 
 pillars:
   - id: P1
-    text: "Donovan can play every mode without reading instructions"
+    text: "No instructions: the game shows no hint, how-to or prompt text; it is played by looking and trying. A planet may choose to show text as part of its play (Bird Words), and other info appears only where the owner asks for it (S54)"
     status: proposed
   - id: P2
     text: "What is in your station is never lost: stars, ships, chickens, farm and levels carry over, including into the rebuild. What your ship carries is at risk only by the rules (ship explodes S36, quitting away S22, dropping S32), never by a bug"
@@ -475,7 +475,7 @@ ideas:
     area: station
     kind: feature
     status: shaped
-    want: "You see Donovan's character in the station; tapping him opens a looks page to pick a skin; skins are a list so more can be added"
+    want: "You see Donovan's character in the station and can change his look (skins); skins are a list so more can be added. Changing happens in the changing room (S55), not by tapping him"
     questions: "Do skins cost stars, or are they earned or free?"
   - id: S49
     said: "maybe dont have a lobby like screen. have it like a level where you can run around. run to your spaceship and work on it, run to the chickens and mend them"
@@ -517,6 +517,30 @@ ideas:
     status: shaped
     want: "Build the space station first, as the first thing you can see and play in the rebuild, so the rest of the design can be tried in it"
     questions: none
+  - id: S54
+    said: "i also dont want any of the hints. like the instructions on how to do stuff with text or prompts (accept bird word leave that exactly how it is and make it a planet choice). I will tell you if something needs information about it. and how its shown."
+    date: 2026-12-02
+    area: whole-game
+    kind: rule
+    status: shaped
+    want: "No hint, instruction or prompt text anywhere in the game (today's banners like 'Fly to a planet! Pinch out' go). Bird Words keeps its sentences and voice exactly as they are, because showing text is a planet's own choice. Any other info on screen comes only when the owner asks for it and says how it is shown (pillar P1, guardrail G16)"
+    questions: none
+  - id: S55
+    said: "have a changing room for different looks, instead of tapping donovan."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "The station has a changing room you run into to pick Donovan's look (replaces tapping him, S48)"
+    questions: none
+  - id: S56
+    said: "i think that the way the local is setup, donovan can actually leave the station without me. if he is playing i spawn to him, then i can go wherever in his galaxy or the game? whats the limits of what the host can offer?"
+    date: 2026-12-02
+    area: coop
+    kind: feature
+    status: shaped
+    want: "Donovan plays on his own; when you join, you appear where he is, in his world. His world is the host's: his galaxy, his planets' progress, his rules. Your own gains while visiting count as a trip away from your galaxy (S21, guardrail G11)"
+    questions: "Do you go where he goes (same planet, he picks where to warp), or can you wander off to another planet of his galaxy alone? Which device runs his world while you are joined (today the PC runs every player's game and streams it to the tablet)?"
 
 questions:
   - id: Q1
@@ -640,4 +664,9 @@ guardrails:
     rule: "Every planet declares whether it supports co-op; the gate fails if a planet does not say, and the smoke page checks that an unsupported planet shows 'not available' to a second player instead of breaking"
     why: "co-op grows planet by planet without breaking the rest"
     from: S46
+    status: proposed
+  - id: G16
+    rule: "No hint text: the ui helpers have no banner, toast or hint call for the station, kit or core; on-screen text is allowed only in a planet that declares 'shows text' (Bird Words) or in a place listed as owner-approved; the gate fails on text helpers used anywhere else"
+    why: "the game is played by looking and trying, not reading"
+    from: S54, P1
     status: proposed
