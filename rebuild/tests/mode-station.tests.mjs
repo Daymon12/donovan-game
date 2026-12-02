@@ -211,38 +211,56 @@ run({
     assert.ok(home.homeOf(save).floor.slots[3], 'it snapped onto the spot near the tap');
     assert.deepEqual([s.player.position.x, s.player.position.z], start, 'he never walked there');
   },
-  'the jetpack starts on every press and hold, not every other one: hold, let go, land, hold again': () => {
+  'the jetpack: a press and hold while he stands still only walks him after the finger; one while he is already moving lights the jetpack (B22)': () => {
     const { s, scene, place } = enter();
     const floor = scene.meshes.find(m => m.name === 'floor');
-    const hold = (x, z) => {
-      scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } };
-      s.actions.handle({ type: 'hold', x: 5, y: 5 });
-      for (let i = 0; i < 25; i++) place.update(16);
-      const lifted = s.player.position.y > 0;
-      s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-      for (let i = 0; i < 300; i++) place.update(16);
-      assert.equal(s.player.position.y, 0, 'landed');
-      return lifted;
-    };
-    assert.equal(hold(-200, -100), true, 'the first hold lights the jetpack');
-    assert.equal(hold(-100, -100), true, 'the second hold lights it too');
-    assert.equal(hold(0, -150), true, 'and the third');
-    assert.equal(hold(-300, 0), true, 'and the fourth');
+    const finger = (x, z) => { scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } }; };
+    const run = frames => { for (let i = 0; i < frames; i++) place.update(16); };
+    const start = [s.player.position.x, s.player.position.z];
+    finger(-400, -300);
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    run(40);
+    assert.equal(s.player.position.y, 0, 'standing still, the first press and hold does not force the jetpack on');
+    assert.equal(s.player.flame.enabled, false, 'no flame');
+    assert.ok(s.player.position.x < start[0], 'he walks after the finger instead');
+    finger(-500, 100);
+    s.actions.handle({ type: 'holdMove', x: 6, y: 6 });
+    run(10);
+    s.actions.handle({ type: 'holdEnd', x: 6, y: 6 });
+    assert.equal(s.player.position.y, 0);
+    run(10);
+    const going = s.player.position.x;
+    finger(-100, 200);
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    run(25);
+    assert.ok(s.player.position.y > 0 && s.player.flame.enabled, 'pressing and holding again while he is still going lights the jetpack');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    run(300);
+    assert.equal(s.player.position.y, 0, 'letting go lands him');
+    assert.ok(going !== s.player.position.x, 'and he kept moving');
+    run(800);
+    finger(300, 100);
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    run(25);
+    assert.equal(s.player.position.y, 0, 'once he has stopped, a press and hold only walks him again');
   },
-  'through the real pointer pipeline: press and hold lights the jetpack every time, however many times in a row': async () => {
+  'through the real pointer pipeline: the first press and hold walks him, a second while he is moving lights the jetpack': async () => {
     const { s, scene, place, listeners } = enter();
     const floor = scene.meshes.find(m => m.name === 'floor'), wait = ms => new Promise(f => setTimeout(f, ms));
-    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -200, y: 0, z: -100 } };
-    const results = [];
-    for (let n = 1; n <= 4; n++) {
-      listeners.pointerdown({ pointerId: n, clientX: 5, clientY: 5 });
-      await wait(560);
-      for (let i = 0; i < 25; i++) place.update(16);
-      results.push(s.player.position.y > 0);
-      listeners.pointerup({ pointerId: n, clientX: 5, clientY: 5 });
-      for (let i = 0; i < 300; i++) place.update(16);
-    }
-    assert.deepEqual(results, [true, true, true, true], 'every press and hold lights the jetpack');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -400, y: 0, z: -300 } };
+    listeners.pointerdown({ pointerId: 1, clientX: 5, clientY: 5 });
+    await wait(560);
+    for (let i = 0; i < 20; i++) place.update(16);
+    const first = s.player.position.y;
+    listeners.pointerup({ pointerId: 1, clientX: 5, clientY: 5 });
+    for (let i = 0; i < 5; i++) place.update(16);
+    listeners.pointerdown({ pointerId: 2, clientX: 5, clientY: 5 });
+    await wait(560);
+    for (let i = 0; i < 20; i++) place.update(16);
+    const second = s.player.position.y;
+    listeners.pointerup({ pointerId: 2, clientX: 5, clientY: 5 });
+    assert.equal(first, 0, 'the first press and hold does not turn the jetpack on');
+    assert.ok(second > 0, 'the second one does');
   },
   'a lifted crate starts floating exactly where it was, whether it sat on a circle, in a slot or loose: no jump to a default place first (S115)': () => {
     const { s, save, scene, tap, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
@@ -401,12 +419,17 @@ run({
   },
   'the jetpack: hold the player or the floor and he flies after the finger; letting go lands him (S101)': () => {
     const { s, scene, place, gesture } = enter();
+    const floorFirst = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floorFirst, pickedPoint: { x: -600, y: 0, z: -400 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 }); // (sent off across the room: he is already going)
     gesture('hold', s.player);
-    assert.ok(s.player.position.y > 0, 'holding yourself lifts off');
+    assert.ok(s.player.position.y > 0, 'holding yourself while he is going lifts off');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     for (let i = 0; i < 200; i++) place.update(16);
     assert.equal(s.player.position.y, 0);
     const floorMesh = scene.meshes.find(m => m.name === 'floor'), to = { x: -100, y: 0, z: -150 };
+    scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: { x: 500, y: 0, z: -400 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 }); // (going again)
     scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: to };
     s.actions.handle({ type: 'hold', x: 5, y: 5 });
     for (let i = 0; i < 30; i++) place.update(16);

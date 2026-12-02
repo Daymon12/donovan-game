@@ -4,8 +4,7 @@
 // "Run into" is not a pointer gesture: places detect it with kit/walker.js. createGestures is plain logic (tested with
 // made-up times); attachGestures wires it to the canvas. Ported from the old per-game touch code in spirit only.
 
-// A press is a tap until holdMs and a hold from then on: there is no gap in between where nothing happens (B22).
-export const TUNING = Object.freeze({ holdMs: 330, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
+export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
 
 // emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdMove (the held finger slides), holdEnd, dragStart, drag,
 // dragEnd. attachGestures also says press (a finger went down) and release (it came up or was cancelled), so a thing can
@@ -36,11 +35,11 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
     },
     up(x, y, t) {
       if (!down) return;
-      this.tick(t); // (a press held past the hold time is a hold, even if the timer was late)
       const was = down;
       down = null;
       if (was.state === 'dragging') return emit({ type: 'dragEnd', x, y });
       if (was.state === 'holding') return emit({ type: 'holdEnd', x, y });
+      if (t - was.t > tuning.tapMs) return undefined;
       const tap = { x: was.x, y: was.y, t };
       const double = lastTap && t - lastTap.t <= tuning.doubleMs && !far(lastTap, tap, tuning.doubleSlop);
       lastTap = double ? null : tap;

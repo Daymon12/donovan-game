@@ -19,7 +19,7 @@ const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src
 const { buildShip } = await import('../src/kit/ship/model.js');
 const { createBlockers } = await import('../src/kit/collide.js');
 const { makePad } = await import('../src/kit/pad.js');
-const { createGestures, attachGestures, TUNING: TUNING_GESTURES } = await import('../src/kit/controls/gestures.js');
+const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
 const { addTouch, lightPad, lightModel, REST } = await import('../src/kit/controls/touch.js');
 const { createForce, addForce } = await import('../src/kit/controls/force.js');
@@ -69,8 +69,8 @@ run({
     g.down(12, 10, 200); g.up(12, 10, 300);
     g.down(50, 50, 1000); g.tick(1500); g.up(50, 50, 1700);
     g.down(80, 80, 2000); g.move(120, 80, 2050); g.move(160, 80, 2100); g.up(160, 80, 2150);
-    g.down(5, 5, 3000); g.up(5, 5, 3600);
-    assert.deepEqual(seen, ['tap', 'doubleTap', 'hold', 'holdEnd', 'dragStart', 'drag', 'drag', 'dragEnd', 'hold', 'holdEnd']);
+    g.down(5, 5, 3000); g.up(5, 5, 3400);
+    assert.deepEqual(seen, ['tap', 'doubleTap', 'hold', 'holdEnd', 'dragStart', 'drag', 'drag', 'dragEnd']);
   },
   'the same gesture from touch and from a mouse runs the same action': () => {
     const sequence = pointerType => {
@@ -87,24 +87,6 @@ run({
     };
     assert.deepEqual(sequence('touch'), ['press@20,40', 'tap@20,40', 'release@20,40'], 'a press, the tap, then the release');
     assert.deepEqual(sequence('mouse'), sequence('touch'));
-  },
-  'gestures: no dead zone: a press is a tap until the hold time and a hold from then on, however long the finger rests (B22)': () => {
-    const seen = [], g = createGestures(e => seen.push(e.type));
-    const hold = TUNING_GESTURES.holdMs;
-    g.down(10, 10, 0); g.tick(hold - 20); g.up(10, 10, hold - 10);
-    assert.deepEqual(seen, ['tap'], 'a firm press just under the hold time is a tap, not nothing');
-    seen.length = 0;
-    g.down(10, 10, 5000); g.tick(5000 + hold - 10);
-    assert.deepEqual(seen, [], 'not yet a hold');
-    g.tick(5000 + hold);
-    assert.deepEqual(seen, ['hold'], 'a hold the moment the hold time is reached');
-    g.up(10, 10, 5000 + hold + 900);
-    assert.deepEqual(seen, ['hold', 'holdEnd']);
-    seen.length = 0;
-    g.down(10, 10, 9000);
-    g.up(10, 10, 9000 + hold + 50); // (the timer never got to tick: it is still a hold, never nothing)
-    assert.deepEqual(seen, ['hold', 'holdEnd'], 'a press held past the hold time is a hold even if the timer was late');
-    assert.ok(hold <= 350, 'the jetpack starts quickly: the hold time is short');
   },
   'actions: a gesture goes to the kind of thing under the finger, else to the ground': () => {
     const ship = new BABYLON.TransformNode('ship', scene), hull = new BABYLON.TransformNode('hull', scene);
@@ -124,6 +106,7 @@ run({
     const person = makePerson(scene), w = createWalker(person);
     let under = { node: null, point: { x: 200, z: 0 } }, canFly = true;
     const actions = addJetpack(createActions(() => under), w, { canFly: () => canFly });
+    w.goTo({ x: 50, z: 0 }); // (he is already going: this is the press and hold that lights the jetpack, S121)
     assert.equal(actions.handle({ type: 'hold' }), 'ground');
     for (let i = 0; i < 20; i++) w.update(16);
     assert.ok(w.jetting && person.position.y > 0 && person.position.x > 0, 'lifting off toward the held spot');
@@ -132,8 +115,9 @@ run({
     assert.equal(w.jetting, false);
     canFly = false;
     under = { node: null, point: { x: 0, z: 0 } };
+    w.goTo({ x: 300, z: 0 });
     actions.handle({ type: 'hold' });
-    assert.equal(w.jetting, false);
+    assert.equal(w.jetting, false, 'never while he cannot fly, even when he is moving');
     person.dispose();
   },
   'the held finger steers the jetpack: slide it and the player jets toward it (S99)': () => {

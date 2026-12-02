@@ -943,7 +943,7 @@ ideas:
     area: kit
     kind: change
     status: planned
-    want: "The jetpack is one gesture: press and hold (or press and slide) anywhere, on the floor or on the player, and he jets after the finger wherever it goes; letting go lands him and he keeps running to where the finger was; press and hold again to fly again. The jetpack cuts out at a top height above where he took off (S102). A quick tap still walks"
+    want: "The jetpack is a press and hold (or press and slide) anywhere while he is already moving (S121: while he stands still it only walks him), on the floor or on the player, and he jets after the finger wherever it goes; letting go lands him and he keeps running to where the finger was; press and hold again to fly again. The jetpack cuts out at a top height above where he took off (S102). A quick tap still walks"
     questions: none
     seen_when: "press anywhere and slide: he flies after the finger, far across the station; he cuts out at the top height and lands and runs on; press again once he is down and he flies again"
     step: R6
@@ -1133,6 +1133,16 @@ ideas:
     status: shaped
     want: "A dock along the bottom of the screen like the farm's build bar, showing what is in the ship: one card per ship slot (a crate's item with its count, a chicken's face), the owner asked for a suggestion of it, not a build yet. Lifting out of it and putting back into it is the force's job"
     questions: "Is the dock always showing, or does it open when you tap the ship?; Does it replace the row of rings in front of the ship, or sit beside it?; Icons only with a small number badge for counts (no words, pillar P1), or names like the farm's bar?; Do buildings you can place also live in the dock?"
+  - id: S121
+    said: "i dont think were on the same page. rever whatever happened. the fire worked good but now its finicky. what i meant is. when the person taps to move the guy. it shouldnt automatically turn the jetpack on every touch. you touch the screen move faster than your guy so he is going so you can lift up your finger and press it to start the jetpack. so the first press and hold doesnt force a jetpack on you."
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: planned
+    want: "A press and hold does not force the jetpack on. While he stands still, pressing and holding (or sliding) only walks him after your finger, like the old farm. The jetpack lights on a press and hold that comes while he is already moving, so: touch to send him off, lift your finger (your finger is faster than he is, he is still going), press and hold again and the jetpack lights and follows your finger. In the kit, the same in every mode (changes S101)"
+    questions: none
+    seen_when: "press and hold on open floor with him standing still: he walks after your finger, no flame; lift and press and hold again while he is still going: the flame lights and he flies after your finger"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
