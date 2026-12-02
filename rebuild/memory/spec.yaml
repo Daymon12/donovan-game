@@ -23,7 +23,8 @@
 # Shapes (fields in [] are needed from that status on):
 #   ideas:      id S<n>, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step],
 #               [dropped: why]. kind: feature, change, fix, feel, rule, remove. status: raw, shaped, agreed, planned, built, dropped.
-#               area: whole-game, core, kit, shell, or a mode (space, bird, zombie, logroad, mountain, farm, coop).
+#               area: whole-game, core, kit, shell, station, planets, assets, chickens, or a mode (space, bird, zombie,
+#               logroad, mountain, farm, coop).
 #   questions:  id Q<n>, ask, area, status (open, answered, parked), [answered: answer], [parked: why].
 #   pillars:    id P<n>, text, status (proposed, agreed, dropped).
 #   modes:      name, is (one line), status (proposed, agreed), keep (what must survive the port).
@@ -50,8 +51,18 @@ pillars:
   - id: P5
     text: "Back always works, from anywhere, and never freezes"
     status: proposed
+  - id: P6
+    text: "Your chickens and your assets go everywhere you go: every planet must support them (owner's words, S18)"
+    status: proposed
+  - id: P7
+    text: "Everything has room to grow: new vehicles, rooms, ranks and upgrades slot in without rebuilding what is there (S8)"
+    status: proposed
 
 modes:
+  - name: station
+    is: "Space station lobby: the first thing you see; your ship, vehicles and chickens are there; Launch takes you to space"
+    status: proposed
+    keep: new (S2)
   - name: space
     is: "Space Rocks: fly your built ship around the galaxy, smash asteroids, land on planets to enter the other games"
     status: proposed
@@ -92,6 +103,140 @@ ideas:
     questions: none
     seen_when: "every mode moves, saves and goes Back the same way, and no mode carries its own copy of the shared parts"
     step: R2
+  - id: S2
+    said: "i want the lobby to be what you see first, have your spaceship in the background the lobby should look like you are standing in a space station and you can see your ship"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "The game opens in a space station lobby, seen as if you stand inside it, with your own built ship parked in view"
+    questions: "Does the title screen go away completely, or flash first? Is Donovan's character standing there, or is it his view (first person)? Is the station a room with a window to the ship, or a hangar the ship sits in?"
+  - id: S3
+    said: "clicking it will have you go to the edit the ship screen"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Tapping the ship in the lobby opens the ship builder (today's Hangar and ship builder)"
+    questions: "Is the builder still the top-down parts editor it is today, and does it cost stars as now?"
+  - id: S4
+    said: "swiping it left or right will scroll through your assets (the jeep and the tractor and anything else thats built that is a vehicle.)"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Swiping left or right in the lobby slides between your vehicles (ship, jeep, tractor, any future vehicle), one in view at a time"
+    questions: "Is the ship always first? Do only vehicles you own show, or locked ones too as greyed shapes? Is the tractor today's farm mower or a new vehicle?"
+  - id: S5
+    said: "Clicking the jeep and tractor should open a similar working on it settings page, where you see a top down version like the spaceship"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Every vehicle has a workshop page like the ship builder: a top-down view of it where you change and upgrade it"
+    questions: "What can change on the jeep and tractor: paint, parts, armour, the gunner, the trailer? Does the jeep shop's buying move here?"
+  - id: S6
+    said: "another asset is the chickens, they have a little space station spot similar to chicken island. You can raise the chickens here, but there is only the necesities. You can only have 5 chickens at first. Clicking the chickens brings you to this part of the space station."
+    date: 2026-12-02
+    area: chickens
+    kind: feature
+    status: shaped
+    want: "The station has a small chicken coop: tap the chickens in the lobby to go there; it has only the basics, and you start with room for 5"
+    questions: "What is chicken island: the Chicken Farm, or the chicken planet? What are the basics (food, water, a nest)? What does raising them here mean if new chickens only come from chicken planet (S16)?"
+  - id: S7
+    said: "These are the chickens that will fly with you, you can upgrade your ship to make it so you can have more chickens and what not, but thats further in the future."
+    date: 2026-12-02
+    area: chickens
+    kind: feature
+    status: shaped
+    want: "The station's chickens are your crew that flies with you; ship upgrades raise the crew size above 5 (later)"
+    questions: "Is the crew the same as the chickens in today's chicken flight and the gunner chicken in the jeep?"
+  - id: S8
+    said: "All of these things need to the room and capabilites to naturally grow featurs."
+    date: 2026-12-02
+    area: whole-game
+    kind: rule
+    status: shaped
+    want: "Vehicles, station rooms, chicken ranks and upgrades are lists the game reads, so adding one is adding an entry, not rewriting the lobby (pillar P7, guardrail G8)"
+    questions: none
+  - id: S9
+    said: "Have a launch button on the bottom. when you launch you go to space from your space station."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "A Launch button at the bottom of the lobby takes you, in your ship and with your crew, out into space"
+    questions: "Is there a short take-off from the station, or straight to space? Does Back from space bring you home to the station?"
+  - id: S10
+    said: "I want the pinch on the tablet to zoom out so you can see all of it, remove the little map symbol."
+    date: 2026-12-02
+    area: space
+    kind: change
+    status: shaped
+    want: "In space, pinching out zooms all the way out to see every planet, and the 🔍 zoom button is gone (pinch already zooms today; the old 🗺️ map is already off)"
+    questions: "The symbol to remove is the 🔍 button, right? How far out: the whole galaxy at once?"
+  - id: S11
+    said: "clicking on a planet will just warp you there."
+    date: 2026-12-02
+    area: space
+    kind: feature
+    status: shaped
+    want: "Tapping a planet warps you to it, instead of flying there yourself"
+    questions: "Can you still fly around freely and smash rocks, or is space now mainly for picking a planet? What does tapping empty space do?"
+  - id: S12
+    said: "Have a going into light speed and quick fly, the animation of you going on the planet goes directly after the light speed jet to the planet."
+    date: 2026-12-02
+    area: space
+    kind: feel
+    status: shaped
+    want: "A warp is a light-speed jump and a quick fly-in, and the landing on the planet follows straight on with no pause"
+    questions: none
+  - id: S13
+    said: "Planets should be structured in a way that contributors on the git can work on that planet as a dedicated folder. They cant touch anything else if that makes sense."
+    date: 2026-12-02
+    area: planets
+    kind: rule
+    status: shaped
+    want: "Each planet is one folder a contributor owns; they can change only that folder, and their code can use the game only through a planet kit (today's planets/ and planet-guard check, carried into the rebuild and made stricter, guardrail G5)"
+    questions: "Do your own planets (zombie, mountain, farm, chicken) move into planet folders too, so every planet is built the same way?"
+  - id: S14
+    said: "The lobby will show there assets that were approved inside the lobby, but if its not approved its only on that world. so shared assets folder. Im not sure how far i am going with what defines an asset right now, but give it the scaffolding to make that happen."
+    date: 2026-12-02
+    area: assets
+    kind: feature
+    status: shaped
+    want: "A planet can make assets (vehicles, and later other things). You approve one, it goes into a shared assets folder, and from then on it shows in the lobby and travels with you; an unapproved one only exists on its own planet (guardrail G6)"
+    questions: "Does approving mean merging it on GitHub, or an approve button in the game? Is an asset a thing you own (a vehicle, a chicken hat) or also a model other planets can use?"
+  - id: S15
+    said: "The chickens in the space station follow you, you cant leave the chickens in the space station."
+    date: 2026-12-02
+    area: chickens
+    kind: rule
+    status: shaped
+    want: "Your crew always comes with you: launch, warp, land, and they are there on every planet (pillar P6, guardrail G7)"
+    questions: "In the coop (S6) they sit at the station, so: are they only at the station while you are there, and always with you once you launch?"
+  - id: S16
+    said: "think veteran chickens. They can die and rank up and what not, you have to go to chicken planet to get more."
+    date: 2026-12-02
+    area: chickens
+    kind: feature
+    status: shaped
+    want: "Each chicken is someone: it has a name, ranks up as it goes with you, can die, and new chickens only come from chicken planet (guardrail G9)"
+    questions: "Is a chicken dying okay for Donovan, or is it 'knocked out, back at the station'? What do they rank up from: missions, zombies, flights?"
+  - id: S17
+    said: "You can do some types of upgrades at the spacestation but not sure what quite yet. Possibly raise some recruits (chickens)."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: raw
+  - id: S18
+    said: "All planets have to support the chickens or any assets that go to other planets."
+    date: 2026-12-02
+    area: planets
+    kind: rule
+    status: shaped
+    want: "Every planet, including contributors' planets, receives your crew and the assets you bring, and gives them back when you leave (pillar P6, guardrail G7)"
+    questions: none
 
 questions:
   - id: Q1
@@ -152,4 +297,29 @@ guardrails:
     rule: "The offline file list is generated, and the gate fails when it is out of date"
     why: "works offline"
     from: P3
+    status: proposed
+  - id: G5
+    rule: "Planet sandbox: code in a planet folder may import only the planet kit (one public file), never core, kit or other planets; the gate checks it locally and planet-guard on pull requests"
+    why: "contributors can only touch their own planet, and the game cannot be broken by one"
+    from: S13
+    status: proposed
+  - id: G6
+    rule: "Approved assets: the lobby and other planets load assets only from the shared assets folder's approved list; a planet's own assets load only on that planet"
+    why: "unapproved assets stay on their world"
+    from: S14
+    status: proposed
+  - id: G7
+    rule: "Planet contract test: every planet is entered with a fake crew and cargo, and must hand back the same crew and cargo (minus recorded losses) when you leave"
+    why: "every planet supports your chickens and assets"
+    from: S15, S18, P6
+    status: proposed
+  - id: G8
+    rule: "Registries: vehicles, station rooms, chicken ranks and upgrades are data entries; the gate fails if the lobby or a mode lists them in code"
+    why: "room to grow features without rewriting"
+    from: S8, P7
+    status: proposed
+  - id: G9
+    rule: "A chicken leaves the crew only through a recorded event (died, retired); a save test fails if one goes missing any other way"
+    why: "veteran chickens matter, so none vanish by a bug"
+    from: S16, P2
     status: proposed
