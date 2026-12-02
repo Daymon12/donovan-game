@@ -104,7 +104,7 @@ ideas:
     want: "One shared core and kit (controls, camera, characters, saving, Back) that every mode is rebuilt on"
     questions: none
     seen_when: "every mode moves, saves and goes Back the same way, and no mode carries its own copy of the shared parts"
-    step: R2
+    step: R17
   - id: S2
     said: "i want the lobby to be what you see first, have your spaceship in the background the lobby should look like you are standing in a space station and you can see your ship"
     date: 2026-12-02
@@ -555,7 +555,7 @@ ideas:
     date: 2026-12-02
     area: whole-game
     kind: rule
-    status: planned
+    status: built
     want: "No hint, instruction or prompt text anywhere in the game (today's banners like 'Fly to a planet! Pinch out' go). Bird Words keeps its sentences and voice exactly as they are, because showing text is a planet's own choice. Any other info on screen comes only when the owner asks for it and says how it is shown (pillar P1, guardrail G16)"
     questions: none
     seen_when: "no pop-up how-to text anywhere; the gate refuses text helpers outside approved places"
@@ -913,7 +913,8 @@ guardrails:
     rule: "No hint text: the ui helpers have no banner, toast or hint call for the station, kit or core; on-screen text is allowed only in a planet that declares 'shows text' (Bird Words) or in a place listed as owner-approved; the gate fails on text helpers used anywhere else"
     why: "the game is played by looking and trying, not reading"
     from: S54, P1
-    status: proposed
+    status: built
+    built_by: tools/areas.json owner rule 'on-screen text'; src/core/ui.js has no hint helper (R2)
   - id: G17
     rule: "Planet session contract: the planet kit runs joining and dying, not each planet. Test with two fake players on every co-op planet: the second lands mid-play and appears beside the first; one dies and watches until revived; the last dies and the planet restarts; cargo is untouched throughout"
     why: "every planet plays together the same way"

@@ -31,9 +31,10 @@ steps:
   - id: R2
     area: core
     title: "Foundation: stage fit, engine and render loop, one scene per place, Back, ui helpers with no hint text (G16)"
-    status: doing
-    replaces: src/main.js, src/world.js, src/screens.js, src/hud.js, src/touch.js
+    status: done
+    replaces: src/main.js, src/touch.js
     done_when: "a demo place enters and leaves 20 times in a test with nothing left behind; the preview shows an empty scene at iPad size; Back works"
+    audited: "2026-12-02 | fixed: replaces claimed world.js, screens.js and hud.js, which R2 does not cover (moved to R5, R6, R7); fake Babylon camera bug; checked in the browser: 20 trips and 25 Backs leave 1 scene, landscape and portrait fit, no console errors"
   - id: R3
     area: core
     title: "Save and the lists: one versioned save that imports the old game's data, item, vehicle, chicken and skin lists, slot containers, one wallet, the trip record, station members"
@@ -50,19 +51,19 @@ steps:
     area: kit
     title: "Station parts: run controls and camera, Donovan with skins, his ship from builder parts, hen, crate, sound"
     status: todo
-    replaces: src/sound.js
+    replaces: src/sound.js, src/world.js
     done_when: "each part is built and disposed in a test; Donovan runs around an empty scene in the preview with the same controls every place will use"
   - id: R6
     area: station
-    title: "The space station: run around, your ship parked, chicken pen (5, pick up, walk home), floor spots, crates from ship slots, changing room, co-op dock, Launch"
+    title: "The space station (replaces the old title screens): run around, your ship parked, chicken pen (5, pick up, walk home), floor spots, crates from ship slots, changing room, co-op dock, Launch"
     status: todo
-    replaces: none
+    replaces: src/screens.js
     done_when: "the owner and Donovan play it on the iPad: the game opens straight into the station with no title and no hint text; Launch stays dark until R7"
   - id: R7
     area: space
     title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
     status: todo
-    replaces: src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js
+    replaces: src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js, src/hud.js
     done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
   - id: R8
     area: kit
@@ -125,6 +126,7 @@ steps:
     replaces: index.html, src/style.css
     done_when: "the owner says yes after Donovan plays the story on the iPad; the first friends are in"
 lessons:
+  - "A step's replaces lists only old files it fully covers; a file split across steps goes with the step that finishes it (R2 audit)"
   - "The owner designs in bursts and changes rules as he goes: restate each idea as a one-line want, ask a few questions, and retire an old idea with a why instead of editing it away (R1)"
   - "The guard needs all of rebuild/ staged, so work from two steps cannot be split into two commits: ship a step's piece before starting the next (R0 and the R1 spec setup went in as one R0 commit)"
 slips: []

@@ -35,6 +35,8 @@
   "screen size": { "pattern": "\\b(innerWidth|innerHeight|visualViewport|devicePixelRatio)\\b", "files": ["src/core/stage.js"] },
   "audio": { "pattern": "\\bnew\\s+(Audio|AudioContext|webkitAudioContext)\\b", "files": ["src/core/sound.js"] },
   "touch and pointer input": { "pattern": "addEventListener\\s*\\(\\s*['\"](touch|pointer)", "files": ["src/kit/controls/**", "src/core/stage.js"] },
+  "on-screen text (pillar P1, G16)": { "pattern": "\\.(textContent|innerText)\\s*=|createTextNode|insertAdjacentText", "files": ["src/core/ui.js", "src/modes/bird/**"] },
+  "buttons (only where the owner approved one: Launch, G25)": { "pattern": "\\bbutton\\s*\\(", "files": ["src/core/ui.js", "src/modes/station/launch.js"] },
   "the network": { "pattern": "\\b(fetch\\s*\\(|new\\s+WebSocket\\b|new\\s+RTCPeerConnection\\b)", "files": ["src/core/net.js", "src/core/assets.js"] }
  }
 }

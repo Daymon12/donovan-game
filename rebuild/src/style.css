@@ -1,0 +1,63 @@
+/* The rebuild's page: a full-screen dark page with the stage (3D canvas plus the ui layer) centred and scaled to
+   fit by src/core/stage.js. No text styles: the game shows no pop-up text. */
+html, body {
+  margin: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #0f1230;
+  touch-action: none;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+
+#stage {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform-origin: center;
+}
+
+#view {
+  width: 100%;
+  height: 100%;
+  display: block;
+  outline: none;
+}
+
+#ui, .place-ui {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.place-ui > * {
+  pointer-events: auto;
+}
+
+.btn {
+  font-size: 56px;
+  border: 0;
+  border-radius: 24px;
+  padding: 12px 28px;
+  background: #2ec4ff;
+  box-shadow: 0 6px 0 #1677a0;
+}
+
+.btn:active {
+  transform: translateY(4px);
+  box-shadow: 0 2px 0 #1677a0;
+}
+
+/* The arrow that follows a back swipe from the left edge. */
+.edge-back {
+  position: fixed;
+  left: 0;
+  width: 56px;
+  height: 56px;
+  border-radius: 50%;
+  background: #ffffffcc;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-60px, -50%);
+}
