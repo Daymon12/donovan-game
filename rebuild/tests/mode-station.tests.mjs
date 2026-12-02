@@ -235,10 +235,13 @@ run({
     assert.equal(s.dockGate.open, 0);
     assert.equal(right.position.x, shut);
   },
-  'the jetpack: tap a spot, then hold the floor and the player flies there; holding the player does nothing (S97)': () => {
+  'the jetpack: hold the player or the floor and he flies after the finger; letting go lands him (S101)': () => {
     const { s, scene, place, gesture } = enter();
     gesture('hold', s.player);
-    assert.equal(s.player.position.y, 0, 'holding yourself is not a way in');
+    assert.ok(s.player.position.y > 0, 'holding yourself lifts off');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let i = 0; i < 200; i++) place.update(16);
+    assert.equal(s.player.position.y, 0);
     const floorMesh = scene.meshes.find(m => m.name === 'floor'), to = { x: -100, y: 0, z: -150 };
     scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: to };
     s.actions.handle({ type: 'hold', x: 5, y: 5 });

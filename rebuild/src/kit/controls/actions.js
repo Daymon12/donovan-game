@@ -38,23 +38,29 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
   };
 }
 
-// The jetpack (S97, S98, S99), the same in every place, like the old farm's second finger: tap where to go, then
-// press and hold and the player lifts off and flies to that tapped spot (a hold anywhere keeps the target the tap
-// set; with no target, the held spot on the floor becomes it). Letting go, wherever the finger is, brings them
-// down, and they keep going to the target on foot. While held, the player jets toward wherever the finger slides
-// (S99). Holding yourself with nowhere to go does nothing. walker: kit/walker.js; canFly() says no while the player
-// cannot fly (inside the ship).
+// The jetpack (S101), the same in every place: press and hold, or press and slide, anywhere (on the floor or on the
+// player) and the player jets after the finger wherever it goes. Letting go, wherever the finger is (even off the
+// floor), brings them down, and they keep running to where the finger was. A quick tap still just walks. Fuel is the
+// walker's: when it runs out they land and run on after the finger. A hold on a thing with its own hold (a slot, a
+// crate: wiggle) is that thing's. walker: kit/walker.js; canFly() says no while the player cannot fly (in the ship).
 export function addJetpack(actions, walker, { canFly = () => true } = {}) {
-  const fly = point => {
-    if (!canFly() || (!walker.walking && !point)) return;
-    if (!walker.walking) walker.goTo(point);
+  let steering = false;
+  const start = point => {
+    if (!canFly() || !point) return;
+    steering = true;
+    walker.goTo(point);
     walker.jetpack(true);
   };
-  actions.on('person', { hold: () => fly(null) });
-  actions.on('ground', { hold: ({ point }) => fly(point), holdMove: ({ point }) => walker.jetting && walker.goTo(point) });
+  const follow = ({ point }) => { if (steering && point) walker.goTo(point); };
+  actions.on('person', { hold: ({ node }) => start(node.position) });
+  actions.on('ground', { hold: ({ point }) => start(point), dragStart: ({ point }) => start(point), holdMove: follow, drag: follow });
   const handle = actions.handle;
   actions.handle = gesture => {
-    if (gesture.type === 'holdEnd' && walker.jetting) return walker.jetpack(false), 'jetpack';
+    if ((gesture.type === 'holdEnd' || gesture.type === 'dragEnd') && steering) {
+      steering = false;
+      walker.jetpack(false);
+      return 'jetpack';
+    }
     return handle(gesture);
   };
   return actions;

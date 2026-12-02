@@ -94,7 +94,7 @@ run({
     assert.equal(actions.handle({ type: 'tap' }), null);
     assert.deepEqual(seen, ['ship:ship', 'ground-hold']);
   },
-  'the jetpack: hold the floor to fly to that spot, let go anywhere to come down, and never while you cannot fly (S97)': () => {
+  'the jetpack: hold the floor to fly to that spot, let go anywhere to come down, and never while you cannot fly (S101)': () => {
     const person = makePerson(scene), w = createWalker(person);
     let under = { node: null, point: { x: 200, z: 0 } }, canFly = true;
     const actions = addJetpack(createActions(() => under), w, { canFly: () => canFly });
@@ -108,21 +108,6 @@ run({
     under = { node: null, point: { x: 0, z: 0 } };
     actions.handle({ type: 'hold' });
     assert.equal(w.jetting, false);
-    person.dispose();
-  },
-  'the jetpack keeps the tapped target: hold anywhere flies there, letting go lands and walks on there (S98)': () => {
-    const person = makePerson(scene), w = createWalker(person);
-    let under = { node: null, point: { x: 300, z: 0 } };
-    const actions = addJetpack(createActions(() => under), w);
-    w.goTo({ x: 300, z: 0 }); // (the tap: the place's own ground tap walks there)
-    under = { node: null, point: { x: -300, z: 0 } };
-    actions.handle({ type: 'hold' });
-    for (let i = 0; i < 10; i++) w.update(16);
-    assert.ok(w.jetting && person.position.x > 0, 'flying to the tapped spot, not the held one');
-    actions.handle({ type: 'holdEnd' });
-    for (let i = 0; i < 200; i++) w.update(16);
-    assert.equal(person.position.y, 0, 'landed');
-    assert.equal(person.position.x, 300, 'and still got there');
     person.dispose();
   },
   'the held finger steers the jetpack: slide it and the player jets toward it (S99)': () => {
@@ -154,6 +139,41 @@ run({
     w.jetpack(false);
     for (let i = 0; i < 100; i++) w.update(16);
     assert.equal(person.legs[0].rotation.x, 0, 'standing on the ground');
+    person.dispose();
+  },
+  'the jetpack follows the finger from a hold or a slide, and letting go runs on to where it was (S101)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    let under = { node: null, point: { x: 300, z: 0 } };
+    const actions = addJetpack(createActions(() => under), w);
+    w.goTo({ x: 300, z: 0 }); // (walking somewhere after a tap)
+    under = { node: null, point: { x: -300, z: 0 } };
+    actions.handle({ type: 'dragStart' }); // (a finger that moved before the hold still flies)
+    for (let i = 0; i < 10; i++) w.update(16);
+    assert.ok(w.jetting && person.position.x < 0, 'flying after the finger, not to the old spot');
+    under = { node: null, point: { x: -100, z: 150 } };
+    actions.handle({ type: 'drag' });
+    actions.handle({ type: 'dragEnd' });
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.equal(person.position.y, 0, 'landed');
+    assert.deepEqual([person.position.x, person.position.z], [-100, 150], 'and ran on to where the finger was');
+    person.dispose();
+  },
+  'the jetpack runs out of fuel in the air, drops the player, and fills up again on the ground (S101)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    w.jetpack(true);
+    for (let i = 0; i < 100; i++) w.update(16);
+    assert.ok(w.fuel < 1 && w.fuel > 0 && person.flame.scaling.x < 1, 'burning, the flame shrinking');
+    let frames = 0;
+    while (w.jetting && frames++ < 400) w.update(16);
+    assert.equal(w.fuel, 0, 'it ran out');
+    assert.ok(frames < 400 && person.position.y > 0, 'out of fuel while still up in the air');
+    w.jetpack(true);
+    assert.equal(w.jetting, false, 'no flying on an empty tank');
+    for (let i = 0; i < 300; i++) w.update(16);
+    assert.equal(person.position.y, 0);
+    assert.equal(w.fuel, 1, 'full again after a while on the ground');
+    w.jetpack(true);
+    assert.equal(w.jetting, true);
     person.dispose();
   },
   'a tap just beside a small thing still reaches it': () => {
