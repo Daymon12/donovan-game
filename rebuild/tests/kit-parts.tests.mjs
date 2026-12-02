@@ -7,9 +7,11 @@
 // (kit/walker.js, kit/camera.js).
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
+import { install as installDom, fire } from './helpers/fake-dom.mjs';
 
 const { run, assert } = fixture;
 const live = installBabylon();
+installDom();
 const { makeHen } = await import('../src/kit/hen.js');
 const { makePerson } = await import('../src/kit/person.js');
 const { makeCrate } = await import('../src/kit/crate.js');
@@ -21,6 +23,7 @@ const { createGestures, attachGestures } = await import('../src/kit/controls/ges
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
 const { addTouch, lightPad, lightModel, REST } = await import('../src/kit/controls/touch.js');
 const { createForce, addForce } = await import('../src/kit/controls/force.js');
+const { createChoices, ICONS } = await import('../src/kit/controls/choices.js');
 const { createWalker, touches, TUNING: WALK } = await import('../src/kit/walker.js');
 const { makeFollowCamera } = await import('../src/kit/camera.js');
 const { glow } = await import('../src/kit/paint.js');
@@ -292,7 +295,7 @@ run({
     assert.equal(mesh.material.emissiveColor.r, before, 'and back to how it was');
     hen.dispose();
   },
-  'the force (S112): it lifts and floats, follows a held finger, lands where it is let go, and a tap sends or discards it': () => {
+  'the force (S112): it lifts and floats, follows a held finger, lands where it is let go, and a tap sends it or puts it down': () => {
     const player = makePerson(scene), thing = new BABYLON.TransformNode('thing', scene), log = [];
     const walker = createWalker(player);
     let floor = { x: 0, y: 0, z: 0 }, under = null;
@@ -335,7 +338,7 @@ run({
     assert.deepEqual(log, ['refuse'], 'a tap where it cannot go refuses and it keeps floating');
     under = { node: thing };
     actions.handle({ type: 'tap', x: 1, y: 1 });
-    assert.deepEqual(log, ['refuse', 'discard', 'done:discard'], 'a tap on the floating thing discards it');
+    assert.deepEqual(log, ['refuse', 'put:5', 'done:put'], 'a tap on the floating thing puts it down where it is');
     assert.equal(force.active, false);
     player.dispose();
     thing.dispose();
@@ -359,6 +362,37 @@ run({
     for (let i = 0; i < 200; i++) { force.update(16); path.push(thing.position.x); }
     assert.ok(Math.abs(thing.position.x - 65) < 1, 'it moved by how far the finger moved, keeping the grip');
     assert.ok(path.every(x => x >= 5 - 0.5 && x <= 65 + 0.5), 'and never went anywhere else on the way');
+    player.dispose();
+    thing.dispose();
+  },
+  'choices (S117): emblems pop up beside the player while the force holds something: X to delete when allowed, rotate when it can turn': () => {
+    const ui = document.createElement('div'), player = makePerson(scene), thing = new BABYLON.TransformNode('thing', scene), walker = createWalker(player);
+    const choices = createChoices({ ui, scene, canvas: { clientWidth: 100, clientHeight: 100 }, target: player }), log = [];
+    const base = {
+      lift: () => ({ node: thing, from: { x: 0, z: 0 } }), put: () => true, refuse: () => {},
+      discard: () => (log.push('discard'), true), done: how => log.push(`done:${how}`),
+    };
+    const make = rules => createForce({ player, walker, find: () => null, pickFloor: () => ({ x: 0, z: 0 }), rules, choices });
+    let force = make({ ...base, canDiscard: () => true });
+    force.begin({}, null);
+    assert.deepEqual(choices.ids, ['delete'], 'cargo: just the X');
+    assert.equal(ui.children[0].textContent, ICONS.delete, 'an emblem, no words');
+    fire(ui.children[0], 'click');
+    assert.deepEqual(log, ['discard', 'done:discard'], 'the X deletes it');
+    assert.equal(ui.children.length, 0, 'and the emblems are gone');
+    log.length = 0;
+    force = make({ ...base, canDiscard: () => false });
+    force.begin({}, null);
+    assert.deepEqual(choices.ids, [], 'a chicken: no X');
+    force.tap({ x: 1, y: 1 });
+    force = make({ ...base, canDiscard: () => true, rotate: () => log.push('rotate'), canRotate: () => true });
+    force.begin({}, null);
+    assert.deepEqual(choices.ids, ['rotate', 'delete'], 'a building: rotate and delete');
+    fire(ui.children[0], 'click');
+    assert.deepEqual(log.slice(-1), ['rotate'], 'the rotate emblem turns it');
+    assert.equal(force.active, true, 'and it keeps floating');
+    force.tap({ x: 1, y: 1 });
+    assert.equal(ui.children.length, 0, 'the emblems go when it is put down');
     player.dispose();
     thing.dispose();
   },

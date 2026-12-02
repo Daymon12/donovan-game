@@ -1,12 +1,15 @@
 // The force (S111, S112, guardrail G27): hold something and the player stands still and points one hand at it; it lifts
 // off the ground and stays floating, so things move without him going there. While it floats: press and hold it and slide
-// a finger and it follows and drops where you let go; or tap somewhere and it goes there; or tap the floating thing to
-// discard it. Let go of a dragged thing off the edge of the floor and it is flung away. This is the mechanic, the same in
-// every mode; a mode supplies only its rules: what can be lifted and where it may land.
+// a finger and it follows and drops where you let go; or tap somewhere and it goes there; or tap the floating thing to put
+// it down where it is; or use the choices beside the player: delete it, or rotate it (S117). Let go of a dragged thing
+// off the edge of the floor and it is flung away. This is the mechanic, the same in every mode; a mode supplies only
+// its rules: what can be lifted and where it may land.
 //   rules.lift(source)      takes the thing up from where it was: { node (what floats), from: {x, z} }, or null.
 //   rules.put(pt, thing)    puts it down at pt (thing: what is under the finger, or null): true when it landed.
 //   rules.discard()         throws it away (a flung or tapped crate): false when it must not be (a chicken).
 //   rules.refuse(node)      the thing cannot go there (a shake).   rules.done(how)  it is over: 'put' or 'discard'.
+//   rules.canDiscard()      optional: whether it may be deleted (cargo yes, a chicken never): shows the X beside the player.
+//   rules.rotate()          optional: turns it (a building, a ship part): shows the rotate emblem beside the player.
 //   rules.hover(at)         optional: called each frame with where it floats, so the mode can mark where it would land.
 
 export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9 });
@@ -29,9 +32,11 @@ export function addForce(actions, force) {
 
 // player: the person who points (kit/person.js); walker: stopped while it floats; find(g): the thing under a gesture
 // ({ kind, node } or null); pickFloor(x, y): the point on the floor under a finger, or null off the floor.
-export function createForce({ player, walker, find, pickFloor, rules, tuning = TUNING }) {
+// choices: kit/controls/choices.js, the emblems beside the player (optional).
+export function createForce({ player, walker, find, pickFloor, rules, choices = null, tuning = TUNING }) {
   let state = null;
   const over = how => {
+    choices?.hide();
     state = null;
     player.pointing = false;
     rules.done(how);
@@ -41,6 +46,13 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
   const keepGrip = (at, g) => {
     const pt = g && pickFloor(g.x, g.y);
     state.offset = pt ? { x: at.x - pt.x, z: at.z - pt.z } : { x: 0, z: 0 };
+  };
+  // The emblems beside him: rotate when the mode can turn it, an X when it may be deleted.
+  const showChoices = () => {
+    const list = [];
+    if (rules.rotate && (rules.canRotate?.() ?? true)) list.push({ id: 'rotate', press: () => rules.rotate() });
+    if (rules.canDiscard?.()) list.push({ id: 'delete', press: () => discard() });
+    choices?.show(list);
   };
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
   const discard = () => (rules.discard() ? (over('discard'), true) : refuse()); // (a chicken is never thrown away)
@@ -62,6 +74,7 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
       node.parent = null; // (it floats on its own, no longer carried)
       node.position.set(from.x, 0, from.z);
       node.scaling.setAll(tuning.scale ?? TUNING.scale);
+      showChoices();
       return true;
     },
     // A press and hold on the floating thing: slide a finger to move it.
@@ -85,10 +98,11 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
       if (pickFloor(g.x, g.y)) put(state.at, null); // (where the thing is, not where the finger is)
       else discard();
     },
-    // A tap while it floats: on the thing itself discards it; anywhere else sends it there.
+    // A tap while it floats: on the thing itself puts it down where it is; anywhere else sends it there. (Deleting is the
+    // X beside the player.)
     tap(g) {
       const thing = find(g), pt = pickFloor(g.x, g.y);
-      if (thing?.node === state.node) return discard();
+      if (thing?.node === state.node) return put(state.at, null);
       return pt ? put(pt, thing) : refuse();
     },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
@@ -101,6 +115,7 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
       node.position.y += ((tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;
       player.rotation.y = Math.atan2(node.position.x - player.position.x, node.position.z - player.position.z);
       rules.hover?.({ x: node.position.x, z: node.position.z });
+      choices?.update();
     },
   };
 }

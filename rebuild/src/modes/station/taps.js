@@ -10,6 +10,7 @@ import { slotX } from './cargo.js';
 import { penRoute, standBy } from './solids.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../../kit/controls/force.js';
+import { createChoices } from '../../kit/controls/choices.js';
 import { stationLifting } from './lift.js';
 import { TUNING } from './tuning.js';
 
@@ -35,7 +36,8 @@ function helpers(game, s, walker) {
   return { done, go, climb };
 }
 
-export function stationTaps(scene, game, s, walker) {
+// ui and canvas: where the choices beside the player are drawn (S117).
+export function stationTaps(scene, game, s, walker, { ui = null, canvas = null } = {}) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const { go, climb } = helpers(game, s, walker);
   // A floor tap close to any of these reaches it (small fingers, B17; the gaps between white squares, B20).
@@ -43,7 +45,8 @@ export function stationTaps(scene, game, s, walker) {
   const actions = createActions(scenePicker(scene), { nearby });
   actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
   const pickFloor = (x, y) => { const r = scene.pick(x, y, m => m.name === 'floor'); return r?.hit ? r.pickedPoint : null; };
-  const force = createForce({ player: s.player, walker, find: g => actions.find(g), pickFloor, rules: stationLifting({ game, s }), tuning: TUNING.force });
+  const force = createForce({ player: s.player, walker, find: g => actions.find(g), pickFloor, rules: stationLifting({ game, s }), tuning: TUNING.force,
+    choices: ui ? createChoices({ ui, scene, canvas, target: s.player }) : null });
   s.force = force;
   const heard = (ok, play) => { if (ok) play?.(); return ok; };
   const on = (kind, { tap, ...rest }) => actions.on(kind, {

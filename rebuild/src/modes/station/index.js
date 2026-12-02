@@ -45,7 +45,7 @@ export default {
         s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station));
         walker = createWalker(s.player, { blockers: s.blockers });
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
-        const actions = stationTaps(scene, game, s, walker);
+        const actions = stationTaps(scene, game, s, walker, { ui, canvas });
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
         if (ui) addLaunch(ui);
         s.actions = actions;

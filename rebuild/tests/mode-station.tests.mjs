@@ -7,7 +7,7 @@
 // the look, the jetpack flies to a held spot, and nothing moves for a non-member.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
-import { install as installDom } from './helpers/fake-dom.mjs';
+import { install as installDom, fire } from './helpers/fake-dom.mjs';
 
 const { run, assert } = fixture;
 installBabylon();
@@ -165,8 +165,8 @@ run({
     tap(s.ship);
     assert.equal(s.aboard, false, 'tapping the ship again climbs out too');
   },
-  'hold a slot: the crate floats up and he points at it; tap the floating crate and it is thrown away (S111)': () => {
-    const { s, save, place, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+  'hold a slot: the crate floats up and he points at it, an X pops up beside him and deletes it; a tap on the crate puts it down (S111, S117)': () => {
+    const { s, save, place, gesture, byKind, ui } = enter(upgrade(fromLegacy({}, lists)));
     const i = save.ship.slots.findIndex(x => x && !x.who);
     gesture('hold', byKind('slot').find(n => n.slot === i));
     assert.ok(s.force.active && save.hands && !save.hands.who, 'lifted out of the ship');
@@ -178,10 +178,23 @@ run({
     assert.ok(floating.position.y > 30, 'up in the air');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     assert.equal(s.force.active, true, 'still floating after a hold with no drag');
-    gesture('tap', floating);
+    const choices = ui.children.filter(c => c.className.includes('choice'));
+    assert.deepEqual(choices.map(c => c.className.split(' ').pop()), ['delete'], 'cargo shows the X beside him');
+    fire(choices[0], 'click');
     assert.equal(s.force.active, false);
-    assert.equal(save.hands, null, 'the crate is gone');
+    assert.equal(save.hands, null, 'the X deleted the crate');
     assert.equal(s.player.pointing, false);
+    assert.equal(ui.children.filter(c => c.className.includes('choice')).length, 0, 'and the emblem is gone');
+  },
+  'tapping the floating crate itself puts it down where it is, not deletes it (S117)': () => {
+    const { s, save, place, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    gesture('hold', byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who));
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let k = 0; k < 120; k++) place.update(16);
+    gesture('tap', byKind('held')[0]);
+    assert.equal(s.force.active, false);
+    const crates = home.looseOf(home.homeOf(save)).length + home.homeOf(save).floor.slots.filter(Boolean).length;
+    assert.ok(crates + save.ship.slots.filter(x => x && !x.who).length >= 2, 'the crate is still there');
   },
   'hold a crate on a white square, then tap another square: it moves there without him walking (S111)': () => {
     const { s, save, scene, place, tap, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
@@ -258,13 +271,14 @@ run({
     assert.equal(save.hands, null, 'flung off the room: gone');
   },
   'a chicken lifted with the force goes into the pen or the ship, is never thrown away, and refuses the open floor (S111)': () => {
-    const { s, save, scene, place, gesture, byKind } = enter();
+    const { s, save, scene, place, gesture, byKind, ui } = enter();
     const i = save.ship.slots.findIndex(x => x?.who), who = save.ship.slots[i].who, floor = scene.meshes.find(m => m.name === 'floor');
     gesture('hold', byKind('slot').find(n => n.slot === i));
     assert.equal(save.hands.who, who);
     const floating = byKind('held')[0];
+    assert.equal(ui.children.filter(c => c.className.includes('choice')).length, 0, 'a chicken has no X to delete it');
     gesture('tap', floating);
-    assert.equal(s.force.active, true, 'a chicken cannot be deleted: it keeps floating');
+    assert.equal(s.force.active, true, 'a chicken cannot be put on the open floor: it keeps floating');
     assert.equal(save.hands.who, who);
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: 0, y: 0, z: -300 } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });

@@ -1096,6 +1096,17 @@ ideas:
     questions: none
     seen_when: "hold to jet toward a far spot: he starts at walking pace and picks up speed to twice that; let go and he slows back down"
     step: R6
+  - id: S117
+    said: "the force works for building and your space ship. you can rotate the building and delete it. have two choices near your guy. a rotate emblem and a x for delete. this delete popup happens when you hold onto a piece of cargo as well. the guy becomes kinda like where the buttons popup if there is to be buttons. this is kinda where they will be"
+    date: 2026-12-02
+    area: kit
+    kind: feature
+    status: planned
+    want: "While the force holds something, the player is where its choices pop up: an emblem beside him for each thing you can do with it, a rotate emblem when it can be turned (a building, a ship part) and an X for delete when it can be deleted (cargo, buildings; never a chicken). The force works on cargo now and on buildings and the ship when they come (R7); this is the place buttons live: near the player, owner-approved here. Tapping the floating thing itself now just puts it down where it is"
+    questions: none
+    answered: "Owner 2026-12-02: this is where the buttons will be: next to the player; cargo shows the delete X; buildings and the ship also show rotate. The force's choices are an approved place for buttons beside Launch"
+    seen_when: "lift a crate: an X appears beside the player and deletes it when tapped; a chicken shows no X; when the lifted thing can be rotated (the ship builder, R7) a rotate emblem shows beside the X; the emblems follow him and vanish when it is put down"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -1276,7 +1287,7 @@ guardrails:
     from: S75, S69, G20
     status: proposed
   - id: G25
-    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into) plus pinch, two fingers or the mouse wheel, to zoom the view (S113); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold or drag: jetpack after the finger (S101); hold a crate or chicken: lift it with the force, then drag it, or tap where it should go, or tap it to delete a crate (off the room: fling it away); drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
+    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into) plus pinch, two fingers or the mouse wheel, to zoom the view (S113); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold or drag: jetpack after the finger (S101); hold a crate or chicken: lift it with the force, then drag it, or tap where it should go, or tap it to delete a crate (off the room: fling it away); drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch, and the force's choices beside the player, S117); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
     why: "easy controls that are the same throughout the game, on phone, tablet and PC"
     from: S78, S79, P4, G1
     status: built

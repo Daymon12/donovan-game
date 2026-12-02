@@ -72,6 +72,7 @@ export function stationLifting({ game, s }) {
       return !!move && move();
     },
     discard: () => flingAway(save, here),
+    canDiscard: () => !save.hands?.who, // (cargo can be deleted; a chicken never)
     refuse: node => s.feel.shake(node),
     done(how) {
       hover(null);
