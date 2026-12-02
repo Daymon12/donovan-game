@@ -3,7 +3,7 @@
 // things are kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
 // first (guardrail G19): in a station you are not a member of, you can do nothing. The pen's room is a rule (G10).
 import { RULES } from './rules.js';
-import { put, take } from './inventory.js';
+import { put, take, drop } from './inventory.js';
 import { mayAct } from './members.js';
 
 // The station the player belongs to (their home), or null when they are homeless.
@@ -65,6 +65,13 @@ export function intoPen(save, station = homeOf(save)) {
   chicken(save, held.who).at = 'pen';
   save.hands = null;
   return true;
+}
+
+// Throwing away (S79, S28): empties ship slot i or floor spot i for good. Never a chicken: each one is someone (G9).
+export function throwAway(save, lists, where, i, station = homeOf(save)) {
+  if (!canAct(save, station)) return false;
+  const box = where === 'ship' ? save.ship : where === 'spot' ? station.floor : null;
+  return !!box && drop(box, lists, i);
 }
 
 // The changing room (S55): the next look in the skins list.

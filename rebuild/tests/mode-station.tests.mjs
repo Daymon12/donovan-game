@@ -1,5 +1,6 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
-// src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js) and the moves it makes
+// src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
+// src/modes/station/feel.js) and the moves it makes
 // in the save (src/core/home.js) with a fake Babylon and page: every room in the rooms list is built (G8), the ship
 // is parked, Launch is dark, taps move crates between the ship's slots and the floor spots, chickens go from the ship
 // to the pen and back, the pen holds five, the changing room changes the look, and nothing moves for a non-member.
@@ -46,7 +47,14 @@ function enter(save = newSave()) {
     listeners.pointerup({ pointerId: 1, clientX: 5, clientY: 5 });
     for (let i = 0; i < 400; i++) place.update(16);
   };
-  return { scene, place, ui, save, kept, tap, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
+  // Any gesture (hold, holdEnd) straight to the station's action map, on what is under the finger.
+  const gesture = (type, node) => {
+    const mesh = scene.meshes.find(m => within(m, node));
+    scene.pickResult = { hit: true, pickedMesh: mesh || null, pickedPoint: node.position };
+    place.parts.actions.handle({ type, x: 5, y: 5 });
+    for (let i = 0; i < 30; i++) place.update(16);
+  };
+  return { scene, place, ui, save, kept, tap, gesture, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
 }
 
 run({
@@ -140,6 +148,62 @@ run({
     assert.equal(home.ontoSpot(save, 0, stranger), false);
     save.trip = { ship: save.ship };
     assert.equal(home.ontoSpot(save, 0), false);
+  },
+  'tap the ship with empty hands to climb in; a tap anywhere climbs back out': () => {
+    const { s, tap } = enter(upgrade(fromLegacy({}, lists)));
+    tap(s.ship);
+    assert.equal(s.aboard, true);
+    assert.equal(s.player.enabled, false, 'the player is inside the ship');
+    tap({ position: { x: 0, z: -200 } }, { x: 0, z: -200 });
+    assert.equal(s.aboard, false);
+    assert.equal(s.player.enabled, true);
+    tap(s.ship);
+    tap(s.ship);
+    assert.equal(s.aboard, false, 'tapping the ship again climbs out too');
+  },
+  'hold a slot to wiggle it, tap it again to throw it away; a tap elsewhere stops the wiggle': () => {
+    const { save, tap, gesture, byKind, s } = enter(upgrade(fromLegacy({}, lists)));
+    const slotNode = () => byKind('slot').find(n => n.slot === 0);
+    gesture('hold', slotNode());
+    assert.deepEqual(s.feel.wiggling, { where: 'ship', i: 0 });
+    assert.notEqual(slotNode().rotation.z, 0, 'it wiggles');
+    tap({ position: { x: 0, z: -200 } }, { x: 0, z: -200 });
+    assert.equal(s.feel.wiggling, null);
+    assert.ok(save.ship.slots[0], 'a tap elsewhere throws nothing away');
+    gesture('hold', slotNode());
+    tap(slotNode());
+    assert.equal(save.ship.slots[0], null, 'thrown away');
+    assert.equal(s.feel.wiggling, null);
+  },
+  'hold a crate on a white square and tap it again to throw it away': () => {
+    const save = upgrade(fromLegacy({}, lists));
+    home.homeOf(save).floor.slots[3] = { item: 'rock', count: 2 };
+    const { tap, gesture, byKind } = enter(save);
+    const crate = () => byKind('crate').find(n => n.spot === 3);
+    gesture('hold', crate());
+    tap(crate());
+    assert.equal(home.homeOf(save).floor.slots[3], null);
+  },
+  'a chicken is never thrown away: holding its slot only shakes it': () => {
+    const { save, gesture, tap, byKind, s } = enter();
+    const i = save.ship.slots.findIndex(x => x?.who), slotNode = byKind('slot').find(n => n.slot === i);
+    gesture('hold', slotNode);
+    assert.equal(s.feel.wiggling, null);
+    tap(slotNode);
+    assert.ok(save.ship.slots[i]?.who || save.hands?.who, 'the chicken is still there (or in the arms)');
+  },
+  'a move that cannot happen shakes what refused it: a full ship': () => {
+    const save = upgrade(fromLegacy({}, lists));
+    save.ship.slots = save.ship.slots.map(() => ({ item: 'rock', count: 5 }));
+    save.hands = { item: 'rock', count: 2 };
+    const { s, scene, place } = enter(save);
+    const mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === s.ship) return true; return false; });
+    scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: s.ship.position };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    let shook = false;
+    for (let i = 0; i < 400; i++) { place.update(16); shook = shook || s.feel.shaking(s.ship); }
+    assert.ok(shook, 'the ship shook');
+    assert.deepEqual(save.hands, { item: 'rock', count: 2 }, 'the crate stays in the arms');
   },
   'the changing room changes the look to the next skin in the list': () => {
     const { s, save, tap, byKind } = enter();

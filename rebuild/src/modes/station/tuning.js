@@ -16,5 +16,7 @@ export const TUNING = Object.freeze({
   changing: { x: -20, z: 420 },
   dock: { x: -430, z: -300, size: 260 },
   stars: 70,
+  // Wiggle (held slot, ready to throw away) and shake (a move that cannot happen): how far and how fast.
+  feel: { wiggle: 0.18, wiggleMs: 260, shake: 0.12, shakeMs: 400 },
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
 });
