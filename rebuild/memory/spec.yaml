@@ -943,9 +943,19 @@ ideas:
     area: kit
     kind: change
     status: planned
-    want: "The jetpack is one gesture: press and hold (or press and slide) anywhere, on the floor or on the player, and he jets after the finger wherever it goes; letting go lands him and he keeps running to where the finger was; press and hold again to fly again. The jetpack has fuel: it runs out while flying (he drops and runs on) and fills up again on the ground; the flame shrinks as it runs low. A quick tap still walks"
+    want: "The jetpack is one gesture: press and hold (or press and slide) anywhere, on the floor or on the player, and he jets after the finger wherever it goes; letting go lands him and he keeps running to where the finger was; press and hold again to fly again. The jetpack cuts out at a top height above where he took off (S102). A quick tap still walks"
     questions: none
-    seen_when: "press anywhere and slide: he flies after the finger, far across the station; hold long enough and the fuel runs out and he lands and runs on; a moment on the ground and he can fly again"
+    seen_when: "press anywhere and slide: he flies after the finger, far across the station; he cuts out at the top height and lands and runs on; press again once he is down and he flies again"
+    step: R6
+  - id: S102
+    said: "the cut off shouldnt be by seconds. have a max height he can go when he makes it that high from his orginal spot that he started it shuts it off."
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: planned
+    want: "No timed fuel: the jetpack shuts off when the player is a set height above the spot he took off from; he falls, lands and runs on after the finger. It lights again with a new press once he is on the ground"
+    questions: none
+    seen_when: "hold to fly: he climbs to the top height, the flame goes out and he drops; let go, press again on the ground and he flies again"
     step: R6
 questions:
   - id: Q1

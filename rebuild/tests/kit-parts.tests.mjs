@@ -16,7 +16,7 @@ const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src
 const { buildShip } = await import('../src/kit/ship/model.js');
 const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
-const { createWalker, touches } = await import('../src/kit/walker.js');
+const { createWalker, touches, TUNING: WALK } = await import('../src/kit/walker.js');
 const { makeFollowCamera } = await import('../src/kit/camera.js');
 const { glow } = await import('../src/kit/paint.js');
 
@@ -158,22 +158,28 @@ run({
     assert.deepEqual([person.position.x, person.position.z], [-100, 150], 'and ran on to where the finger was');
     person.dispose();
   },
-  'the jetpack runs out of fuel in the air, drops the player, and fills up again on the ground (S101)': () => {
+  'the jetpack cuts out at its top height above the take-off spot and lights again only after landing (S102)': () => {
     const person = makePerson(scene), w = createWalker(person);
     w.jetpack(true);
+    let frames = 0, top = 0;
+    while (w.jetting && frames++ < 400) { w.update(16); top = Math.max(top, person.position.y); }
+    assert.ok(frames < 400, 'it cut out by itself, with the finger still down');
+    assert.equal(top, WALK.jetHeight, 'right at the top height');
+    assert.equal(person.flame.enabled, false, 'the flame went out');
+    w.jetpack(false);
+    w.update(16);
+    w.jetpack(true);
+    assert.equal(w.jetting, false, 'no lighting it again in the air');
     for (let i = 0; i < 100; i++) w.update(16);
-    assert.ok(w.fuel < 1 && w.fuel > 0 && person.flame.scaling.x < 1, 'burning, the flame shrinking');
-    let frames = 0;
-    while (w.jetting && frames++ < 400) w.update(16);
-    assert.equal(w.fuel, 0, 'it ran out');
-    assert.ok(frames < 400 && person.position.y > 0, 'out of fuel while still up in the air');
+    assert.equal(person.position.y, 0, 'landed');
     w.jetpack(true);
-    assert.equal(w.jetting, false, 'no flying on an empty tank');
-    for (let i = 0; i < 300; i++) w.update(16);
-    assert.equal(person.position.y, 0);
-    assert.equal(w.fuel, 1, 'full again after a while on the ground');
-    w.jetpack(true);
-    assert.equal(w.jetting, true);
+    assert.equal(w.jetting, true, 'lights again from the ground');
+    w.update(16);
+    w.jetpack(false);
+    w.update(16);
+    w.jetpack(true); // (let go and pressed again low down: still the same top)
+    for (let i = 0; i < 400 && w.jetting; i++) w.update(16);
+    assert.ok(person.position.y <= WALK.jetHeight);
     person.dispose();
   },
   'a tap just beside a small thing still reaches it': () => {

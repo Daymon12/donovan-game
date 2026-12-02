@@ -40,8 +40,8 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
 
 // The jetpack (S101), the same in every place: press and hold, or press and slide, anywhere (on the floor or on the
 // player) and the player jets after the finger wherever it goes. Letting go, wherever the finger is (even off the
-// floor), brings them down, and they keep running to where the finger was. A quick tap still just walks. Fuel is the
-// walker's: when it runs out they land and run on after the finger. A hold on a thing with its own hold (a slot, a
+// floor), brings them down, and they keep running to where the finger was. A quick tap still just walks. The walker
+// cuts the jetpack out at its top height (S102): they land and run on after the finger. A hold on a thing with its own hold (a slot, a
 // crate: wiggle) is that thing's. walker: kit/walker.js; canFly() says no while the player cannot fly (in the ship).
 export function addJetpack(actions, walker, { canFly = () => true } = {}) {
   let steering = false;
