@@ -1066,6 +1066,26 @@ ideas:
     questions: none
     seen_when: "pinch out on the station: the camera pulls back until the whole room, its tall back and side walls and the floor, is in view; pinch back in and it returns; the walls stand high on the back and sides with the front open"
     step: R6
+  - id: S114
+    said: "remove the blue. if you go over a circle it highlights the border white when using the force.. the center of the circle should always be the same color as the ground below.  meaning if there was grass you would see the white circle with grass in the center. like the circle is floating in that spot."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    want: "No blue anywhere. The circles are only a ring floating on the ground, with whatever the ground is showing through the middle; the ring's border turns white when a thing lifted with the force is over it (where it would land). Replaces S94's glowing free spots and S105's dark middles"
+    questions: none
+    seen_when: "the circles are plain rings with the floor showing in the middle; lift a crate and slide it over a circle and that ring turns bright white; nothing is blue"
+    step: R6
+  - id: S115
+    said: "it also like in the force snaps to one spot before it tracks your finger. like there is a default location then it finds its location"
+    date: 2026-12-02
+    area: kit
+    kind: fix
+    status: planned
+    want: "A lifted thing follows the finger from where it is: no jump to a default place first. It keeps the spot you grabbed it by, and moves with the finger from there"
+    questions: none
+    seen_when: "hold a crate and slide: it stays under the finger the whole way, never jumping to one place first"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

@@ -1,6 +1,6 @@
 // The space station (R6): the place the game opens into, with no title screen (S2, S49). The player runs around it
 // with the same taps as everywhere: their ship is parked here with its slots in view in front of it (tap a slot to
-// take out a crate, S52; where it can go glows while you carry it, S94), crates go on the floor spots, the pen keeps
+// take out a crate, S52; crates go on the floor spots, the pen keeps
 // up to five chickens (pick one up, put it down and it walks home, S6, S35), the changing room changes their look
 // (S55), the co-op dock waits empty with its gate sliding open as you come up (S50, S95) and Launch stays dark
 // until space exists (S9, R7). Every move goes through core/home.js and is saved at once (home saves by itself,
@@ -22,19 +22,6 @@ import { addLaunch } from './launch.js';
 import { createDockGate } from './dock.js';
 import { stationBlockers } from './solids.js';
 import { TUNING } from './tuning.js';
-
-// Where the thing in your hands can go glows (S94, no words needed, pillar P1): free white squares for a crate, the pen
-// for a chicken. Each target node gets .glowing; it stays lit, steady (S109).
-export function showWhereToGo(s, save) {
-  const color = BABYLON.Color3.FromHexString(TUNING.glow.color);
-  const lit = (node, on) => {
-    node.glowing = on;
-    if (node.pad) node.pad.material.emissiveColor = on ? color.scale(TUNING.glow.strength) : new BABYLON.Color3(0, 0, 0);
-  };
-  const crate = !!save.hands && !save.hands.who, hen = !!save.hands?.who;
-  for (const spot of s.rooms.floor || []) lit(spot, crate && !s.station.floor.slots[spot.spot]);
-  if (s.rooms.pen) lit(s.rooms.pen, hen);
-}
 
 function buildStation(scene, game) {
   const { lists, save } = game, station = homeOf(save);
@@ -66,7 +53,6 @@ export default {
         s.sound = game.sound;
       },
       update(dtMs) {
-        if (s) showWhereToGo(s, s.save);
         s?.actions?.touch.update(dtMs);
         walker?.update(dtMs);
         s?.pen.update(dtMs);

@@ -7,6 +7,7 @@
 //   rules.put(pt, thing)    puts it down at pt (thing: what is under the finger, or null): true when it landed.
 //   rules.discard()         throws it away (a flung or tapped crate): false when it must not be (a chicken).
 //   rules.refuse(node)      the thing cannot go there (a shake).   rules.done(how)  it is over: 'put' or 'discard'.
+//   rules.hover(at)         optional: called each frame with where it floats, so the mode can mark where it would land.
 
 export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9 });
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -36,19 +37,26 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
     rules.done(how);
   };
   const refuse = () => { rules.refuse(state.node); return false; };
+  // Where on the floor the finger is, against where the thing is: the difference stays, so it never jumps.
+  const keepGrip = (at, g) => {
+    const pt = g && pickFloor(g.x, g.y);
+    state.offset = pt ? { x: at.x - pt.x, z: at.z - pt.z } : { x: 0, z: 0 };
+  };
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
   const discard = () => (rules.discard() ? (over('discard'), true) : refuse()); // (a chicken is never thrown away)
   return {
     get active() {
       return !!state;
     },
-    // Lifts what is under the finger (source is the mode's own description of it). False when it cannot be lifted.
-    begin(source) {
+    // Lifts what is under the finger (source is the mode's own description of it; g is the gesture that grabbed it). It
+    // keeps the spot it was grabbed by, so it follows the finger from where it is and never jumps to one place first.
+    begin(source, g = null) {
       if (state) return false;
       const lifted = rules.lift(source);
       if (!lifted) return rules.refuse(source.node), false;
       const { node, from } = lifted;
-      state = { node, at: { x: from.x, z: from.z }, grab: true, first: null, moved: false, clock: 0 };
+      state = { node, at: { x: from.x, z: from.z }, grab: true, first: null, moved: false, clock: 0, offset: { x: 0, z: 0 } };
+      keepGrip(from, g);
       player.pointing = true;
       walker.stop();
       node.parent = null; // (it floats on its own, no longer carried)
@@ -60,12 +68,13 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
     grab(g) {
       if (find(g)?.node !== state.node) return;
       Object.assign(state, { grab: true, first: null, moved: false });
+      keepGrip(state.node.position, g);
     },
     move(g) {
       const pt = state.grab && pickFloor(g.x, g.y);
       if (!pt) return;
       state.first ??= { x: pt.x, z: pt.z };
-      state.at = { x: pt.x, z: pt.z };
+      state.at = { x: pt.x + state.offset.x, z: pt.z + state.offset.z };
       if (far(state.first, pt) > (tuning.drag ?? TUNING.drag)) state.moved = true;
     },
     // The finger came up: a dragged thing drops where it is (off the floor it is flung away); a held-still one stays floating.
@@ -73,8 +82,7 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
       if (!state.grab) return;
       state.grab = false;
       if (!state.moved) return;
-      const pt = pickFloor(g.x, g.y);
-      if (pt) put(pt, null);
+      if (pickFloor(g.x, g.y)) put(state.at, null); // (where the thing is, not where the finger is)
       else discard();
     },
     // A tap while it floats: on the thing itself discards it; anywhere else sends it there.
@@ -92,6 +100,7 @@ export function createForce({ player, walker, find, pickFloor, rules, tuning = T
       node.position.z += (at.z - node.position.z) * k;
       node.position.y += ((tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;
       player.rotation.y = Math.atan2(node.position.x - player.position.x, node.position.z - player.position.z);
+      rules.hover?.({ x: node.position.x, z: node.position.z });
     },
   };
 }

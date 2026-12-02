@@ -82,11 +82,9 @@ run({
     tap(full);
     assert.ok(save.hands, 'the player picked the crate up');
     const free = byKind('spot').find(n => !home.homeOf(save).floor.slots[n.spot]);
-    assert.ok(free.glowing, 'while a crate is carried, the free white squares glow');
     tap(free);
     assert.equal(save.hands, null);
     assert.ok(home.homeOf(save).floor.slots[free.spot], 'the crate sits on the white square');
-    assert.equal(free.glowing, false, 'nothing glows once the hands are empty');
   },
   'a tap on the floor in the gap beside a white square still puts the crate there': () => {
     const { save, tap, byKind } = enter(upgrade(fromLegacy({}, lists)));
@@ -312,14 +310,11 @@ run({
     for (let i = 0; i < 100; i++) place.update(16);
     assert.equal(s.player.position.y, 0, 'down again');
   },
-  'the slots and the floor spots are white rings with dark middles, and a free spot lights its middle for a crate (S105)': () => {
-    const { s, tap, byKind, scene } = enter(upgrade(fromLegacy({}, lists)));
+  'the slots and the floor spots are only rings floating on the ground, nothing filling the middle, and nothing is blue (S105, S114)': () => {
+    const { byKind, scene } = enter(upgrade(fromLegacy({}, lists)));
     assert.equal(scene.meshes.filter(m => m.name === 'padRing').length, byKind('slot').length + byKind('spot').length);
-    const spot = byKind('spot')[0];
-    assert.ok(!spot.pad.material.emissiveColor || spot.pad.material.emissiveColor.r === 0, 'the middle is off with empty hands');
-    tap(byKind('slot').find(n => s.save.ship.slots[n.slot]));
-    s.place?.update?.(16);
-    assert.ok(spot.glowing, 'the free spot is marked as a place to go');
+    assert.equal(scene.meshes.filter(m => m.name === 'padMiddle').length, 0, 'the ground shows through the middle');
+    assert.equal(scene.meshes.filter(m => m.name === 'padRing' && m.material.emissiveColor.r !== m.material.emissiveColor.b).length, 0, 'white, never tinted');
   },
   'solid things stop the player: the ship, the booth, the pen fence and a shut dock gate; the pen and booth have open fronts (S104)': () => {
     const gate = { open: 0 }, blockers = stationBlockers(() => gate), { pen, dock, ship, changing } = TUNING;
@@ -363,13 +358,24 @@ run({
     for (let i = 0; i < 30; i++) s.actions.touch.update(16);
     assert.equal(slot.ring.material.emissiveColor.r, before, 'and back to resting dim');
   },
-  'carrying a crate lights the free spots steadily: they do not flash (S109)': () => {
-    const { s, tap, byKind, place } = enter(upgrade(fromLegacy({}, lists)));
-    tap(byKind('slot').find(n => s.save.ship.slots[n.slot]));
-    const spot = byKind('spot')[0], seen = new Set();
-    for (let i = 0; i < 100; i++) { place.update(50); seen.add(spot.pad.material.emissiveColor.k); } // (k: the fake colour's strength)
-    assert.equal(seen.size, 1, 'the same light every frame');
-    assert.equal([...seen][0], TUNING.glow.strength, 'and it is lit');
+  'a lifted crate over a circle turns its ring white, and only that one; letting go puts it back (S114)': () => {
+    const { s, save, scene, place, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const spot = byKind('spot')[3], other = byKind('spot')[5], rest = spot.ring.material.emissiveColor.r;
+    gesture('hold', byKind('slot').find(n => save.ship.slots[n.slot]));
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    const at = (x, z) => { scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } }; };
+    at(-300, -200);
+    s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+    for (let i = 0; i < 20; i++) place.update(16);
+    assert.equal(spot.ring.material.emissiveColor.r, rest, 'far from every circle: all at rest');
+    at(spot.position.x + 10, spot.position.z);
+    s.actions.handle({ type: 'holdMove', x: 6, y: 6 });
+    for (let i = 0; i < 600; i++) place.update(16);
+    assert.equal(spot.ring.material.emissiveColor.r, 1, 'over a circle: its ring is bright white');
+    assert.equal(other.ring.material.emissiveColor.r, rest, 'the others stay at rest');
+    s.actions.handle({ type: 'holdEnd', x: 6, y: 6 });
+    place.update(16);
+    assert.equal(byKind('spot')[3].ring.material.emissiveColor.r, rest, 'back to resting once it is put down');
   },
   'the player stops in front of a spot to put a crate down, never inside it, and cannot walk into a crate on a spot (S110)': () => {
     const { s, save, tap, byKind } = enter(upgrade(fromLegacy({}, lists)));

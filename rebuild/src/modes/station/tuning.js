@@ -9,8 +9,6 @@ export const TUNING = Object.freeze({
   start: { x: 0, z: -120 },
   ship: { x: 380, z: 220, y: 30, cell: 40 },
   // The ship's slots: a row of pads in front of it, always in view.
-  // Where to go next lights up, steady, while you carry something: this colour at this strength (0 to 1, S109).
-  glow: { color: '#7fe3ff', strength: 0.5 },
   slots: { z: -150, gap: 70, pad: 56, stand: 50 },
   pen: { x: -440, z: 230, width: 380, depth: 300 },
   // Floor spots (the station's slots, S52): a grid of pads.

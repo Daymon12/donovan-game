@@ -4,6 +4,7 @@
 // pen or the ship and never anywhere else; a crate can be thrown away, a chicken never. Every move is one of
 // core/home.js's, saved at once. The mechanic itself (floating, dragging, tapping) is in kit/controls/force.js.
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, flingAway } from '../../core/home.js';
+import { lightPad } from '../../kit/controls/touch.js';
 import { slotX } from './cargo.js';
 import { TUNING } from './tuning.js';
 
@@ -32,7 +33,21 @@ export function stationLifting({ game, s }) {
     return onShip(pt, thing) ? () => intoShip(save, lists, here) : null;
   }
 
+  // The ring a floating thing would land on turns white (S114): the nearest free spot or ship slot within snap reach.
+  let hot = null;
+  const hover = at => {
+    const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
+    const places = save.hands?.who ? slots : [...freeSpots(), ...slots]; // (a chicken is never put on a spot)
+    const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];
+    const target = pads.sort((a, b) => far(at, a.position) - far(at, b.position))[0] ?? null;
+    if (target === hot) return;
+    if (hot) lightPad(hot, 0);
+    hot = target;
+    if (hot) lightPad(hot, 1);
+  };
+
   return {
+    hover,
     // source: { kind: 'slot' | 'crate' | 'chicken', node }.
     lift({ kind, node }) {
       let ok, from = node.position;
@@ -44,6 +59,7 @@ export function stationLifting({ game, s }) {
       if (!ok) return null;
       s.cargo.forcing = true; // (it floats instead of being carried in the hands)
       commit();
+      hot = null; // (the pads were just redrawn)
       if (save.hands.who) sound.bawk?.(0.25, 1.2);
       else sound.drum?.(true, 0.2);
       return { node: heldNode(), from };
@@ -55,6 +71,7 @@ export function stationLifting({ game, s }) {
     discard: () => flingAway(save, here),
     refuse: node => s.feel.shake(node),
     done(how) {
+      hover(null);
       s.cargo.forcing = false;
       commit();
       if (how === 'discard') sound.boom?.(0.3);

@@ -250,19 +250,17 @@ run({
     assert.equal(arrived, 2);
     person.dispose();
   },
-  'a pad is a white ring with a dark middle that is turned off, and its middle lights when told to (S105)': () => {
+  'a pad is only a white ring floating on the ground, resting dim and bright when lit (S105, S114)': () => {
     const root = new BABYLON.TransformNode('padRoot', scene);
     root.material = () => new BABYLON.StandardMaterial('m', scene);
-    const meshes = live.meshes, middle = makePad(scene, root, 60);
-    assert.equal(live.meshes - meshes, 2, 'a ring and a middle');
-    const ring = scene.meshes.find(m => m.name === 'padRing');
+    const meshes = live.meshes, ring = makePad(scene, root, 60);
+    assert.equal(live.meshes - meshes, 1, 'just the ring: nothing fills the middle');
     assert.equal(ring.material.emissiveColor.r, REST, 'the border is white, resting dim');
     lightPad(root, 1);
-    assert.equal(ring.material.emissiveColor.r, 1, 'and full bright when touched');
+    assert.equal(ring.material.emissiveColor.r, 1, 'and full bright when lit');
     lightPad(root, 0);
-    assert.ok(!middle.material.emissiveColor || middle.material.emissiveColor.r === 0, 'the middle is off');
     root.dispose();
-    scene.meshes.filter(m => m.name === 'padRing' || m.name === 'padMiddle').forEach(m => m.dispose());
+    scene.meshes.filter(m => m.name === 'padRing').forEach(m => m.dispose());
   },
   'touch signals: a finger on a thing lights it by its kind, it settles back after the finger lifts, and other kinds are left alone (S108)': () => {
     const crate = makeCrate(scene), ground = new BABYLON.TransformNode('g', scene);
@@ -325,9 +323,9 @@ run({
     floor = { x: 60, z: 0 };
     actions.handle({ type: 'holdMove', x: 3, y: 3 });
     for (let i = 0; i < 300; i++) force.update(16);
-    assert.ok(Math.abs(thing.position.x - 60) < 1, 'it followed the finger');
+    assert.ok(Math.abs(thing.position.x - 65) < 1, 'it followed the finger by how far it moved, keeping its grip (5 off the finger)');
     actions.handle({ type: 'holdEnd', x: 3, y: 3 });
-    assert.deepEqual(log, ['put:60', 'done:put'], 'dropped where it was let go');
+    assert.deepEqual(log, ['put:65', 'done:put'], 'dropped where it is, not where the finger is');
     assert.equal(player.pointing, false);
     log.length = 0;
     force.begin({ ok: true, node: thing });
@@ -339,6 +337,28 @@ run({
     actions.handle({ type: 'tap', x: 1, y: 1 });
     assert.deepEqual(log, ['refuse', 'discard', 'done:discard'], 'a tap on the floating thing discards it');
     assert.equal(force.active, false);
+    player.dispose();
+    thing.dispose();
+  },
+  'the force keeps the spot it was grabbed by: it never jumps to one place before following the finger (S115)': () => {
+    const player = makePerson(scene), thing = new BABYLON.TransformNode('thing', scene), walker = createWalker(player);
+    let finger = { x: 100, z: 100 }; // (the floor point under the finger: behind the thing, because the thing is lifted)
+    const rules = { lift: () => ({ node: thing, from: { x: 5, z: 5 } }), put: () => true, discard: () => true, refuse: () => {}, done: () => {} };
+    const force = createForce({ player, walker, find: () => ({ node: thing }), pickFloor: () => finger, rules });
+    force.begin({}, { x: 1, y: 1 });
+    const seen = [];
+    for (let i = 0; i < 20; i++) { force.update(16); seen.push([thing.position.x, thing.position.z]); }
+    assert.ok(seen.every(([x, z]) => Math.abs(x - 5) < 1 && Math.abs(z - 5) < 1), 'it waits where it is until the finger moves');
+    finger = { x: 100, z: 100 };
+    force.move({ x: 2, y: 2 });
+    for (let i = 0; i < 100; i++) force.update(16);
+    assert.ok(Math.abs(thing.position.x - 5) < 1 && Math.abs(thing.position.z - 5) < 1, 'a finger that has not moved does not move it');
+    finger = { x: 160, z: 100 };
+    force.move({ x: 3, y: 3 });
+    const path = [];
+    for (let i = 0; i < 200; i++) { force.update(16); path.push(thing.position.x); }
+    assert.ok(Math.abs(thing.position.x - 65) < 1, 'it moved by how far the finger moved, keeping the grip');
+    assert.ok(path.every(x => x >= 5 - 0.5 && x <= 65 + 0.5), 'and never went anywhere else on the way');
     player.dispose();
     thing.dispose();
   },

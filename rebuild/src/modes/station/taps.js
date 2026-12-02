@@ -68,7 +68,7 @@ export function stationTaps(scene, game, s, walker) {
     // (in front of the slot, not on it, S110)
     tap: ({ node }) => go(standBy({ x: slotX(node.slot, save.ship.slots.length), z: TUNING.ship.z + TUNING.slots.z }, TUNING.slots.stand),
       () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)), save.hands ? s.ship : node),
-    hold: ({ node }) => save.ship.slots[node.slot] && force.begin({ kind: 'slot', node }),
+    hold: ({ node, gesture }) => save.ship.slots[node.slot] && force.begin({ kind: 'slot', node }, gesture),
   });
   // In front of the spot or the crate, never inside it (S110). A crate is on a spot or loose on the open floor.
   const spot = ({ node }) => go(standBy(s.rooms.floor[node.spot].position, TUNING.spots.stand),
@@ -76,10 +76,10 @@ export function stationTaps(scene, game, s, walker) {
   const crate = ({ node }) => (node.spot !== undefined ? spot({ node })
     : go(standBy(node.position, TUNING.spots.stand), () => heard(!save.hands && fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node));
   on('spot', { tap: spot });
-  on('crate', { tap: crate, hold: ({ node }) => force.begin({ kind: 'crate', node }) });
+  on('crate', { tap: crate, hold: ({ node, gesture }) => force.begin({ kind: 'crate', node }, gesture) });
   on('chicken', {
     tap: ({ node }) => go(node, () => heard(fromPen(save, node.who, here), () => sound.bawk?.(0.25, 1.2)), node),
-    hold: ({ node }) => force.begin({ kind: 'chicken', node }),
+    hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
   });
   on('changing-room', {
     tap: () => go(s.rooms['changing-room'], () => {

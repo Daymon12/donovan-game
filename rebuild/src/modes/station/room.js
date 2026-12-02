@@ -64,7 +64,7 @@ function buildSpots(scene, { floor }) {
   return floor.slots.map((_, i) => {
     const root = modelRoot('spot', scene);
     root.position.set(x + (i % cols) * gap, 0, z - Math.floor(i / cols) * gap); // (rows run away from the ship)
-    root.pad = makePad(scene, root, pad);
+    makePad(scene, root, pad);
     root.kind = 'spot';
     root.spot = i;
     return root;
