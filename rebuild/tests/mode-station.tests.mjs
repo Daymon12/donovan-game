@@ -1,6 +1,6 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
 // src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
-// src/modes/station/feel.js) and the moves it makes
+// src/modes/station/feel.js, src/modes/station/dock.js) and the moves it makes
 // in the save (src/core/home.js) with a fake Babylon and page: every room in the rooms list is built (G8), the ship
 // is parked, Launch is dark, taps move crates between the ship's slots and the floor spots, chickens go from the ship
 // to the pen and back, the pen holds five, the changing room changes the look, and nothing moves for a non-member.
@@ -14,6 +14,7 @@ installDom();
 const station = (await import('../src/modes/station/index.js')).default;
 const { TUNING } = await import('../src/modes/station/tuning.js');
 const { spotInPen } = await import('../src/modes/station/pen.js');
+const { gatewayAt } = await import('../src/modes/station/dock.js');
 const { ROOM_BUILDERS } = await import('../src/modes/station/room.js');
 const { stockLists } = await import('../src/core/lists.js');
 const { fromLegacy } = await import('../src/core/legacy.js');
@@ -218,6 +219,21 @@ run({
       const p = spotInPen(() => r);
       assert.ok(Math.abs(p.x - TUNING.pen.x) < TUNING.pen.width / 2 && Math.abs(p.z - TUNING.pen.z) < TUNING.pen.depth / 2);
     }
+  },
+  'the dock gate slides open as the player comes up, with a thump, and shuts when they walk off (S95)': () => {
+    const { s, place } = enter();
+    const [left, right] = s.rooms.dock.gate, shut = right.position.x, at = gatewayAt(), thumps = [];
+    s.sound = { drum: () => thumps.push(1) };
+    s.player.position.x = at.x + 40;
+    s.player.position.z = at.z;
+    for (let i = 0; i < 40; i++) place.update(16);
+    assert.equal(s.dockGate.open, 1);
+    assert.ok(right.position.x > shut && left.position.x < -shut, 'the panels slid apart');
+    assert.equal(thumps.length, 1, 'one thump as it starts to slide');
+    s.player.position.x = at.x + 600;
+    for (let i = 0; i < 40; i++) place.update(16);
+    assert.equal(s.dockGate.open, 0);
+    assert.equal(right.position.x, shut);
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();

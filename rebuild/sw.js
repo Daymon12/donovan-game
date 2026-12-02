@@ -35,6 +35,7 @@ const FILES = [
   'src/kit/walker.js',
   'src/main.js',
   'src/modes/station/cargo.js',
+  'src/modes/station/dock.js',
   'src/modes/station/feel.js',
   'src/modes/station/index.js',
   'src/modes/station/launch.js',

@@ -2,9 +2,10 @@
 // with the same taps as everywhere: their ship is parked here with its slots in view in front of it (tap a slot to
 // take out a crate, S52; where it can go glows while you carry it, S94), crates go on the floor spots, the pen keeps
 // up to five chickens (pick one up, put it down and it walks home, S6, S35), the changing room changes their look
-// (S55), the co-op dock waits dark (S50) and Launch stays dark until space exists (S9, R7). Every move goes through
-// core/home.js and is saved at once (home saves by itself, S21). Replaces the old game's title and lobby screens
-// (src/screens.js); each planet's route there comes back as its place. What each tap does is in taps.js.
+// (S55), the co-op dock waits empty with its gate sliding open as you come up (S50, S95) and Launch stays dark
+// until space exists (S9, R7). Every move goes through core/home.js and is saved at once (home saves by itself,
+// S21). Replaces the old game's title and lobby screens (src/screens.js); each planet's route there comes back as
+// its place. What each tap does is in taps.js.
 import { makePerson } from '../../kit/person.js';
 import { buildShip } from '../../kit/ship/model.js';
 import { starterShip, usable } from '../../kit/ship/parts.js';
@@ -18,6 +19,7 @@ import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
 import { stationTaps, wiggleNode, jacketColor } from './taps.js';
 import { addLaunch } from './launch.js';
+import { createDockGate } from './dock.js';
 import { TUNING } from './tuning.js';
 
 // Where the thing in your hands can go glows (S94, no words needed, pillar P1): free white squares for a crate, the pen
@@ -43,7 +45,7 @@ function buildStation(scene, game) {
   const pen = createPen(scene, save.chickens);
   pen.sync(station.pen, { x: TUNING.ship.x, z: TUNING.ship.z + TUNING.slots.z }); // they walk home from the ship (S6)
   const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [] });
-  return { ...room, station, ship, player, pen, cargo, save, feel: createFeel(), aboard: false };
+  return { ...room, station, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock) };
 }
 
 export default {
@@ -58,11 +60,13 @@ export default {
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
         if (ui) addLaunch(ui);
         s.actions = actions;
+        s.sound = game.sound;
       },
       update(dtMs) {
         if (s) showWhereToGo(s, s.save, (Math.sin((s.clock = (s.clock || 0) + dtMs) / TUNING.glow.pulseMs * Math.PI * 2) + 1) / 2);
         walker?.update(dtMs);
         s?.pen.update(dtMs);
+        s?.dockGate.update(dtMs, s.player, s.sound);
         s?.feel.update(dtMs, target => wiggleNode(s, target));
         follow?.update(dtMs);
       },

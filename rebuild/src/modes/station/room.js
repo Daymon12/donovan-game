@@ -4,6 +4,7 @@
 // changing room and the co-op dock (the farm's Ship Dock, empty until co-op, S50, S95).
 import { modelRoot, place, glow } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
+import { GATE } from './dock.js';
 
 const M = () => BABYLON.MeshBuilder;
 
@@ -81,7 +82,7 @@ function buildChanging(scene) {
 // pad with a glowing landing ring, a metal fence round it and a sliding double gate with yellow stripes. Built at the
 // farm's size (DOCK_HALF 90, gate 50) and scaled to TUNING.dock.size; it turns so its gate faces into the station.
 // Empty until a guest's ship can land there (co-op, R9).
-const DOCK = { half: 90, gate: 50, metal: '#b9c2cc', dark: '#6f7884' };
+const DOCK = { half: GATE.half, gate: GATE.width, metal: '#b9c2cc', dark: '#6f7884' };
 
 function dockFence(scene, root, paint) {
   const { half: H, gate: G, metal, dark } = DOCK;
