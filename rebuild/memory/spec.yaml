@@ -539,8 +539,56 @@ ideas:
     area: coop
     kind: feature
     status: shaped
-    want: "Donovan plays on his own; when you join, you appear where he is, in his world. His world is the host's: his galaxy, his planets' progress, his rules. Your own gains while visiting count as a trip away from your galaxy (S21, guardrail G11)"
-    questions: "Do you go where he goes (same planet, he picks where to warp), or can you wander off to another planet of his galaxy alone? Which device runs his world while you are joined (today the PC runs every player's game and streams it to the tablet)?"
+    want: "Donovan plays only on the tablet. Together, the PC hosts: he joins your PC lobby, the PC runs both games (as today), and you stick together for now (owner 2026-12-02). Gains in a galaxy that is not your home count as a trip (S21, guardrail G11)"
+    questions: none
+  - id: S57
+    said: "Maybe he can share a space station with me? (Join/leave a space station or create your galaxy. and what that actually means)"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "A station (and its galaxy) can have more than one member. Join one and it becomes your home: you save there and share its floor spots and pen. Leave and you go back to your own, or create a new galaxy with its own station. Membership is a list in the save, so a household can share one home"
+    questions: "What is yours alone and what is shared in a shared station: your ship and skins yours, chickens and floor crates shared? When you leave a shared station, what comes with you?"
+  - id: S58
+    said: "the flow for a planet like zombie jeep. the planet starts the second one of us joins. when the next person joins it automatically joins where he currently is."
+    date: 2026-12-02
+    area: planets
+    kind: rule
+    status: shaped
+    want: "A planet starts the moment the first player lands; anyone who lands after joins straight in, next to where the first player is now, without restarting the planet (guardrail G17)"
+    questions: none
+  - id: S59
+    said: "if one person dies you watch until he saves you, if he dies it starts over like it currently does."
+    date: 2026-12-02
+    area: planets
+    kind: rule
+    status: shaped
+    want: "When one player dies, they watch until the other saves (revives) them; when the last player standing dies, the planet starts over as it does today. Dying costs no cargo either way (S37, guardrail G17)"
+    questions: "How does he save you: run to where you fell, or something else?"
+  - id: S60
+    said: "You can play as long as you want, to leave you guys run to your spaceship and fly away. one person can stay on the planet."
+    date: 2026-12-02
+    area: planets
+    kind: feature
+    status: shaped
+    want: "There is no timer on a planet. To leave, you run to your ship and fly away. One player can leave while the other stays"
+    questions: "If one stays, where does the one who leaves go: back to space alone, so you are no longer together?"
+  - id: S61
+    said: "whatever you collected goes to the ship. if the ship is full, you cant get on if you have stuff that you collected. You have to drop it. Or drop stuff out of your spaceship."
+    date: 2026-12-02
+    area: inventory
+    kind: rule
+    status: shaped
+    want: "What you collect on a planet is carried by you and goes into the ship's slots when you board. If it will not fit you cannot board until you drop some of what you carry, or drop something from the ship (guardrails G13, G18)"
+    questions: none
+  - id: S62
+    said: "zombies still are happening. this is not a good scenerio for the player. you need to be able to see the inventory and be able to drop stuff from the inventory."
+    date: 2026-12-02
+    area: inventory
+    kind: fix
+    status: shaped
+    want: "Your inventory is always on screen on a planet (what you carry, and the ship's slots), and you can drop from it with the x anywhere, any time, so you are never stuck sorting at the ship while zombies come (guardrail G18)"
+    questions: "Should the always-on inventory be a small slot bar at the edge of the screen (no text, just icons and the x)? When you reach a full ship, should the things that do not fit flash so you know what to drop?"
 
 questions:
   - id: Q1
@@ -669,4 +717,14 @@ guardrails:
     rule: "No hint text: the ui helpers have no banner, toast or hint call for the station, kit or core; on-screen text is allowed only in a planet that declares 'shows text' (Bird Words) or in a place listed as owner-approved; the gate fails on text helpers used anywhere else"
     why: "the game is played by looking and trying, not reading"
     from: S54, P1
+    status: proposed
+  - id: G17
+    rule: "Planet session contract: the planet kit runs joining and dying, not each planet. Test with two fake players on every co-op planet: the second lands mid-play and appears beside the first; one dies and watches until revived; the last dies and the planet restarts; cargo is untouched throughout"
+    why: "every planet plays together the same way"
+    from: S58, S59, S37
+    status: proposed
+  - id: G18
+    rule: "Never stuck: on every planet the inventory bar is reachable and its drop works at any moment; boarding a full ship is refused with what does not fit shown, never silently lost. Test: a full ship, carried items, zombies attacking, and a drop from the bar frees room to board"
+    why: "the player is never trapped sorting inventory while in danger"
+    from: S61, S62
     status: proposed
