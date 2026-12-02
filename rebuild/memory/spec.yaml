@@ -23,7 +23,7 @@
 # Shapes (fields in [] are needed from that status on):
 #   ideas:      id S<n>, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step],
 #               [dropped: why]. kind: feature, change, fix, feel, rule, remove. status: raw, shaped, agreed, planned, built, dropped.
-#               area: whole-game, core, kit, shell, station, universe, planets, assets, chickens, or a mode (space, bird, zombie,
+#               area: whole-game, core, kit, shell, station, universe, planets, assets, inventory, chickens, or a mode (space, bird, zombie,
 #               logroad, mountain, farm, coop).
 #   questions:  id Q<n>, ask, area, status (open, answered, parked), [answered: answer], [parked: why].
 #   pillars:    id P<n>, text, status (proposed, agreed, dropped).
@@ -309,6 +309,54 @@ ideas:
     status: shaped
     want: "Every universe rule (what you lose, where you save, planet costs and limits) is a data entry that can change later without rewriting the game (pillar P7, guardrail G10)"
     questions: none
+  - id: S28
+    said: "if your space station is full, and your spaceship is full. you must dump stuff to make room either on your ship or on your space station. so that means you have to build a inventory."
+    date: 2026-12-02
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "One inventory system: your ship and your station each hold a limited number of slots; when both are full you must drop something to pick up more (guardrail G13)"
+    questions: "Can you move things between ship and station when docked (unload the ship into the station)? Is today's farm barn storage (wood, hay) the station's storage, or separate?"
+  - id: S29
+    said: "first thing you can collect in space is space rocks."
+    date: 2026-12-02
+    area: space
+    kind: feature
+    status: shaped
+    want: "Space rocks are the first thing you can pick up: smashing an asteroid leaves rocks you fly through to collect into your ship's slots"
+    questions: "Do smashed asteroids still give stars as today, or rocks instead (or both)? What are rocks for: building planets (S26), ship parts, selling?"
+  - id: S30
+    said: "The type of spaceship depends on how much you can hold. This is shown as slots. ... the size of the hull determines the slots."
+    date: 2026-12-02
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "How much your ship holds comes from its hull in the ship builder: more hull, more slots, shown as a row of slots"
+    questions: "Is it one slot per hull square (Hull 1, Long Hull 2, Big Hull 4), or a different count? Do tank and armour pieces add slots too?"
+  - id: S31
+    said: "You can have 5 rocks per slot."
+    date: 2026-12-02
+    area: inventory
+    kind: rule
+    status: shaped
+    want: "A slot holds one kind of thing, up to a stack size; rocks stack 5 per slot (the stack size is data per item, guardrails G10, G13)"
+    questions: "Can one slot mix kinds (2 rocks and 3 eggs), or is it one kind per slot?"
+  - id: S32
+    said: "clicking the slot can empty it and you loose that inventory in that slot. ... a little x next to the slot will drop it."
+    date: 2026-12-02
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "Each slot has a small x; tapping it drops the whole slot and that inventory is gone"
+    questions: "Should tapping the slot itself do something else (show what is in it), so a stray tap never throws things away? Gone for good, or left floating in space where you could pick it back up?"
+  - id: S33
+    said: "clicking the spaceship drops these slots below you."
+    date: 2026-12-02
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "In space, tapping your own ship opens its slots in a row just below it (in the lobby, tapping the ship still opens the builder, S3)"
+    questions: "Did you mean the slots appear below the ship (my reading), or that tapping the ship dumps everything below you?"
 
 questions:
   - id: Q1
@@ -409,4 +457,9 @@ guardrails:
     rule: "The galaxy kit enforces the limits: planet count, planet cost, what a planet may give or take (no making stars from nothing), and every galaxy is loaded by a test that fails when one breaks a limit"
     why: "contributors work inside the universe's rules"
     from: S25, S26
+    status: proposed
+  - id: G13
+    rule: "One inventory: everything you can carry is an item type in a registry (name, icon, stack size); the ship, the station and any future vehicle are containers whose slot counts come from data. No mode keeps its own pile. Tests: a full container refuses more, a stack never passes its size, dropping removes exactly that slot and is recorded"
+    why: "one way to hold things everywhere, room for new items, and nothing lost except by a drop or a rule"
+    from: S28, S30, S31, S32, P7
     status: proposed
