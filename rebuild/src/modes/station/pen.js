@@ -4,17 +4,19 @@
 import { makeHen } from '../../kit/hen.js';
 import { createWalker } from '../../kit/walker.js';
 import { TUNING } from './tuning.js';
+import { createLayout } from './layout.js';
 
-// A spot inside the fence, away from the rails. rand: a number from 0 to 1 (Math.random in play, fixed in tests).
-export function spotInPen(rand = Math.random) {
-  const { x, z, width, depth } = TUNING.pen, m = 40;
-  return { x: x - width / 2 + m + rand() * (width - 2 * m), z: z - depth / 2 + m + rand() * (depth - 2 * m) };
+// A spot inside the fence, away from the rails, wherever the pen stands and however it is turned (layout.js, S122).
+// rand: a number from 0 to 1 (Math.random in play, fixed in tests).
+export function spotInPen(rand = Math.random, layout = createLayout()) {
+  const { width, depth } = TUNING.pen, m = 40;
+  return layout.local('pen', [-width / 2 + m + rand() * (width - 2 * m), -depth / 2 + m + rand() * (depth - 2 * m)]);
 }
 
-export function createPen(scene, chickens, { rand = Math.random } = {}) {
+export function createPen(scene, chickens, { rand = Math.random, layout = createLayout() } = {}) {
   const hens = new Map();
   const tuning = { speed: TUNING.hen.speed, reach: TUNING.hen.reach, jetLift: 0, jetHeight: 0 };
-  const wander = hen => hen.walker.goTo(spotInPen(rand), () => { hen.rest = TUNING.hen.restMs * (0.5 + rand()); });
+  const wander = hen => hen.walker.goTo(spotInPen(rand, layout), () => { hen.rest = TUNING.hen.restMs * (0.5 + rand()); });
   const add = (who, from) => {
     const node = makeHen(scene, { color: chickens.find(c => c.id === who)?.color ?? 0 });
     node.who = who;
@@ -24,7 +26,7 @@ export function createPen(scene, chickens, { rand = Math.random } = {}) {
     wander(hen);
   };
   return {
-    sync(ids, from = spotInPen(rand)) {
+    sync(ids, from = spotInPen(rand, layout)) {
       for (const [who, hen] of hens) if (!ids.includes(who)) { hen.node.dispose(); hens.delete(who); }
       for (const who of ids) if (!hens.has(who)) add(who, from);
     },

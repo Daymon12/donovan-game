@@ -21,19 +21,22 @@ import { stationTaps, jacketColor } from './taps.js';
 import { addLaunch } from './launch.js';
 import { createDockGate } from './dock.js';
 import { stationBlockers } from './solids.js';
+import { createLayout } from './layout.js';
 import { TUNING } from './tuning.js';
 
 function buildStation(scene, game) {
   const { lists, save } = game, station = homeOf(save);
-  const room = buildRoom(scene, lists, station);
+  const layout = createLayout(station, () => save.ship.slots.length);
+  const room = buildRoom(scene, lists, station, layout);
   const ship = buildShip(scene, usable(save.shipParts || []) ? save.shipParts : starterShip(), { cell: TUNING.ship.cell });
-  ship.position.set(TUNING.ship.x, TUNING.ship.y, TUNING.ship.z);
+  ship.position.y = TUNING.ship.y;
+  layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
   player.position.set(TUNING.start.x, 0, TUNING.start.z);
-  const pen = createPen(scene, save.chickens);
-  pen.sync(station.pen, { x: TUNING.ship.x, z: TUNING.ship.z + TUNING.slots.z }); // they walk home from the ship (S6)
-  const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [] });
-  return { ...room, station, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock) };
+  const pen = createPen(scene, save.chickens, { layout });
+  pen.sync(station.pen, layout.local('ship', [0, TUNING.slots.z])); // they walk home from the ship (S6)
+  const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [], layout });
+  return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
 }
 
 export default {
@@ -42,7 +45,7 @@ export default {
     return {
       enter({ scene, canvas, ui, game, cleanup }) {
         s = buildStation(scene, game);
-        s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station));
+        s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout);
         walker = createWalker(s.player, { blockers: s.blockers });
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });

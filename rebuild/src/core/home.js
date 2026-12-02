@@ -52,6 +52,18 @@ export function fromFloor(save, i, station = homeOf(save)) {
   return true;
 }
 
+// Where the station's buildings and the ship stand and how they are turned (S122): the station's saved layout, { id: { x, z,
+// turn } }, empty until something is moved (the place builds its own default from its tuning). Core only keeps it; where a
+// building may go is the place's rule (it knows the room).
+export const layoutOf = station => (station.layout ??= {});
+
+// Sets building id down at { x, z, turn }. False for someone who is not a member of this station.
+export function placeBuilding(save, id, at, station = homeOf(save)) {
+  if (!canAct(save, station)) return false;
+  layoutOf(station)[id] = { x: at.x, z: at.z, turn: at.turn };
+  return true;
+}
+
 // Flings what the player carries away (S111): a crate is gone for good. Never a chicken: each one is someone (G9).
 export function flingAway(save, station = homeOf(save)) {
   if (!canAct(save, station) || !save.hands || save.hands.who) return false;

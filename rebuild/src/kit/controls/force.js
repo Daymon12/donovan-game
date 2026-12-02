@@ -4,7 +4,7 @@
 // anywhere else to cancel and it settles back where it came from (S118); or use the choices beside the player: delete
 // it, or rotate it (S117). Let go of a dragged thing off the edge of the floor and it is flung away. This is the
 // mechanic, the same in every mode; a mode supplies only its rules: what can be lifted and where it may land.
-//   rules.lift(source)      takes the thing up from where it was: { node (what floats), from: {x, z} }, or null.
+//   rules.lift(source)      takes the thing up from where it was: { node (what floats), from: {x, z}, scale? }, or null.
 //   rules.put(pt, thing)    puts it down at pt (thing: what is under the finger, or null): true when it landed.
 //   rules.discard()         throws it away (a flung or tapped crate): false when it must not be (a chicken).
 //   rules.refuse(node)      the thing cannot go there (a shake).   rules.done(how)  it is over: 'put' or 'discard'.
@@ -76,7 +76,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       walker.stop();
       node.parent = null; // (it floats on its own, no longer carried)
       node.position.set(from.x, 0, from.z);
-      node.scaling.setAll(tuning.scale ?? TUNING.scale);
+      node.scaling.setAll(lifted.scale ?? tuning.scale ?? TUNING.scale);
       showChoices();
       return true;
     },

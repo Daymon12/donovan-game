@@ -1,13 +1,13 @@
-// What the station lets the force lift and where things may land (S111, S112): the rules the kit's force asks for. A
-// crate on a spot, in a ship slot or loose on the floor, or a chicken in the pen or a ship slot, can be lifted. A crate
+// What the station lets the force lift and where things may land (S111, S112, S122): the rules the kit's force asks for. A
+// crate on a spot, in a ship slot or loose on the floor, a chicken in the pen or a ship slot, and the buildings and the
+// ship themselves (turned a quarter-turn with the rotate emblem, set down on clear floor, never deleted) can be lifted. A crate
 // lands anywhere on the floor (snapping to a free spot if it is near one) or goes into the ship; a chicken goes into the
 // pen or the ship and never anywhere else; a crate can be thrown away, a chicken never. Every move is one of
 // core/home.js's, saved at once. The mechanic itself (floating, dragging, tapping) is in kit/controls/force.js.
 import {
-  fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, flingAway, backIntoShip,
+  fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, flingAway, backIntoShip, placeBuilding,
 } from '../../core/home.js';
 import { lightPad } from '../../kit/controls/touch.js';
-import { slotX } from './cargo.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
@@ -18,7 +18,8 @@ export function stationLifting({ game, s }) {
   const heldNode = () => s.cargo.nodes().find(n => n.kind === 'held');
   const commit = () => { game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); };
   const freeSpots = () => s.rooms.floor.filter(n => here.floor.slots[n.spot] === null);
-  const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || far(pt, TUNING.ship) <= TUNING.solid.ship.r + T.shipReach;
+  const L = s.layout;
+  const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || far(pt, L.get('ship')) <= TUNING.solid.ship.r + T.shipReach;
 
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
   // floor is a place for a drag that lets go there, not for a tap (a tap there cancels).
@@ -31,12 +32,29 @@ export function stationLifting({ game, s }) {
 
   // A chicken goes into the pen or the ship, never on the floor.
   function henWhere(pt, thing) {
-    const { x, z, width, depth } = TUNING.pen;
-    if (thing?.kind === 'pen' || (Math.abs(pt.x - x) < width / 2 && Math.abs(pt.z - z) < depth / 2)) {
+    const pen = L.box('pen');
+    if (thing?.kind === 'pen' || (Math.abs(pt.x - pen.x) < pen.w / 2 && Math.abs(pt.z - pen.z) < pen.d / 2)) {
       return { kind: 'pen', move: () => intoPen(save, here) };
     }
     return onShip(pt, thing) ? { kind: 'ship', move: () => intoShip(save, lists, here) } : null;
   }
+
+  // A building or the ship in the air (S122): { id, node }, with where it stood so it can go back.
+  let building = null;
+  const quarter = turn => Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
+  const liftBuilding = ({ id, node }) => {
+    if (save.hands || (id === 'ship' && s.aboard)) return null;
+    building = { id, node };
+    return { node, from: L.get(id), scale: node.scaling.x };
+  };
+  // Sets the building down with its middle at pt, turned as it is now, when it fits the room.
+  const putBuilding = pt => {
+    const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn: quarter(building.node.rotation.y) };
+    if (!L.fits(building.id, at) || !placeBuilding(save, building.id, at, here)) return false;
+    L.apply(building.id, building.node);
+    building.node.position.y = building.id === 'ship' ? TUNING.ship.y : 0;
+    return true;
+  };
 
   const where = (pt, thing) => (save.hands?.who ? henWhere(pt, thing) : crateWhere(pt, thing));
   // Where the thing in the air came from, to put it back exactly there.
@@ -53,6 +71,7 @@ export function stationLifting({ game, s }) {
   // The ring a floating thing would land on turns white (S114): the nearest free spot or ship slot within snap reach.
   let hot = null;
   const hover = at => {
+    if (building) return;
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
     const places = save.hands?.who ? slots : [...freeSpots(), ...slots]; // (a chicken is never put on a spot)
     const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];
@@ -66,10 +85,11 @@ export function stationLifting({ game, s }) {
   return {
     hover,
     // source: { kind: 'slot' | 'crate' | 'chicken', node }.
-    lift({ kind, node }) {
+    lift({ kind, node, id }) {
+      if (kind === 'building') return liftBuilding({ id, node });
       let ok, from = node.position;
       if (kind === 'slot') {
-        from = { x: slotX(node.slot, save.ship.slots.length), z: TUNING.ship.z + TUNING.slots.z };
+        from = L.slot(node.slot, save.ship.slots.length);
         origin = { kind: 'slot', i: node.slot };
         ok = fromShip(save, node.slot, here);
       } else if (kind === 'crate' && node.spot !== undefined) {
@@ -92,21 +112,35 @@ export function stationLifting({ game, s }) {
       return { node: heldNode(), from };
     },
     put(pt, thing) {
+      if (building) return putBuilding(pt);
       const target = where(pt, thing);
       return !!target && target.move();
     },
+    // Turns the building in the air a quarter-turn.
+    rotate() {
+      if (building) building.node.rotation.y = L.quarter(building.node.rotation.y);
+    },
+    canRotate: () => !!building,
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
+      if (building) return true; // (any clear floor is a place for a building: a tap there puts it down)
       const target = where(pt, thing);
       return !!target && target.kind !== 'floor';
     },
-    settle,
+    settle() {
+      if (!building) return settle();
+      L.apply(building.id, building.node); // (back where it stood)
+      building.node.rotation.y = L.get(building.id).turn;
+      building.node.position.y = building.id === 'ship' ? TUNING.ship.y : 0;
+      return true;
+    },
     discard: () => flingAway(save, here),
-    canDiscard: () => !save.hands?.who, // (cargo can be deleted; a chicken never)
+    canDiscard: () => !building && !save.hands?.who, // (cargo can be deleted; a chicken, a building and the ship never)
     refuse: node => s.feel.shake(node),
     done(how) {
       hover(null);
       s.cargo.forcing = false;
+      building = null;
       commit();
       if (how === 'discard') sound.boom?.(0.3);
       else sound.drum?.(true, 0.2);

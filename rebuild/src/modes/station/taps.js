@@ -6,7 +6,6 @@
 import { addTouch } from '../../kit/controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
-import { slotX } from './cargo.js';
 import { penRoute, standBy } from './solids.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../../kit/controls/force.js';
@@ -14,7 +13,6 @@ import { createChoices } from '../../kit/controls/choices.js';
 import { stationLifting } from './lift.js';
 import { TUNING } from './tuning.js';
 
-export const shipFront = () => ({ x: TUNING.ship.x, z: TUNING.ship.z + TUNING.slots.z - TUNING.slots.pad });
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
 export const jacketColor = jacketOf;
 
@@ -26,12 +24,12 @@ function helpers(game, s, walker) {
   };
   const go = (where, then, refused) => {
     const to = where.position || where; // (the pen has one way in, so a trip in or out goes through its gap)
-    walker.goTo(to, () => done(then(), refused), penRoute(s.player.position, to));
+    walker.goTo(to, () => done(then(), refused), penRoute(s.player.position, to, s.layout));
   };
   const climb = into => {
     s.aboard = into;
     s.player.setEnabled(!into);
-    if (!into) s.player.position.set(shipFront().x, 0, shipFront().z);
+    if (!into) s.player.position.set(s.layout.shipFront().x, 0, s.layout.shipFront().z);
   };
   return { done, go, climb };
 }
@@ -57,19 +55,25 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     },
   });
   const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
-  const walk = point => walker.goTo(point, null, penRoute(s.player.position, point));
+  const walk = point => walker.goTo(point, null, penRoute(s.player.position, point, s.layout));
+  // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
+  const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
   on('ground', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)) });
-  on('pen', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)) });
+  on('pen', {
+    tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)),
+    hold: ({ gesture }) => lifting('pen')({ gesture }), // (a long press on the pen's fence or floor lifts the pen, S122)
+  });
   on('ship', {
     tap: () => {
       if (s.aboard) return climb(false);
       if (save.hands) return go(s.ship.position, () => intoShip(save, lists, here), s.ship);
-      return walker.goTo(shipFront(), () => climb(true));
+      return walker.goTo(s.layout.shipFront(), () => climb(true));
     },
+    hold: ({ gesture }) => !s.aboard && lifting('ship', s.ship)({ gesture }),
   });
   on('slot', {
     // (in front of the slot, not on it, S110)
-    tap: ({ node }) => go(standBy({ x: slotX(node.slot, save.ship.slots.length), z: TUNING.ship.z + TUNING.slots.z }, TUNING.slots.stand),
+    tap: ({ node }) => go(s.layout.slotStand(node.slot, save.ship.slots.length, TUNING.slots.stand),
       () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)), save.hands ? s.ship : node),
     hold: ({ node, gesture }) => save.ship.slots[node.slot] && force.begin({ kind: 'slot', node }, gesture),
   });
@@ -84,7 +88,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     tap: ({ node }) => go(node, () => heard(fromPen(save, node.who, here), () => sound.bawk?.(0.25, 1.2)), node),
     hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
   });
+  on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {
+    hold: ({ gesture }) => lifting('changing-room')({ gesture }),
     tap: () => go(s.rooms['changing-room'], () => {
       nextSkin(save, lists);
       s.player.jacket.diffuseColor = BABYLON.Color3.FromHexString(jacketOf(lists, save));

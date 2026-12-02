@@ -19,17 +19,14 @@ function thing(scene, lists, save, slot) {
   return makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
 }
 
-// The x of ship slot i in the row.
-export function slotX(i, n) {
-  return TUNING.ship.x + (i - (n - 1) / 2) * TUNING.slots.gap;
-}
-
-export function createCargo(scene, { lists, save, station, player, spots }) {
+// layout: where the ship stands (its row of slots is in front of it, layout.js).
+export function createCargo(scene, { lists, save, station, player, spots, layout }) {
   let shown = [];
   const clear = () => { shown.forEach(n => n.dispose()); shown = []; };
   const pads = () => save.ship.slots.forEach((slot, i) => {
     const pad = modelRoot('slot', scene);
-    pad.position.set(slotX(i, save.ship.slots.length), 0, TUNING.ship.z + TUNING.slots.z);
+    const at = layout.slot(i, save.ship.slots.length);
+    pad.position.set(at.x, 0, at.z);
     makePad(scene, pad, TUNING.slots.pad);
     pad.kind = 'slot';
     pad.slot = i;

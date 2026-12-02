@@ -7,20 +7,22 @@
 export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
 
 // emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdMove (the held finger slides), holdEnd, dragStart, drag,
-// dragEnd. attachGestures also says press (a finger went down) and release (it came up or was cancelled), so a thing can
+// dragEnd. A hold or a drag start that came right after a click (a press within doubleMs of a tap, near it) says again: true,
+// the click-then-click-and-hold (S123). attachGestures also says press (a finger went down) and release (it came up or was cancelled), so a thing can
 // show it is touched at once (S108); they are signals, not actions.
 export function createGestures(emit, { tuning = TUNING } = {}) {
-  let down = null, lastTap = null;
+  let down = null, lastTap = null, lastClick = null;
   const far = (a, b, d) => Math.hypot(a.x - b.x, a.y - b.y) > d;
   return {
     down(x, y, t) {
-      down = { x, y, t, state: 'pressing' };
+      const again = !!lastClick && t - lastClick.t <= tuning.doubleMs && !far(lastClick, { x, y }, tuning.doubleSlop * 2);
+      down = { x, y, t, state: 'pressing', again };
     },
     move(x, y, t) {
       if (!down) return;
       if (down.state === 'pressing' && far(down, { x, y }, tuning.moveSlop)) {
         down.state = 'dragging';
-        emit({ type: 'dragStart', x: down.x, y: down.y });
+        emit({ type: 'dragStart', x: down.x, y: down.y, again: down.again });
       }
       if (down.state === 'dragging') emit({ type: 'drag', x, y });
       if (down.state === 'holding') emit({ type: 'holdMove', x, y });
@@ -30,7 +32,7 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
     tick(t) {
       if (down?.state === 'pressing' && t - down.t >= tuning.holdMs) {
         down.state = 'holding';
-        emit({ type: 'hold', x: down.x, y: down.y });
+        emit({ type: 'hold', x: down.x, y: down.y, again: down.again });
       }
     },
     up(x, y, t) {
@@ -43,6 +45,7 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
       const tap = { x: was.x, y: was.y, t };
       const double = lastTap && t - lastTap.t <= tuning.doubleMs && !far(lastTap, tap, tuning.doubleSlop);
       lastTap = double ? null : tap;
+      lastClick = tap; // (a click of either kind: a press right after it, held, is the second click and hold)
       return emit({ type: double ? 'doubleTap' : 'tap', x: was.x, y: was.y });
     },
     cancel() {

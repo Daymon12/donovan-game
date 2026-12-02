@@ -5,6 +5,7 @@
 import { modelRoot, place, glow } from '../../kit/paint.js';
 import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
+import { IDS } from './layout.js';
 import { GATE } from './dock.js';
 
 const M = () => BABYLON.MeshBuilder;
@@ -36,8 +37,7 @@ function buildShell(scene) {
 
 // The pen (S6): a fence, food, water and a nest. Its floor is the pen node, so tapping inside it means the pen.
 function buildPen(scene) {
-  const { x, z, width, depth } = TUNING.pen, root = modelRoot('pen', scene);
-  root.position.set(x, 0, z);
+  const { width, depth } = TUNING.pen, root = modelRoot('pen', scene);
   root.pad = place(M().CreateGround('penFloor', { width, height: depth }, scene), root.material('#7c6a3c'), root, 0, 1, 0);
   const posts = [];
   for (let i = 0; i <= 6; i++) posts.push([-width / 2 + (width * i) / 6, -depth / 2], [-width / 2 + (width * i) / 6, depth / 2]);
@@ -74,7 +74,6 @@ function buildSpots(scene, { floor }) {
 // The changing room (S55): a booth you run into to change your look.
 function buildChanging(scene) {
   const root = modelRoot('changing', scene);
-  root.position.set(TUNING.changing.x, 0, TUNING.changing.z);
   box(scene, root, '#c77dff', [100, 110, 8], [0, 55, 40]);
   box(scene, root, '#c77dff', [8, 110, 80], [-50, 55, 0]);
   box(scene, root, '#c77dff', [8, 110, 80], [50, 55, 0]);
@@ -121,10 +120,8 @@ function dockGate(scene, root, paint) {
 }
 
 function buildDock(scene) {
-  const { x, z, size, turn } = TUNING.dock, root = modelRoot('dock', scene), { half: H, gate: G } = DOCK;
+  const { size } = TUNING.dock, root = modelRoot('dock', scene), { half: H, gate: G } = DOCK;
   const mats = new Map(), paint = color => mats.get(color) ?? mats.set(color, root.material(color)).get(color);
-  root.position.set(x, 0, z);
-  root.rotation.y = turn;
   root.scaling.setAll(size / (H * 2));
   root.pad = box(scene, root, paint('#7d8594'), [H * 2, 2, H * 2], [0, 1, 0]);
   place(M().CreateCylinder('dockPad', { diameter: 110, height: 4, tessellation: 24 }, scene), paint('#9aa0b5'), root, 0, 3, 0);
@@ -139,8 +136,13 @@ function buildDock(scene) {
 // Builders by room id. The station builds a room for every entry in the rooms list that has a builder.
 export const ROOM_BUILDERS = { pen: buildPen, floor: buildSpots, 'changing-room': buildChanging, dock: buildDock };
 
-export function buildRoom(scene, lists, station) {
+// layout: where each building stands (layout.js); the builders make each one around its own origin and it is put there.
+export function buildRoom(scene, lists, station, layout) {
   const shell = buildShell(scene), rooms = {};
-  for (const room of lists.all('rooms')) if (ROOM_BUILDERS[room.id]) rooms[room.id] = ROOM_BUILDERS[room.id](scene, station);
+  for (const room of lists.all('rooms')) {
+    if (!ROOM_BUILDERS[room.id]) continue;
+    rooms[room.id] = ROOM_BUILDERS[room.id](scene, station);
+    if (IDS.includes(room.id)) layout.apply(room.id, rooms[room.id]);
+  }
   return { ...shell, rooms };
 }

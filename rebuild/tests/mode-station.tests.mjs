@@ -1,7 +1,7 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
 // src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
 // src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js, src/modes/station/touch.js,
-// src/modes/station/lift.js) and the moves it makes in the save (src/core/home.js) with a fake Babylon and page: every
+// src/modes/station/lift.js, src/modes/station/layout.js) and the moves it makes in the save (src/core/home.js) with a fake Babylon and page: every
 // room in the rooms list is built (G8), the ship is parked, Launch is dark, taps move crates between the ship's slots
 // and the floor spots, chickens go from the ship to the pen and back, the pen holds five, the changing room changes
 // the look, the jetpack flies to a held spot, and nothing moves for a non-member.
@@ -18,6 +18,7 @@ const { spotInPen } = await import('../src/modes/station/pen.js');
 const { gatewayAt } = await import('../src/modes/station/dock.js');
 const { stationBlockers, penRoute, standBy } = await import('../src/modes/station/solids.js');
 const { stationSignals } = await import('../src/modes/station/touch.js');
+const { createLayout, IDS } = await import('../src/modes/station/layout.js');
 const { ROOM_BUILDERS } = await import('../src/modes/station/room.js');
 const { stockLists } = await import('../src/core/lists.js');
 const { fromLegacy } = await import('../src/core/legacy.js');
@@ -243,6 +244,17 @@ run({
     s.actions.handle({ type: 'hold', x: 5, y: 5 });
     run(25);
     assert.equal(s.player.position.y, 0, 'once he has stopped, a press and hold only walks him again');
+  },
+  'click then click again fast and hold it down lights the jetpack even from a standstill (S123)': () => {
+    const { s, scene, place } = enter();
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -300, y: 0, z: -100 } };
+    s.actions.handle({ type: 'hold', x: 5, y: 5, again: true });
+    for (let i = 0; i < 25; i++) place.update(16);
+    assert.ok(s.player.position.y > 0 && s.player.flame.enabled, 'standing still, a press right after a click, held, lights it');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let i = 0; i < 300; i++) place.update(16);
+    assert.equal(s.player.position.y, 0);
   },
   'through the real pointer pipeline: the first press and hold walks him, a second while he is moving lights the jetpack': async () => {
     const { s, scene, place, listeners } = enter();
@@ -533,6 +545,68 @@ run({
     s.actions.handle({ type: 'pinch', scale: 4, x: 1, y: 1 });
     assert.equal(place.camera.distance, TUNING.camera.distance, 'and back in');
     assert.ok(TUNING.room.tall > TUNING.room.wall * 3, 'the back and side walls are much taller than the front lip');
+  },
+  'the layout: every building stands clear of the others and inside the room, turns are quarter-turns, and what was moved is what is read (S122)': () => {
+    const L = createLayout({}), moved = createLayout({ layout: { pen: { x: 100, z: 100, turn: Math.PI / 2 } } });
+    for (const id of IDS) assert.equal(L.fits(id, L.get(id)), true, `${id} fits where it stands by default`);
+    assert.deepEqual(moved.get('pen'), { x: 100, z: 100, turn: Math.PI / 2 }, 'a moved building is read from the saved layout');
+    assert.deepEqual(moved.get('dock'), L.get('dock'), 'and the others stay where tuning puts them');
+    const a = L.box('pen', { x: 0, z: 0, turn: 0 }), b = L.box('pen', { x: 0, z: 0, turn: Math.PI / 2 });
+    assert.deepEqual([a.w, a.d], [b.d, b.w], 'a quarter-turn swaps its footprint');
+    const front = moved.local('pen', [10, 0]), spot = L.local('ship', [0, 0]);
+    assert.ok(Math.abs(front.x - 100) < 1e-9 && Math.abs(front.z - 90) < 1e-9, 'a spot in its own frame is turned with it');
+    assert.deepEqual([spot.x, spot.z], [L.get('ship').x, L.get('ship').z]);
+    assert.equal(L.fits('pen', { x: 0, z: 0, turn: 0 }), false, 'not on top of the floor spots');
+    assert.equal(L.fits('pen', { x: 700, z: 0, turn: 0 }), false, 'not out through the wall');
+    const d = L.get('dock');
+    assert.equal(L.fits('pen', { x: d.x, z: d.z, turn: 0 }), false, 'not on top of another building');
+    assert.equal(L.quarter(0), Math.PI / 2);
+    assert.equal(L.quarter(Math.PI * 1.5), 0, 'four quarter-turns make a full turn');
+  },
+  'long press the pen: rotate emblem and no delete; set it down on clear floor: saved, the fence and chickens follow (S122)': () => {
+    const { s, save, scene, place, gesture, ui, byKind } = enter();
+    const floor = scene.meshes.find(m => m.name === 'floor'), before = s.layout.get('pen');
+    const emblems = () => ui.children.filter(c => c.className.includes('choice'));
+    gesture('hold', s.rooms.pen);
+    assert.equal(s.force.active, true, 'the pen is lifted');
+    assert.deepEqual(emblems().map(c => c.className.split(' ').pop()), ['rotate'], 'a building can be turned and not deleted');
+    fire(emblems()[0], 'click');
+    assert.ok(Math.abs(s.rooms.pen.rotation.y - (before.turn + Math.PI / 2)) < 1e-9, 'the rotate emblem turns it a quarter-turn');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let k = 0; k < 60; k++) place.update(16);
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: 0, y: 0, z: 0 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    assert.equal(s.force.active, true, 'it does not fit on the floor spots: it keeps floating');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -440, y: 0, z: 330 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    assert.equal(s.force.active, false, 'set down on clear floor');
+    assert.deepEqual(home.layoutOf(home.homeOf(save)).pen, { x: -440, z: 330, turn: Math.PI / 2 }, 'saved with the station');
+    assert.deepEqual([s.rooms.pen.position.x, s.rooms.pen.position.z], [-440, 330]);
+    assert.equal(s.blockers.blocked(-630, 230), false, 'the old fence is gone');
+    assert.equal(s.blockers.blocked(-440, 515), true, 'the fence stands where the pen does now, turned');
+    const inside = spotInPen(() => 0.5, s.layout);
+    assert.ok(Math.hypot(inside.x + 440, inside.z - 330) < 1, 'the chickens walk about the pen where it is now');
+    assert.equal(emblems().length, 0, 'and the emblem is gone');
+  },
+  'long press the ship: it lifts like a crate, its row of slots follows where it is set down, and the ship cannot be deleted (S122)': () => {
+    const { s, scene, place, gesture, ui, byKind } = enter();
+    const floor = scene.meshes.find(m => m.name === 'floor'), slotZ = () => byKind('slot')[0].position.z;
+    const rowBefore = slotZ();
+    gesture('hold', s.ship);
+    assert.equal(s.force.active, true, 'the ship is lifted');
+    const emblems = ui.children.filter(c => c.className.includes('choice')).map(c => c.className.split(' ').pop());
+    assert.deepEqual(emblems, ['rotate'], 'rotate, never delete');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: 380, y: 0, z: 330 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let k = 0; k < 20; k++) place.update(16);
+    assert.equal(s.force.active, false);
+    assert.deepEqual([s.ship.position.x, s.ship.position.z], [380, 330]);
+    assert.equal(s.ship.position.y, TUNING.ship.y, 'and it hovers where it did');
+    assert.ok(Math.abs(slotZ() - (rowBefore + 110)) < 1e-6, 'the row of slots moved with it');
+    assert.equal(s.blockers.blocked(380, 330), true, 'and it is solid where it is now');
+    assert.equal(s.blockers.blocked(380, 220), false, 'not where it was');
+    assert.ok(gatewayAt(s.layout).x !== undefined, 'the dock gate still finds its gateway');
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();

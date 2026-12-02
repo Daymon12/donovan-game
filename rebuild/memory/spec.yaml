@@ -1143,6 +1143,26 @@ ideas:
     questions: none
     seen_when: "press and hold on open floor with him standing still: he walks after your finger, no flame; lift and press and hold again while he is still going: the flame lights and he flies after your finger"
     step: R6
+  - id: S122
+    said: "long pressing a building or his ship doesnt give me button options like the crates yet. you should be able to move your jet, and the other buildings like you do with the crates"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: planned
+    want: "Long press a building (the pen, the changing room, the dock) or the ship and it lifts with the force like a crate: he stops and points, it floats and follows your finger, the rotate emblem pops up beside him (a quarter turn each press), and tapping a clear spot of floor puts it there, or dragging and letting go. Where each building and the ship stand, and how they are turned, is saved with the station. Everything that depends on them follows (the ship's slot row, the pen's chickens and fence, the dock gate, what is solid). They cannot go outside the room or on top of each other. No delete X for the stock buildings or the ship: the stock rooms are part of every station (G8)"
+    questions: "Should a building ever be deletable, and then rebuilt from the dock (S120)?"
+    seen_when: "long press the pen, the booth, the dock or the ship: it floats, a rotate emblem shows beside him, he never walks there; put it down on clear floor and it stays there after a reload, with the pen's chickens, the ship's slots and the dock gate all following it"
+    step: R6
+  - id: S123
+    said: "if you double click then hold you should be able to make the jet pack work from a stand still. do that as well. like click then click fast then hold it down is what i mean"
+    date: 2026-12-02
+    area: kit
+    kind: feature
+    status: planned
+    want: "A second way to light the jetpack from a standstill: click, then click again fast and keep it held down. Any press that comes right after a click (within the double-click time, near it) and is held, or slid, lights the jetpack even when he is standing still. The other way stays: press and hold while he is already moving (S121). In the kit gestures and jetpack, the same in every mode"
+    questions: none
+    seen_when: "standing still: click, then click again quickly and hold it down: the flame lights and he flies after the finger; a single press and hold from standing still only walks him"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

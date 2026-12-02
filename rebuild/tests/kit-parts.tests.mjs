@@ -88,6 +88,32 @@ run({
     assert.deepEqual(sequence('touch'), ['press@20,40', 'tap@20,40', 'release@20,40'], 'a press, the tap, then the release');
     assert.deepEqual(sequence('mouse'), sequence('touch'));
   },
+  'gestures: a press right after a click, held, says again: the click then click-and-hold (S123)': () => {
+    const seen = [], g = createGestures(e => seen.push(`${e.type}${e.again ? ':again' : ''}`));
+    g.down(10, 10, 0); g.up(10, 10, 90); // (a click)
+    g.down(12, 11, 200); g.tick(700);
+    assert.deepEqual(seen, ['tap', 'hold:again'], 'the second click, held down');
+    g.up(12, 11, 900);
+    seen.length = 0;
+    g.down(10, 10, 5000); g.tick(5600);
+    assert.deepEqual(seen, ['hold'], 'a plain press and hold is not again');
+    g.up(10, 10, 5800);
+    seen.length = 0;
+    g.down(10, 10, 8000); g.up(10, 10, 8080);
+    g.down(300, 300, 8200); g.tick(8800);
+    assert.deepEqual(seen.slice(-1), ['hold'], 'a press far from the click is not again');
+    g.up(300, 300, 8900);
+    seen.length = 0;
+    g.down(10, 10, 12000); g.up(10, 10, 12080);
+    g.down(10, 10, 12150); g.up(10, 10, 12230); // (a double click)
+    g.down(10, 10, 12350); g.tick(12900);
+    assert.deepEqual(seen, ['tap', 'doubleTap', 'hold:again'], 'a hold right after a double click is again too');
+    g.up(10, 10, 13000);
+    seen.length = 0;
+    g.down(10, 10, 20000); g.up(10, 10, 20080);
+    g.down(10, 10, 20600); g.tick(21200);
+    assert.deepEqual(seen.slice(-1), ['hold'], 'too long after the click: not again');
+  },
   'actions: a gesture goes to the kind of thing under the finger, else to the ground': () => {
     const ship = new BABYLON.TransformNode('ship', scene), hull = new BABYLON.TransformNode('hull', scene);
     ship.kind = 'ship';
@@ -118,6 +144,27 @@ run({
     w.goTo({ x: 300, z: 0 });
     actions.handle({ type: 'hold' });
     assert.equal(w.jetting, false, 'never while he cannot fly, even when he is moving');
+    person.dispose();
+  },
+  'the jetpack from a standstill: a press and hold that is again (click then click and hold) lights it; a plain one only walks (S123)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    const under = { node: null, point: { x: 300, z: 0 } };
+    const actions = addJetpack(createActions(() => under), w);
+    actions.handle({ type: 'hold' });
+    for (let i = 0; i < 20; i++) w.update(16);
+    assert.equal(w.jetting, false, 'standing still, a plain hold does not light it');
+    actions.handle({ type: 'holdEnd' });
+    for (let i = 0; i < 300; i++) w.update(16);
+    person.position.set(0, 0, 0);
+    w.stop();
+    actions.handle({ type: 'hold', again: true });
+    for (let i = 0; i < 20; i++) w.update(16);
+    assert.ok(w.jetting && person.position.y > 0, 'click then click and hold lights it from standing still');
+    actions.handle({ type: 'holdEnd' });
+    for (let i = 0; i < 300; i++) w.update(16);
+    w.stop();
+    actions.handle({ type: 'dragStart', again: true });
+    assert.equal(w.jetting, true, 'and a slide right after a click does too');
     person.dispose();
   },
   'the held finger steers the jetpack: slide it and the player jets toward it (S99)': () => {

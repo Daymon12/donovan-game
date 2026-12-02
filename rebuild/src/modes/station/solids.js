@@ -1,39 +1,49 @@
 // What is solid in the station (S104) and the way through it, using the kit's collision (kit/collide.js): the room's
-// edge, the ship, the changing booth (open front), the pen fence (a gap on the side facing the room) and the dock fence
-// (its gate is solid until it slides open), and a crate on a floor spot (S110). Fences are low, so a player on the jetpack flies over them. The pen has no
-// way in but its gap, so penRoute gives the waypoints that take a walker through it. Numbers are in tuning.js.
+// edge, the ship, the changing booth (open front), the pen fence (a gap on the side facing the room), the dock fence (its
+// gate is solid until it slides open), and a crate on a floor spot or lying loose (S110). Fences are low, so a player on
+// the jetpack flies over them. Everything follows where each building stands and how it is turned (layout.js, S122): a solid
+// reads the layout each time it is asked. The pen has no way in but its gap, so penRoute gives the waypoints that take a
+// walker through it. Numbers are in tuning.js.
 import { createBlockers } from '../../kit/collide.js';
 import { RULES } from '../../core/rules.js';
 import { GATE } from './dock.js';
+import { createLayout } from './layout.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.solid;
+const sin = t => Math.round(Math.sin(t));
 
-// A box given in a room's own frame (x right, z forward, centre and size) turned by a quarter turn and scaled onto the floor.
-function onFloor(at, turn, [x, z, w, d], k, h) {
-  const s = Math.round(Math.sin(turn)), c = Math.round(Math.cos(turn)), swap = s !== 0;
-  return { x: at.x + (x * c + z * s) * k, z: at.z + (-x * s + z * c) * k, w: (swap ? d : w) * k, d: (swap ? w : d) * k, h };
+// A box given in a building's own frame (x across, z along, centre and size, scaled by k), as a solid that always stands
+// where that building stands now.
+function inBuilding(L, id, [lx, lz, w, d], { k = 1, h, open = null }) {
+  const odd = () => sin(L.get(id).turn) !== 0;
+  return {
+    get x() { return L.local(id, [lx * k, lz * k]).x; },
+    get z() { return L.local(id, [lx * k, lz * k]).z; },
+    get w() { return (odd() ? d : w) * k; },
+    get d() { return (odd() ? w : d) * k; },
+    h,
+    open,
+  };
 }
 
-function penSides(add) {
-  const { x, z, width: w, depth: d } = TUNING.pen, t = T.fence, gap = T.penGap, side = (d - gap) / 2;
-  add({ x, z: z - d / 2, w, d: t, h: T.fenceH });
-  add({ x, z: z + d / 2, w, d: t, h: T.fenceH });
-  add({ x: x - w / 2, z, w: t, d, h: T.fenceH });
-  for (const sign of [-1, 1]) add({ x: x + w / 2, z: z + sign * (gap + side) / 2, w: t, d: side, h: T.fenceH }); // (the gap faces the room)
+function penSides(add, L) {
+  const { width: w, depth: d } = TUNING.pen, t = T.fence, gap = T.penGap, side = (d - gap) / 2, solid = box => add(inBuilding(L, 'pen', box, { h: T.fenceH }));
+  solid([0, -d / 2, w, t]);
+  solid([0, d / 2, w, t]);
+  solid([-w / 2, 0, t, d]);
+  for (const sign of [-1, 1]) solid([w / 2, (sign * (gap + side)) / 2, t, side]); // (the gap faces the room)
 }
 
-function dockSides(add, getGate) {
-  const { x, z, size, turn } = TUNING.dock, at = { x, z }, { half: H, width: G } = GATE, k = size / (H * 2), t = T.fence / k;
-  for (const box of [[0, H, H * 2, t], [-H, 0, t, H * 2], [H, 0, t, H * 2], [-(H + G) / 2, -H, H - G, t], [(H + G) / 2, -H, H - G, t]]) {
-    add(onFloor(at, turn, box, k, T.fenceH));
-  }
-  add({ ...onFloor(at, turn, [0, -H, G * 2, t], k, T.fenceH), open: () => (getGate()?.open ?? 0) >= 0.7 });
+function dockSides(add, getGate, L) {
+  const { size } = TUNING.dock, { half: H, width: G } = GATE, k = size / (H * 2), t = T.fence / k;
+  const solid = (box, open = null) => add(inBuilding(L, 'dock', box, { k, h: T.fenceH, open }));
+  for (const box of [[0, H, H * 2, t], [-H, 0, t, H * 2], [H, 0, t, H * 2], [-(H + G) / 2, -H, H - G, t], [(H + G) / 2, -H, H - G, t]]) solid(box);
+  solid([0, -H, G * 2, t], () => (getGate()?.open ?? 0) >= 0.7);
 }
 
-function boothSides(add) {
-  const { x, z } = TUNING.changing, at = { x, z };
-  for (const box of [[0, 40, 100, 8], [-50, 0, 8, 80], [50, 0, 8, 80]]) add(onFloor(at, 0, box, 1, T.boothH));
+function boothSides(add, L) {
+  for (const box of [[0, 40, 100, 8], [-50, 0, 8, 80], [50, 0, 8, 80]]) add(inBuilding(L, 'changing-room', box, { h: T.boothH }));
 }
 
 // A crate on each floor spot is solid while the spot holds one, and so is each loose crate on the open floor: he cannot
@@ -47,27 +57,29 @@ function crateSolids(add, getSlots, getLoose) {
 }
 
 // getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getSlots() and
-// getLoose(): what is on each floor spot and on the open floor, asked each step too.
-export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => []) {
+// getLoose(): what is on each floor spot and on the open floor, asked each step too. L: where each building stands.
+export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => [], L = createLayout()) {
   const { width, depth } = TUNING.room, m = T.margin;
   const blockers = createBlockers({ minX: -width / 2 + m, maxX: width / 2 - m, minZ: -depth / 2 + m, maxZ: depth / 2 - m });
   const add = solid => blockers.add(solid);
-  add({ x: TUNING.ship.x, z: TUNING.ship.z, r: T.ship.r, h: T.ship.h });
-  boothSides(add);
-  penSides(add);
-  dockSides(add, getGate);
+  add({ get x() { return L.get('ship').x; }, get z() { return L.get('ship').z; }, r: T.ship.r, h: T.ship.h });
+  boothSides(add, L);
+  penSides(add, L);
+  dockSides(add, getGate, L);
   crateSolids(add, getSlots, getLoose);
   return blockers;
 }
 
-const inPen = p => Math.abs(p.x - TUNING.pen.x) < TUNING.pen.width / 2 && Math.abs(p.z - TUNING.pen.z) < TUNING.pen.depth / 2;
+const inBox = (p, b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2;
 
 // The waypoints from one spot to another: through the pen's gap when one of them is in the pen and the other is not.
-export function penRoute(from, to) {
-  const { x, z, width } = TUNING.pen, outside = { x: x + width / 2 + 40, z }, inside = { x: x + width / 2 - 40, z };
-  if (inPen(from) === inPen(to)) return [];
-  return inPen(from) ? [inside, outside] : [outside, inside];
+export function penRoute(from, to, L = createLayout()) {
+  const pen = L.get('pen'), dir = L.across('pen'), half = TUNING.pen.width / 2;
+  const at = d => ({ x: pen.x + dir.x * d, z: pen.z + dir.z * d });
+  const inside = at(half - 40), outside = at(half + 40), mine = L.box('pen');
+  if (inBox(from, mine) === inBox(to, mine)) return [];
+  return inBox(from, mine) ? [inside, outside] : [outside, inside];
 }
 
-// Where to stand to use a pad (put a crate on a spot, take one off, take one from a ship slot): in front of it, not on it.
+// Where to stand to use a pad (put a crate on a spot, take one off): in front of it, not on it.
 export const standBy = (point, stand) => ({ x: point.x, z: point.z - stand });
