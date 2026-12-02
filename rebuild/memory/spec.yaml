@@ -109,15 +109,15 @@ ideas:
     area: station
     kind: feature
     status: shaped
-    want: "The game opens in a space station lobby, seen as if you stand inside it, with your own built ship parked in view"
-    questions: "Does the title screen go away completely, or flash first? Is Donovan's character standing there, or is it his view (first person)? Is the station a room with a window to the ship, or a hangar the ship sits in?"
+    want: "The game opens straight into your space station (no title screen), with your own built ship parked there. The station is a level you run around in, not a menu (S49)"
+    questions: none
   - id: S3
     said: "clicking it will have you go to the edit the ship screen"
     date: 2026-12-02
     area: station
     kind: feature
     status: shaped
-    want: "Tapping the ship in the lobby opens the ship builder (today's Hangar and ship builder)"
+    want: "Run to your ship in the station and tap it to work on it in the ship builder (today's Hangar and ship builder)"
     questions: "Is the builder still the top-down parts editor it is today, and does it cost stars as now?"
   - id: S4
     said: "swiping it left or right will scroll through your assets (the jeep and the tractor and anything else thats built that is a vehicle.)"
@@ -126,7 +126,7 @@ ideas:
     kind: feature
     status: shaped
     want: "Swiping left or right in the lobby slides between your vehicles (ship, jeep, tractor, any future vehicle), one in view at a time"
-    questions: "Is the ship always first? Do only vehicles you own show, or locked ones too as greyed shapes? Is the tractor today's farm mower or a new vehicle?"
+    questions: "Now that the station is a level you run around: are the jeep and tractor parked in the station so you run to them, instead of swiping? Is the tractor today's farm mower or a new vehicle?"
   - id: S5
     said: "Clicking the jeep and tractor should open a similar working on it settings page, where you see a top down version like the spaceship"
     date: 2026-12-02
@@ -141,16 +141,16 @@ ideas:
     area: chickens
     kind: feature
     status: shaped
-    want: "The station has a small chicken coop: tap the chickens in the lobby to go there; it has only the basics, and you start with room for 5"
-    questions: "What is chicken island: the Chicken Farm, or the chicken planet? What are the basics (food, water, a nest)? What does raising them here mean if new chickens only come from chicken planet (S16)?"
+    want: "The station has a small fenced chicken pen like chicken planet's, with the basics (food, water, a nest) and room for 5 at first. The chickens walk around inside it, you can pick them up, and when you come into the station your chickens walk back to the pen by themselves. No care needed for now; more later"
+    questions: "You said 'run to the chickens and mend them': is mending healing a hurt chicken, and how does one get hurt?"
   - id: S7
     said: "These are the chickens that will fly with you, you can upgrade your ship to make it so you can have more chickens and what not, but thats further in the future."
     date: 2026-12-02
     area: chickens
     kind: feature
     status: shaped
-    want: "The station's chickens are your crew that flies with you; ship upgrades raise the crew size above 5 (later)"
-    questions: "Is the crew the same as the chickens in today's chicken flight and the gunner chicken in the jeep?"
+    want: "The station's chickens are your crew: the same chickens as today's chicken flight and the jeep's gunner chicken. Ship upgrades raise how many you can take (later)"
+    questions: none
   - id: S8
     said: "All of these things need to the room and capabilites to naturally grow featurs."
     date: 2026-12-02
@@ -222,8 +222,8 @@ ideas:
     area: chickens
     kind: feature
     status: shaped
-    want: "Each chicken is someone: it has a name, ranks up as it goes with you, can die, and new chickens only come from chicken planet (guardrail G9)"
-    questions: "Is a chicken dying okay for Donovan, or is it 'knocked out, back at the station'? What do they rank up from: missions, zombies, flights?"
+    want: "Each chicken is someone: it has a name, ranks up when it goes out on a mission and survives, and can die (in Zombie Jeep it blinks, then poof, gone). New chickens come only from chicken planet (guardrail G9)"
+    questions: "What counts as a mission: one visit to a planet, one Zombie Jeep wave, a whole trip away?"
   - id: S17
     said: "You can do some types of upgrades at the spacestation but not sure what quite yet. Possibly raise some recruits (chickens)."
     date: 2026-12-02
@@ -374,7 +374,7 @@ ideas:
     kind: change
     status: shaped
     want: "Chickens are inventory: you choose which ones fly with you and which stay safe in the station's slots, so prize veterans can stay home (replaces S15)"
-    questions: "Do chickens left at the station still need looking after (food, the coop basics from S6), or do they just wait?"
+    questions: none
   - id: S36
     said: "even if you are in your galaxy. if your spaceship explodes you loose the cargo, including the chickens. ... if you blow up in space and whatever you collected on a planet will blow up as well."
     date: 2026-12-02
@@ -397,46 +397,172 @@ ideas:
     area: inventory
     kind: feature
     status: shaped
-    want: "Docking at the station lets you move things between the ship's slots and the station's slots; when both are full, you must drop something to make room (S28)"
-    questions: "Is docking just landing at your station (Back or Launch home), or a separate dock button in space?"
+    want: "At the station you unload by hand: tap your ship, tap one of its slots, a crate comes out, and you carry it to a free spot on the station floor (S52). When the ship and the floor spots are both full, you must drop something (S28)"
+    questions: "Is docking just flying home to your station, or a separate dock button in space?"
+  - id: S39
+    said: "the beginning of the game is kinda a story. from zombie jeep, to log road, to mountain, to space, to chicken world. Once you leave chicken world. it will direct you to your space station."
+    date: 2026-12-02
+    area: whole-game
+    kind: feature
+    status: shaped
+    want: "A new game starts as a story you play through in order: Zombie Jeep, Log Road, Mountain, space, chicken planet; leaving chicken planet brings you to your space station for the first time"
+    questions: "Does the story keep today's way in (Zombie Jeep wave 9 gives the spaceship, the mountain top has one), or new steps? Can you skip the story on a second save?"
+  - id: S40
+    said: "once that first flow goes through. you can go to zombie jeep, log road, bird word, mountain, and any more. You just continue where you left off."
+    date: 2026-12-02
+    area: whole-game
+    kind: feature
+    status: shaped
+    want: "After the story, every planet is open from the station and space (Bird Words joins the list), and each one carries on from where you left it"
+    questions: none
+  - id: S41
+    said: "zoombie jeep will have more levels, and will open more areas and naturally grow and get harder."
+    date: 2026-12-02
+    area: zombie
+    kind: feature
+    status: shaped
+    want: "Zombie Jeep keeps adding levels that open new areas and get harder; levels are data so more can be added (pillar P7)"
+    questions: none
+  - id: S42
+    said: "mountains will have more peaks to climb like it already does."
+    date: 2026-12-02
+    area: mountain
+    kind: feature
+    status: shaped
+    want: "Mountain Climb keeps its growing list of peaks, as it does today; peaks are data so more can be added"
+    questions: none
+  - id: S43
+    said: "log road will have another log road you drive on with a different finish, you just jump over and log that goes all the way across and you continue driving."
+    date: 2026-12-02
+    area: logroad
+    kind: feature
+    status: shaped
+    want: "Log Road gets a second road with a different finish: you jump a log that goes all the way across the road and keep driving onto the next road"
+    questions: none
+  - id: S44
+    said: "yes everywhere uses the same currency and assets. so the same jeep for all and what not."
+    date: 2026-12-02
+    area: whole-game
+    kind: rule
+    status: shaped
+    want: "One currency and one set of assets across every mode: the jeep you upgrade is the same jeep in Zombie Jeep, Log Road and Mountain (guardrail G14)"
+    questions: none
+  - id: S45
+    said: "coop wifi is available for now locally (it might get a oracle instance in the future, but for now just local) Im not sure how to handle the two people on the same tablet quite yet."
+    date: 2026-12-02
+    area: coop
+    kind: feature
+    status: shaped
+    want: "Co-op runs over local wifi for now; an online server may come later, and two players on one tablet is undecided (the network stays in core/net.js so either can be added)"
+    questions: none
+  - id: S46
+    said: "lets make it planet centric for now, and in coop just say its not available so we can add on it later."
+    date: 2026-12-02
+    area: coop
+    kind: rule
+    status: shaped
+    want: "Each planet says whether it supports co-op; on one that does not yet, co-op players are told it is not available there, instead of it breaking (guardrail G15)"
+    questions: none
+  - id: S47
+    said: "we might make quick warp a feature, but not now."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: raw
+  - id: S48
+    said: "you see donovans character, there will be diferent skins. clicking him you can change his look."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "You see Donovan's character in the station; tapping him opens a looks page to pick a skin; skins are a list so more can be added"
+    questions: "Do skins cost stars, or are they earned or free?"
+  - id: S49
+    said: "maybe dont have a lobby like screen. have it like a level where you can run around. run to your spaceship and work on it, run to the chickens and mend them"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "The station is a level you run around in with the same controls as every mode: run to your ship to work on it, run to the chicken pen, and so on (replaces the lobby screen of S2)"
+    questions: none
+  - id: S50
+    said: "have a open docking spot for someone else. if you join there lobby. so tablet joins pc, there ship shows (we can go into trading, but for now it just shows)"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "The station has an open docking spot for a co-op guest: when the tablet joins the PC's station, the guest's ship appears there (trading comes later)"
+    questions: "Does the guest's Donovan run around in the host's station too?"
+  - id: S51
+    said: "get into your ship and press launch once everyone is in there ship and has clicked ready."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "To leave, you get into your ship; Launch works once every player is in their ship and has pressed Ready (alone, just get in and Launch)"
+    questions: none
+  - id: S52
+    said: "the slots for the space station will be spots on the ground. you can click your spaceship, click a slot in your spaceship and a crate is shown. run it to the slot on the ground and the crate sits there. inventory is literal not just on a screen."
+    date: 2026-12-02
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "The station's slots are spots on the floor. Tap your ship, tap one of its slots, and a crate appears; you carry it to a floor spot and it sits there. Inventory is real things in the world, not only a screen (guardrail G13)"
+    questions: "Can you carry a crate back from the floor into the ship the same way? Do chickens get carried too, or do they walk?"
+  - id: S53
+    said: "I feel maybe the first thing you should build is the space station this seems like it needs to be visual to complete."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "Build the space station first, as the first thing you can see and play in the rebuild, so the rest of the design can be tried in it"
+    questions: none
 
 questions:
   - id: Q1
     ask: "How old is Donovan, and how well does he read? (sets how much text, how hard Bird Words gets, button sizes)"
     area: whole-game
-    status: open
+    status: parked
+    why: "owner will decide later (2026-12-02)"
   - id: Q2
     ask: "Which modes does he play most, which does he skip, and why do you think?"
     area: whole-game
-    status: open
+    status: parked
+    why: "owner will decide later (2026-12-02)"
   - id: Q3
     ask: "In each mode, what is the one thing he would be upset to lose? (fills each mode's keep)"
     area: whole-game
-    status: open
+    status: parked
+    why: "owner will decide later (2026-12-02)"
   - id: Q4
     ask: "Should modes merge, split or go? (Log Road and Mountain share the jeep; is Log Road its own place?)"
     area: whole-game
-    status: open
+    status: answered
+    answer: "Keep them all. The start is a story: Zombie Jeep, Log Road, Mountain, space, chicken world, then your station; after that you pick any mode and continue where you left off (S39-S43)"
   - id: Q5
     ask: "One progress thread across every mode (stars, ship parts, chickens) or does each mode stand alone?"
     area: whole-game
-    status: open
+    status: answered
+    answer: "One thread: the same currency and the same assets everywhere, the same jeep in every mode (S44)"
   - id: Q6
     ask: "Is co-op still played, and by whom on which devices? Keep, simplify or drop it?"
     area: coop
-    status: open
+    status: answered
+    answer: "Keep it on local wifi for now (maybe an Oracle server later); two players on one tablet is undecided; planet by planet, and where it is not built yet say so (S45, S46)"
   - id: Q7
     ask: "The Space Rocks rock round is switched off in the old game. Bring it back or drop it?"
     area: space
-    status: open
+    status: answered
+    answer: "Drop it (2026-12-02)"
   - id: Q8
-    ask: "Should the rebuild look like the old game, or is this the time for a new look?"
+    ask: "Should the rebuild look like the old game, or is this the time for a new look? (being discussed: the art style, not only better graphics)"
     area: whole-game
     status: open
   - id: Q9
     ask: "How long does he play at a time, and does he play alone? (sets saving, checkpoints, and anything online)"
     area: whole-game
-    status: open
+    status: parked
+    why: "owner will decide later (2026-12-02)"
 
 guardrails:
   - id: G1
@@ -503,5 +629,15 @@ guardrails:
   - id: G13
     rule: "One inventory: everything you can carry is an item type in a registry (name, icon, stack size); the ship, the station and any future vehicle are containers whose slot counts come from data. No mode keeps its own pile. Tests: a full container refuses more, a stack never passes its size, dropping removes exactly that slot and is recorded"
     why: "one way to hold things everywhere, room for new items, and nothing lost except by a drop or a rule"
-    from: S28, S30, S31, S32, S34, S38, P7
+    from: S28, S30, S31, S32, S34, S38, S52, P7
+    status: proposed
+  - id: G14
+    rule: "One wallet and one garage: currency and owned assets live in one place in the save; a mode reads and spends them through core, never keeps its own copy (the owner rule for saving already blocks a mode's own storage)"
+    why: "the same jeep and the same stars in every mode"
+    from: S44
+    status: proposed
+  - id: G15
+    rule: "Every planet declares whether it supports co-op; the gate fails if a planet does not say, and the smoke page checks that an unsupported planet shows 'not available' to a second player instead of breaking"
+    why: "co-op grows planet by planet without breaking the rest"
+    from: S46
     status: proposed
