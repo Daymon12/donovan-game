@@ -1086,6 +1086,16 @@ ideas:
     questions: none
     seen_when: "hold a crate and slide: it stays under the finger the whole way, never jumping to one place first"
     step: R6
+  - id: S116
+    said: "the jet pack should make you move double the speed. but slowly like you are building speed."
+    date: 2026-12-02
+    area: kit
+    kind: feature
+    status: planned
+    want: "While the jetpack is lit the player moves up to double his walking speed, but he builds up to it gradually (starts at walking speed and speeds up the longer it burns); it falls away again after the jetpack goes out. In the kit walker, so every mode has it"
+    questions: none
+    seen_when: "hold to jet toward a far spot: he starts at walking pace and picks up speed to twice that; let go and he slows back down"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

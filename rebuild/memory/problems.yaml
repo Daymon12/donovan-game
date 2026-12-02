@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-02T18:25:47Z
+reviewed: 2026-12-02T18:30:36Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -175,3 +175,11 @@ problems:
     sooner: "a test that plays the station from a brand-new save with no setup, as a new player would, instead of filling the ship by hand first"
     status: guarded
     guard: test: "a brand-new save: crates wait in view by the ship, and one taps across to a white square"
+  - id: B21
+    date: 2026-12-02
+    step: R6
+    what: "The force lifted a crate off a circle from the wrong place: a crate on a circle sits relative to the circle, so its own position was taken as the floor's and it jumped to the middle of the room before following the finger. The first fix (keeping the grab offset) did not touch this, and I checked it only by lifting from a ship slot, which has no such problem"
+    caught_by: owner
+    sooner: "a test that lifts from every kind of source (a circle, a ship slot, a loose crate, the pen) and checks where it floats from, and a preview check that lifts the same kind of thing the owner described"
+    status: guarded
+    guard: test: "a lifted crate starts floating exactly where it was, whether it sat on a circle, in a slot or loose: no jump to a default place first (S115)"

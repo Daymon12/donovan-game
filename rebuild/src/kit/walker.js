@@ -5,18 +5,25 @@
 // spot it was lit from (S102): it sputters (the flame spits and flickers while they start to sink), then cuts out, and it
 // lights again only once they are on the ground (S107). Every fall speeds up like gravity: quick, never a float.
 // Blockers (kit/collide.js, S104) stop them like the old farm's canStep: straight on, else slide along x, else along z;
-// a goal inside a solid (the ship) counts as reached as soon as they are touching it. goTo can route through waypoints.
+// a goal inside a solid (the ship) counts as reached as soon as they are touching it. The jetpack also builds
+// speed: up to double the walking speed, gradually while it burns (S116). goTo can route through waypoints.
 import { swing, dangle } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 90, touch: 70,
-  gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75 });
+  gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400 });
 
 export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
-  let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0;
+  let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const light = on => {
     jet = on;
     if (node.flame) node.flame.setEnabled(on);
+  };
+  // The jetpack builds speed (S116): up to jetSpeed times the walking speed, gradually while it burns. In the air after it
+  // goes out they keep most of it (momentum); back on the ground it falls away quickly.
+  const build = dtMs => {
+    const air = node.position.y > 0, down = air ? dtMs / num('jetCoastMs') : dtMs / num('jetDropMs');
+    boost = jet ? Math.min(1, boost + dtMs / num('jetRampMs')) : Math.max(0, boost - down);
   };
   // The cut-off: at jetHeight above the take-off spot it starts to sputter, and when that is over the flame is out.
   const burn = () => {
@@ -58,6 +65,10 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
       return jet;
     },
     // Cut out at the top and not landed yet: no lighting it again.
+    // How much speed the jetpack has built, 0 (walking) to 1 (full).
+    get boost() {
+      return boost;
+    },
     get spent() {
       return spent;
     },
@@ -70,6 +81,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
     update(dtMs) {
       const p = node.position;
       clock += dtMs;
+      build(dtMs);
       burn();
       const lit = sputter > 0 ? spit(dtMs) : false;
       if (jet) {
@@ -84,7 +96,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
       const pose = d => node.legs && (p.y > 0 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
       if (!goal) return pose(0);
       const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
-      const step = tuning.speed * dtMs, mid = !!goal.via.length;
+      const step = tuning.speed * (1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
       node.rotation.y = Math.atan2(dx, dz);
       if (d <= Math.max(step, tuning.reach)) return reached(aim, mid, pose);
       if (!mid && d <= tuning.touch && blockers?.blocked(goal.x, goal.z, 0)) return finish(pose); // (touching the ship)

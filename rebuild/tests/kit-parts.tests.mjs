@@ -408,6 +408,29 @@ run({
     assert.deepEqual(zooms, [0.8], 'a pinch goes to the view, not to a thing');
     target.dispose();
   },
+  'the jetpack builds speed: walking pace at first, double the longer it burns, kept in the air, lost on the ground (S116)': () => {
+    const high = createWalker(makePerson(scene), { tuning: { ...WALK, jetHeight: 100000 } }), person = high.node;
+    const pace = (w, frames) => {
+      const x0 = w.node.position.x;
+      for (let i = 0; i < frames; i++) w.update(16);
+      return (w.node.position.x - x0) / (frames * 16);
+    };
+    high.goTo({ x: 1e7, z: 0 });
+    assert.ok(Math.abs(pace(high, 20) - WALK.speed) < 1e-9, 'walking pace without the jetpack');
+    high.jetpack(true);
+    const early = pace(high, 8), middle = pace(high, 20), late = pace(high, 20), top = pace(high, 20);
+    assert.ok(early < middle && middle < late, 'it keeps picking up speed');
+    assert.ok(early < WALK.speed * 1.25, 'slowly at first');
+    assert.ok(Math.abs(top - WALK.speed * WALK.jetSpeed) < 0.001, 'topping out at double the walking speed');
+    high.jetpack(false);
+    const coasting = pace(high, 5);
+    assert.ok(coasting > WALK.speed * 1.8, 'he keeps his speed as momentum while still in the air');
+    person.position.y = 0;
+    const slowing = [pace(high, 8), pace(high, 8), pace(high, 8), pace(high, 8)];
+    assert.ok(slowing.every((v, i) => i === 0 || v < slowing[i - 1]), 'on the ground it falls away');
+    assert.ok(Math.abs(slowing[3] - WALK.speed) < 0.01, 'back to walking pace');
+    person.dispose();
+  },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);
     hen.kind = 'chicken';
