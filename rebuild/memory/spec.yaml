@@ -628,7 +628,47 @@ ideas:
     kind: rule
     status: shaped
     want: "On the code side, a contributor either joins an existing galaxy folder (added to its members, so they may change it) or makes their own galaxy folder, which starts as the stock game (the stock planets and story by reference, not copies) and grows from there (guardrails G5, G20)"
-    questions: "Are players and contributors the same people (every player has a GitHub folder), or is the folder only for people who write planets, while players join stations in the game?"
+    questions: none
+  - id: S68
+    said: "local play is whatever is downloaded and pushed. Thats what i mean by stock. Its what everyone gets. you can play without the internet just your home wifi with people in your house."
+    date: 2026-12-02
+    area: whole-game
+    kind: rule
+    status: shaped
+    want: "Stock is the game as it is downloaded: the same for everyone. Stock plays with no internet, alone or with people in your house over your home wifi"
+    questions: none
+  - id: S69
+    said: "You can build on your galaxy with your agent to be able to have a local git and push to the server."
+    date: 2026-12-02
+    area: universe
+    kind: feature
+    status: shaped
+    want: "A galaxy owner builds their galaxy on their own computer with their own AI agent, in a local git copy, and pushes it to the server. The starter folder comes with this funnel (gate, checks, plan, spec) scoped to their galaxy, so their agent works inside the same guardrails"
+    questions: none
+  - id: S70
+    said: "To join the server and to see other peoples galaxys, you have to have an account."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "Going online (joining the server, seeing and visiting other people's galaxies) needs an account; stock local play never does"
+    questions: "Does a parent make and control a child's account (who they can meet, whether they can go online)?"
+  - id: S71
+    said: "There are two choices for the accounts. Join a space station and dont get a folder. create a galaxy you get a folder."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "Two kinds of account: a member joins someone's space station and gets no folder; a creator makes a galaxy and gets its folder. Players and contributors are the same accounts, and only creators write code (answers S67's question)"
+    questions: none
+  - id: S72
+    said: "The standards that have to happen that the people have in stock and cant change is whats in the stock game. Thats the not modded stuff basically. Thats what ties everything together and makes it possible to join the server. anything else in the spacestation is theres to make whatever they want. Its whats standard and what happens when you create a folder. everything inside the galaxy everything. you can make it a fps call of duty once you leave the spaceship."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "The stock game is the standard nobody can change: the ship, slots and crates, chickens, currency, travel, the save and trip rules, the standard parts of the station. That standard is what lets everyone meet on the server. Everything else is the creator's: the rest of their station and everything inside their galaxy, down to a completely different game once you step out of the ship. The only rules at the edge are what happens when you arrive and leave (your crew and cargo, the safe pad, the loss rules) (guardrails G21, G22)"
+    questions: "Which parts of the station are standard (the dock, the ship, the floor spots, the pen?) and which are the creator's to change?"
 
 questions:
   - id: Q1
@@ -777,4 +817,14 @@ guardrails:
     rule: "Stock galaxy by reference: a new galaxy folder lists the stock planets and story instead of copying them, so fixes to the stock game reach every galaxy; galaxy folders list their members (replacing owner.txt), and planet-guard lets only members change a folder. Test: an empty new galaxy plays the stock story from start to station"
     why: "anyone can start their own galaxy with the whole stock game, and members-only folders keep the sandbox"
     from: S67, S24, S13
+    status: proposed
+  - id: G21
+    rule: "The stock line: one versioned list says which files and rules are stock. Galaxy folders cannot change stock files (planet-guard on push), and the server accepts a galaxy only if it passes the edge tests (crew and cargo handed back, safe pad, loss rules, co-op declared, no stars from nothing) against the stock version it says it was built for"
+    why: "the standard is what lets everyone meet on the server, so nobody can bend it"
+    from: S72, S68, G7, G10, G12, G15, G18
+    status: proposed
+  - id: G22
+    rule: "Galaxies run sandboxed: a galaxy's code runs in a walled-off frame in the browser and can talk to the stock game only through the galaxy kit's messages; it can never read your save, your account or another galaxy. Test: a hostile test galaxy tries each of these and fails"
+    why: "a visitor runs code written by a stranger; the sandbox is what makes 'anything inside a galaxy' safe"
+    from: S72, S25, S70
     status: proposed
