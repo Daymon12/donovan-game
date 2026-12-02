@@ -2,7 +2,8 @@
 // kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js), every kind
 // of ship part has a model, the controls turn the same pointer moves into the same gestures from a finger and a mouse
 // (kit/controls/gestures.js, guardrail G25), the action map finds the thing under the finger or falls back to the
-// ground (kit/controls/actions.js), and walking, the jetpack and the follow camera move (kit/walker.js, kit/camera.js).
+// ground (kit/controls/actions.js), the jetpack's one way in (tap, then hold the floor: fly there, S97), and walking,
+// the jetpack and the follow camera move (kit/walker.js, kit/camera.js).
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 
@@ -14,7 +15,7 @@ const { makeCrate } = await import('../src/kit/crate.js');
 const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src/kit/ship/parts.js');
 const { buildShip } = await import('../src/kit/ship/model.js');
 const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
-const { createActions } = await import('../src/kit/controls/actions.js');
+const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
 const { createWalker, touches } = await import('../src/kit/walker.js');
 const { makeFollowCamera } = await import('../src/kit/camera.js');
 const { glow } = await import('../src/kit/paint.js');
@@ -92,6 +93,22 @@ run({
     under = null;
     assert.equal(actions.handle({ type: 'tap' }), null);
     assert.deepEqual(seen, ['ship:ship', 'ground-hold']);
+  },
+  'the jetpack: hold the floor to fly to that spot, let go anywhere to come down, and never while you cannot fly (S97)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    let under = { node: null, point: { x: 200, z: 0 } }, canFly = true;
+    const actions = addJetpack(createActions(() => under), w, { canFly: () => canFly });
+    assert.equal(actions.handle({ type: 'hold' }), 'ground');
+    for (let i = 0; i < 20; i++) w.update(16);
+    assert.ok(w.jetting && person.position.y > 0 && person.position.x > 0, 'lifting off toward the held spot');
+    under = null;
+    assert.equal(actions.handle({ type: 'holdEnd' }), 'jetpack', 'letting go off the floor still lands');
+    assert.equal(w.jetting, false);
+    canFly = false;
+    under = { node: null, point: { x: 0, z: 0 } };
+    actions.handle({ type: 'hold' });
+    assert.equal(w.jetting, false);
+    person.dispose();
   },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);

@@ -1,6 +1,7 @@
 // Walking (tap-to-go, S81): moves a node over the ground toward a point at a steady speed, turning to face where it
 // goes, swinging a person's arms and legs, and calling arrive() on getting there. Running into things is a distance
-// check (touches), so "carry a crate into the ship" works the same everywhere. The jetpack lifts while it is on.
+// check (touches), so "carry a crate into the ship" works the same everywhere. The jetpack lifts while it is on (and the player
+// flies toward the goal; kit/controls/actions.js addJetpack says when).
 import { swing } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 90, fall: 0.2 });
@@ -18,6 +19,9 @@ export function createWalker(node, { tuning = TUNING } = {}) {
     },
     get walking() {
       return !!goal;
+    },
+    get jetting() {
+      return jet;
     },
     jetpack(on) {
       jet = on;

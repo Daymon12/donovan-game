@@ -38,6 +38,21 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
   };
 }
 
+// The jetpack (S97), the same in every place: tap where to go, then press and hold on the floor and the player lifts
+// off and flies to the spot under the finger; letting go, wherever the finger is (even off the floor), brings them
+// down. It is the jetpack's only way in: holding yourself does nothing. walker: kit/walker.js; canFly() says no while
+// the player cannot fly (inside the ship).
+export function addJetpack(actions, walker, { canFly = () => true } = {}) {
+  actions.on('person', { hold: () => {} }); // (holding yourself is not a way in)
+  actions.on('ground', { hold: ({ point }) => { if (canFly()) { walker.goTo(point); walker.jetpack(true); } } });
+  const handle = actions.handle;
+  actions.handle = gesture => {
+    if (gesture.type === 'holdEnd' && walker.jetting) return walker.jetpack(false), 'jetpack';
+    return handle(gesture);
+  };
+  return actions;
+}
+
 // The closest node to a point on the ground, if it is within reach.
 function nearest(nodes, point, reach) {
   let best = null, bestD = reach;

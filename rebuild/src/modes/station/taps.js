@@ -1,8 +1,9 @@
 // What each gesture does in the station (guardrail G25): tap a thing to walk over and act on it, and every move goes
 // through core/home.js and is saved at once. Tap the ship with empty hands to climb in, tap anywhere to climb out
 // (S51). Hold a slot or a floor crate and it wiggles; tap it again to throw it away, or tap anything else to stop
-// (S79). A move that cannot happen shakes the thing that refused it (feel.js). Hold yourself for the jetpack.
-import { createActions, scenePicker } from '../../kit/controls/actions.js';
+// (S79). A move that cannot happen shakes the thing that refused it (feel.js). Tap where to go, then press and hold on the
+// floor to jetpack there (S97, the kit's one way, the same in every place).
+import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, nextSkin, throwAway } from '../../core/home.js';
 import { slotX } from './cargo.js';
 import { TUNING } from './tuning.js';
@@ -81,6 +82,5 @@ export function stationTaps(scene, game, s, walker) {
       return true;
     }),
   });
-  on('person', { hold: () => walker.jetpack(true), holdEnd: () => walker.jetpack(false) });
-  return actions;
+  return addJetpack(actions, walker, { canFly: () => !s.aboard });
 }

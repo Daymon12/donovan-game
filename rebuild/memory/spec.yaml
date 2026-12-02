@@ -49,7 +49,7 @@ pillars:
     text: "Works offline on the iPad home screen"
     status: agreed
   - id: P4
-    text: "Tap things to make things happen, the same way everywhere in the stock game, on phone, tablet and PC alike: tap an asteroid to shoot it, tap the jeep to get in, tap a chicken to pick it up, run into your ship to put things in, press and hold yourself for the jetpack. No buttons for actions (owner's own words, S78; tweaked as the game is made)"
+    text: "Tap things to make things happen, the same way everywhere in the stock game, on phone, tablet and PC alike: tap an asteroid to shoot it, tap the jeep to get in, tap a chicken to pick it up, run into your ship to put things in, tap where to go, then press and hold to jetpack there. No buttons for actions (owner's own words, S78; tweaked as the game is made)"
     status: agreed
   - id: P5
     text: "Back always works, from anywhere, and never freezes"
@@ -751,7 +751,7 @@ ideas:
     area: kit
     kind: rule
     status: built
-    want: "Tap-to-act everywhere: tapping a thing does that thing's action (asteroid: shoot it; jeep: get in; chicken: pick it up); carrying something and running into your ship puts it in; press and hold on your own character starts the jetpack. A mouse click is a tap, so phone, tablet and PC play the same. No on-screen buttons for actions (pillar P4, guardrail G25)"
+    want: "Tap-to-act everywhere: tapping a thing does that thing's action (asteroid: shoot it; jeep: get in; chicken: pick it up); carrying something and running into your ship puts it in; tap where to go, then press and hold and the jetpack flies you there (S97). A mouse click is a tap, so phone, tablet and PC play the same. No on-screen buttons for actions (pillar P4, guardrail G25)"
     questions: none
     seen_when: "tap, hold, drag and run-into work the same with a finger and a mouse (tested), and the station uses only them plus the Launch button"
     step: R5
@@ -903,9 +903,11 @@ ideas:
     date: 2026-12-02
     area: kit
     kind: change
-    status: shaped
-    want: "The jetpack starts with a tap and then a tap-and-hold (a double tap whose second press stays down): the player rises while the finger stays down and comes down when it lifts, the same in the station and every mode"
-    questions: "Today the jetpack is press-and-hold on the player; should tap-then-hold replace that or work as well?; Tap-then-hold anywhere on the screen, or on the player only?"
+    status: planned
+    want: "The jetpack's one way in (owner 2026-12-02: 'he will fly in the direction that you tapped. so you are going to that tapped location and you press and hold to make him jetpack. no othere way for now. trying to establish boundaries'): tap a spot to go there, then press and hold on the floor and the player rises and flies to the spot under the finger; letting go brings them down. Holding yourself no longer starts it. Built in kit/controls so every mode uses it the same"
+    questions: none
+    seen_when: "in the station, tap a spot then press and hold: the player lifts off and flies there, and drops when you let go; holding the player does nothing"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -1086,7 +1088,7 @@ guardrails:
     from: S75, S69, G20
     status: proposed
   - id: G25
-    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold self: jetpack; hold slot: wiggle; tap wiggling slot: delete; drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
+    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold the floor: jetpack there (S97); hold slot: wiggle; tap wiggling slot: delete; drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
     why: "easy controls that are the same throughout the game, on phone, tablet and PC"
     from: S78, S79, P4, G1
     status: built

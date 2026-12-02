@@ -3,7 +3,7 @@
 // src/modes/station/feel.js, src/modes/station/dock.js) and the moves it makes
 // in the save (src/core/home.js) with a fake Babylon and page: every room in the rooms list is built (G8), the ship
 // is parked, Launch is dark, taps move crates between the ship's slots and the floor spots, chickens go from the ship
-// to the pen and back, the pen holds five, the changing room changes the look, and nothing moves for a non-member.
+// to the pen and back, the pen holds five, the changing room changes the look, the jetpack flies to a held spot, and nothing moves for a non-member.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom } from './helpers/fake-dom.mjs';
@@ -234,6 +234,21 @@ run({
     for (let i = 0; i < 40; i++) place.update(16);
     assert.equal(s.dockGate.open, 0);
     assert.equal(right.position.x, shut);
+  },
+  'the jetpack: tap a spot, then hold the floor and the player flies there; holding the player does nothing (S97)': () => {
+    const { s, scene, place, gesture } = enter();
+    gesture('hold', s.player);
+    assert.equal(s.player.position.y, 0, 'holding yourself is not a way in');
+    const floorMesh = scene.meshes.find(m => m.name === 'floor'), to = { x: -100, y: 0, z: -150 };
+    scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: to };
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    for (let i = 0; i < 30; i++) place.update(16);
+    assert.ok(s.player.position.y > 0, 'up in the air');
+    for (let i = 0; i < 200; i++) place.update(16);
+    assert.equal(s.player.position.x, to.x);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let i = 0; i < 100; i++) place.update(16);
+    assert.equal(s.player.position.y, 0, 'down again');
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();
