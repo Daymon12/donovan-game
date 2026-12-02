@@ -10,6 +10,15 @@ const problems = require('../tools/problems.cjs');
 const { parsePlan, readPlan } = require('../tools/plan-file.cjs');
 const { readSpec } = require('../tools/spec-file.cjs');
 const stop = require('../harness/stop.cjs');
+const { stepIssues } = require('../tools/gate-steps.cjs');
+const { reviewProblem } = require('../tools/commit-guard.cjs');
+
+// A plan and spec for the step gate: R1 builds G1 and carries S1; G2 belongs to R2.
+const stepPlan = (r1 = {}, r2 = {}) => ({ steps: [
+  { id: 'R1', status: 'done', guards: 'G1', ...r1 }, { id: 'R2', status: 'todo', guards: 'G2', ...r2 }] });
+const stepSpec = (g1 = 'built', s1 = 'built') => ({
+  guardrails: [{ id: 'G1', status: g1 }, { id: 'G2', status: 'proposed' }], ideas: [{ id: 'S1', step: 'R1', status: s1 }] });
+const stepDetails = (plan, spec) => stepIssues(plan, spec).map(i => i.detail).join('\n');
 
 const ENTRY = ['  - id: B1', '    date: 2026-12-02', '    step: R1', '    what: it broke', '    caught_by: test', '    sooner: a test'];
 const logOf = (...extra) => parsePlan(['reviewed: 2026-12-02T00:00:00Z', 'problems:', ...ENTRY, ...extra].join('\n'));
@@ -52,6 +61,23 @@ run({
     assert.equal(stop.holdReason(clean), '');
     const reason = stop.holdReason({ ...clean, unreviewed: [{ failed: [{ suite: 'tools/gate.cjs', first: '[owner] saving' }] }] });
     assert.match(reason, /1 failed check run\(s\) not reviewed yet \(\[owner\] saving\)/);
+  },
+  'step gate: a step is done only when its guards and the ideas it carries are built': () => {
+    assert.equal(stepDetails(stepPlan(), stepSpec()), '');
+    assert.match(stepDetails(stepPlan(), stepSpec('proposed')), /R1 is done but its guard G1 is not built/);
+    assert.match(stepDetails(stepPlan(), stepSpec('built', 'planned')), /spec idea S1 it carries is planned, not built/);
+    assert.equal(stepDetails(stepPlan({ status: 'doing' }), stepSpec('proposed', 'planned')), '');
+  },
+  'step gate: every unbuilt guardrail belongs to exactly one step, and every step says its guards': () => {
+    assert.match(stepDetails(stepPlan({}, { guards: 'none' }), stepSpec()), /guardrail G2 is not built and no step's guards has it/);
+    assert.match(stepDetails(stepPlan({}, { guards: 'G1, G2' }), stepSpec()), /G1 is in the guards of both R1 and R2/);
+    assert.match(stepDetails(stepPlan({}, { guards: 'G9' }), stepSpec()), /R2 guards G9, which is not a guardrail/);
+    assert.match(stepDetails(stepPlan({}, { guards: undefined }), stepSpec()), /R2 needs guards:/);
+  },
+  'review gate: a commit waits until failed checks are reviewed': () => {
+    assert.equal(reviewProblem([]), '');
+    const runs = [{ failed: [{ suite: 'tools/gate.cjs', first: '[owner] saving' }] }];
+    assert.match(reviewProblem(runs), /1 failed check run\(s\) not reviewed \(\[owner\] saving\)/);
   },
   'hooks read input that starts with a byte-order mark': () => {
     const r = spawnSync(process.execPath, [path.join(REBUILD, 'harness/stop.cjs')], { input: '﻿{"stop_hook_active":true}', encoding: 'utf8' });

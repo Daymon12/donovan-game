@@ -19,6 +19,7 @@ steps:
     title: "Funnel: gate, checks, commit guard, ship, plan and the Claude Code hooks"
     status: done
     replaces: none
+    guards: none
     done_when: "every gate rule is proven by a fixture test, check.cjs passes, and the git and Claude Code hooks are wired"
     audited: "2026-12-02 | fixed: hook input with a byte-order mark, untracked files hidden in folders; 25 fixture cases cover every gate rule"
   - id: R1
@@ -26,6 +27,7 @@ steps:
     title: "Spec: find out what the owner wants (memory/spec.yaml), enough to start building"
     status: done
     replaces: none
+    guards: none
     done_when: "the vision is written; the pillars and the ideas R2 to R6 carry (foundation and station) are agreed; everything else may stay open and is settled before the step that carries it"
     audited: "2026-12-02 | vision written; 7 of 7 pillars agreed; 22 ideas planned for R2-R6 with seen_when; 3 ideas retired when the owner changed a rule (S15, S23, S32); the rest stays open in the spec"
   - id: R2
@@ -33,6 +35,7 @@ steps:
     title: "Foundation: stage fit, engine and render loop, one scene per place, Back, ui helpers with no hint text (G16)"
     status: done
     replaces: src/main.js, src/touch.js
+    guards: G16
     done_when: "a demo place enters and leaves 20 times in a test with nothing left behind; the preview shows an empty scene at iPad size; Back works"
     audited: "2026-12-02 | fixed: replaces claimed world.js, screens.js and hud.js, which R2 does not cover (moved to R5, R6, R7); fake Babylon camera bug; checked in the browser: 20 trips and 25 Backs leave 1 scene, landscape and portrait fit, no console errors"
   - id: R3
@@ -40,91 +43,106 @@ steps:
     title: "Save and the lists: one versioned save that imports the old game's data, item, vehicle, chicken and skin lists, slot containers, one wallet, the trip record, station members"
     status: done
     replaces: src/stars.js
-    done_when: "tests prove G2 (old save imports with nothing lost), G8, G9, G11, G13, G14 and G19; storage lives only in core/save.js"
+    guards: G2, G9, G11, G13, G14, G19
+    done_when: "tests prove its guards (G2: old save imports with nothing lost); storage lives only in core/save.js"
     audited: "2026-12-02 | fixed: the ship key is donovan-ship2-blue (found in the real browser, B11); replaces claimed 4 old files R3 does not port, moved to R4, R9, R14 and a new gate rule (B12); the gate refused node built-ins in tests (B10). G2, G9, G11, G13, G14, G19 built; G8's gate half and G10's rule tests come with R6"
   - id: R4
     area: tooling
     title: "Release and smoke: version in one file, the offline file list generated (G4), a smoke page that enters every place, presses Back and finds leaks (G3)"
     status: todo
     replaces: sw.js, src/version.js, src/update.js
+    guards: G3, G4
     done_when: "adding a game file without regenerating the list fails the gate; a place that throws or leaks fails the smoke page"
   - id: R5
     area: kit
     title: "Station parts: run controls and camera, Donovan with skins, his ship from builder parts, hen, crate, sound"
     status: todo
     replaces: src/sound.js, src/world.js
+    guards: G25
     done_when: "each part is built and disposed in a test; Donovan runs around an empty scene in the preview with the same controls every place will use"
   - id: R6
     area: station
     title: "The space station (replaces the old title screens): run around, your ship parked, chicken pen (5, pick up, walk home), floor spots, crates from ship slots, changing room, co-op dock, Launch"
     status: todo
     replaces: src/screens.js
+    guards: G8, G10
     done_when: "the owner and Donovan play it on the iPad: the game opens straight into the station with no title and no hint text, loading the save (core/save.js) at start-up; Launch stays dark until R7; G8's gate half (no list written in place code) and G10's per-rule tests are built"
   - id: R7
     area: space
     title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
     status: todo
     replaces: src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js, src/hud.js
+    guards: none
     done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
   - id: R8
     area: kit
     title: "Planet kit: safe pad with a drop box, joining and reviving, crew and cargo in and out, co-op declared, the inventory bar"
     status: todo
     replaces: none
+    guards: G7, G15, G17, G18
     done_when: "a test planet built only with the kit passes G7, G15, G17 and G18"
   - id: R9
     area: core
     title: "One connection layer and local co-op: net.js with the local wifi plug and a fake plug, the PC hosts and the tablet joins, the guest's ship at the dock, Ready and Launch together"
     status: todo
     replaces: src/local-coop.js, src/local-coop.css, src/local-jeep.js, src/online-pairing.js, src/coop-config.js, src/wiimote.js, lan.html, src/profile.js
+    guards: G23
     done_when: "G23 passes; the owner on the PC and Donovan on the tablet launch together from the station"
   - id: R10
     area: zombie
     title: "Zombie Jeep on the planet kit (story step 1), its levels as data, the jeep workshop replacing the jeep shop"
     status: todo
     replaces: src/zombie.js, src/jeepshop.js
+    guards: none
     done_when: "plays like today in the preview, alone and together; smoke page passes"
   - id: R11
     area: logroad
     title: "Log Road on the planet kit (story step 2), plus the second road with the full-width log jump"
     status: todo
     replaces: src/logroad.js
+    guards: none
     done_when: "plays like today plus the second road; smoke page passes"
   - id: R12
     area: mountain
     title: "Mountain Climb on the planet kit (story step 3), peaks as data"
     status: todo
     replaces: src/mountain.js
+    guards: none
     done_when: "plays like today in the preview; smoke page passes"
   - id: R13
     area: chickens
     title: "Chicken planet and chicken flight (story step 5): the story runs from Zombie Jeep to your station for the first time"
     status: todo
     replaces: src/chickenfarm.js, src/chickenflight.js
+    guards: none
     done_when: "a new save plays the whole story and arrives at the station; farm features added to the old game since legacy_base are in"
   - id: R14
     area: bird
     title: "Bird Words exactly as it is, as a planet that shows text"
     status: todo
     replaces: src/bird.js, src/settings.js
+    guards: none
     done_when: "plays exactly like today; it is the only place that shows text"
   - id: R15
     area: universe
     title: "Galaxy kit: the starter galaxy folder with the funnel, the sandbox frame, the stock line contract, members in place of owner.txt, the avatar test, and the written definition of a galaxy"
     status: todo
     replaces: src/community.js
+    guards: G5, G6, G12, G20, G21, G22, G24
     done_when: "G5, G20, G21, G22 and G24 pass; the stock planets sit in the home galaxy by reference"
   - id: R16
     area: universe
     title: "Example galaxy, built only from the starter kit by a fresh agent following its own docs"
     status: todo
     replaces: none
+    guards: none
     done_when: "it is visited from the station alone and together, and it needed no change outside its folder"
   - id: R17
     area: whole-game
     title: "Friends release: the rebuild becomes the game at the root, deployed, friends invited"
     status: todo
     replaces: index.html, src/style.css
+    guards: none
     done_when: "the owner says yes after Donovan plays the story on the iPad; the save is imported again from the old game at switch-over, so play since the first import is not lost; the first friends are in"
 lessons:
   - "Build test fixtures from a real browser's storage, not from reading the code: the old game names player one 'blue', which the code reading missed (R3, B11)"

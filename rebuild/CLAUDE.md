@@ -34,6 +34,22 @@ audit later. So:
   checks that fail most.
 - The gate refuses a guard that points at nothing, and a done step that leaves a problem open.
 
+### When problems get fixed: the gates
+
+Nothing waits for a clean-up later. Each gate is code, not a promise:
+
+| Gate | When | What it refuses |
+|---|---|---|
+| Review gate (`commit-guard.cjs`) | every commit | committing while any failed check run is not reviewed (logged, `reviewed:` moved on) |
+| Checks (`check.cjs`) | every commit | any gate rule or test failing |
+| Problem gate (`problems.cjs`) | every commit | a guard that points at nothing; an open problem whose step is done (found in old code = fix it now) |
+| Step gate (`gate-steps.cjs`) | marking a step done | a guard in its `guards:` not built; a spec idea it carries not built; a replaced old file not named in the code |
+| Deferral rule (`gate-steps.cjs`) | every commit | a guardrail not built that no step's `guards:` holds (deferring = moving it to a later step, in the diff) |
+| Stop hook | every turn | ending a turn with uncommitted rebuild work, unreviewed failures, or a done step with no commit |
+
+So a problem loops back at the first of: the next commit (review gate), the end of the step it belongs to (step and
+problem gates), or at once if it is in a finished step's code (problem gate blocks every commit until it is guarded).
+
 ## Memory
 
 `rebuild/memory/plan.yaml` is the rebuild's memory: goal, owner decisions, steps (R0, R1, ...), lessons, slips. The hooks
