@@ -7,6 +7,7 @@ import { createEngine } from './core/engine.js';
 import { createPlaces } from './core/places.js';
 import { stockLists } from './core/lists.js';
 import { load, write } from './core/save.js';
+import { createSound } from './core/sound.js';
 import { addAll, FIRST } from './shell/place-list.js';
 
 // storage: where the save lives (the browser's own storage when not given; tests pass a fake one).
@@ -14,7 +15,10 @@ export function start(win = window, doc = document, { storage } = {}) {
   const stage = createStage(win, doc);
   const engine = createEngine(stage);
   const lists = stockLists(), save = load(lists, storage);
-  const game = { lists, save, keep: () => write(save, storage) };
+  const sound = createSound({ win });
+  stage.onPress(() => sound.unlock());
+  sound.loadAll();
+  const game = { lists, save, sound, keep: () => write(save, storage) };
   const places = createPlaces({ engine, stage, game });
   addAll(places);
   stage.onBack(() => places.back());

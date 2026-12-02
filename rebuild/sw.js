@@ -5,6 +5,7 @@ const CACHE = 'rebuild-0.1.0';
 const FILES = [
   './',
   'index.html',
+  'src/core/assets.js',
   'src/core/engine.js',
   'src/core/home.js',
   'src/core/inventory.js',
@@ -15,6 +16,7 @@ const FILES = [
   'src/core/rules.js',
   'src/core/save.js',
   'src/core/scene.js',
+  'src/core/sound.js',
   'src/core/stage.js',
   'src/core/trip.js',
   'src/core/ui.js',
@@ -43,6 +45,7 @@ const FILES = [
   'src/style.css',
   '../lib/babylon.js',
   '../lib/babylonjs.loaders.min.js',
+  '../assets/audio/wave.m4a',
 ];
 
 self.addEventListener('install', event => {

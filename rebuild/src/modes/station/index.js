@@ -40,8 +40,10 @@ function stationActions(scene, game, s, walker) {
   const actions = createActions(scenePicker(scene), { nearby });
   const done = ok => { if (ok) { game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); } return ok; };
   const go = (where, then) => walker.goTo(where.position || where, () => done(then()));
+  const sound = game.sound || {};
+  const heard = (ok, play) => { if (ok) play?.(); return ok; };
   actions.on('ground', {
-    tap: ({ point }) => (save.hands?.who ? go(point, () => intoPen(save, here)) : walker.goTo(point)),
+    tap: ({ point }) => (save.hands?.who ? go(point, () => heard(intoPen(save, here), () => sound.flap?.())) : walker.goTo(point)),
   });
   actions.on('ship', {
     tap: () => (save.hands ? go(s.ship.position, () => intoShip(save, lists, here)) : s.cargo.setOpen(!s.cargo.open)),
@@ -52,11 +54,12 @@ function stationActions(scene, game, s, walker) {
       go(at, () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)));
     },
   });
-  const spot = ({ node }) => go(s.rooms.floor[node.spot], () => (save.hands ? ontoSpot(save, node.spot, here) : fromSpot(save, node.spot, here)));
+  const spot = ({ node }) => go(s.rooms.floor[node.spot],
+    () => heard(save.hands ? ontoSpot(save, node.spot, here) : fromSpot(save, node.spot, here), () => sound.drum?.(true, 0.2)));
   actions.on('spot', { tap: spot });
   actions.on('crate', { tap: spot });
-  actions.on('chicken', { tap: ({ node }) => go(node, () => fromPen(save, node.who, here)) });
-  actions.on('pen', { tap: ({ point }) => (save.hands?.who ? go(point, () => intoPen(save, here)) : walker.goTo(point)) });
+  actions.on('chicken', { tap: ({ node }) => go(node, () => heard(fromPen(save, node.who, here), () => sound.bawk?.(0.25, 1.2))) });
+  actions.on('pen', { tap: ({ point }) => (save.hands?.who ? go(point, () => heard(intoPen(save, here), () => sound.cluck?.())) : walker.goTo(point)) });
   actions.on('changing-room', {
     tap: () => go(s.rooms['changing-room'], () => {
       nextSkin(save, lists);

@@ -57,7 +57,8 @@ function edgeSwipe(win, doc, back) {
   win.addEventListener('pointercancel', end, true);
 }
 
-// {W, H, canvas, ui, pixelRatio(), onBack(fn)}: the board, the 3D canvas and the layer for on-screen controls.
+// {W, H, canvas, ui, pixelRatio(), onBack(fn), onPress(fn)}: the board, the 3D canvas, the layer for on-screen controls,
+// and every press anywhere (sound uses it to wake up on the iPad).
 export function createStage(win = globalThis.window, doc = globalThis.document) {
   const { W, H } = boardSize(win.innerWidth, win.innerHeight);
   const stage = doc.getElementById('stage'), canvas = doc.getElementById('view'), ui = doc.getElementById('ui');
@@ -78,5 +79,6 @@ export function createStage(win = globalThis.window, doc = globalThis.document) 
     W, H, canvas, ui,
     pixelRatio: () => Math.min(win.devicePixelRatio || 1, 2), // sharp on retina, never more than 2x
     onBack: fn => backs.push(fn),
+    onPress: fn => win.addEventListener('pointerdown', () => fn(), { capture: true }),
   };
 }
