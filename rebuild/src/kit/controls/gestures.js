@@ -7,7 +7,8 @@
 export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
 
 // emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdMove (the held finger slides), holdEnd, dragStart, drag,
-// dragEnd.
+// dragEnd. attachGestures also says press (a finger went down) and release (it came up or was cancelled), so a thing can
+// show it is touched at once (S108); they are signals, not actions.
 export function createGestures(emit, { tuning = TUNING } = {}) {
   let down = null, lastTap = null;
   const far = (a, b, d) => Math.hypot(a.x - b.x, a.y - b.y) > d;
@@ -60,10 +61,25 @@ export function attachGestures(target, emit, { now = () => performance.now() } =
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
   };
   const on = {
-    pointerdown: e => { if (active === null) { active = e.pointerId; g.down(...at(e), now()); } },
+    pointerdown: e => {
+      if (active !== null) return;
+      active = e.pointerId;
+      g.down(...at(e), now());
+      emit({ type: 'press', x: at(e)[0], y: at(e)[1] });
+    },
     pointermove: e => { if (e.pointerId === active) g.move(...at(e), now()); },
-    pointerup: e => { if (e.pointerId === active) { active = null; g.up(...at(e), now()); } },
-    pointercancel: e => { if (e.pointerId === active) { active = null; g.cancel(); } },
+    pointerup: e => {
+      if (e.pointerId !== active) return;
+      active = null;
+      g.up(...at(e), now());
+      emit({ type: 'release', x: at(e)[0], y: at(e)[1] });
+    },
+    pointercancel: e => {
+      if (e.pointerId !== active) return;
+      active = null;
+      g.cancel();
+      emit({ type: 'release', x: 0, y: 0 });
+    },
   };
   for (const [type, fn] of Object.entries(on)) target.addEventListener(type, fn);
   const timer = setInterval(() => g.tick(now()), 50);

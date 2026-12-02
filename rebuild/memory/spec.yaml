@@ -1005,6 +1005,36 @@ ideas:
     questions: none
     seen_when: "fly to the top: the flame spits and flickers while he starts to sink, then goes out and he drops fast; let go in the air and he falls quickly"
     step: R6
+  - id: S108
+    said: "if you select something it should visually signal that its been touched. so for example the circle ring should be less bright, then when you select it it becomes more bright. not the same for everything though make a selector rule for every asset."
+    date: 2026-12-02
+    area: kit
+    kind: rule
+    status: planned
+    want: "Touching a thing shows it: it brightens while the finger is on it and a moment after. Each kind of thing has its own way (a ring pad rests dim and goes bright; a crate, chicken, ship, booth or the player glows), and every kind that can be touched must declare its way in one table, so none is forgotten (guardrail G26)"
+    questions: none
+    seen_when: "press a ring pad and it goes bright; press a crate, a chicken, the ship or the booth and it glows; let go and it settles back; a test fails when a kind has no touch signal"
+    step: R6
+  - id: S109
+    said: "also the circles are flashing. flashing if you are holding a box"
+    date: 2026-12-02
+    area: station
+    kind: fix
+    status: planned
+    want: "The places a carried thing can go light up and stay lit, steady: no pulsing or flashing"
+    questions: none
+    seen_when: "carrying a crate: the free spots' middles are lit and do not flash"
+    step: R6
+  - id: S110
+    said: "and when you drop it. he is inside of it. he should drop it. and you shouldnt be able to collide into it"
+    date: 2026-12-02
+    area: station
+    kind: fix
+    status: planned
+    want: "Dropping a crate on a spot, or picking one up, he stands in front of the spot, never inside the crate; a crate on a spot is solid, so he cannot walk into it (he can still jet over it)"
+    questions: none
+    seen_when: "put a crate on a white circle: he stops beside it and the crate sits on the circle; walk at a crate and he stops at it and slides round"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -1190,3 +1220,9 @@ guardrails:
     from: S78, S79, P4, G1
     status: built
     built_by: src/kit/controls/gestures.js and actions.js, the buttons owner rule; tests: same gesture from touch and mouse, tap reach, double tap falls back to tap (R5)
+  - id: G26
+    rule: "Every kind of thing that can be touched has a touch signal: each mode keeps one table from kind to how it shows it is touched (a ring pad rests dim and brightens, a model glows), and a test fails when a kind registered in the action map is missing from it. Pressing shows it at once, and it settles back a moment after the finger lifts"
+    why: "a thing should visibly react to a finger so the player always knows what they touched, without words (pillar P1); one table makes forgetting a kind impossible"
+    from: S108, P1, G25
+    status: built
+    built_by: "src/kit/controls/touch.js and src/modes/station/touch.js; test: every kind in the station's action map has a touch signal"

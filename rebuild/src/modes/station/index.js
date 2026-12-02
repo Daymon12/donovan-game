@@ -24,12 +24,12 @@ import { stationBlockers } from './solids.js';
 import { TUNING } from './tuning.js';
 
 // Where the thing in your hands can go glows (S94, no words needed, pillar P1): free white squares for a crate, the pen
-// for a chicken. Each target node gets .glowing; pulse is 0 to 1.
-export function showWhereToGo(s, save, pulse) {
+// for a chicken. Each target node gets .glowing; it stays lit, steady (S109).
+export function showWhereToGo(s, save) {
   const color = BABYLON.Color3.FromHexString(TUNING.glow.color);
   const lit = (node, on) => {
     node.glowing = on;
-    if (node.pad) node.pad.material.emissiveColor = on ? color.scale(0.25 + 0.35 * pulse) : new BABYLON.Color3(0, 0, 0);
+    if (node.pad) node.pad.material.emissiveColor = on ? color.scale(TUNING.glow.strength) : new BABYLON.Color3(0, 0, 0);
   };
   const crate = !!save.hands && !save.hands.who, hen = !!save.hands?.who;
   for (const spot of s.rooms.floor || []) lit(spot, crate && !s.station.floor.slots[spot.spot]);
@@ -55,7 +55,7 @@ export default {
     return {
       enter({ scene, canvas, ui, game, cleanup }) {
         s = buildStation(scene, game);
-        walker = createWalker(s.player, { blockers: stationBlockers(() => s?.dockGate) });
+        walker = createWalker(s.player, { blockers: stationBlockers(() => s?.dockGate, () => s.station.floor.slots) });
         follow = makeFollowCamera(scene, s.player);
         const actions = stationTaps(scene, game, s, walker);
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
@@ -64,7 +64,8 @@ export default {
         s.sound = game.sound;
       },
       update(dtMs) {
-        if (s) showWhereToGo(s, s.save, (Math.sin((s.clock = (s.clock || 0) + dtMs) / TUNING.glow.pulseMs * Math.PI * 2) + 1) / 2);
+        if (s) showWhereToGo(s, s.save);
+        s?.actions?.touch.update(dtMs);
         walker?.update(dtMs);
         s?.pen.update(dtMs);
         s?.dockGate.update(dtMs, s.player, s.sound);

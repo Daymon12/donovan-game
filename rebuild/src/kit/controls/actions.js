@@ -20,6 +20,13 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
     on(kind, actions) {
       kinds.set(kind, { ...(kinds.get(kind) || {}), ...actions });
     },
+    // The thing under a gesture's finger: { node (the thing with a kind), kind }, or null (the ground or nothing).
+    find(gesture) {
+      const hit = pick(gesture.x, gesture.y);
+      let thing = hit && kindOf(hit.node);
+      if (hit?.point && !thing) thing = nearest(nearby(hit.point), hit.point, reach);
+      return thing || null;
+    },
     // A double tap on something with no double-tap action is a tap: a quick second tap is never lost.
     handle(gesture) {
       const hit = pick(gesture.x, gesture.y);

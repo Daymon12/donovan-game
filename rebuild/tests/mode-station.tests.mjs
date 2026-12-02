@@ -1,6 +1,6 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
 // src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
-// src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js) and the moves it makes
+// src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js, src/modes/station/touch.js) and the moves it makes
 // in the save (src/core/home.js) with a fake Babylon and page: every room in the rooms list is built (G8), the ship
 // is parked, Launch is dark, taps move crates between the ship's slots and the floor spots, chickens go from the ship
 // to the pen and back, the pen holds five, the changing room changes the look, the jetpack flies to a held spot, and nothing moves for a non-member.
@@ -15,7 +15,8 @@ const station = (await import('../src/modes/station/index.js')).default;
 const { TUNING } = await import('../src/modes/station/tuning.js');
 const { spotInPen } = await import('../src/modes/station/pen.js');
 const { gatewayAt } = await import('../src/modes/station/dock.js');
-const { stationBlockers, penRoute } = await import('../src/modes/station/solids.js');
+const { stationBlockers, penRoute, standBy } = await import('../src/modes/station/solids.js');
+const { stationSignals } = await import('../src/modes/station/touch.js');
 const { ROOM_BUILDERS } = await import('../src/modes/station/room.js');
 const { stockLists } = await import('../src/core/lists.js');
 const { fromLegacy } = await import('../src/core/legacy.js');
@@ -295,6 +296,42 @@ run({
     assert.equal(save.hands.who, who, 'walked round to the gap, in, and picked the chicken up');
     tap(byKind('spot')[0]);
     assert.ok(s.player.position.x > TUNING.pen.x + TUNING.pen.width / 2 - 100, 'and out through the gap again');
+  },
+  'every kind in the station\'s action map has a touch signal (G26), and pressing a pad brightens its ring (S108)': () => {
+    const { s, scene } = enter(), signals = stationSignals(scene);
+    for (const kind of s.actions.kinds()) assert.ok(kind in signals, `a touch signal for ${kind}`);
+    const slot = scene.nodes.find(n => n.kind === 'slot'), before = slot.ring.material.emissiveColor.r;
+    scene.pickResult = { hit: true, pickedMesh: slot.ring, pickedPoint: slot.position };
+    s.actions.handle({ type: 'press', x: 5, y: 5 });
+    assert.ok(slot.ring.material.emissiveColor.r > before, 'brighter under the finger');
+    s.actions.handle({ type: 'release', x: 5, y: 5 });
+    for (let i = 0; i < 30; i++) s.actions.touch.update(16);
+    assert.equal(slot.ring.material.emissiveColor.r, before, 'and back to resting dim');
+  },
+  'carrying a crate lights the free spots steadily: they do not flash (S109)': () => {
+    const { s, tap, byKind, place } = enter(upgrade(fromLegacy({}, lists)));
+    tap(byKind('slot').find(n => s.save.ship.slots[n.slot]));
+    const spot = byKind('spot')[0], seen = new Set();
+    for (let i = 0; i < 100; i++) { place.update(50); seen.add(spot.pad.material.emissiveColor.k); } // (k: the fake colour's strength)
+    assert.equal(seen.size, 1, 'the same light every frame');
+    assert.equal([...seen][0], TUNING.glow.strength, 'and it is lit');
+  },
+  'the player stops in front of a spot to put a crate down, never inside it, and cannot walk into a crate on a spot (S110)': () => {
+    const { s, save, tap, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    tap(byKind('slot').find(n => save.ship.slots[n.slot]));
+    const spot = byKind('spot')[0];
+    tap(spot);
+    assert.ok(home.homeOf(save).floor.slots[0], 'the crate went on the spot');
+    const stand = standBy(spot.position, TUNING.spots.stand);
+    assert.ok(Math.hypot(s.player.position.x - stand.x, s.player.position.z - stand.z) < 10, 'he stands in front of it');
+    assert.ok(Math.hypot(s.player.position.x - spot.position.x, s.player.position.z - spot.position.z) > TUNING.spots.crateR, 'not inside the crate');
+    const blockers = stationBlockers(() => null, () => home.homeOf(save).floor.slots);
+    assert.equal(blockers.blocked(spot.position.x, spot.position.z), true, 'a crate on a spot is solid');
+    assert.equal(blockers.blocked(spot.position.x, spot.position.z, 90), false, 'but he can jet over it');
+    assert.equal(blockers.blocked(byKind('spot')[1].position.x, byKind('spot')[1].position.z), false, 'an empty spot is not solid');
+    tap(spot);
+    assert.ok(save.hands, 'tapping the crate picks it up again');
+    assert.ok(Math.hypot(s.player.position.x - stand.x, s.player.position.z - stand.z) < 10, 'from in front of it');
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();

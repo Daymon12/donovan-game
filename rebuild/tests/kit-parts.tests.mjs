@@ -19,6 +19,7 @@ const { createBlockers } = await import('../src/kit/collide.js');
 const { makePad } = await import('../src/kit/pad.js');
 const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
+const { addTouch, lightPad, lightModel, REST } = await import('../src/kit/controls/touch.js');
 const { createWalker, touches, TUNING: WALK } = await import('../src/kit/walker.js');
 const { makeFollowCamera } = await import('../src/kit/camera.js');
 const { glow } = await import('../src/kit/paint.js');
@@ -80,7 +81,7 @@ run({
       assert.deepEqual(Object.keys(listeners), []);
       return seen;
     };
-    assert.deepEqual(sequence('touch'), ['tap@20,40']);
+    assert.deepEqual(sequence('touch'), ['press@20,40', 'tap@20,40', 'release@20,40'], 'a press, the tap, then the release');
     assert.deepEqual(sequence('mouse'), sequence('touch'));
   },
   'actions: a gesture goes to the kind of thing under the finger, else to the ground': () => {
@@ -254,11 +255,43 @@ run({
     const meshes = live.meshes, middle = makePad(scene, root, 60);
     assert.equal(live.meshes - meshes, 2, 'a ring and a middle');
     const ring = scene.meshes.find(m => m.name === 'padRing');
-    assert.equal(ring.material.isGlow, true, 'the border glows');
-    assert.equal(ring.material.emissiveColor.hex, '#ffffff', 'white');
+    assert.equal(ring.material.emissiveColor.r, REST, 'the border is white, resting dim');
+    lightPad(root, 1);
+    assert.equal(ring.material.emissiveColor.r, 1, 'and full bright when touched');
+    lightPad(root, 0);
     assert.ok(!middle.material.emissiveColor || middle.material.emissiveColor.r === 0, 'the middle is off');
     root.dispose();
     scene.meshes.filter(m => m.name === 'padRing' || m.name === 'padMiddle').forEach(m => m.dispose());
+  },
+  'touch signals: a finger on a thing lights it by its kind, it settles back after the finger lifts, and other kinds are left alone (S108)': () => {
+    const crate = makeCrate(scene), ground = new BABYLON.TransformNode('g', scene);
+    const shown = [];
+    let under = { node: crate, point: { x: 0, z: 0 } };
+    const actions = createActions(() => under);
+    actions.on('crate', { tap: () => shown.push('tap') });
+    const touch = addTouch(actions, { crate: (n, level) => shown.push(`crate:${level}`), ground: () => {} }, { holdMs: 100 });
+    actions.handle({ type: 'press', x: 1, y: 1 });
+    assert.deepEqual(shown, ['crate:1'], 'lit at once on press');
+    actions.handle({ type: 'tap', x: 1, y: 1 });
+    actions.handle({ type: 'release', x: 1, y: 1 });
+    touch.update(50);
+    assert.equal(shown.at(-1), 'tap', 'still lit a moment after the finger lifts');
+    touch.update(60);
+    assert.deepEqual(shown, ['crate:1', 'tap', 'crate:0'], 'then it settles back');
+    under = { node: ground, point: { x: 0, z: 0 } };
+    actions.handle({ type: 'press', x: 1, y: 1 });
+    assert.equal(touch.lit, null, 'the ground has nothing to light');
+    crate.dispose();
+    ground.dispose();
+  },
+  'touch signals: a model glows a little while touched and goes back to how it was (S108)': () => {
+    const hen = makeHen(scene), mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === hen) return !m.material?.isGlow; return false; });
+    const before = mesh.material.emissiveColor ? mesh.material.emissiveColor.r : 0;
+    lightModel(scene, hen, 1);
+    assert.ok(mesh.material.emissiveColor.r > before, 'brighter while touched');
+    lightModel(scene, hen, 0);
+    assert.equal(mesh.material.emissiveColor.r, before, 'and back to how it was');
+    hen.dispose();
   },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);

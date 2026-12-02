@@ -1,6 +1,6 @@
 // What is solid in the station (S104) and the way through it, using the kit's collision (kit/collide.js): the room's
 // edge, the ship, the changing booth (open front), the pen fence (a gap on the side facing the room) and the dock fence
-// (its gate is solid until it slides open). Fences are low, so a player on the jetpack flies over them. The pen has no
+// (its gate is solid until it slides open), and a crate on a floor spot (S110). Fences are low, so a player on the jetpack flies over them. The pen has no
 // way in but its gap, so penRoute gives the waypoints that take a walker through it. Numbers are in tuning.js.
 import { createBlockers } from '../../kit/collide.js';
 import { GATE } from './dock.js';
@@ -35,8 +35,15 @@ function boothSides(add) {
   for (const box of [[0, 40, 100, 8], [-50, 0, 8, 80], [50, 0, 8, 80]]) add(onFloor(at, 0, box, 1, T.boothH));
 }
 
-// getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening.
-export function stationBlockers(getGate = () => null) {
+// A crate on each floor spot is solid while the spot holds one: he cannot walk into it, only round it (or jet over).
+function crateSolids(add, getSlots) {
+  const { x, z, cols, gap, crateR } = TUNING.spots;
+  getSlots().forEach((_, i) => add({ x: x + (i % cols) * gap, z: z - Math.floor(i / cols) * gap, r: crateR, h: T.crateH, open: () => !getSlots()[i] }));
+}
+
+// getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getSlots():
+// the floor's slots (what is on each spot), asked each step too.
+export function stationBlockers(getGate = () => null, getSlots = () => []) {
   const { width, depth } = TUNING.room, m = T.margin;
   const blockers = createBlockers({ minX: -width / 2 + m, maxX: width / 2 - m, minZ: -depth / 2 + m, maxZ: depth / 2 - m });
   const add = solid => blockers.add(solid);
@@ -44,6 +51,7 @@ export function stationBlockers(getGate = () => null) {
   boothSides(add);
   penSides(add);
   dockSides(add, getGate);
+  crateSolids(add, getSlots);
   return blockers;
 }
 
@@ -55,3 +63,6 @@ export function penRoute(from, to) {
   if (inPen(from) === inPen(to)) return [];
   return inPen(from) ? [inside, outside] : [outside, inside];
 }
+
+// Where to stand to use a pad (put a crate on a spot, take one off, take one from a ship slot): in front of it, not on it.
+export const standBy = (point, stand) => ({ x: point.x, z: point.z - stand });

@@ -3,10 +3,12 @@
 // (S51). Hold a slot or a floor crate and it wiggles; tap it again to throw it away, or tap anything else to stop
 // (S79). A move that cannot happen shakes the thing that refused it (feel.js). Tap where to go, then press and hold on the
 // floor to jetpack there (S97, the kit's one way, the same in every place).
+import { addTouch } from '../../kit/controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, nextSkin, throwAway } from '../../core/home.js';
 import { slotX } from './cargo.js';
-import { penRoute } from './solids.js';
+import { penRoute, standBy } from './solids.js';
+import { stationSignals } from './touch.js';
 import { TUNING } from './tuning.js';
 
 export const shipFront = () => ({ x: TUNING.ship.x, z: TUNING.ship.z + TUNING.slots.z - TUNING.slots.pad });
@@ -50,6 +52,7 @@ export function stationTaps(scene, game, s, walker) {
   // A floor tap close to any of these reaches it (small fingers, B17; the gaps between white squares, B20).
   const nearby = () => [...s.pen.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || [])];
   const actions = createActions(scenePicker(scene), { nearby });
+  actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
   const heard = (ok, play) => { if (ok) play?.(); return ok; };
   const on = (kind, { tap, ...rest }) => actions.on(kind, {
     ...rest,
@@ -71,11 +74,13 @@ export function stationTaps(scene, game, s, walker) {
     },
   });
   on('slot', {
-    tap: ({ node }) => go({ x: slotX(node.slot, save.ship.slots.length), z: TUNING.ship.z + TUNING.slots.z },
+    // (in front of the slot, not on it, S110)
+    tap: ({ node }) => go(standBy({ x: slotX(node.slot, save.ship.slots.length), z: TUNING.ship.z + TUNING.slots.z }, TUNING.slots.stand),
       () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)), save.hands ? s.ship : node),
     hold: ({ node }) => (save.ship.slots[node.slot]?.who ? feel.shake(node) : save.ship.slots[node.slot] && feel.wiggle({ where: 'ship', i: node.slot })),
   });
-  const spot = ({ node }) => go(s.rooms.floor[node.spot],
+  // In front of the spot, never inside the crate (S110).
+  const spot = ({ node }) => go(standBy(s.rooms.floor[node.spot].position, TUNING.spots.stand),
     () => heard(save.hands ? ontoSpot(save, node.spot, here) : fromSpot(save, node.spot, here), () => sound.drum?.(true, 0.2)), s.rooms.floor[node.spot]);
   on('spot', { tap: spot });
   on('crate', { tap: spot, hold: ({ node }) => feel.wiggle({ where: 'spot', i: node.spot }) });
