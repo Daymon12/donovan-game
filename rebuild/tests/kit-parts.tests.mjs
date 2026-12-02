@@ -110,6 +110,38 @@ run({
     assert.equal(w.jetting, false);
     person.dispose();
   },
+  'the jetpack keeps the tapped target: hold anywhere flies there, letting go lands and walks on there (S98)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    let under = { node: null, point: { x: 300, z: 0 } };
+    const actions = addJetpack(createActions(() => under), w);
+    w.goTo({ x: 300, z: 0 }); // (the tap: the place's own ground tap walks there)
+    under = { node: null, point: { x: -300, z: 0 } };
+    actions.handle({ type: 'hold' });
+    for (let i = 0; i < 10; i++) w.update(16);
+    assert.ok(w.jetting && person.position.x > 0, 'flying to the tapped spot, not the held one');
+    actions.handle({ type: 'holdEnd' });
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.equal(person.position.y, 0, 'landed');
+    assert.equal(person.position.x, 300, 'and still got there');
+    person.dispose();
+  },
+  'the held finger steers the jetpack: slide it and the player jets toward it (S99)': () => {
+    const person = makePerson(scene), w = createWalker(person), seen = [];
+    const g = createGestures(e => seen.push(e.type));
+    g.down(0, 0, 0);
+    g.tick(500);
+    g.move(40, 0, 520);
+    g.up(40, 0, 600);
+    assert.deepEqual(seen, ['hold', 'holdMove', 'holdEnd']);
+    let under = { node: null, point: { x: 200, z: 0 } };
+    const actions = addJetpack(createActions(() => under), w);
+    actions.handle({ type: 'hold' });
+    under = { node: null, point: { x: 0, z: 200 } };
+    actions.handle({ type: 'holdMove' });
+    for (let i = 0; i < 100; i++) w.update(16);
+    assert.ok(person.position.z > 100 && Math.abs(person.position.x) < 1, 'went where the finger slid');
+    person.dispose();
+  },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);
     hen.kind = 'chicken';

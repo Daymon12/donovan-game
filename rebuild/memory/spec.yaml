@@ -908,6 +908,26 @@ ideas:
     questions: none
     seen_when: "in the station, tap a spot then press and hold: the player lifts off and flies there, and drops when you let go; holding the player does nothing"
     step: R6
+  - id: S98
+    said: "let go and he lands he will still go towards the target. if you let go he will fall and land but still go to that location. you can click somewhere else then hold and he will jet there. i think these mechanics are there in the old game to an extent."
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: planned
+    want: "The tap sets the target and the hold only switches the jetpack on (like the old farm's second finger): letting go lands the player and they keep walking to the target; tap somewhere else, hold, and they jet there"
+    questions: none
+    seen_when: "tap a far spot, hold, let go halfway: the player drops and walks on to the spot; tap a new spot and hold: they jet to it"
+    step: R6
+  - id: S99
+    said: "he should jet towards where you guide your finger when you are holding it"
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: planned
+    want: "While the finger is held down and the jetpack is on, sliding the finger steers: the player jets toward wherever the finger is (a new holdMove gesture in kit/controls)"
+    questions: none
+    seen_when: "hold to jet, then slide the finger around: the player follows it through the air"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

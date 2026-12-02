@@ -1,11 +1,13 @@
 // Gestures (guardrail G25): turns pointer events from a finger, a mouse or a pen into the same five gestures, so the
-// game plays the same on phone, tablet and PC: tap, double tap, hold (with its end), and drag (start, move, end).
+// game plays the same on phone, tablet and PC: tap, double tap, hold (with its moves and its end), and drag (start,
+// move, end).
 // "Run into" is not a pointer gesture: places detect it with kit/walker.js. createGestures is plain logic (tested with
 // made-up times); attachGestures wires it to the canvas. Ported from the old per-game touch code in spirit only.
 
 export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
 
-// emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdEnd, dragStart, drag, dragEnd.
+// emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdMove (the held finger slides), holdEnd, dragStart, drag,
+// dragEnd.
 export function createGestures(emit, { tuning = TUNING } = {}) {
   let down = null, lastTap = null;
   const far = (a, b, d) => Math.hypot(a.x - b.x, a.y - b.y) > d;
@@ -20,6 +22,7 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
         emit({ type: 'dragStart', x: down.x, y: down.y });
       }
       if (down.state === 'dragging') emit({ type: 'drag', x, y });
+      if (down.state === 'holding') emit({ type: 'holdMove', x, y });
       this.tick(t);
     },
     // Called every frame too, so a finger held still becomes a hold without moving.
