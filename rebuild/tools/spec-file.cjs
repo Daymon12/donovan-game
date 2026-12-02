@@ -10,7 +10,7 @@ const { parsePlan, readPlan, stepById } = require('./plan-file.cjs');
 const SPEC = 'memory/spec.yaml';
 const IDEA_STATUS = ['raw', 'shaped', 'agreed', 'planned', 'built', 'dropped'];
 const KINDS = ['feature', 'change', 'fix', 'feel', 'rule', 'remove'];
-const AREAS = ['whole-game', 'core', 'kit', 'shell', 'station', 'planets', 'assets', 'chickens', 'space', 'bird', 'zombie', 'logroad',
+const AREAS = ['whole-game', 'core', 'kit', 'shell', 'station', 'universe', 'planets', 'assets', 'chickens', 'space', 'bird', 'zombie', 'logroad',
   'mountain', 'farm', 'coop'];
 // For each section: id pattern, statuses, fields always needed, and fields needed from a status on.
 const SECTIONS = {

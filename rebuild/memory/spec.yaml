@@ -23,7 +23,7 @@
 # Shapes (fields in [] are needed from that status on):
 #   ideas:      id S<n>, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step],
 #               [dropped: why]. kind: feature, change, fix, feel, rule, remove. status: raw, shaped, agreed, planned, built, dropped.
-#               area: whole-game, core, kit, shell, station, planets, assets, chickens, or a mode (space, bird, zombie,
+#               area: whole-game, core, kit, shell, station, universe, planets, assets, chickens, or a mode (space, bird, zombie,
 #               logroad, mountain, farm, coop).
 #   questions:  id Q<n>, ask, area, status (open, answered, parked), [answered: answer], [parked: why].
 #   pillars:    id P<n>, text, status (proposed, agreed, dropped).
@@ -40,7 +40,7 @@ pillars:
     text: "Donovan can play every mode without reading instructions"
     status: proposed
   - id: P2
-    text: "Nothing he earned is ever lost: stars, ships, chickens, farm and levels carry over, including into the rebuild"
+    text: "Nothing earned at home is ever lost by the game: stars, ships, chickens, farm and levels carry over, including into the rebuild. Away from home, what you carry is at risk by the rules (S21-S23), never by a bug"
     status: proposed
   - id: P3
     text: "Works offline on the iPad home screen"
@@ -52,7 +52,7 @@ pillars:
     text: "Back always works, from anywhere, and never freezes"
     status: proposed
   - id: P6
-    text: "Your chickens and your assets go everywhere you go: every planet must support them (owner's words, S18)"
+    text: "Your chickens and your assets go everywhere you go: every planet must support them (owner's words, S18); in another galaxy they can be lost (S23)"
     status: proposed
   - id: P7
     text: "Everything has room to grow: new vehicles, rooms, ranks and upgrades slot in without rebuilding what is there (S8)"
@@ -197,8 +197,8 @@ ideas:
     area: planets
     kind: rule
     status: shaped
-    want: "Each planet is one folder a contributor owns; they can change only that folder, and their code can use the game only through a planet kit (today's planets/ and planet-guard check, carried into the rebuild and made stricter, guardrail G5)"
-    questions: "Do your own planets (zombie, mountain, farm, chicken) move into planet folders too, so every planet is built the same way?"
+    want: "Each contributor owns one folder (now a galaxy of planets, S24); they can change only that folder, and their code uses the game only through a kit (today's planets/ and planet-guard check, carried into the rebuild and made stricter, guardrail G5)"
+    questions: "Do your own planets (zombie, mountain, farm, chicken) move into a galaxy folder too, so every planet is built the same way?"
   - id: S14
     said: "The lobby will show there assets that were approved inside the lobby, but if its not approved its only on that world. so shared assets folder. Im not sure how far i am going with what defines an asset right now, but give it the scaffolding to make that happen."
     date: 2026-12-02
@@ -236,6 +236,78 @@ ideas:
     kind: rule
     status: shaped
     want: "Every planet, including contributors' planets, receives your crew and the assets you bring, and gives them back when you leave (pillar P6, guardrail G7)"
+    questions: none
+  - id: S19
+    said: "there are two levels to the space as well. for now you are in your galaxy, but i want to be able to see your galaxy and other galaxy in one view."
+    date: 2026-12-02
+    area: universe
+    kind: feature
+    status: shaped
+    want: "Space has two levels: your galaxy (your planets, where you fly and warp today) and the universe view above it, showing your galaxy and the other galaxies at once"
+    questions: "Is the universe view reached by pinching out past your whole galaxy, or by a button? Is your galaxy all of today's planets (zombie, mountain, farm, chicken, bird)?"
+  - id: S20
+    said: "where you can fly to the galaxy next to you by clicking it, then pressing the launch button that takes you there ... Clicking the galaxy goes to that area."
+    date: 2026-12-02
+    area: universe
+    kind: feature
+    status: shaped
+    want: "In the universe view, tapping a galaxy picks it (and moves the view to it); pressing Launch then takes you there, with the same light-speed jump as a planet warp"
+    questions: "Is it only the galaxy next to you (one hop at a time), or any galaxy you can see?"
+  - id: S21
+    said: "you can only save at your galaxy and it is a save point that automatically saves you."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "Your home galaxy is the only save point, and it saves by itself whenever you are there; nothing is saved while you are away (pillar P2 reworded, guardrail G11)"
+    questions: "Does coming back into your own galaxy count as home, or only landing at the station?"
+  - id: S22
+    said: "if you exit the game in someones elses planet, you will loose what you have gained during it."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "Quitting the game while away from home throws away everything gained on that trip; you start again from your last home save (guardrail G11)"
+    questions: "If the iPad sleeps or the app is closed by accident, is that the same as quitting?"
+  - id: S23
+    said: "If you die in anothers galaxay you will loose all of your cargo, including your chickens."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "Dying in someone else's galaxy loses everything you carried, chickens included; those chickens are recorded as lost there (guardrails G9, G11)"
+    questions: "How does the ship or Donovan die? Does he lose the ship too, or keep it and lose only cargo and crew? Is losing every chicken okay for him (ties to the dying question on S16)?"
+  - id: S24
+    said: "maybe the folders should be galaxys. The contributor can make planets. You can enter there galaxy with there planets."
+    date: 2026-12-02
+    area: universe
+    kind: change
+    status: shaped
+    want: "A contributor owns a galaxy folder (not a single planet) and makes planets inside it; players visit their galaxy and its planets (S13 now means a galaxy folder; guardrail G5)"
+    questions: "Is your own galaxy built from a galaxy folder too, the same way as theirs?"
+  - id: S25
+    said: "They are limited to there galaxy and planet mechanics."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "A contributor's code can only shape their own galaxy and planets through the galaxy kit; it cannot change the station, your save, other galaxies, or the rules (guardrails G5, G12)"
+    questions: none
+  - id: S26
+    said: "They can build a planet, but there are rescources that you have to get to create a planet in your galaxy and a max count and what not. so there are guardrails on how they can work inside the universe."
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "Planets cost resources and each galaxy has a maximum number of them; the galaxy kit enforces it, and the numbers live in one rules file (guardrails G10, G12)"
+    questions: "Who gathers the resources: the player in the game (Donovan builds planets in his own galaxy), or is it a limit on contributors? Which resources (stars, wood, rocks, something new)?"
+  - id: S27
+    said: "These arent set in stone for the rules, like i said before all of this needs room for features so the game can naturally grow"
+    date: 2026-12-02
+    area: universe
+    kind: rule
+    status: shaped
+    want: "Every universe rule (what you lose, where you save, planet costs and limits) is a data entry that can change later without rewriting the game (pillar P7, guardrail G10)"
     questions: none
 
 questions:
@@ -299,9 +371,9 @@ guardrails:
     from: P3
     status: proposed
   - id: G5
-    rule: "Planet sandbox: code in a planet folder may import only the planet kit (one public file), never core, kit or other planets; the gate checks it locally and planet-guard on pull requests"
-    why: "contributors can only touch their own planet, and the game cannot be broken by one"
-    from: S13
+    rule: "Galaxy sandbox: code in a galaxy folder may import only the galaxy kit (one public file), never core, kit, the station or other galaxies; the gate checks it locally and planet-guard on pull requests"
+    why: "contributors can only touch their own galaxy, and the game cannot be broken by one"
+    from: S13, S24, S25
     status: proposed
   - id: G6
     rule: "Approved assets: the lobby and other planets load assets only from the shared assets folder's approved list; a planet's own assets load only on that planet"
@@ -321,5 +393,20 @@ guardrails:
   - id: G9
     rule: "A chicken leaves the crew only through a recorded event (died, retired); a save test fails if one goes missing any other way"
     why: "veteran chickens matter, so none vanish by a bug"
-    from: S16, P2
+    from: S16, S23, P2
+    status: proposed
+  - id: G10
+    rule: "Universe rules are data: what is lost on quitting or dying away, where saving happens, planet costs and the max per galaxy live in one rules file; each rule has a test, and the gate fails if game code writes the numbers itself"
+    why: "the rules are not set in stone and must change without rewriting the game"
+    from: S26, S27, P7
+    status: proposed
+  - id: G11
+    rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save, dying away applies the loss rule. Tests: quit mid-trip and reload gives the pre-trip save; die away and the crew is recorded lost"
+    why: "save only at home; leaving early or dying away costs exactly what the rules say, no more and no less"
+    from: S21, S22, S23, P2
+    status: proposed
+  - id: G12
+    rule: "The galaxy kit enforces the limits: planet count, planet cost, what a planet may give or take (no making stars from nothing), and every galaxy is loaded by a test that fails when one breaks a limit"
+    why: "contributors work inside the universe's rules"
+    from: S25, S26
     status: proposed
