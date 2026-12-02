@@ -1182,6 +1182,14 @@ ideas:
     want: "The station gets a second story reached from the outside edge of the room by metal stairs and ladders: one set of stairs and two ladders, only on the sides (not the back or front), in a space station look. The two things to build are the ladder and the stairs. The jetpack's doubled height (S124) is part of why"
     answered: "Walkway round the sides (owner 2026-12-02): the second floor is a walkway along the inside of the side walls, not a full upper deck"
     questions: "How high is it: about the new jetpack top (180)?; Which sides: one side with the stairs and the other with the two ladders, or all three on one side?; Can the jetpack reach the upper floor directly, or only the stairs and ladders?; What is on the second floor: space for more buildings, or a place to see from?"
+  - id: S126
+    said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Make the station's look (buildings, stairs, ladders, walkway) as Blender models loaded into the game instead of boxes built in code. Suggested: pieces one at a time, not one baked station, because the buildings move and turn (S122); collision stays in code"
+    questions: "Try it on one piece first (the stairs)?; Is a bigger download and slower start on the iPad acceptable?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
