@@ -797,6 +797,24 @@ ideas:
     questions: none
     seen_when: "the page title is Space Chickens, and the rebuild names no real person anywhere"
 
+  - id: S83
+    said: "what would you rank the quality of kenny for assets? like if i wanted a more polished game but still free. is this the best store to use"
+    date: 2026-12-02
+    area: assets
+    kind: feel
+    status: raw
+  - id: S84
+    said: "i want it to look like zelda ocarnia time or whatever that new zelda game. not super hardcore aaa game, but still pretty"
+    date: 2026-12-02
+    area: whole-game
+    kind: feel
+    status: raw
+  - id: S85
+    said: "i meant breath of the wild"
+    date: 2026-12-02
+    area: whole-game
+    kind: feel
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -887,7 +905,8 @@ guardrails:
     rule: "Registries: vehicles, station rooms, chicken ranks and upgrades are data entries; the gate fails if the lobby or a mode lists them in code"
     why: "room to grow features without rewriting"
     from: S8, P7
-    status: proposed
+    status: built
+    built_by: core/lists.js holds every list; the station builds a room for each entry of the rooms list; gate owner rule "writing the lists" (only core/lists.js adds entries); tests: a place adding to the lists, the station builds every room in the rooms list (R6)
   - id: G9
     rule: "A chicken is an inventory item with its own identity (name, rank); it leaves your slots only through a recorded event (moved to the station, dropped, ship exploded, died, retired); a save test fails if one goes missing any other way"
     why: "veteran chickens matter, so none vanish by a bug"
@@ -898,7 +917,8 @@ guardrails:
     rule: "Universe rules are data: what is lost on quitting or dying away, where saving happens, planet costs and the max per galaxy live in one rules file; each rule has a test, and the gate fails if game code writes the numbers itself"
     why: "the rules are not set in stone and must change without rewriting the game"
     from: S26, S27, P7
-    status: proposed
+    status: built
+    built_by: core/rules.js (the loss rules now drive core/trip.js); tests/core-rules.tests.mjs has a test named after every rule, refuses a rule with no test, and fails if game code sets a rule itself (R6). Planet costs and the max per galaxy join the file with the galaxy kit (R15, G12)
   - id: G11
     rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save; a ship explosion empties the ship's slots; dying on a planet changes nothing. Tests: quit mid-trip and reload gives the pre-trip save; explode and the slots are recorded lost; die in Zombie Jeep and the cargo is untouched"
     why: "save only at home; quitting away or exploding costs exactly what the rules say, no more and no less"

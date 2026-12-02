@@ -37,6 +37,7 @@
   "touch and pointer input": { "pattern": "addEventListener\\s*\\(\\s*['\"](touch|pointer)", "files": ["src/kit/controls/**", "src/core/stage.js"] },
   "on-screen text (pillar P1, G16)": { "pattern": "\\.(textContent|innerText)\\s*=|createTextNode|insertAdjacentText", "files": ["src/core/ui.js", "src/modes/bird/**"] },
   "buttons (only where the owner approved one: Launch, G25)": { "pattern": "\\bbutton\\s*\\(", "files": ["src/core/ui.js", "src/modes/station/launch.js"] },
+  "writing the lists (G8: places read them; only core/lists.js adds stock entries)": { "pattern": "\\.add\\s*\\(\\s*['\"](items|vehicles|skins|rooms)['\"]", "files": ["src/core/lists.js"] },
   "the network": { "pattern": "\\b(fetch\\s*\\(|new\\s+WebSocket\\b|new\\s+RTCPeerConnection\\b)", "files": ["src/core/net.js", "src/core/assets.js"] }
  }
 }

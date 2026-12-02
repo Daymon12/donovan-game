@@ -67,6 +67,12 @@ run({
     const hen = OK + 'const s = new BABYLON.Scene(e);\n';
     expectRule({ ...BASE, 'src/kit/hen.js': hen, 'tests/kit-hen.tests.mjs': PURPOSE }, 'src/kit/hen.js', 'owner', true);
   },
+  'a place adding to the lists (G8: only core/lists.js writes them)': () => {
+    expectRule({ ...BASE, ...modeFiles('bird', MODE + "lists.add('rooms', 'attic', { icon: 'x' });\n") }, 'src/modes/bird/index.js', 'owner', true);
+    const own = { ...BASE, 'src/core/lists.js': OK + "lists.add('rooms', 'attic', { icon: 'x' });\n",
+      'tests/core-scene.tests.mjs': PURPOSE + '// covers core/scene.js core/lists.js\n' };
+    assert.deepEqual(gateFindings(own), []);
+  },
   'a mode without exit() and tuning.js': () => {
     const index = PURPOSE + 'export default { enter() {}, update() {} };\n';
     const files = { ...BASE, 'src/modes/bird/index.js': index, 'tests/mode-bird.tests.mjs': PURPOSE + '// modes/bird/index.js\n' };

@@ -4,6 +4,7 @@
 // and dying on a planet changes nothing (S37). Chickens lost are recorded by name so none vanishes unseen (G9).
 import { empty } from './inventory.js';
 import { earn } from './wallet.js';
+import { RULES, LOSSES } from './rules.js';
 
 // A trip carries a copy of the ship's slots, so whatever happens away cannot touch the saved ship until home.
 export function startTrip(save) {
@@ -18,18 +19,28 @@ export function earnAway(save, n) {
   save.trip.stars += n;
 }
 
-// The ship blew up: every slot is lost; each chicken in it is marked lost in the save's chicken list.
-export function explode(save) {
+// Applies a loss rule (one of LOSSES) to the trip. why: what happened. Returns the slots lost (none for the trip).
+function lose(save, what, why) {
+  if (!LOSSES.includes(what)) throw Error(`"${what}" is not a loss rule (${LOSSES.join(', ')})`);
   const trip = save.trip;
-  if (!trip) throw Error('only a ship that is away can explode');
-  const events = e => trip.lost.push(e);
-  const lost = empty(trip.ship, { events, why: 'exploded' });
+  if (what === 'the trip') save.trip = null;
+  if (what !== 'ship slots') return [];
+  const lost = empty(trip.ship, { events: e => trip.lost.push(e), why });
   for (const slot of lost) if (slot.who) markChicken(save, slot.who, 'lost');
   return lost;
 }
 
-// Dying on a planet: the planet restarts you its own way; your cargo is untouched.
-export const dieOnPlanet = save => save.trip;
+// The ship blew up (S36): by the rules, every slot is lost and each chicken in it is marked lost in the chicken list.
+export function explode(save, rules = RULES) {
+  if (!save.trip) throw Error('only a ship that is away can explode');
+  return lose(save, rules.explodeLoses, 'exploded');
+}
+
+// Dying on a planet (S37): the planet restarts you its own way; by the rules your cargo is untouched.
+export function dieOnPlanet(save, rules = RULES) {
+  if (save.trip) lose(save, rules.dyingOnAPlanetLoses, 'died');
+  return save.trip;
+}
 
 // Home: the trip's ship and stars become the save's. Returns what came home.
 export function comeHome(save) {
@@ -41,9 +52,12 @@ export function comeHome(save) {
   return trip;
 }
 
-// Quitting while away (or the game closing): the trip is thrown away; the save is as it was when you left.
-export function quitAway(save) {
-  save.trip = null;
+// Quitting while away (or the game closing, S22): by the rules the trip is thrown away, and the save is as it was when
+// you left; a rule that loses less brings the rest home.
+export function quitAway(save, rules = RULES) {
+  if (!save.trip) return;
+  lose(save, rules.quittingAwayLoses, 'quit');
+  comeHome(save);
 }
 
 function markChicken(save, who, where) {
