@@ -667,8 +667,16 @@ ideas:
     area: universe
     kind: rule
     status: shaped
-    want: "The stock game is the standard nobody can change: the ship, slots and crates, chickens, currency, travel, the save and trip rules, the standard parts of the station. That standard is what lets everyone meet on the server. Everything else is the creator's: the rest of their station and everything inside their galaxy, down to a completely different game once you step out of the ship. The only rules at the edge are what happens when you arrive and leave (your crew and cargo, the safe pad, the loss rules) (guardrails G21, G22)"
-    questions: "Which parts of the station are standard (the dock, the ship, the floor spots, the pen?) and which are the creator's to change?"
+    want: "The stock game is the standard nobody can change, and it is what lets everyone meet on the server. Everything inside a galaxy is the creator's, down to a completely different game. How little the standard can be is settled by S73: the avatar can join, play and leave (guardrails G21, G22)"
+    questions: none
+  - id: S73
+    said: "how loose can we go with still open and parts of the station. Really only have to be can the players avatar be able to join. That really it. a space station can be the game. it could load you directly into a lobby like call of duty. The only thing is, leave planet, can the avatar play in it?"
+    date: 2026-12-02
+    area: universe
+    kind: change
+    status: shaped
+    want: "The only standard every galaxy must meet: your avatar can come in, play there, and leave. Nothing else is required, not even a stock-style station: a creator's station can be the game itself (a shooter lobby, anything). Carrying things in is an extra a galaxy can choose: one that says it takes cargo must use the standard item list and pass the edge tests; one that does not, you arrive with only your avatar and your ship and cargo wait safely at the door (guardrail G21)"
+    questions: "Your earlier rule S18 / pillar P6 says every planet must support your chickens and assets. Is that now only for stock planets and galaxies that choose to take cargo, with everywhere else being avatar-only? What is in the avatar: just the character and its look, or also a name and rank shown to other players?"
 
 questions:
   - id: Q1
@@ -749,7 +757,7 @@ guardrails:
     from: S14
     status: proposed
   - id: G7
-    rule: "Planet contract test: every planet is entered with a fake crew and cargo, and must hand back the same crew and cargo (minus recorded losses) when you leave"
+    rule: "Planet contract test: every stock planet, and every galaxy that declares it takes cargo, is entered with a fake crew and cargo and must hand back the same crew and cargo (minus recorded losses) when you leave (avatar-only galaxies: G21)"
     why: "every planet supports your chickens and assets"
     from: S15, S18, P6
     status: proposed
@@ -819,9 +827,9 @@ guardrails:
     from: S67, S24, S13
     status: proposed
   - id: G21
-    rule: "The stock line: one versioned list says which files and rules are stock. Galaxy folders cannot change stock files (planet-guard on push), and the server accepts a galaxy only if it passes the edge tests (crew and cargo handed back, safe pad, loss rules, co-op declared, no stars from nothing) against the stock version it says it was built for"
-    why: "the standard is what lets everyone meet on the server, so nobody can bend it"
-    from: S72, S68, G7, G10, G12, G15, G18
+    rule: "The stock line, in two tiers. Every galaxy: one versioned contract says what is stock; galaxy folders cannot change stock files (planet-guard on push); the server accepts a galaxy only if the avatar test passes (your avatar arrives, can move and play, and leaves back to its ship, every time). Galaxies that declare 'takes cargo' also pass the edge tests (crew and cargo handed back, safe pad, loss rules, co-op declared, no stars from nothing). A galaxy that does not take cargo never touches it: your ship and slots wait at the door"
+    why: "the standard is what lets everyone meet on the server; keeping it to the avatar leaves creators free, and the cargo tier keeps your things safe"
+    from: S72, S73, S68, G7, G10, G12, G15, G18
     status: proposed
   - id: G22
     rule: "Galaxies run sandboxed: a galaxy's code runs in a walled-off frame in the browser and can talk to the stock game only through the galaxy kit's messages; it can never read your save, your account or another galaxy. Test: a hostile test galaxy tries each of these and fails"
