@@ -1183,7 +1183,9 @@ ideas:
     answered: "Walkway round the sides (owner 2026-12-02): the second floor is a walkway along the inside of the side walls, not a full upper deck"
     said_more: "couldnt you use the assets and what not. what is stationary vs what moves around? for now to do mechanics i guess the fastest way to get everything done for mechanics if its blocky it can always becomes nicer? so just a ladder up to a platform deck like thing. and the stairs can just be up to the landing pad for the ship. think star wars hanger. you are looking into it. there is usually like metal two storys. the 2nd story looks down at where the ships dock."
     answered_more: "Blocky is fine, mechanics first (looks come later). A hangar feel (Star Wars): the second story is a metal platform deck that looks down at where the ship docks. A ladder goes up to the platform deck; the stairs go up to the ship's landing pad"
-    questions: "Does the ship stay on its landing pad, or can it still be lifted and moved (S122)? If the pad is fixed, the ship can only be turned?; Is the platform deck along the back wall (looking down at the ship) or the side walls?; Two ladders to the platform: both to the same deck, one each side?; Can the jetpack reach the deck directly, or only the ladder and stairs?"
+    said_pad: "it rotates so you can rotate where the stairs go. the ship can only go one way the back of the ship points at the stairs."
+    answered_pad: "The landing pad with its stairs is one piece that lifts and turns like the other buildings (S122); the ship stays on the pad, always facing one way with its back toward the stairs, so turning the pad turns where the stairs go"
+    questions: "Is the platform deck along the back wall (looking down at the ship) or the side walls?; Two ladders to the platform: both to the same deck, one each side?; Can the jetpack reach the deck directly, or only the ladder and stairs?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
