@@ -18,6 +18,22 @@ are at the top of the file; the short version:
 - While the plan is active, the prompt hook reminds you on every message to catch ideas: the spec takes ideas during
   every step. Before a step starts, agree with the owner the spec ideas it carries (mark them agreed, then planned).
 
+## The problem log (how the funnel learns)
+
+`rebuild/memory/problems.yaml` records every real problem the moment it is found: a check that failed for a real
+reason, a bug seen in the preview, a wrong claim found in an audit, a correction from the owner. Each gets who caught
+it and the check that would have caught it sooner, and is closed in the same step as **guarded** (a spec guardrail,
+a named test, or a gate rule that now stops it) or **accepted** (why no guard is worth building). The owner's rule
+(2026-12-02): the code gets better as it is built, through scripts, rules and memory, never through a big refactor or
+audit later. So:
+
+- Before fixing a bug, write the test that fails because of it; that test is its guard.
+- Several problems of one kind mean a missing guardrail: propose it in the spec.
+- `check.cjs` logs every failing run; the Stop hook and `ship.cjs` say when failures are not reviewed yet. Look at
+  them, log the real ones, then set `reviewed:` to now. `node rebuild/tools/problems.cjs` shows open problems and the
+  checks that fail most.
+- The gate refuses a guard that points at nothing, and a done step that leaves a problem open.
+
 ## Memory
 
 `rebuild/memory/plan.yaml` is the rebuild's memory: goal, owner decisions, steps (R0, R1, ...), lessons, slips. The hooks

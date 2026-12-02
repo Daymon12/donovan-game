@@ -1,0 +1,89 @@
+# THE PROBLEM LOG: every real problem found while building, and what now stops it coming back. The funnel learns here.
+# Checked by tools/gate.cjs (tools/problems.cjs); shown by: node rebuild/tools/problems.cjs
+#
+# FOR CLAUDE, the moment a problem is found (a failing check for a real reason, a bug seen in the preview, a wrong
+# claim found in an audit, a correction from the owner):
+#   1. Add it: what went wrong, the step, who caught it (gate, test, check, hook, preview, audit, claude, owner), and
+#      "sooner": the check that would have caught it earlier or more cheaply.
+#   2. Close it the same step, the cheapest way that stops it for good:
+#        guarded  + guard: G<n> (a spec guardrail), test: "<test name>", or rule: <gate rule>   (preferred)
+#        accepted + why: the reason no guard is worth building (a one-off, already impossible now)
+#      open is allowed only while you work; a done step may not leave an open problem behind (the gate checks it).
+#   3. Several problems of one kind mean a missing guardrail: propose it to the owner in the spec.
+#   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
+#      A typo fixed in a minute is not a problem; a failure that taught something is.
+# Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
+reviewed: 2026-12-02T16:11:15Z
+problems:
+  - id: B1
+    date: 2026-12-02
+    step: R0
+    what: "Claude Code hook input with a byte-order mark failed to parse, so the hooks fell back to empty input"
+    caught_by: hook
+    sooner: "a test that feeds a hook its input with a byte-order mark"
+    status: guarded
+    guard: test: "hooks read input that starts with a byte-order mark"
+  - id: B2
+    date: 2026-12-02
+    step: R0
+    what: "git status listed a new folder as one line, hiding the files inside it from the Stop hook's list"
+    caught_by: hook
+    sooner: "none: seen on the first dry run"
+    status: accepted
+    why: "fixed at the source (--untracked-files=all); only the list's wording was affected, never the hold itself"
+  - id: B3
+    date: 2026-12-02
+    step: R0
+    what: "Gate fixtures had syntax errors (a name declared twice), so a test passed for the wrong reason"
+    caught_by: test
+    sooner: "fixtures asserted with only=true, which fails on any extra finding"
+    status: guarded
+    guard: test: "function over 60 lines"
+  - id: B4
+    date: 2026-12-02
+    step: R0
+    what: "Claude's own tool and test files had lines over 160 characters"
+    caught_by: gate
+    sooner: "none: the gate is the check"
+    status: guarded
+    guard: rule: line-length
+  - id: B5
+    date: 2026-12-02
+    step: R0
+    what: "The owner rule blanked strings before matching, so addEventListener('touchstart') was never caught"
+    caught_by: claude
+    sooner: "a fixture for every owner rule, written with the rule"
+    status: guarded
+    guard: test: "touch input outside kit controls"
+  - id: B6
+    date: 2026-12-02
+    step: R1
+    what: "A rule change (idea intake on in every step) left an older test expecting the old behaviour; the commit was refused"
+    caught_by: check
+    sooner: "none: the funnel caught it before the commit, as designed"
+    status: accepted
+    why: "the check did its job; changing a rule means changing its tests in the same piece"
+  - id: B7
+    date: 2026-12-02
+    step: R2
+    what: "The fake Babylon added a copy of each camera to the scene, so a test could not see the camera turn"
+    caught_by: test
+    sooner: "fakes return the same object they register"
+    status: guarded
+    guard: test: "the void has a camera, a light and a floor, and turns slowly"
+  - id: B8
+    date: 2026-12-02
+    step: R2
+    what: "R2 listed old files it replaces (world.js, screens.js, hud.js) that it does not fully cover"
+    caught_by: audit
+    sooner: "the gate checks every replaced file exists; covering it fully stays an audit question"
+    status: guarded
+    guard: rule: plan
+  - id: B9
+    date: 2026-12-02
+    step: R1
+    what: "ship.cjs commits had no co-author line, so a commit had to be amended"
+    caught_by: claude
+    sooner: "ship.cjs takes --trailer"
+    status: accepted
+    why: "ship.cjs --trailer adds it; the owner's own commits need none"

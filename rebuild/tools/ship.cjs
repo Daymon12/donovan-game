@@ -6,6 +6,7 @@
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { readPlan, stepById } = require('./plan-file.cjs');
+const { readProblems, failuresSince } = require('./problems.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const REPO = path.resolve(ROOT, '..');
@@ -37,6 +38,8 @@ function main([id, ...rest]) {
   if (!commit.ok) { console.error(commit.out + '\nship: nothing committed (the funnel refused it; fix what it says).'); return 1; }
   const hash = git(['rev-parse', '--short', 'HEAD']).out;
   console.log(`ship: committed ${hash} for ${id} (${step.title}); not pushed.`);
+  const runs = failuresSince(ROOT, Date.parse(readProblems(ROOT)?.reviewed || '') || 0);
+  if (runs.length) console.log(`ship: ${runs.length} failed check run(s) not reviewed: log real problems in memory/problems.yaml.`);
   return 0;
 }
 

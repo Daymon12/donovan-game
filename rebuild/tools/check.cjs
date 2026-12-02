@@ -1,10 +1,14 @@
 'use strict';
 // Runs every rebuild check: the gate (tools/gate.cjs), then every tests/*.tests.{cjs,mjs} file, each in its own node process.
-// The pre-commit hook runs this, so a commit only lands when all of it passes.
+// The pre-commit hook runs this, so a commit only lands when all of it passes. Failing runs are logged for
+// tools/problems.cjs (memory/log/checks.jsonl).
 // Usage: node rebuild/tools/check.cjs [--quiet]    (--quiet: one line per pass, and only the failing output)
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+
+const { readPlan, currentStep } = require('./plan-file.cjs');
+const { CHECKS_LOG } = require('./problems.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 
@@ -20,12 +24,33 @@ function runAll(quiet, root = ROOT) {
     if (!quiet) console.log('== ' + file);
     const r = spawnSync(process.execPath, [path.join(root, file)], { cwd: root, stdio: quiet ? 'pipe' : 'inherit', encoding: 'utf8' });
     if (r.status === 0) { console.log('PASS: ' + file); continue; }
-    if (quiet) process.stderr.write([r.stdout, r.stderr].filter(Boolean).join('\n').split('\n').slice(-30).join('\n') + '\n');
+    const output = [r.stdout, r.stderr].filter(Boolean).join('\n');
+    if (quiet) process.stderr.write(output.split('\n').slice(-30).join('\n') + '\n');
     console.error('FAIL: ' + file);
-    failed.push(file);
+    failed.push({ suite: file, first: quiet ? firstError(output) : 'see the output above' });
   }
-  console.log(failed.length ? `${failed.length} failed: ${failed.join(', ')}` : 'All rebuild checks passed.');
-  return failed;
+  console.log(failed.length ? `${failed.length} failed: ${failed.map(f => f.suite).join(', ')}` : 'All rebuild checks passed.');
+  if (failed.length) recordFailure(root, failed);
+  return failed.map(f => f.suite);
+}
+
+// Every failing run goes in memory/log/checks.jsonl (local), so tools/problems.cjs can show what keeps failing.
+function recordFailure(root, failed) {
+  let step = '';
+  try {
+    step = currentStep(readPlan(root))?.id || '';
+  } catch (error) {
+    step = 'plan unreadable: ' + error.message;
+  }
+  const file = path.join(root, CHECKS_LOG);
+  fs.mkdirSync(path.dirname(file), { recursive: true });
+  fs.appendFileSync(file, JSON.stringify({ time: new Date().toISOString(), step, failed }) + '\n');
+}
+
+// The first line that says what went wrong, for the log.
+function firstError(text) {
+  const lines = String(text || '').split('\n').map(l => l.trim()).filter(Boolean);
+  return (lines.find(l => /\[[a-z-]+\]|not ok|Error|FAIL/.test(l)) || lines[0] || '').slice(0, 200);
 }
 
 module.exports = { suites, runAll };

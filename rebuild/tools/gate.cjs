@@ -1,14 +1,16 @@
 'use strict';
 // The rebuild gate: every rule in gate-files.cjs (size, purpose, syntax, code that must never ship), gate-areas.cjs
-// (areas, import layers, owners, mode contract, tests), plan-file.cjs and spec-file.cjs (plan and spec are well formed). All rules
+// (areas, import layers, owners, mode contract, tests), plan-file.cjs, spec-file.cjs and problems.cjs (the memory files
+// are well formed, guards point at real checks, replaced old files exist). All rules
 // Read-only. All rules are hard: the rebuild starts clean, so there is no debt baseline. A failure means fix the code.
 // Usage: node tools/gate.cjs [--areas]      (run from anywhere; it checks the rebuild folder it lives in)
 const fs = require('node:fs');
 const path = require('node:path');
 const { fileIssues } = require('./gate-files.cjs');
 const { areaIssues, areaReport } = require('./gate-areas.cjs');
-const { readPlan, planIssues } = require('./plan-file.cjs');
+const { readPlan, planIssues, listOf } = require('./plan-file.cjs');
 const { SPEC, readSpec, specIssues } = require('./spec-file.cjs');
+const { FILE: PROBLEMS, readProblems, problemIssues } = require('./problems.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const SKIP = new Set(['node_modules', '.git', 'log']);
@@ -39,7 +41,18 @@ function analyze(root = ROOT) {
   if (plan) issues.push(...planIssues(plan));
   const spec = readSafe(() => readSpec(root), SPEC, 'spec', issues);
   if (spec) issues.push(...specIssues(spec, plan));
+  const log = readSafe(() => readProblems(root), PROBLEMS, 'problems', issues);
+  const testsText = files.filter(f => f.startsWith('tests/')).map(f => sources[f]).join('\n');
+  if (log) issues.push(...problemIssues(log, { spec, plan, testsText }));
+  if (plan) issues.push(...replacesIssues(root, plan));
   return { files, issues };
+}
+
+// Every old-game file a step says it replaces must exist (guards problem B8: a step claiming files by mistake).
+function replacesIssues(root, plan) {
+  const repo = path.resolve(root, '..');
+  return (plan.steps || []).flatMap(s => listOf(s.replaces).filter(f => !fs.existsSync(path.join(repo, f)))
+    .map(f => ({ file: 'memory/plan.yaml', rule: 'plan', line: 1, detail: `${s.id} replaces ${f}, which is not a file in the old game` })));
 }
 
 function readSafe(read, file, rule, issues) {
