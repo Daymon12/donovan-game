@@ -2,7 +2,10 @@
 // row sits in front of the ship, and how the pen's chickens wander. Change the layout here, never in the code.
 
 export const TUNING = Object.freeze({
-  room: { width: 1500, depth: 1100, wall: 70 },
+  // The room, and its walls: the back and side walls stand tall so it feels like looking into a room of the station; the
+  // front is a low lip so you can see in (S113). Pinch zooms out to the farthest distance to see the whole room.
+  room: { width: 1500, depth: 1100, wall: 70, tall: 420 },
+  camera: { distance: 900, farthest: 1900 },
   start: { x: 0, z: -120 },
   ship: { x: 380, z: 220, y: 30, cell: 40 },
   // The ship's slots: a row of pads in front of it, always in view.

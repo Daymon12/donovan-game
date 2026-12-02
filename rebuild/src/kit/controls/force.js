@@ -16,7 +16,7 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function addForce(actions, force) {
   const handle = actions.handle;
   actions.handle = g => {
-    if (!force.active || g.type === 'press' || g.type === 'release') return handle(g);
+    if (!force.active || g.type === 'press' || g.type === 'release' || g.type === 'pinch') return handle(g); // (zooming still works)
     if (g.type === 'tap' || g.type === 'doubleTap') force.tap(g);
     else if (g.type === 'hold' || g.type === 'dragStart') force.grab(g);
     else if (g.type === 'holdMove' || g.type === 'drag') force.move(g);

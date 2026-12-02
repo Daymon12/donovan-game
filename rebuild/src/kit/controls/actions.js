@@ -11,6 +11,7 @@ export const TAP_REACH = 70;
 // tap lands on the floor (the nearest within TAP_REACH wins). Returns { on(kind, actions), handle(gesture) }.
 export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {}) {
   const kinds = new Map();
+  let onPinch = null;
   const kindOf = node => {
     for (let n = node; n; n = n.parent) if (n.kind) return n;
     return null;
@@ -29,6 +30,7 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
     },
     // A double tap on something with no double-tap action is a tap: a quick second tap is never lost.
     handle(gesture) {
+      if (gesture.type === 'pinch') return onPinch ? (onPinch(gesture), 'pinch') : null; // (the view, not a thing)
       const hit = pick(gesture.x, gesture.y);
       let thing = hit && kindOf(hit.node);
       if (hit?.point && !thing) thing = nearest(nearby(hit.point), hit.point, reach);
@@ -40,6 +42,10 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
       const ground = onGround[gesture.type] || (gesture.type === 'doubleTap' ? onGround.tap : null);
       if (ground && hit?.point) return ground({ node: null, point: hit.point, gesture }), 'ground';
       return null;
+    },
+    // What a pinch does (zoom the view): fn({ scale, x, y }), scale above 1 spreading the fingers.
+    pinch(fn) {
+      onPinch = fn;
     },
     kinds: () => [...kinds.keys()],
   };

@@ -352,6 +352,42 @@ run({
       assert.ok(!/addEventListener|pointerdown|\.pointing\s*=/.test(code), `${name} has no mechanic of its own`);
     }
   },
+  'pinch: two fingers apart or together, or the mouse wheel, is a pinch with a scale, and cancels the one-finger gesture (S113)': () => {
+    const listeners = {}, seen = [];
+    const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+      addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
+    let t = 0;
+    const stop = attachGestures(canvas, e => seen.push(e.type === 'pinch' ? `pinch:${e.scale.toFixed(1)}` : e.type), { now: () => t });
+    const send = (type, id, x, y) => listeners[type]({ pointerId: id, clientX: x, clientY: y });
+    send('pointerdown', 1, 40, 50);
+    send('pointerdown', 2, 60, 50);
+    send('pointermove', 2, 80, 50);
+    send('pointermove', 1, 20, 50);
+    send('pointerup', 2, 80, 50);
+    send('pointerup', 1, 20, 50);
+    assert.deepEqual(seen, ['press', 'release', 'pinch:2.0', 'pinch:1.5'], 'the first finger is cancelled, then the pinch, and no tap or hold after');
+    seen.length = 0;
+    listeners.wheel({ deltaY: -200, clientX: 10, clientY: 10, preventDefault: () => seen.push('prevented') });
+    listeners.wheel({ deltaY: 200, clientX: 10, clientY: 10 });
+    assert.deepEqual(seen, ['prevented', 'pinch:1.3', 'pinch:0.7'], 'the wheel up zooms in, down zooms out');
+    send('pointerdown', 3, 10, 10); t = 80; send('pointerup', 3, 10, 10);
+    assert.deepEqual(seen.slice(3), ['press', 'tap', 'release'], 'a single finger works again after a pinch');
+    stop();
+  },
+  'camera zoom: fingers together pull back, apart come in, limited between the closest and farthest, and eased (S113)': () => {
+    const target = new BABYLON.TransformNode('t', scene), cam = makeFollowCamera(scene, target, { tuning: { distance: 900, farthest: 1500 } });
+    cam.zoom(0.5);
+    assert.equal(cam.distance, 1500, 'pulled back, no further than the farthest');
+    for (let i = 0; i < 200; i++) cam.update(16);
+    assert.ok(Math.abs(cam.camera.radius - 1500) < 5, 'eased out to it');
+    cam.zoom(10);
+    assert.equal(cam.distance, 900, 'and not closer than the usual distance');
+    const actions = createActions(() => null), zooms = [];
+    actions.pinch(g => zooms.push(g.scale));
+    assert.equal(actions.handle({ type: 'pinch', scale: 0.8, x: 1, y: 1 }), 'pinch');
+    assert.deepEqual(zooms, [0.8], 'a pinch goes to the view, not to a thing');
+    target.dispose();
+  },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);
     hen.kind = 'chicken';

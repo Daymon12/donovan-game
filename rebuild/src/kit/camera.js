@@ -1,16 +1,28 @@
 // The follow camera: one camera every place uses, looking down at an angle and gliding after what it follows (the
 // player), with the distance and angle each place picks from its tuning. update(dtMs) moves it a little each frame.
+// zoom(scale) takes a pinch (S113): fingers apart zooms in and together zooms out, between distance (closest) and
+// farthest, easing there; the same in every place.
 
-export const TUNING = Object.freeze({ distance: 900, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006 });
+export const TUNING = Object.freeze({ distance: 900, farthest: 1500, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006, ease: 0.012 });
 
 export function makeFollowCamera(scene, target, { tuning = TUNING } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
   camera.maxZ = 10000;
+  const farthest = tuning.farthest ?? TUNING.farthest, ease = tuning.ease ?? TUNING.ease;
+  let want = tuning.distance;
   return {
     camera,
+    // Fingers apart (scale above 1) zoom in; together, out.
+    zoom(scale) {
+      want = Math.min(farthest, Math.max(tuning.distance, want / scale));
+    },
+    get distance() {
+      return want;
+    },
     update(dtMs) {
+      camera.radius += (want - camera.radius) * Math.min(1, ease * dtMs);
       const k = Math.min(1, tuning.follow * dtMs);
       camera.target.x += (target.position.x - camera.target.x) * k;
       camera.target.z += (target.position.z - camera.target.z) * k;

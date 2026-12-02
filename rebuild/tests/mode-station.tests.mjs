@@ -388,6 +388,16 @@ run({
     assert.ok(save.hands, 'tapping the crate picks it up again');
     assert.ok(Math.hypot(s.player.position.x - stand.x, s.player.position.z - stand.z) < 10, 'from in front of it');
   },
+  'the back and side walls stand tall, the front is a low lip, and a pinch pulls the camera back (S113)': () => {
+    const { s, place } = enter();
+    s.actions.handle({ type: 'pinch', scale: 0.2, x: 1, y: 1 });
+    assert.equal(place.camera.distance, TUNING.camera.farthest, 'zoomed out to see the whole room');
+    for (let i = 0; i < 200; i++) place.update(16);
+    assert.ok(Math.abs(place.camera.camera.radius - TUNING.camera.farthest) < 5);
+    s.actions.handle({ type: 'pinch', scale: 4, x: 1, y: 1 });
+    assert.equal(place.camera.distance, TUNING.camera.distance, 'and back in');
+    assert.ok(TUNING.room.tall > TUNING.room.wall * 3, 'the back and side walls are much taller than the front lip');
+  },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();
     place.exit();

@@ -15,13 +15,16 @@ function box(scene, root, color, [w, h, d], [x, y, z]) {
 }
 
 function buildShell(scene) {
-  const { width, depth, wall } = TUNING.room;
+  const { width, depth, wall, tall } = TUNING.room;
   const light = new BABYLON.HemisphericLight('sky', new BABYLON.Vector3(0.2, 1, 0.3), scene);
   light.intensity = 0.95;
   const root = modelRoot('station', scene);
   const floor = place(M().CreateGround('floor', { width, height: depth }, scene), root.material('#3a4170'), root);
-  for (const [w, d, x, z] of [[width, 12, 0, depth / 2], [width, 12, 0, -depth / 2], [12, depth, width / 2, 0], [12, depth, -width / 2, 0]]) {
-    box(scene, root, '#6c75b0', [w, wall, d], [x, wall / 2, z]);
+  // Tall back and side walls with a lighter rim, a low lip along the front: you look into the room (S113).
+  const walls = [[width, 12, 0, depth / 2, tall], [width, 12, 0, -depth / 2, wall], [12, depth, width / 2, 0, tall], [12, depth, -width / 2, 0, tall]];
+  for (const [w, d, x, z, h] of walls) {
+    box(scene, root, '#4a5290', [w, h, d], [x, h / 2, z]);
+    box(scene, root, '#8a93d0', [w, 8, d], [x, h + 4, z]);
   }
   const star = glow(scene, '#ffffff');
   for (let i = 0; i < TUNING.stars; i++) {

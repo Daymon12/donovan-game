@@ -10,7 +10,7 @@ import { makePerson } from '../../kit/person.js';
 import { buildShip } from '../../kit/ship/model.js';
 import { starterShip, usable } from '../../kit/ship/parts.js';
 import { createWalker } from '../../kit/walker.js';
-import { makeFollowCamera } from '../../kit/camera.js';
+import { makeFollowCamera, TUNING as CAMERA } from '../../kit/camera.js';
 import { attachGestures } from '../../kit/controls/gestures.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { buildRoom } from './room.js';
@@ -57,11 +57,12 @@ export default {
         s = buildStation(scene, game);
         s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station));
         walker = createWalker(s.player, { blockers: s.blockers });
-        follow = makeFollowCamera(scene, s.player);
+        follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker);
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
         if (ui) addLaunch(ui);
         s.actions = actions;
+        actions.pinch(g => follow.zoom(g.scale)); // (pinch or wheel zooms the view, S113)
         s.sound = game.sound;
       },
       update(dtMs) {
@@ -78,6 +79,9 @@ export default {
         s = walker = follow = null;
       },
       // For tests and the smoke page: the station's parts.
+      get camera() {
+        return follow;
+      },
       get parts() {
         return s;
       },

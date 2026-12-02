@@ -55,33 +55,61 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
 // engine draws even while the stage is scaled to fit the screen. Returns a function that unwires everything.
 export function attachGestures(target, emit, { now = () => performance.now() } = {}) {
   const g = createGestures(emit);
-  let active = null;
+  const fingers = new Map();
+  let active = null, pinching = false, spread = 0;
   const at = e => {
     const r = target.getBoundingClientRect();
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
   };
+  const gap = () => { const [a, b] = [...fingers.values()]; return Math.hypot(a[0] - b[0], a[1] - b[1]) || 1; };
+  const mid = () => { const [a, b] = [...fingers.values()]; return { x: (a[0] + b[0]) / 2, y: (a[1] + b[1]) / 2 }; };
+  // A second finger turns what the first was doing into a pinch: the one-finger gesture is cancelled.
+  const startPinch = () => {
+    pinching = true;
+    spread = gap();
+    if (active !== null) { active = null; g.cancel(); emit({ type: 'release', x: 0, y: 0 }); }
+  };
   const on = {
     pointerdown: e => {
-      if (active !== null) return;
+      fingers.set(e.pointerId, at(e));
+      if (fingers.size === 2) return startPinch();
+      if (fingers.size > 2 || pinching || active !== null) return;
       active = e.pointerId;
       g.down(...at(e), now());
       emit({ type: 'press', x: at(e)[0], y: at(e)[1] });
     },
-    pointermove: e => { if (e.pointerId === active) g.move(...at(e), now()); },
+    pointermove: e => {
+      if (!fingers.has(e.pointerId)) return;
+      fingers.set(e.pointerId, at(e));
+      if (pinching && fingers.size === 2) {
+        const now2 = gap();
+        emit({ type: 'pinch', scale: now2 / spread, ...mid() });
+        spread = now2;
+      } else if (e.pointerId === active) g.move(...at(e), now());
+    },
     pointerup: e => {
-      if (e.pointerId !== active) return;
+      const wasActive = e.pointerId === active;
+      fingers.delete(e.pointerId);
+      if (pinching) { pinching = fingers.size >= 2; return; }
+      if (!wasActive) return;
       active = null;
       g.up(...at(e), now());
       emit({ type: 'release', x: at(e)[0], y: at(e)[1] });
     },
     pointercancel: e => {
+      fingers.delete(e.pointerId);
+      if (pinching) { pinching = fingers.size >= 2; return; }
       if (e.pointerId !== active) return;
       active = null;
       g.cancel();
       emit({ type: 'release', x: 0, y: 0 });
     },
+    wheel: e => { // (a mouse wheel is a pinch: up zooms in)
+      e.preventDefault?.();
+      emit({ type: 'pinch', scale: Math.exp(-e.deltaY * 0.0015), ...(([x, y]) => ({ x, y }))(at(e)) });
+    },
   };
-  for (const [type, fn] of Object.entries(on)) target.addEventListener(type, fn);
+  for (const [type, fn] of Object.entries(on)) target.addEventListener(type, fn, type === 'wheel' ? { passive: false } : undefined);
   const timer = setInterval(() => g.tick(now()), 50);
   timer.unref?.(); // (in node tests the timer never keeps a finished test running)
   return () => {
