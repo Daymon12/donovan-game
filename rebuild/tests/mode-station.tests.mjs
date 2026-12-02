@@ -198,6 +198,31 @@ run({
     assert.ok(home.homeOf(save).floor.slots[3], 'it snapped onto the spot near the tap');
     assert.deepEqual([s.player.position.x, s.player.position.z], start, 'he never walked there');
   },
+  'a lifted crate starts floating exactly where it was, whether it sat on a circle, in a slot or loose: no jump to a default place first (S115)': () => {
+    const { s, save, scene, tap, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    tap(byKind('slot').find(n => save.ship.slots[n.slot]));
+    tap(byKind('spot')[2]);
+    const spot = byKind('spot')[2], world = { x: spot.position.x, z: spot.position.z };
+    gesture('hold', byKind('crate').find(n => n.spot === 2));
+    const floating = byKind('held')[0];
+    const gap = Math.hypot(floating.position.x - world.x, floating.position.z - world.z);
+    assert.ok(gap < 5, 'it floats up from the circle it sat on, not from the middle of the room');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: world.x, y: 0, z: world.z } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    assert.equal(s.force.active, false);
+    const where = byKind('crate').find(n => n.spot !== undefined || n.loose !== undefined);
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -150, y: 0, z: 100 } };
+    gesture('hold', where);
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -150, y: 0, z: 100 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    const loose = byKind('crate').find(n => n.loose === 0);
+    assert.ok(loose, 'put down loose on the open floor');
+    gesture('hold', loose);
+    const again = byKind('held')[0];
+    assert.ok(Math.hypot(again.position.x + 150, again.position.z - 100) < 5, 'a loose crate floats up from where it lay');
+  },
   'drag a lifted crate: let go on open floor and it lands there; over the ship it goes in; off the room it is flung away (S111)': () => {
     const { s, save, scene, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
     const slot = () => byKind('slot').find(n => save.ship.slots[n.slot]);

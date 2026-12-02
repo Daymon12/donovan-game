@@ -54,7 +54,10 @@ export function stationLifting({ game, s }) {
       if (kind === 'slot') {
         from = { x: slotX(node.slot, save.ship.slots.length), z: TUNING.ship.z + TUNING.slots.z };
         ok = fromShip(save, node.slot, here);
-      } else if (kind === 'crate') ok = node.spot !== undefined ? fromSpot(save, node.spot, here) : fromFloor(save, node.loose, here);
+      } else if (kind === 'crate' && node.spot !== undefined) {
+        from = s.rooms.floor[node.spot].position; // (a crate on a circle is placed relative to it: its own position is not the floor's)
+        ok = fromSpot(save, node.spot, here);
+      } else if (kind === 'crate') ok = fromFloor(save, node.loose, here);
       else ok = fromPen(save, node.who, here);
       if (!ok) return null;
       s.cargo.forcing = true; // (it floats instead of being carried in the hands)
