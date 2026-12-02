@@ -12,6 +12,7 @@ const { readPlan, planIssues, listOf } = require('./plan-file.cjs');
 const { SPEC, readSpec, specIssues } = require('./spec-file.cjs');
 const { FILE: PROBLEMS, readProblems, problemIssues } = require('./problems.cjs');
 const { stepIssues } = require('./gate-steps.cjs');
+const { offlineIssues } = require('./offline.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const SKIP = new Set(['node_modules', '.git', 'log']);
@@ -43,6 +44,7 @@ function analyze(root = ROOT) {
   const spec = readSafe(() => readSpec(root), SPEC, 'spec', issues);
   if (spec) issues.push(...specIssues(spec, plan));
   if (plan && spec) issues.push(...stepIssues(plan, spec));
+  issues.push(...offlineIssues(root));
   const log = readSafe(() => readProblems(root), PROBLEMS, 'problems', issues);
   const testsText = files.filter(f => f.startsWith('tests/')).map(f => sources[f]).join('\n');
   if (log) issues.push(...problemIssues(log, { spec, plan, testsText }));

@@ -119,3 +119,11 @@ problems:
     sooner: "none cheaper: the gate catches it in seconds, before any commit"
     status: accepted
     why: "B4's rule already stops it every time; repeats cost seconds, so a stricter earlier check would cost more than it saves. Write long asserts as two lines"
+  - id: B14
+    date: 2026-12-02
+    step: R4
+    what: "The old game's sw.js deletes every cache that is not its own when it updates, so it wipes the rebuild's offline copy too"
+    caught_by: preview
+    sooner: "reading the other service worker on the same site before adding a second one"
+    status: accepted
+    why: "the rebuild re-caches everything on its next online visit, so it stays playable; the real fix is one line in the old sw.js (only delete donovan- caches), which is the owner's file to change; the old sw.js goes away at switch-over (R17)"

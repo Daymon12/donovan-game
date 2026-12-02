@@ -1,0 +1,20 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <!-- The smoke page (guardrail G3): enters every place, runs it, presses Back, and puts SMOKE OK or SMOKE FAIL in the
+       title, with the report on window.smokeReport. Run it in the browser preview before shipping a place. -->
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>smoke</title>
+  <link rel="stylesheet" href="src/style.css">
+</head>
+<body id="smoke">
+  <div id="stage">
+    <canvas id="view"></canvas>
+    <div id="ui"></div>
+  </div>
+  <script src="../lib/babylon.js"></script>
+  <script src="../lib/babylonjs.loaders.min.js"></script>
+  <script type="module" src="src/shell/smoke.js"></script>
+</body>
+</html>

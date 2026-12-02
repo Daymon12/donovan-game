@@ -18,7 +18,7 @@
   "shell": {
    "type": "shell",
    "purpose": "Start-up, the title screen and the space map that sends you to each mode. Knows modes only by their index.js.",
-   "files": ["index.html", "src/main.js", "src/shell/**", "src/style.css"],
+   "files": ["index.html", "smoke.html", "sw.js", "src/main.js", "src/shell/**", "src/style.css"],
    "tests": ["tests/shell*.tests.*"]
   },
   "tooling": {

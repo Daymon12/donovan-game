@@ -14,7 +14,7 @@ const CHECKS_LOG = 'memory/log/checks.jsonl';
 const STATUS = ['open', 'guarded', 'accepted'];
 const CAUGHT_BY = ['gate', 'test', 'check', 'hook', 'preview', 'audit', 'claude', 'owner'];
 const GATE_RULES = ['file-size', 'function-size', 'line-length', 'purpose', 'syntax', 'debug', 'unfinished', 'empty-catch',
-  'html-string', 'import', 'owner', 'mode', 'untested', 'area', 'plan', 'spec', 'problems'];
+  'html-string', 'import', 'owner', 'mode', 'untested', 'area', 'plan', 'spec', 'problems', 'offline'];
 
 function readProblems(root) {
   const file = path.join(root, FILE);

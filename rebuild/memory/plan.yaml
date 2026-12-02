@@ -49,10 +49,11 @@ steps:
   - id: R4
     area: tooling
     title: "Release and smoke: version in one file, the offline file list generated (G4), a smoke page that enters every place, presses Back and finds leaks (G3)"
-    status: todo
+    status: done
     replaces: sw.js, src/version.js, src/update.js
     guards: G3, G4
     done_when: "adding a game file without regenerating the list fails the gate; a place that throws or leaks fails the smoke page"
+    audited: "2026-12-02 | checked in the browser: smoke page SMOKE OK, the offline copy scoped to /rebuild/ holds 23 files with Babylon; found the old sw.js wipes other caches (B14, accepted); ship.cjs writes sw.js so nobody keeps the list"
   - id: R5
     area: kit
     title: "Station parts: run controls and camera, Donovan with skins, his ship from builder parts, hen, crate, sound"
@@ -145,6 +146,7 @@ steps:
     guards: none
     done_when: "the owner says yes after Donovan plays the story on the iPad; the save is imported again from the old game at switch-over, so play since the first import is not lost; the first friends are in"
 lessons:
+  - "Make the tools do the chores: ship.cjs writes the offline list itself, so the rule that it is current never gets in the way (R4)"
   - "Build test fixtures from a real browser's storage, not from reading the code: the old game names player one 'blue', which the code reading missed (R3, B11)"
   - "A step's replaces lists only old files it fully covers; a file split across steps goes with the step that finishes it (R2 audit)"
   - "The owner designs in bursts and changes rules as he goes: restate each idea as a one-line want, ask a few questions, and retire an old idea with a why instead of editing it away (R1)"

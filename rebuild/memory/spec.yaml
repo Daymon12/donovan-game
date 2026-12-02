@@ -849,12 +849,14 @@ guardrails:
     rule: "The smoke page enters every mode, presses Back, and fails if it freezes or leaves anything behind"
     why: "Back always works"
     from: P5
-    status: proposed
+    status: built
+    built_by: src/shell/smoke.js and rebuild/smoke.html; tests/shell-smoke.tests.mjs (R4)
   - id: G4
     rule: "The offline file list is generated, and the gate fails when it is out of date"
     why: "works offline"
     from: P3
-    status: proposed
+    status: built
+    built_by: tools/offline.cjs writes sw.js (ship.cjs runs it), gate rule offline; tests/tooling-offline.tests.cjs (R4)
   - id: G5
     rule: "Galaxy sandbox: code in a galaxy folder may import only the galaxy kit (one public file), never core, kit, the station or other galaxies; the gate checks it locally and planet-guard on pull requests"
     why: "contributors can only touch their own galaxy, and the game cannot be broken by one"

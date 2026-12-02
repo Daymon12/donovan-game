@@ -7,6 +7,7 @@ const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { readPlan, stepById } = require('./plan-file.cjs');
 const { needsReview } = require('./problems.cjs');
+const { write: writeOffline } = require('./offline.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const REPO = path.resolve(ROOT, '..');
@@ -31,6 +32,7 @@ function main([id, ...rest]) {
     console.error('ship: the funnel hooks are off. Run: git config core.hooksPath rebuild/tools/git-hooks');
     return 1;
   }
+  if (writeOffline()) console.log('ship: the offline file list (sw.js) was out of date, so it was rewritten');
   const add = git(['add', '-A', '--', 'rebuild']);
   if (!add.ok) { console.error(add.out + '\nship: nothing committed.'); return 1; }
   const extra = trailers.filter(Boolean).length ? ['-m', trailers.filter(Boolean).join('\n')] : [];

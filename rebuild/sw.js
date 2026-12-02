@@ -1,0 +1,51 @@
+// The rebuild's service worker: keeps the game playable offline. Written by tools/offline.cjs from the files that
+// are really there; do not edit by hand (the gate checks it). Network first, so updates arrive on the next launch,
+// and the saved copy when there is no internet. The cache name follows src/core/version.js.
+const CACHE = 'rebuild-0.1.0';
+const FILES = [
+  './',
+  'index.html',
+  'src/core/engine.js',
+  'src/core/inventory.js',
+  'src/core/legacy.js',
+  'src/core/lists.js',
+  'src/core/members.js',
+  'src/core/places.js',
+  'src/core/rules.js',
+  'src/core/save.js',
+  'src/core/scene.js',
+  'src/core/stage.js',
+  'src/core/trip.js',
+  'src/core/ui.js',
+  'src/core/version.js',
+  'src/core/wallet.js',
+  'src/main.js',
+  'src/shell/place-list.js',
+  'src/shell/smoke.js',
+  'src/shell/void.js',
+  'src/style.css',
+  '../lib/babylon.js',
+  '../lib/babylonjs.loaders.min.js',
+];
+
+self.addEventListener('install', event => {
+  event.waitUntil(caches.open(CACHE).then(c => c.addAll(FILES)));
+  self.skipWaiting();
+});
+
+self.addEventListener('activate', event => {
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k.startsWith('rebuild-') && k !== CACHE).map(k => caches.delete(k)))));
+  self.clients.claim();
+});
+
+self.addEventListener('fetch', event => {
+  const req = event.request;
+  if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  event.respondWith(fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
+    .then(res => {
+      const copy = res.clone();
+      caches.open(CACHE).then(c => c.put(req, copy));
+      return res;
+    })
+    .catch(() => caches.match(req, { ignoreSearch: true })));
+});
