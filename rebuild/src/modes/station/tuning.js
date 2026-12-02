@@ -21,7 +21,10 @@ export const TUNING = Object.freeze({
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
   hands: { y: 18, z: 28, scale: 0.7 },
   stars: 70,
-  // Wiggle (held slot, ready to throw away) and shake (a move that cannot happen): how far and how fast.
-  feel: { wiggle: 0.18, wiggleMs: 260, shake: 0.12, shakeMs: 400 },
+  // Shake: a move that cannot happen shakes the thing that refused it, this far and this fast.
+  feel: { shake: 0.12, shakeMs: 400 },
+  // What the station adds to the kit's force (S111): how near a spot a crate snaps, how near the ship counts as over it,
+  // and how big a floating thing looks. (How it floats and follows is the kit's: kit/controls/force.js.)
+  force: { snap: 70, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14 },
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
 });

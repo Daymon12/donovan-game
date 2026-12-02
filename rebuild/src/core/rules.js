@@ -10,6 +10,7 @@ export const RULES = Object.freeze({
   startingCargo: Object.freeze([{ item: 'rock', count: 5 }, { item: 'rock', count: 3 }]),
   stationSpotsAtFirst: 8,     // floor spots in a new station (S52)
   penAtFirst: 5,              // chickens the station pen holds at first (S6)
+  looseAtFirst: 8,            // crates that can sit on the open floor beside the spots at first (S111)
 
   // Losing things (S22, S36, S37): the ship exploding empties its slots, chickens included, in any galaxy;
   // dying on a planet costs nothing; quitting while away throws away that trip's gains. Each one is one of LOSSES.

@@ -12,12 +12,12 @@ import { starterShip, usable } from '../../kit/ship/parts.js';
 import { createWalker } from '../../kit/walker.js';
 import { makeFollowCamera } from '../../kit/camera.js';
 import { attachGestures } from '../../kit/controls/gestures.js';
-import { homeOf } from '../../core/home.js';
+import { homeOf, looseOf } from '../../core/home.js';
 import { buildRoom } from './room.js';
 import { createPen } from './pen.js';
 import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
-import { stationTaps, wiggleNode, jacketColor } from './taps.js';
+import { stationTaps, jacketColor } from './taps.js';
 import { addLaunch } from './launch.js';
 import { createDockGate } from './dock.js';
 import { stationBlockers } from './solids.js';
@@ -55,7 +55,8 @@ export default {
     return {
       enter({ scene, canvas, ui, game, cleanup }) {
         s = buildStation(scene, game);
-        walker = createWalker(s.player, { blockers: stationBlockers(() => s?.dockGate, () => s.station.floor.slots) });
+        s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station));
+        walker = createWalker(s.player, { blockers: s.blockers });
         follow = makeFollowCamera(scene, s.player);
         const actions = stationTaps(scene, game, s, walker);
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
@@ -69,7 +70,8 @@ export default {
         walker?.update(dtMs);
         s?.pen.update(dtMs);
         s?.dockGate.update(dtMs, s.player, s.sound);
-        s?.feel.update(dtMs, target => wiggleNode(s, target));
+        s?.feel.update(dtMs);
+        s?.force?.update(dtMs);
         follow?.update(dtMs);
       },
       exit() {

@@ -9,7 +9,7 @@ import { RULES, LOSSES } from '../src/core/rules.js';
 import { stockLists } from '../src/core/lists.js';
 import { fromLegacy } from '../src/core/legacy.js';
 import { upgrade, write } from '../src/core/save.js';
-import { intoPen } from '../src/core/home.js';
+import { intoPen, ontoFloor, fromFloor, flingAway, looseOf } from '../src/core/home.js';
 import { put } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 
@@ -40,6 +40,25 @@ const tests = {
   },
   'stationSpotsAtFirst: a new station has this many floor spots': () => {
     assert.equal(newSave().stations[0].floor.slots.length, RULES.stationSpotsAtFirst);
+  },
+  'looseAtFirst: the open floor takes this many loose crates and no more; a loose crate comes back whole; a chicken never goes there (S111)': () => {
+    const save = newSave(), home = save.stations[0];
+    for (let i = 0; i <= RULES.looseAtFirst; i++) {
+      save.hands = { item: 'rock', count: i + 1 };
+      assert.equal(ontoFloor(save, { x: i * 10, z: 5 }), i < RULES.looseAtFirst);
+    }
+    assert.equal(looseOf(home).length, RULES.looseAtFirst);
+    assert.deepEqual(save.hands, { item: 'rock', count: RULES.looseAtFirst + 1 }, 'the crate that did not fit stays in the hands');
+    save.hands = null;
+    assert.equal(fromFloor(save, 2), true);
+    assert.deepEqual(save.hands, { item: 'rock', count: 3 }, 'picked up whole, without its position');
+    assert.equal(looseOf(home).length, RULES.looseAtFirst - 1);
+    save.hands = { item: 'chicken', count: 1, who: 'x' };
+    assert.equal(ontoFloor(save, { x: 0, z: 0 }), false, 'a chicken is not set down on the floor');
+    assert.equal(flingAway(save), false, 'and is never thrown away');
+    save.hands = { item: 'rock', count: 1 };
+    assert.equal(flingAway(save), true);
+    assert.equal(save.hands, null);
   },
   'penAtFirst: the pen takes this many chickens and no more': () => {
     const save = newSave(), home = save.stations[0];

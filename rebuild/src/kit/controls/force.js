@@ -1,0 +1,97 @@
+// The force (S111, S112, guardrail G27): hold something and the player stands still and points one hand at it; it lifts
+// off the ground and stays floating, so things move without him going there. While it floats: press and hold it and slide
+// a finger and it follows and drops where you let go; or tap somewhere and it goes there; or tap the floating thing to
+// discard it. Let go of a dragged thing off the edge of the floor and it is flung away. This is the mechanic, the same in
+// every mode; a mode supplies only its rules: what can be lifted and where it may land.
+//   rules.lift(source)      takes the thing up from where it was: { node (what floats), from: {x, z} }, or null.
+//   rules.put(pt, thing)    puts it down at pt (thing: what is under the finger, or null): true when it landed.
+//   rules.discard()         throws it away (a flung or tapped crate): false when it must not be (a chicken).
+//   rules.refuse(node)      the thing cannot go there (a shake).   rules.done(how)  it is over: 'put' or 'discard'.
+
+export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9 });
+const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// Wraps an action map so that while the force holds something, every gesture goes to the force instead: taps place it,
+// a hold on the floating thing grabs it, and moves and the end of a drag carry it. Touch lighting still passes through.
+export function addForce(actions, force) {
+  const handle = actions.handle;
+  actions.handle = g => {
+    if (!force.active || g.type === 'press' || g.type === 'release') return handle(g);
+    if (g.type === 'tap' || g.type === 'doubleTap') force.tap(g);
+    else if (g.type === 'hold' || g.type === 'dragStart') force.grab(g);
+    else if (g.type === 'holdMove' || g.type === 'drag') force.move(g);
+    else if (g.type === 'holdEnd' || g.type === 'dragEnd') force.release(g);
+    return 'force';
+  };
+  return actions;
+}
+
+// player: the person who points (kit/person.js); walker: stopped while it floats; find(g): the thing under a gesture
+// ({ kind, node } or null); pickFloor(x, y): the point on the floor under a finger, or null off the floor.
+export function createForce({ player, walker, find, pickFloor, rules, tuning = TUNING }) {
+  let state = null;
+  const over = how => {
+    state = null;
+    player.pointing = false;
+    rules.done(how);
+  };
+  const refuse = () => { rules.refuse(state.node); return false; };
+  const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
+  const discard = () => (rules.discard() ? (over('discard'), true) : refuse()); // (a chicken is never thrown away)
+  return {
+    get active() {
+      return !!state;
+    },
+    // Lifts what is under the finger (source is the mode's own description of it). False when it cannot be lifted.
+    begin(source) {
+      if (state) return false;
+      const lifted = rules.lift(source);
+      if (!lifted) return rules.refuse(source.node), false;
+      const { node, from } = lifted;
+      state = { node, at: { x: from.x, z: from.z }, grab: true, first: null, moved: false, clock: 0 };
+      player.pointing = true;
+      walker.stop();
+      node.parent = null; // (it floats on its own, no longer carried)
+      node.position.set(from.x, 0, from.z);
+      node.scaling.setAll(tuning.scale ?? TUNING.scale);
+      return true;
+    },
+    // A press and hold on the floating thing: slide a finger to move it.
+    grab(g) {
+      if (find(g)?.node !== state.node) return;
+      Object.assign(state, { grab: true, first: null, moved: false });
+    },
+    move(g) {
+      const pt = state.grab && pickFloor(g.x, g.y);
+      if (!pt) return;
+      state.first ??= { x: pt.x, z: pt.z };
+      state.at = { x: pt.x, z: pt.z };
+      if (far(state.first, pt) > (tuning.drag ?? TUNING.drag)) state.moved = true;
+    },
+    // The finger came up: a dragged thing drops where it is (off the floor it is flung away); a held-still one stays floating.
+    release(g) {
+      if (!state.grab) return;
+      state.grab = false;
+      if (!state.moved) return;
+      const pt = pickFloor(g.x, g.y);
+      if (pt) put(pt, null);
+      else discard();
+    },
+    // A tap while it floats: on the thing itself discards it; anywhere else sends it there.
+    tap(g) {
+      const thing = find(g), pt = pickFloor(g.x, g.y);
+      if (thing?.node === state.node) return discard();
+      return pt ? put(pt, thing) : refuse();
+    },
+    // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
+    update(dtMs) {
+      if (!state) return;
+      const { node, at } = state, k = Math.min(1, dtMs * (tuning.follow ?? TUNING.follow));
+      state.clock += dtMs;
+      node.position.x += (at.x - node.position.x) * k;
+      node.position.z += (at.z - node.position.z) * k;
+      node.position.y += ((tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;
+      player.rotation.y = Math.atan2(node.position.x - player.position.x, node.position.z - player.position.z);
+    },
+  };
+}

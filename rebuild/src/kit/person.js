@@ -1,12 +1,14 @@
 // A person: The player (and later the other players and drivers), about 60 tall standing, facing +z, with a jetpack on
-// the back (person.flame shows while it fires). person.arms and person.legs swing for walking and
-// dangle and kick in the air (S100). While person.carrying is true both arms are held out in front, like the old
-// farm's carry pose (S103); the carried thing is placed in front of the chest by whoever sets carrying. The jacket colour comes
-// from the skin. Ported from the old src/zombie.js makePerson (standing; the seated driver comes with the jeep).
+// the back (person.flame shows while it fires). person.arms and person.legs swing for walking and dangle and kick in
+// the air (S100); person.pointing holds one arm out at something floating (the force, S111). While person.carrying is
+// true both arms are held out in front, like the old farm's carry pose (S103); the carried thing is placed in front of
+// the chest by whoever sets carrying. The jacket colour comes from the skin. Ported from the old src/zombie.js
+// makePerson (standing; the seated driver comes with the jeep).
 import { modelRoot, place, glow } from './paint.js';
 
 const HIPS = 24;
 const CARRY = -1.1; // (arms out in front, from the old farm)
+const POINT = -1.5; // (one arm straight out at something floating, the force, S111)
 
 function limb(node, scene, material, x, y, len, w) {
   const pivot = new BABYLON.TransformNode('limb', scene);
@@ -40,7 +42,7 @@ export function swing(person, walked) {
   person.legs[0].rotation.x = a;
   person.legs[1].rotation.x = -a;
   person.arms[0].rotation.x = person.carrying ? CARRY : -a * 0.8;
-  person.arms[1].rotation.x = person.carrying ? CARRY : a * 0.8;
+  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : a * 0.8;
 }
 
 // In the air (S100): legs hang a little bent and kick gently, arms lift out a bit, and the flame flickers. t: time in ms.
@@ -50,6 +52,6 @@ export function dangle(person, t) {
   person.legs[0].rotation.x = 0.3 + kick;
   person.legs[1].rotation.x = 0.15 - kick;
   person.arms[0].rotation.x = person.carrying ? CARRY : -0.25;
-  person.arms[1].rotation.x = person.carrying ? CARRY : -0.25;
+  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : -0.25;
   if (person.flame) person.flame.scaling.y = 0.85 + Math.abs(Math.sin(t * 0.031)) * 0.4;
 }

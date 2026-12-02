@@ -20,6 +20,7 @@ const { makePad } = await import('../src/kit/pad.js');
 const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
 const { addTouch, lightPad, lightModel, REST } = await import('../src/kit/controls/touch.js');
+const { createForce, addForce } = await import('../src/kit/controls/force.js');
 const { createWalker, touches, TUNING: WALK } = await import('../src/kit/walker.js');
 const { makeFollowCamera } = await import('../src/kit/camera.js');
 const { glow } = await import('../src/kit/paint.js');
@@ -292,6 +293,64 @@ run({
     lightModel(scene, hen, 0);
     assert.equal(mesh.material.emissiveColor.r, before, 'and back to how it was');
     hen.dispose();
+  },
+  'the force (S112): it lifts and floats, follows a held finger, lands where it is let go, and a tap sends or discards it': () => {
+    const player = makePerson(scene), thing = new BABYLON.TransformNode('thing', scene), log = [];
+    const walker = createWalker(player);
+    let floor = { x: 0, y: 0, z: 0 }, under = null;
+    const rules = {
+      lift: src => (src.ok ? { node: thing, from: { x: 5, z: 5 } } : null),
+      put: pt => (pt.x < 100 ? (log.push(`put:${pt.x}`), true) : false),
+      discard: () => (log.push('discard'), true),
+      refuse: () => log.push('refuse'),
+      done: how => log.push(`done:${how}`),
+    };
+    const force = createForce({ player, walker, find: () => under, pickFloor: () => floor, rules });
+    const actions = addForce(createActions(() => null), force);
+    assert.equal(force.begin({ ok: false, node: thing }), false);
+    assert.deepEqual(log, ['refuse'], 'something that cannot be lifted is refused');
+    log.length = 0;
+    assert.equal(force.begin({ ok: true, node: thing }), true);
+    assert.equal(player.pointing, true, 'he points at it');
+    assert.equal(thing.parent, null);
+    for (let i = 0; i < 100; i++) force.update(16);
+    assert.ok(thing.position.y > 30, 'it floats up');
+    actions.handle({ type: 'holdEnd', x: 1, y: 1 });
+    assert.equal(force.active, true, 'held still: it stays floating');
+    actions.handle({ type: 'hold', x: 1, y: 1 });
+    under = { node: thing };
+    actions.handle({ type: 'hold', x: 1, y: 1 });
+    floor = { x: 10, z: 0 };
+    actions.handle({ type: 'holdMove', x: 2, y: 2 });
+    floor = { x: 60, z: 0 };
+    actions.handle({ type: 'holdMove', x: 3, y: 3 });
+    for (let i = 0; i < 300; i++) force.update(16);
+    assert.ok(Math.abs(thing.position.x - 60) < 1, 'it followed the finger');
+    actions.handle({ type: 'holdEnd', x: 3, y: 3 });
+    assert.deepEqual(log, ['put:60', 'done:put'], 'dropped where it was let go');
+    assert.equal(player.pointing, false);
+    log.length = 0;
+    force.begin({ ok: true, node: thing });
+    floor = { x: 500, z: 0 };
+    under = null;
+    actions.handle({ type: 'tap', x: 1, y: 1 });
+    assert.deepEqual(log, ['refuse'], 'a tap where it cannot go refuses and it keeps floating');
+    under = { node: thing };
+    actions.handle({ type: 'tap', x: 1, y: 1 });
+    assert.deepEqual(log, ['refuse', 'discard', 'done:discard'], 'a tap on the floating thing discards it');
+    assert.equal(force.active, false);
+    player.dispose();
+    thing.dispose();
+  },
+  'G27: mechanics live in kit and a mode only supplies rules: no mode has its own gestures, lifting or pointing': async () => {
+    const fs = await import('node:fs'), path = await import('node:path'), { fileURLToPath } = await import('node:url');
+    const dir = fileURLToPath(new URL('../src/modes/', import.meta.url));
+    const files = fs.readdirSync(dir, { recursive: true }).filter(f => f.endsWith('.js')).map(f => [f, fs.readFileSync(path.join(dir, f), 'utf8')]);
+    assert.ok(files.length > 3, 'the mode files were read');
+    for (const [name, text] of files) {
+      const code = text.replace(/\/\/.*$/gm, ''); // (comments are not code)
+      assert.ok(!/addEventListener|pointerdown|\.pointing\s*=/.test(code), `${name} has no mechanic of its own`);
+    }
   },
   'a tap just beside a small thing still reaches it': () => {
     const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);

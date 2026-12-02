@@ -1,9 +1,10 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
 // src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
-// src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js, src/modes/station/touch.js) and the moves it makes
-// in the save (src/core/home.js) with a fake Babylon and page: every room in the rooms list is built (G8), the ship
-// is parked, Launch is dark, taps move crates between the ship's slots and the floor spots, chickens go from the ship
-// to the pen and back, the pen holds five, the changing room changes the look, the jetpack flies to a held spot, and nothing moves for a non-member.
+// src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js, src/modes/station/touch.js,
+// src/modes/station/lift.js) and the moves it makes in the save (src/core/home.js) with a fake Babylon and page: every
+// room in the rooms list is built (G8), the ship is parked, Launch is dark, taps move crates between the ship's slots
+// and the floor spots, chickens go from the ship to the pen and back, the pen holds five, the changing room changes
+// the look, the jetpack flies to a held spot, and nothing moves for a non-member.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom } from './helpers/fake-dom.mjs';
@@ -166,36 +167,90 @@ run({
     tap(s.ship);
     assert.equal(s.aboard, false, 'tapping the ship again climbs out too');
   },
-  'hold a slot to wiggle it, tap it again to throw it away; a tap elsewhere stops the wiggle': () => {
-    const { save, tap, gesture, byKind, s } = enter(upgrade(fromLegacy({}, lists)));
-    const slotNode = () => byKind('slot').find(n => n.slot === 0);
-    gesture('hold', slotNode());
-    assert.deepEqual(s.feel.wiggling, { where: 'ship', i: 0 });
-    assert.notEqual(slotNode().rotation.z, 0, 'it wiggles');
-    tap({ position: { x: 0, z: -200 } }, { x: 0, z: -200 });
-    assert.equal(s.feel.wiggling, null);
-    assert.ok(save.ship.slots[0], 'a tap elsewhere throws nothing away');
-    gesture('hold', slotNode());
-    tap(slotNode());
-    assert.equal(save.ship.slots[0], null, 'thrown away');
-    assert.equal(s.feel.wiggling, null);
+  'hold a slot: the crate floats up and he points at it; tap the floating crate and it is thrown away (S111)': () => {
+    const { s, save, place, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const i = save.ship.slots.findIndex(x => x && !x.who);
+    gesture('hold', byKind('slot').find(n => n.slot === i));
+    assert.ok(s.force.active && save.hands && !save.hands.who, 'lifted out of the ship');
+    assert.equal(s.player.pointing, true, 'pointing at it');
+    assert.equal(s.player.carrying, false, 'not carrying it in his hands');
+    const floating = byKind('held')[0];
+    assert.equal(floating.parent, null, 'it floats on its own');
+    for (let k = 0; k < 120; k++) place.update(16);
+    assert.ok(floating.position.y > 30, 'up in the air');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    assert.equal(s.force.active, true, 'still floating after a hold with no drag');
+    gesture('tap', floating);
+    assert.equal(s.force.active, false);
+    assert.equal(save.hands, null, 'the crate is gone');
+    assert.equal(s.player.pointing, false);
   },
-  'hold a crate on a white square and tap it again to throw it away': () => {
-    const save = upgrade(fromLegacy({}, lists));
-    home.homeOf(save).floor.slots[3] = { item: 'rock', count: 2 };
-    const { tap, gesture, byKind } = enter(save);
-    const crate = () => byKind('crate').find(n => n.spot === 3);
-    gesture('hold', crate());
-    tap(crate());
-    assert.equal(home.homeOf(save).floor.slots[3], null);
+  'hold a crate on a white square, then tap another square: it moves there without him walking (S111)': () => {
+    const { s, save, scene, place, tap, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    tap(byKind('slot').find(n => save.ship.slots[n.slot]));
+    tap(byKind('spot')[0]);
+    const start = [s.player.position.x, s.player.position.z];
+    gesture('hold', byKind('crate')[0]);
+    assert.ok(s.force.active && save.hands, 'lifted off the spot');
+    const target = byKind('spot')[3], floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: target.position.x + 10, y: 0, z: target.position.z } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let k = 0; k < 50; k++) place.update(16);
+    assert.equal(s.force.active, false);
+    assert.ok(home.homeOf(save).floor.slots[3], 'it snapped onto the spot near the tap');
+    assert.deepEqual([s.player.position.x, s.player.position.z], start, 'he never walked there');
   },
-  'a chicken is never thrown away: holding its slot only shakes it': () => {
-    const { save, gesture, tap, byKind, s } = enter();
-    const i = save.ship.slots.findIndex(x => x?.who), slotNode = byKind('slot').find(n => n.slot === i);
-    gesture('hold', slotNode);
-    assert.equal(s.feel.wiggling, null);
-    tap(slotNode);
-    assert.ok(save.ship.slots[i]?.who || save.hands?.who, 'the chicken is still there (or in the arms)');
+  'drag a lifted crate: let go on open floor and it lands there; over the ship it goes in; off the room it is flung away (S111)': () => {
+    const { s, save, scene, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const slot = () => byKind('slot').find(n => save.ship.slots[n.slot]);
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    const at = (x, z) => { scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } }; };
+    const drag = (node, x, z, off = false) => {
+      gesture('hold', node);
+      at(-300, -200);
+      s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+      at(x, z);
+      s.actions.handle({ type: 'holdMove', x: 6, y: 6 });
+      if (off) scene.pickResult = { hit: false };
+      s.actions.handle({ type: 'holdEnd', x: 6, y: 6 });
+    };
+    gesture('hold', slot());
+    assert.ok(s.force.active);
+    at(-300, -200);
+    s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+    at(-250, -250);
+    s.actions.handle({ type: 'holdMove', x: 6, y: 6 });
+    s.actions.handle({ type: 'holdEnd', x: 6, y: 6 });
+    assert.equal(home.looseOf(home.homeOf(save)).length, 1, 'a loose crate on the open floor');
+    assert.deepEqual([home.looseOf(home.homeOf(save))[0].x, home.looseOf(home.homeOf(save))[0].z], [-250, -250]);
+    assert.equal(save.hands, null);
+    const loose = byKind('crate').find(n => n.loose === 0);
+    drag(loose, TUNING.ship.x, TUNING.ship.z);
+    assert.equal(home.looseOf(home.homeOf(save)).length, 0, 'picked up off the floor');
+    assert.equal(s.force.active, false);
+    assert.equal(save.ship.slots.filter(x => x?.item === 'rock').length >= 1, true, 'and it went into the ship');
+    const crate = byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who);
+    drag(crate, 0, 0, true);
+    assert.equal(s.force.active, false);
+    assert.equal(save.hands, null, 'flung off the room: gone');
+  },
+  'a chicken lifted with the force goes into the pen or the ship, is never thrown away, and refuses the open floor (S111)': () => {
+    const { s, save, scene, place, gesture, byKind } = enter();
+    const i = save.ship.slots.findIndex(x => x?.who), who = save.ship.slots[i].who, floor = scene.meshes.find(m => m.name === 'floor');
+    gesture('hold', byKind('slot').find(n => n.slot === i));
+    assert.equal(save.hands.who, who);
+    const floating = byKind('held')[0];
+    gesture('tap', floating);
+    assert.equal(s.force.active, true, 'a chicken cannot be deleted: it keeps floating');
+    assert.equal(save.hands.who, who);
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: 0, y: 0, z: -300 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    assert.equal(s.force.active, true, 'and does not go on the open floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: TUNING.pen.x, y: 0, z: TUNING.pen.z } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let k = 0; k < 30; k++) place.update(16);
+    assert.equal(s.force.active, false);
+    assert.deepEqual(home.homeOf(save).pen, [who], 'it went into the pen');
   },
   'a move that cannot happen shakes what refused it: a full ship': () => {
     const save = upgrade(fromLegacy({}, lists));

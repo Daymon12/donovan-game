@@ -1,5 +1,5 @@
 // Home: moving things around in your station by hand (S52, S38, S6, S35). The player carries one thing at a time
-// (save.hands): a crate taken out of a ship slot or off a floor spot, or a chicken picked up from the pen. Carried
+// (save.hands): a crate taken out of a ship slot or off a floor spot, or off the open floor, or a chicken picked up from the pen. Carried
 // things are kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
 // first (guardrail G19): in a station you are not a member of, you can do nothing. The pen's room is a rule (G10).
 import { RULES } from './rules.js';
@@ -28,6 +28,33 @@ export function intoShip(save, lists, station = homeOf(save)) {
   if (!fits(structuredClone(save.ship))) return false; // (tried on a copy first, so a crate never half goes in)
   fits(save.ship);
   if (held.who) chicken(save, held.who).at = 'ship';
+  save.hands = null;
+  return true;
+}
+
+// Crates left on the open floor, not on a spot (S111): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
+export const looseOf = station => (station.floor.loose ??= []);
+
+// Sets what the player carries down on the open floor at { x, z }. False when the floor has no room for another loose crate.
+export function ontoFloor(save, at, station = homeOf(save)) {
+  const held = save.hands;
+  if (!canAct(save, station) || !held || held.who || looseOf(station).length >= RULES.looseAtFirst) return false;
+  looseOf(station).push({ item: held.item, count: held.count, x: at.x, z: at.z });
+  save.hands = null;
+  return true;
+}
+
+// Picks up loose crate i from the open floor.
+export function fromFloor(save, i, station = homeOf(save)) {
+  if (!canAct(save, station) || save.hands || !looseOf(station)[i]) return false;
+  const { item, count } = looseOf(station).splice(i, 1)[0];
+  save.hands = { item, count };
+  return true;
+}
+
+// Flings what the player carries away (S111): a crate is gone for good. Never a chicken: each one is someone (G9).
+export function flingAway(save, station = homeOf(save)) {
+  if (!canAct(save, station) || !save.hands || save.hands.who) return false;
   save.hands = null;
   return true;
 }
@@ -70,6 +97,7 @@ export function intoPen(save, station = homeOf(save)) {
 // Throwing away (S79, S28): empties ship slot i or floor spot i for good. Never a chicken: each one is someone (G9).
 export function throwAway(save, lists, where, i, station = homeOf(save)) {
   if (!canAct(save, station)) return false;
+  if (where === 'floor') return !!looseOf(station).splice(i, 1).length;
   const box = where === 'ship' ? save.ship : where === 'spot' ? station.floor : null;
   return !!box && drop(box, lists, i);
 }

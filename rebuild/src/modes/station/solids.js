@@ -3,6 +3,7 @@
 // (its gate is solid until it slides open), and a crate on a floor spot (S110). Fences are low, so a player on the jetpack flies over them. The pen has no
 // way in but its gap, so penRoute gives the waypoints that take a walker through it. Numbers are in tuning.js.
 import { createBlockers } from '../../kit/collide.js';
+import { RULES } from '../../core/rules.js';
 import { GATE } from './dock.js';
 import { TUNING } from './tuning.js';
 
@@ -35,15 +36,19 @@ function boothSides(add) {
   for (const box of [[0, 40, 100, 8], [-50, 0, 8, 80], [50, 0, 8, 80]]) add(onFloor(at, 0, box, 1, T.boothH));
 }
 
-// A crate on each floor spot is solid while the spot holds one: he cannot walk into it, only round it (or jet over).
-function crateSolids(add, getSlots) {
+// A crate on each floor spot is solid while the spot holds one, and so is each loose crate on the open floor: he cannot
+// walk into one, only round it (or jet over).
+function crateSolids(add, getSlots, getLoose) {
   const { x, z, cols, gap, crateR } = TUNING.spots;
   getSlots().forEach((_, i) => add({ x: x + (i % cols) * gap, z: z - Math.floor(i / cols) * gap, r: crateR, h: T.crateH, open: () => !getSlots()[i] }));
+  for (let i = 0; i < RULES.looseAtFirst; i++) {
+    add({ get x() { return getLoose()[i]?.x ?? 0; }, get z() { return getLoose()[i]?.z ?? 0; }, r: crateR, h: T.crateH, open: () => !getLoose()[i] });
+  }
 }
 
-// getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getSlots():
-// the floor's slots (what is on each spot), asked each step too.
-export function stationBlockers(getGate = () => null, getSlots = () => []) {
+// getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getSlots() and
+// getLoose(): what is on each floor spot and on the open floor, asked each step too.
+export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => []) {
   const { width, depth } = TUNING.room, m = T.margin;
   const blockers = createBlockers({ minX: -width / 2 + m, maxX: width / 2 - m, minZ: -depth / 2 + m, maxZ: depth / 2 - m });
   const add = solid => blockers.add(solid);
@@ -51,7 +56,7 @@ export function stationBlockers(getGate = () => null, getSlots = () => []) {
   boothSides(add);
   penSides(add);
   dockSides(add, getGate);
-  crateSolids(add, getSlots);
+  crateSolids(add, getSlots, getLoose);
   return blockers;
 }
 

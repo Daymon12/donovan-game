@@ -1,7 +1,9 @@
 // The station's things, drawn from the save (S52, S38: inventory is real things in the world): the ship's slots as a
 // row of pads always in view in front of it (S94: hidden slots left nothing to find), a crate on every filled floor
-// spot, and whatever the player carries, held out in front of them in both hands (S103). refresh() redraws them all from the save after every move.
+// spot, the loose crates on the open floor (S111), and whatever the player carries, held out in front of them in both
+// hands (S103). refresh() redraws them all from the save after every move.
 import { makeCrate } from '../../kit/crate.js';
+import { looseOf } from '../../core/home.js';
 import { makeHen } from '../../kit/hen.js';
 import { modelRoot } from '../../kit/paint.js';
 import { makePad } from '../../kit/pad.js';
@@ -47,8 +49,15 @@ export function createCargo(scene, { lists, save, station, player, spots }) {
     crate.spot = i;
     shown.push(crate);
   });
+  // Crates left on the open floor, each where it was set down (S111). node.loose is its place in the station's list.
+  const loose = () => looseOf(station).forEach((c, i) => {
+    const crate = thing(scene, lists, save, c);
+    crate.position.set(c.x, 0, c.z);
+    crate.loose = i;
+    shown.push(crate);
+  });
   const held = () => {
-    player.carrying = !!save.hands; // (arms out, kit/person.js)
+    player.carrying = !!save.hands && !api.forcing; // (arms out, kit/person.js; with the force they point instead)
     if (!save.hands) return;
     const item = thing(scene, lists, save, save.hands);
     item.parent = player;
@@ -57,10 +66,12 @@ export function createCargo(scene, { lists, save, station, player, spots }) {
     item.kind = 'held';
     shown.push(item);
   };
-  const refresh = () => { clear(); pads(); crates(); held(); };
-  refresh();
-  return {
+  const refresh = () => { clear(); pads(); crates(); loose(); held(); };
+  const api = {
     refresh,
     nodes: () => shown,
+    forcing: false, // (true while the player lifts something with the force: it floats instead of being carried, force.js)
   };
+  refresh();
+  return api;
 }

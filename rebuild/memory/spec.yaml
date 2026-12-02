@@ -1035,6 +1035,27 @@ ideas:
     questions: none
     seen_when: "put a crate on a white circle: he stops beside it and the crate sits on the circle; walk at a crate and he stops at it and slides round"
     step: R6
+  - id: S111
+    said: "if you hold onto the crate. instead of the wiggle. the character is looking like he is using the force. holds still points one hand at it. it lifts off the ground. you move the box with your finger. so you can move stuff around without him going there"
+    date: 2026-12-02
+    area: kit
+    kind: change
+    status: planned
+    want: "Hold on a crate, a ship slot's crate or a chicken: the player stands still and points one hand at it like using the force; it lifts off the ground and stays floating, so things move without him going there. While it floats you can: press and hold it and slide your finger (it follows and drops where you let go); or tap a spot, the ship, the pen or the open floor and it moves there; or tap the floating crate to delete it. A crate lands anywhere on the floor (snapping to a spot if it is near one) or goes into the ship; a chicken goes into a ship slot or the pen and can never be deleted. Let go of a dragged crate off the edge of the room and it is flung away. Replaces the wiggle (S79)"
+    questions: none
+    answered: "Owner 2026-12-02: anywhere on the floor, snapping to a spot if near; chickens the same but never deleted, dropped in the ship's slots; hold and it floats up, then drag it, tap where it should go, tap it again to delete it, or drop it there; throw away by flinging it out of the room"
+    seen_when: "hold a crate: he stops and points and it floats up and stays; drag it and let go near a white circle and it snaps on; tap a circle, the ship or open floor and it moves there; tap the floating crate and it is deleted; a floating chicken refuses to be deleted"
+    step: R6
+  - id: S112
+    said: "this mechanic of the force is throughout the game. like i said before. these mechanics we build inside the space station define the mechanics of how you can do stuff in the game"
+    date: 2026-12-02
+    area: kit
+    kind: rule
+    status: planned
+    want: "The force (hold something, it floats, drag it or tap where it goes, tap it to delete a crate) is a kit mechanic used in every mode, not the station's own: kit/controls holds the whole lift, float, drag and tap behaviour and the pointing pose; a mode only says what can be lifted and where it may land. Every mechanic built in the station is built the same way: in kit, with the mode supplying only its rules (guardrail G27)"
+    questions: none
+    seen_when: "the force's code is in kit/controls; the station gives it a small rules object; a mode's own folder has no copy of lifting, dragging or the pointing pose"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -1215,7 +1236,7 @@ guardrails:
     from: S75, S69, G20
     status: proposed
   - id: G25
-    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold or drag: jetpack after the finger (S101); hold slot: wiggle; tap wiggling slot: delete; drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
+    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold or drag: jetpack after the finger (S101); hold a crate or chicken: lift it with the force, then drag it, or tap where it should go, or tap it to delete a crate (off the room: fling it away); drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
     why: "easy controls that are the same throughout the game, on phone, tablet and PC"
     from: S78, S79, P4, G1
     status: built
@@ -1226,3 +1247,9 @@ guardrails:
     from: S108, P1, G25
     status: built
     built_by: "src/kit/controls/touch.js and src/modes/station/touch.js; test: every kind in the station's action map has a touch signal"
+  - id: G27
+    rule: "Mechanics live in kit, modes only supply rules: every player mechanic (walking, the jetpack, collision, touch signals, the force) is built once in kit/ and works the same in every mode; a mode folder holds only the rules that make it fit that place (what is solid, what can be lifted, where things land). A mode's files never contain their own gesture handling, movement or lifting"
+    why: "the station is where the game's mechanics are defined (owner 2026-12-02): whatever works there must work everywhere, so a second mode can never get its own different version"
+    from: S112, G25, P4
+    status: built
+    built_by: "src/kit/controls/force.js and walker.js, collide.js, touch.js; test: the force lives in kit and the station only supplies rules"
