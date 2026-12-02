@@ -20,6 +20,7 @@ const newSave = () => upgrade(fromLegacy({}, lists));
 function away() {
   const save = newSave();
   save.chickens.push({ id: 'c1', color: 0, at: 'ship' });
+  save.ship.slots = save.ship.slots.map(() => null);
   put(save.ship, lists, 'chicken', 1, { who: 'c1' });
   put(save.ship, lists, 'rock', 3);
   startTrip(save);
@@ -30,6 +31,13 @@ const rules = changes => ({ ...RULES, ...changes });
 
 const tests = {
   'shipSlotsDefault: a new ship has this many slots': () => assert.equal(newSave().ship.slots.length, RULES.shipSlotsDefault),
+  'startingCargo: a new ship comes with this cargo, and a save with crates already gets none': () => {
+    const cargo = newSave().ship.slots.filter(Boolean);
+    assert.deepEqual(cargo, RULES.startingCargo.map(c => ({ ...c })));
+    const busy = fromLegacy({}, lists);
+    busy.stations[0].floor.slots[0] = { item: 'rock', count: 1 };
+    assert.deepEqual(upgrade(busy).ship.slots.filter(Boolean), []);
+  },
   'stationSpotsAtFirst: a new station has this many floor spots': () => {
     assert.equal(newSave().stations[0].floor.slots.length, RULES.stationSpotsAtFirst);
   },

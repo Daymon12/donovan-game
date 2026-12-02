@@ -6,12 +6,26 @@ import { RULES } from './rules.js';
 import { fromLegacy, isLegacyKey } from './legacy.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 2;
+export const VERSION = 3;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
   1: s => ({ ...s, hands: null }),
+  // 3 (R6, S94): a ship with nothing to carry anywhere gets the starting cargo, so the station has crates to move.
+  2: s => withStartingCargo(s),
 };
+
+function withStartingCargo(s) {
+  if (!s.ship || !s.stations) return s; // (not a whole save: nothing to give it)
+  const crates = [s.ship, ...s.stations.map(st => st.floor)].some(box => box.slots.some(slot => slot && !slot.who));
+  if (crates || s.hands || s.trip) return s;
+  const slots = [...s.ship.slots];
+  for (const cargo of RULES.startingCargo) {
+    const free = slots.indexOf(null);
+    if (free >= 0) slots[free] = { ...cargo };
+  }
+  return { ...s, ship: { ...s.ship, slots } };
+}
 
 export function upgrade(save) {
   let s = save;

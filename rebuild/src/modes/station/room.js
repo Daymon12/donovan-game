@@ -32,7 +32,7 @@ function buildShell(scene) {
 function buildPen(scene) {
   const { x, z, width, depth } = TUNING.pen, root = modelRoot('pen', scene);
   root.position.set(x, 0, z);
-  place(M().CreateGround('penFloor', { width, height: depth }, scene), root.material('#7c6a3c'), root, 0, 1, 0);
+  root.pad = place(M().CreateGround('penFloor', { width, height: depth }, scene), root.material('#7c6a3c'), root, 0, 1, 0);
   const posts = [];
   for (let i = 0; i <= 6; i++) posts.push([-width / 2 + (width * i) / 6, -depth / 2], [-width / 2 + (width * i) / 6, depth / 2]);
   for (let i = 1; i < 4; i++) posts.push([-width / 2, -depth / 2 + (depth * i) / 4], [width / 2, -depth / 2 + (depth * i) / 4]);
@@ -55,8 +55,8 @@ function buildSpots(scene, { floor }) {
   const { x, z, cols, gap, pad } = TUNING.spots;
   return floor.slots.map((_, i) => {
     const root = modelRoot('spot', scene);
-    root.position.set(x + (i % cols) * gap, 0, z + Math.floor(i / cols) * gap);
-    place(M().CreateBox('spotPad', { width: pad, height: 2, depth: pad }, scene), root.material('#9aa3d8'), root, 0, 1, 0);
+    root.position.set(x + (i % cols) * gap, 0, z - Math.floor(i / cols) * gap); // (rows run away from the ship)
+    root.pad = place(M().CreateBox('spotPad', { width: pad, height: 2, depth: pad }, scene), root.material('#9aa3d8'), root, 0, 1, 0);
     root.kind = 'spot';
     root.spot = i;
     return root;

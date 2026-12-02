@@ -25,7 +25,7 @@ const lists = stockLists();
 // A save with three chickens aboard the ship and a crate of rocks in it.
 function newSave() {
   const save = upgrade(fromLegacy({ 'g-chicken-passengers': '[{"color":1},{"color":2},{"color":3}]' }, lists));
-  save.ship = { slots: [...save.ship.slots, null, null] };
+  save.ship = { slots: [...save.ship.slots.map(x => (x?.who ? x : null)), null, null] };
   put(save.ship, lists, 'rock', 4);
   return save;
 }
@@ -61,7 +61,29 @@ run({
     const launch = ui.children.find(c => c.className.includes('launch'));
     assert.ok(launch.className.includes('dark') && launch.getAttribute('disabled') !== null, 'Launch is dark until space exists');
   },
-  'tap the ship to open its slots, take the crate out and set it on a floor spot, then put it back': () => {
+  'a brand-new save: crates wait in view by the ship, and one taps across to a white square': () => {
+    const { save, tap, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const slots = byKind('slot');
+    assert.equal(slots.length, save.ship.slots.length, 'the slots are in view without tapping the ship first');
+    const full = slots.find(n => save.ship.slots[n.slot]);
+    assert.ok(full, 'a new ship has something in it to carry');
+    tap(full);
+    assert.ok(save.hands, 'the player picked the crate up');
+    const free = byKind('spot').find(n => !home.homeOf(save).floor.slots[n.spot]);
+    assert.ok(free.glowing, 'while a crate is carried, the free white squares glow');
+    tap(free);
+    assert.equal(save.hands, null);
+    assert.ok(home.homeOf(save).floor.slots[free.spot], 'the crate sits on the white square');
+    assert.equal(free.glowing, false, 'nothing glows once the hands are empty');
+  },
+  'a tap on the floor in the gap beside a white square still puts the crate there': () => {
+    const { save, tap, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    tap(byKind('slot').find(n => save.ship.slots[n.slot]));
+    const spot = byKind('spot')[0], near = { x: spot.position.x + TUNING.spots.pad / 2 + 10, z: spot.position.z };
+    tap({ position: near }, near);
+    assert.ok(home.homeOf(save).floor.slots[0], 'the crate went on the nearest square');
+  },
+  'take the crate out of a ship slot, set it on a floor spot, pick it up and tap the ship to put it back': () => {
     const { s, save, kept, tap, byKind } = enter();
     tap(s.ship);
     const slots = byKind('slot');
@@ -82,7 +104,6 @@ run({
   },
   'chickens: from the ship into the pen, where they walk home; pick one up and put it back': () => {
     const { s, save, tap, byKind } = enter();
-    s.cargo.setOpen(true);
     const who = save.ship.slots.find(x => x?.who).who, i = save.ship.slots.findIndex(x => x?.who === who);
     tap(byKind('slot').find(n => n.slot === i));
     assert.equal(save.hands.who, who);

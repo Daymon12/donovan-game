@@ -6,6 +6,8 @@
 export const RULES = Object.freeze({
   // Slots (S28, S31): a ship holds this many slots when its hull is not known yet.
   shipSlotsDefault: 4,
+  // A new ship comes with a little cargo, so there is something to carry around the station from the start (S94).
+  startingCargo: Object.freeze([{ item: 'rock', count: 5 }, { item: 'rock', count: 3 }]),
   stationSpotsAtFirst: 8,     // floor spots in a new station (S52)
   penAtFirst: 5,              // chickens the station pen holds at first (S6)
 

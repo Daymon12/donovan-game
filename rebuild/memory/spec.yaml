@@ -808,13 +808,16 @@ ideas:
     date: 2026-12-02
     area: whole-game
     kind: feel
-    status: raw
+    status: shaped
+    want: "The game looks like Breath of the Wild (or StarCraft): clean, stylised and pretty, not realistic, and that is the ceiling for graphics work. The station, space and every planet share one colour palette and one amount of detail, so they look like one game (S85, S88, S89, S90, S91)"
+    questions: "Does the first look step do only the light, sky, fog and shading, or new models (ship, chickens, player) too?; Within the one palette, may each planet lean to its own mood (a warm farm, a grey graveyard)?"
   - id: S85
     said: "i meant breath of the wild"
     date: 2026-12-02
     area: whole-game
     kind: feel
-    status: raw
+    status: dropped
+    why: "folded into S84's want"
   - id: S86
     said: "most of the assets are built on assestss. like the ships jeep tractor. they will all be upgraded. are there predesigned upgrade packs"
     date: 2026-12-02
@@ -826,6 +829,56 @@ ideas:
     date: 2026-12-02
     area: assets
     kind: feel
+    status: raw
+  - id: S88
+    said: "i want the world to look nice as well"
+    date: 2026-12-02
+    area: whole-game
+    kind: feel
+    status: dropped
+    why: "folded into S84's want"
+  - id: S89
+    said: "zelda like style is for planets that are outside. its mostly just where i want to stop for graphical want. like i dont care if it looks like gta 6. i like the graphical level that went into zelda."
+    date: 2026-12-02
+    area: whole-game
+    kind: feel
+    status: dropped
+    why: "folded into S84's want"
+  - id: S90
+    said: "or starcraft. where its not super realistic, but its clean"
+    date: 2026-12-02
+    area: whole-game
+    kind: feel
+    status: dropped
+    why: "folded into S84's want"
+  - id: S91
+    said: "they should share the same color pallet, and like amount of detail. so they dont look like crazy different games."
+    date: 2026-12-02
+    area: whole-game
+    kind: feel
+    status: dropped
+    why: "folded into S84's want"
+  - id: S92
+    said: "It leans on exploritory. where the way the land is important. like what makes zelda look cool is the places you go"
+    date: 2026-12-02
+    area: planets
+    kind: feel
+    status: shaped
+    want: "The game leans on exploring: the land itself matters. Planets are places worth going to and looking around, shaped so the way the land lies is part of the fun, not a flat floor behind the action"
+    questions: "Which planets should be the first to become places to explore: the ones being ported (Zombie Jeep, Log Road, Mountain, the farm), or new ones?; Is exploring on foot (running, the jetpack), in vehicles, or both?"
+  - id: S93
+    said: "and the game mechanics. they just do what they should do without needing to learn to much. feels natural and smooth."
+    date: 2026-12-02
+    area: whole-game
+    kind: feel
+    status: shaped
+    want: "Things just do what you expect without learning much: controls feel natural and smooth everywhere (backs pillars P1, no instructions, and P4, the same taps everywhere)"
+    questions: none
+  - id: S94
+    said: "the first step is to make the space station look cool and most importantly all the things work mechanically. like i cant figure out how to get a box to move from the spaceship to the white squares"
+    date: 2026-12-02
+    area: station
+    kind: change
     status: raw
 questions:
   - id: Q1

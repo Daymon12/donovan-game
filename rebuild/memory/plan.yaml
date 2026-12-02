@@ -148,6 +148,7 @@ steps:
     guards: none
     done_when: "the owner says yes after the player plays the story on the iPad; the save is imported again from the old game at switch-over, so play since the first import is not lost; the first friends are in"
 lessons:
+  - "Test a place from a brand-new save with no setup, the way a new player meets it: tests that filled the ship first passed while a new player had nothing to carry (R6, B20)"
   - "Test controls in the real browser with real pointer events: unit tests passed while a small hen was too hard to tap (R5, B17)"
   - "Make the tools do the chores: ship.cjs writes the offline list itself, so the rule that it is current never gets in the way (R4)"
   - "Build test fixtures from a real browser's storage, not from reading the code: the old game names player one 'blue', which the code reading missed (R3, B11)"

@@ -1,9 +1,10 @@
 // The space station (R6): the place the game opens into, with no title screen (S2, S49). The player runs around it
-// with the same taps as everywhere: their ship is parked here (tap it to open its slots, tap a slot to take out a
-// crate, S52), crates go on the floor spots, the pen keeps up to five chickens (pick one up, put it down and it walks
-// home, S6, S35), the changing room changes their look (S55), the co-op dock waits dark (S50) and Launch stays dark
-// until space exists (S9, R7). Every move goes through core/home.js and is saved at once (home saves by itself, S21).
-// Replaces the old game's title and lobby screens (src/screens.js); each planet's route there comes back as its place.
+// with the same taps as everywhere: their ship is parked here with its slots in view in front of it (tap a slot to
+// take out a crate, S52; where it can go glows while you carry it, S94), crates go on the floor spots, the pen keeps
+// up to five chickens (pick one up, put it down and it walks home, S6, S35), the changing room changes their look
+// (S55), the co-op dock waits dark (S50) and Launch stays dark until space exists (S9, R7). Every move goes through
+// core/home.js and is saved at once (home saves by itself, S21). Replaces the old game's title and lobby screens
+// (src/screens.js); each planet's route there comes back as its place.
 import { makePerson } from '../../kit/person.js';
 import { buildShip } from '../../kit/ship/model.js';
 import { starterShip, usable } from '../../kit/ship/parts.js';
@@ -18,6 +19,21 @@ import { createCargo, slotX } from './cargo.js';
 import { addLaunch } from './launch.js';
 import { TUNING } from './tuning.js';
 
+const shipFront = () => ({ x: TUNING.ship.x, z: TUNING.ship.z + TUNING.slots.z - TUNING.slots.pad });
+
+// Where the thing in your hands can go glows (S94, no words needed, pillar P1): free white squares for a crate, the pen
+// for a chicken. Each target node gets .glowing; pulse is 0 to 1.
+export function showWhereToGo(s, save, pulse) {
+  const color = BABYLON.Color3.FromHexString(TUNING.glow.color);
+  const lit = (node, on) => {
+    node.glowing = on;
+    if (node.pad) node.pad.material.emissiveColor = on ? color.scale(0.25 + 0.35 * pulse) : new BABYLON.Color3(0, 0, 0);
+  };
+  const crate = !!save.hands && !save.hands.who, hen = !!save.hands?.who;
+  for (const spot of s.rooms.floor || []) lit(spot, crate && !s.station.floor.slots[spot.spot]);
+  if (s.rooms.pen) lit(s.rooms.pen, hen);
+}
+
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
 
 function buildStation(scene, game) {
@@ -30,13 +46,14 @@ function buildStation(scene, game) {
   const pen = createPen(scene, save.chickens);
   pen.sync(station.pen, { x: TUNING.ship.x, z: TUNING.ship.z + TUNING.slots.z }); // they walk home from the ship (S6)
   const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [] });
-  return { ...room, station, ship, player, pen, cargo };
+  return { ...room, station, ship, player, pen, cargo, save };
 }
 
 // What each tap does in the station (guardrail G25): walk over, then make the move in the save.
 function stationActions(scene, game, s, walker) {
   const { lists, save } = game, here = s.station;
-  const nearby = () => [...s.pen.nodes(), ...s.cargo.nodes().filter(n => n.kind)];
+  // A floor tap close to any of these reaches it (small fingers, B17; the gaps between white squares, B20).
+  const nearby = () => [...s.pen.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || [])];
   const actions = createActions(scenePicker(scene), { nearby });
   const done = ok => { if (ok) { game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); } return ok; };
   const go = (where, then) => walker.goTo(where.position || where, () => done(then()));
@@ -46,7 +63,7 @@ function stationActions(scene, game, s, walker) {
     tap: ({ point }) => (save.hands?.who ? go(point, () => heard(intoPen(save, here), () => sound.flap?.())) : walker.goTo(point)),
   });
   actions.on('ship', {
-    tap: () => (save.hands ? go(s.ship.position, () => intoShip(save, lists, here)) : s.cargo.setOpen(!s.cargo.open)),
+    tap: () => (save.hands ? go(s.ship.position, () => intoShip(save, lists, here)) : walker.goTo(shipFront())),
   });
   actions.on('slot', {
     tap: ({ node }) => {
@@ -85,6 +102,7 @@ export default {
         s.actions = actions;
       },
       update(dtMs) {
+        if (s) showWhereToGo(s, s.save, (Math.sin((s.clock = (s.clock || 0) + dtMs) / TUNING.glow.pulseMs * Math.PI * 2) + 1) / 2);
         walker?.update(dtMs);
         s?.pen.update(dtMs);
         follow?.update(dtMs);

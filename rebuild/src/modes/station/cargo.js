@@ -1,6 +1,6 @@
 // The station's things, drawn from the save (S52, S38: inventory is real things in the world): the ship's slots as a
-// row of pads in front of it (shown while the ship is open), a crate on every filled floor spot, and whatever the
-// player carries, held over their head. refresh() redraws them all from the save after every move.
+// row of pads always in view in front of it (S94: hidden slots left nothing to find), a crate on every filled floor
+// spot, and whatever the player carries, held over their head. refresh() redraws them all from the save after every move.
 import { makeCrate } from '../../kit/crate.js';
 import { makeHen } from '../../kit/hen.js';
 import { modelRoot, place } from '../../kit/paint.js';
@@ -22,7 +22,7 @@ export function slotX(i, n) {
 }
 
 export function createCargo(scene, { lists, save, station, player, spots }) {
-  let shown = [], open = false;
+  let shown = [];
   const clear = () => { shown.forEach(n => n.dispose()); shown = []; };
   const pads = () => save.ship.slots.forEach((slot, i) => {
     const pad = modelRoot('slot', scene);
@@ -55,12 +55,10 @@ export function createCargo(scene, { lists, save, station, player, spots }) {
     item.kind = 'held';
     shown.push(item);
   };
-  const refresh = () => { clear(); if (open) pads(); crates(); held(); };
+  const refresh = () => { clear(); pads(); crates(); held(); };
   refresh();
   return {
     refresh,
-    get open() { return open; },
-    setOpen(v) { open = v; refresh(); },
     nodes: () => shown,
   };
 }
