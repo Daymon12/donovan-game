@@ -58,7 +58,7 @@ function enter(save = newSave()) {
     place.parts.actions.handle({ type, x: 5, y: 5 });
     for (let i = 0; i < 30; i++) place.update(16);
   };
-  return { scene, place, ui, save, kept, tap, gesture, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
+  return { scene, place, ui, save, kept, tap, gesture, listeners, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
 }
 
 run({
@@ -210,6 +210,39 @@ run({
     assert.equal(s.force.active, false);
     assert.ok(home.homeOf(save).floor.slots[3], 'it snapped onto the spot near the tap');
     assert.deepEqual([s.player.position.x, s.player.position.z], start, 'he never walked there');
+  },
+  'the jetpack starts on every press and hold, not every other one: hold, let go, land, hold again': () => {
+    const { s, scene, place } = enter();
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    const hold = (x, z) => {
+      scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } };
+      s.actions.handle({ type: 'hold', x: 5, y: 5 });
+      for (let i = 0; i < 25; i++) place.update(16);
+      const lifted = s.player.position.y > 0;
+      s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+      for (let i = 0; i < 300; i++) place.update(16);
+      assert.equal(s.player.position.y, 0, 'landed');
+      return lifted;
+    };
+    assert.equal(hold(-200, -100), true, 'the first hold lights the jetpack');
+    assert.equal(hold(-100, -100), true, 'the second hold lights it too');
+    assert.equal(hold(0, -150), true, 'and the third');
+    assert.equal(hold(-300, 0), true, 'and the fourth');
+  },
+  'through the real pointer pipeline: press and hold lights the jetpack every time, however many times in a row': async () => {
+    const { s, scene, place, listeners } = enter();
+    const floor = scene.meshes.find(m => m.name === 'floor'), wait = ms => new Promise(f => setTimeout(f, ms));
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -200, y: 0, z: -100 } };
+    const results = [];
+    for (let n = 1; n <= 4; n++) {
+      listeners.pointerdown({ pointerId: n, clientX: 5, clientY: 5 });
+      await wait(560);
+      for (let i = 0; i < 25; i++) place.update(16);
+      results.push(s.player.position.y > 0);
+      listeners.pointerup({ pointerId: n, clientX: 5, clientY: 5 });
+      for (let i = 0; i < 300; i++) place.update(16);
+    }
+    assert.deepEqual(results, [true, true, true, true], 'every press and hold lights the jetpack');
   },
   'a lifted crate starts floating exactly where it was, whether it sat on a circle, in a slot or loose: no jump to a default place first (S115)': () => {
     const { s, save, scene, tap, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
