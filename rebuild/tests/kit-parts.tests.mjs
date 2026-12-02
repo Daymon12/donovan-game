@@ -93,6 +93,21 @@ run({
     assert.equal(actions.handle({ type: 'tap' }), null);
     assert.deepEqual(seen, ['ship:ship', 'ground-hold']);
   },
+  'a tap just beside a small thing still reaches it': () => {
+    const hen = new BABYLON.TransformNode('hen', scene), floor = new BABYLON.TransformNode('floor', scene);
+    hen.kind = 'chicken';
+    hen.position.set(100, 0, 0);
+    const seen = [];
+    const actions = createActions(() => ({ node: floor, point: { x: 140, z: 20 } }), { nearby: () => [hen] });
+    actions.on('chicken', { tap: () => seen.push('chicken') });
+    actions.on('ground', { tap: () => seen.push('ground') });
+    actions.handle({ type: 'tap' });
+    const far = createActions(() => ({ node: floor, point: { x: 400, z: 0 } }), { nearby: () => [hen] });
+    far.on('chicken', { tap: () => seen.push('chicken') });
+    far.on('ground', { tap: () => seen.push('ground') });
+    far.handle({ type: 'tap' });
+    assert.deepEqual(seen, ['chicken', 'ground']);
+  },
   'a quick second tap on something with no double-tap action is still a tap': () => {
     const ship = new BABYLON.TransformNode('ship', scene);
     ship.kind = 'ship';

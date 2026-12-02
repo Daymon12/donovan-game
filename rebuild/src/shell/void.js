@@ -3,6 +3,7 @@
 // place will use: tap the floor to walk there, tap the ship to walk over and climb in (tap it again to climb out), tap
 // the hen to pick it up (tap again to put it down), press and hold the player for the jetpack.
 import { makePerson } from '../kit/person.js';
+import { stockLists } from '../core/lists.js';
 import { makeHen } from '../kit/hen.js';
 import { makeCrate } from '../kit/crate.js';
 import { buildShip } from '../kit/ship/model.js';
@@ -27,13 +28,13 @@ function buildYard(scene) {
   hen.position.set(-220, 0, 60);
   const crate = makeCrate(scene);
   crate.position.set(-120, 0, -200);
-  const player = makePerson(scene);
+  const player = makePerson(scene, { jacket: stockLists().get('skins', 'classic').jacket });
   return { ship, hen, crate, player };
 }
 
 // The yard's action map: the same gestures any place will give these kinds of thing.
 function yardActions(scene, yard, walker) {
-  const actions = createActions(scenePicker(scene));
+  const actions = createActions(scenePicker(scene), { nearby: () => [yard.hen, yard.crate, yard.ship].filter(n => !n.parent) });
   const { player, ship } = yard;
   let carrying = null, aboard = false;
   const climb = into => { aboard = into; player.setEnabled(!into); };

@@ -3,8 +3,13 @@
 // crate...). If that kind has no action for this gesture, the ground gets it (tap the ground: walk there). The same
 // gesture always means the same on the same kind of thing, because every place registers its kinds here.
 
-// pick(x, y): { node, point } for what is under that spot, or null. Returns { on(kind, actions), handle(gesture) }.
-export function createActions(pick) {
+// How far (in ground units) a tap on the floor may land from a small thing and still reach it: generous, for small
+// fingers (players 6 to 14, problem B17).
+export const TAP_REACH = 70;
+
+// pick(x, y): { node, point } for what is under that spot, or null. nearby(point): the tappable things to try when a
+// tap lands on the floor (the nearest within TAP_REACH wins). Returns { on(kind, actions), handle(gesture) }.
+export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {}) {
   const kinds = new Map();
   const kindOf = node => {
     for (let n = node; n; n = n.parent) if (n.kind) return n;
@@ -17,7 +22,9 @@ export function createActions(pick) {
     },
     // A double tap on something with no double-tap action is a tap: a quick second tap is never lost.
     handle(gesture) {
-      const hit = pick(gesture.x, gesture.y), thing = hit && kindOf(hit.node);
+      const hit = pick(gesture.x, gesture.y);
+      let thing = hit && kindOf(hit.node);
+      if (hit?.point && !thing) thing = nearest(nearby(hit.point), hit.point, reach);
       const forThing = thing && kinds.get(thing.kind);
       if (gesture.type === 'doubleTap' && forThing && !forThing.doubleTap) gesture = { ...gesture, type: 'tap' };
       const own = forThing?.[gesture.type];
@@ -29,6 +36,16 @@ export function createActions(pick) {
     },
     kinds: () => [...kinds.keys()],
   };
+}
+
+// The closest node to a point on the ground, if it is within reach.
+function nearest(nodes, point, reach) {
+  let best = null, bestD = reach;
+  for (const n of nodes) {
+    const d = Math.hypot(n.position.x - point.x, n.position.z - point.z);
+    if (d <= bestD) { best = n; bestD = d; }
+  }
+  return best;
 }
 
 // pick for a Babylon scene: the mesh under a canvas spot and where on it.

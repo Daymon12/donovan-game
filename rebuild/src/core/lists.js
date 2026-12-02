@@ -5,7 +5,7 @@
 const SHAPES = {
   items: { icon: 'string', stack: 'number', deletable: 'boolean' },
   vehicles: { icon: 'string', kind: 'string' },
-  skins: { icon: 'string' },
+  skins: { icon: 'string', jacket: 'string' },
   rooms: { icon: 'string' },
 };
 
@@ -46,7 +46,7 @@ export function stockLists() {
     .add('vehicles', 'ship', { icon: '🚀', kind: 'space' })
     .add('vehicles', 'jeep', { icon: '🚙', kind: 'ground' })
     .add('vehicles', 'tractor', { icon: '🚜', kind: 'ground' })
-    .add('skins', 'classic', { icon: '🧑' })
+    .add('skins', 'classic', { icon: '🧑', jacket: '#2ec4ff' })
     .add('rooms', 'pen', { icon: '🐔' })
     .add('rooms', 'changing-room', { icon: '👕' })
     .add('rooms', 'dock', { icon: '🛸' })

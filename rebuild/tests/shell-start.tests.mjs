@@ -42,6 +42,8 @@ run({
     place.enter({ scene, cleanup: () => {} });
     const kinds = scene.nodes.filter(n => n.kind).map(n => n.kind).sort();
     assert.deepEqual(kinds, ['chicken', 'crate', 'person', 'ship']);
+    const player = scene.nodes.find(n => n.kind === 'person');
+    assert.equal(player.jacket.diffuseColor.hex, '#2ec4ff', 'the player wears the classic skin from the skins list');
     place.update(16);
     place.exit();
     scene.dispose();

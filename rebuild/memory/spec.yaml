@@ -498,7 +498,7 @@ ideas:
     date: 2026-12-02
     area: station
     kind: feature
-    status: planned
+    status: built
     want: "You see the player's character in the station and can change their look (skins); skins are a list so more can be added. Changing happens in the changing room (S55), not by tapping him"
     questions: "Do skins cost stars, or are they earned or free?"
     seen_when: "The player is shown with a skin from the skins list"
@@ -750,7 +750,7 @@ ideas:
     date: 2026-12-02
     area: kit
     kind: rule
-    status: planned
+    status: built
     want: "Tap-to-act everywhere: tapping a thing does that thing's action (asteroid: shoot it; jeep: get in; chicken: pick it up); carrying something and running into your ship puts it in; press and hold on your own character starts the jetpack. A mouse click is a tap, so phone, tablet and PC play the same. No on-screen buttons for actions (pillar P4, guardrail G25)"
     questions: none
     seen_when: "tap, hold, drag and run-into work the same with a finger and a mouse (tested), and the station uses only them plus the Launch button"
@@ -770,7 +770,7 @@ ideas:
     date: 2026-12-02
     area: kit
     kind: feature
-    status: planned
+    status: built
     want: "Tapping a thing you can use walks the player over to it and does its action: tap your ship and they walk to it and get in (tap the ground to walk there, the same tap-to-go)"
     questions: none
     seen_when: "tapping the ship walks the player to it and they climb in; tapping the floor walks them there"
@@ -978,4 +978,5 @@ guardrails:
     rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold self: jetpack; hold slot: wiggle; tap wiggling slot: delete; drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
     why: "easy controls that are the same throughout the game, on phone, tablet and PC"
     from: S78, S79, P4, G1
-    status: proposed
+    status: built
+    built_by: src/kit/controls/gestures.js and actions.js, the buttons owner rule; tests: same gesture from touch and mouse, tap reach, double tap falls back to tap (R5)
