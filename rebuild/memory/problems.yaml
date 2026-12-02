@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-02T16:20:01Z
+reviewed: 2026-12-02T16:37:19Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -70,7 +70,7 @@ problems:
     caught_by: test
     sooner: "fakes return the same object they register"
     status: guarded
-    guard: test: "the void has a camera, a light and a floor, and turns slowly"
+    guard: test: "the yard: tap the floor to walk, tap the ship to climb in, and the listeners go when you leave"
   - id: B8
     date: 2026-12-02
     step: R2
@@ -98,7 +98,7 @@ problems:
   - id: B11
     date: 2026-12-02
     step: R3
-    what: "The import read the ship from donovan-ship2-1, but the old game names player one 'blue' (donovan-ship2-blue): Donovan's ship would not have reached the new save"
+    what: "The import read the ship from the old key ending in ship2-1, but the old game names player one 'blue' (ship2-blue): the player's ship would not have reached the new save"
     caught_by: preview
     sooner: "test fixtures built from a real browser's storage, not from guessing the keys"
     status: guarded
@@ -126,4 +126,20 @@ problems:
     caught_by: preview
     sooner: "reading the other service worker on the same site before adding a second one"
     status: accepted
-    why: "the rebuild re-caches everything on its next online visit, so it stays playable; the real fix is one line in the old sw.js (only delete donovan- caches), which is the owner's file to change; the old sw.js goes away at switch-over (R17)"
+    why: "the rebuild re-caches everything on its next online visit, so it stays playable; the real fix is one line in the old sw.js (only delete its own caches), which is the owner's file to change; the old sw.js goes away at switch-over (R17)"
+  - id: B15
+    date: 2026-12-02
+    step: R5
+    what: "A failing test left a gesture timer running, so the test never finished and the whole check run hung"
+    caught_by: check
+    sooner: "every suite has a time limit; timers in the game never keep a node test alive"
+    status: guarded
+    guard: test: "a test that never finishes fails on time instead of hanging the funnel"
+  - id: B16
+    date: 2026-12-02
+    step: R5
+    what: "Two quick taps became a double tap, and on a thing with no double-tap action (the ship) the second tap was lost"
+    caught_by: test
+    sooner: "each gesture has a fallback written down: a double tap with nowhere to go is a tap"
+    status: guarded
+    guard: test: "a quick second tap on something with no double-tap action is still a tap"

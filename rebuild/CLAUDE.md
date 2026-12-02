@@ -1,4 +1,4 @@
-# Rebuild of Donovan's Games
+# Rebuild of Space Chickens
 
 The game is rebuilt here, in `rebuild/`, one plan step at a time, on a shared core and kit. The old game at the repo root
 keeps running and shipping until the switch-over step. Everything that enters `rebuild/` goes through the funnel below.
@@ -9,10 +9,10 @@ keeps running and shipping until the switch-over step. Everything that enters `r
 gate and commits -> game. **Nothing becomes a plan step until the owner has agreed it in the spec.** The rules for keeping it
 are at the top of the file; the short version:
 
-- The owner just talks. File every idea the same turn as `raw`, in his words, one idea per entry. Never drop one silently.
-- Shape it (`want` in a line, `questions`), ask the questions a few at a time, biggest first. His yes makes it `agreed`
+- The owner just talks. File every idea the same turn as `raw`, in the owner's words, one idea per entry. Never drop one silently.
+- Shape it (`want` in a line, `questions`), ask the questions a few at a time, biggest first. The owner's yes makes it `agreed`
   (with `seen_when`). A plan step that carries it makes it `planned` (`step: R5`).
-- Ideas that are rules ("never lose his chickens") also get a `guardrails` entry: the test or gate rule that keeps it true.
+- Ideas that are rules ("never lose their chickens") also get a `guardrails` entry: the test or gate rule that keeps it true.
 - `pillars` are the promises every mode keeps; `modes` say what each mode *is* and what must survive its port.
 - `node rebuild/tools/spec-file.cjs` shows it by area (`farm`, `space`, ...); `--open` lists what you still owe.
 - While the plan is active, the prompt hook reminds you on every message to catch ideas: the spec takes ideas during

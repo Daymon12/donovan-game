@@ -2,18 +2,18 @@
 #
 #   owner's words  ->  spec.yaml (ideas: raw -> shaped -> agreed)  ->  plan.yaml (a step)  ->  gate + commits  ->  game
 #
-# FOR THE OWNER: just talk. Say ideas, changes, likes, dislikes, "Donovan loves X", "Y annoys him", in any order, as
+# FOR THE OWNER: just talk. Say ideas, changes, likes, dislikes, "The player loves X", "Y annoys them", in any order, as
 # messy as you like. Claude files each one here in your own words, then shapes it and asks what it needs to know.
 # Nothing becomes code until you have agreed it. Say "show the spec" (or "show the farm ideas") to see where it stands.
 #
 # FOR CLAUDE: how to keep this file. tools/gate.cjs checks its shape, so a bad entry blocks the next commit.
-#   - File every idea the owner gives, the same turn, as status raw. "said" keeps his words (trimmed, never reworded).
+#   - File every idea the owner gives, the same turn, as status raw. "said" keeps the owner's words (trimmed, never reworded).
 #     One idea per entry: split a message holding three ideas into three. Never drop one silently; status dropped + why.
 #   - Shape it (status shaped): "want" is your restatement in a line; "questions" is what you still need to ask
 #     ("; " between questions). Ask them in your reply, a few at a time, the biggest first.
 #   - Agreed: the owner said yes to the "want". It needs "seen_when": how anyone can see it is there in the game.
 #   - Planned: a plan step (plan.yaml) carries it; "step" names it (R5). Built: that step shipped it.
-#   - Ideas that are really rules ("he must never lose his chickens") also get a guardrail entry below: a check, test or
+#   - Ideas that are really rules ("the player must never lose their chickens") also get a guardrail entry below: a check, test or
 #     gate rule that keeps it true forever. Guardrails are how the spec gets into the funnel's walls, not only its steps.
 #   - Questions are yours to ask the owner; answered ones keep the answer; parked ones keep why.
 #   - Pillars are the few promises every mode keeps. Modes: what each one IS, in one line, so ports keep the heart of it.
@@ -33,7 +33,8 @@
 game:
   - "VISION (owner 2026-12-02): a universe that gives small, rough games a home. Anyone with a game idea makes a galaxy, joins the universe and presents it, instead of it being lost in the flood of junk on Steam. The stock game ties it together; a community lives in a server instance that pays for itself through its users"
   - "NOW: build the stock game, local-wifi ready and able to hook to an online server (Oracle) later; make it possible for someone to build a galaxy and define what that is; then let close friends in to find the limits. Rules left open get decided as the game takes shape"
-  - "For Donovan; played on an iPad from the home screen, works offline (from the old game)"
+  - "SPACE CHICKENS (owner 2026-12-02): the game's title. Made for children 6 to 14; the person playing is called the player everywhere"
+  - "Played on an iPad from the home screen, works offline (from the old game)"
   - "A hub in space: every other game is a planet you fly to (from the old game)"
   - "Co-op on a second device over the LAN or online pairing (from the old game)"
 
@@ -312,7 +313,7 @@ ideas:
     kind: rule
     status: shaped
     want: "Planets cost resources and each galaxy has a maximum number of them; the galaxy kit enforces it, and the numbers live in one rules file (guardrails G10, G12)"
-    questions: "Who gathers the resources: the player in the game (Donovan builds planets in his own galaxy), or is it a limit on contributors? Which resources (stars, wood, rocks, something new)?"
+    questions: "Who gathers the resources: the player in the game (the player builds planets in their own galaxy), or is it a limit on contributors? Which resources (stars, wood, rocks, something new)?"
   - id: S27
     said: "These arent set in stone for the rules, like i said before all of this needs room for features so the game can naturally grow"
     date: 2026-12-02
@@ -493,14 +494,14 @@ ideas:
     kind: feature
     status: raw
   - id: S48
-    said: "you see donovans character, there will be diferent skins. clicking him you can change his look."
+    said: "you see the player's character, there will be diferent skins. clicking them you can change their look."
     date: 2026-12-02
     area: station
     kind: feature
     status: planned
-    want: "You see Donovan's character in the station and can change his look (skins); skins are a list so more can be added. Changing happens in the changing room (S55), not by tapping him"
+    want: "You see the player's character in the station and can change their look (skins); skins are a list so more can be added. Changing happens in the changing room (S55), not by tapping him"
     questions: "Do skins cost stars, or are they earned or free?"
-    seen_when: "Donovan is shown with a skin from the skins list"
+    seen_when: "The player is shown with a skin from the skins list"
     step: R5
   - id: S49
     said: "maybe dont have a lobby like screen. have it like a level where you can run around. run to your spaceship and work on it, run to the chickens and mend them"
@@ -519,7 +520,7 @@ ideas:
     kind: feature
     status: planned
     want: "The station has an open docking spot for a co-op guest: when the tablet joins the PC's station, the guest's ship appears there (trading comes later)"
-    questions: "Does the guest's Donovan run around in the host's station too?"
+    questions: "Does the guest player run around in the host's station too?"
     seen_when: "the station has an empty, dark co-op dock until co-op is built (R9)"
     step: R6
   - id: S51
@@ -561,25 +562,25 @@ ideas:
     seen_when: "no pop-up how-to text anywhere; the gate refuses text helpers outside approved places"
     step: R2
   - id: S55
-    said: "have a changing room for different looks, instead of tapping donovan."
+    said: "have a changing room for different looks, instead of tapping the player."
     date: 2026-12-02
     area: station
     kind: change
     status: planned
-    want: "The station has a changing room you run into to pick Donovan's look (replaces tapping him, S48)"
+    want: "The station has a changing room you run into to pick the player's look (replaces tapping them, S48)"
     questions: none
-    seen_when: "running into the changing room lets you pick Donovan's look"
+    seen_when: "running into the changing room lets you pick the player's look"
     step: R6
   - id: S56
-    said: "i think that the way the local is setup, donovan can actually leave the station without me. if he is playing i spawn to him, then i can go wherever in his galaxy or the game? whats the limits of what the host can offer?"
+    said: "i think that the way the local is setup, the player can actually leave the station without me. if they are playing i spawn to them, then i can go wherever in their galaxy or the game? whats the limits of what the host can offer?"
     date: 2026-12-02
     area: coop
     kind: feature
     status: shaped
-    want: "Donovan plays only on the tablet. Together, the PC hosts: he joins your PC lobby, the PC runs both games (as today), and you stick together for now (owner 2026-12-02). Gains in a galaxy that is not your home count as a trip (S21, guardrail G11)"
+    want: "The player plays only on the tablet. Together, the PC hosts: the player joins your PC lobby, the PC runs both games (as today), and you stick together for now (owner 2026-12-02). Gains in a galaxy that is not your home count as a trip (S21, guardrail G11)"
     questions: none
   - id: S57
-    said: "Maybe he can share a space station with me? (Join/leave a space station or create your galaxy. and what that actually means)"
+    said: "Maybe the player can share a space station with me? (Join/leave a space station or create your galaxy. and what that actually means)"
     date: 2026-12-02
     area: station
     kind: feature
@@ -587,7 +588,7 @@ ideas:
     want: "A station (and its galaxy) can have more than one member. Join one and it becomes your home: you save there and share its floor spots and pen. Leave and you go back to your own, or create a new galaxy with its own station. Membership is a list in the save, so a household can share one home"
     questions: "What is yours alone and what is shared in a shared station: your ship and skins yours, chickens and floor crates shared? When you leave a shared station, what comes with you?"
   - id: S58
-    said: "the flow for a planet like zombie jeep. the planet starts the second one of us joins. when the next person joins it automatically joins where he currently is."
+    said: "the flow for a planet like zombie jeep. the planet starts the second one of us joins. when the next person joins it automatically joins where they currently are."
     date: 2026-12-02
     area: planets
     kind: rule
@@ -595,13 +596,13 @@ ideas:
     want: "A planet starts the moment the first player lands; anyone who lands after joins straight in, next to where the first player is now, without restarting the planet (guardrail G17)"
     questions: none
   - id: S59
-    said: "if one person dies you watch until he saves you, if he dies it starts over like it currently does."
+    said: "if one person dies you watch until they save you, if they die it starts over like it currently does."
     date: 2026-12-02
     area: planets
     kind: rule
     status: shaped
     want: "When one player dies, they watch until the other saves (revives) them; when the last player standing dies, the planet starts over as it does today. Dying costs no cargo either way (S37, guardrail G17)"
-    questions: "How does he save you: run to where you fell, or something else?"
+    questions: "How does the other player save you: run to where you fell, or something else?"
   - id: S60
     said: "You can play as long as you want, to leave you guys run to your spaceship and fly away. one person can stay on the planet."
     date: 2026-12-02
@@ -765,15 +766,15 @@ ideas:
     seen_when: "Launch is the only button in the station; no pop-up how-to text"
     step: R6
   - id: S81
-    said: "tap your ship he walks over and gets into it."
+    said: "tap your ship they walk over and get into it."
     date: 2026-12-02
     area: kit
     kind: feature
     status: planned
-    want: "Tapping a thing you can use walks Donovan over to it and does its action: tap your ship and he walks to it and gets in (tap the ground to walk there, the same tap-to-go)"
+    want: "Tapping a thing you can use walks the player over to it and does its action: tap your ship and they walk to it and get in (tap the ground to walk there, the same tap-to-go)"
     questions: none
-    seen_when: "tapping the ship walks Donovan to it and he climbs in; tapping the floor walks him there"
-    seen_when: "tapping the ship walks Donovan to it and he climbs in; tapping the floor walks him there"
+    seen_when: "tapping the ship walks the player to it and they climb in; tapping the floor walks them there"
+    seen_when: "tapping the ship walks the player to it and they climb in; tapping the floor walks them there"
     step: R5
   - id: S79
     said: "we can do long presses. for inventory. hold the inventory slot they wiggle like the ipad icons tap again it deletes it. tap and drag moves it to another slot. also double tap for things. not sure yet. but they need to be all the same throughout the stock game."
@@ -786,19 +787,29 @@ ideas:
     seen_when: "holding a station slot makes them wiggle, tapping one deletes it (never a chicken), dragging moves it, tapping elsewhere stops the wiggle"
 
     step: R6
+  - id: S82
+    said: "change the title to Space Chickens. ... maybe say for children 6-14 is the target audience and player is the name for it."
+    date: 2026-12-02
+    area: whole-game
+    kind: rule
+    status: agreed
+    want: "The game is called Space Chickens, made for children 6 to 14, and the code, memory and docs only ever say the player"
+    questions: none
+    seen_when: "the page title is Space Chickens, and the rebuild names no real person anywhere"
+
 questions:
   - id: Q1
-    ask: "How old is Donovan, and how well does he read? (sets how much text, how hard Bird Words gets, button sizes)"
+    ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
     area: whole-game
-    status: parked
-    why: "owner will decide later (2026-12-02)"
+    status: answered
+    answer: "Children 6 to 14 are the audience (owner 2026-12-02); reading ranges widely, so no pop-up text stays the rule"
   - id: Q2
-    ask: "Which modes does he play most, which does he skip, and why do you think?"
+    ask: "Which modes does the player play most, which do they skip, and why do you think?"
     area: whole-game
     status: parked
     why: "owner will decide later (2026-12-02)"
   - id: Q3
-    ask: "In each mode, what is the one thing he would be upset to lose? (fills each mode's keep)"
+    ask: "In each mode, what is the one thing the player would be upset to lose? (fills each mode's keep)"
     area: whole-game
     status: parked
     why: "owner will decide later (2026-12-02)"
@@ -827,7 +838,7 @@ questions:
     area: whole-game
     status: open
   - id: Q9
-    ask: "How long does he play at a time, and does he play alone? (sets saving, checkpoints, and anything online)"
+    ask: "How long does the player play at a time, and do they play alone? (sets saving, checkpoints, and anything online)"
     area: whole-game
     status: parked
     why: "owner will decide later (2026-12-02)"
@@ -841,7 +852,7 @@ guardrails:
     built_by: tools/areas.json owners (gate rule owner)
   - id: G2
     rule: "Every save version has an upgrade test from a fixture of the real old save keys"
-    why: "nothing he earned is lost"
+    why: "nothing the player earned is lost"
     from: P2
     status: built
     built_by: tests/core-save.tests.mjs: the old saves import with nothing lost; every save key in the old game is imported; every version upgrades (R3)

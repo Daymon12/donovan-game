@@ -12,7 +12,7 @@ const { readProblems } = require('../tools/problems.cjs');
 const ABOUT_REBUILD = /\brebuild\b|\bR\d{1,2}\b|\bspec\b/i;
 // While the plan is active every prompt carries this (the spec takes ideas during every step), so none said in passing is lost.
 const SPEC_CATCH = 'Spec intake is open: if this message gives an idea, change, like or dislike for the game (not a request to ' +
-  'change the old game today), file it in rebuild/memory/spec.yaml as raw this turn, in his words (rules at the top of that file).';
+  'change the old game today), file it in rebuild/memory/spec.yaml as raw this turn, in the owner\'s words (rules at the top of that file).';
 
 function shortLine(plan) {
   const now = currentStep(plan);

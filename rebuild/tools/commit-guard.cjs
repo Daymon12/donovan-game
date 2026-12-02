@@ -52,7 +52,7 @@ function reviewProblem(runs) {
 function messageProblem(message, plan) {
   const first = String(message).split(/\r?\n/)[0].trim();
   const m = first.match(MESSAGE);
-  if (!m) return `Name a rebuild commit "Rebuild R<n>: <what changed for Donovan or the rebuild>" (got "${first}")`;
+  if (!m) return `Name a rebuild commit "Rebuild R<n>: <what changed for the player or the rebuild>" (got "${first}")`;
   const step = stepById(plan, m[1]);
   if (!step) return `${m[1]} is not a step in rebuild/memory/plan.yaml`;
   if (step.status === 'todo') return `${m[1]} is still todo: set it to doing in the plan first (one step at a time)`;

@@ -10,7 +10,7 @@ import { makeContainer, put, drop, move, take, empty, isFull, count } from '../s
 import { earn, spend, stars } from '../src/core/wallet.js';
 import { startTrip, earnAway, explode, dieOnPlanet, comeHome, quitAway } from '../src/core/trip.js';
 import { makeStation, mayAct, letIn, leave } from '../src/core/members.js';
-import { fromLegacy, LEGACY_KEYS, LEGACY_PREFIXES, NOT_KEYS, isLegacyKey } from '../src/core/legacy.js';
+import { fromLegacy, LEGACY_NAMES, NOT_KEYS, isLegacyKey } from '../src/core/legacy.js';
 import { load, write, upgrade, UPGRADES, VERSION, SAVE_KEY } from '../src/core/save.js';
 
 const { run, assert, REBUILD } = fixture;
@@ -20,16 +20,16 @@ const fakeStorage = (keys = {}) => {
   return { get length() { return m.size; }, key: i => [...m.keys()][i] ?? null, getItem: k => (m.has(k) ? m.get(k) : null),
     setItem: (k, v) => m.set(k, String(v)), map: m };
 };
-// A realistic old save: every key the old game writes.
+// A realistic old save: every key the old game writes (under a made-up prefix word: the import must not depend on it).
 const OLD = {
-  'donovan-stars': '412', 'donovan-owned': '["hull4","armor"]', 'donovan-jeep': '{"owned":["armor"],"on":["armor"]}',
-  'donovan-ship2-blue': '[{"id":"core","col":2,"row":2},{"id":"hull4","col":1,"row":1}]',
-  'donovan-ship2-orange': '[{"id":"core","col":1,"row":1}]',
-  'donovan-chicken-farm': '{"v":4,"hens":[{"color":2,"xp":40,"age":1,"soldier":true},{"color":1,"xp":3,"age":0.4}],"fences":["a"]}',
-  'donovan-chicken-passengers': '[{"color":3,"xp":90,"age":1}]', 'donovan-chicken-planet': 'true',
-  'donovan-planets': '{"zombie":{"wave":9},"mountain":{"peak":2}}', 'donovan-settings': '{"birdFlying":1}',
-  'donovan-mountain-zombies': 'off', birdWon: '3', birdPick: '2', birdSentence: '14', 'donovan-trip': '{broken json',
-  'player:tab123:donovan-stars': '55', 'donovan-planet-lava': '{"score":3}',
+  'oldgame-stars': '412', 'oldgame-owned': '["hull4","armor"]', 'oldgame-jeep': '{"owned":["armor"],"on":["armor"]}',
+  'oldgame-ship2-blue': '[{"id":"core","col":2,"row":2},{"id":"hull4","col":1,"row":1}]',
+  'oldgame-ship2-orange': '[{"id":"core","col":1,"row":1}]',
+  'oldgame-chicken-farm': '{"v":4,"hens":[{"color":2,"xp":40,"age":1,"soldier":true},{"color":1,"xp":3,"age":0.4}],"fences":["a"]}',
+  'oldgame-chicken-passengers': '[{"color":3,"xp":90,"age":1}]', 'oldgame-chicken-planet': 'true',
+  'oldgame-planets': '{"zombie":{"wave":9},"mountain":{"peak":2}}', 'oldgame-settings': '{"birdFlying":1}',
+  'oldgame-mountain-zombies': 'off', birdWon: '3', birdPick: '2', birdSentence: '14', 'oldgame-trip': '{broken json',
+  'player:tab123:oldgame-stars': '55', 'oldgame-planet-lava': '{"score":3}',
 };
 
 run({
@@ -117,11 +117,11 @@ run({
   },
   'members: only members act in a station; a member lets you in; leaving your only station leaves you homeless': () => {
     const home = makeStation('home', 'dad'), other = makeStation('far', 'stranger');
-    assert.equal(mayAct(home, 'donovan'), false);
-    assert.equal(letIn(home, 'stranger', 'donovan'), false);
-    assert.equal(letIn(home, 'dad', 'donovan'), true);
-    assert.equal(mayAct(home, 'donovan'), true);
-    assert.equal(leave([home, other], home, 'donovan'), true);
+    assert.equal(mayAct(home, 'kid'), false);
+    assert.equal(letIn(home, 'stranger', 'kid'), false);
+    assert.equal(letIn(home, 'dad', 'kid'), true);
+    assert.equal(mayAct(home, 'kid'), true);
+    assert.equal(leave([home, other], home, 'kid'), true);
     assert.equal(leave([home, other], home, 'dad'), true);
     letIn(other, 'stranger', 'dad');
     assert.equal(leave([home, other], home, 'dad'), false);
@@ -131,7 +131,7 @@ run({
     assert.equal(save.wallet.stars, 412);
     assert.deepEqual(save.ownedParts, ['hull4', 'armor']);
     assert.deepEqual(save.garage.jeep, { owned: ['armor'], on: ['armor'] });
-    assert.equal(save.shipParts.length, 2, 'player one\'s ship is saved under donovan-ship2-blue in the old game');
+    assert.equal(save.shipParts.length, 2, 'player one\'s ship is saved under <prefix>-ship2-blue in the old game');
     assert.deepEqual(save.chickens.map(c => [c.id, c.at, c.xp, c.soldier]), [['c1', 'farm', 40, true], ['c2', 'farm', 3, false], ['c3', 'ship', 90, false]]);
     assert.equal(save.ship.slots[0].who, 'c3');
     assert.deepEqual(save.planets.bird, { won: 3, pick: 2, sentence: 14 });
@@ -148,8 +148,10 @@ run({
   'every save key in the old game is imported': () => {
     const src = path.join(REBUILD, '..', 'src');
     const text = fs.readdirSync(src).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-    const found = new Set([...text.matchAll(/['`]((?:donovan-[a-z0-9-]+)|(?:bird[A-Z][a-zA-Z]+))/g)].map(m => m[1]));
-    const unknown = [...found].filter(k => !isLegacyKey(k) && !NOT_KEYS.includes(k) && !LEGACY_PREFIXES.some(p => p.startsWith(k)));
+    const prefix = (text.match(/localStorage\.(?:get|set)Item\(\s*['`]([a-z]+)-/) || [])[1];
+    assert.ok(prefix, 'found the old game\'s save prefix word');
+    const found = new Set([...text.matchAll(new RegExp(`['\`](${prefix}-[a-z0-9-]+|bird[A-Z][a-zA-Z]+)`, 'g'))].map(m => m[1]));
+    const unknown = [...found].filter(k => !isLegacyKey(k) && !NOT_KEYS.includes(k));
     assert.deepEqual(unknown, [], 'the old game saves a key the rebuild does not import: add it to core/legacy.js');
   },
   'save: the first load builds the save from the old game, writes it, and the old keys stay untouched': () => {
@@ -157,7 +159,7 @@ run({
     const save = load(lists, storage);
     assert.equal(save.wallet.stars, 412);
     assert.equal(Object.keys(save.legacy.keys).includes('unrelated'), false);
-    assert.equal(storage.getItem('donovan-stars'), '412');
+    assert.equal(storage.getItem('oldgame-stars'), '412');
     save.wallet.stars = 1;
     write(save, storage);
     assert.equal(load(lists, storage).wallet.stars, 1);
@@ -174,6 +176,6 @@ run({
     assert.equal(Object.keys(UPGRADES).length, VERSION - 1);
     assert.equal(upgrade({ version: 1, x: 1 }).x, 1);
     assert.throws(() => upgrade({ version: VERSION + 1 }), /newer game/);
-    assert.ok(LEGACY_KEYS.length > 10);
+    assert.ok(LEGACY_NAMES.length > 10);
   },
 });

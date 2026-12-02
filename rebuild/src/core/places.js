@@ -5,9 +5,12 @@
 import { makeScene, endScene } from './scene.js';
 import { el } from './ui.js';
 
-// A place's context: its scene, its ui layer, the board size, and how to move on.
-function contextFor(manager, scene, layer, stage, args) {
-  return { scene, ui: layer, W: stage.W, H: stage.H, args, go: manager.go, back: manager.back };
+// A place's context: its scene, its ui layer, the canvas, the board size, how to move on, and cleanup(fn): anything
+// registered there (gesture listeners, timers) is undone when the place is left, even if exit() forgets it.
+function contextFor(manager, entry, stage, args) {
+  const { scene, layer, cleanups } = entry;
+  return { scene, ui: layer, canvas: stage.canvas, W: stage.W, H: stage.H, args, go: manager.go, back: manager.back,
+    cleanup: fn => cleanups.push(fn) };
 }
 
 export function createPlaces({ engine, stage }) {
@@ -16,11 +19,12 @@ export function createPlaces({ engine, stage }) {
 
   const leave = () => {
     if (!current) return null;
-    const { name, args, place, scene, layer } = current;
+    const { name, args, place, scene, layer, cleanups } = current;
     current = null;
     try {
       place.exit();
     } finally {
+      for (const fn of cleanups.splice(0)) fn();
       layer.remove();
       endScene(scene);
     }
@@ -33,8 +37,8 @@ export function createPlaces({ engine, stage }) {
     const scene = makeScene(engine.engine), layer = el('div', { class: 'place-ui' });
     stage.ui.append(layer);
     const place = kind.make();
-    current = { name, args, place, scene, layer };
-    place.enter(contextFor(manager, scene, layer, stage, args));
+    current = { name, args, place, scene, layer, cleanups: [] };
+    place.enter(contextFor(manager, current, stage, args));
   };
 
   const manager = {

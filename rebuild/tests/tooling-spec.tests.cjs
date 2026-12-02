@@ -8,13 +8,13 @@ const { parsePlan, readPlan } = require('../tools/plan-file.cjs');
 const prompt = require('../harness/prompt.cjs');
 
 const SPEC = [
-  'game:', '  - "For Donovan"', 'pillars:', '  - id: P1', '    text: Back always works', '    status: agreed',
+  'game:', '  - "For the player"', 'pillars:', '  - id: P1', '    text: Back always works', '    status: agreed',
   'modes:', '  - name: farm', '    is: raise chickens', '    status: proposed', '    keep: the barn',
   'ideas:',
   '  - id: S1', '    said: golden eggs please', '    date: 2026-12-02', '    area: farm', '    kind: feature', '    status: raw',
   '  - id: S2', '    said: mower is too slow', '    date: 2026-12-02', '    area: farm', '    kind: feel', '    status: shaped',
   '    want: the mower moves at walking speed', '    questions: as fast as the jeep?',
-  'questions:', '  - id: Q1', '    ask: how old is he?', '    area: whole-game', '    status: open',
+  'questions:', '  - id: Q1', '    ask: how old is the player?', '    area: whole-game', '    status: open',
   'guardrails:', '  - id: G1', '    rule: saves upgrade', '    why: nothing lost', '    from: P1', '    status: proposed',
 ].join('\n');
 const spec = parsePlan(SPEC, 'spec');

@@ -1,0 +1,41 @@
+// A person: The player (and later the other players and drivers), about 60 tall standing, facing +z, with a jetpack on
+// the back (person.flame shows while it fires). person.arms and person.legs swing for walking. The jacket colour comes
+// from the skin. Ported from the old src/zombie.js makePerson (standing; the seated driver comes with the jeep).
+import { modelRoot, place, glow } from './paint.js';
+
+const HIPS = 24;
+
+function limb(node, scene, material, x, y, len, w) {
+  const pivot = new BABYLON.TransformNode('limb', scene);
+  pivot.parent = node;
+  pivot.position.set(x, y, 0);
+  place(BABYLON.MeshBuilder.CreateBox('limb', { width: w, height: len, depth: w }, scene), material, pivot, 0, -len / 2, 0);
+  return pivot;
+}
+
+export function makePerson(scene, { jacket = '#2ec4ff' } = {}) {
+  const node = modelRoot('person', scene), M = BABYLON.MeshBuilder;
+  const coat = node.material(jacket), skin = node.material('#f0c39a'), pants = node.material('#4b3a2a');
+  const metal = node.material('#8a8f9c', { shine: 0.5 });
+  place(M.CreateCapsule('body', { radius: 7, height: 24, tessellation: 10 }, scene), coat, node, 0, HIPS + 11, 0);
+  place(M.CreateSphere('head', { diameter: 13, segments: 10 }, scene), skin, node, 0, HIPS + 29, 0.6);
+  place(M.CreateSphere('hair', { diameter: 13.6, segments: 10, slice: 0.55 }, scene), pants, node, 0, HIPS + 30, -0.4);
+  node.arms = [-9, 9].map(x => limb(node, scene, coat, x, HIPS + 20, 17, 4));
+  node.legs = [-3.6, 3.6].map(x => limb(node, scene, pants, x, HIPS, 24, 5));
+  place(M.CreateBox('pack', { width: 11, height: 17, depth: 7 }, scene), metal, node, 0, HIPS + 12, -10);
+  const flame = M.CreateCylinder('jet', { diameterTop: 7, diameterBottom: 0, height: 18, tessellation: 10 }, scene);
+  node.flame = place(flame, glow(scene, '#ff9a2e'), node, 0, HIPS - 6, -10);
+  flame.setEnabled(false);
+  node.jacket = coat;
+  node.kind = 'person';
+  return node;
+}
+
+// One step of the walk: arms and legs swing with the distance walked (0 when standing still).
+export function swing(person, walked) {
+  const a = Math.sin(walked * 0.12) * 0.6;
+  person.legs[0].rotation.x = a;
+  person.legs[1].rotation.x = -a;
+  person.arms[0].rotation.x = -a * 0.8;
+  person.arms[1].rotation.x = a * 0.8;
+}

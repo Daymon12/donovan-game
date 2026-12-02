@@ -92,6 +92,24 @@ run({
     assert.deepEqual(left, ['not ok', 'b.js:2 [owner] saving']);
     fs.rmSync(root, { recursive: true, force: true });
   },
+  'a test that never finishes fails on time instead of hanging the funnel': () => {
+    const fs = require('node:fs'), os = require('node:os');
+    const root = fs.mkdtempSync(path.join(os.tmpdir(), 'rebuild-hang-'));
+    fs.mkdirSync(path.join(root, 'tests'));
+    fs.mkdirSync(path.join(root, 'tools'));
+    fs.writeFileSync(path.join(root, 'tools/gate.cjs'), '// stand-in gate for this test\n');
+    fs.writeFileSync(path.join(root, 'tests/hangs.tests.cjs'), '// never finishes\nsetInterval(() => {}, 1000);\n');
+    const { runAll } = require('../tools/check.cjs');
+    const log = console.log, err = console.error, write = process.stderr.write;
+    console.log = console.error = () => {};
+    process.stderr.write = () => true;
+    let failed;
+    try { failed = runAll(true, root, { suiteMs: 1500 }); } finally { console.log = log; console.error = err; process.stderr.write = write; }
+    assert.deepEqual(failed, ['tests/hangs.tests.cjs']);
+    const logged = fs.readFileSync(path.join(root, 'memory/log/checks.jsonl'), 'utf8');
+    assert.match(logged, /timed out/);
+    fs.rmSync(root, { recursive: true, force: true });
+  },
   'hooks read input that starts with a byte-order mark': () => {
     const r = spawnSync(process.execPath, [path.join(REBUILD, 'harness/stop.cjs')], { input: '﻿{"stop_hook_active":true}', encoding: 'utf8' });
     assert.equal(r.status, 0);

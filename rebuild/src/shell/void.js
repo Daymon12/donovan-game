@@ -1,30 +1,72 @@
-// The void: the empty place the rebuild opens into until the space station exists (R6). A dark floor under soft
-// light, seen from above at an angle, so the foundation can be seen working on the iPad: the stage fits, the
-// engine draws, and the place can be entered and left.
+// The yard: the place the rebuild opens into until the space station exists (R6). It is where the kit is seen working
+// on the iPad: the player in their skin, their ship, a hen and a crate on a floor, the follow camera, and the controls every
+// place will use: tap the floor to walk there, tap the ship to walk over and climb in (tap it again to climb out), tap
+// the hen to pick it up (tap again to put it down), press and hold the player for the jetpack.
+import { makePerson } from '../kit/person.js';
+import { makeHen } from '../kit/hen.js';
+import { makeCrate } from '../kit/crate.js';
+import { buildShip } from '../kit/ship/model.js';
+import { starterShip } from '../kit/ship/parts.js';
+import { createWalker } from '../kit/walker.js';
+import { makeFollowCamera } from '../kit/camera.js';
+import { attachGestures } from '../kit/controls/gestures.js';
+import { createActions, scenePicker } from '../kit/controls/actions.js';
 
-const FLOOR = 1400;
+const FLOOR = 1600;
+
+function buildYard(scene) {
+  const sky = new BABYLON.HemisphericLight('sky', new BABYLON.Vector3(0.2, 1, 0.3), scene);
+  sky.intensity = 0.95;
+  const floor = BABYLON.MeshBuilder.CreateGround('floor', { width: FLOOR, height: FLOOR }, scene);
+  const mat = new BABYLON.StandardMaterial('floor', scene);
+  mat.diffuseColor = BABYLON.Color3.FromHexString('#2a2f5a');
+  floor.material = mat;
+  const ship = buildShip(scene, starterShip(), { cell: 40 });
+  ship.position.set(260, 30, 120);
+  const hen = makeHen(scene, { color: 1 });
+  hen.position.set(-220, 0, 60);
+  const crate = makeCrate(scene);
+  crate.position.set(-120, 0, -200);
+  const player = makePerson(scene);
+  return { ship, hen, crate, player };
+}
+
+// The yard's action map: the same gestures any place will give these kinds of thing.
+function yardActions(scene, yard, walker) {
+  const actions = createActions(scenePicker(scene));
+  const { player, ship } = yard;
+  let carrying = null, aboard = false;
+  const climb = into => { aboard = into; player.setEnabled(!into); };
+  actions.on('ground', { tap: ({ point }) => !aboard && walker.goTo(point) });
+  actions.on('ship', { tap: () => (aboard ? climb(false) : walker.goTo(ship.position, () => climb(true))) });
+  actions.on('chicken', {
+    tap: ({ node }) => {
+      if (carrying) { carrying.parent = null; carrying.position.set(player.position.x + 30, 0, player.position.z); carrying = null; return; }
+      walker.goTo(node.position, () => { carrying = node; node.parent = player; node.position.set(0, 64, 0); });
+    },
+  });
+  actions.on('person', { hold: () => walker.jetpack(true), holdEnd: () => walker.jetpack(false) });
+  return actions;
+}
 
 export default {
   make() {
-    let camera = null;
+    let walker = null, follow = null;
     return {
-      enter({ scene }) {
-        camera = new BABYLON.ArcRotateCamera('camera', -Math.PI / 2, 0.9, 1600, BABYLON.Vector3.Zero(), scene);
-        camera.minZ = 1;
-        camera.maxZ = 8000;
-        const sky = new BABYLON.HemisphericLight('sky', new BABYLON.Vector3(0.2, 1, 0.3), scene);
-        sky.intensity = 0.9;
-        const floor = BABYLON.MeshBuilder.CreateGround('floor', { width: FLOOR, height: FLOOR }, scene);
-        const mat = new BABYLON.StandardMaterial('floor', scene);
-        mat.diffuseColor = BABYLON.Color3.FromHexString('#2a2f5a');
-        floor.material = mat;
+      enter({ scene, canvas, cleanup }) {
+        const yard = buildYard(scene);
+        walker = createWalker(yard.player);
+        follow = makeFollowCamera(scene, yard.player);
+        const actions = yardActions(scene, yard, walker);
+        if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
       },
-      // A slow turn, so a still picture and a frozen game look different.
       update(dtMs) {
-        if (camera) camera.alpha += dtMs * 0.00005;
+        walker?.update(dtMs);
+        follow?.update(dtMs);
       },
       exit() {
-        camera = null;
+        walker = null;
+        follow = null;
       },
     };
   },

@@ -18,13 +18,18 @@ function suites(root = ROOT) {
   return ['tools/gate.cjs', ...tests];
 }
 
-function runAll(quiet, root = ROOT) {
+// Each suite gets a time limit, so a test that never finishes is a failure, never a funnel that hangs (problem B15).
+const SUITE_MS = 120000;
+
+function runAll(quiet, root = ROOT, { suiteMs = SUITE_MS } = {}) {
   const failed = [];
   for (const file of suites(root)) {
     if (!quiet) console.log('== ' + file);
-    const r = spawnSync(process.execPath, [path.join(root, file)], { cwd: root, stdio: quiet ? 'pipe' : 'inherit', encoding: 'utf8' });
+    const r = spawnSync(process.execPath, [path.join(root, file)],
+      { cwd: root, stdio: quiet ? 'pipe' : 'inherit', encoding: 'utf8', timeout: suiteMs, killSignal: 'SIGKILL' });
     if (r.status === 0) { console.log('PASS: ' + file); continue; }
-    const output = [r.stdout, r.stderr].filter(Boolean).join('\n');
+    const timedOut = r.error?.code === 'ETIMEDOUT' || (r.status === null && r.signal);
+    const output = [r.stdout, r.stderr].filter(Boolean).join('\n') + (timedOut ? `\nFAIL: timed out after ${suiteMs / 1000} s (it never finished)` : '');
     if (quiet) process.stderr.write(output.split('\n').slice(-30).join('\n') + '\n');
     console.error('FAIL: ' + file);
     failed.push({ suite: file, first: quiet ? firstError(output) : 'see the output above' });
