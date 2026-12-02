@@ -39,26 +39,26 @@ game:
 
 pillars:
   - id: P1
-    text: "No instructions: the game shows no hint, how-to or prompt text; it is played by looking and trying. A planet may choose to show text as part of its play (Bird Words), and other info appears only where the owner asks for it (S54)"
-    status: proposed
+    text: "No instructions: no pop-up text explaining how to do things; the game is played by looking and trying. Buttons are fine where they fit (Launch). A planet may choose to show text as part of its play (Bird Words), and other info appears only where the owner asks for it (S54, S80)"
+    status: agreed
   - id: P2
     text: "What is in your station is never lost: stars, ships, chickens, farm and levels carry over, including into the rebuild. What your ship carries is at risk only by the rules (ship explodes S36, quitting away S22, dropping S32), never by a bug"
-    status: proposed
+    status: agreed
   - id: P3
     text: "Works offline on the iPad home screen"
-    status: proposed
+    status: agreed
   - id: P4
     text: "Tap things to make things happen, the same way everywhere in the stock game, on phone, tablet and PC alike: tap an asteroid to shoot it, tap the jeep to get in, tap a chicken to pick it up, run into your ship to put things in, press and hold yourself for the jetpack. No buttons for actions (owner's own words, S78; tweaked as the game is made)"
     status: agreed
   - id: P5
     text: "Back always works, from anywhere, and never freezes"
-    status: proposed
+    status: agreed
   - id: P6
     text: "Whatever chickens and assets you take along, every planet must support them (owner's words, S18); you choose what comes and what stays at the station (S35)"
-    status: proposed
+    status: agreed
   - id: P7
     text: "Everything has room to grow: new vehicles, rooms, ranks and upgrades slot in without rebuilding what is there (S8)"
-    status: proposed
+    status: agreed
 
 modes:
   - name: station
@@ -110,9 +110,11 @@ ideas:
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
     want: "The game opens straight into your space station (no title screen), with your own built ship parked there. The station is a level you run around in, not a menu (S49)"
     questions: none
+    seen_when: "the game opens straight into the station: no title screen, your ship parked there"
+    step: R6
   - id: S3
     said: "clicking it will have you go to the edit the ship screen"
     date: 2026-12-02
@@ -142,9 +144,11 @@ ideas:
     date: 2026-12-02
     area: chickens
     kind: feature
-    status: shaped
+    status: planned
     want: "The station has a small fenced chicken pen like chicken planet's, with the basics (food, water, a nest) and room for 5 at first. The chickens walk around inside it, you can pick them up, and when you come into the station your chickens walk back to the pen by themselves. No care needed for now; more later"
     questions: "You said 'run to the chickens and mend them': is mending healing a hurt chicken, and how does one get hurt?"
+    seen_when: "a fenced pen in the station with food, water and a nest; up to 5 chickens walk inside; you can pick one up; your chickens walk back to it when you come home"
+    step: R6
   - id: S7
     said: "These are the chickens that will fly with you, you can upgrade your ship to make it so you can have more chickens and what not, but thats further in the future."
     date: 2026-12-02
@@ -158,17 +162,21 @@ ideas:
     date: 2026-12-02
     area: whole-game
     kind: rule
-    status: shaped
+    status: planned
     want: "Vehicles, station rooms, chicken ranks and upgrades are lists the game reads, so adding one is adding an entry, not rewriting the lobby (pillar P7, guardrail G8)"
     questions: none
+    seen_when: "vehicles, items, chickens, skins and rooms are entries in lists, and tests add one without changing game code"
+    step: R3
   - id: S9
     said: "Have a launch button on the bottom. when you launch you go to space from your space station."
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
     want: "A Launch button at the bottom of the lobby takes you, in your ship and with your crew, out into space"
     questions: "Is there a short take-off from the station, or straight to space? Does Back from space bring you home to the station?"
+    seen_when: "a Launch button at the bottom of the station, dark until space exists (R7)"
+    step: R6
   - id: S10
     said: "I want the pinch on the tablet to zoom out so you can see all of it, remove the little map symbol."
     date: 2026-12-02
@@ -318,9 +326,11 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: feature
-    status: shaped
+    status: planned
     want: "One inventory system: your ship and your station each hold a limited number of slots; when both are full you must drop something to pick up more (guardrail G13)"
     questions: "Is today's farm barn storage (wood, hay) the station's storage, or separate? (Moving things between ship and station is answered: dock, S38)"
+    seen_when: "the ship and the station each hold a set number of slots; a full one refuses more (tested)"
+    step: R3
   - id: S29
     said: "first thing you can collect in space is space rocks."
     date: 2026-12-02
@@ -342,9 +352,11 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: rule
-    status: shaped
+    status: planned
     want: "A slot holds one kind of thing, up to a stack size; rocks stack 5 per slot (the stack size is data per item, guardrails G10, G13)"
     questions: "Can one slot mix kinds (2 rocks and 3 eggs), or is it one kind per slot?"
+    seen_when: "a slot holds one kind of thing up to its stack size; rocks stack 5 (tested)"
+    step: R3
   - id: S32
     said: "clicking the slot can empty it and you loose that inventory in that slot. ... a little x next to the slot will drop it."
     date: 2026-12-02
@@ -367,17 +379,21 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: rule
-    status: shaped
+    status: planned
     want: "Each chicken fills one slot (a stack of 1, since every chicken has its own name and rank), so a bigger hull carries more chickens (this is how S7's 'more chickens' upgrade works)"
     questions: none
+    seen_when: "each chicken fills one slot of its own (tested)"
+    step: R3
   - id: S35
     said: "you can leave your chickens at the space station (that changes the rule) I feel its ok to leave your chickens, they are just inventory. So you dont loose your prize chickens out on a dangerous hull."
     date: 2026-12-02
     area: chickens
     kind: change
-    status: shaped
+    status: planned
     want: "Chickens are inventory: you choose which ones fly with you and which stay safe in the station's slots, so prize veterans can stay home (replaces S15)"
     questions: none
+    seen_when: "chickens can be left in the station pen and stay there"
+    step: R6
   - id: S36
     said: "even if you are in your galaxy. if your spaceship explodes you loose the cargo, including the chickens. ... if you blow up in space and whatever you collected on a planet will blow up as well."
     date: 2026-12-02
@@ -399,9 +415,11 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: feature
-    status: shaped
+    status: planned
     want: "At the station you unload by hand: tap your ship, tap one of its slots, a crate comes out, and you carry it to a free spot on the station floor (S52). When the ship and the floor spots are both full, you must drop something (S28)"
     questions: "Is docking just flying home to your station, or a separate dock button in space?"
+    seen_when: "at the station, things move between the ship slots and the floor spots by carrying crates"
+    step: R6
   - id: S39
     said: "the beginning of the game is kinda a story. from zombie jeep, to log road, to mountain, to space, to chicken world. Once you leave chicken world. it will direct you to your space station."
     date: 2026-12-02
@@ -447,9 +465,11 @@ ideas:
     date: 2026-12-02
     area: whole-game
     kind: rule
-    status: shaped
+    status: planned
     want: "One currency and one set of assets across every mode: the jeep you upgrade is the same jeep in Zombie Jeep, Log Road and Mountain (guardrail G14)"
     questions: none
+    seen_when: "one wallet and one garage in the save; every place reads and spends through core (tested)"
+    step: R3
   - id: S45
     said: "coop wifi is available for now locally (it might get a oracle instance in the future, but for now just local) Im not sure how to handle the two people on the same tablet quite yet."
     date: 2026-12-02
@@ -477,25 +497,31 @@ ideas:
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
     want: "You see Donovan's character in the station and can change his look (skins); skins are a list so more can be added. Changing happens in the changing room (S55), not by tapping him"
     questions: "Do skins cost stars, or are they earned or free?"
+    seen_when: "Donovan is shown with a skin from the skins list"
+    step: R5
   - id: S49
     said: "maybe dont have a lobby like screen. have it like a level where you can run around. run to your spaceship and work on it, run to the chickens and mend them"
     date: 2026-12-02
     area: station
     kind: change
-    status: shaped
+    status: planned
     want: "The station is a level you run around in with the same controls as every mode: run to your ship to work on it, run to the chicken pen, and so on (replaces the lobby screen of S2)"
     questions: none
+    seen_when: "you run around the station with the same tap-to-go as everywhere"
+    step: R6
   - id: S50
     said: "have a open docking spot for someone else. if you join there lobby. so tablet joins pc, there ship shows (we can go into trading, but for now it just shows)"
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
     want: "The station has an open docking spot for a co-op guest: when the tablet joins the PC's station, the guest's ship appears there (trading comes later)"
     questions: "Does the guest's Donovan run around in the host's station too?"
+    seen_when: "the station has an empty, dark co-op dock until co-op is built (R9)"
+    step: R6
   - id: S51
     said: "get into your ship and press launch once everyone is in there ship and has clicked ready."
     date: 2026-12-02
@@ -509,33 +535,41 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: feature
-    status: shaped
+    status: planned
     want: "The station's slots are spots on the floor. Tap your ship, tap one of its slots, and a crate appears; you carry it to a floor spot and it sits there. Inventory is real things in the world, not only a screen (guardrail G13)"
     questions: "Can you carry a crate back from the floor into the ship the same way? Do chickens get carried too, or do they walk?"
+    seen_when: "tap the ship, tap one of its slots, a crate appears; carry it to a floor spot and it sits there"
+    step: R6
   - id: S53
     said: "I feel maybe the first thing you should build is the space station this seems like it needs to be visual to complete."
     date: 2026-12-02
     area: station
     kind: change
-    status: shaped
+    status: planned
     want: "Build the space station first, as the first thing you can see and play in the rebuild, so the rest of the design can be tried in it"
     questions: none
+    seen_when: "the station is the first thing that can be played in the rebuild"
+    step: R6
   - id: S54
     said: "i also dont want any of the hints. like the instructions on how to do stuff with text or prompts (accept bird word leave that exactly how it is and make it a planet choice). I will tell you if something needs information about it. and how its shown."
     date: 2026-12-02
     area: whole-game
     kind: rule
-    status: shaped
+    status: planned
     want: "No hint, instruction or prompt text anywhere in the game (today's banners like 'Fly to a planet! Pinch out' go). Bird Words keeps its sentences and voice exactly as they are, because showing text is a planet's own choice. Any other info on screen comes only when the owner asks for it and says how it is shown (pillar P1, guardrail G16)"
     questions: none
+    seen_when: "no pop-up how-to text anywhere; the gate refuses text helpers outside approved places"
+    step: R2
   - id: S55
     said: "have a changing room for different looks, instead of tapping donovan."
     date: 2026-12-02
     area: station
     kind: change
-    status: shaped
+    status: planned
     want: "The station has a changing room you run into to pick Donovan's look (replaces tapping him, S48)"
     questions: none
+    seen_when: "running into the changing room lets you pick Donovan's look"
+    step: R6
   - id: S56
     said: "i think that the way the local is setup, donovan can actually leave the station without me. if he is playing i spawn to him, then i can go wherever in his galaxy or the game? whats the limits of what the host can offer?"
     date: 2026-12-02
@@ -715,20 +749,43 @@ ideas:
     date: 2026-12-02
     area: kit
     kind: rule
-    status: agreed
+    status: planned
     want: "Tap-to-act everywhere: tapping a thing does that thing's action (asteroid: shoot it; jeep: get in; chicken: pick it up); carrying something and running into your ship puts it in; press and hold on your own character starts the jetpack. A mouse click is a tap, so phone, tablet and PC play the same. No on-screen buttons for actions (pillar P4, guardrail G25)"
-    questions: "How do you walk: tap the ground to go there (as Bird Words' tap-to-go), or drag? Is Launch tapping your ship once you are in it? (Dropping a slot is answered by S79)"
-    seen_when: "on phone, tablet and PC, every action in the station and on a planet is done by tapping, holding or running into things, with no action buttons on screen"
+    questions: none
+    seen_when: "tap, hold, drag and run-into work the same with a finger and a mouse (tested), and the station uses only them plus the Launch button"
+    step: R5
+  - id: S80
+    said: "launch can have a button. that would be an appropriate time for things like buttons. i just dont like the pop up text that explains how to do things. ... launch always has a dedicated button."
+    date: 2026-12-02
+    area: station
+    kind: rule
+    status: planned
+    want: "Launch always has its own button: buttons are fine where they fit (Launch is the first one on the approved list). What is not wanted is pop-up text explaining how to do things (pillar P1, guardrails G16, G25)"
+    questions: none
+    seen_when: "Launch is the only button in the station; no pop-up how-to text"
+    step: R6
+  - id: S81
+    said: "tap your ship he walks over and gets into it."
+    date: 2026-12-02
+    area: kit
+    kind: feature
+    status: planned
+    want: "Tapping a thing you can use walks Donovan over to it and does its action: tap your ship and he walks to it and gets in (tap the ground to walk there, the same tap-to-go)"
+    questions: none
+    seen_when: "tapping the ship walks Donovan to it and he climbs in; tapping the floor walks him there"
+    seen_when: "tapping the ship walks Donovan to it and he climbs in; tapping the floor walks him there"
+    step: R5
   - id: S79
     said: "we can do long presses. for inventory. hold the inventory slot they wiggle like the ipad icons tap again it deletes it. tap and drag moves it to another slot. also double tap for things. not sure yet. but they need to be all the same throughout the stock game."
     date: 2026-12-02
     area: inventory
     kind: feature
-    status: agreed
-    want: "Inventory gestures, the same everywhere in the stock game: hold a slot and the slots wiggle like iPad icons; tap a wiggling slot to delete it; tap and drag a slot to move it to another slot. Double tap is kept free for something later (replaces the x of S32, guardrail G25)"
-    questions: "Deleting a chicken this way loses it for good: should a wiggling chicken slot put the chicken down on the ground instead of deleting it? How do the slots stop wiggling: tap anywhere else?"
-    seen_when: "in the station and on a planet, holding a slot makes them wiggle, tapping one deletes it, dragging moves it, and it works the same with a finger and a mouse"
+    status: planned
+    want: "Inventory gestures, the same everywhere in the stock game: hold a slot and the slots wiggle like iPad icons; tap a wiggling slot to delete it; tap and drag a slot to move it to another slot; tap anywhere else to stop the wiggle. Chickens can never be deleted: a chicken slot does not offer delete. Double tap is kept free for something later (replaces the x of S32, guardrail G25)"
+    questions: none
+    seen_when: "holding a station slot makes them wiggle, tapping one deletes it (never a chicken), dragging moves it, tapping elsewhere stops the wiggle"
 
+    step: R6
 questions:
   - id: Q1
     ask: "How old is Donovan, and how well does he read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -898,7 +955,7 @@ guardrails:
     from: S75, S69, G20
     status: proposed
   - id: G25
-    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold self: jetpack; hold slot: wiggle; tap wiggling slot: delete; drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places; the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
+    rule: "One action map: kit/controls turns touch, mouse and pen into five gestures (tap, hold, drag, double tap, run into); every kind of thing declares in one list what each gesture does to it (tap jeep: get in; tap chicken: pick up; hold self: jetpack; hold slot: wiggle; tap wiggling slot: delete; drag slot: move; run into ship carrying: put in; double tap: unused for now). A gesture means the same on a kind of thing everywhere in the stock game. The ui helpers' button is allowed only in an owner-approved list of places (so far: Launch); the gate fails anywhere else. Test: the same gesture from touch and from a mouse runs the same action"
     why: "easy controls that are the same throughout the game, on phone, tablet and PC"
     from: S78, S79, P4, G1
     status: proposed
