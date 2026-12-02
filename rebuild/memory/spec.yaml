@@ -40,7 +40,7 @@ pillars:
     text: "Donovan can play every mode without reading instructions"
     status: proposed
   - id: P2
-    text: "Nothing earned at home is ever lost by the game: stars, ships, chickens, farm and levels carry over, including into the rebuild. Away from home, what you carry is at risk by the rules (S21-S23), never by a bug"
+    text: "What is in your station is never lost: stars, ships, chickens, farm and levels carry over, including into the rebuild. What your ship carries is at risk only by the rules (ship explodes S36, quitting away S22, dropping S32), never by a bug"
     status: proposed
   - id: P3
     text: "Works offline on the iPad home screen"
@@ -52,7 +52,7 @@ pillars:
     text: "Back always works, from anywhere, and never freezes"
     status: proposed
   - id: P6
-    text: "Your chickens and your assets go everywhere you go: every planet must support them (owner's words, S18); in another galaxy they can be lost (S23)"
+    text: "Whatever chickens and assets you take along, every planet must support them (owner's words, S18); you choose what comes and what stays at the station (S35)"
     status: proposed
   - id: P7
     text: "Everything has room to grow: new vehicles, rooms, ranks and upgrades slot in without rebuilding what is there (S8)"
@@ -212,9 +212,10 @@ ideas:
     date: 2026-12-02
     area: chickens
     kind: rule
-    status: shaped
+    status: dropped
     want: "Your crew always comes with you: launch, warp, land, and they are there on every planet (pillar P6, guardrail G7)"
-    questions: "In the coop (S6) they sit at the station, so: are they only at the station while you are there, and always with you once you launch?"
+    questions: none
+    why: "Owner changed the rule 2026-12-02: chickens are inventory and can be left at the station to keep them safe (S35)"
   - id: S16
     said: "think veteran chickens. They can die and rank up and what not, you have to go to chicken planet to get more."
     date: 2026-12-02
@@ -274,9 +275,10 @@ ideas:
     date: 2026-12-02
     area: universe
     kind: rule
-    status: shaped
+    status: dropped
     want: "Dying in someone else's galaxy loses everything you carried, chickens included; those chickens are recorded as lost there (guardrails G9, G11)"
-    questions: "How does the ship or Donovan die? Does he lose the ship too, or keep it and lose only cargo and crew? Is losing every chicken okay for him (ties to the dying question on S16)?"
+    questions: none
+    why: "Folded into S36 (owner 2026-12-02): cargo is lost when your ship explodes, in any galaxy, your own included; dying on a planet loses nothing (S37)"
   - id: S24
     said: "maybe the folders should be galaxys. The contributor can make planets. You can enter there galaxy with there planets."
     date: 2026-12-02
@@ -316,7 +318,7 @@ ideas:
     kind: feature
     status: shaped
     want: "One inventory system: your ship and your station each hold a limited number of slots; when both are full you must drop something to pick up more (guardrail G13)"
-    questions: "Can you move things between ship and station when docked (unload the ship into the station)? Is today's farm barn storage (wood, hay) the station's storage, or separate?"
+    questions: "Is today's farm barn storage (wood, hay) the station's storage, or separate? (Moving things between ship and station is answered: dock, S38)"
   - id: S29
     said: "first thing you can collect in space is space rocks."
     date: 2026-12-02
@@ -357,6 +359,46 @@ ideas:
     status: shaped
     want: "In space, tapping your own ship opens its slots in a row just below it (in the lobby, tapping the ship still opens the builder, S3)"
     questions: "Did you mean the slots appear below the ship (my reading), or that tapping the ship dumps everything below you?"
+  - id: S34
+    said: "chickens take up a slot."
+    date: 2026-12-02
+    area: inventory
+    kind: rule
+    status: shaped
+    want: "Each chicken fills one slot (a stack of 1, since every chicken has its own name and rank), so a bigger hull carries more chickens (this is how S7's 'more chickens' upgrade works)"
+    questions: none
+  - id: S35
+    said: "you can leave your chickens at the space station (that changes the rule) I feel its ok to leave your chickens, they are just inventory. So you dont loose your prize chickens out on a dangerous hull."
+    date: 2026-12-02
+    area: chickens
+    kind: change
+    status: shaped
+    want: "Chickens are inventory: you choose which ones fly with you and which stay safe in the station's slots, so prize veterans can stay home (replaces S15)"
+    questions: "Do chickens left at the station still need looking after (food, the coop basics from S6), or do they just wait?"
+  - id: S36
+    said: "even if you are in your galaxy. if your spaceship explodes you loose the cargo, including the chickens. ... if you blow up in space and whatever you collected on a planet will blow up as well."
+    date: 2026-12-02
+    area: inventory
+    kind: rule
+    status: shaped
+    want: "If your ship explodes, anywhere, your own galaxy included, everything in its slots is lost: chickens, rocks, and whatever you brought back from a planet (guardrails G9, G11)"
+    questions: "Do you keep the ship itself and restart at the station, or lose the ship too? How does a ship explode: hits from rocks and enemies, as today's 10-hit ship health?"
+  - id: S37
+    said: "If you die on a planet, you just stay there. just if your are in a spaceship. So if you are playing jeep zombies and you die you just reset like it is."
+    date: 2026-12-02
+    area: planets
+    kind: rule
+    status: shaped
+    want: "Dying on a planet costs no cargo: the planet resets you its own way (Zombie Jeep restarts its wave as today). Only a ship exploding loses cargo"
+    questions: "Is that true in other people's galaxies too, so their planets can never take your cargo by killing you?"
+  - id: S38
+    said: "You can dock on your space station when you are full, but the space stations slots and your slots are full."
+    date: 2026-12-02
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "Docking at the station lets you move things between the ship's slots and the station's slots; when both are full, you must drop something to make room (S28)"
+    questions: "Is docking just landing at your station (Back or Launch home), or a separate dock button in space?"
 
 questions:
   - id: Q1
@@ -439,9 +481,9 @@ guardrails:
     from: S8, P7
     status: proposed
   - id: G9
-    rule: "A chicken leaves the crew only through a recorded event (died, retired); a save test fails if one goes missing any other way"
+    rule: "A chicken is an inventory item with its own identity (name, rank); it leaves your slots only through a recorded event (moved to the station, dropped, ship exploded, died, retired); a save test fails if one goes missing any other way"
     why: "veteran chickens matter, so none vanish by a bug"
-    from: S16, S23, P2
+    from: S16, S34, S35, S36, P2
     status: proposed
   - id: G10
     rule: "Universe rules are data: what is lost on quitting or dying away, where saving happens, planet costs and the max per galaxy live in one rules file; each rule has a test, and the gate fails if game code writes the numbers itself"
@@ -449,9 +491,9 @@ guardrails:
     from: S26, S27, P7
     status: proposed
   - id: G11
-    rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save, dying away applies the loss rule. Tests: quit mid-trip and reload gives the pre-trip save; die away and the crew is recorded lost"
-    why: "save only at home; leaving early or dying away costs exactly what the rules say, no more and no less"
-    from: S21, S22, S23, P2
+    rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save; a ship explosion empties the ship's slots; dying on a planet changes nothing. Tests: quit mid-trip and reload gives the pre-trip save; explode and the slots are recorded lost; die in Zombie Jeep and the cargo is untouched"
+    why: "save only at home; quitting away or exploding costs exactly what the rules say, no more and no less"
+    from: S21, S22, S36, S37, P2
     status: proposed
   - id: G12
     rule: "The galaxy kit enforces the limits: planet count, planet cost, what a planet may give or take (no making stars from nothing), and every galaxy is loaded by a test that fails when one breaks a limit"
@@ -461,5 +503,5 @@ guardrails:
   - id: G13
     rule: "One inventory: everything you can carry is an item type in a registry (name, icon, stack size); the ship, the station and any future vehicle are containers whose slot counts come from data. No mode keeps its own pile. Tests: a full container refuses more, a stack never passes its size, dropping removes exactly that slot and is recorded"
     why: "one way to hold things everywhere, room for new items, and nothing lost except by a drop or a rule"
-    from: S28, S30, S31, S32, P7
+    from: S28, S30, S31, S32, S34, S38, P7
     status: proposed
