@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-02T20:18:43Z
+reviewed: 2026-12-03T00:01:00Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -191,3 +191,11 @@ problems:
     sooner: "say back what I understood in one line when a report could be read two ways (a bug, or a change to how it should work), before changing anything"
     status: guarded
     guard: test: "the jetpack: a press and hold while he stands still only walks him after the finger; one while he is already moving lights the jetpack (B22)"
+  - id: B23
+    date: 2026-12-02
+    step: R6
+    what: "With floors above the ground, the walker's rule that a goal inside something solid counts as reached once he is touching it treated a raised pad as solid, so a tap on the landing pad stopped him halfway up the stairs; and a tap on the pad's far corner pushed him sideways into the stairs' wall. Also a new deck file had no test yet and a planned spec idea lacked questions and seen_when"
+    caught_by: test
+    sooner: "a test that taps a point on a raised floor and checks he ends up standing on it (the stairs and a ladder now have one)"
+    status: guarded
+    guard: test: "the second story: a deck over the back wall, its railing with a gap at each ladder, a ladder to climb, stairs up to the ship (S125)"

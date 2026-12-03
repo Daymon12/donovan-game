@@ -240,6 +240,54 @@ run({
     assert.ok(person.position.y <= WALK.jetHeight);
     person.dispose();
   },
+  'floors above the ground: he walks up a ramp, lands on a pad, cannot step onto a high one, and walks beneath a deck (S125)': () => {
+    const b = createBlockers();
+    b.surface({ x: 0, z: 0, w: 100, d: 100, top: 36 });
+    b.surface({ x: 200, z: 0, w: 200, d: 100, top: x => (x - 100) * 0.3 });
+    b.surface({ x: 0, z: 300, w: 400, d: 100, top: 260, under: true });
+    assert.equal(b.floorAt(0, 0, 0), 0, 'too high to step onto from the ground');
+    assert.equal(b.blocked(0, 0, 0), true, 'so a pad is a wall from the ground');
+    assert.equal(b.floorAt(0, 0, 30), 36, 'but not for one already up there');
+    assert.equal(b.blocked(0, 0, 36), false);
+    assert.equal(b.blocked(0, 300, 0), false, 'a deck is walked beneath');
+    assert.equal(b.floorAt(0, 300, 260), 260, 'and stood on from above it');
+    b.add({ x: 0, z: 300, w: 20, d: 20, h: 300, y0: 250 });
+    assert.equal(b.blocked(0, 300, 0), false, 'a railing only stops what is up at the deck');
+    assert.equal(b.blocked(0, 300, 260), true);
+    const person = makePerson(scene), w = createWalker(person, { blockers: b });
+    person.position.set(110, 0, 0);
+    w.goTo({ x: 280, z: 0 });
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.ok(Math.abs(person.position.y - (280 - 100) * 0.3) < 1e-6, 'he walked up the ramp, his feet on it');
+    person.dispose();
+  },
+  'a ladder: running into its foot climbs it, the top edge climbs down, and the jetpack to its side grabs it (S125)': () => {
+    const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
+    const deck = createBlockers();
+    deck.surface({ x: 0, z: 100, w: 200, d: 150, top: 260, under: true });
+    const person = makePerson(scene), w = createWalker(person, { ladders: [ladder], blockers: deck });
+    person.position.set(0, 0, -100);
+    w.goTo({ x: 0, z: -10 });
+    for (let i = 0; i < 100 && !w.climbing; i++) w.update(16);
+    assert.equal(w.climbing, true, 'he started to climb by running into the foot');
+    for (let i = 0; i < 20; i++) w.update(16);
+    assert.ok(person.position.y > 0 && person.position.y < 260, 'on his way up');
+    for (let i = 0; i < 400 && w.climbing; i++) w.update(16);
+    assert.deepEqual([person.position.y, person.position.z], [260, 70], 'he got off at the top, on the deck');
+    for (let i = 0; i < 20; i++) w.update(16);
+    assert.equal(w.climbing, false, 'standing at the top does not send him back down');
+    w.goTo({ x: 0, z: 40 });
+    for (let i = 0; i < 100 && !w.climbing; i++) w.update(16);
+    assert.equal(w.climbing, true, 'running into the top edge climbs down');
+    for (let i = 0; i < 400 && w.climbing; i++) w.update(16);
+    assert.deepEqual([person.position.y, person.position.z], [0, -40], 'and he is on the floor at the bottom');
+    person.position.set(0, 0, -10);
+    w.jetpack(true);
+    for (let i = 0; i < 60 && !w.climbing; i++) w.update(16);
+    assert.equal(w.climbing, true, 'the jetpack grabs the ladder going up');
+    assert.equal(w.jetting, false, 'and the flame goes out');
+    person.dispose();
+  },
   'at the top the jetpack sputters: the flame flickers while he starts to sink, then it cuts out and he falls fast (S107)': () => {
     const person = makePerson(scene), w = createWalker(person);
     w.jetpack(true);

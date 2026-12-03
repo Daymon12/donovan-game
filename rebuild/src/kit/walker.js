@@ -7,14 +7,18 @@
 // Blockers (kit/collide.js, S104) stop them like the old farm's canStep: straight on, else slide along x, else along z;
 // a goal inside a solid (the ship) counts as reached as soon as they are touching it. The jetpack also builds
 // speed: up to double the walking speed, gradually while it burns (S116). goTo can route through waypoints.
+// Floors above the ground (S125): the blockers say how high the floor is under them (floorAt), so they walk up stairs and
+// land on a pad or a deck instead of the ground. A ladder ({ at, base, edge, top, bottom, height, r, face }) takes them
+// up or down: running into its foot (or the jetpack into its side) climbs up, running into its top edge climbs down.
 import { swing, dangle } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
-  gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400 });
+  gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400, climbSpeed: 0.1 });
 
-export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
-  let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
+export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
+  let climbing = null, goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
+  const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
   const light = on => {
     jet = on;
     if (node.flame) node.flame.setEnabled(on);
@@ -22,7 +26,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
   // The jetpack builds speed (S116): up to jetSpeed times the walking speed, gradually while it burns. In the air after it
   // goes out they keep most of it (momentum); back on the ground it falls away quickly.
   const build = dtMs => {
-    const air = node.position.y > 0, down = air ? dtMs / num('jetCoastMs') : dtMs / num('jetDropMs');
+    const air = node.position.y > floor(), down = air ? dtMs / num('jetCoastMs') : dtMs / num('jetDropMs');
     boost = jet ? Math.min(1, boost + dtMs / num('jetRampMs')) : Math.max(0, boost - down);
   };
   // The cut-off: at jetHeight above the take-off spot it starts to sputter, and when that is over the flame is out.
@@ -33,7 +37,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
       spent = true;
       sputter = num('sputterMs');
     }
-    if (!jet && y === 0) {
+    if (!jet && y <= floor()) {
       spent = false;
       sputter = 0;
     }
@@ -61,6 +65,13 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
     get walking() {
       return !!goal;
     },
+    get climbing() {
+      return !!climbing;
+    },
+    // Up the ladder from its foot, or down from its top (the same as running into it).
+    climb(ladder) {
+      startClimb(ladder, node.position.y >= ladder.height - 5 ? -1 : 1);
+    },
     get jetting() {
       return jet;
     },
@@ -75,31 +86,35 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
     // Lights unless it cut out and they have not landed yet. The take-off spot is where they last left the ground, so
     // letting go and pressing again in the air never climbs past the top.
     jetpack(on) {
-      if (on && !jet && node.position.y === 0) from = 0;
+      if (climbing) return;
+      if (on && !jet && node.position.y <= floor()) from = node.position.y;
       light(on && !spent);
     },
     update(dtMs) {
       const p = node.position;
       clock += dtMs;
+      if (climbing) return climbStep(dtMs);
+      grab();
       build(dtMs);
       burn();
       const lit = sputter > 0 ? spit(dtMs) : false;
       if (jet) {
         fallV = 0;
-        p.y = Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs);
+        p.y = Math.max(floor(), Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs));
       } else {
         // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
         fallV = Math.min(num('fallMax'), fallV + num('gravity') * dtMs * (lit ? 1 - num('sputterThrust') : 1));
-        p.y = Math.max(0, p.y - fallV * dtMs);
-        if (p.y === 0) fallV = 0;
+        const g = floor();
+        p.y = Math.max(g, p.y - fallV * dtMs);
+        if (p.y === g) fallV = 0;
       }
-      const pose = d => node.legs && (p.y > 0 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
+      const pose = d => node.legs && (p.y > floor() + 0.5 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
       if (!goal) return pose(0);
       const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
       const step = tuning.speed * (1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
       node.rotation.y = Math.atan2(dx, dz);
       if (d <= Math.max(step, tuning.reach)) return reached(aim, mid, pose);
-      if (!mid && d <= tuning.touch && blockers?.blocked(goal.x, goal.z, 0)) return finish(pose); // (touching the ship)
+      if (!mid && d <= tuning.touch && blockers?.blocked(goal.x, goal.z, 0, true)) return finish(pose); // (touching the ship)
       const nx = p.x + (dx / d) * step, nz = p.z + (dz / d) * step;
       // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
       const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
@@ -109,14 +124,50 @@ export function createWalker(node, { tuning = TUNING, blockers = null } = {}) {
       else if (slide && free(nx, p.z)) p.x = nx;
       else if (along && free(p.x, nz)) p.z = nz;
       else return stuck(pose);
+      p.y = Math.max(p.y, floor()); // (up a stair or onto a pad)
       walked += step;
       return pose(walked);
     },
   };
+  // Ladders: running into the foot (or flying into the side of it, below the top) climbs up; running into the top edge
+  // from the upper floor climbs down. Only while they are going somewhere, so landing at the top does not send them back.
+  function grab() {
+    const p = node.position;
+    if (!goal && !jet) return;
+    for (const l of ladders) {
+      const foot = Math.hypot(p.x - l.base.x, p.z - l.base.z) < l.r, edge = Math.hypot(p.x - l.edge.x, p.z - l.edge.z) < l.r;
+      if (foot && p.y < l.height - 30) return startClimb(l, 1);
+      if (edge && p.y >= l.height - 5) return startClimb(l, -1);
+    }
+  }
+  function startClimb(ladder, dir) {
+    jet = false;
+    spent = false;
+    sputter = 0;
+    fallV = 0;
+    boost = 0;
+    goal = null;
+    if (node.flame) node.flame.setEnabled(false);
+    climbing = { ladder, dir };
+    node.position.x = ladder.at.x;
+    node.position.z = ladder.at.z;
+    node.rotation.y = ladder.face;
+  }
+  function climbStep(dtMs) {
+    const { ladder, dir } = climbing, p = node.position;
+    p.y += dir * tuning.climbSpeed * dtMs;
+    if (node.legs) swing(node, clock * tuning.speed);
+    if (dir > 0 ? p.y < ladder.height : p.y > 0) return undefined;
+    const to = dir > 0 ? ladder.top : ladder.bottom;
+    [p.x, p.z, p.y] = [to.x, to.z, dir > 0 ? ladder.height : 0];
+    climbing = null;
+    return undefined;
+  }
   // Got to the aim point: a waypoint moves on to the next, the goal arrives.
   function reached(aim, mid, pose) {
     node.position.x = aim.x;
     node.position.z = aim.z;
+    node.position.y = Math.max(node.position.y, floor());
     if (mid) {
       goal.via.shift();
       return pose(0);

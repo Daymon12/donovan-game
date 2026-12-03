@@ -5,6 +5,7 @@
 // every footprint stays upright.
 import { TUNING } from './tuning.js';
 import { RULES } from '../../core/rules.js';
+import { deckFixed } from './deck.js';
 
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;
@@ -16,7 +17,7 @@ function footprint(id, slots = 4) {
   if (id === 'pen') return { w: TUNING.pen.width, d: TUNING.pen.depth, ox: 0, oz: 0 };
   if (id === 'dock') return { w: TUNING.dock.size, d: TUNING.dock.size, ox: 0, oz: 0 };
   if (id === 'changing-room') return { w: 110, d: 100, ox: 0, oz: 0 };
-  const row = Math.max(150, slots * TUNING.slots.gap + 60), near = TUNING.slots.z - TUNING.slots.pad / 2, far = 60;
+  const row = Math.max(150, slots * TUNING.slots.gap + 60), near = TUNING.slots.z - TUNING.slots.pad / 2, far = TUNING.pad.half;
   return { w: row, d: far - near, ox: 0, oz: (far + near) / 2 };
 }
 
@@ -39,6 +40,16 @@ export function createLayout(station = {}, slotCount = () => 4) {
       const { turn } = L.get(id);
       return { x: cos(turn), z: -sin(turn) };
     },
+    // How far along building id's own z a spot on the floor is (the stairs' height follows it).
+    alongOf(id, point) {
+      const { x, z, turn } = L.get(id);
+      return (point.x - x) * sin(turn) + (point.z - z) * cos(turn);
+    },
+    // A spot on the floor in building id's own frame (x across, z along): the other way round from local().
+    inFrame(id, point) {
+      const { x, z, turn } = L.get(id), dx = point.x - x, dz = point.z - z, c = cos(turn), s = sin(turn);
+      return { x: dx * c - dz * s, z: dx * s + dz * c };
+    },
     // Slot i of the ship's row of n, on the floor, and the spot in front of the ship where he stands to climb in.
     slot: (i, n) => L.local('ship', [(i - (n - 1) / 2) * TUNING.slots.gap, TUNING.slots.z]),
     // Where he stands to use slot i: in front of it (toward the front of the ship), not on it.
@@ -59,7 +70,8 @@ export function createLayout(station = {}, slotCount = () => 4) {
       if (Math.abs(mine.x) + mine.w / 2 > width / 2 - m || Math.abs(mine.z) + mine.d / 2 > depth / 2 - m) return false;
       const { x, z, cols, gap, pad } = TUNING.spots, rows = Math.ceil(RULES.stationSpotsAtFirst / cols);
       const spots = { x: x + ((cols - 1) * gap) / 2, z: z - ((rows - 1) * gap) / 2, w: (cols - 1) * gap + pad, d: (rows - 1) * gap + pad };
-      return apart(mine, spots) && IDS.filter(other => other !== id).every(other => apart(mine, L.box(other)));
+      const others = [...deckFixed(), ...IDS.filter(other => other !== id).map(other => L.box(other))];
+      return apart(mine, spots) && others.every(other => apart(mine, other));
     },
     // Puts a node where building id stands (its height is the node's own).
     apply(id, node) {

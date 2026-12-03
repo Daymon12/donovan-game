@@ -13,7 +13,8 @@ import { createWalker } from '../../kit/walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../../kit/camera.js';
 import { attachGestures } from '../../kit/controls/gestures.js';
 import { homeOf, looseOf } from '../../core/home.js';
-import { buildRoom } from './room.js';
+import { buildRoom, buildPad } from './room.js';
+import { deckLadders } from './deck.js';
 import { createPen } from './pen.js';
 import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
@@ -30,6 +31,7 @@ function buildStation(scene, game) {
   const room = buildRoom(scene, lists, station, layout);
   const ship = buildShip(scene, usable(save.shipParts || []) ? save.shipParts : starterShip(), { cell: TUNING.ship.cell });
   ship.position.y = TUNING.ship.y;
+  buildPad(scene).parent = ship; // (the pad and its stairs go where the ship goes)
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
   player.position.set(TUNING.start.x, 0, TUNING.start.z);
@@ -46,7 +48,7 @@ export default {
       enter({ scene, canvas, ui, game, cleanup }) {
         s = buildStation(scene, game);
         s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout);
-        walker = createWalker(s.player, { blockers: s.blockers });
+        walker = createWalker(s.player, { blockers: s.blockers, ladders: deckLadders() });
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));

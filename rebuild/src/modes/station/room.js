@@ -7,6 +7,7 @@ import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
 import { IDS } from './layout.js';
 import { GATE } from './dock.js';
+import { buildDeck } from './deck.js';
 
 const M = () => BABYLON.MeshBuilder;
 
@@ -133,6 +134,21 @@ function buildDock(scene) {
   return root;
 }
 
+// The ship's landing pad (S125): a raised metal slab with yellow edges and a flight of steps down from its tail. It is built
+// in the ship's own frame (tail toward -z, where the cargo row is) and put on the ship, so it lifts and turns with it.
+export function buildPad(scene) {
+  const { half, h, stairs } = TUNING.pad, root = modelRoot('pad', scene), metal = root.material('#7d8594'), stripe = root.material('#f0c020');
+  const steps = 6, run = stairs.len / steps, y = -TUNING.ship.y;
+  box(scene, root, metal, [half * 2, h, half * 2], [0, y + h / 2, 0]);
+  box(scene, root, stripe, [half * 2 + 4, 3, 6], [0, y + h + 1, -half]);
+  for (let i = 0; i < steps; i++) {
+    const top = (h * (steps - i)) / steps;
+    box(scene, root, i % 2 ? root.material('#9aa0b5') : metal, [stairs.w, top, run], [0, y + top / 2, -half - (i + 0.5) * run]);
+  }
+  root.kind = 'pad';
+  return root;
+}
+
 // Builders by room id. The station builds a room for every entry in the rooms list that has a builder.
 export const ROOM_BUILDERS = { pen: buildPen, floor: buildSpots, 'changing-room': buildChanging, dock: buildDock };
 
@@ -144,5 +160,6 @@ export function buildRoom(scene, lists, station, layout) {
     rooms[room.id] = ROOM_BUILDERS[room.id](scene, station);
     if (IDS.includes(room.id)) layout.apply(room.id, rooms[room.id]);
   }
+  rooms.deck = buildDeck(scene);
   return { ...shell, rooms };
 }

@@ -14,6 +14,9 @@ export function stationSignals(scene) {
     crate: model,
     'changing-room': model,
     dock: model,
+    pad: model,
+    deck: () => {},
+    ladder: model,
     pen: (node, level) => lightModel(scene, node, level, { skip: node.pad }), // (the pen's floor keeps its own colour)
     slot: lightPad,
     spot: lightPad,

@@ -8,6 +8,7 @@ import { createBlockers } from '../../kit/collide.js';
 import { RULES } from '../../core/rules.js';
 import { GATE } from './dock.js';
 import { createLayout } from './layout.js';
+import { deckSurface, deckRails } from './deck.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.solid;
@@ -15,7 +16,7 @@ const sin = t => Math.round(Math.sin(t));
 
 // A box given in a building's own frame (x across, z along, centre and size, scaled by k), as a solid that always stands
 // where that building stands now.
-function inBuilding(L, id, [lx, lz, w, d], { k = 1, h, open = null }) {
+function inBuilding(L, id, [lx, lz, w, d], { k = 1, h, open = null, top }) {
   const odd = () => sin(L.get(id).turn) !== 0;
   return {
     get x() { return L.local(id, [lx * k, lz * k]).x; },
@@ -23,6 +24,7 @@ function inBuilding(L, id, [lx, lz, w, d], { k = 1, h, open = null }) {
     get w() { return (odd() ? d : w) * k; },
     get d() { return (odd() ? w : d) * k; },
     h,
+    top,
     open,
   };
 }
@@ -46,6 +48,22 @@ function boothSides(add, L) {
   for (const box of [[0, 40, 100, 8], [-50, 0, 8, 80], [50, 0, 8, 80]]) add(inBuilding(L, 'changing-room', box, { h: T.boothH }));
 }
 
+// The landing pad under the ship and the flight of stairs up to it from its tail (S125): surfaces that turn with the ship.
+function padSurfaces(blockers, L) {
+  const { half, h, stairs } = TUNING.pad, foot = -half - stairs.len;
+  blockers.surface(inBuilding(L, 'ship', [0, 0, half * 2, half * 2], { top: h }));
+  const along = p => Math.min(1, Math.max(0, (L.alongOf('ship', p) - foot) / stairs.len));
+  blockers.surface(inBuilding(L, 'ship', [0, foot + stairs.len / 2, stairs.w, stairs.len], { top: (x, z) => h * along({ x, z }) }));
+}
+
+// The deck's floor, its railing (it only stops what is up at the deck, so it can be flown over) and its legs.
+function deckSolids(blockers) {
+  const { y, rail, leg, w, d, z } = TUNING.deck;
+  blockers.surface(deckSurface());
+  for (const r of deckRails().rails) blockers.add({ ...r, h: y + rail, y0: y - 10 });
+  for (const s of [-1, 1]) blockers.add({ x: (s * w) / 2, z: z - d / 2 + 4, r: leg, h: y });
+}
+
 // A crate on each floor spot is solid while the spot holds one, and so is each loose crate on the open floor: he cannot
 // walk into one, only round it (or jet over).
 function crateSolids(add, getSlots, getLoose) {
@@ -62,7 +80,9 @@ export function stationBlockers(getGate = () => null, getSlots = () => [], getLo
   const { width, depth } = TUNING.room, m = T.margin;
   const blockers = createBlockers({ minX: -width / 2 + m, maxX: width / 2 - m, minZ: -depth / 2 + m, maxZ: depth / 2 - m });
   const add = solid => blockers.add(solid);
-  add({ get x() { return L.get('ship').x; }, get z() { return L.get('ship').z; }, r: T.ship.r, h: T.ship.h });
+  add({ get x() { return L.get('ship').x; }, get z() { return L.get('ship').z; }, r: T.ship.r, h: TUNING.pad.h + T.ship.h });
+  padSurfaces(blockers, L);
+  deckSolids(blockers);
   boothSides(add, L);
   penSides(add, L);
   dockSides(add, getGate, L);
@@ -79,6 +99,16 @@ export function penRoute(from, to, L = createLayout()) {
   const inside = at(half - 40), outside = at(half + 40), mine = L.box('pen');
   if (inBox(from, mine) === inBox(to, mine)) return [];
   return inBox(from, mine) ? [inside, outside] : [outside, inside];
+}
+
+// The way up to the ship's landing pad (S125): a spot on the pad or the stairs is reached by the foot of the stairs, from
+// anywhere that is not already on them.
+export function padRoute(from, to, L = createLayout()) {
+  const { half, stairs } = TUNING.pad, at = p => L.inFrame('ship', p);
+  const onPad = p => Math.abs(at(p).x) <= half && Math.abs(at(p).z) <= half;
+  const onStairs = p => Math.abs(at(p).x) <= stairs.w / 2 && at(p).z <= -half && at(p).z >= -half - stairs.len;
+  if ((!onPad(to) && !onStairs(to)) || onPad(from) || onStairs(from)) return [];
+  return [L.local('ship', [0, -half - stairs.len + 6]), ...(onPad(to) ? [L.local('ship', [0, -half + 6])] : [])];
 }
 
 // Where to stand to use a pad (put a crate on a spot, take one off): in front of it, not on it.

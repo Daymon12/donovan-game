@@ -6,11 +6,12 @@
 import { addTouch } from '../../kit/controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
-import { penRoute, standBy } from './solids.js';
+import { penRoute, padRoute, standBy } from './solids.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../../kit/controls/force.js';
 import { createChoices } from '../../kit/controls/choices.js';
 import { stationLifting } from './lift.js';
+import { deckLadders } from './deck.js';
 import { TUNING } from './tuning.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
@@ -39,7 +40,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const { go, climb } = helpers(game, s, walker);
   // A floor tap close to any of these reaches it (small fingers, B17; the gaps between white squares, B20).
-  const nearby = () => [...s.pen.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || [])];
+  const nearby = () => [...s.pen.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || []), ...s.rooms.deck.ladders];
   const actions = createActions(scenePicker(scene), { nearby });
   actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
   const pickFloor = (x, y) => { const r = scene.pick(x, y, m => m.name === 'floor'); return r?.hit ? r.pickedPoint : null; };
@@ -55,7 +56,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     },
   });
   const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
-  const walk = point => walker.goTo(point, null, penRoute(s.player.position, point, s.layout));
+  const walk = point => walker.goTo(point, null, [...penRoute(s.player.position, point, s.layout), ...padRoute(s.player.position, point, s.layout)]);
   // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
   on('ground', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)) });
@@ -66,7 +67,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('ship', {
     tap: () => {
       if (s.aboard) return climb(false);
-      if (save.hands) return go(s.ship.position, () => intoShip(save, lists, here), s.ship);
+      if (save.hands) return go(s.layout.shipFront(), () => intoShip(save, lists, here), s.ship); // (to its tail: the pad is raised)
       return walker.goTo(s.layout.shipFront(), () => climb(true));
     },
     hold: ({ gesture }) => !s.aboard && lifting('ship', s.ship)({ gesture }),
@@ -87,6 +88,20 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('chicken', {
     tap: ({ node }) => go(node, () => heard(fromPen(save, node.who, here), () => sound.bawk?.(0.25, 1.2)), node),
     hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
+  });
+  // The pad and its stairs are the ship's: walk onto them, or a long press lifts the whole ship (S125).
+  on('pad', { tap: ({ point }) => walk(point), hold: ({ gesture }) => lifting('ship', s.ship)({ gesture }) });
+  // A ladder: walk to its foot (or its top edge from the deck) and climb, as running into it does (S125). The deck sends
+  // him to the nearer ladder when he is below it, and walks him about when he is up there.
+  const ladders = deckLadders();
+  const toLadder = l => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l));
+  on('ladder', { tap: ({ node }) => toLadder(node.ladder) });
+  on('deck', {
+    tap: ({ point }) => {
+      if (s.player.position.y >= TUNING.deck.y - 5) return walk(point);
+      const here = s.player.position;
+      return toLadder(ladders.sort((a, b) => Math.hypot(a.x - here.x, a.at.z - here.z) - Math.hypot(b.x - here.x, b.at.z - here.z))[0]);
+    },
   });
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {

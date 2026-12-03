@@ -7,18 +7,24 @@ export const TUNING = Object.freeze({
   room: { width: 1500, depth: 1100, wall: 70, tall: 420 },
   camera: { distance: 900, farthest: 1900 },
   start: { x: 0, z: -120 },
-  ship: { x: 380, z: 220, y: 30, cell: 40 },
-  // The ship's slots: a row of pads in front of it, always in view.
-  slots: { z: -150, gap: 70, pad: 56, stand: 50 },
-  pen: { x: -440, z: 230, width: 380, depth: 300 },
+  // The ship sits on its landing pad (S125): a raised pad with a flight of stairs up to it from the ship's tail, the end the
+  // cargo row is at. The pad and stairs turn with the ship as one piece. y is the ship's height (the pad's top and a little).
+  ship: { x: 380, z: 260, y: 40, cell: 40 },
+  pad: { half: 65, h: 36, stairs: { w: 60, len: 120 } },
+  // The ship's slots: a row of pads at its tail, beyond the foot of the stairs, always in view.
+  slots: { z: -230, gap: 70, pad: 56, stand: 50 },
+  // The second story (S125): a metal platform deck along the back wall, higher than the jetpack reaches from the floor, with a
+  // railing round it and a gap at each of its two ladders (ladders at +-ladder x, climbing the deck's front face).
+  deck: { z: 465, w: 660, d: 150, y: 260, rail: 40, ladder: 250, entry: 44, leg: 10 },
+  pen: { x: -440, z: 160, width: 380, depth: 300 },
   // Floor spots (the station's slots, S52): a grid of pads.
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
-  spots: { x: 130, z: -40, cols: 4, gap: 100, pad: 70, stand: 58, crateR: 30 },
+  spots: { x: 130, z: -70, cols: 4, gap: 100, pad: 70, stand: 58, crateR: 30 },
   changing: { x: -20, z: 420 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.
-  solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 55, h: 70 }, boothH: 110, penGap: 100, margin: 30 },
+  solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 55, h: 70 }, rail: 8, boothH: 110, penGap: 100, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
   hands: { y: 18, z: 28, scale: 0.7 },
   stars: 70,

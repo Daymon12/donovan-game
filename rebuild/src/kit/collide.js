@@ -2,10 +2,17 @@
 // the player, low things can be flown over (old OVER_FENCE: fly higher than they stand), tall ones and the room's edge
 // never, and a gate is a solid that turns off while it is open. Plain logic shared by every mode (the walker asks
 // blocked() before each step). A solid is a circle { x, z, r, h } or an upright box { x, z, w, d, h } (centre and
-// size), with an optional open() that makes it passable while it returns true.
+// size), with an optional open() that makes it passable while it returns true, and an optional y0: it only stops what is
+// at or above that height (a railing round an upper floor). A surface (S125) is a floor above the ground: a pad, a flight
+// of stairs, an upper deck. It is a box like a solid with a top (a number, or a function of x and z for a ramp); floorAt()
+// is how high the floor is under a spot, for something y up: the highest top it can step onto. A surface also stops
+// something too low to step onto it, unless it is `under` (an upper deck is walked beneath).
+
+export const STEP = 18; // (how much higher than their feet they can step up)
 
 export function createBlockers(limits = null) {
-  const solids = [];
+  const solids = [], surfaces = [];
+  const topOf = (s, x, z) => (typeof s.top === 'function' ? s.top(x, z) : s.top);
   const inside = (s, x, z) => (s.r === undefined
     ? Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.d / 2
     : Math.hypot(x - s.x, z - s.z) < s.r);
@@ -14,10 +21,25 @@ export function createBlockers(limits = null) {
       solids.push(solid);
       return solid;
     },
+    surface(s) {
+      surfaces.push(s);
+      return s;
+    },
+    // How high the floor is at (x, z) for something y up in the air: 0, or the top of the highest surface it can step onto.
+    floorAt(x, z, y = 0) {
+      let g = 0;
+      for (const s of surfaces) {
+        const t = inside(s, x, z) ? topOf(s, x, z) : 0;
+        if (t <= y + STEP && t > g) g = t;
+      }
+      return g;
+    },
     // Is (x, z) blocked for something that is y up in the air? limits: {minX, maxX, minZ, maxZ}, the room's edge.
-    blocked(x, z, y = 0) {
+    // solidOnly leaves out the surfaces: whether the spot is inside a solid thing, not just too high to step onto.
+    blocked(x, z, y = 0, solidOnly = false) {
       if (limits && (x < limits.minX || x > limits.maxX || z < limits.minZ || z > limits.maxZ)) return true;
-      return solids.some(s => y < s.h && !s.open?.() && inside(s, x, z));
+      if (!solidOnly && surfaces.some(s => !s.under && inside(s, x, z) && topOf(s, x, z) > y + STEP)) return true;
+      return solids.some(s => y < s.h && y >= (s.y0 ?? -Infinity) && !s.open?.() && inside(s, x, z));
     },
     count: () => solids.length,
   };
