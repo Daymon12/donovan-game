@@ -35,6 +35,7 @@ function helpers(game, s, walker) {
     if (into) s.ship.bay.set(false);
     s.cargo.refresh();
     if (!into) s.player.position.set(s.layout.shipFront().x, 0, s.layout.shipFront().z);
+    if (!into && !s.ship.bay.open) s.loading.door(); // (landed: the back opens, the cargo floats out and the jeep drives out)
   };
   return { done, go, climb };
 }

@@ -136,9 +136,8 @@ run({
     tap(s.ship, front);
     assert.equal(s.aboard, false);
     assert.equal(s.ship.canopy.open, true, 'climbing out opens the cockpit');
-    assert.equal(s.ship.bay.open, false, 'the bin stays shut until the back is tapped');
-    tap(s.ship, s.layout.local('ship', [0, -40]));
-    assert.equal(byKind('slot').length, s.save.ship.slots.length, 'the back opens it and the circles are there');
+    assert.equal(s.ship.bay.open, true, 'and the back opens by itself: it has landed and unloads (S145)');
+    assert.equal(byKind('slot').length, s.save.ship.slots.length, 'with the circles there again');
     assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, -1])), true);
     assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, 1])), false);
   },
@@ -258,11 +257,11 @@ run({
     assert.equal(s.station.jeep.at, 'ship', 'saved: it is in the ship');
     tap(s.ship, L.local('ship', [0, 40]));
     assert.equal(s.aboard, false, 'a tap climbs out');
-    step(600);
-    assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'and the ship settles back down');
-    tap(s.ship, L.local('ship', [0, -60]));
     step(3000);
-    assert.equal(park.inside, false, 'a tap on the door drove it out');
+    assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'and the ship settles back down');
+    assert.equal(s.ship.bay.open, true, 'landed: the back opened by itself');
+    assert.equal(s.loading.nodes().length, 0, 'the cargo floated back out');
+    assert.equal(park.inside, false, 'and the jeep drove out');
     assert.equal(jeep.enabled, true);
     assert.ok(Math.hypot(jeep.position.x - home.x, jeep.position.z - home.z) < 1, 'back on its square');
     assert.equal(jeep.position.y, 0, 'on the floor');
@@ -458,6 +457,24 @@ run({
   'the cargo hold has a floor, a ceiling and a back wall and is long enough for the jeep, so you can see into it (S137)': () => {
     assert.ok(BAY.d * (TUNING.ship.cell / 40) > SIZE.l, 'the hold is longer than the jeep');
   },
+  'tapping the square while driving parks the jeep and he stays in the seat; the outline swells for a moment to show the tap (S146)': () => {
+    const { s, scene, place, tap } = enter();
+    const kit = s.jeepKit, jeep = kit.jeep, L = s.layout, home = L.jeepSpot(), floor = scene.meshes.find(m => m.name === 'floor');
+    const lines = () => scene.meshes.filter(m => m.name === 'jeepSquare' && m.enabled !== false);
+    const width = () => Math.max(...lines().map(m => m.position.x)) - Math.min(...lines().map(m => m.position.x));
+    tap(jeep);
+    assert.equal(kit.driving, true);
+    const calm = width();
+    kit.drive.place(home.x - 200, home.z - 20, 1);
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: home.x, y: 0, z: home.z } };
+    place.parts.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let i = 0; i < 12; i++) place.update(16);
+    assert.ok(width() > calm + 4, 'the outline swelled when it was tapped');
+    for (let i = 0; i < 900; i++) place.update(16);
+    assert.equal(kit.driving, true, 'parked, and he is still in the seat');
+    assert.ok(Math.hypot(jeep.position.x - home.x, jeep.position.z - home.z) < 1, 'on the square');
+    assert.ok(Math.abs(width() - calm) < 1, 'and the outline is back to its size');
+  },
   'two taps: the square parks the jeep and unloads nothing; the ship runs the whole animation, with or without driving (S145)': () => {
     const { s, scene, place, tap } = enter();
     const kit = s.jeepKit, park = kit.park, jeep = kit.jeep, L = s.layout, home = L.jeepSpot(), floor = scene.meshes.find(m => m.name === 'floor');
@@ -478,7 +495,12 @@ run({
     assert.equal(s.aboard, true, 'he is in his seat');
     assert.equal(s.loading.nodes().length, s.save.ship.slots.filter(Boolean).length, 'with the cargo stacked');
     assert.ok(s.ship.position.y > TUNING.ship.y + 50, 'and the ship lifted off');
-    tap(s.ship, L.local('ship', [0, 40])); // (climb out)
+    tap(s.ship, L.local('ship', [0, 40])); // (climb out: it lands and unloads by itself)
+    step(3000);
+    assert.equal(park.inside, false);
+    tap(s.ship, L.local('ship', [0, -60])); // (the back door loads it all again, with no seat)
+    step(4000);
+    assert.equal(park.inside, true, 'loaded');
     tapFloor(home);
     step(200);
     assert.equal(park.inside, true, 'a tap on the empty square does not unload the jeep from the ship');

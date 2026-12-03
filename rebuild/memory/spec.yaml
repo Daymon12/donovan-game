@@ -1421,6 +1421,17 @@ ideas:
     questions: none
     seen_when: "tap the square: the jeep parks there; tap the ship: jeep in, boxes in, he is in his seat and it lifts off"
     built: "Built 2026-12-02 (station/jeep-park.js parkJeep, loading.js launch, taps.js)"
+  - id: S147
+    said: "ok so its looking smoother. i am floating in the first photo. and the clicking the white square drove me there, but i got out. and when you click the square the white outline should grow bigger for a second or whatever to show that it was tapped. the second screen is if i exit, its not floating anymore, the front cockpit is open, but the back should have opened, and the jeep should have came out with the boxes. also the boxes didnt go in"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "Tapping the square swells its outline for a moment, and the jeep parks with him still in the seat (he does not get out); climbing out of the ship lands it and unloads by itself (the back opens, the boxes float out, the jeep drives out); the loose crates lying beside the ship are not its cargo, so they did not go in"
+    questions: "Should the ship also scoop up the loose crates lying close to it (inside its footprint) into its free slots when it loads, or only what is in its own slots?"
+    seen_when: "tap the square and it swells; drive in, take off, climb out: the back opens, the boxes and the jeep come out"
+    built: "Built 2026-12-02: the square pulses when tapped, parking keeps him seated, climbing out unloads (the loose crates are not touched)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

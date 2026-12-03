@@ -6,6 +6,7 @@ import { createGrid } from '../../kit/grid.js';
 import { jeepOf, placeJeep } from '../../core/home.js';
 import { TUNING } from './tuning.js';
 
+const PULSE_MS = 700;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Moves the jeep along points { x, z, y } at `speed`, its height following the points (a ramp); wheels turn as it goes (back:
@@ -39,12 +40,17 @@ function createPath(jeep) {
 export function createParking({ scene, s, game, kit }) {
   const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station, grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep);
   let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
+  let pulse = 0; // (ms left of the square growing a little when it is tapped)
   let finish = null, holdOpen = false; // (what to do once the jeep is in the ship; whether it leaves the bay open)
   let onSquare = true; // (parked on its square: it goes wherever the ship takes the square)
   const keep = () => game.keep?.();
   const floorY = () => TUNING.ship.y - (6 * TUNING.ship.cell) / 40; // (the bay floor: where the ramp's hinge is)
   const at = (which, y = 0) => ({ ...L.rampPoint(which), y });
-  const outline = () => grid.show([{ ...(({ x, z, w, d }) => ({ x, z, w, d }))(L.jeepSpot()), bad: false }]);
+  // The square's outline, which swells for a moment when it is tapped so you can see the tap landed.
+  const outline = () => {
+    const { x, z, w, d } = L.jeepSpot(), grow = 1 + 0.3 * Math.sin(Math.PI * (pulse / PULSE_MS));
+    grid.show([{ x, z, w: Math.round(w * grow), d: Math.round(d * grow), bad: false }]);
+  };
   const park = (where, extra = {}) => placeJeep(save, { at: where, x: jeep.position.x, z: jeep.position.z, turn: jeep.rotation.y, ...extra }, here);
   const api = {
     kit,
@@ -88,8 +94,9 @@ export function createParking({ scene, s, game, kit }) {
     },
     // quiet: the loading animation looks after the circles; then() runs when the jeep is in and the bay is shut.
     // A tap on the square: the jeep drives itself there and parks, whatever way it is turned. It does not unload anything: a jeep in
-    // the ship stays in it. If he is driving it he climbs out beside it.
+    // the ship stays in it. If he is driving it he stays in the seat.
     parkJeep() {
+      pulse = PULSE_MS;
       if (phase || inside) return;
       onSquare = false;
       phase = 'park';
@@ -138,6 +145,7 @@ export function createParking({ scene, s, game, kit }) {
       keep();
     },
     update(dtMs) {
+      pulse = Math.max(0, pulse - dtMs);
       if (inside) grid.hide(); // (the jeep is in the ship: its empty square is not drawn)
       else outline();
       if (onSquare && !phase && !inside && !kit.driving && !kit.floating) api.toSquare(); // (the ship was moved: it goes with its square)
@@ -162,8 +170,7 @@ export function createParking({ scene, s, game, kit }) {
         phase = null;
         api.toSquare();
         park('square');
-        keep();
-        if (kit.driving) kit.leave();
+        keep(); // (he stays in the seat: tap the jeep to climb out)
       }
       path.update(dtMs);
     },
