@@ -75,7 +75,7 @@ export function stationLifting({ game, s, scene = null }) {
   const hover = at => {
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
-      grid?.show(L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn }), TUNING.grid.size);
+      grid?.show(L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn }));
       return;
     }
     grid?.hide();

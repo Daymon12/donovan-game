@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-03T01:02:27Z
+reviewed: 2026-12-03T01:07:53Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -231,3 +231,11 @@ problems:
     sooner: "a station test that lets go of a floating building and grabs it again, with the station's real find"
     status: guarded
     guard: test: "moving a building: a white grid round it, red on squares where it cannot go, and a release in a good spot sets it down (S130)"
+  - id: B28
+    date: 2026-12-02
+    step: R6
+    what: "The rotate emblem worked only sometimes: it follows the player on screen and a click is lost when the button moves between the finger going down and coming up. The first grid also drew a ring of extra squares round the thing and squares on the world's grid, not its real bounds"
+    caught_by: owner
+    sooner: "a test that presses the emblem by the finger going down, not only a click, since the emblem moves"
+    status: guarded
+    guard: test: "an emblem presses the moment the finger lands, and the click after it is the same press, so a moving emblem is never missed (S117)"

@@ -1,0 +1,62 @@
+// The station test world shared by the station's test files: the fake Babylon and page, the stock lists, a save, and enter() which
+// enters the station with a fake canvas (tap, gesture and byKind work on what is under the finger).
+import fixture from './fixture.cjs';
+import { install as installBabylon } from './fake-babylon.mjs';
+import { install as installDom, fire } from './fake-dom.mjs';
+
+export const { run, assert } = fixture;
+installBabylon();
+installDom();
+const station = (await import('../../src/modes/station/index.js')).default;
+const { TUNING } = await import('../../src/modes/station/tuning.js');
+const { spotInPen } = await import('../../src/modes/station/pen.js');
+const { gatewayAt } = await import('../../src/modes/station/dock.js');
+const { stationBlockers, penRoute, standBy } = await import('../../src/modes/station/solids.js');
+const { stationSignals } = await import('../../src/modes/station/touch.js');
+const { createLayout, IDS } = await import('../../src/modes/station/layout.js');
+const { ROOM_BUILDERS } = await import('../../src/modes/station/room.js');
+const { stockLists } = await import('../../src/core/lists.js');
+const { fromLegacy } = await import('../../src/core/legacy.js');
+const { upgrade } = await import('../../src/core/save.js');
+const { RULES } = await import('../../src/core/rules.js');
+const { put } = await import('../../src/core/inventory.js');
+const home = await import('../../src/core/home.js');
+
+export const lists = stockLists();
+// A save with three chickens aboard the ship and a crate of rocks in it.
+export function newSave() {
+  const save = upgrade(fromLegacy({ 'g-chicken-passengers': '[{"color":1},{"color":2},{"color":3}]' }, lists));
+  save.ship = { slots: [...save.ship.slots.map(x => (x?.who ? x : null)), null, null] };
+  put(save.ship, lists, 'rock', 4);
+  return save;
+}
+
+// Enters the station with a fake canvas; tap(node) taps what is under the finger, then lets the player walk there.
+export function enter(save = newSave()) {
+  const scene = new BABYLON.Scene({}), place = station.make(), ui = document.createElement('div');
+  const listeners = {}, kept = [];
+  const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+    addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
+  const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
+  place.enter({ scene, canvas, ui, game, cleanup: () => {} });
+  const within = (mesh, node) => { for (let n = mesh; n; n = n.parent) if (n === node) return true; return false; };
+  const tap = (node, point = node.position) => {
+    const mesh = scene.meshes.find(m => within(m, node));
+    scene.pickResult = { hit: true, pickedMesh: mesh || null, pickedPoint: point };
+    listeners.pointerdown({ pointerId: 1, clientX: 5, clientY: 5 });
+    listeners.pointerup({ pointerId: 1, clientX: 5, clientY: 5 });
+    for (let i = 0; i < 400; i++) place.update(16);
+  };
+  // Any gesture (hold, holdEnd) straight to the station's action map, on what is under the finger.
+  const gesture = (type, node) => {
+    const mesh = scene.meshes.find(m => within(m, node));
+    scene.pickResult = { hit: true, pickedMesh: mesh || null, pickedPoint: node.position };
+    place.parts.actions.handle({ type, x: 5, y: 5 });
+    for (let i = 0; i < 30; i++) place.update(16);
+  };
+  return { scene, place, ui, save, kept, tap, gesture, listeners, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
+}
+
+
+export { fire, station, TUNING, spotInPen, gatewayAt, stationBlockers, penRoute, standBy, stationSignals, createLayout, IDS, ROOM_BUILDERS };
+export { fromLegacy, upgrade, RULES, put, home };

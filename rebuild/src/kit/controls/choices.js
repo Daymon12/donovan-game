@@ -33,7 +33,16 @@ export function createChoices({ ui, scene, canvas, target }) {
     show(list) {
       this.hide();
       shown = list.map(({ id, press }) => {
-        const node = button(ICONS[id], press, { class: `choice ${id}` });
+        // A press counts the moment the finger lands (the emblem follows the player on screen, and a click is lost when it
+        // moves between the finger going down and coming up); the click that follows it is the same press, not another.
+        let last = -Infinity;
+        const once = () => {
+          if (Date.now() - last < 600) return;
+          last = Date.now();
+          press();
+        };
+        const node = button(ICONS[id], once, { class: `choice ${id}` });
+        node.addEventListener('pointerdown', e => { e.stopPropagation?.(); once(); });
         ui.append(node);
         return node;
       });

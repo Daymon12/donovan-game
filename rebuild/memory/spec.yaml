@@ -1239,6 +1239,8 @@ ideas:
     step: R6
     want: "While you move something with the force (a building, the ship, a crate), a placement grid on the floor shows the squares it would take up: green where it can be set down, red where it cannot, like the placement ghost in building games. It is part of the force, so it works the same everywhere"
     answered: "ok just show around the thing as white grids any lines on the grid that make it so you can set it will turn red (owner 2026-12-02): no snapping, the squares just show; white lines round and under it, the lines of a square that stops it being set down turn red"
+    said_more: "the rotate is kinda off it works sometimes and it doesnt then setting i down is wierd afterwards. the white should represent the items bounds. the squars it will occupy"
+    answered_more: "The white grid is exactly the floor the thing takes up (its footprint cut into squares), nothing more; and the rotate emblem must always work"
     questions: none
     seen_when: "lift a building or the ship: white grid squares round it, red edges where it cannot be set down; let go in a good spot and it goes there"
     built: "Built 2026-12-02: kit/grid.js drawn from the station's layout.cells (the force asks the mode which squares are bad); for buildings and the ship"

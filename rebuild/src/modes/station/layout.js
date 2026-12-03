@@ -73,16 +73,16 @@ export function createLayout(station = {}, slotCount = () => 4) {
       const others = [...deckFixed(), ...IDS.filter(other => other !== id).map(other => L.box(other))];
       return apart(mine, spots) && others.every(other => apart(mine, other));
     },
-    // The squares of the placement grid for building id if it stood at `at` (S130): every square under its footprint
-    // (bad where the floor there is not free) and a ring of free squares round it. Squares are `size` wide, on the world's grid.
+    // The squares of the placement grid for building id if it stood at `at` (S130): exactly the floor it would take up, cut into
+    // squares about `size` wide, each bad where the floor under it is not free.
     cells(id, at, size = TUNING.grid.size) {
       const mine = L.box(id, at), cells = [];
-      const first = (mid, len) => Math.floor((mid - len / 2) / size) - 1, last = (mid, len) => Math.ceil((mid + len / 2) / size) + 1;
-      for (let col = first(mine.x, mine.w); col < last(mine.x, mine.w); col++) {
-        for (let row = first(mine.z, mine.d); row < last(mine.z, mine.d); row++) {
-          const x = (col + 0.5) * size, z = (row + 0.5) * size;
-          const under = Math.abs(x - mine.x) < mine.w / 2 && Math.abs(z - mine.z) < mine.d / 2;
-          cells.push({ x, z, bad: under && !L.clear(id, { x, z, w: size, d: size }) });
+      const across = Math.max(1, Math.round(mine.w / size)), along = Math.max(1, Math.round(mine.d / size));
+      const w = mine.w / across, d = mine.d / along;
+      for (let i = 0; i < across; i++) {
+        for (let j = 0; j < along; j++) {
+          const x = mine.x - mine.w / 2 + (i + 0.5) * w, z = mine.z - mine.d / 2 + (j + 0.5) * d;
+          cells.push({ x, z, w, d, bad: !L.clear(id, { x, z, w, d }) });
         }
       }
       return cells;

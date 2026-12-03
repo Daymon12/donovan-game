@@ -262,15 +262,27 @@ run({
     assert.ok(Math.abs(person.position.y - (280 - 100) * 0.3) < 1e-6, 'he walked up the ramp, his feet on it');
     person.dispose();
   },
+  'an emblem presses the moment the finger lands, and the click after it is the same press, so a moving emblem is never missed (S117)': () => {
+    const ui = document.createElement('div'), player = makePerson(scene);
+    const choices = createChoices({ ui, scene, canvas: { clientWidth: 100, clientHeight: 100 }, target: player });
+    let pressed = 0;
+    choices.show([{ id: 'rotate', press: () => { pressed++; } }]);
+    fire(ui.children[0], 'pointerdown');
+    assert.equal(pressed, 1, 'it counts on the finger going down');
+    fire(ui.children[0], 'click');
+    assert.equal(pressed, 1, 'and the click that follows is not a second press');
+    choices.hide();
+    player.dispose();
+  },
   'the placement grid: white lines round the squares, red on the edges of a bad square, one line per edge, gone when hidden (S130)': () => {
     const grid = createGrid(scene), lines = () => scene.meshes.filter(m => m.name === 'grid' && m.enabled !== false);
     const color = m => m.material.emissiveColor.hex;
-    grid.show([{ x: 25, z: 25, bad: false }, { x: 75, z: 25, bad: true }], 50);
+    grid.show([{ x: 25, z: 25, w: 50, d: 50, bad: false }, { x: 75, z: 25, w: 50, d: 50, bad: true }]);
     assert.equal(lines().length, 7, 'two squares share one edge: 4 + 4 - 1');
     assert.equal(lines().filter(m => color(m) === '#ff3b3b').length, 4, 'the bad square has red edges (the shared one too)');
     assert.equal(lines().filter(m => color(m) === '#ffffff').length, 3, 'and the good square keeps white on its other three');
     assert.ok(lines().every(m => m.isPickable === false), 'a tap goes through the lines');
-    grid.show([{ x: 25, z: 25, bad: false }], 50);
+    grid.show([{ x: 25, z: 25, w: 50, d: 50, bad: false }]);
     assert.equal(lines().length, 4, 'a new set redraws');
     grid.hide();
     assert.equal(lines().length, 0, 'and it can be taken away');
