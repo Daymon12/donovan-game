@@ -27,9 +27,10 @@ import { TUNING } from './tuning.js';
 
 function buildStation(scene, game) {
   const { lists, save } = game, station = homeOf(save);
-  const layout = createLayout(station, () => save.ship.slots.length);
+  let ship = null; // (built below: the layout asks how long it is)
+  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size.h ?? 120);
   const room = buildRoom(scene, lists, station, layout);
-  const ship = buildShip(scene, usable(save.shipParts || []) ? save.shipParts : starterShip(), { cell: TUNING.ship.cell });
+  ship = buildShip(scene, usable(save.shipParts || []) ? save.shipParts : starterShip(), { cell: TUNING.ship.cell });
   ship.position.y = TUNING.ship.y;
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });

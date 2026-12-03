@@ -35,7 +35,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     if (!slot) return;
     const item = thing(scene, lists, save, slot);
     item.parent = pad;
-    item.scaling?.setAll?.(0.8);
+    item.scaling?.setAll?.(TUNING.slots.fit); // (inside its circle)
     item.position.set(0, 3, 0);
     item.kind = null; // (a tap on it is a tap on its slot)
   });
@@ -43,6 +43,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     if (!slot) return;
     const crate = thing(scene, lists, save, slot);
     crate.parent = spots[i];
+    crate.scaling.setAll(TUNING.spots.fit); // (inside its circle)
     crate.position.set(0, 2, 0);
     crate.spot = i;
     shown.push(crate);

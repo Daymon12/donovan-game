@@ -1262,6 +1262,17 @@ ideas:
     questions: none
     seen_when: "the circles are small, one grid square each; the cargo circles curve round the back of the ship"
     built: "Built 2026-12-02: pads 44 wide (grid squares are 50), floor spots 60 apart, the slots on an arc of radius 110 round the ship's tail, the ship's footprint (and the grid shown when moving it) follows the arc"
+  - id: S133
+    said: "ok so whats off is. when you click the rotate you should be able to click anywhere and it accepts it. or if you click and hold you can move it around more. everything should scale to be inside the circles. and you need to adjust the gate so its not clipping into the circle"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "After turning a building or the ship, a tap anywhere sets it down (a tap on the thing itself accepts it too), or press and hold to move it more; crates and hens are scaled to sit inside their circles; the cargo ramp (the gate) never reaches into a circle, however long the ship"
+    questions: none
+    seen_when: "turn the pen and tap anywhere: it is set down; crates sit inside their circles; the ramp ends before the circles"
+    built: "Built 2026-12-02: a tap on the floating building sets it down, crates and hens scaled 0.75, the arc of circles starts beyond the ramp's end (radius follows the ship's length)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

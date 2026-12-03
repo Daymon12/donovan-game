@@ -1,7 +1,7 @@
 // Tests the station's second story and what moves things round it: the deck and its ladders (src/modes/station/deck.js,
 // src/modes/station/ladders.js), climbing by tap, hold and jetpack, the ship's cargo bay and cockpit that open from its back
 // and front (kit/ship/bay.js), and the placement grid shown while a building is moved (kit/grid.js), with the station test world.
-import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
+import { run, assert, TUNING, enter, createLayout } from './helpers/station-world.mjs';
 
 run({
   'the second story: a deck over the back wall, its railing with a gap at each ladder, two ladders (S125)': () => {

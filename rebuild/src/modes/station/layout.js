@@ -14,24 +14,27 @@ const cos = t => Math.round(Math.cos(t)), sin = t => Math.round(Math.sin(t)); //
 // Where slot i of n is in the ship's own frame: on an arc round its back (S132), as close together as the pads are wide but never
 // spread past `span` round the tail. theta is how far round from straight behind.
 const SPAN = 2.6;
-function ringAt(i, n, extra = 0) {
-  const { r, gap } = TUNING.slots, step = Math.min(gap / r, SPAN / Math.max(1, n - 1)), theta = (i - (n - 1) / 2) * step;
+// r: the arc's radius from the ship's middle, which is beyond the end of its cargo ramp (a longer ship has a bigger one).
+function ringAt(i, n, extra = 0, r = TUNING.slots.r) {
+  const step = Math.min(TUNING.slots.gap / r, SPAN / Math.max(1, n - 1)), theta = (i - (n - 1) / 2) * step;
   return { x: (r + extra) * Math.sin(theta), z: -(r + extra) * Math.cos(theta) };
 }
+const radiusFor = length => Math.max(TUNING.slots.r, length / 2 + TUNING.slots.ramp + TUNING.slots.pad / 2 + 10);
 
 // The size of each one's footprint on the floor, in its own frame (x across, z along), at turn 0, and where its middle is
 // from its origin: the room it takes up, for keeping them apart. The ship's includes its arc of slots behind it.
-function footprint(id, slots = 4) {
+function footprint(id, slots = 4, r = TUNING.slots.r) {
   if (id === 'pen') return { w: TUNING.pen.width, d: TUNING.pen.depth, ox: 0, oz: 0 };
   if (id === 'dock') return { w: TUNING.dock.size, d: TUNING.dock.size, ox: 0, oz: 0 };
   if (id === 'changing-room') return { w: 110, d: 100, ox: 0, oz: 0 };
-  const body = 60, half = TUNING.slots.pad / 2, pts = Array.from({ length: slots }, (_, i) => ringAt(i, slots));
+  const body = 60, half = TUNING.slots.pad / 2, pts = Array.from({ length: slots }, (_, i) => ringAt(i, slots, 0, r));
   const xs = [-body, body, ...pts.flatMap(p => [p.x - half, p.x + half])], zs = [body, ...pts.flatMap(p => [p.z - half, p.z + half])];
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   return { w: x1 - x0, d: z1 - z0, ox: (x0 + x1) / 2, oz: (z0 + z1) / 2 };
 }
 
-export function createLayout(station = {}, slotCount = () => 4) {
+// shipLength(): how long the ship is on the floor (its model's size), which sets how far behind it the arc of slots starts.
+export function createLayout(station = {}, slotCount = () => 4, shipLength = () => 120) {
   const base = {
     pen: { x: TUNING.pen.x, z: TUNING.pen.z, turn: 0 },
     'changing-room': { x: TUNING.changing.x, z: TUNING.changing.z, turn: 0 },
@@ -59,14 +62,15 @@ export function createLayout(station = {}, slotCount = () => 4) {
     shipNose: () => L.local('ship', [0, TUNING.ship.nose]),
     atShipBack: point => L.inFrame('ship', point).z < 0,
     // Slot i of the ship's row of n, on the floor, and the spot in front of the ship where he stands to climb in.
-    slot: (i, n) => { const p = ringAt(i, n); return L.local('ship', [p.x, p.z]); },
+    slotRadius: () => radiusFor(shipLength()),
+    slot: (i, n) => { const p = ringAt(i, n, 0, L.slotRadius()); return L.local('ship', [p.x, p.z]); },
     // Where he stands to use slot i: in front of it (toward the front of the ship), not on it.
-    slotStand: (i, n, stand) => { const p = ringAt(i, n, stand); return L.local('ship', [p.x, p.z]); },
+    slotStand: (i, n, stand) => { const p = ringAt(i, n, stand, L.slotRadius()); return L.local('ship', [p.x, p.z]); },
     // Behind the ship's tail beyond its slots: where he comes out when he climbs out, and where the hens walk home from.
-    shipFront: () => { const p = ringAt(0, 1, TUNING.slots.stand + TUNING.slots.pad / 2); return L.local('ship', [p.x, p.z]); },
+    shipFront: () => { const p = ringAt(0, 1, TUNING.slots.stand + TUNING.slots.pad / 2, L.slotRadius()); return L.local('ship', [p.x, p.z]); },
     // The floor a building takes up as an upright box, when it stands at `at` ({ x, z, turn }): { x, z, w, d }.
     box(id, at = L.get(id)) {
-      const f = footprint(id, slotCount()), odd = sin(at.turn) !== 0, c = cos(at.turn), s = sin(at.turn);
+      const f = footprint(id, slotCount(), L.slotRadius()), odd = sin(at.turn) !== 0, c = cos(at.turn), s = sin(at.turn);
       return {
         x: at.x + f.ox * c + f.oz * s, z: at.z - f.ox * s + f.oz * c,
         w: odd ? f.d : f.w, d: odd ? f.w : f.d,
