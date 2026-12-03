@@ -1220,6 +1220,8 @@ ideas:
     kind: feature
     status: shaped
     want: "Every ship has a cargo opening at its back with a hinged ramp (like the picture the owner sent) and a hinged cockpit that opens. Tapping the back of the ship opens or closes the cargo bin, and the slot circles on the floor show or hide with it. Tapping the front gets him in: the cockpit closes and the cargo opening closes too"
+    said_more: "think x wing where the full thing opens on a hinge. the green kinda shows."
+    answered_more: "The cockpit is the whole top canopy (the dark glass and the orange frame round it, outlined in green on the picture) as one piece that lifts open on a hinge at its rear edge, like an X-wing"
     questions: "When the bin is closed are the circles hidden (today they are always in view, S52)?; Does the cockpit open when he walks up or climbs out, and does getting out open it?; The ramp lowers onto the floor at the back, where the stairs up to the pad now are: should the stairs and the ramp be one thing, or the stairs move to a side?; Do ships built in the ship builder all get this opening, whatever their shape (the back is the tail end)?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
