@@ -79,6 +79,15 @@ export function createLoading({ scene, s, game }) {
     s.player.rotation.y = L.get('ship').turn + Math.PI;
     s.player.setEnabled(true);
   };
+  // Landed at its dock (S177): he climbs out of the cockpit onto the scaffold beside it and is free to move at once, while the
+  // unloading plays out behind him. (Somewhere with no dock he walks out down the ramp instead: walkOut.)
+  const ontoScaffold = () => {
+    const p = s.scaffold.boardingPoint(1);
+    s.player.position.set(p.x, TUNING.scaffold.height, p.z);
+    s.player.rotation.y = L.get('ship').turn + Math.PI / 2;
+    s.player.setEnabled(true);
+    s.exiting = false;
+  };
   const finish = () => {
     mode = null;
     moving = [];
@@ -206,6 +215,7 @@ export function createLoading({ scene, s, game }) {
       if (!s.force?.active && !s.flight?.active) s.ship.position.y += (hover - s.ship.position.y) * Math.min(1, dtMs * 0.004);
       if (mode === 'landing' && s.ship.position.y <= TUNING.ship.y + 1) {
         s.ship.position.y = TUNING.ship.y;
+        if (s.scaffold && !s.boardedInJeep) ontoScaffold();
         openToUnload();
       }
       if (mode === 'door-opening' && s.ship.bay.amount === 1) floatOut();

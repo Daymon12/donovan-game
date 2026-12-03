@@ -641,8 +641,9 @@ run({
     assert.ok(Math.hypot(s.player.position.x - center.x, s.player.position.z - center.z) < 6, 'he reached the roof');
     assert.ok(s.player.position.y > 110, 'he stays on the roof after the jetpack turns off');
   },
-  'a passenger walks from the cargo hold down the ramp after the shuttle lands': () => {
+  'with no dock to land at, a passenger walks from the cargo hold down the ramp after the shuttle lands (S160, S177)': () => {
     const { s, tap, place, gesture } = enter();
+    s.scaffold = null; // (somewhere with no dock: at the station's dock he steps out onto the scaffold instead)
     const L = s.layout, frame = point => L.inFrame('ship', point);
     const tail = frame(L.rampPoint('hinge')).z, foot = frame(L.rampPoint('foot')).z;
     s.jeepKit.park.put({ x: 320, z: -280 });

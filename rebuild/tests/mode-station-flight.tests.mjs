@@ -38,6 +38,16 @@ run({
     assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'landed');
     assert.equal(s.scaffold.root.parent, s.ship, 'the scaffold is back round it');
     assert.equal(s.aboard, false, 'and he is out of his seat');
+    step(2);
+    assert.equal(s.player.enabled, true, 'at the dock he climbs out of the cockpit onto the scaffold (S177)');
+    assert.ok(Math.abs(s.player.position.y - TUNING.scaffold.height) < 2, 'standing up on the scaffold');
+    assert.equal(s.exiting, false, 'free to move at once');
+    assert.equal(s.loading.busy, true, 'while the unloading still plays out');
+    const before = { x: s.player.position.x, z: s.player.position.z };
+    const ahead = s.scaffold.boardingPoint(-1);
+    press('tap', ahead);
+    step(40);
+    assert.ok(Math.hypot(s.player.position.x - before.x, s.player.position.z - before.z) > 5, 'a tap walks him while it unloads');
     step(60);
     assert.equal(s.ship.bay.open, true, 'the landing opens the bay to unload');
     step(600);
