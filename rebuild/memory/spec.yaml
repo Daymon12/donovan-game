@@ -1362,7 +1362,8 @@ ideas:
     kind: feature
     status: shaped
     want: "The metal deck and ladders at the back wall become a docking station built round the ship's tail like the owner's red drawing (a tall scaffold frame with a platform up top and a ladder), all one piece that moves and turns with the ship; the ship can be entered through the cargo bay or from the top by the scaffolding"
-    questions: "Does this replace the deck and the two ladders on the back wall (the second story, S125), so they go?; In the drawing the frame stands behind the ship's tail with a platform on top reaching toward the canopy and a lower frame with a ladder in the middle: is that it, with the jeep driving through the frame to the ramp?; Entering from the top: does he walk along the scaffold platform to the canopy and climb in there?; Does the frame turn with the ship in quarter turns like the pad did?"
+    answered_replace: "Yes, replace it (owner 2026-12-02): the docking station replaces the deck and two ladders on the back wall (S125 second story), which go"
+    questions: "In the drawing the frame stands behind the ship's tail with a platform on top reaching toward the canopy and a lower frame with a ladder in the middle: is that it, with the jeep driving through the frame to the ramp?; Entering from the top: does he walk along the scaffold platform to the canopy and climb in there?; Does the frame turn with the ship in quarter turns like the pad did?"
 
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
