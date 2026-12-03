@@ -8,15 +8,30 @@ import { makeHen } from '../../kit/hen.js';
 import { modelRoot } from '../../kit/paint.js';
 import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
+import { chickenIds } from '../../core/inventory.js';
 
 // A model of what a slot holds: a hen for a chicken, a crate for anything else.
 export function thing(scene, lists, save, slot) {
   if (slot.who) {
-    const hen = makeHen(scene, { color: save.chickens.find(c => c.id === slot.who)?.color ?? 0 });
+    const hen = makeHen(scene, save.chickens.find(c => c.id === slot.who));
     hen.who = slot.who;
     return hen;
   }
   return makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
+}
+
+function padCargo(scene, lists, save, slot) {
+  const ids = chickenIds(slot);
+  if (ids.length < 2) return thing(scene, lists, save, slot);
+  const group = modelRoot('flock-cargo', scene);
+  ids.forEach((who, i) => {
+    const hen = thing(scene, lists, save, { ...slot, who });
+    hen.parent = group;
+    hen.kind = null;
+    hen.scaling.setAll(0.64);
+    hen.position.set((i % 3 - 1) * 17, 0, i < 3 ? 9 : -9);
+  });
+  return group;
 }
 
 // layout: where the ship stands (its row of slots is in front of it, layout.js).
@@ -33,7 +48,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     pad.slot = i;
     shown.push(pad);
     if (!slot) return;
-    const item = thing(scene, lists, save, slot);
+    const item = padCargo(scene, lists, save, slot);
     item.parent = pad;
     item.scaling?.setAll?.(TUNING.slots.fit); // (inside its circle)
     item.position.set(0, 3, 0);

@@ -243,7 +243,8 @@ run({
     assert.equal(s.ship.bay.open, false, 'with the bay shut behind it');
     assert.equal(kit.driving, false, 'and he is out of the jeep');
     assert.equal(s.aboard, true, 'he took his seat in the ship by himself');
-    assert.equal(s.loading.nodes().length, s.save.ship.slots.filter(Boolean).length, 'the cargo is stacked in the hold');
+    const cargoModels = s.save.ship.slots.filter(Boolean).reduce((n, slot) => n + (slot.who ? slot.count : 1), 0);
+    assert.equal(s.loading.nodes().length, cargoModels, 'every crate and individual chicken is shown in the hold');
     assert.ok(s.ship.position.y > TUNING.ship.y + TUNING.ship.lift * 0.9, 'and the ship lifted off a little, as if leaving');
     assert.equal(s.ship.jets.on, true, 'and its engines are on, glowing red');
     assert.equal(s.station.jeep.at, 'ship', 'saved: it is in the ship');

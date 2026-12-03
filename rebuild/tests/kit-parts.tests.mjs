@@ -51,6 +51,28 @@ run({
     assert.equal(roundTrip(() => makeCrate(scene, { item: { id: 'rock' }, count: 5 })).item, 'rock');
     assert.equal(roundTrip(() => buildShip(scene, starterShip())).kind, 'ship');
   },
+  'rank-five gear flies and flickers, and the farmer hat replaces its flying gear': () => {
+    roundTrip(() => {
+      const hen = makeHen(scene, { xp: 18, soldier: true });
+      const pieces = scene.meshes.filter(m => m.parent?.parent === hen);
+      const flame = pieces.find(m => m.name === 'hen-flame');
+      assert.ok(pieces.some(m => m.name === 'army-helmet'));
+      assert.ok(pieces.some(m => m.name === 'glasses'));
+      assert.equal(flame.enabled, false);
+      hen.animateHen(250, true);
+      assert.ok(flame.enabled && flame.parent.position.y > 0);
+      hen.animateHen(250);
+      assert.equal(flame.enabled, false);
+      return hen;
+    });
+    roundTrip(() => {
+      const hen = makeHen(scene, { xp: 18, farmer: true });
+      const pieces = scene.meshes.filter(m => m.parent?.parent === hen);
+      assert.ok(pieces.some(m => m.name === 'straw-hat'));
+      assert.ok(!pieces.some(m => m.name === 'hen-jet'));
+      return hen;
+    });
+  },
   'ship: every kind of part has a model, and a ship only counts as usable with a cockpit and known parts': () => {
     const ship = roundTrip(() => buildShip(scene, everyPart(), { cell: 20 }));
     assert.equal(ship.parts.length, Object.keys(PARTS).length);

@@ -3,7 +3,7 @@
 // things are kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
 // first (guardrail G19): in a station you are not a member of, you can do nothing. The pen's room is a rule (G10).
 import { RULES } from './rules.js';
-import { put, take, drop } from './inventory.js';
+import { put, take, drop, putChicken, takeChicken } from './inventory.js';
 import { mayAct } from './members.js';
 
 // The station the player belongs to (their home), or null when they are homeless.
@@ -15,7 +15,7 @@ const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
 // Takes ship slot i into the player's arms. Returns true if they now carry it.
 export function fromShip(save, i, station = homeOf(save)) {
   if (!canAct(save, station) || save.hands || !save.ship.slots[i]) return false;
-  save.hands = take(save.ship, i);
+  save.hands = save.ship.slots[i].who ? takeChicken(save.ship, i) : take(save.ship, i);
   if (save.hands.who) chicken(save, save.hands.who).at = 'hands';
   return true;
 }
@@ -24,10 +24,15 @@ export function fromShip(save, i, station = homeOf(save)) {
 export function intoShip(save, lists, station = homeOf(save)) {
   const held = save.hands;
   if (!canAct(save, station) || !held) return false;
+  if (held.who) {
+    if (!putChicken(save.ship, lists, save.chickens, held.who)) return false;
+    putChickenAt(chicken(save, held.who), 'ship');
+    save.hands = null;
+    return true;
+  }
   const fits = box => put(box, lists, held.item, held.count, { who: held.who }) === 0;
   if (!fits(structuredClone(save.ship))) return false; // (tried on a copy first, so a crate never half goes in)
   fits(save.ship);
-  if (held.who) chicken(save, held.who).at = 'ship';
   save.hands = null;
   return true;
 }
@@ -107,8 +112,10 @@ export function flingAway(save, station = homeOf(save)) {
 export function backIntoShip(save, i, station = homeOf(save)) {
   const held = save.hands;
   if (!canAct(save, station) || !held || save.ship.slots[i] !== null) return false;
-  save.ship.slots[i] = held.who ? { item: held.item, count: 1, who: held.who } : { item: held.item, count: held.count };
-  if (held.who) chicken(save, held.who).at = 'ship';
+  if (held.who) {
+    if (!putChicken(save.ship, null, save.chickens, held.who, { emptySlot: i })) return false;
+    putChickenAt(chicken(save, held.who), 'ship');
+  } else save.ship.slots[i] = { item: held.item, count: held.count };
   save.hands = null;
   return true;
 }
@@ -153,7 +160,48 @@ export function fromPen(save, who, station = homeOf(save)) {
   if (!canAct(save, station) || save.hands || !station.pen.includes(who)) return false;
   station.pen = station.pen.filter(id => id !== who);
   save.hands = { item: 'chicken', count: 1, who };
-  chicken(save, who).at = 'hands';
+  putChickenAt(chicken(save, who), 'hands');
+  return true;
+}
+
+function putChickenAt(hen, at) {
+  hen.at = at;
+  delete hen.roam;
+}
+
+export function takeWalkingChicken(save, who, station = homeOf(save)) {
+  const hen = chicken(save, who);
+  if (!canAct(save, station) || save.hands || !hen || !(hen.at === 'jeep' || hen.roam?.station === station.id)) return false;
+  save.hands = { item: 'chicken', count: 1, who };
+  putChickenAt(hen, 'hands');
+  return true;
+}
+
+export function letChickenRoam(save, at, { who = save.hands?.who, leader, fromJeep = false, station = homeOf(save) } = {}) {
+  if (!canAct(save, station) || !who || ![at.x, at.z].every(Number.isFinite)) return false;
+  const hen = chicken(save, who);
+  if (!hen) return false;
+  if (save.hands?.who === who) save.hands = null;
+  else if (leader && station.pen.includes(who)) station.pen = station.pen.filter(id => id !== who);
+  else if (!fromJeep || hen.at !== 'jeep') return false;
+  hen.at = 'station';
+  hen.roam = { station: station.id, x: at.x, z: at.z, ...(leader ? { leader } : {}) };
+  return true;
+}
+
+export function penWalkingChicken(save, who, station = homeOf(save)) {
+  const hen = chicken(save, who);
+  if (!canAct(save, station) || !hen || !penHasRoom(station) || !(hen.at === 'jeep' || hen.roam?.station === station.id)) return false;
+  station.pen.push(who);
+  putChickenAt(hen, 'pen');
+  return true;
+}
+
+export function boardShipChicken(save, lists, who, station = homeOf(save)) {
+  const hen = chicken(save, who);
+  if (!canAct(save, station) || !hen || !(hen.at === 'jeep' || hen.roam?.station === station.id)) return false;
+  if (!putChicken(save.ship, lists, save.chickens, who)) return false;
+  putChickenAt(hen, 'ship');
   return true;
 }
 
@@ -161,7 +209,7 @@ export function intoPen(save, station = homeOf(save)) {
   const held = save.hands;
   if (!canAct(save, station) || !held?.who || !penHasRoom(station)) return false;
   station.pen.push(held.who);
-  chicken(save, held.who).at = 'pen';
+  putChickenAt(chicken(save, held.who), 'pen');
   save.hands = null;
   return true;
 }

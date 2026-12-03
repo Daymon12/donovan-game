@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: '2026-12-03T15:17:03Z'
+reviewed: '2026-12-03T15:44:00Z'
 problems:
   - id: B1
     date: 2026-12-02
@@ -279,3 +279,19 @@ problems:
     sooner: "every walker number read through the same fallback, tested with a walker given partial tuning"
     status: guarded
     guard: test: "back at the jeep it hops onto the gun again (S186)"
+  - id: B34
+    date: 2026-12-03
+    step: R6
+    what: "The scaffold's player tap overrode setting a rank-five chicken down."
+    caught_by: test
+    sooner: "Exercise a full carry and release in the station with its scaffold present."
+    status: guarded
+    guard: test: "carrying a veteran recruits young hens, and they hesitate before running after their leader"
+  - id: B35
+    date: 2026-12-03
+    step: R6
+    what: "Ship loading had assumed one model per slot even though several named hens can share a slot."
+    caught_by: test
+    sooner: "Count individual loaded chickens and check identities through take-out and trip loss."
+    status: guarded
+    guard: test: "shipChickenPerSlot: five named chickens share one slot and come out individually"

@@ -29,6 +29,8 @@ import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
 import { createTargets } from './targets.js';
 import { createFollowers, jeepHen } from './follower.js';
+import { createFlock } from './flock.js';
+import { createJeepFlock } from './jeep-flock.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
 import { createFlight } from './flight.js';
@@ -76,6 +78,8 @@ export default {
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();
         s.jeepHen = jeepHen({ s, kit: s.jeepKit, followers: s.followers });
+        s.flock = createFlock(s, game);
+        s.jeepFlock = createJeepFlock(scene, s, game);
         s.loading = createLoading({ scene, s, game });
         s.flight = createFlight({ s });
         s.inspection = createInspection(scene, s);
@@ -100,6 +104,8 @@ export default {
         s?.pen.update(dtMs);
         s?.targets?.update(dtMs);
         s?.jeepHen?.update();
+        s?.flock.update(dtMs);
+        s?.jeepFlock.update(dtMs);
         s?.followers?.update(dtMs);
         s?.ship.hinges.forEach(h => h.update(dtMs));
         s?.dockGate.update(dtMs, s.player, s.sound);

@@ -10,25 +10,25 @@ import { makeHen } from '../../kit/hen.js';
 import { createWalker } from '../../kit/walker.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { TUNING } from './tuning.js';
+import { penRoute } from './solids.js';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createFollowers(scene, s) {
   const all = new Map(), T = TUNING.follow;
   const tuning = { speed: T.speed, reach: 4, jetLift: 0, jetHeight: 0, touch: T.touch };
-  const colorOf = who => s.save?.chickens?.find(c => c.id === who)?.color ?? 0;
-  // Where the n-th follower waits: gap (and a little more for each one before it) short of him, on its own side of him.
-  const behind = (hen, n) => {
-    const me = s.player.position, d = far(hen.node.position, me) || 1, want = T.gap + n * T.spread;
-    return { x: me.x + (hen.node.position.x - me.x) * want / d, z: me.z + (hen.node.position.z - me.z) * want / d };
+  const go = (hen, point, then) => {
+    const from = hen.node.position;
+    hen.walker.goTo(point, then, penRoute(from, point, s.layout));
   };
   return {
     add(who, from) {
       if (all.has(who)) return all.get(who).node;
-      const node = makeHen(scene, { color: colorOf(who) });
+      const node = makeHen(scene, s.save.chickens.find(c => c.id === who));
       Object.assign(node, { who, following: true });
       node.position.set(from.x, 0, from.z);
-      all.set(who, { node, walker: createWalker(node, { tuning, blockers: s.blockers }), to: null });
+      const pace = { ...tuning };
+      all.set(who, { node, pace, walker: createWalker(node, { tuning: pace, blockers: s.blockers }), to: null });
       return node;
     },
     remove(who) {
@@ -36,27 +36,36 @@ export function createFollowers(scene, s) {
       all.delete(who);
     },
     has: who => all.has(who),
+    node: who => all.get(who)?.node,
     ids: () => [...all.keys()],
     nodes: () => [...all.values()].map(h => h.node),
     // Off to point, then(): when it gets there. null goes back to following.
-    sendTo(who, point, then = null) {
+    sendTo(who, point, then = null, { pace = T.speed, scared = false } = {}) {
       const hen = all.get(who);
       if (!hen || (hen.to && point && hen.to.point === point)) return;
+      hen.pace.speed = pace;
+      hen.scared = scared;
       hen.to = point ? { point, then } : null;
-      if (point) hen.walker.goTo(point, () => { hen.to = null; then?.(); });
+      if (point) go(hen, point, () => { hen.to = null; then?.(); });
       else hen.walker.stop();
     },
     sent: who => !!all.get(who)?.to,
+    guide(who, point, { pace = T.speed, scared = false } = {}) {
+      const hen = all.get(who);
+      if (!hen || hen.to) return;
+      hen.scared = scared;
+      hen.pace.speed = pace;
+      if (!point) hen.walker.stop();
+      else if (!hen.walker.walking || !hen.goal || far(point, hen.goal) > T.retarget) {
+        hen.goal = point;
+        go(hen, point);
+      }
+    },
     update(dtMs) {
-      let n = 0;
       for (const hen of [...all.values()]) {
-        if (!hen.to) {
-          const d = far(hen.node.position, s.player.position), want = T.gap + n * T.spread;
-          if (d > want + T.slack) hen.walker.goTo(behind(hen, n));
-          else if (d < want) hen.walker.stop();
-          n++;
-        }
+        const before = { x: hen.node.position.x, z: hen.node.position.z };
         if (hen.walker.walking) hen.walker.update(dtMs);
+        if (all.has(hen.node.who)) hen.node.animateHen(dtMs, far(before, hen.node.position) > 0.01, hen.scared);
       }
     },
   };

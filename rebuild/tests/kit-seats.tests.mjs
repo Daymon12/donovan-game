@@ -76,6 +76,7 @@ run({
     assert.equal(seats.seatOf('ace'), 'gunner');
   },
   'a lower rank chicken never takes the wheel: he goes on the gun alone and it moves to the passenger seat (S183)': () => {
+    assert.equal(DRIVE_RANK, 5);
     const seats = createSeats();
     seats.board('me');
     seats.board('cadet', { kind: 'chicken', trained: true, rank: DRIVE_RANK - 1 });

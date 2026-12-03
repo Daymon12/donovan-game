@@ -18,7 +18,7 @@ export function createPen(scene, chickens, { rand = Math.random, layout = create
   const tuning = { speed: TUNING.hen.speed, reach: TUNING.hen.reach, jetLift: 0, jetHeight: 0 };
   const wander = hen => hen.walker.goTo(spotInPen(rand, layout), () => { hen.rest = TUNING.hen.restMs * (0.5 + rand()); });
   const add = (who, from) => {
-    const node = makeHen(scene, { color: chickens.find(c => c.id === who)?.color ?? 0 });
+    const node = makeHen(scene, chickens.find(c => c.id === who));
     node.who = who;
     node.position.set(from.x, 0, from.z);
     const hen = { node, walker: createWalker(node, { tuning }), rest: 0 };
@@ -32,8 +32,10 @@ export function createPen(scene, chickens, { rand = Math.random, layout = create
     },
     update(dtMs) {
       for (const hen of hens.values()) {
-        if (hen.walker.walking) hen.walker.update(dtMs);
+        const moving = hen.walker.walking;
+        if (moving) hen.walker.update(dtMs);
         else if ((hen.rest -= dtMs) <= 0) wander(hen);
+        hen.node.animateHen(dtMs, moving);
       }
     },
     nodes: () => [...hens.values()].map(h => h.node),

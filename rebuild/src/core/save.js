@@ -4,9 +4,10 @@
 // is going, write() refuses, so quitting away can never keep what the rules say is lost.
 import { RULES } from './rules.js';
 import { fromLegacy, isLegacyKey } from './legacy.js';
+import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 5;
+export const VERSION = 6;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -20,10 +21,31 @@ export const UPGRADES = {
   // 5 (S186, S187): the jeep's own chicken is someone too (guardrail G9): it is saved like every chicken, at 'jeep' while it rides in
   // the jeep or follows him, so it can go into the pen or the ship and is never lost.
   4: s => (!s.chickens || s.chickens.some(c => c.id === JEEP_CHICKEN.id) ? s : { ...s, chickens: [...s.chickens, { ...JEEP_CHICKEN }] }),
+  // 6: the station's veteran becomes a rank-five hen, even in an existing save.
+  5: upgradeVeterans,
 };
 
 // The chicken that comes with the jeep (a veteran soldier: it rides the gun, and can drive, S183).
-export const JEEP_CHICKEN = Object.freeze({ id: 'jeep', color: 0, xp: 0, age: 1, soldier: true, farmer: false, at: 'jeep' });
+export const JEEP_CHICKEN = Object.freeze({ id: 'jeep', color: 0, xp: RANK_XP[LEADER_RANK - 1], age: 1, soldier: true, farmer: false, at: 'jeep' });
+
+const promoteJeepChicken = hen => hen.id === JEEP_CHICKEN.id ? { ...hen, xp: Math.max(hen.xp ?? 0, JEEP_CHICKEN.xp) } : hen;
+
+function upgradeVeterans(save) {
+  if (!save.chickens) return save;
+  const chickens = save.chickens.map(c => ({ ...promoteJeepChicken(c) }));
+  if (!save.ship?.slots) return { ...save, chickens };
+  let leaders = 0, others = 0;
+  const slots = save.ship.slots.map(slot => {
+    if (!slot?.who) return slot;
+    const hen = chickens.find(c => c.id === slot.who);
+    if (!hen) return slot;
+    const room = chickenRank(hen) === LEADER_RANK ? (++leaders <= RULES.shipLeaderLimit) : (++others <= RULES.shipOtherChickenLimit);
+    if (room) return slot;
+    hen.at = 'farm';
+    return null;
+  });
+  return { ...save, chickens, ship: { ...save.ship, slots } };
+}
 
 function withStartingCargo(s) {
   if (!s.ship || !s.stations) return s; // (not a whole save: nothing to give it)

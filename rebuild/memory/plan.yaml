@@ -14,7 +14,8 @@ decisions:
   - "Re-planned around the friends release, station first (owner 2026-12-02). The spec keeps taking ideas during every step; before a step starts, the spec ideas it carries are agreed with the owner"
   - "The game is Space Chickens, for children 6 to 14; code, memory and docs say the player, never a real name (owner 2026-12-02)"
   - "Keep today's look while rebuilding; graphics changes come later as their own steps (proposed 2026-12-02, Q8)"
-  - "Rank 2 is the drive rank: a chicken of rank 2 or more can swap seats and take the jeep's wheel (owner 2026-12-03, S184; kit/jeep-seats.js DRIVE_RANK)"
+  - "Rank 5 is required to swap into the jeep's driver seat. A rank-5 chicken leads up to five young hens on foot or behind the jeep (S190, S191)."
+  - "The ship carries a maximum of two rank-5 chickens and twelve others, with five named chickens per cargo slot (S188, S192)."
 steps:
   - id: R0
     area: tooling
@@ -119,7 +120,7 @@ steps:
     status: todo
     replaces: src/chickenfarm.js, src/chickenflight.js
     guards: none
-    done_when: "a new save plays the whole story and arrives at the station; farm features added to the old game since legacy_base are in"
+    done_when: "a new save plays the whole story and arrives at the station; the old farm's care, hatching, school, training, farmer jobs, gates and building loop work with the shared chicken ranks, models and flocks (S193)"
   - id: R14
     area: bird
     title: "Bird Words exactly as it is, as a planet that shows text"

@@ -4,7 +4,7 @@
 // owned parts, the jeep, the chickens, settings and each planet's progress. Pure: no storage here (core/save.js owns it).
 // The old game names its saves "<one word>-<name>"; they are found by the name after the dash, whatever the word.
 import { RULES } from './rules.js';
-import { makeContainer, put } from './inventory.js';
+import { makeContainer, putChicken } from './inventory.js';
 import { makeStation } from './members.js';
 
 // Every save name the old game writes, after its prefix word (a test scans the old src/ so a new one cannot slip by).
@@ -54,7 +54,9 @@ export function fromLegacy(keys, lists, { player = 'me', now = new Date().toISOS
   for (const [key, value] of Object.entries(keys)) if (!key.startsWith('player:') && legacyName(key)) k[legacyName(key)] = value;
   const chickens = chickensFrom(k);
   const ship = makeContainer(RULES.shipSlotsDefault);
-  for (const c of chickens.filter(c => c.at === 'ship')) if (put(ship, lists, 'chicken', 1, { who: c.id })) c.at = 'farm';
+  for (const c of chickens.filter(c => c.at === 'ship')) {
+    if (!putChicken(ship, lists, chickens, c.id, { emptySlot: ship.slots.indexOf(null) })) c.at = 'farm';
+  }
   const home = { ...makeStation('home', player), floor: makeContainer(RULES.stationSpotsAtFirst), pen: [] };
   return {
     version: 1,

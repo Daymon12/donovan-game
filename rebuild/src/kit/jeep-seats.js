@@ -8,17 +8,19 @@
 // switching again swaps them back. createSeats() keeps the riders: { who, kind: 'person' | 'chicken', trained?, rank? } by seat.
 
 export const SEATS = Object.freeze(['driver', 'gunner', 'passenger']);
-export const DRIVE_RANK = 2; // (a chicken this rank or higher can take the wheel, S183)
+import { LEADER_RANK } from '../core/chickens.js';
+
+export const DRIVE_RANK = LEADER_RANK; // (a chicken this rank or higher can take the wheel, S183)
 const canDrive = rider => rider?.kind === 'chicken' && (rider.rank ?? 0) >= DRIVE_RANK;
 
-export function createSeats() {
+export function createSeats({ overflow = () => false } = {}) {
   const at = { driver: null, gunner: null, passenger: null };
   const seatOf = who => SEATS.find(seat => at[seat]?.who === who) ?? null;
   const people = () => SEATS.filter(seat => at[seat]?.kind === 'person').length;
   // A trained chicken on the passenger seat moves up to the gun whenever the gun is free.
   const settleChickens = () => {
     const rider = at.passenger;
-    if (rider?.kind === 'chicken' && rider.trained && !at.gunner) [at.gunner, at.passenger] = [rider, null];
+    if (rider?.kind === 'chicken' && (rider.trained || canDrive(rider)) && !at.gunner) [at.gunner, at.passenger] = [rider, null];
   };
   const api = {
     seatOf,
@@ -32,7 +34,7 @@ export function createSeats() {
       if (seatOf(who)) return seatOf(who);
       const rider = { who, kind, trained, rank };
       if (kind === 'chicken') {
-        const seat = !at.passenger ? 'passenger' : null;
+        const seat = !at.gunner && (trained || canDrive(rider)) ? 'gunner' : !at.passenger ? 'passenger' : null;
         if (!seat) return null;
         at.passenger = rider;
         settleChickens();
@@ -41,12 +43,13 @@ export function createSeats() {
       if (!at.driver) at.driver = rider;
       else if (at.driver.kind === 'chicken') { // (a chicken at the wheel gives it up to a person, S183)
         const free = !at.gunner ? 'gunner' : !at.passenger ? 'passenger' : null;
-        if (!free) return null;
-        [at[free], at.driver] = [at.driver, rider];
+        if (free) at[free] = at.driver;
+        else if (!overflow(at.driver)) return null;
+        at.driver = rider;
       } else if (!at.gunner || at.gunner.kind === 'chicken') {
         if (at.gunner) {
-          if (at.passenger) return null; // (no seat for the chicken to go back to)
-          at.passenger = at.gunner;
+          if (!at.passenger) at.passenger = at.gunner;
+          else if (!overflow(at.gunner)) return null;
         }
         at.gunner = rider;
       } else return null;

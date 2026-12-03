@@ -23,6 +23,13 @@ export const DOORS = Object.freeze({
   gunner: { side: 1, along: GUNNER[2] * SCALE }, // (the gun stands in the middle: he climbs down on the right, by the gun)
 });
 
+export function placeJeepChicken(jeep, hen, seat) {
+  const positions = { driver: [SEAT[0], 23.5, SEAT[2]], passenger: [-SEAT[0], 23.5, SEAT[2]], gunner: [0, -11.75, -11] };
+  hen.parent = seat === 'gunner' ? jeep.turret : jeep;
+  hen.position.set(...positions[seat]);
+  hen.scaling.setAll(0.85);
+}
+
 const PAINT = { green: '#4f7a32', orange: '#e07b1a' };
 
 // The box and cylinder helpers for building one jeep's parts.
@@ -80,7 +87,7 @@ function buildBody(scene, jeep, { box, cyl }, m) {
 
 // The machine gun on a post in the middle of the truck bed, over the top of the cab. jeep.turret swings to aim (it points
 // forward to start with; the planets that shoot turn it).
-function buildGun(scene, jeep, { box, cyl }, m, gunner) {
+function buildGun(scene, jeep, { box, cyl }, m, gunner, chicken) {
   cyl(4, 38, m.gunDark, 0, 42, GUN_Z);
   const turret = new BABYLON.TransformNode('turret', scene);
   turret.parent = jeep;
@@ -96,7 +103,7 @@ function buildGun(scene, jeep, { box, cyl }, m, gunner) {
   if (gunner) {
     box(3, 3, 11, m.body, 0, -13, -5.5, turret);
     box(11, 2.5, 11, m.body, 0, -13, -11, turret);
-    const hen = makeHen(scene);
+    const hen = makeHen(scene, chicken);
     hen.parent = turret;
     hen.position.set(0, -11.75, -11);
     hen.scaling.setAll(0.85);
@@ -106,12 +113,9 @@ function buildGun(scene, jeep, { box, cyl }, m, gunner) {
       return hen.getAbsolutePosition().clone();
     };
     // Which seat the chicken is in (S183): on its arm at the gun, sitting at the wheel or in the passenger seat, or out (null).
-    const SEATED = { driver: [SEAT[0], 23.5, SEAT[2]], passenger: [-SEAT[0], 23.5, SEAT[2]] };
     jeep.henAt = seat => {
       hen.setEnabled(!!seat);
-      const spot = SEATED[seat];
-      hen.parent = spot ? jeep : turret;
-      hen.position.set(...(spot ?? [0, -11.75, -11]));
+      if (seat) placeJeepChicken(jeep, hen, seat);
       jeep.henSeat = seat;
     };
     jeep.henSeat = 'gunner';
@@ -119,14 +123,14 @@ function buildGun(scene, jeep, { box, cyl }, m, gunner) {
 }
 
 // gunner: a chicken sits on the gun (the Zombie Jeep and Mountain games' jeep, which the station keeps).
-export function makeJeep(scene, { paint = 'green', gunner = true } = {}) {
+export function makeJeep(scene, { paint = 'green', gunner = true, chicken } = {}) {
   const jeep = modelRoot('jeep', scene), p = parts(scene, jeep), mat = (color, opts) => jeep.material(color, opts);
   jeep.scaling.setAll(SCALE);
   const m = { body: mat(PAINT[paint] || paint), dark: mat(paint === 'orange' ? '#9c5a1a' : '#3f5a28'), black: mat('#1c2216'), seat: mat('#cdb37a'),
     tyre: mat('#26282b'), lamp: glow(scene, '#fff4c2'), glass: mat('#cfe8ff', { shine: 0.6 }), gun: mat('#8a8f9c', { shine: 0.5 }),
     gunDark: mat('#3a3f46') };
   buildBody(scene, jeep, p, m);
-  buildGun(scene, jeep, p, m, gunner);
+  buildGun(scene, jeep, p, m, gunner, chicken);
   jeep.wheels = []; // (they spin as it drives)
   for (const z of [34, -30]) {
     for (const x of [-25, 25]) {

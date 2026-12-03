@@ -1,7 +1,6 @@
 // The station's numbers: where each room sits on the floor (ground units, the player is about 60 tall), how the slot
 // row sits in front of the ship, and how the pen's chickens wander. Change the layout here, never in the code.
 import { SIZE as JEEP } from '../../kit/jeep.js';
-import { DRIVE_RANK } from '../../kit/jeep-seats.js';
 import { BAY, SHELL } from '../../kit/ship/hangar.js';
 
 const CELL = 88, k = CELL / 40, reach = SHELL.stretch * k; // (the nose stretched forward, S181: what stands by the cockpit moves with it)
@@ -34,11 +33,11 @@ export const TUNING = Object.freeze({
   // The jeep (S139): how big a solid it is, how far from it he climbs out, its chicken's rank (a veteran: it can drive, S183),
   // how fast it drives into and out of the ship, and its parking square behind the ship (how wide and long, how far past the
   // circles, how near it snaps to it when moved with the force).
-  jeep: { solid: 40, exit: 60, henRank: DRIVE_RANK, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
+  jeep: { solid: 40, exit: 60, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
   stationParking: { x: -52, z: -100, turn: 0 },
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
-  hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 4 },
+  hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 4, henColumns: 5, henGap: 14, henScale: 0.48 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.
@@ -62,6 +61,9 @@ export const TUNING = Object.freeze({
   // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
   // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
-  follow: { leave: 100, back: 70, gap: 45, spread: 26, slack: 20, speed: 0.2, hop: 50, touch: 50 },
+  follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, hop: 50, touch: 50, retarget: 10,
+    settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
+  trailer: { offset: 47, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
+    trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

@@ -1,7 +1,35 @@
 // Inventory (guardrails G13, G9): a container is a row of slots (your ship, the station floor, later any vehicle). A
-// slot holds one kind of item up to its stack size; a chicken always fills a slot of its own, since each one is
-// someone (who). Nothing leaves a container without an event: put, dropped (the wiggle-delete, S79, never for a
+// slot holds one kind of item up to its stack size. Chicken cargo keeps each chicken's identity (who and companions).
+// Nothing leaves a container without an event: put, dropped (the wiggle-delete, S79, never for a
 // chicken), moved, taken, emptied (the ship exploded). Containers are plain data, so they save as they are.
+import { chickenRank, LEADER_RANK } from './chickens.js';
+import { RULES } from './rules.js';
+
+export const chickenIds = slot => slot?.who ? [slot.who, ...(slot.companions ?? [])] : [];
+
+export function putChicken(box, lists, chickens, who, { emptySlot = null } = {}) {
+  const rank = id => chickenRank(chickens.find(c => c.id === id));
+  const aboard = box.slots.flatMap(chickenIds);
+  const leader = rank(who) === LEADER_RANK;
+  const limit = leader ? (RULES.shipLeaderLimit) : RULES.shipOtherChickenLimit;
+  if (aboard.includes(who) || aboard.filter(id => (rank(id) === LEADER_RANK) === leader).length >= limit) return false;
+  if (emptySlot !== null) {
+    if (box.slots[emptySlot] !== null) return false;
+    box.slots[emptySlot] = { item: 'chicken', count: 1, who };
+    return true;
+  }
+  const slot = box.slots.find(s => s?.who && s.count < RULES.shipChickenPerSlot);
+  if (!slot) return put(box, lists, 'chicken', 1, { who }) === 0;
+  (slot.companions ??= []).push(who);
+  slot.count++;
+  return true;
+}
+
+export function takeChicken(box, i) {
+  const slot = box.slots[i], [who, ...remaining] = chickenIds(slot);
+  box.slots[i] = remaining.length ? { item: slot.item, count: remaining.length, who: remaining[0], companions: remaining.slice(1) } : null;
+  return { item: slot.item, count: 1, who };
+}
 
 export function makeContainer(slots) {
   return { slots: Array.from({ length: slots }, () => null) };
@@ -62,7 +90,10 @@ export function take(box, i, { events = () => {} } = {}) {
 export function empty(box, { events = () => {}, why = 'exploded' } = {}) {
   const lost = box.slots.filter(Boolean);
   box.slots = box.slots.map(() => null);
-  for (const slot of lost) events({ type: 'lost', why, item: slot.item, count: slot.count, who: slot.who || null });
+  for (const slot of lost) {
+    if (!slot.who) events({ type: 'lost', why, item: slot.item, count: slot.count, who: null });
+    else for (const who of chickenIds(slot)) events({ type: 'lost', why, item: slot.item, count: 1, who });
+  }
   return lost;
 }
 

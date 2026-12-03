@@ -11,6 +11,7 @@ export function stationSignals(scene) {
     ship: model,
     ramp: model,
     person: model,
+    held: model,
     chicken: model,
     crate: model,
     'changing-room': model,

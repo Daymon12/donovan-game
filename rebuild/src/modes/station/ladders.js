@@ -3,7 +3,7 @@ import { penRoute } from './solids.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { TUNING } from './tuning.js';
 
-export function addLadderTaps({ scene, s, walker, on, actions, walk, lift }) {
+export function addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift }) {
   const { scaffold, layout: L, player } = s;
   if (!scaffold) return null;
   const l = scaffold.ladder.ladder, D = TUNING.scaffold, p = player.position;
@@ -38,7 +38,7 @@ export function addLadderTaps({ scene, s, walker, on, actions, walk, lift }) {
     const height = point?.y;
     return climb(null, height > 8 && height < D.height - 4 ? height : null);
   } });
-  actions.on('person', { tap: ({ point, gesture }) => (walker.climbing ? walker.climbTo(heightAt(gesture, point)) : walk(point)) });
+  on('person', { tap: ({ point, gesture }) => putLeaderDown() || (walker.climbing ? walker.climbTo(heightAt(gesture, point)) : walk(point)) });
   const toCockpit = then => {
     const side = Math.sign(L.inFrame('ship', p).x) || -1;
     guide(scaffold.boardingPoint(side), then);

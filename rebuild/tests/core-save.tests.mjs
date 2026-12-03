@@ -1,5 +1,5 @@
 // Tests R3's save and lists with no browser: core/lists.js (G8), core/inventory.js (G13, G9), core/wallet.js (G14),
-// core/trip.js (G11), core/members.js (G19), core/legacy.js and core/save.js (G2: the old game's saves import with
+// core/trip.js (G11), core/members.js (G19), core/chickens.js, core/legacy.js and core/save.js (G2: the old game's saves import with
 // nothing lost, and every key the old game writes is known), and core/rules.js (the numbers come from one place).
 import fs from 'node:fs';
 import path from 'node:path';
@@ -13,6 +13,7 @@ import { startTrip, earnAway, explode, dieOnPlanet, comeHome, quitAway } from '.
 import { makeStation, mayAct, letIn, leave } from '../src/core/members.js';
 import { fromLegacy, LEGACY_NAMES, NOT_KEYS, isLegacyKey } from '../src/core/legacy.js';
 import { load, write, upgrade, UPGRADES, VERSION, SAVE_KEY } from '../src/core/save.js';
+import { chickenRank } from '../src/core/chickens.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -179,6 +180,11 @@ run({
     assert.deepEqual(old.chickens.map(c => [c.id, c.at]), [['c1', 'farm'], ['jeep', 'jeep']], "version 5: the jeep's own chicken is saved (S186)");
     assert.equal(upgrade(old).chickens.length, 2, 'once');
     assert.ok(LEGACY_NAMES.length > 10);
+  },
+  'Chicken Planet XP determines rank and the old jeep hen upgrades in place': () => {
+    assert.deepEqual([0, 2, 3, 6, 7, 11, 12, 17, 18].map(xp => chickenRank({ xp })), [1, 1, 2, 2, 3, 3, 4, 4, 5]);
+    const save = upgrade({ version: 5, chickens: [{ id: 'jeep', xp: 0, at: 'hands' }, { id: 'farm', xp: 12, at: 'farm' }] });
+    assert.deepEqual(save.chickens.map(c => [chickenRank(c), c.at]), [[5, 'hands'], [4, 'farm']]);
   },
   'the stowed jeep direction survives old-save migration, serialization and a trip': () => {
     const old = load(lists, fakeStorage());

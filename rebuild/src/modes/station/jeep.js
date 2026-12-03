@@ -13,10 +13,13 @@ import { makeJeep, createDrive, SIZE, DOORS } from '../../kit/jeep.js';
 import { createSeats } from '../../kit/jeep-seats.js';
 import { createJeepGun } from '../../kit/jeep-gun.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
+import { chickenRank } from '../../core/chickens.js';
 import { TUNING } from './tuning.js';
 
 export function createStationJeep(scene, s, walker, jacket) {
-  const jeep = makeJeep(scene), at = TUNING.jeep;
+  const own = () => s.save?.chickens?.find(c => c.id === JEEP_CHICKEN.id) ?? JEEP_CHICKEN;
+  const jeep = makeJeep(scene, { chicken: own() }), at = TUNING.jeep;
+  jeep.hen.who = JEEP_CHICKEN.id;
   const half = SIZE.w / 2;
   const corners = [[-half, -SIZE.rear], [half, -SIZE.rear], [-half, SIZE.front], [half, SIZE.front]];
   const canDrive = (x, z, heading) => {
@@ -26,10 +29,10 @@ export function createStationJeep(scene, s, walker, jacket) {
   };
   const drive = createDrive(jeep, { canDrive });
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)
-  const seats = createSeats(); // (the kit's seat rules: with a second person or a chicken in, they decide who sits where, S167)
-  const HEN = { kind: 'chicken', trained: true, rank: at.henRank }; // (the jeep's own chicken)
+  const seats = createSeats({ overflow: rider => s.jeepFlock?.overflow(rider) });
+  const HEN = { kind: 'chicken', trained: own().soldier, rank: chickenRank(own()) };
   // It rides in the jeep unless it is following him on foot (follower.js, S186) or saved somewhere else (the pen, S187).
-  const henIn = () => (s.save?.chickens?.find(c => c.id === JEEP_CHICKEN.id)?.at ?? 'jeep') === 'jeep' && !s.followers?.has(JEEP_CHICKEN.id);
+  const henIn = () => own().at === 'jeep' && !s.followers?.has(JEEP_CHICKEN.id) && !s.jeepFlock?.inTrailer(JEEP_CHICKEN.id);
   const settle = () => {
     if (henIn()) seats.board('hen', HEN);
     else if (seats.seatOf('hen')) seats.leave('hen');

@@ -6,7 +6,8 @@
 import { addTouch } from '../../kit/controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
-import { penRoute, standBy } from './solids.js';
+import { inPen, penRoute, standBy } from './solids.js';
+import { leadsFlock } from '../../core/chickens.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../../kit/controls/force.js';
@@ -20,6 +21,7 @@ import { TUNING } from './tuning.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
 export const jacketColor = jacketOf;
+const heard = (ok, play) => { if (ok) play?.(); return ok; };
 
 function helpers(game, s, walker) {
   const { save } = game, here = s.station, feel = s.feel;
@@ -45,29 +47,58 @@ function helpers(game, s, walker) {
       s.cargo.refresh();
     }
   };
+  s.climbInto = climb;
   return { done, go, climb };
+}
+
+function addCarryTaps({ on, save, s, walker, done, walk, toPen, sound }) {
+  const leaderHeld = () => leadsFlock(save.chickens.find(c => c.id === save.hands?.who));
+  const putLeaderDown = () => {
+    if (!leaderHeld() || s.force.active || walker.climbing) return false;
+    walker.stop();
+    const ok = inPen(s.player.position, s.layout) ? intoPen(save, s.station) : s.flock.release();
+    if (ok) sound.cluck?.();
+    done(ok, s.rooms.pen);
+    return true;
+  };
+  on('held', { tap: putLeaderDown });
+  return { putLeaderDown, floorTap: point => save.hands?.who && (!leaderHeld() || inPen(point, s.layout)) ? toPen(point) : walk(point) };
+}
+
+function nearThings(s) {
+  const cargo = s.cargo.nodes().filter(n => n.kind && n.kind !== 'held');
+  return [...s.pen.nodes(), ...s.followers.nodes(), ...s.targets.nodes(), ...cargo, ...s.rooms.floor];
+}
+
+const floorPoint = (scene, x, y) => {
+  const hit = scene.pick(x, y, m => m.name === 'floor');
+  return hit?.hit ? hit.pickedPoint : null;
+};
+
+function addChickenTaps({ on, s, go, save, sound, force }) {
+  on('chicken', {
+    tap: ({ node }) => go(node === s.jeepKit.jeep.hen ? s.jeepKit.jeep : node,
+      () => heard(s.flock.take(node.who) || fromPen(save, node.who, s.station), () => sound.bawk?.(0.25, 1.2)), node),
+    hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
+  });
 }
 
 // ui and canvas: where the choices beside the player are drawn (S117).
 export function stationTaps(scene, game, s, walker, { ui = null, canvas = null } = {}) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
-  const { go, climb } = helpers(game, s, walker);
-  s.climbInto = climb; // (the loading animation seats him in the ship when the jeep is driven in)
-  // A floor tap close to any of these reaches it (small fingers, B17; the gaps between white squares, B20).
-  const nearby = () => [...s.pen.nodes(), ...s.targets.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || [])];
-  const actions = createActions(scenePicker(scene), { nearby });
+  const { go, climb, done } = helpers(game, s, walker);
+  const actions = createActions(scenePicker(scene), { nearby: () => nearThings(s) });
   actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
-  const pickFloor = (x, y) => { const r = scene.pick(x, y, m => m.name === 'floor'); return r?.hit ? r.pickedPoint : null; };
-  const find = g => { const thing = actions.find(g); return thing && { node: thing, kind: thing.kind }; }; // (the force wants { node, kind })
-  const force = createForce({ player: s.player, walker, find, pickFloor, rules: stationLifting({ game, s, scene }), tuning: TUNING.force,
+  const find = g => { const thing = actions.find(g); return thing && { node: thing, kind: thing.kind }; };
+  const force = createForce({ player: s.player, walker, find, pickFloor: (x, y) => floorPoint(scene, x, y),
+    rules: stationLifting({ game, s, scene }), tuning: TUNING.force,
     choices: ui ? createChoices({ ui, scene, canvas, target: s.player }) : null });
   s.force = force;
-  const heard = (ok, play) => { if (ok) play?.(); return ok; };
   const on = (kind, { tap, ...rest }) => actions.on(kind, {
     ...rest,
     tap: target => {
       if (s.exiting) return;
-      if (kind !== 'jeep' && kind !== 'ship' && target.point) {
+      if (!['jeep', 'ship', 'held', 'person', 'chicken'].includes(kind) && target.point) {
         const where = ['square', 'station'].find(id => s.layout.inJeepSquare(target.point, 0, id));
         if (where) return s.jeepKit.park.parkJeep(where);
       }
@@ -81,12 +112,10 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   });
   const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
   const walk = point => s.jeepKit.pilot.goTo(point, null, penRoute(s.player.position, point, s.layout));
+  const { floorTap, putLeaderDown } = addCarryTaps({ on, save, s, walker, done, walk, toPen, sound });
   // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
-  on('ground', { tap: target => {
-    if (scaffoldControls?.nearLadderTap(target)) return;
-    return save.hands?.who ? toPen(target.point) : walk(target.point);
-  } });
+  on('ground', { tap: target => !scaffoldControls?.nearLadderTap(target) && floorTap(target.point) });
   on('pen', {
     tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)),
     hold: ({ gesture }) => lifting('pen')({ gesture }), // (a long press on the pen's fence or floor lifts the pen, S122)
@@ -122,11 +151,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     : go(standBy(node.position, TUNING.spots.stand), () => heard(!save.hands && fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node));
   on('spot', { tap: spot });
   on('crate', { tap: crate, hold: ({ node, gesture }) => force.begin({ kind: 'crate', node }, gesture) });
-  on('chicken', {
-    tap: ({ node }) => go(node, () => heard(fromPen(save, node.who, here), () => sound.bawk?.(0.25, 1.2)), node),
-    hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
-  });
-  const scaffoldControls = addLadderTaps({ scene, s, walker, on, actions, walk, lift: lifting('ship', s.ship) });
+  addChickenTaps({ on, s, go, save, sound, force });
+  const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift: lifting('ship', s.ship) });
+  if (!scaffoldControls) on('person', { tap: ({ point }) => putLeaderDown() || walk(point) });
   if (scaffoldControls) on('cockpit', {
     tap: () => {
       if (s.aboard) return s.flight.active ? undefined : climb(false); // (no climbing out in mid-flight)

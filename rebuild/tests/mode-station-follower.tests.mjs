@@ -1,7 +1,7 @@
 // Tests the jeep's chicken following him on foot (src/modes/station/follower.js, S186) from a new save: near the jeep it stays on
 // the gun; once he walks off it hops down and follows a little way behind; back at the jeep it hops onto the gun again, and if he
-// gets in while it follows it hops in with him. Wherever it goes it stays saved as the jeep's (G9).
-import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
+// gets in while it follows it hops in with him. The flocks are in src/modes/station/flock.js and src/modes/station/jeep-flock.js.
+import { run, assert, TUNING, enter, newSave, home } from './helpers/station-world.mjs';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
@@ -25,6 +25,13 @@ run({
     assert.ok(far(s.player.position, s.jeepKit.jeep.position) > TUNING.follow.leave, 'he starts away from the jeep');
     assert.equal(s.jeepKit.jeep.henSeat, 'gunner', 'and it waits on the gun');
   },
+  'the player can tap the parked jeep’s veteran to pick it up': () => {
+    const { s, save, tap } = enter(), jeep = s.jeepKit.jeep;
+    s.player.position.set(jeep.position.x - 80, 0, jeep.position.z);
+    tap(jeep.hen, jeep.position);
+    assert.equal(save.hands?.who, 'jeep');
+    assert.equal(jeep.henSeat, null);
+  },
   'near the jeep it stays on the gun; when he walks off it hops down and follows him a little way behind (S186)': () => {
     const world = outBesideJeep(), { s, place, kit, jeep, save } = world;
     assert.equal(jeep.henSeat, 'gunner', 'out beside the jeep: the chicken stays on the gun');
@@ -35,10 +42,15 @@ run({
     walkTo(world, x - 350, z - 200);
     assert.equal(jeep.henSeat, null, 'he walked off: it is off the gun');
     assert.equal(s.followers.has('jeep'), true, 'and follows him');
-    steps(place, 300);
     const hen = s.followers.nodes()[0];
-    const d = far(hen.position, s.player.position);
-    assert.ok(d < TUNING.follow.gap + TUNING.follow.slack + 5 && d > 10, `a little way behind him (${d | 0})`);
+    assert.ok(far(hen.position, s.player.position) < TUNING.follow.roamR + TUNING.follow.gap);
+    const at = { x: hen.position.x, z: hen.position.z };
+    let roamed = false;
+    for (let i = 0; i < 6; i++) {
+      steps(place, 120);
+      roamed ||= far(at, hen.position) > 5;
+    }
+    assert.ok(roamed, 'the veteran wanders once the player stands still');
     assert.equal(own(save).at, 'jeep', 'still saved as the jeep\'s chicken');
     assert.equal(kit.gun.auto, false, 'nobody on the gun');
   },
@@ -61,5 +73,67 @@ run({
     assert.equal(s.followers.has('jeep'), false);
     assert.equal(jeep.henSeat, 'gunner', 'the chicken is on the gun');
     assert.equal(kit.gun.auto, true, 'and shoots by itself');
+  },
+  'carrying a veteran recruits young hens, and they hesitate before running after their leader': () => {
+    const save = newSave(), station = home.homeOf(save);
+    own(save).at = 'pen';
+    station.pen.push('jeep', 'young', 'adult', 'soldier');
+    save.chickens.push({ id: 'young', xp: 3, at: 'pen' }, { id: 'adult', xp: 7, at: 'pen' }, { id: 'soldier', xp: 0, soldier: true, at: 'pen' });
+    const world = enter(save), { s, place, tap } = world;
+    tap(s.pen.nodes().find(n => n.who === 'jeep'));
+    assert.equal(save.hands.who, 'jeep');
+    const end = s.layout.local('pen', [TUNING.pen.width / 2 + 210, 30]);
+    s.walker.goTo(end, null, [s.layout.local('pen', [TUNING.pen.width / 2 + 35, 0])]);
+    steps(place, 20);
+    const young = s.followers.node('young');
+    assert.ok(young, 'the rank-two hen joined the carried veteran');
+    assert.equal(s.followers.has('adult'), false);
+    assert.equal(s.followers.has('soldier'), false);
+    const at = { x: young.position.x, z: young.position.z };
+    steps(place, 10);
+    assert.equal(far(at, young.position), 0, 'the young hen waits before moving');
+    steps(place, 115);
+    assert.ok(far(at, young.position) > 20, 'then catches up to its leader');
+    const p = s.player.position;
+    assert.equal(s.blockers.blocked(p.x, p.z), false, `clear floor at ${p.x}, ${p.z}`);
+    tap(s.player);
+    assert.equal(save.hands, null, `put the veteran down at ${p.x}, ${p.z}`);
+    assert.equal(own(save).at, 'station');
+    assert.equal(save.chickens.find(c => c.id === 'young').roam.leader, 'jeep');
+    assert.ok(enter(structuredClone(save)).s.followers.has('young'), 'the flock survives reloading');
+  },
+  'two rank-five chickens ride with the driver and a second player sends the gunner to the trailer': () => {
+    const save = newSave(), station = home.homeOf(save), parked = enter(save).s.jeepKit.jeep.position;
+    const roam = { station: station.id, x: parked.x - 95, z: parked.z };
+    save.chickens.push({ id: 'ace', xp: 18, at: 'station', roam });
+    const { s, place } = enter(save), kit = s.jeepKit;
+    kit.board();
+    steps(place, 3);
+    assert.equal(kit.seats.seatOf('hen'), 'gunner');
+    assert.equal(kit.seats.seatOf('ace'), 'passenger');
+    assert.equal(kit.seats.board('guest'), 'gunner');
+    steps(place, 3);
+    assert.equal(s.jeepFlock.inTrailer('jeep'), true);
+    assert.equal(kit.seats.seatOf('ace'), 'passenger');
+    assert.equal(kit.jeep.henSeat, null);
+  },
+  'a close young hen can hop into the stopped trailer, and a far one gives up after a long drive': () => {
+    const save = newSave(), station = home.homeOf(save), start = enter(save).s.jeepKit.jeep.position;
+    const roam = { station: station.id, x: start.x - 700, z: start.z, leader: 'jeep' };
+    save.chickens.push({ id: 'close', xp: 0, at: 'station', roam: { ...roam } }, { id: 'far', xp: 0, at: 'station', roam: { ...roam } });
+    const { s, place, scene } = enter(save), kit = s.jeepKit;
+    const trailer = scene.nodes.find(n => n.name === 'chicken-trailer');
+    const d = -trailer.position.z * kit.jeep.scaling.z + 21;
+    s.followers.node('close').position.set(start.x - Math.sin(kit.jeep.rotation.y) * d, 0, start.z - Math.cos(kit.jeep.rotation.y) * d);
+    kit.board();
+    steps(place, 2);
+    assert.equal(s.jeepFlock.inTrailer('close'), true);
+    assert.equal(s.jeepFlock.inTrailer('far'), false);
+    for (let i = 0; i < 70; i++) {
+      kit.jeep.position.x += 12;
+      s.jeepFlock.update(100);
+    }
+    assert.equal(save.chickens.find(c => c.id === 'far').roam.leader, undefined);
+    assert.ok(s.followers.has('far'), 'the escaped chicken stays in the world');
   },
 });

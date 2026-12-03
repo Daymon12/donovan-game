@@ -7,6 +7,8 @@
 // only draws the move. The stack lives in the ship's own frame, so it goes with the ship.
 import { thing } from './cargo.js';
 import { scoopLoose } from '../../core/home.js';
+import { chickenIds } from '../../core/inventory.js';
+import { leadsFlock } from '../../core/chickens.js';
 import { BAY } from '../../kit/ship/hangar.js';
 import { swing } from '../../kit/person.js';
 import { TUNING } from './tuning.js';
@@ -16,30 +18,43 @@ const ease = t => t * t * (3 - 2 * t);
 export function createLoading({ scene, s, game }) {
   const { lists, save } = game, H = TUNING.hold, L = s.layout, k = () => TUNING.ship.cell / 40;
   let mode = null, time = 0, moving = [], held = [];
+  const boardedFrom = new Map();
   const size = () => 34 * TUNING.slots.fit; // (a crate on the stack)
   const tail = () => -s.ship.size.h / 2;
   const floor = () => BAY.floor * k(); // (the hold's floor, in the ship's frame)
   const ground = () => -TUNING.ship.y; // (the station floor, in the ship's frame)
-  // The things in the slots, crates first, then the chickens, each with its place on the stack against the back wall.
-  const cargo = () => save.ship.slots.map((slot, i) => (slot ? { slot, i } : null)).filter(Boolean)
-    .sort((a, b) => Boolean(a.slot.who) - Boolean(b.slot.who)).map((one, n) => ({ ...one, stack: stackAt(n) }));
+  // Crates load first. The chickens get their own floor space in the rear of the hold.
+  const cargo = () => {
+    const crates = [], hens = [];
+    save.ship.slots.forEach((slot, i) => {
+      if (!slot) return;
+      if (!slot.who) crates.push({ slot, i, key: i, stack: stackAt(crates.length) });
+      else for (const who of chickenIds(slot)) hens.push({ slot: { ...slot, who }, i, key: who, stack: henAt(hens.length) });
+    });
+    return [...crates, ...hens];
+  };
   const stackAt = n => ({
     x: ((n % H.columns) - (H.columns - 1) / 2) * (size() + 3),
     y: floor() + size() / 2 + Math.floor(n / H.columns) * size(),
     z: tail() + size() / 2 + 2, // (the very end of the hold, just inside the door)
   });
-  const make = ({ slot, i }) => {
+  const henAt = n => ({ x: (n % H.henColumns - (H.henColumns - 1) / 2) * H.henGap, y: floor(),
+    z: tail() + size() + 5 + Math.floor(n / H.henColumns) * H.henGap });
+  const make = ({ slot, i, key }) => {
     const node = thing(scene, lists, save, slot);
     node.parent = s.ship;
-    node.scaling.setAll(TUNING.slots.fit);
+    node.scaling.setAll(slot.who ? H.henScale : TUNING.slots.fit);
     node.kind = null;
     node.slot = i;
+    node.cargoKey = key;
     return node;
   };
   // The way a crate floats between its circle and its place on the stack, in the ship's frame: up off the floor, along to the foot
   // of the ramp, up it and over the hold to above the stack, then down onto it.
   const route = one => {
     const c = L.slotLocal(one.i), lift = H.float, at = ground() + size() / 2 + 3, top = floor() + size() / 2;
+    if (one.slot.who) return [{ ...(one.origin ?? c), y: ground() }, { x: 0, y: ground(), z: tail() - TUNING.slots.ramp + 4 },
+      { x: 0, y: floor(), z: tail() }, one.stack];
     return [{ x: c.x, y: at, z: c.z }, { x: c.x, y: at + lift, z: c.z }, { x: 0, y: at + lift, z: tail() - TUNING.slots.ramp + 4 },
       { x: 0, y: top + lift, z: tail() }, { x: one.stack.x, y: top + lift + 6, z: one.stack.z }, one.stack];
   };
@@ -53,7 +68,7 @@ export function createLoading({ scene, s, game }) {
   };
   const start = (list, back) => {
     list.forEach((one, n) => {
-      const node = back ? held.find(h => h.slot === one.i) : make(one), path = route(one);
+      const node = back ? held.find(h => h.cargoKey === one.key) : make(one), path = route(one);
       if (back) path.reverse();
       moving.push({ node, path, from: n * H.stagger, i: one.i, back });
       if (!back) held.push(node);
@@ -125,11 +140,27 @@ export function createLoading({ scene, s, game }) {
   const stow = () => {
     mode = 'load';
     s.cargo.refresh();
-    const list = cargo();
+    const list = cargo().map(one => ({ ...one, origin: boardedFrom.get(one.key) }));
+    boardedFrom.clear();
     list.forEach(one => s.cargo.showItem(one.i, false));
     if (list.length) start(list, false);
     else landed();
   };
+
+  function collectFlock() {
+    const riderIDs = s.jeepKit.driving ? s.jeepFlock.riding() : [];
+    const { x, z } = s.player.position;
+    const onFoot = s.followers.nodes().filter(n => Math.hypot(n.position.x - x, n.position.z - z) < TUNING.follow.boardReach);
+    const saveByID = who => save.chickens.find(c => c.id === who);
+    const leaders = new Set([...riderIDs, ...onFoot.map(n => n.who)].filter(who => leadsFlock(saveByID(who))));
+    const walkers = onFoot.filter(n => leaders.has(n.who) || leaders.has(saveByID(n.who)?.roam?.leader));
+    const candidates = new Map([...riderIDs.map(who => [who, s.jeepKit.jeep.position]), ...walkers.map(n => [n.who, n.position])]);
+    for (const [who, from] of candidates) {
+      if (s.jeepFlock.boardShip(who)) boardedFrom.set(who, L.inFrame('ship', from));
+      else if (riderIDs.includes(who)) s.jeepFlock.leaveBehind(who);
+    }
+    if (boardedFrom.size || riderIDs.length) game.keep();
+  }
   const floatOut = () => {
     mode = 'unload';
     const list = cargo();
@@ -152,6 +183,7 @@ export function createLoading({ scene, s, game }) {
   const load = (options = {}) => {
     board = !!options.board;
     const park = s.jeepKit.park;
+    if (options.flock || options.board) collectFlock();
     if (board && !s.jeepKit.driving) park.leaveAtStation();
     // Crates lying loose on the floor round the ship are swept up into its free slots first.
     const around = L.box('ship');
@@ -208,7 +240,7 @@ export function createLoading({ scene, s, game }) {
       if (s.jeepKit.driving) return load({ board: true }); // (driving, he rides the jeep in and takes his seat after)
       // On foot (S179): he takes his seat at once while the hold loads beside him; it lifts off when both are done.
       park.leaveAtStation();
-      load({});
+      load({ flock: true });
       return s.climbInto(true);
     },
     // The door: shut with cargo and the jeep outside, it all goes in; shut, it all comes out.
@@ -248,6 +280,10 @@ export function createLoading({ scene, s, game }) {
       time += dtMs;
       for (const m of moving) {
         const p = at(m.path, (time - m.from) / H.dur);
+        if (m.node.animateHen && time > m.from && time < m.from + H.dur) {
+          m.node.rotation.y = Math.atan2(p.x - m.node.position.x, p.z - m.node.position.z);
+          m.node.animateHen(dtMs, true);
+        } else m.node.animateHen?.(dtMs);
         m.node.position.set(p.x, p.y, p.z);
       }
       if (time < moving[moving.length - 1].from + H.dur) return;

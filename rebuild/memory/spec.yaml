@@ -88,8 +88,8 @@ modes:
     keep: ask the owner
   - name: farm
     is: "Chicken Farm: dig, chop trees, break rocks, store wood and hay in the barn, mow, raise chickens"
-    status: proposed
-    keep: ask the owner
+    status: agreed
+    keep: "Save chicken identities, XP and roles. Preserve hatch and growth, care and laying, school, army training, farmer chores, young hen escape rules, fences and gates, and the barn and garden loop. Use shared ranks, gear and flock rules."
   - name: coop
     is: "Co-op: a second player joins from another device"
     status: proposed
@@ -380,7 +380,8 @@ ideas:
     date: 2026-12-02
     area: inventory
     kind: rule
-    status: built
+    status: dropped
+    why: "S188 now allows five chickens to share one ship slot, still with individual names and ranks."
     want: "Each chicken fills one slot (a stack of 1, since every chicken has its own name and rank), so a bigger hull carries more chickens (this is how S7's 'more chickens' upgrade works)"
     questions: none
     seen_when: "each chicken fills one slot of its own (tested)"
@@ -1784,7 +1785,8 @@ ideas:
     date: 2026-12-03
     area: whole-game
     kind: rule
-    status: built
+    status: dropped
+    why: "The owner changed the driving rank to 5 in S190."
     step: R6
     want: "A chicken of rank 2 or more (DRIVE_RANK) is a veteran: it can swap seats with him in the jeep and take the wheel; younger ones stay on the gun"
     questions: none
@@ -1814,17 +1816,17 @@ ideas:
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: planned
+    status: built
     step: R6
     want: "The coop is the pen: walk into it with the chicken following and it follows you in and stays there with the pen's hens (saved as in the pen). Tap it to pick it up and carry it out; set it down outside the pen and it follows you again"
-    questions: "Only the jeep's own chicken follows, or any chicken you set down outside the pen?"
+    questions: "Answered by S190: rank-5 leaders follow the player and young chickens follow their own leader."
     seen_when: "walk into the pen with the chicken following: it stays inside when you leave; tap it, carry it out, set it down on the floor: it follows you"
   - id: S188
     said: "get into the ship he will be part of the loading animation. he goes into the back of the hull. and takes up a slot, 5 chickens max per slot."
     date: 2026-12-03
     area: whole-game
     kind: change
-    status: planned
+    status: built
     step: R6
     want: "Get into the ship with a chicken following and it is part of the loading animation: it hops into the back of the hold and takes up a ship slot. Chickens share a slot, 5 to a slot (each one still a named individual); this changes S34"
     questions: none
@@ -1839,6 +1841,46 @@ ideas:
     want: "Three practice targets stand in the station: tap one from the jeep and the chicken shoots it; a few hits break it, and it comes back after a while so you can keep testing"
     questions: none
     seen_when: "three targets on the station floor; in the jeep, the chicken shoots them and they break and come back"
+  - id: S190
+    said: "change the chicken that can switch seates as a rank 5 chicken. If you carry a rank 5 chicken the chickens that follow that one will go with you. but will run and be scared."
+    date: 2026-12-03
+    area: chickens
+    kind: change
+    status: built
+    step: R6
+    want: "A rank-5 leader can drive and follows the player again after they start walking. Its rank-1 or rank-2 flock roams while the player rests, then follows only that leader after a delay. The young hens run nervously when near the carried leader."
+    questions: none
+    seen_when: "carry or set down a rank-5 leader near young hens, walk, stop, then walk again; the young hens wait and run after that leader."
+  - id: S191
+    said: "rank 5 chickens will get into the jeep occupy the passenger or the gun (TWO 5 star chickens will stay with you, if a 5 star chicken doesnt have a spot like if you are playing coop. they will go into the trailer)."
+    date: 2026-12-03
+    area: chickens
+    kind: feature
+    status: built
+    step: R6
+    want: "Up to two rank-5 hens can ride in the jeep; another human takes priority and a displaced rank-5 hen rides in the trailer. Younger flock members chase the jeep or jump into the trailer when slow and close. Young hens left far behind give up and run off."
+    questions: none
+    seen_when: "take two rank-5 hens in the jeep, board a second person in the seat rules, then stop near a young hen or drive away from one for several seconds."
+  - id: S192
+    said: "you can only have two 5 ranked chicken inside the spaceship. you can load as many other chickens you want if you have room (max 12)."
+    date: 2026-12-03
+    area: inventory
+    kind: rule
+    status: built
+    step: R6
+    want: "The ship holds at most two rank-5 chickens and twelve lower-rank chickens, limited further by available cargo slots. Each slot can hold up to five named chickens."
+    questions: none
+    seen_when: "the third rank-5 or thirteenth lower-rank chicken stays behind even if there is room in a slot."
+  - id: S193
+    said: "anyways look at what the rules were tell me them and incorporate into the new game"
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: planned
+    step: R13
+    want: "Carry Chicken Planet's care, egg delivery, hatching, growth, school ranks, army training, farmer chores, garden and building rules forward. Preserve glass, cap, backpack, jetpack and role hats, plus the waddle, peck, hover and frightened run from the old farm."
+    questions: none
+    seen_when: "raise a chick, work through the same five school ranks and gear, train a soldier or turn a rank-five chicken into a farmer, then load the flock."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
@@ -1967,7 +2009,7 @@ guardrails:
     why: "one way to hold things everywhere, room for new items, and nothing lost except by a drop or a rule"
     from: S28, S30, S31, S32, S34, S38, S52, P7
     status: built
-    built_by: src/core/inventory.js and lists.js; tests: stacks, full refuses, chickens one per slot, every change an event (R3)
+    built_by: src/core/inventory.js and lists.js; tests cover stacks, full containers, individual chickens and the ship's flock limits (R3, R6)
   - id: G14
     rule: "One wallet and one garage: currency and owned assets live in one place in the save; a mode reads and spends them through core, never keeps its own copy (the owner rule for saving already blocks a mode's own storage)"
     why: "the same jeep and the same stars in every mode"

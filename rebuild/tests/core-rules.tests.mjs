@@ -10,7 +10,7 @@ import { stockLists } from '../src/core/lists.js';
 import { fromLegacy } from '../src/core/legacy.js';
 import { upgrade, write } from '../src/core/save.js';
 import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoShip } from '../src/core/home.js';
-import { put } from '../src/core/inventory.js';
+import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 
 const { run, assert, REBUILD } = fixture;
@@ -31,6 +31,32 @@ const rules = changes => ({ ...RULES, ...changes });
 
 const tests = {
   'shipSlotsDefault: a new ship has this many slots': () => assert.equal(newSave().ship.slots.length, RULES.shipSlotsDefault),
+  'shipChickenPerSlot: five named chickens share one slot and come out individually': () => {
+    const save = newSave();
+    save.ship = makeContainer(1);
+    const flock = Array.from({ length: 6 }, (_, i) => ({ id: `young${i}`, xp: 0, at: 'ship' }));
+    save.chickens.push(...flock);
+    assert.deepEqual(flock.map(c => putChicken(save.ship, lists, save.chickens, c.id)), [true, true, true, true, true, false]);
+    assert.equal(fromShip(save, 0), true);
+    assert.equal(save.hands.who, 'young0');
+    assert.deepEqual(chickenIds(save.ship.slots[0]), ['young1', 'young2', 'young3', 'young4']);
+    startTrip(save);
+    explode(save);
+    assert.ok(flock.slice(1, 5).every(c => c.at === 'lost'));
+    assert.deepEqual(save.trip.lost.map(e => e.who), ['young1', 'young2', 'young3', 'young4']);
+  },
+  'shipLeaderLimit: a third rank-five chicken cannot board': () => {
+    const leaders = [0, 1, 2].map(i => ({ id: `leader${i}`, xp: 18 }));
+    const ship = makeContainer(3);
+    assert.deepEqual(leaders.map(c => putChicken(ship, lists, leaders, c.id)), [true, true, false]);
+  },
+  'shipOtherChickenLimit: twelve lower-rank chickens may board even with two leaders aboard': () => {
+    const flock = Array.from({ length: 15 }, (_, i) => ({ id: `chicken${i}`, xp: i < 2 ? 18 : 12 }));
+    const ship = makeContainer(5);
+    assert.ok(flock.slice(0, 14).every(c => putChicken(ship, lists, flock, c.id)));
+    assert.equal(putChicken(ship, lists, flock, flock[14].id), false);
+    assert.equal(ship.slots.flatMap(chickenIds).length, 14);
+  },
   'startingCargo: a new ship comes with this cargo, and a save with crates already gets none': () => {
     const cargo = newSave().ship.slots.filter(Boolean);
     assert.deepEqual(cargo, RULES.startingCargo.map(c => ({ ...c })));

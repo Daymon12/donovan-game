@@ -72,6 +72,7 @@ export function stationBlockers(getGate = () => null, getSlots = () => [], getLo
 }
 
 const inBox = (p, b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2;
+export const inPen = (point, layout) => inBox(point, layout.box('pen'));
 
 // The waypoints from one spot to another: through the pen's gap when one of them is in the pen and the other is not.
 export function penRoute(from, to, L = createLayout()) {
