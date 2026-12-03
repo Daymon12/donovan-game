@@ -1213,6 +1213,14 @@ ideas:
     questions: none
     seen_when: "fly at a ladder and he grabs it; tap mid-ladder and he stops there; tap the floor and he jets off the ladder"
     built: "Built 2026-12-02 in the kit's walker (climbTo, a short burn when he lets go) and the station's ladder taps"
+  - id: S129
+    said: "ok i want all the spaceships to have to have a cargo opening in the back like this. and a hindge for the cockpit to open as well. clicking the back of the ship opens and closes the circles on the ground like you are opening and closing the cargo bin. and to get in you select the front. the cockpit closes and the cargo opening closes as well."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Every ship has a cargo opening at its back with a hinged ramp (like the picture the owner sent) and a hinged cockpit that opens. Tapping the back of the ship opens or closes the cargo bin, and the slot circles on the floor show or hide with it. Tapping the front gets him in: the cockpit closes and the cargo opening closes too"
+    questions: "When the bin is closed are the circles hidden (today they are always in view, S52)?; Does the cockpit open when he walks up or climbs out, and does getting out open it?; The ramp lowers onto the floor at the back, where the stairs up to the pad now are: should the stairs and the ramp be one thing, or the stairs move to a side?; Do ships built in the ship builder all get this opening, whatever their shape (the back is the tail end)?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
