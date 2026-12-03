@@ -1681,6 +1681,17 @@ ideas:
     questions: none
     seen_when: "get in: he sits in the cockpit under a glass canopy with front and side windows; pinch out and the camera pulls well back"
     built: "Built 2026-12-03: the camera can pull back to 4200 while he is aboard (kit/camera.js reach), a raised see-through canopy (roof, sloping windscreen, side and rear windows in a steel frame) and a pilot in the seat in his own jacket while he is aboard (kit/ship/hangar.js)"
+  - id: S175
+    said: "it wont load"
+    date: 2026-12-03
+    area: shell
+    kind: change
+    status: planned
+    step: R6
+    want: "The preview always runs the newest game files together: after an update it never mixes a new file with an old copy the browser kept"
+    questions: none
+    seen_when: "after an update the game loads without needing a refresh"
+    built: "Built 2026-12-03: rebuild/tools/serve.cjs, the preview's dev server (.claude/launch.json 'game'), sends Cache-Control: no-cache on every file"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
