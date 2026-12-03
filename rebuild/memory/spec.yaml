@@ -1190,6 +1190,17 @@ ideas:
     built: "Built blocky 2026-12-02: kit floors (surfaces, floorAt, ladders in the walker) and the station's deck, two ladders, railing with gaps, landing pad with stairs on the ship (its tail toward the stairs), the cargo row beyond the stairs"
     questions: none
     seen_when: "a platform deck on the back wall reached by a ladder (tap it or run into it) with a railing; stairs up to the ship's landing pad, which turns with the ship"
+  - id: S127
+    said: "you can exit the ladder mid climb as well. or make the person switch directions. click towards the top of the ladder makes him go up. click towards the bottom it goes down. click and hold on the bottom he will jet off and go there. click and hold at the top, he will move slightly faster."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "On a ladder he can change his mind: a tap towards the top sends him up, towards the bottom down, a tap elsewhere lets go of the ladder (and he goes there); a hold on the lower part lets go and the jetpack takes him there; a hold on the upper part climbs a little faster while it is held"
+    questions: none
+    seen_when: "mid climb, tap above, below and off the ladder; hold below to jet away, hold above to climb faster"
+    built: "Built 2026-12-02 in the kit's walker and jetpack controls, so every ladder works this way"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

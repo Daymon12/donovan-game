@@ -13,10 +13,12 @@
 import { swing, dangle } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
-  gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400, climbSpeed: 0.1 });
+  gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
+  climbSpeed: 0.1, climbFast: 1.6 });
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
-  let climbing = null, goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
+  let climbing = null, released = null, quick = false; // (the ladder he is on, the one he let go of, climbing faster)
+  let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
   const light = on => {
@@ -57,6 +59,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // Walk to {x, z}, through the via points first (a gate); arrive() runs once on getting there (or never, if a new
     // goal replaces it or something blocks the way).
     goTo(point, arrive = null, via = []) {
+      if (climbing) walker.leave(); // (a new place to go lets go of the ladder)
       goal = { x: point.x, z: point.z, arrive, via: [...via] };
     },
     stop() {
@@ -67,6 +70,20 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     },
     get climbing() {
       return !!climbing;
+    },
+    // On a ladder he can change his mind (S125): go up or down from where he is, climb faster while held, or let go (he
+    // falls from there; the ladder will not grab him again until he is clear of it).
+    climbWay(dir) {
+      if (climbing) climbing.dir = dir;
+    },
+    climbFast(on) {
+      quick = on;
+    },
+    leave() {
+      if (!climbing) return;
+      released = climbing.ladder;
+      climbing = null;
+      quick = false;
     },
     // Up the ladder from its foot, or down from its top (the same as running into it).
     climb(ladder) {
@@ -134,7 +151,9 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   function grab() {
     const p = node.position;
     if (!goal && !jet) return;
+    if (released && !ladders.some(l => l === released && Math.hypot(p.x - l.at.x, p.z - l.at.z) < l.r + 10)) released = null;
     for (const l of ladders) {
+      if (l === released) continue;
       const foot = Math.hypot(p.x - l.base.x, p.z - l.base.z) < l.r, edge = Math.hypot(p.x - l.edge.x, p.z - l.edge.z) < l.r;
       if (foot && p.y < l.height - 30) return startClimb(l, 1);
       if (edge && p.y >= l.height - 5) return startClimb(l, -1);
@@ -155,12 +174,13 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   }
   function climbStep(dtMs) {
     const { ladder, dir } = climbing, p = node.position;
-    p.y += dir * tuning.climbSpeed * dtMs;
+    p.y += dir * tuning.climbSpeed * (quick ? tuning.climbFast : 1) * dtMs;
     if (node.legs) swing(node, clock * tuning.speed);
     if (dir > 0 ? p.y < ladder.height : p.y > 0) return undefined;
     const to = dir > 0 ? ladder.top : ladder.bottom;
     [p.x, p.z, p.y] = [to.x, to.z, dir > 0 ? ladder.height : 0];
     climbing = null;
+    quick = false;
     return undefined;
   }
   // Got to the aim point: a waypoint moves on to the next, the goal arrives.

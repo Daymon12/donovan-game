@@ -288,6 +288,32 @@ run({
     assert.equal(w.jetting, false, 'and the flame goes out');
     person.dispose();
   },
+  'on a ladder he can change his mind: reverse, climb faster, or let go and fall without being grabbed again (S125)': () => {
+    const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
+    const person = makePerson(scene), w = createWalker(person, { ladders: [ladder], blockers: createBlockers() });
+    w.climb(ladder);
+    for (let i = 0; i < 30; i++) w.update(16);
+    const high = person.position.y;
+    w.climbWay(-1);
+    for (let i = 0; i < 10; i++) w.update(16);
+    assert.ok(person.position.y < high, 'a tap below turns him round, mid climb');
+    const slow = high - person.position.y;
+    w.climbWay(1);
+    w.climbFast(true);
+    const before = person.position.y;
+    for (let i = 0; i < 10; i++) w.update(16);
+    assert.ok(person.position.y - before > slow * 1.4, 'held at the top he climbs faster');
+    w.climbFast(false);
+    w.leave();
+    assert.equal(w.climbing, false);
+    for (let i = 0; i < 60; i++) w.update(16);
+    assert.equal(w.climbing, false, 'the ladder does not grab him again as he falls past it');
+    assert.equal(person.position.y, 0, 'he fell to the floor');
+    w.climb(ladder);
+    w.goTo({ x: 300, z: 0 });
+    assert.equal(w.climbing, false, 'a new place to go lets go of the ladder');
+    person.dispose();
+  },
   'at the top the jetpack sputters: the flame flickers while he starts to sink, then it cuts out and he falls fast (S107)': () => {
     const person = makePerson(scene), w = createWalker(person);
     w.jetpack(true);

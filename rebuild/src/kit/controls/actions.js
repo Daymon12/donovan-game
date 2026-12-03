@@ -59,8 +59,10 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
 // the floor), brings them down and they keep running to where the finger was. A quick tap just walks. The walker cuts
 // the jetpack out at its top height (S102). A hold on a thing with its own hold (a slot, a crate) is that thing's.
 // walker: kit/walker.js; canFly() says no while the player cannot fly (in the ship).
-export function addJetpack(actions, walker, { canFly = () => true } = {}) {
-  let steering = null; // 'walk': he follows the finger on foot; 'jet': the jetpack follows it
+// On a ladder (S125) a hold on its upper part climbs faster for as long as it is held, and a hold on its lower part lets go
+// and the jetpack takes him there. ladderKind: the kind of the ladders.
+export function addJetpack(actions, walker, { canFly = () => true, ladderKind = 'ladder' } = {}) {
+  let steering = null; // 'walk': he follows the finger on foot; 'jet': the jetpack follows it; 'fast': a quick climb
   const start = (point, gesture) => {
     if (!point) return;
     const jet = canFly() && (walker.walking || !!gesture?.again); // (already going, or click then click and hold: S121, S123)
@@ -68,6 +70,20 @@ export function addJetpack(actions, walker, { canFly = () => true } = {}) {
     walker.goTo(point);
     if (jet) walker.jetpack(true);
   };
+  const grip = ({ point, gesture }) => {
+    if (!walker.climbing) return start(point, gesture);
+    if (point.y >= walker.node.position.y) {
+      steering = 'fast';
+      walker.climbWay(1);
+      walker.climbFast(true);
+    } else if (canFly()) {
+      steering = 'jet';
+      walker.goTo(point); // (lets go of the ladder)
+      walker.jetpack(true);
+    }
+    return undefined;
+  };
+  actions.on(ladderKind, { hold: grip });
   const follow = ({ point }) => { if (steering && point) walker.goTo(point); };
   actions.on('person', { hold: ({ node, gesture }) => start(node.position, gesture) });
   actions.on('ground', {
@@ -80,6 +96,7 @@ export function addJetpack(actions, walker, { canFly = () => true } = {}) {
   actions.handle = gesture => {
     if ((gesture.type === 'holdEnd' || gesture.type === 'dragEnd') && steering) {
       if (steering === 'jet') walker.jetpack(false);
+      if (steering === 'fast') walker.climbFast(false);
       steering = null;
       return 'jetpack';
     }

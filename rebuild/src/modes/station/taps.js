@@ -94,8 +94,12 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   // A ladder: walk to its foot (or its top edge from the deck) and climb, as running into it does (S125). The deck sends
   // him to the nearer ladder when he is below it, and walks him about when he is up there.
   const ladders = deckLadders();
-  const toLadder = l => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l));
-  on('ladder', { tap: ({ node }) => toLadder(node.ladder) });
+  const toLadder = (l, point) => {
+    if (walker.climbing) return walker.climbWay(point?.y >= s.player.position.y ? 1 : -1); // (towards the tap, on the ladder)
+    return toFoot(l);
+  };
+  const toFoot = l => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l));
+  on('ladder', { tap: ({ node, point }) => toLadder(node.ladder, point) });
   on('deck', {
     tap: ({ point }) => {
       if (s.player.position.y >= TUNING.deck.y - 5) return walk(point);

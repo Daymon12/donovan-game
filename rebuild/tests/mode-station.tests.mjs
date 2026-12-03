@@ -649,6 +649,43 @@ run({
     assert.equal(s.player.position.y, 0, 'a tap on the ladder from the deck brings him down');
     assert.ok(s.player.position.z < TUNING.deck.z - TUNING.deck.d / 2, 'in front of the deck');
   },
+  'on a ladder: a tap above him goes up, below goes down, elsewhere lets go; a hold above climbs faster, below jets off there (S125)': () => {
+    const { s, scene, place, byKind } = enter();
+    const ladder = byKind('ladder').find(n => n.ladder.x > 0), L = ladder.ladder, p = s.player.position, actions = place.parts.actions;
+    const mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === ladder) return true; return false; });
+    const on = (type, y) => {
+      scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: { x: L.x, y, z: L.at.z } };
+      actions.handle({ type, x: 5, y: 5 });
+    };
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    const moved = n => { const y = p.y; step(n); return p.y - y; };
+    on('tap', 100);
+    step(170);
+    assert.ok(p.y > 0 && p.y < TUNING.deck.y, 'he walked to the foot and is climbing');
+    step(20);
+    const normal = moved(10);
+    assert.ok(normal > 0, 'up');
+    on('tap', 5);
+    assert.ok(moved(10) < 0, 'a tap towards the bottom sends him down');
+    on('tap', 250);
+    assert.ok(moved(10) > 0, 'a tap towards the top sends him up');
+    on('hold', 250);
+    assert.ok(moved(10) > normal * 1.4, 'held towards the top he climbs faster');
+    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    assert.ok(Math.abs(moved(10) - normal) < 1e-6, 'and at the normal pace again when let go');
+    on('hold', 5);
+    step(2);
+    assert.equal(s.player.flame.enabled, true, 'a hold towards the bottom lights the jetpack and lets go of the ladder');
+    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    step(200);
+    assert.equal(p.y, 0, 'he came down');
+    on('tap', 100);
+    step(170);
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x: 0, y: 0, z: 0 } };
+    actions.handle({ type: 'tap', x: 5, y: 5 });
+    step(300);
+    assert.equal(p.y, 0, 'a tap off the ladder lets go: he is on the floor and goes there');
+  },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();
     place.exit();
