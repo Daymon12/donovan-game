@@ -54,7 +54,18 @@ export function enter(save = newSave()) {
     place.parts.actions.handle({ type, x: 5, y: 5 });
     for (let i = 0; i < 30; i++) place.update(16);
   };
-  return { scene, place, ui, save, kept, tap, gesture, listeners, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
+  // Takes hold of a floating node again and drags it, with the finger still down, to a spot on the floor (two moves, like a finger).
+  const moveTo = (node, x, z) => {
+    gesture('hold', node);
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    for (const [px, pz] of [[x + 40, z + 30], [x, z]]) {
+      scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: px, y: 0, z: pz } };
+      place.parts.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+      for (let i = 0; i < 120; i++) place.update(16);
+    }
+  };
+  const emblem = id => ui.children.find(c => c.className.split(' ').pop() === id);
+  return { scene, place, ui, save, kept, tap, gesture, moveTo, emblem, listeners, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
 }
 
 

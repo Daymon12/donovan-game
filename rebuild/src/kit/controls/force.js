@@ -12,8 +12,8 @@
 //   rules.settle()          puts it back exactly where it came from; true when it did. A tap that is not a target does this.
 //   rules.canDiscard()      optional: whether it may be deleted (cargo yes, a chicken never): shows the X beside the player.
 //   rules.rotate()          optional: turns it (a building, a ship part): shows the rotate emblem beside the player.
-//   rules.tapAccepts()      optional: true when a tap on the floating thing itself sets it down where it floats (a building you have
-//                           turned) instead of cancelling.
+//   rules.canConfirm()      optional: true when a check mark shows beside it that sets it down where it floats (a building or the
+//                           ship); a tap anywhere else then cancels.
 //   rules.hover(at)         optional: called each frame with where it floats, so the mode can mark where it would land.
 
 export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9 });
@@ -56,6 +56,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     const list = [];
     if (rules.rotate && (rules.canRotate?.() ?? true)) list.push({ id: 'rotate', press: () => rules.rotate() });
     if (rules.canDiscard?.()) list.push({ id: 'delete', press: () => discard() });
+    if (rules.canConfirm?.()) list.push({ id: 'confirm', press: () => put(state.at, null) });
     choices?.show(list, state.node);
   };
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
@@ -107,7 +108,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     // settles back where it came from (S118). A thing the finger dragged and could not put down stays where it was dragged.
     tap(g) {
       const thing = find(g), pt = pickFloor(g.x, g.y);
-      if (thing?.node === state.node) return state.moved || rules.tapAccepts?.() ? put(state.at, null) : settle();
+      if (thing?.node === state.node) return state.moved ? put(state.at, null) : settle();
       if (pt && (rules.isTarget?.(pt, thing) ?? true)) return put(pt, thing);
       return settle();
     },

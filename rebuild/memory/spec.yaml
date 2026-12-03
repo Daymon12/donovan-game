@@ -1284,6 +1284,17 @@ ideas:
     questions: none
     seen_when: "lift the ship and drag it: the circles go with it; the emblems sit beside it, large, with no blue circle"
     built: "Built 2026-12-02: cargo follows the floating ship's pose each frame; the kit's emblems anchor to the held thing, 84px with no button behind"
+  - id: S135
+    said: "the scale of the button should be smaller, and the blue circle around it should go away, and it should live next to the thing that is being rotated. lets put a checkmark. it just works better, and makes sense. so checkmark sets it at that location. pressing anywhere on the screen cancels it"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The emblems are smaller, just the icon with no blue (or red) circle behind it, and sit next to the thing being moved or turned; a check mark sets a building or the ship down at that spot, and a tap anywhere else cancels it back where it was (the check mark replaces 'tap to set it down'; the earlier dropped check mark S131 comes back in this form)"
+    questions: none
+    seen_when: "lift a building: small emblems beside it (rotate, check mark), no circle behind them; the check mark sets it down; a tap anywhere cancels"
+    built: "Built 2026-12-02: kit emblems 56px with no button, a confirm choice (a canConfirm rule) and buildings are no longer a tap target; the press counts on the finger going down and its click is not a second press"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

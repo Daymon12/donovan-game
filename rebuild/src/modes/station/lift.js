@@ -130,10 +130,10 @@ export function stationLifting({ game, s, scene = null }) {
       if (building) building.node.rotation.y = L.quarter(building.node.rotation.y);
     },
     canRotate: () => !!building,
-    tapAccepts: () => !!building, // (a tap on the building you are moving or turning sets it down: it is not a cancel)
+    canConfirm: () => !!building, // (a building or the ship gets a check mark; a tap anywhere else cancels)
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
-      if (building) return true; // (any clear floor is a place for a building: a tap there puts it down)
+      if (building) return false; // (a building is set down with the check mark: a tap anywhere cancels)
       const target = where(pt, thing);
       return !!target && target.kind !== 'floor';
     },

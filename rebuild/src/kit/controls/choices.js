@@ -1,11 +1,11 @@
 // The choices next to what the force holds (S117): while it holds something, an emblem for each thing you can do with it
-// floats beside that thing, following it on screen: a rotate emblem when it can be turned (a building, a ship
-// part) and an X to delete it when it can be deleted (cargo, never a chicken). This is the owner-approved
-// place for buttons beside Launch. An emblem is only its icon, big, never words (pillar P1).
+// floats beside that thing, following it on screen: a rotate emblem when it can be turned (a building, a ship part), an X to
+// delete it when it can be deleted (cargo, never a chicken) and a check mark to set a building or the ship down where it
+// floats. This is the owner-approved place for buttons beside Launch. An emblem is only its icon, never words (pillar P1).
 import { button } from '../../core/ui.js';
 
-export const ICONS = Object.freeze({ rotate: '🔄', delete: '✖️' });
-const SPACE = 120; // (pixels between two emblems)
+export const ICONS = Object.freeze({ rotate: '🔄', delete: '✖️', confirm: '✔️' });
+const SPACE = 84; // (pixels between two emblems)
 const ABOVE = 80; // (how high above what is held the emblems float, in world units)
 
 // ui: the overlay the buttons go in; canvas: the 3D view (for its size on screen); target: the node they float by unless show()
@@ -35,16 +35,15 @@ export function createChoices({ ui, scene, canvas, target }) {
       this.hide();
       anchor = node;
       shown = list.map(({ id, press }) => {
-        // A press counts the moment the finger lands (the emblem follows the player on screen, and a click is lost when it
-        // moves between the finger going down and coming up); the click that follows it is the same press, not another.
-        let last = -Infinity;
-        const once = () => {
-          if (Date.now() - last < 600) return;
-          last = Date.now();
+        // A press counts the moment the finger lands (the emblem follows the thing on screen, and a click is lost when it moves
+        // between the finger going down and coming up); the click that follows that is the same press, not another.
+        let counted = false;
+        const node = button(ICONS[id], () => (counted ? (counted = false) : press()), { class: `choice ${id}` });
+        node.addEventListener('pointerdown', e => {
+          e.stopPropagation?.();
+          counted = true;
           press();
-        };
-        const node = button(ICONS[id], once, { class: `choice ${id}` });
-        node.addEventListener('pointerdown', e => { e.stopPropagation?.(); once(); });
+        });
         ui.append(node);
         return node;
       });

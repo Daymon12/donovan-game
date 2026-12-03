@@ -1,7 +1,7 @@
 // Tests the station's second story and what moves things round it: the deck and its ladders (src/modes/station/deck.js,
 // src/modes/station/ladders.js), climbing by tap, hold and jetpack, the ship's cargo bay and cockpit that open from its back
 // and front (kit/ship/bay.js), and the placement grid shown while a building is moved (kit/grid.js), with the station test world.
-import { run, assert, TUNING, enter, createLayout } from './helpers/station-world.mjs';
+import { run, assert, TUNING, enter, createLayout, fire } from './helpers/station-world.mjs';
 
 run({
   'the second story: a deck over the back wall, its railing with a gap at each ladder, two ladders (S125)': () => {
@@ -179,5 +179,26 @@ run({
         assert.ok(cells.every(c => c.w > 25 && c.w < 100), 'about the grid size wide');
       }
     }
-  }
+  },
+  'turning a building: the check mark sets it down turned, and a tap anywhere else cancels it back where it was (S134)': () => {
+    const { s, scene, place, gesture, moveTo, emblem } = enter();
+    const before = s.layout.get('pen'), floor = scene.meshes.find(m => m.name === 'floor');
+    gesture('hold', s.rooms.pen);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    fire(emblem('rotate'), 'click');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -300, y: 0, z: 100 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let i = 0; i < 30; i++) place.update(16);
+    assert.equal(s.force.active, false, 'a tap anywhere ends it');
+    assert.deepEqual(s.layout.get('pen'), before, 'and nothing changed: it is back where it was, not turned');
+    gesture('hold', s.rooms.pen);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    fire(emblem('rotate'), 'click');
+    fire(emblem('confirm'), 'click');
+    assert.equal(s.force.active, true, 'turned where it stands it does not fit beside the ladder: the check mark refuses');
+    moveTo(s.rooms.pen, -500, 160);
+    fire(emblem('confirm'), 'click');
+    assert.equal(s.force.active, false, 'the check mark sets it down');
+    assert.deepEqual(s.layout.get('pen'), { x: -500, z: 160, turn: s.layout.quarter(before.turn) }, 'turned, and there');
+  },
 });
