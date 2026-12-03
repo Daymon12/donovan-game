@@ -1297,6 +1297,38 @@ ideas:
     questions: none
     seen_when: "lift a building: small emblems beside it (rotate, check mark), no circle behind them; the check mark sets it down; a tap anywhere cancels"
     built: "Built 2026-12-02: kit emblems 56px with no button, a confirm choice (a canConfirm rule) and buildings are no longer a tap target; the press counts on the finger going down and its click is not a second press"
+  - id: S136
+    said: "in the old game you should have this model, i want you to focus on making it look like this for now. I have blender with the mcp if you need it. or just find a ship that you can use that already has the parts."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The ship in the station looks like the owner's reference picture (grey and orange, swept wings and fins, a square cargo bay at the back with a folding ramp, an X-wing canopy with a seat and buttons inside), as a real model made in Blender (the owner's Blender MCP) or taken from an existing ship that already has those parts, with the canopy and the ramp as hinged pieces the station already opens and shuts (S129). Focus on the look for now"
+    questions: none
+    seen_when: "the starter ship looks like the reference: grey body, orange fins and tips, side pods with slots, a cargo bay with a ramp, an X-wing canopy over a seat and buttons"
+    built: "Built 2026-12-02 in code (kit/ship/hangar.js, plain boxes with the same hinged ramp and canopy); a smoother Blender version of it exists in a separate Blender scene and could replace it (needs a model loader)"
+  - id: S137
+    said: "the ship should be larger. enough that the fighter jeep can be inside."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The ship is much larger, big enough that the fighter jeep (the old game's vehicle) fits inside its cargo bay; everything round it (its circles, footprint, solid, room layout) follows. Putting the jeep inside is a later feature"
+    questions: none
+    seen_when: "the ship is about 2 times as long and wide as before, with a cargo bay wide and tall enough for a jeep"
+    built: "Built 2026-12-02: the grid square for ships is 88 (was 40), the hangar ship 2.2 times larger, the layout follows the ship's real size"
+  - id: S138
+    said: "so the zombie jeep game, and mountain game has a jeep. you should have it so the jeep can park inside. because you will need to do it to take it  to other planets"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "The jeep from the Zombie Jeep and Mountain games can park inside the ship's cargo bay, so it can be taken to other planets"
+    questions: none
+    seen_when: "the starter ship looks like the reference: grey body, orange fins and tips, side pods with slots, a cargo bay with a ramp, an X-wing canopy over a seat and buttons"
+    built: "Built 2026-12-02 in code (kit/ship/hangar.js, plain boxes with the same hinged ramp and canopy); a smoother Blender version of it exists in a separate Blender scene and could replace it (needs a model loader)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

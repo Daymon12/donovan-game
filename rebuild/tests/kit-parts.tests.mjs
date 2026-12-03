@@ -1,5 +1,6 @@
 // Tests R5's kit with a fake Babylon: every model is built and disposed with nothing left behind (kit/paint.js,
-// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js, kit/grid.js), every kind
+// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js, kit/ship/hangar.js,
+// kit/grid.js), every kind
 // of ship part has a model, the controls turn the same pointer moves into the same gestures from a finger and a mouse
 // (kit/controls/gestures.js, guardrail G25), the action map finds the thing under the finger or falls back to the
 // ground (kit/controls/actions.js), solid things that stop a walker (kit/collide.js), the round pads (kit/pad.js), the
@@ -17,6 +18,7 @@ const { makePerson } = await import('../src/kit/person.js');
 const { makeCrate } = await import('../src/kit/crate.js');
 const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src/kit/ship/parts.js');
 const { buildShip } = await import('../src/kit/ship/model.js');
+const { buildHangarShip } = await import('../src/kit/ship/hangar.js');
 const { createBlockers } = await import('../src/kit/collide.js');
 const { createGrid } = await import('../src/kit/grid.js');
 const { makePad } = await import('../src/kit/pad.js');
@@ -301,6 +303,18 @@ run({
     assert.equal(lines().length, 4, 'a new set redraws');
     grid.hide();
     assert.equal(lines().length, 0, 'and it can be taken away');
+  },
+  'the hangar ship (the starter look): built and disposed cleanly, a ship like any other, with a ramp and a canopy that open and shut (S136)': () => {
+    const ship = roundTrip(() => buildHangarShip(scene, { cell: 40, drop: 24 }));
+    assert.equal(ship.kind, 'ship');
+    assert.ok(ship.size.w > 100 && ship.size.h > 100, 'a ship-sized model');
+    assert.deepEqual([ship.bay.open, ship.canopy.open], [false, false]);
+    ship.bay.set(true, true);
+    ship.canopy.set(true, true);
+    assert.deepEqual([ship.bay.amount, ship.canopy.amount], [1, 1]);
+    const again = buildHangarShip(scene, { cell: 20 });
+    assert.ok(Math.abs(again.size.h - ship.size.h / 2) < 1e-9, 'it scales with the grid square');
+    again.dispose();
   },
   'every ship has a cargo bay with a ramp and a hinged canopy over a seat and buttons, shut at first, that swing open and shut (S129)': () => {
     for (const parts of [starterShip(), everyPart()]) {

@@ -548,22 +548,22 @@ run({
   },
   'long press the ship: it lifts like a crate, its row of slots follows where it is set down, and the ship cannot be deleted (S122)': () => {
     const { s, scene, place, gesture, moveTo, emblem, ui, byKind } = enter();
-    const slotX = () => byKind('slot')[0].position.x;
-    const rowBefore = slotX();
+    const slotZ = () => byKind('slot')[0].position.z;
+    const rowBefore = slotZ();
     gesture('hold', s.ship);
     assert.equal(s.force.active, true, 'the ship is lifted');
     const emblems = ui.children.filter(c => c.className.includes('choice')).map(c => c.className.split(' ').pop());
     assert.deepEqual(emblems, ['rotate', 'confirm'], 'rotate and the check mark, never delete');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    moveTo(s.ship, 470, 260);
+    moveTo(s.ship, 520, 90);
     fire(emblem('confirm'), 'click');
     for (let k = 0; k < 20; k++) place.update(16);
     assert.equal(s.force.active, false);
-    assert.deepEqual([s.ship.position.x, s.ship.position.z], [470, 260]);
+    assert.deepEqual([s.ship.position.x, s.ship.position.z], [520, 90]);
     assert.equal(s.ship.position.y, TUNING.ship.y, 'and it hovers where it did');
-    assert.ok(Math.abs(slotX() - (rowBefore + 90)) < 1e-6, 'the row of slots moved with it');
-    assert.equal(s.blockers.blocked(470, 260), true, 'and it is solid where it is now');
-    assert.equal(s.blockers.blocked(380, 260), false, 'not where it was');
+    assert.ok(Math.abs(slotZ() - (rowBefore - 130)) < 1e-6, 'the row of slots moved with it');
+    assert.equal(s.blockers.blocked(520, 90), true, 'and it is solid where it is now');
+    assert.equal(s.blockers.blocked(520, 230), false, 'not where it was');
     assert.ok(gatewayAt(s.layout).x !== undefined, 'the dock gate still finds its gateway');
   },
   'leaving the station leaves nothing behind': () => {

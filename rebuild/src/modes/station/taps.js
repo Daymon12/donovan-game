@@ -72,7 +72,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     // The back of the ship opens and shuts the cargo bin (its circles show with it); the front climbs in (S129).
     tap: ({ point }) => {
       if (s.aboard) return climb(false);
-      if (save.hands) return go(s.ship.position, () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
+      if (save.hands) { // (to its tail, where the bin opens)
+        return go(s.layout.shipFront(), () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
+      }
       if (point && s.layout.atShipBack(point)) {
         s.ship.bay.set(!s.ship.bay.open);
         s.cargo.refresh();

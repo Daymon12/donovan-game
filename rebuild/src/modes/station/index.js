@@ -8,6 +8,7 @@
 // its place. What each tap does is in taps.js.
 import { makePerson } from '../../kit/person.js';
 import { buildShip } from '../../kit/ship/model.js';
+import { buildHangarShip } from '../../kit/ship/hangar.js';
 import { starterShip, usable } from '../../kit/ship/parts.js';
 import { createWalker } from '../../kit/walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../../kit/camera.js';
@@ -28,9 +29,11 @@ import { TUNING } from './tuning.js';
 function buildStation(scene, game) {
   const { lists, save } = game, station = homeOf(save);
   let ship = null; // (built below: the layout asks how long it is)
-  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size.h ?? 120);
+  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 308 });
   const room = buildRoom(scene, lists, station, layout);
-  ship = buildShip(scene, usable(save.shipParts || []) ? save.shipParts : starterShip(), { cell: TUNING.ship.cell });
+  // The starter ship has the hangar look (S136); a ship the player built keeps its own parts.
+  ship = usable(save.shipParts || []) ? buildShip(scene, save.shipParts, { cell: TUNING.ship.cell })
+    : buildHangarShip(scene, { cell: TUNING.ship.cell, drop: TUNING.ship.y - (6 * TUNING.ship.cell) / 40 });
   ship.position.y = TUNING.ship.y;
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });

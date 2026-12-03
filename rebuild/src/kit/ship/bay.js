@@ -7,7 +7,7 @@
 const HINGE_MS = 450;
 
 // A hinged piece: the pivot node turns about x between shut and open angles, moving there over HINGE_MS.
-function hinge(pivot, shut, opened) {
+export function hinge(pivot, shut, opened) {
   let amount = 0, want = false;
   const apply = () => { pivot.rotation.x = shut + (opened - shut) * amount; };
   apply();
