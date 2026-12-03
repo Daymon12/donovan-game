@@ -8,12 +8,12 @@ export const { run, assert } = fixture;
 installBabylon();
 installDom();
 const station = (await import('../../src/modes/station/index.js')).default;
-const { TUNING } = await import('../../src/modes/station/tuning.js');
-const { spotInPen } = await import('../../src/modes/station/pen.js');
-const { gatewayAt } = await import('../../src/modes/station/dock.js');
-const { stationBlockers, penRoute, standBy } = await import('../../src/modes/station/solids.js');
-const { stationSignals } = await import('../../src/modes/station/touch.js');
-const { createLayout, IDS } = await import('../../src/modes/station/layout.js');
+const { TUNING } = await import('../../src/modes/station/tuning.js'); // (the site's numbers, src/kit/site/tuning.js, and the station's)
+const { spotInPen } = await import('../../src/kit/site/pen.js');
+const { gatewayAt } = await import('../../src/kit/site/dock.js');
+const { stationBlockers, penRoute, standBy } = await import('../../src/kit/site/solids.js');
+const { stationSignals } = await import('../../src/kit/site/touch.js');
+const { createLayout, IDS } = await import('../../src/kit/site/layout.js');
 const { ROOM_BUILDERS } = await import('../../src/modes/station/room.js');
 const { stockLists } = await import('../../src/core/lists.js');
 const { fromLegacy } = await import('../../src/core/legacy.js');

@@ -5,7 +5,7 @@
 // the landing runs as it does when he climbs out (station/loading.js exitShip: the bay opens and the cargo and the jeep come out).
 // While it flies, its scaffold stays at the dock, the jeep in its hold rides along out of sight, and what is solid round the dock
 // is not there (s.shipFloating), as when the force lifts it.
-import { createDrive } from '../../kit/jeep.js';
+import { createDrive } from '../jeep.js';
 import { TUNING } from './tuning.js';
 
 const ease = t => t * t * (3 - 2 * t);

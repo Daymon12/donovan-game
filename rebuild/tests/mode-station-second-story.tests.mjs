@@ -1,6 +1,6 @@
-// Tests the station's boarding scaffold, its ladder, and what moves things round it (src/modes/station/scaffold.js,
-// src/modes/station/ladders.js, src/modes/station/jeep.js, src/modes/station/jeep-park.js, src/modes/station/loading.js,
-// src/modes/station/snap.js, src/modes/station/ship-physics.js), climbing by tap,
+// Tests the station's boarding scaffold, its ladder, and what moves things round it (src/kit/site/scaffold.js,
+// src/kit/site/ladders.js, src/kit/site/jeep.js, src/kit/site/jeep-park.js, src/kit/site/loading.js,
+// src/kit/site/snap.js, src/kit/site/ship-physics.js), climbing by tap,
 // hold and jetpack, the
 // ship's cargo bay and cockpit that open from its back and front (kit/ship/bay.js), and the placement grid shown while a building is
 // moved (kit/grid.js), with the station test world.

@@ -3,15 +3,15 @@
 // (S51). Hold a crate or a chicken and the force lifts it to drag or place. A move that
 // cannot happen shakes the thing that refused it (feel.js). Press and hold the floor and the jetpack follows the finger
 // (S101, the kit's one way, the same in every place).
-import { addTouch } from '../../kit/controls/touch.js';
-import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
+import { addTouch } from '../controls/touch.js';
+import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
 import { inPen, penRoute, standBy } from './solids.js';
 import { leadsFlock } from '../../core/chickens.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { stationSignals } from './touch.js';
-import { createForce, addForce } from '../../kit/controls/force.js';
-import { createChoices } from '../../kit/controls/choices.js';
+import { createForce, addForce } from '../controls/force.js';
+import { createChoices } from '../controls/choices.js';
 import { stationLifting } from './lift.js';
 import { addLadderTaps } from './ladders.js';
 import { addJeepTaps } from './jeep.js';

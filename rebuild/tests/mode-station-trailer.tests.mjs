@@ -1,4 +1,4 @@
-// Tests trailer parking, box taps and launch through src/modes/station/trailer.js, src/modes/station/parking-pads.js and loading.js.
+// Tests trailer parking, box taps and launch through src/kit/site/trailer.js, src/kit/site/parking-pads.js and loading.js.
 import { run, assert, enter, newSave, home, TUNING, RULES, fire } from './helpers/station-world.mjs';
 import { aboardChickenIds } from '../src/core/inventory.js';
 import { CRATE_SIZE } from '../src/core/shuttle.js';

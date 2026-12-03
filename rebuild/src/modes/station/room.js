@@ -5,8 +5,8 @@
 import { modelRoot, place, glow } from '../../kit/paint.js';
 import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
-import { IDS } from './layout.js';
-import { GATE } from './dock.js';
+import { IDS } from '../../kit/site/layout.js';
+import { GATE } from '../../kit/site/dock.js';
 
 const M = () => BABYLON.MeshBuilder;
 

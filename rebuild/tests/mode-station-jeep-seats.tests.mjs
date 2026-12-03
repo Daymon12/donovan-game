@@ -1,4 +1,4 @@
-// Tests the station jeep's seats (src/modes/station/jeep.js) with the station test world: he climbs out on the side of the seat
+// Tests the station jeep's seats (src/kit/site/jeep.js) with the station test world: he climbs out on the side of the seat
 // he is in (S182); the jeep's own chicken is a veteran, so a tap on the jeep swaps it to the wheel and him to the gun, where a tap
 // still drives and a hold fires the gun at the finger, and another tap swaps them back (S183).
 import { run, assert, TUNING, enter } from './helpers/station-world.mjs';

@@ -1,8 +1,8 @@
 // The pen's chickens (S6): one hen for each chicken the station's pen holds, wandering inside the fence and resting
 // now and then. A chicken new to the pen (coming home, or put down by the player) starts where it is and walks in by
 // itself. sync(ids, from) makes the hens match the save: missing ones appear at from and walk home, gone ones go.
-import { makeHen } from '../../kit/hen.js';
-import { createWalker } from '../../kit/walker.js';
+import { makeHen } from '../hen.js';
+import { createWalker } from '../walker.js';
 import { TUNING } from './tuning.js';
 import { createLayout } from './layout.js';
 import { escapePoint, inPen } from './solids.js';

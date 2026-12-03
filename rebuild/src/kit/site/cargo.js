@@ -2,11 +2,11 @@
 // row of pads always in view in front of it (S94: hidden slots left nothing to find), a crate on every filled floor
 // spot, the loose crates on the open floor (S111), and whatever the player carries, held out in front of them in both
 // hands (S103). refresh() redraws them all from the save after every move.
-import { makeCargoItem, makeCrate } from '../../kit/crate.js';
+import { makeCargoItem, makeCrate } from '../crate.js';
 import { looseOf } from '../../core/home.js';
-import { makeHen } from '../../kit/hen.js';
-import { modelRoot } from '../../kit/paint.js';
-import { makePad } from '../../kit/pad.js';
+import { makeHen } from '../hen.js';
+import { modelRoot } from '../paint.js';
+import { makePad } from '../pad.js';
 import { TUNING } from './tuning.js';
 import { chickenIds } from '../../core/inventory.js';
 

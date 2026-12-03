@@ -9,9 +9,9 @@
 // is the walker as the controls should see it, steering the jeep while he drives. The chicken shoots the station's targets
 // (targets.js): the nearest, or the one he tapped (gun.focus(target), S185). Out of the jeep, the chicken follows him once he walks
 // off (follower.js, S186), and hops back in when he comes back or gets in.
-import { makeJeep, createDrive, SIZE, DOORS } from '../../kit/jeep.js';
-import { createSeats } from '../../kit/jeep-seats.js';
-import { createJeepGun } from '../../kit/jeep-gun.js';
+import { makeJeep, createDrive, SIZE, DOORS } from '../jeep.js';
+import { createSeats } from '../jeep-seats.js';
+import { createJeepGun } from '../jeep-gun.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { chickenRank } from '../../core/chickens.js';
 import { TUNING } from './tuning.js';

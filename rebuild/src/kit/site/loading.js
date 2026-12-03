@@ -10,8 +10,8 @@ import { scoopLoose } from '../../core/home.js';
 import { chickenIds } from '../../core/inventory.js';
 import { leadsFlock } from '../../core/chickens.js';
 import { CRATE_SIZE, STACK_WIDE } from '../../core/shuttle.js';
-import { BAY } from '../../kit/ship/hangar.js';
-import { swing } from '../../kit/person.js';
+import { BAY } from '../ship/hangar.js';
+import { swing } from '../person.js';
 import { TUNING } from './tuning.js';
 
 const ease = t => t * t * (3 - 2 * t);

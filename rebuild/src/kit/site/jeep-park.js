@@ -2,10 +2,10 @@
 // the jeep driving itself into the bay (it drives to the foot of the ramp, climbs it and goes in; the bay shuts and it is
 // inside) and out again (the bay opens, it backs down the ramp onto the square), and where the jeep is kept in the save
 // (core/home.js placeJeep): on either parking rectangle, on the floor, or in the ship.
-import { createGrid } from '../../kit/grid.js';
-import { SIZE } from '../../kit/jeep.js';
+import { createGrid } from '../grid.js';
+import { SIZE } from '../jeep.js';
 import { jeepOf, jeepOnShip, placeJeep } from '../../core/home.js';
-import { BAY } from '../../kit/ship/hangar.js';
+import { BAY } from '../ship/hangar.js';
 import { TUNING } from './tuning.js';
 import { PARKING_IDS } from './layout.js';
 

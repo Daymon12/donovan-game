@@ -1,6 +1,6 @@
 // Force placement for the two station parking rectangles away from the ship's ramp.
 import { placeBuilding, looseOf } from '../../core/home.js';
-import { createGrid } from '../../kit/grid.js';
+import { createGrid } from '../grid.js';
 import { PARKING_IDS } from './layout.js';
 import { TUNING } from './tuning.js';
 

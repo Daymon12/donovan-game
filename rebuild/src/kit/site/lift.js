@@ -4,8 +4,8 @@
 import {
   fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
 } from '../../core/home.js';
-import { lightPad } from '../../kit/controls/touch.js';
-import { createGrid } from '../../kit/grid.js';
+import { lightPad } from '../controls/touch.js';
+import { createGrid } from '../grid.js';
 import { snapLoose } from './snap.js';
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';

@@ -1,6 +1,6 @@
-// Tests the jeep's chicken following him on foot (src/modes/station/follower.js, S186) from a new save: near the jeep it stays on
+// Tests the jeep's chicken following him on foot (src/kit/site/follower.js, S186) from a new save: near the jeep it stays on
 // the gun; once he walks off it hops down and follows a little way behind; back at the jeep it hops onto the gun again, and if he
-// gets in while it follows it hops in with him. The flocks are in src/modes/station/flock.js and src/modes/station/jeep-flock.js.
+// gets in while it follows it hops in with him. The flocks are in src/kit/site/flock.js and src/kit/site/jeep-flock.js.
 import { run, assert, TUNING, enter, newSave, home } from './helpers/station-world.mjs';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

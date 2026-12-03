@@ -2,7 +2,7 @@
 // shows it was touched. Pads (the ship's slots and the floor spots) are rings that rest dim and go bright; the other
 // things glow a little. The ground has nothing to light. A kind added to the action map must be added here: a test
 // fails when one is missing.
-import { lightPad, lightModel } from '../../kit/controls/touch.js';
+import { lightPad, lightModel } from '../controls/touch.js';
 
 export function stationSignals(scene) {
   const model = (node, level) => lightModel(scene, node, level);

@@ -2,11 +2,11 @@
 import { canPutBoxItem, looseOf, putBoxItem, takeBoxItem } from '../../core/home.js';
 import { trailerOf, unpackTrailer } from '../../core/trailer.js';
 import { chickenIds } from '../../core/inventory.js';
-import { makeCargoItem } from '../../kit/crate.js';
-import { makeHen } from '../../kit/hen.js';
-import { makePad } from '../../kit/pad.js';
-import { lightPad } from '../../kit/controls/touch.js';
-import { modelRoot } from '../../kit/paint.js';
+import { makeCargoItem } from '../crate.js';
+import { makeHen } from '../hen.js';
+import { makePad } from '../pad.js';
+import { lightPad } from '../controls/touch.js';
+import { modelRoot } from '../paint.js';
 import { TUNING } from './tuning.js';
 
 const { pad, gap, offset } = TUNING.inspection;

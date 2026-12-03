@@ -4,7 +4,7 @@
 // the jetpack flies over them. Everything follows where each building stands and how it is turned (layout.js, S122): a solid
 // reads the layout each time it is asked. The pen has no way in but its gap, so penRoute gives the waypoints that take a
 // walker through it. Numbers are in tuning.js.
-import { createBlockers } from '../../kit/collide.js';
+import { createBlockers } from '../collide.js';
 import { RULES } from '../../core/rules.js';
 import { GATE } from './dock.js';
 import { createLayout } from './layout.js';

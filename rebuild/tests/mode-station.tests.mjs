@@ -1,8 +1,8 @@
-// Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
-// src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
-// src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js, src/modes/station/touch.js,
-// src/modes/station/lift.js, src/modes/station/inspection.js, src/modes/station/layout.js, src/modes/station/scaffold.js,
-// src/modes/station/ladders.js) and the moves it makes in the save
+// Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/kit/site/pen.js,
+// src/kit/site/cargo.js, src/modes/station/launch.js, src/kit/site/tuning.js, src/kit/site/taps.js,
+// src/kit/site/feel.js, src/kit/site/dock.js, src/kit/site/solids.js, src/kit/site/touch.js,
+// src/kit/site/lift.js, src/kit/site/inspection.js, src/kit/site/layout.js, src/kit/site/scaffold.js,
+// src/kit/site/ladders.js) and the moves it makes in the save
 // (src/core/home.js) with a fake Babylon and page: every
 // room in the rooms list is built (G8), the ship is parked, Launch is dark, taps move crates between the ship's slots
 // and the floor spots, chickens go from the ship to the pen and back, the pen holds five, the changing room changes

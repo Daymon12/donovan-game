@@ -1,4 +1,4 @@
-// Tests the station's practice targets (src/modes/station/targets.js) with the jeep's chicken gunner, from a new save: three targets
+// Tests the station's practice targets (src/kit/site/targets.js) with the jeep's chicken gunner, from a new save: three targets
 // stand on the floor and are solid (S189); in the jeep the chicken shoots the nearest, a tap on another makes it shoot that one and
 // never steers the jeep there (S185); a few hits break a target and it comes back after a while.
 import { run, assert, TUNING, enter } from './helpers/station-world.mjs';

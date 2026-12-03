@@ -1,8 +1,8 @@
-// Tests flying the ship round the station (src/modes/station/flight.js, S172) with the station test world: aboard, a finger flies
+// Tests flying the ship round the station (src/kit/site/flight.js, S172) with the station test world: aboard, a finger flies
 // the ship up and out over the walls, its scaffold stays at the dock, a tap on the ship in mid-flight does not climb out, and
 // flying back to its docking spot lines it up, lands it on its spot and runs the landing (the bay opens, the cargo comes out).
 // Walking up the ramp into the hold on foot gets him in: the cargo packs in and he takes his seat, the jeep stays out (S173,
-// src/modes/station/loading.js). Aboard he is seen in the cockpit, and a pinch pulls back further (S174).
+// src/kit/site/loading.js). Aboard he is seen in the cockpit, and a pinch pulls back further (S174).
 // At the dock he always gets out by the cockpit and walks to the ladder; walking to the cockpit gets him in (S178).
 // A tap on the scaffold takes him all the way in; he sits down while the hold loads, and it lifts off only once both are done;
 // lifted off at the dock, a tap on the dock lands it again (S179).

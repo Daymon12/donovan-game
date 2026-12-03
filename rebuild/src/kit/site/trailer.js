@@ -1,10 +1,10 @@
 // A towable trailer, its parking square, and four separately accessible cargo boxes.
-import { modelRoot, place } from '../../kit/paint.js';
-import { SIZE } from '../../kit/jeep.js';
-import { createGrid } from '../../kit/grid.js';
+import { modelRoot, place } from '../paint.js';
+import { SIZE } from '../jeep.js';
+import { createGrid } from '../grid.js';
 import { boxFollowingChicken, packTrailer, placeTrailer, trailerOf, unpackTrailer } from '../../core/trailer.js';
 import { chickenIds } from '../../core/inventory.js';
-import { makeCrate } from '../../kit/crate.js';
+import { makeCrate } from '../crate.js';
 import { TUNING } from './tuning.js';
 import { PARKING_IDS } from './layout.js';
 

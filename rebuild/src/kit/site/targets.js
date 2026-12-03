@@ -3,7 +3,7 @@
 // gone; a while later it comes back, so testing can go on. Where they stand, how many hits they take and how long they stay
 // broken are in tuning.js. createTargets(scene, blockers) gives { list, nodes, update }: list() is what the gun may shoot at
 // ({ x, z, r, hit(), node }, the same object each time), nodes() is what a tap may land on. addTargetTaps says what a tap on one does.
-import { modelRoot, place } from '../../kit/paint.js';
+import { modelRoot, place } from '../paint.js';
 import { TUNING } from './tuning.js';
 import { standBy } from './solids.js';
 

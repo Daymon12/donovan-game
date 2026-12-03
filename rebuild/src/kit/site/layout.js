@@ -6,7 +6,7 @@
 import { TUNING } from './tuning.js';
 import { RULES } from '../../core/rules.js';
 import { CRATES_PER_SIDE } from '../../core/shuttle.js';
-import { BAY } from '../../kit/ship/hangar.js';
+import { BAY } from '../ship/hangar.js';
 
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;

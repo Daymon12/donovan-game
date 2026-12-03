@@ -3,8 +3,8 @@ import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { boardShipChicken, letChickenRoam, returnJeepChicken } from '../../core/home.js';
 import { stowTrailerRig, trailerFitsShip, unloadTrailerRig } from '../../core/trailer.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
-import { makeHen } from '../../kit/hen.js';
-import { placeJeepChicken } from '../../kit/jeep.js';
+import { makeHen } from '../hen.js';
+import { placeJeepChicken } from '../jeep.js';
 import { TUNING } from './tuning.js';
 import { escapePoint } from './solids.js';
 

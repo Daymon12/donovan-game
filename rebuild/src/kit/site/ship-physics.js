@@ -1,6 +1,6 @@
 // The starter shuttle's solids and walkable surfaces follow it when it moves or turns in the station.
-import { HEIGHT } from '../../kit/person.js';
-import { BAY, SHELL } from '../../kit/ship/hangar.js';
+import { HEIGHT } from '../person.js';
+import { BAY, SHELL } from '../ship/hangar.js';
 import { TUNING } from './tuning.js';
 
 const tail = -BAY.d, ceiling = BAY.floor + BAY.h, half = BAY.w / 2;

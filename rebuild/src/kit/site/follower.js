@@ -6,8 +6,8 @@
 // jeepHen({ s, kit, followers }) is the jeep's own chicken (S186): it stays on the gun while he stays near the jeep, hops out and
 // follows him once he has got out and walked off (not before he ever rode in it), and hops back on the gun when he comes back to
 // the jeep (or gets in it).
-import { makeHen } from '../../kit/hen.js';
-import { createWalker } from '../../kit/walker.js';
+import { makeHen } from '../hen.js';
+import { createWalker } from '../walker.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { TUNING } from './tuning.js';
 import { penRoute } from './solids.js';

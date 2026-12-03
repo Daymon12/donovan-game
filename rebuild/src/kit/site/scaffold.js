@@ -1,5 +1,5 @@
 // The shuttle's boarding scaffold surrounds the cockpit and follows the ship during station placement (S141).
-import { modelRoot, place } from '../../kit/paint.js';
+import { modelRoot, place } from '../paint.js';
 import { TUNING } from './tuning.js';
 
 const D = TUNING.scaffold;
