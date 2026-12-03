@@ -6,6 +6,7 @@
 // steer. createStationJeep(scene, s, walker) gives { jeep, drive, driving, seat, switchSeat, board, leave, pilot, update }: pilot
 // is the walker as the controls should see it, steering the jeep while he drives.
 import { makeJeep, createDrive, SIZE } from '../../kit/jeep.js';
+import { createSeats } from '../../kit/jeep-seats.js';
 import { TUNING } from './tuning.js';
 
 export function createStationJeep(scene, s, walker, jacket) {
@@ -19,6 +20,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   };
   const drive = createDrive(jeep, { canDrive });
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)
+  const seats = createSeats(); // (the kit's seat rules: with a second person or a chicken in, they decide who sits where, S167)
   const forward = point => {
     const { x, z } = jeep.position, heading = jeep.rotation.y;
     return (point.x - x) * Math.sin(heading) + (point.z - z) * Math.cos(heading);
@@ -36,9 +38,12 @@ export function createStationJeep(scene, s, walker, jacket) {
     get seat() {
       return driving ? seat : null;
     },
+    seats,
     // A tap on the jeep while he is in it: from the wheel to the gun (it coasts to a stop), or back to the wheel.
     switchSeat() {
-      seat = seat === 'driver' ? 'gunner' : 'driver';
+      const next = seats.switchSeat('me');
+      if (!next) return; // (the other seat is taken: with two people in it nobody switches)
+      seat = next;
       if (seat === 'gunner') drive.coast();
       jeep.seatAt(seat);
     },
@@ -55,14 +60,15 @@ export function createStationJeep(scene, s, walker, jacket) {
     board() {
       api.park?.leaveSquare();
       driving = true;
-      seat = 'driver';
-      jeep.seatAt('driver');
+      seat = seats.board('me') ?? 'driver';
+      jeep.seatAt(seat);
       walker.stop();
       s.player.setEnabled(false);
       jeep.setDriver(jacket());
     },
     // Climbs out: beside the driver's door, or at `spot` ({ x, z }) when the jeep is going into the ship.
     leave(spot = null) {
+      seats.leave('me');
       driving = false;
       drive.stop();
       jeep.setDriver(null);

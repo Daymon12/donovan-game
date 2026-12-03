@@ -1603,6 +1603,17 @@ ideas:
     kind: change
     status: raw
     want: "In space there is no station at first: the player builds one from asteroids (with more things to collect), then gets the option to build the station. The new station has no chicken coop, only the option to build one (hinting chickens can come). From the station he can fly to the Zombie Jeep, Chicken or Bird Words planets. On the Zombie Jeep planet he drives Log Road to the zombie field and starts at wave 6; from there he can fly to Log Road or the Mountain peak, which opens the universe and freeplay: the worlds expand and new ones are discovered"
+  - id: S167
+    said: "if there are two people in the jeep. you cant switch. if you are the first to get in you drive. the second person shoots (points and holds bullets go out) long press on the jeep he gets out. the person in the jeep then can switch seats, the other person can get in, whatever seat is available. if there is a chicken with them, he occupys the passenger seat. stays in the seat, if its trained it will go into the gunner if available. if both people get out and walk away like the mechanics are currently they chicken will follow."
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: planned
+    step: R6
+    want: "Jeep seats with more riders: the first person in drives, the second shoots (point and hold, bullets go out); with two people in nobody switches; a long press gets you out, and then the one left can switch and a newcomer takes whatever seat is free. A chicken riding along sits in the passenger seat and stays; a trained one takes the gun when it is free. When both people get out and walk away, the chicken follows"
+    questions: none
+    seen_when: "the seat rules hold in tests now; seen in play once a second player (co-op, R9) and chickens that follow you are in the rebuild"
+    built: "Built 2026-12-03 as the kit's seat rules (kit/jeep-seats.js), which the station's jeep now runs through for its one player. Not built yet: a second person in the jeep (co-op), a chicken riding with you and following you on foot, and the shooting itself"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
