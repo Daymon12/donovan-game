@@ -1588,6 +1588,7 @@ ideas:
     want: "The jeep has two seats, the driver's and the gun's: tap the jeep while in it and he switches seats; long press it and he jumps out; switching out of the driver's seat while it moves lets the jeep coast to a stop. With only one player the turret does not shoot (someone has to be on the gun)"
     questions: none
     seen_when: "in the station: tap the jeep to get in, tap it again and he moves to the gun and the jeep rolls to a stop, tap again and he is back at the wheel, long press and he jumps out"
+    built: "Built 2026-12-03 in the station (station/jeep.js) on the kit jeep (seatAt, and the drive can coast): tap switches seats, a long press jumps out from either seat, leaving the wheel coasts to a stop, on the gun taps do not steer. Shooting is not built yet; when it is, one player alone does not shoot (Zombie Jeep step)"
   - id: S165
     said: "after the log road you get the chickens at the mountain. You find out they are a little smarter than the normal chicken, when they start collecting coins for you. then when you get to the bridge they drive over. You get to the top and the space ship is at the first peak. Its his spaceship, the chickens tell him where there planet is. (no more give chickens to spaceship routine) you land and they ask for help. You can help or you can fly away its up to the person."
     date: 2026-12-03

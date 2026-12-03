@@ -7,8 +7,9 @@ import { modelRoot, place, glow } from './paint.js';
 import { makePerson, UNITS_PER_INCH } from './person.js';
 import { makeHen } from './hen.js';
 
-export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, accel: 900, radius: 34, near: 6, slowBy: 4 });
+export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, coast: 260, accel: 900, radius: 34, near: 6, slowBy: 4 });
 const SEAT = [-11, 0, 9]; // (where the driver sits, in the jeep's own frame: his feet are at the floor and his hips on the seat)
+const GUNNER = [0, 23, -42]; // (where he stands on the gun: on the bed's floor behind the post, S164)
 // Match the Willys MB's length using a single scale for the original model.
 const FRONT = 53.5, REAR = 56.3;
 const SCALE = (132.25 * UNITS_PER_INCH) / (FRONT + REAR);
@@ -135,6 +136,15 @@ export function makeJeep(scene, { paint = 'green', gunner = true } = {}) {
     driver.setEnabled(!!jacket);
     if (jacket) driver.jacket.diffuseColor = BABYLON.Color3.FromHexString(jacket);
   };
+  // Which seat he is in (S164): 'driver', sitting at the wheel, or 'gunner', standing on the bed at the gun, hands on it.
+  jeep.seatAt = seat => {
+    const gun = seat === 'gunner', spot = gun ? GUNNER : SEAT;
+    driver.position.set(spot[0], spot[1] + (gun ? 0 : hips * (1 - 1 / SCALE)), spot[2]);
+    driver.legs.forEach(leg => { leg.rotation.x = gun ? 0 : -1.3; });
+    driver.arms.forEach(arm => { arm.rotation.x = gun ? -1.4 : -1.0; });
+    jeep.seat = seat;
+  };
+  jeep.seat = 'driver';
   jeep.kind = 'jeep';
   jeep.radius = TUNING.radius;
   return jeep;
@@ -144,7 +154,7 @@ export function makeJeep(scene, { paint = 'green', gunner = true } = {}) {
 // is doing (moving, speed, heading). It turns toward the point (the shortest way round) and speeds up, slowing as it gets near;
 // at the point, or when it hits something, it brakes to a stop. A new goTo replaces the last. Faces +z at heading 0.
 export function createDrive(jeep, { blockers = null, canDrive = null, tuning = TUNING } = {}) {
-  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1;
+  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1, coasting = false;
   const num = key => tuning[key] ?? TUNING[key];
   const free = (x, z) => (canDrive ? canDrive(x, z, heading) : !blockers?.blocked(x, z, 0));
   return {
@@ -152,10 +162,16 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
       const next = reverse ? -1 : 1;
       if (gear !== next) speed = 0;
       gear = next;
+      coasting = false;
       goal = { x: point.x, z: point.z };
     },
     stop() {
       goal = null;
+    },
+    // Nobody at the wheel: it rolls on and slows to a stop by itself, gently, instead of braking (S164).
+    coast() {
+      goal = null;
+      coasting = true;
     },
     get moving() {
       return !!goal || speed > 1;
@@ -190,7 +206,7 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
           goal = null;
         }
       }
-      if (!goal) speed = Math.max(0, speed - num('brake') * s);
+      if (!goal) speed = Math.max(0, speed - num(coasting ? 'coast' : 'brake') * s);
       const nx = p.x + Math.sin(heading) * speed * s * gear, nz = p.z + Math.cos(heading) * speed * s * gear;
       if (free(nx, nz)) [p.x, p.z] = [nx, nz];
       else if (free(nx, p.z)) p.x = nx;
