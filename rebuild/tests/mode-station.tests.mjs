@@ -1,7 +1,7 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
 // src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
 // src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js, src/modes/station/touch.js,
-// src/modes/station/lift.js, src/modes/station/layout.js, src/modes/station/deck.js) and the moves it makes in the save
+// src/modes/station/lift.js, src/modes/station/layout.js, src/modes/station/deck.js, src/modes/station/ladders.js) and the moves it makes in the save
 // (src/core/home.js) with a fake Babylon and page: every
 // room in the rooms list is built (G8), the ship is parked, Launch is dark, taps move crates between the ship's slots
 // and the floor spots, chickens go from the ship to the pen and back, the pen holds five, the changing room changes
@@ -730,6 +730,12 @@ run({
     at('tap', 40);
     step(200);
     assert.equal(p.y, 40, 'a tap lower down sends him down to that part and he stops');
+    const aim = { x: 0, y: (120 - 500) / p.z, z: 1 }; // (the finger points at 120 on his ladder)
+    scene.createPickingRay = () => ({ origin: { x: 0, y: 500, z: 0 }, direction: aim });
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x: L.x, y: 0, z: L.base.z - 20 } };
+    actions.handle({ type: 'tap', x: 5, y: 5 });
+    step(200);
+    assert.ok(Math.abs(p.y - 120) < 1e-6, 'a tap beside the thin ladder, on the floor, still means the height the finger points at');
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();

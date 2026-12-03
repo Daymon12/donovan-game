@@ -11,7 +11,7 @@ import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../../kit/controls/force.js';
 import { createChoices } from '../../kit/controls/choices.js';
 import { stationLifting } from './lift.js';
-import { deckLadders } from './deck.js';
+import { addLadderTaps } from './ladders.js';
 import { TUNING } from './tuning.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
@@ -91,26 +91,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   });
   // The pad and its stairs are the ship's: walk onto them, or a long press lifts the whole ship (S125).
   on('pad', { tap: ({ point }) => walk(point), hold: ({ gesture }) => lifting('ship', s.ship)({ gesture }) });
-  // A ladder: walk to its foot (or its top edge from the deck) and climb, as running into it does (S125). The deck sends
-  // him to the nearer ladder when he is below it, and walks him about when he is up there.
-  const ladders = deckLadders();
-  const above = point => point.y >= s.player.position.y + 30; // (a tap above his middle, on the ladder)
-  const toLadder = (l, point) => {
-    if (walker.climbing) return point ? walker.climbTo(point.y) : walker.climbWay(1); // (to where he tapped on the ladder, and stop)
-    return toFoot(l, point);
-  };
-  const toFoot = (l, point) => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l, point?.y ?? null));
-  on('ladder', { tap: ({ node, point }) => toLadder(node.ladder, point) });
-  // Tapping him or the deck's edge while he climbs is a tap on the ladder.
-  actions.on('person', { tap: ({ point }) => (walker.climbing ? walker.climbWay(above(point) ? 1 : -1) : walk(point)) });
-  on('deck', {
-    tap: ({ point }) => {
-      if (walker.climbing) return walker.climbWay(above(point) ? 1 : -1);
-      if (s.player.position.y >= TUNING.deck.y - 5) return walk(point);
-      const here = s.player.position;
-      return toLadder(ladders.sort((a, b) => Math.hypot(a.x - here.x, a.at.z - here.z) - Math.hypot(b.x - here.x, b.at.z - here.z))[0]);
-    },
-  });
+  addLadderTaps({ scene, s, walker, on, actions, walk });
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {
     hold: ({ gesture }) => lifting('changing-room')({ gesture }),
