@@ -33,7 +33,6 @@ function fit() {
 fit();
 window.addEventListener('resize', fit);
 
-ui.innerHTML = '<div class="title" style="top:45%">Loading...</div>';
 const [world] = await Promise.all([
   createWorld(document.getElementById('view'), W, H),
   sound.loadAll(),

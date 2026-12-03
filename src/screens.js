@@ -70,7 +70,6 @@ function waitScreen(world, ui) {
 // (When the app starts mid trip - it was closed out in space - it opens
 // back up in space, with the way home still remembered.)
 let started = false;
-let fromStation = false; // (came through a door of the new game's station: leaving the level goes back there)
 export function showTitle(world, ui) {
   // (Co-op: back from your friend's world, lifting off from that planet.)
   window.coopReturn = (key) => open(world, ui, (w, u) => mainSpace(w, u, { kind: 'planet', key }));
@@ -85,7 +84,6 @@ export function showTitle(world, ui) {
   started = true;
   if (rocks) history.replaceState(null, '', location.pathname);
   if (door) {
-    fromStation = true;
     history.replaceState(null, '', location.pathname);
     open(world, ui, door);
   } else if (showSettings) open(world, ui, settingsScreen);
@@ -95,7 +93,8 @@ export function showTitle(world, ui) {
 }
 
 function titleScreen(world, ui) {
-  if (fromStation) return location.assign('rebuild/');
+  // The space station replaces this screen; only a co-op half (in a frame) still shows it.
+  if (window.parent === window) return location.assign('rebuild/');
   const { W, H } = world;
 
   const title = el('div', 'title');
