@@ -1433,6 +1433,17 @@ ideas:
     questions: none
     seen_when: "tap the square and it swells; drive in, take off, climb out: the back opens, the boxes and the jeep come out"
     built: "Built 2026-12-02: the square pulses when tapped, parking keeps him seated, climbing out unloads and loading scoops up loose crates round the ship (core/home.js scoopLoose)"
+  - id: S148
+    said: "ok hold on i am working to fast and sloppy. the boxes shouldnt be able to be that close to the white circle and not be marked as being in that circle. It should snap to that circle if its that close. (thats why i was confused on that) also the jets should show red like its started, and it should have like wavy motions or something to showcase movement. like its turned on and ready to go."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "A crate lying close to a white circle (a floor spot or a circle of the ship) is in that circle: it snaps in when it is put there and when the station opens, never left beside it; the ship's engines show red flames that ripple while he is aboard, like an engine turned on and ready to go"
+    questions: none
+    seen_when: "put a crate near a circle and it is in it; take off and the jets glow red and ripple"
+    built: "Built 2026-12-02: station/snap.js (every move and on opening; a drop near a ship circle goes into the ship), the hangar ship's two engines with red flames and a core that spool up, ripple and sway while aboard (kit/ship/hangar.js)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

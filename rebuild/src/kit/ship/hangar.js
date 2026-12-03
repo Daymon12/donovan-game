@@ -13,6 +13,48 @@ const LOOK = { grey: '#aeb4c0', steel: '#7d8594', dark: '#2a2f3c', glass: '#1b26
 
 // cell: how many pixels one grid square is (the starter ship is three squares long). drop: how far the hinge of the ramp is above
 // the floor, so the open ramp reaches the floor.
+// The two engines at the back, one at the foot of each pod: a dark nozzle and a red flame with a hotter orange core. They are dark
+// and quiet until jets.set(true) (he is aboard and it is lifting off); then the flames spool up and ripple, each its own way, like an
+// engine turned on and ready to go. update(dtMs) animates them.
+function addJets(scene, root, k, mat) {
+  const M = BABYLON.MeshBuilder, flames = [];
+  for (const side of [-1, 1]) {
+    const pipe = M.CreateCylinder('nozzle', { diameter: 12 * k, height: 8 * k, tessellation: 12 }, scene);
+    const nozzle = place(pipe, mat.dark, root, side * 33 * k, 2 * k, -73 * k);
+    nozzle.rotation.x = Math.PI / 2;
+    for (const [color, diameter, length] of [['#ff2a1a', 11, 34], ['#ffb02e', 6, 22]]) {
+      const cone = M.CreateCylinder('flame', { diameterTop: 0, diameterBottom: diameter * k, height: length * k, tessellation: 10 }, scene);
+      place(cone, glow(scene, color), root, side * 33 * k, 2 * k, -(77 + length / 2) * k);
+      cone.rotation.x = -Math.PI / 2;
+      cone.setEnabled(false);
+      flames.push({ cone, side, length });
+    }
+  }
+  let want = false, level = 0, clock = 0;
+  return {
+    get on() {
+      return want;
+    },
+    get level() {
+      return level;
+    },
+    set(on) {
+      want = on;
+    },
+    update(dtMs) {
+      clock += dtMs;
+      level = Math.min(1, Math.max(0, level + (want ? dtMs / 500 : -dtMs / 300)));
+      flames.forEach(({ cone, side, length }, i) => {
+        cone.setEnabled(level > 0);
+        const wave = 1 + 0.16 * Math.sin(clock / 55 + i * 1.7) + 0.09 * Math.sin(clock / 23 + i);
+        cone.scaling.set(1 + 0.1 * Math.sin(clock / 41 + i), level * wave, 1 + 0.1 * Math.cos(clock / 37 + i));
+        cone.rotation.y = side * 0.08 * Math.sin(clock / 90 + i); // (the flame sways)
+        cone.position.z = -(77 + (length * level * wave) / 2) * k;
+      });
+    },
+  };
+}
+
 export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   const M = BABYLON.MeshBuilder, k = cell / 40, root = modelRoot('ship', scene);
   const mat = Object.fromEntries(Object.entries(LOOK).map(([name, color]) => [name, root.material(color)]));
@@ -70,7 +112,8 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   for (const x of [-1, 1]) part(canopy, mat.orange, [4, 4, 44], [x * 13, 0, 22]);
   for (const z of [0, 44]) part(canopy, mat.orange, [30, 4, 4], [0, 0, z]);
   const lid = hinge(canopy, 0, -1.1);
+  const jets = addJets(scene, root, k, mat);
 
-  Object.assign(root, { bay, canopy: lid, hinges: [bay, lid], kind: 'ship', size: { w: 130 * k, h: 140 * k }, parts: [] });
+  Object.assign(root, { bay, canopy: lid, jets, hinges: [bay, lid, jets], kind: 'ship', size: { w: 130 * k, h: 140 * k }, parts: [] });
   return root;
 }

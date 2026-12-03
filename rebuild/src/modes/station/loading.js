@@ -148,6 +148,7 @@ export function createLoading({ scene, s, game }) {
     },
     update(dtMs) {
       if (!mode && held.length && s.ship.bay.open) clearHeld(); // (opened some other way: nothing is stacked any more)
+      s.ship.jets?.set(!!s.aboard); // (the engines are on while he is aboard)
       // Aboard, the ship lifts off a little as if leaving; out of his seat it settles back down (unless it is held by the force).
       if (!s.force?.active) s.ship.position.y += (TUNING.ship.y + (s.aboard ? TUNING.ship.lift : 0) - s.ship.position.y) * Math.min(1, dtMs * 0.004);
       if (!moving.length) return;

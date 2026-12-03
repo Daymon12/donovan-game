@@ -1,5 +1,6 @@
 // Tests the station's second story and what moves things round it: the deck and its ladders (src/modes/station/deck.js,
-// src/modes/station/ladders.js, src/modes/station/jeep.js, src/modes/station/jeep-park.js, src/modes/station/loading.js), climbing by tap,
+// src/modes/station/ladders.js, src/modes/station/jeep.js, src/modes/station/jeep-park.js, src/modes/station/loading.js,
+// src/modes/station/snap.js), climbing by tap,
 // hold and jetpack, the
 // ship's cargo bay and cockpit that open from its back and front (kit/ship/bay.js), and the placement grid shown while a building is
 // moved (kit/grid.js), with the station test world.
@@ -254,12 +255,14 @@ run({
     assert.equal(s.aboard, true, 'he took his seat in the ship by himself');
     assert.equal(s.loading.nodes().length, s.save.ship.slots.filter(Boolean).length, 'the cargo is stacked in the hold');
     assert.ok(s.ship.position.y > TUNING.ship.y + TUNING.ship.lift * 0.9, 'and the ship lifted off a little, as if leaving');
+    assert.equal(s.ship.jets.on, true, 'and its engines are on, glowing red');
     assert.equal(s.station.jeep.at, 'ship', 'saved: it is in the ship');
     tap(s.ship, L.local('ship', [0, 40]));
     assert.equal(s.aboard, false, 'a tap climbs out');
     step(3000);
     assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'and the ship settles back down');
     assert.equal(s.ship.bay.open, true, 'landed: the back opened by itself');
+    assert.equal(s.ship.jets.on, false, 'the engines are off again');
     assert.equal(s.loading.nodes().length, 0, 'the cargo floated back out');
     assert.equal(park.inside, false, 'and the jeep drove out');
     assert.equal(jeep.enabled, true);
@@ -520,5 +523,17 @@ run({
     assert.equal(rocksNow(), before + 2, 'and its two rocks are in the slots of the ship');
     assert.equal(s.loading.nodes().length, s.save.ship.slots.filter(Boolean).length, 'and was stacked with the rest');
     assert.equal(byKind('slot').length, 0);
+  },
+  'a crate lying close to a white circle is in that circle: a floor spot or a circle of the ship takes it; one far from any stays loose (S148)': () => {
+    const probe = enter().s, spot = probe.rooms.floor[2].position, ring = probe.layout.slot(0, probe.save.ship.slots.length);
+    const save = newSave(), station = home.homeOf(save);
+    const shipRocks = () => save.ship.slots.filter(x => x?.item === 'rock').reduce((n, x) => n + x.count, 0), before = shipRocks();
+    home.looseOf(station).push({ item: 'rock', count: 1, x: spot.x + 20, z: spot.z + 10 }, { item: 'rock', count: 2, x: ring.x - 15, z: ring.z + 10 },
+      { item: 'rock', count: 3, x: -600, z: -300 });
+    const { s } = enter(save);
+    assert.equal(station.floor.slots[2]?.item, 'rock', 'the crate by the floor spot is on it');
+    assert.equal(shipRocks(), before + 2, 'the one by the circle of the ship is in the ship');
+    assert.deepEqual(home.looseOf(station).map(c => c.x), [-600], 'only the one far from every circle is still loose');
+    assert.ok(s.rooms.floor.length > 0);
   },
 });

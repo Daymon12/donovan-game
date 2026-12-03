@@ -117,6 +117,24 @@ export function ontoSpot(save, i, station = homeOf(save)) {
   return true;
 }
 
+// A loose crate lying near a circle goes into it (S148): onto floor spot i when it is empty, or into the ship when it has room.
+// Both return whether it moved (a crate that does not fit stays where it is).
+export function looseOnto(save, i, spot, station = homeOf(save)) {
+  const crate = looseOf(station)[i];
+  if (!canAct(save, station) || !crate || station.floor.slots[spot] !== null) return false;
+  station.floor.slots[spot] = { item: crate.item, count: crate.count };
+  looseOf(station).splice(i, 1);
+  return true;
+}
+
+export function looseIntoShip(save, lists, i, station = homeOf(save)) {
+  const crate = looseOf(station)[i];
+  if (!canAct(save, station) || !crate || put(structuredClone(save.ship), lists, crate.item, crate.count) !== 0) return false;
+  put(save.ship, lists, crate.item, crate.count);
+  looseOf(station).splice(i, 1);
+  return true;
+}
+
 export function fromSpot(save, i, station = homeOf(save)) {
   if (!canAct(save, station) || save.hands || !station.floor.slots[i]) return false;
   save.hands = take(station.floor, i);

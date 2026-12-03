@@ -1,6 +1,5 @@
 // Tests R5's kit with a fake Babylon: every model is built and disposed with nothing left behind (kit/paint.js,
-// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js, kit/ship/hangar.js,
-// kit/grid.js, kit/jeep.js), every kind
+// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js), every kind
 // of ship part has a model, the controls turn the same pointer moves into the same gestures from a finger and a mouse
 // (kit/controls/gestures.js, guardrail G25), the action map finds the thing under the finger or falls back to the
 // ground (kit/controls/actions.js), solid things that stop a walker (kit/collide.js), the round pads (kit/pad.js), the
@@ -18,10 +17,7 @@ const { makePerson } = await import('../src/kit/person.js');
 const { makeCrate } = await import('../src/kit/crate.js');
 const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src/kit/ship/parts.js');
 const { buildShip } = await import('../src/kit/ship/model.js');
-const { buildHangarShip } = await import('../src/kit/ship/hangar.js');
-const { makeJeep, createDrive, TUNING: JEEP } = await import('../src/kit/jeep.js');
 const { createBlockers } = await import('../src/kit/collide.js');
-const { createGrid } = await import('../src/kit/grid.js');
 const { makePad } = await import('../src/kit/pad.js');
 const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
@@ -291,166 +287,6 @@ run({
     assert.equal(pressed, 1, 'and the click that follows is not a second press');
     choices.hide();
     player.dispose();
-  },
-  'the placement grid: white lines round the squares, red on the edges of a bad square, one line per edge, gone when hidden (S130)': () => {
-    const grid = createGrid(scene), lines = () => scene.meshes.filter(m => m.name === 'grid' && m.enabled !== false);
-    const color = m => m.material.emissiveColor.hex;
-    grid.show([{ x: 25, z: 25, w: 50, d: 50, bad: false }, { x: 75, z: 25, w: 50, d: 50, bad: true }]);
-    assert.equal(lines().length, 7, 'two squares share one edge: 4 + 4 - 1');
-    assert.equal(lines().filter(m => color(m) === '#ff3b3b').length, 4, 'the bad square has red edges (the shared one too)');
-    assert.equal(lines().filter(m => color(m) === '#ffffff').length, 3, 'and the good square keeps white on its other three');
-    assert.ok(lines().every(m => m.isPickable === false), 'a tap goes through the lines');
-    grid.show([{ x: 25, z: 25, w: 50, d: 50, bad: false }]);
-    assert.equal(lines().length, 4, 'a new set redraws');
-    grid.hide();
-    assert.equal(lines().length, 0, 'and it can be taken away');
-  },
-  'the hangar ship (the starter look): built and disposed cleanly, a ship like any other, with a ramp and a canopy that open and shut (S136)': () => {
-    const ship = roundTrip(() => buildHangarShip(scene, { cell: 40, drop: 24 }));
-    assert.equal(ship.kind, 'ship');
-    assert.ok(ship.size.w > 100 && ship.size.h > 100, 'a ship-sized model');
-    assert.deepEqual([ship.bay.open, ship.canopy.open], [false, false]);
-    ship.bay.set(true, true);
-    ship.canopy.set(true, true);
-    assert.deepEqual([ship.bay.amount, ship.canopy.amount], [1, 1]);
-    const again = buildHangarShip(scene, { cell: 20 });
-    assert.ok(Math.abs(again.size.h - ship.size.h / 2) < 1e-9, 'it scales with the grid square');
-    again.dispose();
-  },
-  'every ship has a cargo bay with a ramp and a hinged canopy over a seat and buttons, shut at first, that swing open and shut (S129)': () => {
-    for (const parts of [starterShip(), everyPart()]) {
-      const ship = buildShip(scene, parts, { cell: 40 }), { bay, canopy } = ship;
-      assert.ok(bay && canopy, 'both are on every ship');
-      assert.deepEqual([bay.open, bay.amount, canopy.open, canopy.amount], [false, 0, false, 0], 'shut at first');
-      const ramp = ship.getChildren?.().find(n => n.name === 'ramp') || null;
-      bay.set(true);
-      canopy.set(true);
-      assert.equal(bay.open, true);
-      for (let i = 0; i < 10; i++) { bay.update(100); canopy.update(100); }
-      assert.deepEqual([bay.amount, canopy.amount], [1, 1], 'they swing all the way open in under a second');
-      if (ramp) assert.ok(ramp.rotation.x < 0, 'the ramp is folded down');
-      bay.set(false);
-      canopy.set(false, true);
-      assert.equal(canopy.amount, 0, 'instant');
-      for (let i = 0; i < 10; i++) bay.update(100);
-      assert.equal(bay.amount, 0, 'and shut again');
-    }
-  },
-  'the jeep: built and disposed cleanly, a driver sits in it only while someone drives (S139)': () => {
-    const jeep = roundTrip(() => makeJeep(scene));
-    assert.equal(jeep.kind, 'jeep');
-    assert.equal(jeep.wheels.length, 4);
-    assert.ok(jeep.turret && jeep.turret.parent === jeep, 'the machine gun on its post, as in the old game');
-    assert.ok(jeep.hen && jeep.hen.parent === jeep.turret && typeof jeep.henWorld === 'function', 'a chicken sits on the gun, as in the games');
-    const bare = makeJeep(scene, { gunner: false });
-    assert.ok(bare.turret && !bare.hen, 'the gun without its chicken is still there');
-    bare.dispose();
-    assert.ok(jeep.driver.position.y < 5, 'the driver sits on the seat, his feet low, not floating above it');
-    assert.equal(jeep.driver.enabled, false, 'nobody in it');
-    jeep.setDriver('#ff0000');
-    assert.equal(jeep.driver.enabled, true);
-    jeep.setDriver(null);
-    assert.equal(jeep.driver.enabled, false);
-    jeep.dispose();
-  },
-  'the jeep drives like the old Zombie Jeep: it turns toward the point, speeds up, slows as it gets there and stops, its wheels turn (S139)': () => {
-    const jeep = makeJeep(scene), drive = createDrive(jeep);
-    drive.goTo({ x: 400, z: 0 }); // (off to its right: heading 0 faces +z)
-    jeep.wheels.forEach(w => assert.equal(w.rotation.x, 0));
-    let fastest = 0, turned = false;
-    for (let i = 0; i < 600 && drive.moving; i++) {
-      drive.update(16);
-      fastest = Math.max(fastest, drive.speed);
-      turned = turned || Math.abs(drive.heading) > 0.5;
-    }
-    assert.ok(turned, 'it swung round toward the point');
-    assert.ok(fastest > 100 && fastest <= JEEP.speed + 1e-9, 'it sped up, never past the top speed');
-    assert.ok(Math.hypot(jeep.position.x - 400, jeep.position.z) < 40, 'and stopped near it');
-    assert.ok(jeep.wheels[0].rotation.x > 0, 'the wheels spun');
-    assert.ok(Math.abs(jeep.rotation.y - drive.heading) < 1e-9, 'it faces where it is going');
-    const walls = createBlockers();
-    walls.add({ x: 200, z: 0, w: 20, d: 400, h: 100 });
-    const other = makeJeep(scene), stuck = createDrive(other, { blockers: walls });
-    stuck.goTo({ x: 400, z: 0 });
-    for (let i = 0; i < 400; i++) stuck.update(16);
-    assert.ok(other.position.x < 200, 'a wall stops it: it never gets through');
-    jeep.dispose();
-  },
-  'a ladder: running into its foot climbs it, the top edge climbs down, and the jetpack to its side grabs it (S125)': () => {
-    const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
-    const deck = createBlockers();
-    deck.surface({ x: 0, z: 100, w: 200, d: 150, top: 260, under: true });
-    const person = makePerson(scene), w = createWalker(person, { ladders: [ladder], blockers: deck });
-    person.position.set(0, 0, -100);
-    w.goTo({ x: 0, z: -10 });
-    for (let i = 0; i < 100 && !w.climbing; i++) w.update(16);
-    assert.equal(w.climbing, true, 'he started to climb by running into the foot');
-    for (let i = 0; i < 20; i++) w.update(16);
-    assert.ok(person.position.y > 0 && person.position.y < 260, 'on his way up');
-    for (let i = 0; i < 400 && w.climbing; i++) w.update(16);
-    assert.deepEqual([person.position.y, person.position.z], [260, 70], 'he got off at the top, on the deck');
-    for (let i = 0; i < 20; i++) w.update(16);
-    assert.equal(w.climbing, false, 'standing at the top does not send him back down');
-    w.goTo({ x: 0, z: 40 });
-    for (let i = 0; i < 100 && !w.climbing; i++) w.update(16);
-    assert.equal(w.climbing, true, 'running into the top edge climbs down');
-    for (let i = 0; i < 400 && w.climbing; i++) w.update(16);
-    assert.deepEqual([person.position.y, person.position.z], [0, -40], 'and he is on the floor at the bottom');
-    person.position.set(0, 0, -10);
-    w.jetpack(true);
-    for (let i = 0; i < 60 && !w.climbing; i++) w.update(16);
-    assert.equal(w.climbing, true, 'the jetpack grabs the ladder going up');
-    assert.equal(w.jetting, false, 'and the flame goes out');
-    person.dispose();
-  },
-  'on a ladder he can change his mind: reverse, climb faster, or let go and fall without being grabbed again (S125)': () => {
-    const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
-    const person = makePerson(scene), w = createWalker(person, { ladders: [ladder], blockers: createBlockers() });
-    w.climb(ladder);
-    for (let i = 0; i < 30; i++) w.update(16);
-    const high = person.position.y;
-    w.climbWay(-1);
-    for (let i = 0; i < 10; i++) w.update(16);
-    assert.ok(person.position.y < high, 'a tap below turns him round, mid climb');
-    const slow = high - person.position.y;
-    w.climbWay(1);
-    w.climbFast(true);
-    const before = person.position.y;
-    for (let i = 0; i < 10; i++) w.update(16);
-    assert.ok(person.position.y - before > slow * 1.4, 'held at the top he climbs faster');
-    w.climbFast(false);
-    w.leave();
-    assert.equal(w.climbing, false);
-    for (let i = 0; i < 60; i++) w.update(16);
-    assert.equal(w.climbing, false, 'the ladder does not grab him again as he falls past it');
-    assert.equal(person.position.y, 0, 'he fell to the floor');
-    w.climb(ladder);
-    w.goTo({ x: 300, z: 0 });
-    assert.equal(w.climbing, false, 'a new place to go lets go of the ladder');
-    assert.equal(w.jetting, true, 'and the jetpack lights: he jets off, he does not just drop');
-    const off = person.position.y;
-    for (let i = 0; i < 10; i++) w.update(16);
-    assert.ok(person.position.y > off, 'rising for a moment');
-    for (let i = 0; i < 60; i++) w.update(16);
-    assert.equal(w.jetting, false, 'the jump is over after a moment with no finger holding it');
-    person.dispose();
-  },
-  'a tap on a ladder sends him to that height and he stays there; the ends of the ladder get him off (S125)': () => {
-    const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
-    const person = makePerson(scene), w = createWalker(person, { ladders: [ladder], blockers: createBlockers() });
-    w.climb(ladder, 120);
-    for (let i = 0; i < 200; i++) w.update(16);
-    assert.equal(person.position.y, 120, 'he went up to where he was sent');
-    assert.equal(w.climbing, true, 'and is still on the ladder, standing there');
-    w.climbTo(50);
-    for (let i = 0; i < 200; i++) w.update(16);
-    assert.equal(person.position.y, 50, 'sent lower, he goes down and stops');
-    w.climbTo(260);
-    for (let i = 0; i < 300 && w.climbing; i++) w.update(16);
-    assert.equal(person.position.y, 260, 'sent to the top end he gets off at the top');
-    assert.deepEqual([person.position.z], [70]);
-    assert.equal(w.climbing, false);
-    person.dispose();
   },
   'at the top the jetpack sputters: the flame flickers while he starts to sink, then it cuts out and he falls fast (S107)': () => {
     const person = makePerson(scene), w = createWalker(person);

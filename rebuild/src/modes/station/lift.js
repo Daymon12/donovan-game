@@ -9,6 +9,7 @@ import {
 } from '../../core/home.js';
 import { lightPad } from '../../kit/controls/touch.js';
 import { createGrid } from '../../kit/grid.js';
+import { snapLoose } from './snap.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
@@ -17,10 +18,13 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function stationLifting({ game, s, scene = null }) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const heldNode = () => s.cargo.nodes().find(n => n.kind === 'held');
-  const commit = () => { game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); };
+  const commit = () => { snapLoose(game, s); game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); };
   const freeSpots = () => s.rooms.floor.filter(n => here.floor.slots[n.spot] === null);
   const L = s.layout;
-  const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || far(pt, L.get('ship')) <= TUNING.solid.ship.r + T.shipReach;
+  // On the ship: on it, or on (or close to) one of its circles while the bin is open: that is the circle it goes into.
+  const nearCircle = pt => s.cargo.nodes().some(n => n.kind === 'slot' && far(pt, n.position) <= T.snap);
+  const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || nearCircle(pt)
+    || far(pt, L.get('ship')) <= TUNING.solid.ship.r + T.shipReach;
 
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
   // floor is a place for a drag that lets go there, not for a tap (a tap there cancels).

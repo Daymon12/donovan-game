@@ -57,6 +57,7 @@ const FILES = [
   'src/modes/station/loading.js',
   'src/modes/station/pen.js',
   'src/modes/station/room.js',
+  'src/modes/station/snap.js',
   'src/modes/station/solids.js',
   'src/modes/station/taps.js',
   'src/modes/station/touch.js',

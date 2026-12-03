@@ -27,6 +27,7 @@ import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
+import { snapLoose } from './snap.js';
 import { TUNING } from './tuning.js';
 
 function buildStation(scene, game) {
@@ -62,6 +63,7 @@ export default {
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();
         s.loading = createLoading({ scene, s, game });
+        if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
