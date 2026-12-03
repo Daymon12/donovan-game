@@ -156,7 +156,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (free(nx, nz)) [p.x, p.z] = [nx, nz];
       else if (slide && free(nx, p.z)) p.x = nx;
       else if (along && free(p.x, nz)) p.z = nz;
-      else return stuck(pose);
+      else if (!around(dx, dz, step, free)) return stuck(pose);
       p.y = Math.max(p.y, floor()); // (up a stair or onto a pad)
       walked += step;
       return pose(walked);
@@ -175,6 +175,18 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (foot && p.y < l.height - 30) return startClimb(l, 1);
       if (edge && p.y >= l.height - 5) return startClimb(l, -1);
     }
+  }
+  // Blocked straight on and along both axes (the edge of a round thing): try going round it, a little to one side then the other.
+  function around(dx, dz, step, free) {
+    const p = node.position, base = Math.atan2(dx, dz);
+    for (const turn of [0.7, -0.7, 1.4, -1.4]) {
+      const nx = p.x + Math.sin(base + turn) * step, nz = p.z + Math.cos(base + turn) * step;
+      if (free(nx, nz)) {
+        [p.x, p.z] = [nx, nz];
+        return true;
+      }
+    }
+    return false;
   }
   function startClimb(ladder, dir) {
     jet = false;

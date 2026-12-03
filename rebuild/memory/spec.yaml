@@ -1365,6 +1365,28 @@ ideas:
     answered_replace: "Yes, replace it (owner 2026-12-02): the docking station replaces the deck and two ladders on the back wall (S125 second story), which go"
     questions: "In the drawing the frame stands behind the ship's tail with a platform on top reaching toward the canopy and a lower frame with a ladder in the middle: is that it, with the jeep driving through the frame to the ramp?; Entering from the top: does he walk along the scaffold platform to the canopy and climb in there?; Does the frame turn with the ship in quarter turns like the pad did?"
 
+  - id: S142
+    said: "the square should be directly in front of the cargo opening. and the circle maybe can be on the left and right side now."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The jeep's parking square is directly behind the cargo opening, straight out from the ramp; the ship's cargo circles stand on its left and right instead of in an arc"
+    questions: none
+    seen_when: "the square sits right behind the ramp on the ship's middle line, the circles beside it on both sides"
+    built: "Built 2026-12-02: the square starts at the end of the ramp; circles alternate left and right of it, three to a column; the walker goes round the edge of round solids instead of sticking on them"
+  - id: S143
+    said: "also make it so you can see inside the cargo not just black. closing the back should drive the jeep inside the cargo automatically. like its loading and unloading"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The cargo hold can be seen into (a floor, a lit ceiling, walls, not just black); the door at the back of the ship loads and unloads the jeep: closing it with the jeep on its square drives the jeep in as the bay shuts, opening it drives the jeep out; the jeep stays visible in the hold"
+    questions: none
+    seen_when: "look into the open bay: a lit hold; tap the back with the jeep on its square and it drives in as the door closes; tap again and it drives out"
+    built: "Built 2026-12-02: the model has a real hold (steel floor, lit ceiling, back wall, the pods as its sides, long enough for the jeep); the back of the ship runs the jeep in and out; the jeep stands on the hold's floor and goes with the ship"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

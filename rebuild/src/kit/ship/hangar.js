@@ -8,8 +8,8 @@ import { modelRoot, place, glow } from '../paint.js';
 import { hinge } from './bay.js';
 
 // The cargo opening, as drawn at 40 to a grid square: how wide and tall (the jeep has to fit through it, S137).
-export const BAY = Object.freeze({ w: 42, h: 40 });
-const LOOK = { grey: '#aeb4c0', steel: '#7d8594', dark: '#2a2f3c', glass: '#1b2638', orange: '#f28c28' };
+export const BAY = Object.freeze({ w: 42, h: 40, d: 52 }); // (width, height and depth of the hold, at 40 to a grid square)
+const LOOK = { grey: '#aeb4c0', steel: '#7d8594', dark: '#2a2f3c', glass: '#1b2638', orange: '#f28c28', inner: '#5d6573' };
 
 // cell: how many pixels one grid square is (the starter ship is three squares long). drop: how far the hinge of the ramp is above
 // the floor, so the open ramp reaches the floor.
@@ -22,12 +22,12 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
     return mesh;
   };
   // The body: grey, with the orange top and the dark glass of the canopy, the hump behind it and its two fins.
-  part(root, mat.grey, [34, 16, 112], [0, 0, -2]);
+  part(root, mat.grey, [34, 16, 74], [0, 0, 19]); // (the front of the body; behind it is the cargo hold)
   part(root, mat.grey, [24, 12, 22], [0, -1, 60]); // (the nose)
   part(root, mat.orange, [30, 6, 56], [0, 9, 26]); // (the orange top in front of the hump)
-  part(root, mat.grey, [38, 24, 38], [0, 17, -22]); // (the hump behind the cockpit)
-  part(root, mat.grey, [30, 8, 14], [0, 31, -22], [0.35, 0, 0]);
-  for (const side of [-1, 1]) part(root, mat.orange, [6, 22, 22], [side * 23, 18, -18], [0, 0, -side * 0.22]); // (the fins)
+  part(root, mat.grey, [38, 24, 38], [0, 17, 0]); // (the hump behind the cockpit)
+  part(root, mat.grey, [30, 8, 14], [0, 31, 0], [0.35, 0, 0]);
+  for (const side of [-1, 1]) part(root, mat.orange, [6, 22, 22], [side * 23, 18, -4], [0, 0, -side * 0.22]); // (the fins)
 
   // Swept wings, grey with orange tips.
   for (const side of [-1, 1]) {
@@ -37,10 +37,15 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
 
   // The back: two side pods with a dark slot each, and the cargo bay between them.
   for (const side of [-1, 1]) {
-    part(root, mat.grey, [24, 44, 36], [side * 33, 14, -52]);
+    part(root, mat.grey, [24, 48, 52], [side * 33, 16, -44]); // (the pods are the sides of the hold)
     part(root, mat.dark, [6, 24, 3], [side * 33, 16, -70.5]);
   }
-  part(root, mat.dark, [BAY.w, BAY.h, 16], [0, 12, -60]); // (the opening: wide and tall enough for the jeep, and its gun)
+  // The cargo hold itself, open at the back and wide and tall enough for the jeep with its gun (BAY): a steel floor, a lit
+  // ceiling and a back wall, so you can see into it.
+  part(root, mat.steel, [BAY.w, 3, BAY.d], [0, -6.5, -44]);
+  part(root, mat.inner, [BAY.w, 3, BAY.d], [0, -5 + BAY.h + 1.5, -44]);
+  part(root, mat.inner, [BAY.w, BAY.h + 6, 3], [0, 15, -19.5]);
+  part(root, glow(scene, '#fff4c2'), [30, 1.2, 36], [0, -5 + BAY.h - 0.4, -44]);
   part(root, mat.steel, [42, 4, 6], [0, -8, -68]); // (the sill)
   const ramp = new BABYLON.TransformNode('ramp', scene), len = 36;
   ramp.parent = root;
@@ -54,16 +59,16 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   const bay = hinge(ramp, Math.PI / 2, -Math.asin(Math.min(1, drop / (len * k)))); // (shut: standing up over the opening)
 
   // The cockpit: a seat with a backrest, a dashboard of buttons, and the canopy hinged at its rear edge.
-  part(root, mat.dark, [14, 6, 14], [0, 9, 14]);
-  part(root, mat.dark, [14, 14, 3], [0, 15, 7]);
-  part(root, mat.steel, [26, 5, 8], [0, 12, 34], [0.3, 0, 0]);
-  for (const x of [-7, 0, 7]) part(root, glow(scene, '#7dffb0'), [3.4, 1.4, 2.6], [x, 14.8, 34.6]);
+  part(root, mat.dark, [14, 6, 14], [0, 9, 30]);
+  part(root, mat.dark, [14, 14, 3], [0, 15, 23]);
+  part(root, mat.steel, [26, 5, 8], [0, 12, 52], [0.3, 0, 0]);
+  for (const x of [-7, 0, 7]) part(root, glow(scene, '#7dffb0'), [3.4, 1.4, 2.6], [x, 14.8, 52.6]);
   const canopy = new BABYLON.TransformNode('canopy', scene);
   canopy.parent = root;
-  canopy.position.set(0, 18 * k, 2 * k);
-  part(canopy, mat.glass, [24, 2.4, 50], [0, 0, 25]);
-  for (const x of [-1, 1]) part(canopy, mat.orange, [4, 4, 52], [x * 13, 0, 26]);
-  for (const z of [0, 52]) part(canopy, mat.orange, [30, 4, 4], [0, 0, z]);
+  canopy.position.set(0, 18 * k, 18 * k);
+  part(canopy, mat.glass, [24, 2.4, 42], [0, 0, 21]);
+  for (const x of [-1, 1]) part(canopy, mat.orange, [4, 4, 44], [x * 13, 0, 22]);
+  for (const z of [0, 44]) part(canopy, mat.orange, [30, 4, 4], [0, 0, z]);
   const lid = hinge(canopy, 0, -1.1);
 
   Object.assign(root, { bay, canopy: lid, hinges: [bay, lid], kind: 'ship', size: { w: 130 * k, h: 140 * k }, parts: [] });

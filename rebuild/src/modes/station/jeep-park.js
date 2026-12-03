@@ -65,13 +65,28 @@ export function createParking({ scene, s, game, kit }) {
       const saved = jeepOf(here);
       if (saved?.at === 'ship') {
         inside = true;
-        jeep.setEnabled(false);
+        api.followShip();
       } else if (saved?.at === 'floor') {
         onSquare = false;
         drive.place(saved.x, saved.z, saved.turn);
       } else api.toSquare();
     },
     // The jeep goes to the ship: to the foot of the ramp, up it and in; the bay shuts behind it.
+    // Parked in the hold: it stands on the floor of the bay, wherever the ship is, facing the opening's way.
+    followShip() {
+      const y = floorY(), p = at('inside', y);
+      drive.place(p.x, p.z, L.jeepSpot().turn);
+      jeep.position.y = y;
+    },
+    // The door at the back of the ship (a tap on its back): shut with the jeep on its square, the jeep drives in as the bay
+    // closes; shut with the jeep inside, the bay opens and it drives out, like loading and unloading. False when the jeep has no
+    // part in it, and the door just opens or shuts the bin.
+    door() {
+      if (phase) return true;
+      if (inside) return api.driveOut(), true;
+      if (onSquare && s.ship.bay.open && !kit.driving) return api.driveIn(), true;
+      return false;
+    },
     // It is off its square (someone climbed in, or it is lifted).
     leaveSquare() {
       onSquare = false;
@@ -80,6 +95,7 @@ export function createParking({ scene, s, game, kit }) {
       if (phase || inside) return;
       onSquare = false;
       s.ship.bay.set(true);
+      s.cargo.refresh();
       phase = 'approach';
       drive.goTo(at('approach'));
     },
@@ -87,7 +103,7 @@ export function createParking({ scene, s, game, kit }) {
     driveOut() {
       if (phase || !inside) return;
       s.ship.bay.set(true);
-      jeep.setEnabled(true);
+      s.cargo.refresh(); // (the bin is open: its circles are there)
       inside = false;
       phase = 'out';
       const spot = L.jeepSpot(), y = floorY();
@@ -116,6 +132,7 @@ export function createParking({ scene, s, game, kit }) {
     update(dtMs) {
       outline();
       if (onSquare && !phase && !inside && !kit.driving && !kit.floating) api.toSquare(); // (the ship was moved: it goes with its square)
+      if (inside && !phase) api.followShip(); // (and in the hold it goes with the ship)
       if (phase === 'approach' && dist(jeep.position, at('approach')) < 30) {
         phase = 'in';
         drive.place(at('approach').x, at('approach').z, L.jeepSpot().turn);
@@ -124,7 +141,7 @@ export function createParking({ scene, s, game, kit }) {
           phase = null;
           inside = true;
           s.ship.bay.set(false);
-          jeep.setEnabled(false);
+          s.cargo.refresh(); // (the bin is shut: its circles go)
           if (kit.driving) kit.leave(L.shipFront());
           park('ship');
           keep();

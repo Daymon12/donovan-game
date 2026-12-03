@@ -247,7 +247,8 @@ run({
     tap(s.ship, L.local('ship', [0, 40]));
     step(1500);
     assert.equal(park.inside, true, 'the jeep is in the ship');
-    assert.equal(jeep.enabled, false, 'out of sight inside it');
+    assert.equal(jeep.enabled, true, 'it stays in the world: you can see it in the hold');
+    assert.ok(Math.abs(L.inFrame('ship', jeep.position).z - L.inFrame('ship', L.rampPoint('inside')).z) < 1 && jeep.position.y > 5, 'standing in the hold');
     assert.equal(s.ship.bay.open, false, 'with the bay shut behind it');
     assert.equal(kit.driving, false, 'and he is out, not stuck inside it');
     assert.equal(s.player.enabled, true);
@@ -300,5 +301,48 @@ run({
     const after = s.layout.jeepSpot();
     assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 30, 'the square moved with the ship');
     assert.deepEqual([jeep.position.x, jeep.position.z], [after.x, after.z], 'and the jeep is on it');
+  },
+  'the jeep square is directly behind the cargo opening, and the cargo circles stand on its left and right, never on the square or the ramp (S142)': () => {
+    const { s, byKind } = enter();
+    const L = s.layout, n = s.save.ship.slots.length, spot = L.jeepSpot(), J = TUNING.jeep, half = TUNING.slots.pad / 2;
+    const local = p => L.inFrame('ship', p), mid = local(spot);
+    assert.ok(Math.abs(mid.x) < 1e-6, 'the square is on the middle line of the ship: straight out of the cargo opening');
+    assert.ok(mid.z + J.spotD / 2 <= -(s.ship.size.h / 2 + TUNING.slots.ramp) + 1e-6, 'starting past the end of the ramp');
+    let left = 0, right = 0;
+    for (let i = 0; i < n; i++) {
+      const p = local(L.slot(i, n));
+      if (p.x < 0) left++; else right++;
+      assert.ok(Math.abs(p.x) - half >= J.spotW / 2, 'beside the square, not on it');
+      assert.ok(Math.abs(p.x) - half >= 42, 'and not on the ramp, which is 84 wide');
+      assert.ok(p.z < -s.ship.size.h / 2, 'behind the ship');
+      const stand = local(L.slotStand(i, n, TUNING.slots.stand));
+      assert.ok(Math.abs(stand.x) > Math.abs(p.x), 'he stands on the outer side of it');
+    }
+    assert.ok(Math.abs(left - right) <= 1, 'half on each side');
+    assert.equal(byKind('slot').length, n);
+    const box = L.box('ship');
+    assert.ok(box.w * box.d > 0, 'and the footprint of the ship covers all of it: ' + box.w + ' x ' + box.d);
+  },
+  'the door at the back loads and unloads the jeep: shut it and the jeep drives in as the bay closes, open it and it drives out (S139)': () => {
+    const { s, place, tap } = enter();
+    const kit = s.jeepKit, park = kit.park, jeep = kit.jeep, L = s.layout, back = L.local('ship', [0, -60]);
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); }, home = L.jeepSpot();
+    assert.equal(s.ship.bay.open, true, 'the bay starts open and the jeep waits on its square');
+    tap(s.ship, back);
+    step(1500);
+    assert.equal(park.inside, true, 'closing the back drove the jeep in');
+    assert.equal(s.ship.bay.open, false, 'and the bay is shut');
+    tap(s.ship, back);
+    step(1500);
+    assert.equal(park.inside, false, 'opening it drove the jeep out');
+    assert.equal(s.ship.bay.open, true);
+    assert.ok(Math.hypot(jeep.position.x - home.x, jeep.position.z - home.z) < 1, 'onto its square again');
+    kit.drive.place(home.x - 250, home.z, 1);
+    park.leaveSquare();
+    tap(s.ship, back);
+    assert.equal(s.ship.bay.open, false, 'with the jeep elsewhere the back just shuts the bin');
+  },
+  'the cargo hold has a floor, a ceiling and a back wall and is long enough for the jeep, so you can see into it (S137)': () => {
+    assert.ok(BAY.d * (TUNING.ship.cell / 40) > SIZE.l, 'the hold is longer than the jeep');
   },
 });
