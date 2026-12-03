@@ -26,6 +26,7 @@ import { stationBlockers } from './solids.js';
 import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
 import { createParking } from './jeep-park.js';
+import { createLoading } from './loading.js';
 import { TUNING } from './tuning.js';
 
 function buildStation(scene, game) {
@@ -60,6 +61,7 @@ export default {
         s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();
+        s.loading = createLoading({ scene, s, game });
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
@@ -73,6 +75,7 @@ export default {
         walker?.update(dtMs);
         s?.jeepKit?.update(dtMs);
         s?.jeepKit?.park?.update(dtMs);
+        s?.loading?.update(dtMs);
         s?.pen.update(dtMs);
         s?.ship.hinges.forEach(h => h.update(dtMs));
         s?.dockGate.update(dtMs, s.player, s.sound);

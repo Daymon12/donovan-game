@@ -39,6 +39,7 @@ function createPath(jeep) {
 export function createParking({ scene, s, game, kit }) {
   const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station, grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep);
   let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
+  let finish = null; // (what to do once the jeep is in the ship)
   let onSquare = true; // (parked on its square: it goes wherever the ship takes the square)
   const keep = () => game.keep?.();
   const floorY = () => TUNING.ship.y - (6 * TUNING.ship.cell) / 40; // (the bay floor: where the ramp's hinge is)
@@ -78,32 +79,28 @@ export function createParking({ scene, s, game, kit }) {
       drive.place(p.x, p.z, L.jeepSpot().turn);
       jeep.position.y = y;
     },
-    // The door at the back of the ship (a tap on its back): shut with the jeep on its square, the jeep drives in as the bay
-    // closes; shut with the jeep inside, the bay opens and it drives out, like loading and unloading. False when the jeep has no
-    // part in it, and the door just opens or shuts the bin.
-    door() {
-      if (phase) return true;
-      if (inside) return api.driveOut(), true;
-      if (onSquare && s.ship.bay.open && !kit.driving) return api.driveIn(), true;
-      return false;
+    get onSquare() {
+      return onSquare;
     },
     // It is off its square (someone climbed in, or it is lifted).
     leaveSquare() {
       onSquare = false;
     },
-    driveIn() {
+    // quiet: the loading animation looks after the circles; then() runs when the jeep is in and the bay is shut.
+    driveIn({ quiet = false, then = null } = {}) {
       if (phase || inside) return;
       onSquare = false;
+      finish = then;
       s.ship.bay.set(true);
-      s.cargo.refresh();
+      if (!quiet) s.cargo.refresh();
       phase = 'approach';
       drive.goTo(at('approach'));
     },
     // The jeep drives out of the bay, down the ramp and onto its square.
-    driveOut() {
+    driveOut({ quiet = false, then = null } = {}) {
       if (phase || !inside) return;
       s.ship.bay.set(true);
-      s.cargo.refresh(); // (the bin is open: its circles are there)
+      if (!quiet) s.cargo.refresh(); // (the bin is open: its circles are there)
       inside = false;
       phase = 'out';
       const spot = L.jeepSpot(), y = floorY();
@@ -113,6 +110,7 @@ export function createParking({ scene, s, game, kit }) {
         api.toSquare();
         park('square');
         keep();
+        then?.();
       }, true);
     },
     // Lets go of a jeep that was moved with the force: onto the square if it was put near it (at the right angle), else where it is.
@@ -142,10 +140,12 @@ export function createParking({ scene, s, game, kit }) {
           phase = null;
           inside = true;
           s.ship.bay.set(false);
-          s.cargo.refresh(); // (the bin is shut: its circles go)
+          if (!finish) s.cargo.refresh(); // (the bin is shut: its circles go; the loading animation does it itself)
           if (kit.driving) kit.leave(L.shipFront());
           park('ship');
           keep();
+          finish?.();
+          finish = null;
         });
       }
       path.update(dtMs);

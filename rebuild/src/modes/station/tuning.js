@@ -24,7 +24,10 @@ export const TUNING = Object.freeze({
   changing: { x: -20, z: 420 },
   // The jeep (S139): how big a solid it is, how far from it he climbs out, how fast it drives into and out of the ship, and its
   // parking square behind the ship (how wide and long, how far past the circles, how near it snaps to it when moved with the force).
-  jeep: { solid: 48, exit: 70, speed: 130, spotW: 74, spotD: 124, spotGap: 6, snap: 130 },
+  jeep: { scale: 0.8, solid: 40, exit: 60, speed: 130, spotW: 62, spotD: 104, spotGap: 6, snap: 130 },
+  // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
+  // float in, `stagger` ms between them).
+  hold: { columns: 3, dur: 1500, stagger: 350, float: 16 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.

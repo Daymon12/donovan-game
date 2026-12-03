@@ -1392,9 +1392,13 @@ ideas:
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
+    step: R6
     want: "Loading the ship is one animation: the crates on the cargo circles go up the ramp first and stack against the back wall of the hold like a packing truck, then the jeep drives in; unloading is the reverse (the jeep first, then the crates come back out to their circles)"
-    questions: "Do the crates slide up the ramp by themselves (floating in a line), or does the person carry them in one by one?; Do the chickens in the circles go in too (they hop in and sit in the hold) or do they stay out?; When it unloads do each crate go back to the same circle it left?; How do they stack: a grid against the back wall, two high, filling from the left?"
+    agreed: "Owner said yes, float in (2026-12-02), with the defaults: the crates float up the ramp by themselves one after another; the chickens go in the same way and stay in the stack; unloading sends each back to its own circle; the stack is a grid against the back wall, three wide, filling from the left and up"
+    questions: none
+    seen_when: "tap the back of the ship: the crates float up the ramp and stack on the back wall, then the jeep drives in and the bay shuts; tap again: the jeep drives out, then the crates float back to their circles"
+    built: "Built 2026-12-02 (station/loading.js): the animation above; the stack is drawn in the ship's own frame so it goes with the ship; the jeep in the station is 0.8 of its size in the games so it fits the hold with the stack against the back wall. The chickens float in with the crates rather than walking in"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

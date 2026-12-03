@@ -79,11 +79,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       if (save.hands) { // (to its tail, where the bin opens)
         return go(s.layout.shipFront(), () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
       }
-      if (point && s.layout.atShipBack(point) && s.jeepKit.park.door()) return undefined; // (the door loads or unloads the jeep)
-      if (point && s.layout.atShipBack(point)) {
-        s.ship.bay.set(!s.ship.bay.open);
-        s.cargo.refresh();
-        return sound.drum?.(true, 0.15);
+      if (point && s.layout.atShipBack(point)) { // (the door loads or unloads the cargo and the jeep, S144)
+        sound.drum?.(true, 0.15);
+        return s.loading.door();
       }
       return walker.goTo(s.layout.shipNose(), () => climb(true));
     },

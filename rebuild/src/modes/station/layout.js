@@ -73,12 +73,14 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
     // on the floor (the ramp is as long as TUNING.slots.ramp leaves it).
     rampPoint: which => {
       const tail = -shipSize().h / 2, ramp = TUNING.slots.ramp;
-      const z = { foot: tail - ramp + 4, hinge: tail, inside: tail + 60, approach: tail - ramp - 60 }[which];
+      const z = { foot: tail - ramp + 4, hinge: tail, inside: tail + 44, approach: tail - ramp - 60 }[which];
       return L.local('ship', [0, z]);
     },
     // Slot i of the ship's slots, on the floor (pose: where the ship is held in the air, so the circles follow it), and the spot
     // beside it, to its own side, where he stands to use it.
     slot: (i, n, pose = L.get('ship')) => { const p = slotAt(i, shipSize().h); return L.local('ship', [p.x, p.z], pose); },
+    // Slot i's spot in the ship's own frame (the loading animation starts a crate there).
+    slotLocal: i => slotAt(i, shipSize().h),
     slotStand: (i, n, stand) => { const p = slotAt(i, shipSize().h, stand); return L.local('ship', [p.x, p.z]); },
     // Behind the jeep's square: where he comes out when he climbs out of the ship, and where the hens walk home from.
     shipFront: () => L.local('ship', [0, -(shipSize().h / 2 + TUNING.slots.ramp + TUNING.jeep.spotGap + TUNING.jeep.spotD + 40)]),

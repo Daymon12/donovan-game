@@ -54,6 +54,7 @@ const FILES = [
   'src/modes/station/launch.js',
   'src/modes/station/layout.js',
   'src/modes/station/lift.js',
+  'src/modes/station/loading.js',
   'src/modes/station/pen.js',
   'src/modes/station/room.js',
   'src/modes/station/solids.js',

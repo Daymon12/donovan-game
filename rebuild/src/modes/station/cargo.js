@@ -10,7 +10,7 @@ import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
 
 // A model of what a slot holds: a hen for a chicken, a crate for anything else.
-function thing(scene, lists, save, slot) {
+export function thing(scene, lists, save, slot) {
   if (slot.who) {
     const hen = makeHen(scene, { color: save.chickens.find(c => c.id === slot.who)?.color ?? 0 });
     hen.who = slot.who;
@@ -38,6 +38,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     item.scaling?.setAll?.(TUNING.slots.fit); // (inside its circle)
     item.position.set(0, 3, 0);
     item.kind = null; // (a tap on it is a tap on its slot)
+    pad.item = item;
   });
   const crates = () => station.floor.slots.forEach((slot, i) => {
     if (!slot) return;
@@ -66,6 +67,8 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     shown.push(item);
   };
   const refresh = () => { clear(); pads(); crates(); loose(); held(); };
+  // A slot's thing leaves its circle (the loading animation carries it off from there), or comes back.
+  const showItem = (i, on) => shown.find(n => n.kind === 'slot' && n.slot === i)?.item?.setEnabled(on);
   // The ship is held in the air at pose ({ x, z, turn }): its circles, and what is in them, move with it.
   const follow = pose => shown.filter(n => n.kind === 'slot').forEach(pad => {
     const at = layout.slot(pad.slot, save.ship.slots.length, pose);
@@ -73,6 +76,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
   });
   const api = {
     refresh,
+    showItem,
     follow,
     nodes: () => shown,
     forcing: false, // (true while the player lifts something with the force: it floats instead of being carried, force.js)

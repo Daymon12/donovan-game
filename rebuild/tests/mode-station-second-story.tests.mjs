@@ -1,5 +1,6 @@
 // Tests the station's second story and what moves things round it: the deck and its ladders (src/modes/station/deck.js,
-// src/modes/station/ladders.js, src/modes/station/jeep.js, src/modes/station/jeep-park.js), climbing by tap, hold and jetpack, the
+// src/modes/station/ladders.js, src/modes/station/jeep.js, src/modes/station/jeep-park.js, src/modes/station/loading.js), climbing by tap,
+// hold and jetpack, the
 // ship's cargo bay and cockpit that open from its back and front (kit/ship/bay.js), and the placement grid shown while a building is
 // moved (kit/grid.js), with the station test world.
 import { run, assert, TUNING, enter, newSave, home, createLayout, fire } from './helpers/station-world.mjs';
@@ -347,5 +348,43 @@ run({
   },
   'the cargo hold has a floor, a ceiling and a back wall and is long enough for the jeep, so you can see into it (S137)': () => {
     assert.ok(BAY.d * (TUNING.ship.cell / 40) > SIZE.l, 'the hold is longer than the jeep');
+  },
+  'loading the ship: the cargo stacks on the back wall first, then the jeep drives in and the bay shuts; unloading reverses it (S144)': () => {
+    const { s, scene, place, byKind } = enter();
+    const L = s.layout, park = s.jeepKit.park, jeep = s.jeepKit.jeep, home = L.jeepSpot(), n = s.save.ship.slots.filter(Boolean).length;
+    const mesh = scene.meshes.find(m => { for (let x = m; x; x = x.parent) if (x === s.ship) return true; return false; });
+    const press = () => {
+      scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: L.local('ship', [0, -60]) };
+      place.parts.actions.handle({ type: 'tap', x: 5, y: 5 });
+    };
+    const moved = () => Math.hypot(jeep.position.x - home.x, jeep.position.z - home.z) > 2;
+    const wall = -18 * (TUNING.ship.cell / 40);
+    assert.ok(n >= 3, 'a save with crates and chickens aboard');
+    press();
+    place.update(16);
+    place.update(16);
+    assert.equal(s.loading.busy, true, 'the door starts the loading');
+    assert.equal(s.loading.nodes().length, n, 'every crate and chicken is on its way');
+    assert.equal(moved(), false, 'the jeep waits: the cargo goes first');
+    assert.equal(s.ship.bay.open, true, 'with the bay open');
+    let ordered = true;
+    for (let i = 0; i < 2000 && !moved(); i++) place.update(16);
+    for (const node of s.loading.nodes()) ordered = ordered && node.position.z < wall - 5 && node.position.z > wall - 40;
+    assert.ok(ordered, 'by the time the jeep moves all of it is stacked against the back wall');
+    for (let i = 0; i < 2000 && s.loading.busy; i++) place.update(16);
+    assert.equal(park.inside, true, 'then the jeep drove in');
+    assert.equal(s.ship.bay.open, false, 'and the bay is shut');
+    assert.equal(byKind('slot').length, 0, 'the circles are gone');
+    assert.equal(s.loading.nodes().length, n, 'while the stack stays in the hold');
+    press();
+    place.update(16);
+    assert.equal(s.ship.bay.open, true, 'the door opens');
+    for (let i = 0; i < 2000 && park.inside; i++) place.update(16);
+    assert.equal(park.inside, false, 'the jeep drives out first');
+    assert.ok(s.loading.nodes().every(node => node.position.z < wall - 5), 'while the stack is still in the hold');
+    for (let i = 0; i < 2000 && s.loading.busy; i++) place.update(16);
+    assert.equal(s.loading.nodes().length, 0, 'then it floats out and the stack is gone');
+    assert.equal(byKind('slot').length, s.save.ship.slots.length, 'back on the circles');
+    assert.equal(s.save.ship.slots.filter(Boolean).length, n, 'nothing was lost on the way');
   },
 });

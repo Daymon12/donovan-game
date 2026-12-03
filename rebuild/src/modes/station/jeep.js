@@ -8,6 +8,7 @@ import { TUNING } from './tuning.js';
 
 export function createStationJeep(scene, s, walker, jacket) {
   const jeep = makeJeep(scene), at = TUNING.jeep;
+  jeep.scaling.setAll(at.scale); // (a little smaller than in the games, so it fits the ship's hold with the cargo stacked)
   const drive = createDrive(jeep, { blockers: s.blockers });
   let driving = false;
   // He cannot walk through the jeep, and the jeep does not stop itself while he drives it.
