@@ -2181,7 +2181,8 @@ ideas:
     date: 2026-12-03
     area: assets
     kind: feature
-    status: shaped
+    status: dropped
+    why: "replaced by S230 (owner 2026-12-03): not only wood, a storage for anything that works like a crate"
     want: "Any place with trees lets him build a wood storage, which holds up to 20 logs; it shows how full it is, a log brought to a full one stays in his arms, and logs never come back out (S229)"
     questions: "answered 2026-12-03: built at places with trees; logs can't be taken out, they are spent on building; still open: Does building one cost anything, and can he build more than one?; Can he move it with the Force like the station's buildings?"
   - id: S225
@@ -2223,6 +2224,28 @@ ideas:
     status: shaped
     want: "Logs in the wood storage never come back out: they are spent to build, fences first and more later"
     questions: "How many logs per fence section (the old farm: one)?; Does he build fences only round the dirt, as in the old farm, or anywhere?"
+  - id: S230
+    said: "the wood storage works the same as the crates. open it up shows the white circles. i guess it doesnt have to be wood. just storage. sorry to change but it makes more sense. a storage has double the spots of a crate."
+    date: 2026-12-03
+    area: inventory
+    kind: change
+    status: shaped
+    want: "A storage (for anything, not only wood) works like a crate: tap it open and its white circles show, with double a crate's spots (10 to a crate's 5)"
+    questions: "Can things be taken back out of a storage like a crate, so logs are no longer only spent (S229)?; Is it built at places with trees, and from what (logs)?; Does a storage travel, or does it stay where it is built?"
+  - id: S231
+    said: "You can build crates with the wood."
+    date: 2026-12-03
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "He can build crates from logs"
+    questions: "How many logs make a crate?; Where does he build one: anywhere, or at a storage?"
+  - id: S232
+    said: "we will build a factory after you settle the storage and the tree chopping, rock, and dirt to grass"
+    date: 2026-12-03
+    area: planets
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
