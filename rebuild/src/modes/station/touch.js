@@ -9,13 +9,15 @@ export function stationSignals(scene) {
   return {
     ground: () => {},
     ship: model,
+    ramp: model,
     person: model,
     chicken: model,
     crate: model,
     'changing-room': model,
     dock: model,
     jeep: model,
-    deck: () => {},
+    scaffold: model,
+    cockpit: model,
     ladder: model,
     pen: (node, level) => lightModel(scene, node, level, { skip: node.pad }), // (the pen's floor keeps its own colour)
     slot: lightPad,

@@ -1,7 +1,7 @@
 // The rebuild's service worker: keeps the game playable offline. Written by tools/offline.cjs from the files that
 // are really there; do not edit by hand (the gate checks it). Network first, so updates arrive on the next launch,
 // and the saved copy when there is no internet. The cache name follows src/core/version.js.
-const CACHE = 'rebuild-0.1.0';
+const CACHE = 'rebuild-0.1.1';
 const FILES = [
   './',
   'index.html',
@@ -44,10 +44,10 @@ const FILES = [
   'src/kit/walker.js',
   'src/main.js',
   'src/modes/station/cargo.js',
-  'src/modes/station/deck.js',
   'src/modes/station/dock.js',
   'src/modes/station/feel.js',
   'src/modes/station/index.js',
+  'src/modes/station/inspection.js',
   'src/modes/station/jeep-park.js',
   'src/modes/station/jeep.js',
   'src/modes/station/ladders.js',
@@ -57,6 +57,8 @@ const FILES = [
   'src/modes/station/loading.js',
   'src/modes/station/pen.js',
   'src/modes/station/room.js',
+  'src/modes/station/scaffold.js',
+  'src/modes/station/ship-physics.js',
   'src/modes/station/snap.js',
   'src/modes/station/solids.js',
   'src/modes/station/taps.js',

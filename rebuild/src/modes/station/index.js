@@ -8,14 +8,14 @@
 // its place. What each tap does is in taps.js.
 import { makePerson } from '../../kit/person.js';
 import { buildShip } from '../../kit/ship/model.js';
-import { buildHangarShip } from '../../kit/ship/hangar.js';
+import { BAY, buildHangarShip } from '../../kit/ship/hangar.js';
 import { starterShip, usable } from '../../kit/ship/parts.js';
 import { createWalker } from '../../kit/walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../../kit/camera.js';
 import { attachGestures } from '../../kit/controls/gestures.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { buildRoom } from './room.js';
-import { deckLadders } from './deck.js';
+import { buildScaffold } from './scaffold.js';
 import { createPen } from './pen.js';
 import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
@@ -23,21 +23,24 @@ import { stationTaps, jacketColor } from './taps.js';
 import { addLaunch } from './launch.js';
 import { createDockGate } from './dock.js';
 import { stationBlockers } from './solids.js';
+import { addShuttleCollision } from './ship-physics.js';
 import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
+import { createInspection } from './inspection.js';
 import { snapLoose } from './snap.js';
 import { TUNING } from './tuning.js';
 
 function buildStation(scene, game) {
   const { lists, save } = game, station = homeOf(save);
   let ship = null; // (built below: the layout asks how long it is)
-  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 308 });
+  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 308 },
+    () => ship?.parts.length ? 70 : TUNING.hold.jeepDepth, () => !ship?.parts.length);
   const room = buildRoom(scene, lists, station, layout);
   // The starter ship has the hangar look (S136); a ship the player built keeps its own parts.
   ship = usable(save.shipParts || []) ? buildShip(scene, save.shipParts, { cell: TUNING.ship.cell })
-    : buildHangarShip(scene, { cell: TUNING.ship.cell, drop: TUNING.ship.y - (6 * TUNING.ship.cell) / 40 });
+    : buildHangarShip(scene, { cell: TUNING.ship.cell, drop: TUNING.ship.y + BAY.hinge * TUNING.ship.cell / 40 });
   ship.position.y = TUNING.ship.y;
   // A saved spot the ship no longer fits (it grew, S137): it goes back to its own place rather than half out of the room.
   if (station.layout?.ship && !layout.fits('ship', layout.get('ship'))) delete station.layout.ship;
@@ -57,12 +60,16 @@ export default {
     return {
       enter({ scene, canvas, ui, game, cleanup }) {
         s = buildStation(scene, game);
-        s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout);
-        walker = createWalker(s.player, { blockers: s.blockers, ladders: deckLadders() });
+        const starter = s.ship.parts.length === 0;
+        s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout, starter);
+        if (starter) addShuttleCollision(s.blockers, s);
+        s.scaffold = starter ? buildScaffold(scene, s) : null;
+        walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
         s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();
         s.loading = createLoading({ scene, s, game });
+        s.inspection = createInspection(scene, s);
         if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });
@@ -74,7 +81,7 @@ export default {
       },
       update(dtMs) {
         s?.actions?.touch.update(dtMs);
-        walker?.update(dtMs);
+        if (!s?.aboard && !s?.exiting) walker?.update(dtMs);
         s?.jeepKit?.update(dtMs);
         s?.jeepKit?.park?.update(dtMs);
         s?.loading?.update(dtMs);
@@ -83,7 +90,9 @@ export default {
         s?.dockGate.update(dtMs, s.player, s.sound);
         s?.feel.update(dtMs);
         s?.force?.update(dtMs);
+        s?.scaffold?.update();
         follow?.update(dtMs);
+        s?.inspection.update();
       },
       exit() {
         s = walker = follow = null;

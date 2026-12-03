@@ -1,35 +1,58 @@
-// What a tap does about the deck's ladders (S125): walk to its foot (or its top edge from the deck) and climb, as running into it
-// does; while he is on a ladder a tap anywhere on or beside it, on his body or on the deck's edge, sends him to that height
-// and he stops there. The deck sends him to the nearer ladder when he is below it, and walks him about when he is up there.
-import { deckLadders } from './deck.js';
+// The dock's ladder and catwalk make a walkable route from the floor to the shuttle's cockpit.
+import { penRoute } from './solids.js';
+import { cargoWaypoints } from './ship-physics.js';
 import { TUNING } from './tuning.js';
 
-export function addLadderTaps({ scene, s, walker, on, actions, walk }) {
-  const ladders = deckLadders();
-  // How high up the ladder a finger points: where its ray from the camera crosses the plane he climbs in, so a tap beside the
-  // thin ladder, on his body or on the deck's edge still means a height (a pick's own height would be the floor's or the wall's).
+export function addLadderTaps({ scene, s, walker, on, actions, walk, lift }) {
+  const { scaffold, layout: L, player } = s;
+  if (!scaffold) return null;
+  const l = scaffold.ladder.ladder, D = TUNING.scaffold, p = player.position;
   const heightAt = (gesture, point) => {
     const ray = scene.createPickingRay?.(gesture.x, gesture.y, null, scene.activeCamera);
-    if (!ray || !ray.direction.z) return point?.y ?? 0;
-    return ray.origin.y + ((s.player.position.z - ray.origin.z) / ray.direction.z) * ray.direction.y;
+    if (!ray) return point?.y ?? 0;
+    const x = Math.sin(l.face), z = Math.cos(l.face), along = ray.direction.x * x + ray.direction.z * z;
+    if (Math.abs(along) < 0.001) return point?.y ?? 0;
+    return ray.origin.y + (((l.at.x - ray.origin.x) * x + (l.at.z - ray.origin.z) * z) / along) * ray.direction.y;
   };
-  const toLadder = (l, point, gesture) => {
-    if (walker.climbing) return walker.climbTo(heightAt(gesture, point)); // (to where he tapped on the ladder, and stop)
-    return toFoot(l, point);
+  const guide = (to, then) => {
+    const here = L.inFrame('ship', p), end = L.inFrame('ship', to), center = (D.inner + D.outer) / 2, apron = (D.front + D.bow) / 2;
+    const side = Math.sign(here.x) || Math.sign(end.x), other = Math.sign(end.x) || side;
+    const via = [];
+    if (side !== other) {
+      if (here.z < D.bow) via.push(L.local('ship', [side * center, here.z]));
+      via.push(L.local('ship', [side * center, apron]), L.local('ship', [other * center, apron]));
+    }
+    if (end.z < D.bow) via.push(L.local('ship', [other * center, end.z]));
+    walker.goTo(to, then, via);
   };
-  const toFoot = (l, point) => {
-    walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l, point?.y ?? null));
-    if (point) walker.climbWish(point.y); // (running into the ladder gets him on it: he climbs to where he tapped, not the top)
+  const climb = (then = null, height = null) => {
+    if (walker.climbing) return walker.climbTo(D.height, then);
+    if (p.y >= D.height - 2) return guide(l.edge, () => walker.climb(l));
+    const via = penRoute(p, l.base, L);
+    via.push(...cargoWaypoints(s, via.at(-1) ?? p, l.base));
+    walker.goTo(l.base, () => walker.climb(l, height, then), via);
+    walker.climbWish(height, then);
   };
-  on('ladder', { tap: ({ node, point, gesture }) => toLadder(node.ladder, point, gesture) });
-  // Tapping him or the deck's edge while he climbs is a tap on the ladder too.
-  actions.on('person', { tap: ({ point, gesture }) => (walker.climbing ? toLadder(null, point, gesture) : walk(point)) });
-  on('deck', {
-    tap: ({ point, gesture }) => {
-      if (walker.climbing) return toLadder(null, point, gesture);
-      if (s.player.position.y >= TUNING.deck.y - 5) return walk(point);
-      const here = s.player.position;
-      return toLadder(ladders.sort((a, b) => Math.hypot(a.x - here.x, a.at.z - here.z) - Math.hypot(b.x - here.x, b.at.z - here.z))[0], null, gesture);
-    },
+  on('ladder', { tap: ({ point, gesture }) => {
+    if (walker.climbing) return walker.climbTo(heightAt(gesture, point));
+    const height = point?.y;
+    return climb(null, height > 8 && height < D.height - 4 ? height : null);
+  } });
+  actions.on('person', { tap: ({ point, gesture }) => (walker.climbing ? walker.climbTo(heightAt(gesture, point)) : walk(point)) });
+  on('scaffold', {
+    tap: ({ point }) => (walker.climbing || p.y < D.height - 2 ? climb() : guide(point)),
+    hold: lift,
   });
+  const toCockpit = then => {
+    const side = Math.sign(L.inFrame('ship', p).x) || -1;
+    guide(scaffold.boardingPoint(side), then);
+  };
+  return {
+    reachCockpit: then => (p.y < D.height - 2 || walker.climbing ? climb(() => toCockpit(then)) : toCockpit(then)),
+    nearLadderTap({ point, gesture }) {
+      if (!walker.climbing || !point || Math.hypot(point.x - l.at.x, point.z - l.at.z) > 50) return false;
+      walker.climbTo(heightAt(gesture, point));
+      return true;
+    },
+  };
 }

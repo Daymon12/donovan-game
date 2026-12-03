@@ -73,13 +73,18 @@ export function fromFloor(save, i, station = homeOf(save)) {
 // building may go is the place's rule (it knows the room).
 export const layoutOf = station => (station.layout ??= {});
 
-// Where the jeep is (S139): { at: 'square' | 'floor' | 'ship', x, z, turn }, or null until it is moved (the station parks it
+// Where the jeep is (S139): { at: 'square' | 'station' | 'floor' | 'ship', x, z, turn }, or null until it is moved (the station parks it
 // on its square). 'ship' means it is inside the ship's cargo bay.
 export const jeepOf = station => station.jeep ?? null;
+// Travel carries the ship's own cargo record to other worlds, including the jeep's stowed direction.
+export const jeepOnShip = ship => ship.jeep ?? null;
 
 export function placeJeep(save, where, station = homeOf(save)) {
   if (!canAct(save, station)) return false;
-  station.jeep = { at: where.at, x: where.x ?? 0, z: where.z ?? 0, turn: where.turn ?? 0 };
+  const { at, x = 0, z = 0, turn = 0, facingOut = false } = where;
+  station.jeep = { at, x, z, turn, ...(facingOut && at === 'square' ? { facingOut } : {}) };
+  if (at === 'ship') save.ship.jeep = { facingOut };
+  else delete save.ship.jeep;
   return true;
 }
 

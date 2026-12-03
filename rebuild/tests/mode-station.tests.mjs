@@ -1,7 +1,8 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/modes/station/pen.js,
 // src/modes/station/cargo.js, src/modes/station/launch.js, src/modes/station/tuning.js, src/modes/station/taps.js,
 // src/modes/station/feel.js, src/modes/station/dock.js, src/modes/station/solids.js, src/modes/station/touch.js,
-// src/modes/station/lift.js, src/modes/station/layout.js, src/modes/station/deck.js, src/modes/station/ladders.js) and the moves it makes in the save
+// src/modes/station/lift.js, src/modes/station/inspection.js, src/modes/station/layout.js, src/modes/station/scaffold.js,
+// src/modes/station/ladders.js) and the moves it makes in the save
 // (src/core/home.js) with a fake Babylon and page: every
 // room in the rooms list is built (G8), the ship is parked, Launch is dark, taps move crates between the ship's slots
 // and the floor spots, chickens go from the ship to the pen and back, the pen holds five, the changing room changes
@@ -434,8 +435,8 @@ run({
   'the player cannot walk through the ship or the pen fence, and goes through the pen gap to a chicken in the pen (S104)': () => {
     const { s, save, tap, byKind } = enter();
     tap({ position: { x: TUNING.ship.x - 200, z: TUNING.ship.z } }, { x: TUNING.ship.x - 200, z: TUNING.ship.z });
-    tap({ position: { x: TUNING.ship.x + 100, z: TUNING.ship.z } }, { x: TUNING.ship.x + 100, z: TUNING.ship.z });
-    assert.ok(Math.hypot(s.player.position.x - TUNING.ship.x, s.player.position.z - TUNING.ship.z) >= 50, 'stopped at the ship');
+    tap({ position: { x: TUNING.ship.x, z: TUNING.ship.z } }, { x: TUNING.ship.x, z: TUNING.ship.z });
+    assert.ok(s.player.position.x < TUNING.ship.x - 37, 'stopped at the ship');
     assert.deepEqual(penRoute({ x: 0, z: 0 }, { x: TUNING.pen.x, z: TUNING.pen.z }).length, 2, 'two waypoints through the gap');
     assert.deepEqual(penRoute({ x: 0, z: 0 }, { x: 10, z: 10 }), [], 'none when both are outside');
     const who = save.ship.slots.find(x => x?.who)?.who;
@@ -476,6 +477,42 @@ run({
     s.actions.handle({ type: 'holdEnd', x: 6, y: 6 });
     place.update(16);
     assert.equal(byKind('spot')[3].ring.material.emissiveColor.r, rest, 'back to resting once it is put down');
+  },
+  'crate inspection lays out five circles and repacks the same contents on a station or ship circle (S151)': () => {
+    const { s, save, scene, gesture, moveTo, byKind } = enter();
+    const source = byKind('slot').find(n => save.ship.slots[n.slot]?.item === 'rock');
+    const ground = scene.meshes.find(n => n.name === 'floor');
+    const shownRocks = () => scene.meshes.filter(n => n.name === 'unpacked-rock' && n.enabled).length;
+    const inspection = () => scene.nodes.find(n => n.name === 'crate-inspection');
+    const release = (x, z) => {
+      scene.pickResult = { hit: true, pickedMesh: ground, pickedPoint: { x, y: 0, z } };
+      s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    };
+    gesture('hold', source);
+    assert.equal(scene.nodes.filter(n => n.name === 'inspection-circle').length, 5);
+    const square = s.layout.jeepSpot();
+    moveTo(byKind('held')[0], square.x, square.z);
+    release(square.x, square.z);
+    assert.equal(s.force.active, true, 'the jeep square cannot be used for unpacking');
+    assert.deepEqual(save.hands, { item: 'rock', count: 4 });
+
+    moveTo(byKind('held')[0], 330, -245);
+    assert.equal(shownRocks(), 4);
+    release(330, -245);
+    const crate = byKind('crate').find(n => n.loose === 0);
+    assert.ok(crate);
+    assert.deepEqual(home.looseOf(s.station)[0], { item: 'rock', count: 4, x: 330, z: -245 });
+    gesture('hold', crate);
+    gesture('tap', byKind('spot')[0]);
+    assert.equal(inspection().enabled, false);
+    assert.deepEqual(s.station.floor.slots[0], { item: 'rock', count: 4 });
+
+    gesture('hold', byKind('crate').find(n => n.spot === 0));
+    const other = byKind('slot').find(n => n.slot !== source.slot && save.ship.slots[n.slot] === null);
+    gesture('tap', other);
+    assert.deepEqual(save.ship.slots[other.slot], { item: 'rock', count: 4 });
+    assert.equal(save.ship.slots[source.slot], null);
+    assert.equal(inspection().enabled, false);
   },
   'the player stops in front of a spot to put a crate down, never inside it, and cannot walk into a crate on a spot (S110)': () => {
     const { s, save, tap, byKind } = enter(upgrade(fromLegacy({}, lists)));
@@ -563,7 +600,7 @@ run({
     assert.equal(s.ship.position.y, TUNING.ship.y, 'and it hovers where it did');
     assert.ok(Math.abs(slotZ() - (rowBefore - 130)) < 1e-6, 'the row of slots moved with it');
     assert.equal(s.blockers.blocked(520, 90), true, 'and it is solid where it is now');
-    assert.equal(s.blockers.blocked(520, 230), false, 'not where it was');
+    assert.equal(s.blockers.blocked(585, 150), false, 'the old pod position is clear');
     assert.ok(gatewayAt(s.layout).x !== undefined, 'the dock gate still finds its gateway');
   },
   'leaving the station leaves nothing behind': () => {

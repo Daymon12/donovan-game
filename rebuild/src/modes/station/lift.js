@@ -5,7 +5,7 @@
 // pen or the ship and never anywhere else; a crate can be thrown away, a chicken never. Every move is one of
 // core/home.js's, saved at once. The mechanic itself (floating, dragging, tapping) is in kit/controls/force.js.
 import {
-  fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, flingAway, backIntoShip, placeBuilding,
+  fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, flingAway, backIntoShip, placeBuilding, looseOf,
 } from '../../core/home.js';
 import { lightPad } from '../../kit/controls/touch.js';
 import { createGrid } from '../../kit/grid.js';
@@ -20,6 +20,7 @@ export function stationLifting({ game, s, scene = null }) {
   const heldNode = () => s.cargo.nodes().find(n => n.kind === 'held');
   const commit = () => { snapLoose(game, s); game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); };
   const freeSpots = () => s.rooms.floor.filter(n => here.floor.slots[n.spot] === null);
+  const freeSlots = () => s.cargo.nodes().filter(n => n.kind === 'slot' && save.ship.slots[n.slot] === null);
   const L = s.layout;
   // On the ship: on it, or on (or close to) one of its circles while the bin is open: that is the circle it goes into.
   const nearCircle = pt => s.cargo.nodes().some(n => n.kind === 'slot' && far(pt, n.position) <= T.snap);
@@ -29,10 +30,17 @@ export function stationLifting({ game, s, scene = null }) {
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
   // floor is a place for a drag that lets go there, not for a tap (a tap there cancels).
   function crateWhere(pt, thing) {
-    if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
-    const near = freeSpots().filter(n => far(pt, n.position) <= T.snap).sort((a, b) => far(pt, a.position) - far(pt, b.position))[0];
+    const near = [...freeSpots(), ...freeSlots()].filter(n => far(pt, n.position) <= T.snap)
+      .sort((a, b) => far(pt, a.position) - far(pt, b.position))[0];
+    if (near?.kind === 'slot') return { kind: 'ship', move: () => backIntoShip(save, near.slot, here) };
     if (near) return { kind: 'spot', move: () => ontoSpot(save, near.spot, here) };
-    return s.blockers?.blocked(pt.x, pt.z) ? null : { kind: 'floor', move: () => ontoFloor(save, pt, here) };
+    if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
+    if (s.blockers?.blocked(pt.x, pt.z) || ['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.spots.crateR, id))) return null;
+    return { kind: 'floor', move: () => {
+      if (!s.inspection.canOpen(pt) || !ontoFloor(save, pt, here)) return false;
+      s.inspection.open(looseOf(here).at(-1));
+      return true;
+    } };
   }
 
   // A chicken goes into the pen or the ship, never on the floor.
@@ -53,6 +61,7 @@ export function stationLifting({ game, s, scene = null }) {
   const liftBuilding = ({ id, node }) => {
     if (save.hands || (id === 'ship' && s.aboard)) return null;
     building = { id, node };
+    if (id === 'ship') s.shipFloating = true;
     return { node, from: L.get(id), scale: node.scaling.x, reach: L.box(id).d / 2 };
   };
   // Sets the building down with its middle at pt, turned as it is now, when it fits the room.
@@ -87,9 +96,12 @@ export function stationLifting({ game, s, scene = null }) {
       return;
     }
     grid?.hide();
+    const crate = at && save.hands && !save.hands.who ? heldNode() : null;
+    if (crate) crate.setOpen(s.inspection.preview(at, save.hands));
+    else s.inspection.hide();
     if (building || jeeping) return;
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
-    const places = save.hands?.who ? slots : [...freeSpots(), ...slots]; // (a chicken is never put on a spot)
+    const places = save.hands?.who ? slots : [...freeSpots(), ...freeSlots()]; // (a chicken is never put on a spot)
     const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];
     const target = pads.sort((a, b) => far(at, a.position) - far(at, b.position))[0] ?? null;
     if (target === hot) return;
@@ -102,13 +114,14 @@ export function stationLifting({ game, s, scene = null }) {
     hover,
     // source: { kind: 'slot' | 'crate' | 'chicken', node }.
     lift({ kind, node, id }) {
+      if (s.loading?.busy) return null;
       if (kind === 'building') return liftBuilding({ id, node });
       if (kind === 'jeep') {
         const { jeep, park } = jeepKit(), p = jeep.position;
-        jeeping = { x: p.x, z: p.z, turn: jeep.rotation.y };
+        jeeping = { x: p.x, z: p.z, turn: jeep.rotation.y, parked: park.parked, facingOut: park.facingOut };
         jeepKit().floating = true;
         park.leaveSquare();
-        return { node: jeep, from: { x: p.x, z: p.z }, scale: TUNING.jeep.scale, reach: TUNING.jeep.spotD / 2, park };
+        return { node: jeep, from: { x: p.x, z: p.z }, scale: jeep.scaling.x, reach: TUNING.jeep.spotD / 2, park };
       }
       let ok, from = node.position;
       if (kind === 'slot') {
@@ -127,6 +140,7 @@ export function stationLifting({ game, s, scene = null }) {
         ok = fromPen(save, node.who, here);
       }
       if (!ok) return null;
+      if (!save.hands.who) s.inspection.open(null);
       s.cargo.forcing = true; // (it floats instead of being carried in the hands)
       commit();
       hot = null; // (the pads were just redrawn)
@@ -136,9 +150,9 @@ export function stationLifting({ game, s, scene = null }) {
     },
     put(pt, thing) {
       if (jeeping) {
-        const spot = L.jeepSpot(), near = Math.hypot(pt.x - spot.x, pt.z - spot.z) <= TUNING.jeep.snap;
-        if (!near && s.blockers.blocked(pt.x, pt.z)) return false; // (not into a wall or a building)
-        jeepKit().park.put(pt);
+        const { park } = jeepKit();
+        if (!park.snapTarget(pt) && s.blockers.blocked(pt.x, pt.z)) return false; // (not into a wall or a building)
+        park.put(pt);
         return true;
       }
       if (building) return putBuilding(pt);
@@ -153,14 +167,18 @@ export function stationLifting({ game, s, scene = null }) {
     canConfirm: () => !!building, // (a building or the ship gets a check mark; a tap anywhere else cancels)
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
-      if (jeeping) return Math.hypot(pt.x - L.jeepSpot().x, pt.z - L.jeepSpot().z) <= TUNING.jeep.snap; // (the square is the place it goes)
+      if (jeeping) return !!jeepKit().park.snapTarget(pt);
       if (building) return false; // (a building is set down with the check mark: a tap anywhere cancels)
       const target = where(pt, thing);
       return !!target && target.kind !== 'floor';
     },
     settle() {
       if (jeeping) {
-        const { drive } = jeepKit();
+        const { drive, park } = jeepKit();
+        if (jeeping.parked) {
+          park.toSquare(jeeping.parked, jeeping.facingOut);
+          return true;
+        }
         drive.place(jeeping.x, jeeping.z, jeeping.turn);
         jeepKit().jeep.position.y = 0;
         return true;
@@ -179,6 +197,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (jeepKit()) jeepKit().floating = false;
       hover(null);
       s.cargo.forcing = false;
+      s.shipFloating = false;
       building = null;
       commit();
       if (how === 'discard') sound.boom?.(0.3);

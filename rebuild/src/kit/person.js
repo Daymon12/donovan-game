@@ -7,6 +7,9 @@
 import { modelRoot, place, glow } from './paint.js';
 
 const HIPS = 24;
+const HAIR_Y = HIPS + 30, HAIR_DIAMETER = 13.6;
+export const HEIGHT = HAIR_Y + HAIR_DIAMETER / 2;
+export const UNITS_PER_INCH = HEIGHT / 68; // The standing player is 5 ft 8 in.
 const CARRY = -1.1; // (arms out in front, from the old farm)
 const POINT = -1.5; // (one arm straight out at something floating, the force, S111)
 
@@ -24,7 +27,7 @@ export function makePerson(scene, { jacket = '#2ec4ff' } = {}) {
   const metal = node.material('#8a8f9c', { shine: 0.5 });
   place(M.CreateCapsule('body', { radius: 7, height: 24, tessellation: 10 }, scene), coat, node, 0, HIPS + 11, 0);
   place(M.CreateSphere('head', { diameter: 13, segments: 10 }, scene), skin, node, 0, HIPS + 29, 0.6);
-  place(M.CreateSphere('hair', { diameter: 13.6, segments: 10, slice: 0.55 }, scene), pants, node, 0, HIPS + 30, -0.4);
+  place(M.CreateSphere('hair', { diameter: HAIR_DIAMETER, segments: 10, slice: 0.55 }, scene), pants, node, 0, HAIR_Y, -0.4);
   node.arms = [-9, 9].map(x => limb(node, scene, coat, x, HIPS + 20, 17, 4));
   node.legs = [-3.6, 3.6].map(x => limb(node, scene, pants, x, HIPS, 24, 5));
   place(M.CreateBox('pack', { width: 11, height: 17, depth: 7 }, scene), metal, node, 0, HIPS + 12, -10);

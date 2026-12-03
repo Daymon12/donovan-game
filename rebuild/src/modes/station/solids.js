@@ -8,7 +8,6 @@ import { createBlockers } from '../../kit/collide.js';
 import { RULES } from '../../core/rules.js';
 import { GATE } from './dock.js';
 import { createLayout } from './layout.js';
-import { deckSurface, deckRails } from './deck.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.solid;
@@ -48,14 +47,6 @@ function boothSides(add, L) {
   for (const box of [[0, 40, 100, 8], [-50, 0, 8, 80], [50, 0, 8, 80]]) add(inBuilding(L, 'changing-room', box, { h: T.boothH }));
 }
 
-// The deck's floor, its railing (it only stops what is up at the deck, so it can be flown over) and its legs.
-function deckSolids(blockers) {
-  const { y, rail, leg, w, d, z } = TUNING.deck;
-  blockers.surface(deckSurface());
-  for (const r of deckRails().rails) blockers.add({ ...r, h: y + rail, y0: y - 10 });
-  for (const s of [-1, 1]) blockers.add({ x: (s * w) / 2, z: z - d / 2 + 4, r: leg, h: y });
-}
-
 // A crate on each floor spot is solid while the spot holds one, and so is each loose crate on the open floor: he cannot
 // walk into one, only round it (or jet over).
 function crateSolids(add, getSlots, getLoose) {
@@ -68,12 +59,11 @@ function crateSolids(add, getSlots, getLoose) {
 
 // getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getSlots() and
 // getLoose(): what is on each floor spot and on the open floor, asked each step too. L: where each building stands.
-export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => [], L = createLayout()) {
+export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => [], L = createLayout(), starter = false) {
   const { width, depth } = TUNING.room, m = T.margin;
   const blockers = createBlockers({ minX: -width / 2 + m, maxX: width / 2 - m, minZ: -depth / 2 + m, maxZ: depth / 2 - m });
   const add = solid => blockers.add(solid);
-  add({ get x() { return L.get('ship').x; }, get z() { return L.get('ship').z; }, r: T.ship.r, h: T.ship.h });
-  deckSolids(blockers);
+  if (!starter) add({ get x() { return L.get('ship').x; }, get z() { return L.get('ship').z; }, r: T.ship.r, h: T.ship.h });
   boothSides(add, L);
   penSides(add, L);
   dockSides(add, getGate, L);

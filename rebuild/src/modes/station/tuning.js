@@ -1,5 +1,11 @@
 // The station's numbers: where each room sits on the floor (ground units, the player is about 60 tall), how the slot
 // row sits in front of the ship, and how the pen's chickens wander. Change the layout here, never in the code.
+import { SIZE as JEEP } from '../../kit/jeep.js';
+import { BAY } from '../../kit/ship/hangar.js';
+
+const SHIP = { x: 520, z: 220, y: 30, cell: 88, nose: 190, lift: 70 };
+const k = SHIP.cell / 40;
+const rampRun = Math.sqrt((BAY.ramp * k) ** 2 - (SHIP.y + BAY.hinge * k) ** 2);
 
 export const TUNING = Object.freeze({
   // The room, and its walls: the back and side walls stand tall so it feels like looking into a room of the station; the
@@ -10,25 +16,26 @@ export const TUNING = Object.freeze({
   // (nose: how far in front of the ship's middle he stands to climb in at its front, S129)
   // (cell: a grid square of the ship, 88 so a jeep fits inside its cargo bay, S137; lift: how far it rises when he is aboard, as if
   // leaving, S145)
-  ship: { x: 520, z: 220, y: 30, cell: 88, nose: 190, lift: 70 },
+  ship: SHIP,
   // The ship's slots (S142): pads on either side of the jeep's parking square behind the cargo opening, alternating left and right,
   // gap apart (one grid square each); stand: how far beside a pad he stands to use it; ramp: how far the cargo ramp reaches behind
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.
-  slots: { gap: 50, pad: 44, stand: 50, ramp: 80, fit: 0.65 },
-  // The second story (S125): a metal platform deck along the back wall, higher than the jetpack reaches from the floor, with a
-  // railing round it and a gap at each of its two ladders (ladders at +-ladder x, climbing the deck's front face).
-  deck: { z: 465, w: 660, d: 150, y: 260, rail: 40, ladder: 250, entry: 44, leg: 10 },
+  slots: { gap: 50, pad: 44, stand: 50, ramp: rampRun, fit: 0.65 },
+  // Boarding scaffold: two catwalks joined ahead of the nose, with a ladder and short gangways to either cockpit sill.
+  scaffold: { inner: 42, outer: 103, aft: 69, bow: 157, front: 207, height: 72, rail: 30, ladderZ: 174, gap: 38, gangwayZ: 106, sill: 31 },
   pen: { x: -440, z: 160, width: 380, depth: 300 },
   // Floor spots (the station's slots, S52): a grid of pads.
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
   spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: 0.65 },
+  inspection: { pad: 36, gap: 44, offset: 52 },
   changing: { x: -20, z: 420 },
   // The jeep (S139): how big a solid it is, how far from it he climbs out, how fast it drives into and out of the ship, and its
   // parking square behind the ship (how wide and long, how far past the circles, how near it snaps to it when moved with the force).
-  jeep: { scale: 0.8, solid: 40, exit: 60, speed: 130, spotW: 62, spotD: 104, spotGap: 6, snap: 130 },
+  jeep: { solid: 40, exit: 60, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
+  stationParking: { x: -52, z: -100, turn: 0 },
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
-  hold: { columns: 3, dur: 1500, stagger: 350, float: 16 },
+  hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 4 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.

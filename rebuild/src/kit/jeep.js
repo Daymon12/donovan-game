@@ -4,13 +4,16 @@
 // jeep.kind 'jeep'. createDrive() drives it like the old game: it turns toward where you point and speeds up, slowing as it
 // gets there, and stops when you let go (the same numbers; the old ones were in pixels per second, as here).
 import { modelRoot, place, glow } from './paint.js';
-import { makePerson } from './person.js';
+import { makePerson, UNITS_PER_INCH } from './person.js';
 import { makeHen } from './hen.js';
 
 export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, accel: 900, radius: 34, near: 6, slowBy: 4 });
 const SEAT = [-11, 0, 9]; // (where the driver sits, in the jeep's own frame: his feet are at the floor and his hips on the seat)
-// How big the jeep is, with its gun and the chicken on it: what a ship's cargo bay has to fit (S137).
-export const SIZE = Object.freeze({ w: 58, h: 80, l: 108 });
+// Match the Willys MB's length using a single scale for the original model.
+const FRONT = 53.5, REAR = 56.3;
+const SCALE = (132.25 * UNITS_PER_INCH) / (FRONT + REAR);
+// Clearance includes the spare tire and the chicken gunner.
+export const SIZE = Object.freeze({ w: 61 * SCALE, h: 77 * SCALE, l: (FRONT + REAR) * SCALE, front: FRONT * SCALE, rear: REAR * SCALE });
 const GUN_Z = -28.5; // (the gun's post: the middle of the truck bed)
 
 const PAINT = { green: '#4f7a32', orange: '#e07b1a' };
@@ -101,6 +104,7 @@ function buildGun(scene, jeep, { box, cyl }, m, gunner) {
 // gunner: a chicken sits on the gun (the Zombie Jeep and Mountain games' jeep, which the station keeps).
 export function makeJeep(scene, { paint = 'green', gunner = true } = {}) {
   const jeep = modelRoot('jeep', scene), p = parts(scene, jeep), mat = (color, opts) => jeep.material(color, opts);
+  jeep.scaling.setAll(SCALE);
   const m = { body: mat(PAINT[paint] || paint), dark: mat(paint === 'orange' ? '#9c5a1a' : '#3f5a28'), black: mat('#1c2216'), seat: mat('#cdb37a'),
     tyre: mat('#26282b'), lamp: glow(scene, '#fff4c2'), glass: mat('#cfe8ff', { shine: 0.6 }), gun: mat('#8a8f9c', { shine: 0.5 }),
     gunDark: mat('#3a3f46') };
@@ -120,7 +124,9 @@ export function makeJeep(scene, { paint = 'green', gunner = true } = {}) {
   // The driver: a person sitting at the wheel, shown only while someone drives.
   const driver = makePerson(scene, { jacket: '#2ec4ff' });
   driver.parent = jeep;
-  driver.position.set(SEAT[0], SEAT[1], SEAT[2]);
+  driver.scaling.setAll(1 / SCALE);
+  const hips = driver.legs[0].position.y;
+  driver.position.set(SEAT[0], SEAT[1] + hips * (1 - 1 / SCALE), SEAT[2]);
   driver.legs.forEach(leg => { leg.rotation.x = -1.3; }); // (sitting, knees up)
   driver.arms.forEach(arm => { arm.rotation.x = -1.0; });
   driver.setEnabled(false);
@@ -137,12 +143,15 @@ export function makeJeep(scene, { paint = 'green', gunner = true } = {}) {
 // Drives a jeep node over the floor. blockers: kit/collide.js (optional). Returns goTo(point), stop(), update(dtMs) and what it
 // is doing (moving, speed, heading). It turns toward the point (the shortest way round) and speeds up, slowing as it gets near;
 // at the point, or when it hits something, it brakes to a stop. A new goTo replaces the last. Faces +z at heading 0.
-export function createDrive(jeep, { blockers = null, tuning = TUNING } = {}) {
-  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0;
+export function createDrive(jeep, { blockers = null, canDrive = null, tuning = TUNING } = {}) {
+  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1;
   const num = key => tuning[key] ?? TUNING[key];
-  const free = (x, z) => !blockers || !blockers.blocked(x, z, 0);
+  const free = (x, z) => (canDrive ? canDrive(x, z, heading) : !blockers?.blocked(x, z, 0));
   return {
-    goTo(point) {
+    goTo(point, { reverse = false } = {}) {
+      const next = reverse ? -1 : 1;
+      if (gear !== next) speed = 0;
+      gear = next;
       goal = { x: point.x, z: point.z };
     },
     stop() {
@@ -165,28 +174,30 @@ export function createDrive(jeep, { blockers = null, tuning = TUNING } = {}) {
       jeep.rotation.y = turn;
       goal = null;
       speed = 0;
+      gear = 1;
     },
     update(dtMs) {
       const s = dtMs / 1000, p = jeep.position;
       if (goal) {
         const dx = goal.x - p.x, dz = goal.z - p.z, dist = Math.hypot(dx, dz);
         if (dist > num('near')) {
-          const diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
+          const error = Math.atan2(gear * dx, gear * dz) - heading;
+          const diff = Math.atan2(Math.sin(error), Math.cos(error));
           heading += Math.max(-num('turn') * s, Math.min(num('turn') * s, diff));
-          const want = Math.min(num('speed'), dist * num('slowBy'));
+          const want = Math.min(num('speed') * (gear < 0 ? 0.64 : 1), dist * num('slowBy'));
           speed += Math.max(-num('brake') * s, Math.min(num('accel') * s, want - speed));
         } else {
           goal = null;
         }
       }
       if (!goal) speed = Math.max(0, speed - num('brake') * s);
-      const nx = p.x + Math.sin(heading) * speed * s, nz = p.z + Math.cos(heading) * speed * s;
+      const nx = p.x + Math.sin(heading) * speed * s * gear, nz = p.z + Math.cos(heading) * speed * s * gear;
       if (free(nx, nz)) [p.x, p.z] = [nx, nz];
       else if (free(nx, p.z)) p.x = nx;
       else if (free(p.x, nz)) p.z = nz;
       else speed = 0;
       jeep.rotation.y = heading;
-      spun += speed * s / 12;
+      spun += speed * s * gear / 12;
       for (const w of jeep.wheels) w.rotation.x = spun; // (the wheels spin with speed)
     },
   };

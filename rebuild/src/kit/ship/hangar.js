@@ -1,30 +1,59 @@
 // The hangar ship (S136): the starter ship drawn like the owner's reference picture: a long grey body with an orange top and a
 // dark glass canopy, a raised grey hump behind it with two orange fins, swept wings with orange tips, two grey side pods at
 // the back with a dark slot each and the square cargo bay between them with its folding ramp. The canopy lifts open on a
-// hinge at its rear edge over a seat and a little dashboard of buttons (kit/ship/bay.js: hinge()). Plain boxes, built to the
+// hinge at its rear edge over a seat and a little dashboard of buttons (kit/ship/bay.js: hinge()). Faceted panels built to the
 // same shape as every ship (nose toward +z, centred, kind 'ship', size, bay, canopy, hinges), so the station treats it the
 // same. A ship built in the ship builder keeps the block look (kit/ship/model.js).
 import { modelRoot, place, glow } from '../paint.js';
 import { hinge } from './bay.js';
 
 // The cargo opening, as drawn at 40 to a grid square: how wide and tall (the jeep has to fit through it, S137).
-export const BAY = Object.freeze({ w: 42, h: 40, d: 52 }); // (width, height and depth of the hold, at 40 to a grid square)
-const LOOK = { grey: '#aeb4c0', steel: '#7d8594', dark: '#2a2f3c', glass: '#1b2638', orange: '#f28c28', inner: '#5d6573' };
+export const BAY = Object.freeze({ w: 36, h: 40.5, d: 70, floor: -5, hinge: -6, ramp: 42 });
+export const SHELL = Object.freeze({
+  podEdge: 45, podFront: -18, roofBase: 2.6, roofTop: 15,
+  roofFoot: { half: 20, back: -57, front: 8 }, roofCrown: { half: 15, back: -31, front: 6 },
+  wing: [[23, -43], [83, -37], [88, -26], [37, 17]], fin: [[21, -31], [37, -31], [34, 3], [21, 3]],
+  canopy: { y: 19.7, z: 19, length: 42, open: 1.1 },
+});
+const LOOK = { grey: '#b8bfcc', trim: '#d3d9e2', steel: '#818a9a', dark: '#292e39', glass: '#242a35', orange: '#e8902b', inner: '#646c7a' };
 
-// cell: how many pixels one grid square is (the starter ship is three squares long). drop: how far the hinge of the ramp is above
-// the floor, so the open ramp reaches the floor.
-// The two engines at the back, one at the foot of each pod: a dark nozzle and a red flame with a hotter orange core. They are dark
-// and quiet until jets.set(true) (he is aboard and it is lifting off); then the flames spool up and ripple, each its own way, like an
-// engine turned on and ready to go. update(dtMs) animates them.
-function addJets(scene, root, k, mat) {
+// Build a faceted solid between two matching convex profiles. Each face has its own vertices for flat shading.
+function loft(scene, parent, material, name, k, first, last) {
+  const n = first.length, corners = [...first, ...last], normals = [], positions = [], indices = [];
+  const center = [0, 1, 2].map(axis => corners.reduce((sum, pt) => sum + pt[axis], 0) / corners.length);
+  const faces = [first, last, ...first.map((point, i) => {
+    const j = (i + 1) % n;
+    return [point, first[j], last[j], last[i]];
+  })];
+  for (const face of faces) {
+    const [a, b, c] = face;
+    const [x, y, z] = b.map((v, i) => v - a[i]), [u, v, w] = c.map((p, i) => p - a[i]);
+    const normal = [y * w - z * v, z * u - x * w, x * v - y * u];
+    const outward = normal.reduce((sum, value, i) => sum + value * (a[i] - center[i]), 0);
+    const start = positions.length / 3;
+    for (const point of face) positions.push(...point.map(value => value * k));
+    for (let i = 1; i < face.length - 1; i++) {
+      // Babylon's left-handed coordinate system reverses the mathematical cross product.
+      if (outward > 0) indices.push(start, start + i + 1, start + i);
+      else indices.push(start, start + i, start + i + 1);
+    }
+  }
+  BABYLON.VertexData.ComputeNormals(positions, indices, normals);
+  const data = new BABYLON.VertexData();
+  Object.assign(data, { positions, indices, normals });
+  const mesh = new BABYLON.Mesh(name, scene);
+  data.applyToMesh(mesh);
+  return place(mesh, material, parent);
+}
+
+const ENGINE_Z = -70.3;
+// The burners sit inside the square slots. The flames are only visible when the shuttle is powered up.
+function addJets(scene, root, k) {
   const M = BABYLON.MeshBuilder, flames = [];
   for (const side of [-1, 1]) {
-    const pipe = M.CreateCylinder('nozzle', { diameter: 12 * k, height: 8 * k, tessellation: 12 }, scene);
-    const nozzle = place(pipe, mat.dark, root, side * 33 * k, 2 * k, -73 * k);
-    nozzle.rotation.x = Math.PI / 2;
-    for (const [color, diameter, length] of [['#ff2a1a', 11, 34], ['#ffb02e', 6, 22]]) {
+    for (const [color, diameter, length] of [['#ff2a1a', 9, 34], ['#ffb02e', 5.5, 22]]) {
       const cone = M.CreateCylinder('flame', { diameterTop: 0, diameterBottom: diameter * k, height: length * k, tessellation: 10 }, scene);
-      place(cone, glow(scene, color), root, side * 33 * k, 2 * k, -(77 + length / 2) * k);
+      place(cone, glow(scene, color), root, side * 33 * k, 10 * k, (ENGINE_Z - length / 2) * k);
       cone.rotation.x = -Math.PI / 2;
       cone.setEnabled(false);
       flames.push({ cone, side, length });
@@ -49,10 +78,105 @@ function addJets(scene, root, k, mat) {
         const wave = 1 + 0.16 * Math.sin(clock / 55 + i * 1.7) + 0.09 * Math.sin(clock / 23 + i);
         cone.scaling.set(1 + 0.1 * Math.sin(clock / 41 + i), level * wave, 1 + 0.1 * Math.cos(clock / 37 + i));
         cone.rotation.y = side * 0.08 * Math.sin(clock / 90 + i); // (the flame sways)
-        cone.position.z = -(77 + (length * level * wave) / 2) * k;
+        cone.position.z = (ENGINE_Z - length * level * wave / 2) * k;
       });
     },
   };
+}
+
+const profile = (points, y) => points.map(([x, z]) => [x, y, z]);
+const plate = (w, back, front, y) => profile([[-w, back], [w, back], [w, front], [-w, front]], y);
+const ceiling = BAY.floor + BAY.h, tail = -BAY.d;
+
+function buildShell(root, mat, shaped) {
+  // Keep the nose and cockpit forward of the bulkhead. The old front parts shared its rear plane and flickered through it.
+  shaped(root, mat.grey, 'nose-hull', [[-13, -8, 0.6], [13, -8, 0.6], [18, 8, 0.6], [-18, 8, 0.6]],
+    [[-9, -3, 70], [9, -3, 70], [14, 12, 70], [-14, 12, 70]]);
+  const { roofFoot, roofCrown, roofBase, roofTop } = SHELL;
+  shaped(root, mat.grey, 'cargo-shoulder', plate(roofFoot.half, roofFoot.back, roofFoot.front, ceiling + roofBase),
+    plate(roofCrown.half, roofCrown.back, roofCrown.front, ceiling + roofTop));
+  // Silver wings with a thick orange edge and orange fins flanking the cargo shoulder.
+  for (const side of [-1, 1]) {
+    const wing = SHELL.wing.map(([x, z]) => [side * x, z]);
+    const crown = [[24, -41], [81, -35], [85, -26], [37, 15]].map(([x, z]) => [side * x, z]);
+    shaped(root, mat.orange, 'wing-edge', profile(wing, -6), profile(wing, 0));
+    shaped(root, mat.grey, 'wing-panel', profile(wing, 0), profile(crown, 4));
+    const foot = SHELL.fin.map(([x, z]) => [side * x, z]);
+    const tip = [[25, -7], [33, -7], [32, 4], [26, 4]].map(([x, z]) => [side * x, z]);
+    shaped(root, mat.orange, 'stabilizer', profile(foot, 4), profile(tip, ceiling + 12));
+  }
+}
+
+function buildCargo(scene, root, mat, k, part, shaped, drop) {
+  const M = BABYLON.MeshBuilder, edge = SHELL.podEdge, podWidth = edge - BAY.w / 2, podBottom = -8, podTop = ceiling + 3;
+  // Each rear pod has a recessed rectangular vent with an inset dark panel.
+  for (const side of [-1, 1]) {
+    const inner = BAY.w / 2, vent = 33, holeHalf = 5, low = 0, high = 28;
+    const podCenter = edge - podWidth / 2;
+    part(root, mat.grey, [podWidth, podTop - podBottom, 48], [side * podCenter, (podTop + podBottom) / 2, -42]);
+    const surround = (left, right, bottom, top) => part(root, mat.trim, [right - left, top - bottom, 4.1],
+      [side * (left + right) / 2, (top + bottom) / 2, tail + 1.95]);
+    surround(inner, vent - holeHalf, podBottom, podTop);
+    surround(vent + holeHalf, edge, podBottom, podTop);
+    surround(vent - holeHalf, vent + holeHalf, podBottom, low);
+    surround(vent - holeHalf, vent + holeHalf, high, podTop);
+    part(root, mat.dark, [holeHalf * 2, high - low, 0.16], [side * vent, (high + low) / 2, tail + 3.8]);
+    part(root, mat.grey, [3, BAY.h + 3, 18], [side * (BAY.w / 2 + 1.5), BAY.floor + BAY.h / 2, -9]);
+  }
+  // The cargo hold itself, open at the back and wide and tall enough for the jeep with its gun (BAY): a steel floor, a lit
+  // ceiling and a back wall, so you can see into it.
+  part(root, mat.steel, [BAY.w, 3, BAY.d], [0, BAY.floor - 1.5, -BAY.d / 2]);
+  part(root, mat.inner, [BAY.w, 3, BAY.d], [0, ceiling + 1.5, -BAY.d / 2]);
+  part(root, mat.inner, [BAY.w + 0.4, BAY.h + 0.4, 3], [0, BAY.floor + BAY.h / 2, 1.5]).name = 'cargo-bulkhead';
+  part(root, glow(scene, '#fff4c2'), [30, 1.2, 50], [0, ceiling - 0.4, -BAY.d / 2]);
+  part(root, mat.steel, [BAY.w - 0.25, 4, 6], [0, -8, tail + 2]); // (the sill)
+  part(root, mat.trim, [BAY.w, 2.5, 1.5], [0, ceiling + 1.25, tail - 0.4]);
+  for (const side of [-1, 1]) {
+    const x = side * BAY.w / 2, z = tail - 1.15;
+    const corner = [[x, ceiling - 3.5, z], [x, ceiling, z], [x - side * 3.5, ceiling, z]];
+    shaped(root, mat.trim, 'cargo-frame-corner', corner, corner.map(([px, y]) => [px, y, z + 1.4]));
+  }
+  const ramp = new BABYLON.TransformNode('ramp', scene), len = BAY.ramp;
+  ramp.parent = root;
+  ramp.position.set(0, BAY.hinge * k, tail * k);
+  const rampProfile = (w, end, near) => [[-w, near], [w, near], [w, end + 3], [w - 3, end], [-w + 3, end], [-w, end + 3]];
+  shaped(ramp, mat.trim, 'ramp-shell', profile(rampProfile(BAY.w / 2, -len, 0), -1.25),
+    profile(rampProfile(BAY.w / 2 - 0.75, -len + 0.5, 0), 1.25));
+  shaped(ramp, mat.steel, 'ramp-inset', profile(rampProfile(BAY.w / 2 - 2, -len + 2, -1), 1.22),
+    profile(rampProfile(BAY.w / 2 - 2, -len + 2, -1), 1.45));
+  for (const z of [0.31, 0.65]) part(ramp, mat.dark, [28, 0.28, 4], [0, 1.53, -len * z]);
+  for (const x of [-1, 1]) {
+    for (const offset of [-2.4, 0, 2.4]) {
+      const pin = place(M.CreateCylinder('hinge', { diameter: 4.2 * k, height: 2.2 * k, tessellation: 10 }, scene),
+        offset ? mat.steel : mat.trim, ramp, (x * 12 + offset) * k, 0, 0);
+      pin.rotation.z = Math.PI / 2;
+    }
+  }
+  ramp.kind = 'ramp';
+  return hinge(ramp, Math.PI / 2, -Math.asin(Math.min(1, drop / (len * k))));
+}
+
+function buildCockpit(scene, root, mat, k, part, shaped) {
+  // Orange cockpit rim around an inset floor, a seat and an instrument panel.
+  part(root, mat.dark, [27, 1.8, 45], [0, 11.8, 35]);
+  for (const side of [-1, 1]) {
+    shaped(root, mat.orange, 'cockpit-rim', [[side * 12, 11, 12], [side * 18, 8, 12], [side * 17, 19, 12], [side * 12, 19, 12]],
+      [[side * 11, 12, 64], [side * 14.3, 11, 64], [side * 14, 18.6, 64], [side * 11, 18.6, 64]]);
+  }
+  part(root, mat.orange, [28, 7, 8], [0, 14, 62]);
+  part(root, mat.trim, [12, 4, 12], [0, 14, 34]);
+  part(root, mat.grey, [12, 11, 4], [0, 19, 28], [-0.24, 0, 0]);
+  part(root, mat.dark, [23, 6, 9], [0, 14.5, 55], [-0.46, 0, 0]);
+  for (const x of [-6, 0, 6]) part(root, mat.steel, [3.8, 0.8, 2.3], [x, 17.5, 54], [-0.46, 0, 0]);
+  const canopy = new BABYLON.TransformNode('canopy', scene);
+  const glass = SHELL.canopy;
+  canopy.kind = 'cockpit';
+  canopy.parent = root;
+  canopy.position.set(0, glass.y * k, glass.z * k);
+  part(canopy, mat.glass, [24, 2.4, 42], [0, 0, 21]);
+  for (const x of [-1, 1]) part(canopy, mat.steel, [2.4, 3, 42], [x * 12.6, 0, 21]);
+  for (const z of [0, 42]) part(canopy, mat.steel, [27, 3, 2], [0, 0, z]);
+  return hinge(canopy, 0, -glass.open);
 }
 
 export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
@@ -63,56 +187,11 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
     mesh.rotation.set(...turn);
     return mesh;
   };
-  // The body: grey, with the orange top and the dark glass of the canopy, the hump behind it and its two fins.
-  part(root, mat.grey, [34, 16, 74], [0, 0, 19]); // (the front of the body; behind it is the cargo hold)
-  part(root, mat.grey, [24, 12, 22], [0, -1, 60]); // (the nose)
-  part(root, mat.orange, [30, 6, 56], [0, 9, 26]); // (the orange top in front of the hump)
-  part(root, mat.grey, [38, 24, 38], [0, 17, 0]); // (the hump behind the cockpit)
-  part(root, mat.grey, [30, 8, 14], [0, 31, 0], [0.35, 0, 0]);
-  for (const side of [-1, 1]) part(root, mat.orange, [6, 22, 22], [side * 23, 18, -4], [0, 0, -side * 0.22]); // (the fins)
-
-  // Swept wings, grey with orange tips.
-  for (const side of [-1, 1]) {
-    part(root, mat.grey, [62, 3, 30], [side * 50, -2, -8], [0, side * 0.5, 0]);
-    part(root, mat.orange, [16, 3.2, 14], [side * 80, -2, -22], [0, side * 0.5, 0]);
-  }
-
-  // The back: two side pods with a dark slot each, and the cargo bay between them.
-  for (const side of [-1, 1]) {
-    part(root, mat.grey, [24, 48, 52], [side * 33, 16, -44]); // (the pods are the sides of the hold)
-    part(root, mat.dark, [6, 24, 3], [side * 33, 16, -70.5]);
-  }
-  // The cargo hold itself, open at the back and wide and tall enough for the jeep with its gun (BAY): a steel floor, a lit
-  // ceiling and a back wall, so you can see into it.
-  part(root, mat.steel, [BAY.w, 3, BAY.d], [0, -6.5, -44]);
-  part(root, mat.inner, [BAY.w, 3, BAY.d], [0, -5 + BAY.h + 1.5, -44]);
-  part(root, mat.inner, [BAY.w, BAY.h + 6, 3], [0, 15, -19.5]);
-  part(root, glow(scene, '#fff4c2'), [30, 1.2, 36], [0, -5 + BAY.h - 0.4, -44]);
-  part(root, mat.steel, [42, 4, 6], [0, -8, -68]); // (the sill)
-  const ramp = new BABYLON.TransformNode('ramp', scene), len = 36;
-  ramp.parent = root;
-  ramp.position.set(0, -6 * k, -70 * k);
-  part(ramp, mat.grey, [38, 2.5, len], [0, 0, -len / 2]);
-  for (const z of [0.3, 0.62]) part(ramp, mat.dark, [28, 0.6, 4], [0, 1.4, -len * z]);
-  for (const x of [-1, 1]) {
-    const pin = place(M.CreateCylinder('hinge', { diameter: 4 * k, height: 5 * k, tessellation: 8 }, scene), mat.steel, ramp, x * 15 * k, 0, 0);
-    pin.rotation.z = Math.PI / 2;
-  }
-  const bay = hinge(ramp, Math.PI / 2, -Math.asin(Math.min(1, drop / (len * k)))); // (shut: standing up over the opening)
-
-  // The cockpit: a seat with a backrest, a dashboard of buttons, and the canopy hinged at its rear edge.
-  part(root, mat.dark, [14, 6, 14], [0, 9, 30]);
-  part(root, mat.dark, [14, 14, 3], [0, 15, 23]);
-  part(root, mat.steel, [26, 5, 8], [0, 12, 52], [0.3, 0, 0]);
-  for (const x of [-7, 0, 7]) part(root, glow(scene, '#7dffb0'), [3.4, 1.4, 2.6], [x, 14.8, 52.6]);
-  const canopy = new BABYLON.TransformNode('canopy', scene);
-  canopy.parent = root;
-  canopy.position.set(0, 18 * k, 18 * k);
-  part(canopy, mat.glass, [24, 2.4, 42], [0, 0, 21]);
-  for (const x of [-1, 1]) part(canopy, mat.orange, [4, 4, 44], [x * 13, 0, 22]);
-  for (const z of [0, 44]) part(canopy, mat.orange, [30, 4, 4], [0, 0, z]);
-  const lid = hinge(canopy, 0, -1.1);
-  const jets = addJets(scene, root, k, mat);
+  const shaped = (parent, material, name, from, to) => loft(scene, parent, material, name, k, from, to);
+  buildShell(root, mat, shaped);
+  const bay = buildCargo(scene, root, mat, k, part, shaped, drop);
+  const lid = buildCockpit(scene, root, mat, k, part, shaped);
+  const jets = addJets(scene, root, k);
 
   Object.assign(root, { bay, canopy: lid, jets, hinges: [bay, lid, jets], kind: 'ship', size: { w: 130 * k, h: 140 * k }, parts: [] });
   return root;

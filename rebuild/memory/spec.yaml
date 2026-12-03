@@ -1361,9 +1361,10 @@ ideas:
     area: station
     kind: feature
     status: shaped
-    want: "The metal deck and ladders at the back wall become a docking station built round the ship's tail like the owner's red drawing (a tall scaffold frame with a platform up top and a ladder), all one piece that moves and turns with the ship; the ship can be entered through the cargo bay or from the top by the scaffolding"
+    want: "Replace the wall deck with a U-shaped docking scaffold alongside the cockpit, following the owner's red drawing. The ship and scaffold move and rotate together. A ladder leads to the catwalk and cockpit gangways."
     answered_replace: "Yes, replace it (owner 2026-12-02): the docking station replaces the deck and two ladders on the back wall (S125 second story), which go"
-    questions: "In the drawing the frame stands behind the ship's tail with a platform on top reaching toward the canopy and a lower frame with a ladder in the middle: is that it, with the jeep driving through the frame to the ramp?; Entering from the top: does he walk along the scaffold platform to the canopy and climb in there?; Does the frame turn with the ship in quarter turns like the pad did?"
+    questions: none
+    built: "The starter shuttle has a metal platform around its nose, a side ladder, rails and cockpit gangways. Its placement grid, collision and ladder all turn and move with the ship."
 
   - id: S142
     said: "the square should be directly in front of the cargo opening. and the circle maybe can be on the left and right side now."
@@ -1464,6 +1465,143 @@ ideas:
     want: "He stays in the jeep through the box animation (no popping out); the jeep a little bigger next to the person (about 0.95); the ship scaled down and its hold reshaped so the jeep and the stacked boxes fit snugly with room at the back; the boxes slightly smaller"
     questions: none
     built: "Partly built 2026-12-02: no popping out; the boxes are 0.65 (were 0.75). Not built yet: the bigger jeep and the snug, smaller ship with a reshaped hold (planned: grid square 68, hold 38 wide, 48 tall, 80 deep, the hump on the hold's roof)"
+  - id: S151
+    said: "when you long press on a box. 5 circles are shown where next to the box. you have to move the box to a location where you can see all of the circles. Or you can put it into the circle there already. So think, i want to see inside this box, where is a place i can unload it. move it into one cicrles of the space station tidys up the mess and puts them back in the box. same with the space shuttle. if there is room right next to the spaceshuttl.e where you parked it will just show it there if that makes sense. make that happen."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Long press a crate to see five inspection circles beside it. Set it down where all five fit to see what's inside. Drop it onto a station or ship cargo circle to close the crate and put its contents away. The space beside a parked ship can be used for inspection when it is clear."
+    questions: none
+    built: "Five temporary floor circles follow the held crate. Clear floor shows the rocks, and moving to a storage circle packs the same stack into that crate."
+  - id: S152
+    said: "also you have to have a parking space for the jeep, if you want to leave the jeep at the space station. so next to the circles for the space station have the rectangle like in front of the ship. if you leave without the jeep and will just go there. meaning if its not in the space shuttle and not in the parking space in the space shuttle. it goes to that spot."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Add a fixed jeep parking rectangle beside the station's cargo circles. When the player boards the shuttle on foot, a jeep left on the floor moves to the station rectangle. A jeep in the shuttle or on its ramp-side rectangle goes with the shuttle."
+    questions: none
+    built: "The station rectangle can be tapped or used as a force drop. Parking there is saved, and the shuttle parks an unattended jeep there when it leaves."
+  - id: S153
+    said: "i want the guy to be about 5 ft 8, and i want you to figure out how big that jeep really is. like what that type of jeep is. scale those so they are correctly proportioned"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "Use a 5 ft 8 in standing player and real-world jeep proportions. Keep the seated driver at the same scale and fit the jeep through the starter shuttle's ramp with space behind it for crates."
+    questions: none
+    built: "The standing player sets the 5 ft 8 in scale. The original jeep uses the Willys MB / Ford GPW length from TM 9-803 as the uniform scale reference (S154). Both parking rectangles and the starter shuttle's hold account for the jeep's resulting dimensions."
+  - id: S154
+    said: "yeah you didnt scale it. you messed with its proportions as well. it looks all squished. i said to scale it up that it."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "Restore the original jeep model and enlarge it uniformly. Use the real jeep's length as the scale reference."
+    questions: none
+    built: "The original parts, wheels, and wheel positions use one scale on all axes."
+  - id: S155
+    said: "ok now adjust the width and height, but not the length of the cargo hull so the jeep fits snug."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "Narrow and lower the starter shuttle's hold around the jeep and keep its cargo depth."
+    questions: none
+    built: "The opening, ramp and ceiling fit close around the jeep. The depth and room for the trailing row of crates are retained."
+  - id: S156
+    said: "something is glitchy inside the back of the hull. and this is what i want it to look like. do you think you could use the blender mcp or something else you have to make ours look like that"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "Fix the visual flicker in the bulkhead and match the reference with a sloped cargo shoulder, recessed vents, orange accents, and a trimmed ramp."
+    questions: none
+    built: "Separated the competing hull faces and rebuilt the starter shuttle's appearance in its in-game model."
+  - id: S157
+    said: "also once you finished. make it has all collision detection, and that i can trigger the get into the hull animation by just driving it into there myself. so the ramp will reconize the jeep. and the guy can jetpack onto the top of the ship."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Use the starter shuttle's hull and ramp as collision surfaces, with a roof the player can land on. A jeep driving straight up to the open ramp starts the loading animation."
+    questions: none
+    built: "Added hull solids, ramp and roof surfaces, clearance under the cargo ceiling, and a forward approach trigger that runs the existing jeep and cargo loading sequence."
+  - id: S158
+    said: "also when you are in the jeep. you can click the cargo ramp and it will toggle the close animation without the jeep in it. it can currently do that, but not when you are driving in the jeep."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Tap the cargo ramp from the driver's seat to open or close it while the jeep stays outside."
+    questions: none
+    built: "A ramp tap operates the door separately from steering. The driver's jeep stays outside, and the existing cargo animation runs."
+  - id: S159
+    said: "this is from a old screenshot, so its the old spaceship dont worry. the ladder and ramps and what not in the back. i want to make a docking station with scafolding to get into the cockpit. like i shown in the red. the whole thing moves and rotates as one solid piece. meaning the spaceship and the scaffolding to get into the space ship you move or rotate it the whole thing"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "Apply the scaffold from S141 to the current shuttle and move and rotate them as one unit."
+    questions: none
+    built: "The scaffold is attached to the current shuttle during placement and serves as the route to the cockpit."
+  - id: S160
+    said: "when exiting currently it just pops the guy in the back of the ship area. now if you exit he will walk onto the ramp. in other worlds without a ramp he will just walk out the back without a jeep. or drive with the jeep."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "After landing, the passenger walks out the cargo opening and down the ramp, or drives out if they boarded in the jeep. At destinations without a ramp, use a flat exit from the rear."
+    questions: none
+    built: "The station runs the exit after landing and unloading. No additional destination mode exists in the rebuild yet."
+  - id: S161
+    said: "ok another thing. if you click at the back of the jeep, it should back the jeep up. and the animation should reconize this as well. so if the user backs up the animation next time will be driving forwards. can that be rememebered from world to world. and save state and what not?"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Tap at or behind the jeep to reverse. The ramp accepts forward or reverse entry, and the jeep faces the same way when leaving. Carry that orientation with the ship in saves and trips."
+    questions: none
+    built: "The station drives out nose-first after a reverse-in park. The ship carries the stowed orientation in the save and trip data."
+  - id: S162
+    said: "the game doesnt reset in the space station. you either spawn into the space station or you start the story mode, for the first time player. This spawns  you direction into the zombie jeep level. With like a intro and what not, but thats not now. we are going to work at the point where you have finished the chicken wold and have flown to space and gotten your space station."
+    date: 2026-12-03
+    area: whole-game
+    kind: change
+    status: raw
+    want: "A first-time player starts the story: straight into the Zombie Jeep level, with an intro (later). Only a player who has been through the story and has a space station spawns in the station. The rebuild's work now is set at that later point: the chicken world done, flown to space, a station of their own"
+  - id: S163
+    said: "but the levels go, you survive 5 waves at 5  you slowly spawn the difficulity of the zombies through resistance and speed enough zombies that they have to go through the entry to go to log road."
+    date: 2026-12-03
+    area: zombie
+    kind: change
+    status: raw
+    want: "The Zombie Jeep story level is five waves; the zombies get harder wave by wave (tougher and faster), and at the end of wave five there are enough of them that the player has to go through the entry to Log Road"
+  - id: S164
+    said: "if its only 1 player the turrent doesnt shoot. (lets make this mechanic right now in the space station. you tap the jeep and he will switch seats, long press you will jump out. if you are driving and switch the jeep will coast to a stop)"
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: planned
+    step: R6
+    want: "The jeep has two seats, the driver's and the gun's: tap the jeep while in it and he switches seats; long press it and he jumps out; switching out of the driver's seat while it moves lets the jeep coast to a stop. With only one player the turret does not shoot (someone has to be on the gun)"
+    questions: none
+    seen_when: "in the station: tap the jeep to get in, tap it again and he moves to the gun and the jeep rolls to a stop, tap again and he is back at the wheel, long press and he jumps out"
+  - id: S165
+    said: "after the log road you get the chickens at the mountain. You find out they are a little smarter than the normal chicken, when they start collecting coins for you. then when you get to the bridge they drive over. You get to the top and the space ship is at the first peak. Its his spaceship, the chickens tell him where there planet is. (no more give chickens to spaceship routine) you land and they ask for help. You can help or you can fly away its up to the person."
+    date: 2026-12-03
+    area: mountain
+    kind: change
+    status: raw
+    want: "After Log Road the player meets the chickens on the Mountain: they turn out smarter than ordinary chickens when they start collecting coins for him; at the bridge they drive over; at the top the spaceship waits on the first peak, the chickens' own, and they tell him where their planet is (the old give-the-chickens-to-the-ship routine goes). He lands there and they ask for help: helping or flying away is the player's choice"
+  - id: S166
+    said: "They fly out into space and you dont have a space station at first. you have to build one with asteroids, there will be more things to collect. but once you do you will get a option to build a space station. You make it and you get to the space station, no chicken coop yet. But you have the option of building it (shows the possibility of bringing chickens) you fly out and you can choose zombie jeep planet or chicken planet or bird words planet. Fly to zombie jeep you drive log roar to zombie jeep. Where you start wave 6. Zombie planet will give you two options fly to log road or mountain peak. and that what sparks the universe and the freeplay. The worlds expand and new ones get discovered."
+    date: 2026-12-03
+    area: space
+    kind: change
+    status: raw
+    want: "In space there is no station at first: the player builds one from asteroids (with more things to collect), then gets the option to build the station. The new station has no chicken coop, only the option to build one (hinting chickens can come). From the station he can fly to the Zombie Jeep, Chicken or Bird Words planets. On the Zombie Jeep planet he drives Log Road to the zombie field and starts at wave 6; from there he can fly to Log Road or the Mountain peak, which opens the universe and freeplay: the worlds expand and new ones are discovered"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

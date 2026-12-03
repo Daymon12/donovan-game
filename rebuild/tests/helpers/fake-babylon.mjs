@@ -74,7 +74,11 @@ class TransformNode extends Node {
   constructor(name, scene) { super(name, scene); }
 }
 class Mesh extends Node {
-  constructor(name, opts, scene) { super(name, scene, 'meshes'); this.opts = opts; live.meshes++; }
+  constructor(name, opts, scene = opts) { super(name, scene, 'meshes'); this.opts = opts; live.meshes++; }
+}
+class VertexData {
+  static ComputeNormals() {}
+  applyToMesh(mesh) { mesh.vertexData = this; }
 }
 class ArcRotateCamera extends Node {
   constructor(name, alpha, beta, radius, target, scene) { super(name, scene, 'cameras'); Object.assign(this, { alpha, beta, radius, target }); }
@@ -95,6 +99,7 @@ const make = (name, opts, scene) => new Mesh(name, opts, scene);
 const MeshBuilder = { CreateGround: make, CreateBox: make, CreateSphere: make, CreateCylinder: make, CreateCapsule: make, CreateTorus: make };
 
 export function install() {
-  globalThis.BABYLON = { Engine, Scene, Vector3, Color3, Color4, TransformNode, ArcRotateCamera, HemisphericLight, StandardMaterial, MeshBuilder };
+  globalThis.BABYLON = { Engine, Scene, Vector3, Color3, Color4, TransformNode, ArcRotateCamera, HemisphericLight,
+    StandardMaterial, Mesh, MeshBuilder, VertexData };
   return live;
 }

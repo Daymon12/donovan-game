@@ -10,7 +10,7 @@
 // Floors above the ground (S125): the blockers say how high the floor is under them (floorAt), so they walk up stairs and
 // land on a pad or a deck instead of the ground. A ladder ({ at, base, edge, top, bottom, height, r, face }) takes them
 // up or down: running into its foot (or the jetpack into its side) climbs up, running into its top edge climbs down.
-import { swing, dangle } from './person.js';
+import { swing, dangle, HEIGHT } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
@@ -18,6 +18,7 @@ export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetH
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
   let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)
+  let afterClimb = null;
   let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
@@ -61,6 +62,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     goTo(point, arrive = null, via = []) {
       if (climbing) walker.leave(); // (a new place to go lets go of the ladder)
       wish = null;
+      afterClimb = null;
       goal = { x: point.x, z: point.z, arrive, via: [...via] };
     },
     stop() {
@@ -79,11 +81,14 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     },
     // Climb to a height on the ladder and stop there (the top or bottom end gets him off).
     // On the way to a ladder: which height to climb to when he gets on it (he gets on by running into its foot).
-    climbWish(y) {
+    climbWish(y, then = null) {
       wish = y;
+      afterClimb = then;
     },
-    climbTo(y) {
-      if (climbing) Object.assign(climbing, { to: Math.min(climbing.ladder.height, Math.max(0, y)) });
+    climbTo(y, then = null) {
+      if (!climbing) return;
+      climbing.to = Math.min(climbing.ladder.height, Math.max(0, y));
+      if (then) climbing.then = then;
     },
     climbFast(on) {
       quick = on;
@@ -99,8 +104,9 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       quick = false;
     },
     // Up the ladder from its foot, or down from its top (the same as running into it).
-    climb(ladder, to = null) {
+    climb(ladder, to = null, then = null) {
       startClimb(ladder, node.position.y >= ladder.height - 5 ? -1 : 1);
+      if (then) climbing.then = then;
       if (to !== null) walker.climbTo(to);
     },
     get jetting() {
@@ -133,7 +139,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       const lit = sputter > 0 ? spit(dtMs) : false;
       if (jet) {
         fallV = 0;
-        p.y = Math.max(floor(), Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs));
+        const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity;
+        p.y = Math.max(floor(), Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs, overhead - HEIGHT));
       } else {
         // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
         fallV = Math.min(num('fallMax'), fallV + num('gravity') * dtMs * (lit ? 1 - num('sputterThrust') : 1));
@@ -146,17 +153,18 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
       const step = tuning.speed * (1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
       node.rotation.y = Math.atan2(dx, dz);
-      if (d <= Math.max(step, tuning.reach)) return reached(aim, mid, pose);
-      if (!mid && d <= tuning.touch && blockers?.blocked(goal.x, goal.z, 0, true)) return finish(pose); // (touching the ship)
-      const nx = p.x + (dx / d) * step, nz = p.z + (dz / d) * step;
       // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
       const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
+      if (d <= Math.max(step, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);
+      if (!mid && !jet && d <= tuning.touch && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
+      if (!d) return pose(0);
+      const stride = Math.min(d, step), nx = p.x + (dx / d) * stride, nz = p.z + (dz / d) * stride;
       // Straight on, else slide along x, else along z; a slide that hardly moves them is not getting anywhere.
       const slide = Math.abs(nx - p.x) > step * 0.1, along = Math.abs(nz - p.z) > step * 0.1;
       if (free(nx, nz)) [p.x, p.z] = [nx, nz];
       else if (slide && free(nx, p.z)) p.x = nx;
       else if (along && free(p.x, nz)) p.z = nz;
-      else if (!around(dx, dz, step, free)) return stuck(pose);
+      else if (!around(dx, dz, stride, free)) return jet ? pose(walked) : stuck(pose);
       p.y = Math.max(p.y, floor()); // (up a stair or onto a pad)
       walked += step;
       return pose(walked);
@@ -170,7 +178,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const same = l => released && l.at.x === released.at.x && l.at.z === released.at.z; // (the same ladder, however it was handed over)
     if (released && !ladders.some(l => same(l) && Math.hypot(p.x - l.at.x, p.z - l.at.z) < l.r + 50)) released = null; // (clear of its foot too)
     for (const l of ladders) {
-      if (same(l)) continue;
+      if (same(l) || l.available?.() === false) continue;
       const foot = Math.hypot(p.x - l.base.x, p.z - l.base.z) < l.r, edge = Math.hypot(p.x - l.edge.x, p.z - l.edge.z) < l.r;
       if (foot && p.y < l.height - 30) return startClimb(l, 1);
       if (edge && p.y >= l.height - 5) return startClimb(l, -1);
@@ -196,7 +204,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     boost = 0;
     goal = null;
     if (node.flame) node.flame.setEnabled(false);
-    climbing = { ladder, dir, to: null };
+    climbing = { ladder, dir, to: null, then: afterClimb };
+    afterClimb = null;
     if (wish !== null) walker.climbTo(wish);
     wish = null;
     node.position.x = ladder.at.x;
@@ -219,6 +228,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const off = c.dir > 0 ? ladder.top : ladder.bottom;
     [p.x, p.z, p.y] = [off.x, off.z, c.dir > 0 ? ladder.height : 0];
     climbing = null;
+    if (c.dir > 0) c.then?.();
     quick = false;
     return undefined;
   }

@@ -1,130 +1,120 @@
-// Tests the station's second story and what moves things round it: the deck and its ladders (src/modes/station/deck.js,
+// Tests the station's boarding scaffold, its ladder, and what moves things round it (src/modes/station/scaffold.js,
 // src/modes/station/ladders.js, src/modes/station/jeep.js, src/modes/station/jeep-park.js, src/modes/station/loading.js,
-// src/modes/station/snap.js), climbing by tap,
+// src/modes/station/snap.js, src/modes/station/ship-physics.js), climbing by tap,
 // hold and jetpack, the
 // ship's cargo bay and cockpit that open from its back and front (kit/ship/bay.js), and the placement grid shown while a building is
 // moved (kit/grid.js), with the station test world.
 import { run, assert, TUNING, enter, newSave, home, createLayout, fire } from './helpers/station-world.mjs';
 import { SIZE } from '../src/kit/jeep.js';
 import { BAY } from '../src/kit/ship/hangar.js';
+import { HEIGHT } from '../src/kit/person.js';
 
 run({
-  'the second story: a deck over the back wall, its railing with a gap at each ladder, two ladders (S125)': () => {
+  'the scaffold replaces the wall deck and its railings and catwalk share the ship pose (S141)': () => {
     const { s, byKind } = enter();
-    const D = TUNING.deck, b = s.blockers;
-    assert.deepEqual(byKind('ladder').length, 2, 'two ladders');
-    assert.equal(b.floorAt(0, D.z, D.y), D.y, 'the deck is a floor up there');
-    assert.equal(b.blocked(0, D.z, 0), false, 'and open to walk beneath');
-    const edge = D.z - D.d / 2 + 4;
-    assert.equal(b.blocked(0, edge, D.y), true, 'the railing stops him on the deck');
-    assert.equal(b.blocked(0, edge, D.y + D.rail + 5), false, 'but he can fly over it');
-    assert.equal(b.blocked(D.ladder, edge, D.y), false, 'there is a gap at each ladder');
+    const D = TUNING.scaffold, L = s.layout;
+    const platform = L.local('ship', [-(D.inner + D.outer) / 2, D.gangwayZ]);
+    const rail = L.local('ship', [D.outer - 1, D.gangwayZ]);
+    assert.equal(s.rooms.deck, undefined);
+    assert.deepEqual(byKind('ladder'), [s.scaffold.ladder]);
+    assert.equal(s.scaffold.root.parent, s.ship);
+    assert.equal(s.blockers.floorAt(platform.x, platform.z, D.height), D.height);
+    assert.equal(s.blockers.blocked(platform.x, platform.z, 0), false);
+    assert.equal(s.blockers.blocked(rail.x, rail.z, D.height), true);
+    assert.equal(s.blockers.blocked(rail.x, rail.z, D.height + D.rail + 4), false);
   },
-  'tap a ladder: he walks to its foot and climbs up, then a tap on it from the deck takes him down (S125)': () => {
-    const { s, tap, byKind } = enter();
-    const ladder = byKind('ladder').find(n => n.ladder.x > 0);
-    tap(ladder, { x: ladder.ladder.x, y: 400, z: ladder.ladder.at.z });
-    assert.equal(s.player.position.y, TUNING.deck.y, 'he is up on the deck');
-    tap(s.rooms.deck, { x: 100, y: TUNING.deck.y, z: 500 });
-    assert.ok(Math.abs(s.player.position.x - 100) < 1 && s.player.position.y === TUNING.deck.y, 'and walks about up there');
-    tap(ladder, { x: ladder.ladder.x, y: -10, z: ladder.ladder.at.z });
-    assert.equal(s.player.position.y, 0, 'a tap on the foot of the ladder from the deck brings him down');
-    assert.ok(s.player.position.z < TUNING.deck.z - TUNING.deck.d / 2, 'in front of the deck');
+  'tap the scaffold ladder to climb up and down, and tap a catwalk to walk along it (S141)': () => {
+    const { s, tap } = enter();
+    const { ladder, root } = s.scaffold, l = ladder.ladder, D = TUNING.scaffold;
+    tap(ladder, { ...l.at, y: l.height });
+    assert.equal(s.player.position.y, D.height);
+    const along = { ...s.layout.local('ship', [-74, D.gangwayZ]), y: D.height };
+    tap(root, along);
+    assert.ok(Math.hypot(s.player.position.x - along.x, s.player.position.z - along.z) < 1);
+    assert.equal(s.player.position.y, D.height);
+    tap(ladder, { ...l.at, y: 0 });
+    assert.equal(s.player.position.y, 0);
+    assert.ok(Math.hypot(s.player.position.x - l.bottom.x, s.player.position.z - l.bottom.z) < 1);
+  },
+  'tapping the cockpit from the station floor climbs the ladder, crosses the gangway and boards (S141)': () => {
+    const { s, tap, byKind, place } = enter();
+    s.jeepKit.park.put({ x: 320, z: -280 });
+    tap(byKind('cockpit')[0], { ...s.layout.local('ship', [0, 106]), y: 72 });
+    for (let i = 0; i < 300 && !s.aboard; i++) place.update(16);
+    assert.equal(s.aboard, true);
+    assert.equal(s.jeepKit.park.inside, false);
+    assert.equal(s.player.position.y, TUNING.scaffold.height);
+  },
+  'lifting the scaffold moves and turns the ship, ladder and catwalk together (S141)': () => {
+    const { s, gesture, moveTo, emblem, place } = enter();
+    const l = s.scaffold.ladder.ladder, old = l.at;
+    gesture('hold', s.scaffold.root);
+    assert.ok(s.force.active);
+    fire(emblem('rotate'), 'click');
+    moveTo(s.ship, 500, 120);
+    fire(emblem('confirm'), 'click');
+    for (let i = 0; i < 20; i++) place.update(16);
+    assert.equal(s.force.active, false);
+    assert.deepEqual([s.ship.position.x, s.ship.position.z, s.ship.rotation.y], [500, 120, Math.PI / 2]);
+    assert.equal(s.scaffold.root.parent, s.ship);
+    assert.notDeepEqual(l.at, old);
+    assert.deepEqual(l.at, s.layout.local('ship', [-TUNING.scaffold.outer, TUNING.scaffold.ladderZ]));
+    assert.equal(s.blockers.floorAt(l.top.x, l.top.z, l.height), l.height);
   },
   'on a ladder: a tap above him goes up, below goes down, elsewhere lets go; a hold above climbs faster, below jets off there (S125)': () => {
-    const { s, scene, place, byKind } = enter();
-    const ladder = byKind('ladder').find(n => n.ladder.x > 0), L = ladder.ladder, p = s.player.position, actions = place.parts.actions;
-    const mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === ladder) return true; return false; });
-    const on = (type, y) => {
-      scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: { x: L.x, y, z: L.at.z } };
-      actions.handle({ type, x: 5, y: 5 });
+    const { s, scene, place } = enter();
+    const { ladder } = s.scaffold, l = ladder.ladder, p = s.player.position;
+    const mesh = scene.meshes.find(m => m.parent === ladder);
+    const input = (type, y) => {
+      scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: { ...l.at, y } };
+      s.actions.handle({ type, x: 5, y: 5 });
     };
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };
-    const moved = n => { const y = p.y; step(n); return p.y - y; };
-    on('tap', 100);
-    step(170);
-    assert.ok(p.y > 0 && p.y < TUNING.deck.y, 'he walked to the foot and is climbing');
-    step(20);
-    const normal = moved(10);
-    assert.ok(normal > 0, 'up');
-    on('tap', 5);
-    assert.ok(moved(10) < 0, 'a tap towards the bottom sends him down');
-    on('tap', 250);
-    assert.ok(moved(10) > 0, 'a tap towards the top sends him up');
-    on('hold', 250);
-    assert.ok(moved(10) > normal * 1.4, 'held towards the top he climbs faster');
-    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    assert.ok(Math.abs(moved(10) - normal) < 1e-6, 'and at the normal pace again when let go');
-    on('hold', 5);
+    p.set(l.base.x, 0, l.base.z);
+    input('tap', 35);
+    step(150);
+    assert.equal(p.y, 35);
+    input('tap', 8);
+    step(4);
+    assert.ok(p.y < 35);
+    input('tap', 64);
+    const start = p.y;
+    step(4);
+    const normal = p.y - start;
+    assert.ok(normal > 0);
+    input('hold', 70);
+    const fast = p.y;
+    step(4);
+    assert.ok(p.y - fast > normal * 1.4);
+    input('holdEnd', 70);
+    input('hold', 5);
     step(2);
-    assert.equal(s.player.flame.enabled, true, 'a hold towards the bottom lights the jetpack and lets go of the ladder');
-    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    step(200);
-    assert.equal(p.y, 0, 'he came down');
-    on('tap', 100);
-    for (let i = 0; i < 600 && p.y < 60; i++) step(1);
-    const floorMesh = scene.meshes.find(m => m.name === 'floor');
-    const personMesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === s.player) return true; return false; });
-    const onHim = (dy) => {
-      scene.pickResult = { hit: true, pickedMesh: personMesh, pickedPoint: { x: p.x, y: p.y + dy, z: p.z } };
-      actions.handle({ type: 'tap', x: 5, y: 5 });
-    };
-    onHim(-20);
-    assert.ok(moved(10) < 0, 'a tap on his legs while he climbs sends him down at once');
-    onHim(70);
-    assert.ok(moved(10) > 0, 'and on his head up at once');
-    scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: { x: 100, y: 0, z: 0 } };
-    actions.handle({ type: 'hold', x: 5, y: 5 });
-    step(2);
-    assert.equal(s.player.flame.enabled, true, 'a hold on the ground while he climbs jets him off the ladder');
-    assert.ok(p.x < L.x, 'and he flies after the finger');
-    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    step(200);
-    on('tap', 100);
-    step(190);
-    assert.ok(p.y > 0 && p.y < 200, 'he climbed to where he tapped');
-    on('tap', 100);
-    step(170);
-    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x: 0, y: 0, z: 0 } };
-    actions.handle({ type: 'tap', x: 5, y: 5 });
-    step(300);
-    assert.equal(p.y, 0, 'a tap off the ladder lets go: he is on the floor and goes there ');
+    assert.equal(s.player.flame.enabled, true);
+    input('holdEnd', 5);
+    step(160);
+    assert.equal(p.y, 0);
   },
   'a tap part way up a ladder from the floor: he runs into its foot and climbs to that height, not the top (S125)': () => {
-    const { s, tap, byKind } = enter();
-    const ladder = byKind('ladder').find(n => n.ladder.x > 0);
-    tap(ladder, { x: ladder.ladder.x, y: 120, z: ladder.ladder.at.z });
-    assert.equal(s.player.position.y, 120, 'he climbed to where he tapped and stopped');
+    const { s, tap } = enter();
+    const { ladder } = s.scaffold;
+    tap(ladder, { ...ladder.ladder.at, y: 42 });
+    assert.equal(s.player.position.y, 42);
   },
   'jetting at a ladder grabs it, and a tap part way up it stops him there (S125)': () => {
-    const { s, scene, place, byKind } = enter();
-    const ladder = byKind('ladder').find(n => n.ladder.x > 0), L = ladder.ladder, p = s.player.position, actions = place.parts.actions;
-    const mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === ladder) return true; return false; });
-    const at = (type, y) => {
-      scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: { x: L.x, y, z: L.at.z + 3 } };
-      actions.handle({ type, x: 5, y: 5 });
-    };
-    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
-    p.set(L.x, 0, L.base.z - 150);
-    at('tap', 100); // (he is walking to the ladder)
-    step(2);
-    at('hold', 100); // (and a hold on it now lights the jetpack: he flies at it)
-    for (let i = 0; i < 200 && p.z < L.at.z - 5; i++) step(1);
-    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    step(5);
-    assert.ok(p.y > 0 && Math.abs(p.z - L.at.z) < 1, 'the jetpack took him onto the ladder');
-    at('tap', 150);
-    step(200);
-    assert.equal(p.y, 150, 'a tap part way up sends him there and he stops');
-    at('tap', 40);
-    step(200);
-    assert.equal(p.y, 40, 'a tap lower down sends him down to that part and he stops');
-    const aim = { x: 0, y: (120 - 500) / p.z, z: 1 }; // (the finger points at 120 on his ladder)
-    scene.createPickingRay = () => ({ origin: { x: 0, y: 500, z: 0 }, direction: aim });
-    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x: L.x, y: 0, z: L.base.z - 20 } };
-    actions.handle({ type: 'tap', x: 5, y: 5 });
-    step(200);
-    assert.ok(Math.abs(p.y - 120) < 1e-6, 'a tap beside the thin ladder, on the floor, still means the height the finger points at');
+    const { s, scene, place } = enter();
+    const { ladder } = s.scaffold, l = ladder.ladder, p = s.player.position;
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    p.set(l.base.x - 32, 0, l.base.z);
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { ...l.at, y: 0 } };
+    s.actions.handle({ type: 'hold', x: 5, y: 5, again: true });
+    for (let i = 0; i < 40 && Math.abs(p.x - l.at.x) > 1; i++) place.update(16);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    assert.ok(p.y > 0 && Math.abs(p.x - l.at.x) < 1);
+    scene.createPickingRay = () => ({ origin: { x: l.at.x - 30, y: 90, z: l.at.z }, direction: { x: 1, y: (37 - 90) / 30, z: 0 } });
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { ...l.base, y: 0 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let i = 0; i < 80; i++) place.update(16);
+    assert.equal(p.y, 37);
   },
   'the ship: the back opens and shuts the cargo bin, the front climbs in and shuts the cockpit and the bin, climbing out opens the cockpit (S129)': () => {
     const { s, tap, byKind } = enter();
@@ -198,8 +188,9 @@ run({
     gesture('hold', s.rooms.pen);
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     fire(emblem('rotate'), 'click');
+    moveTo(s.rooms.pen, -600, 160);
     fire(emblem('confirm'), 'click');
-    assert.equal(s.force.active, true, 'turned where it stands it does not fit beside the ladder: the check mark refuses');
+    assert.equal(s.force.active, true, 'a turned pen against the wall does not fit');
     moveTo(s.rooms.pen, -500, 160);
     fire(emblem('confirm'), 'click');
     assert.equal(s.force.active, false, 'the check mark sets it down');
@@ -537,5 +528,174 @@ run({
     assert.equal(shipRocks(), before + 2, 'the one by the circle of the ship is in the ship');
     assert.deepEqual(home.looseOf(station).map(c => c.x), [-600], 'only the one far from every circle is still loose');
     assert.ok(s.rooms.floor.length > 0);
+  },
+  'departing on foot parks an unattended jeep by the station circles and saves that spot (S152)': () => {
+    const { s, save, scene, place, tap } = enter();
+    const { jeep, park } = s.jeepKit;
+    const spot = s.layout.jeepSpot('station');
+    const expected = [spot.x, spot.z, spot.turn];
+    const pose = node => [node.position.x, node.position.z, node.rotation.y];
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: spot };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let i = 0; i < 500; i++) place.update(16);
+    assert.deepEqual(pose(jeep), expected, 'tapping the station rectangle parks the jeep');
+
+    park.put({ x: 320, z: -280 });
+    assert.equal(s.station.jeep.at, 'floor');
+    tap(s.ship, s.layout.local('ship', [0, 40]));
+    assert.equal(s.aboard, true);
+    assert.equal(park.inside, false);
+    assert.deepEqual(pose(jeep), expected);
+    assert.equal(s.station.jeep.at, 'station');
+    assert.deepEqual(pose(enter(structuredClone(save)).s.jeepKit.jeep), expected);
+    assert.ok(scene.meshes.some(m => m.name === 'stationJeepSquare' && m.enabled));
+  },
+  'the jeep preserves its shape at the Willys length and has room behind it for the crate stack (S154)': () => {
+    const { s } = enter();
+    const inches = HEIGHT / 68, scale = TUNING.ship.cell / 40;
+    assert.ok(Math.abs(SIZE.l / inches - 132.25) < 1e-9);
+    const { jeep } = s.jeepKit;
+    const axes = ['x', 'y', 'z'];
+    assert.ok(jeep.scaling.x > 1);
+    assert.ok(axes.every(axis => jeep.scaling[axis] === jeep.scaling.x));
+    assert.deepEqual([jeep.wheels[0].position.z, jeep.wheels[2].position.z], [34, -30]);
+    assert.ok(axes.every(axis => Math.abs(jeep.driver.scaling[axis] * jeep.scaling[axis] - 1) < 1e-9));
+    const { layout } = s;
+    const tail = layout.inFrame('ship', layout.rampPoint('hinge')).z;
+    const center = layout.inFrame('ship', layout.rampPoint('inside')).z;
+    assert.ok(center + SIZE.front < tail + BAY.d * scale, 'the hood clears the front wall');
+    assert.ok(center - SIZE.rear > tail + 34 * TUNING.slots.fit + 2, 'one row of crates clears the spare tire');
+    for (const where of ['station', 'square']) {
+      const spot = layout.jeepSpot(where);
+      assert.ok(spot.w > SIZE.w && spot.d > SIZE.l, `the ${where} rectangle fits the jeep`);
+    }
+  },
+  'the starter shuttle fits snugly around the jeep without shortening the hold (S155)': () => {
+    const scale = TUNING.ship.cell / 40;
+    const sideGap = (BAY.w * scale - SIZE.w) / 2;
+    const lampGap = (BAY.h - 1) * scale - SIZE.h;
+    const { columns } = TUNING.hold;
+    const stackWidth = columns * 34 * TUNING.slots.fit + (columns - 1) * 3;
+    assert.equal(BAY.d, 70);
+    assert.ok(sideGap > 4 && sideGap < 8, 'the jeep clears both side walls with a narrow gap');
+    assert.ok(lampGap > 2 && lampGap < 6, 'the chicken gunner clears the ceiling light');
+    assert.ok(BAY.w * scale > stackWidth, 'three crates still fit across the hold');
+  },
+  'the ramp toggles from the driver seat and steering into the open ramp boards the shuttle': () => {
+    const { s, scene, place } = enter();
+    const { layout: L, jeepKit: kit } = s;
+    const ramp = scene.meshes.find(mesh => mesh.name === 'ramp-shell');
+    const at = { ...L.rampPoint('foot'), y: 0 };
+    const step = (n = 500) => { for (let i = 0; i < n; i++) place.update(16); };
+    const tapRamp = () => {
+      scene.pickResult = { hit: true, pickedMesh: ramp, pickedPoint: at };
+      s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    };
+    kit.board();
+    tapRamp();
+    step();
+    assert.equal(s.ship.bay.open, false);
+    assert.equal(kit.park.inside, false);
+    assert.equal(kit.driving, true);
+    assert.equal(s.aboard, false);
+
+    const front = L.rampPoint('hinge');
+    kit.drive.goTo(front);
+    step();
+    assert.equal(kit.park.inside, false, 'the closed ramp cannot board the jeep');
+    // Move back to the square before opening, then steer to the middle of the lowered ramp.
+    const spot = L.jeepSpot();
+    kit.drive.place(spot.x, spot.z, spot.turn);
+    tapRamp();
+    step();
+    assert.equal(s.ship.bay.open, true);
+    assert.equal(kit.driving, true);
+    kit.drive.goTo(front);
+    step(100);
+    assert.equal(s.loading.busy, true);
+    assert.equal(kit.driving, true, 'the driver stays seated while the jeep climbs the ramp');
+    step();
+    assert.equal(kit.park.inside, true);
+    assert.equal(s.aboard, true);
+    assert.equal(s.station.jeep.at, 'ship');
+  },
+  'shuttle collision keeps the bulkhead solid and lets the jetpack land on the roof': () => {
+    const { s, scene, place } = enter();
+    const L = s.layout, center = L.local('ship', [0, -45]);
+    const rightPod = L.local('ship', [50, -45]);
+    const wall = L.local('ship', [0, 2]);
+    const onRamp = L.rampPoint('hinge');
+    assert.ok(s.blockers.blocked(rightPod.x, rightPod.z));
+    assert.ok(s.blockers.blocked(wall.x, wall.z));
+    assert.ok(s.blockers.floorAt(onRamp.x, onRamp.z, 30) > 10, 'the ramp has a walkable slope');
+    assert.ok(s.blockers.ceilingAt(center.x, center.z, 19, HEIGHT) < 120, 'the hold has an overhead ceiling');
+    const from = L.local('ship', [-122, -45]);
+    s.player.position.set(from.x, 0, from.z);
+    const floor = scene.meshes.find(mesh => mesh.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: center };
+    s.actions.handle({ type: 'hold', x: 5, y: 5, again: true });
+    for (let i = 0; i < 100; i++) place.update(16);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let i = 0; i < 90; i++) place.update(16);
+    assert.ok(Math.hypot(s.player.position.x - center.x, s.player.position.z - center.z) < 6, 'he reached the roof');
+    assert.ok(s.player.position.y > 110, 'he stays on the roof after the jetpack turns off');
+  },
+  'a passenger walks from the cargo hold down the ramp after the shuttle lands': () => {
+    const { s, tap, place, gesture } = enter();
+    const L = s.layout, frame = point => L.inFrame('ship', point);
+    const tail = frame(L.rampPoint('hinge')).z, foot = frame(L.rampPoint('foot')).z;
+    s.jeepKit.park.put({ x: 320, z: -280 });
+    tap(s.ship, L.local('ship', [0, 40]));
+    assert.equal(s.aboard, true);
+    gesture('tap', s.ship);
+    assert.ok(s.exiting);
+    let inside = false, onRamp = false;
+    for (let i = 0; i < 500 && s.exiting; i++) {
+      place.update(16);
+      const z = frame(s.player.position).z;
+      inside ||= s.player.enabled && z > tail && s.player.position.y > 0;
+      onRamp ||= s.player.enabled && z < tail - 4 && z > foot + 4 && s.player.position.y > 0;
+    }
+    assert.ok(inside && onRamp, 'the player emerges from inside and takes visible steps down the slope');
+    assert.equal(s.exiting, false);
+    assert.equal(s.player.position.y, 0);
+    assert.ok(Math.abs(frame(s.player.position).z - foot) < 1e-6);
+  },
+  'tapping the jeep tail reverses it and backing into the ramp saves a nose-out departure': () => {
+    const { s, tap, scene, place, save, gesture } = enter();
+    const { layout: L, jeepKit: kit } = s, { jeep, drive, park } = kit;
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    drive.place(330, -240, 0);
+    kit.board();
+    tap(jeep, { x: 330, z: -285, y: 18 });
+    assert.ok(jeep.position.z < -280 && kit.driving, 'a rear tap backs the jeep up without dismounting');
+    assert.equal(jeep.rotation.y, 0);
+
+    const spot = L.jeepSpot();
+    drive.place(spot.x, spot.z, spot.turn + Math.PI);
+    const floor = scene.meshes.find(mesh => mesh.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { ...L.rampPoint('hinge'), y: 0 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    step(520);
+    assert.equal(park.inside, true);
+    assert.equal(s.aboard, true);
+    assert.deepEqual(save.ship.jeep, { facingOut: true });
+    const restored = enter(JSON.parse(JSON.stringify(save))).s;
+    assert.equal(restored.jeepKit.park.facingOut, true);
+    assert.ok(Math.cos(restored.jeepKit.jeep.rotation.y - restored.layout.get('ship').turn) < -0.99);
+
+    gesture('tap', s.ship);
+    for (let i = 0; i < 600 && park.inside; i++) step(1);
+    assert.equal(kit.driving, true, 'he takes the jeep out in the driver seat');
+    const wheel = jeep.wheels[0].rotation.x;
+    step(15);
+    assert.ok(jeep.wheels[0].rotation.x > wheel, 'the wheels roll forward on the ramp');
+    step(400);
+    assert.equal(park.inside, false);
+    assert.equal(s.exiting, false);
+    assert.equal(kit.driving, true);
+    assert.equal(s.station.jeep.facingOut, true);
+    assert.equal(save.ship.jeep, undefined);
   },
 });

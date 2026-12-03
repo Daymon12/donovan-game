@@ -177,4 +177,21 @@ run({
     assert.throws(() => upgrade({ version: VERSION + 1 }), /newer game/);
     assert.ok(LEGACY_NAMES.length > 10);
   },
+  'the stowed jeep direction survives old-save migration, serialization and a trip': () => {
+    const old = load(lists, fakeStorage());
+    old.version = 3;
+    old.stations[0].jeep = { at: 'ship', x: 0, z: 0, turn: 0 };
+    const save = upgrade(old);
+    assert.deepEqual(save.ship.jeep, { facingOut: false });
+    save.ship.jeep.facingOut = true;
+    const storage = fakeStorage();
+    write(save, storage);
+    const restored = load(lists, storage);
+    assert.deepEqual(restored.ship.jeep, { facingOut: true });
+    const trip = startTrip(restored);
+    assert.deepEqual(trip.ship.jeep, { facingOut: true });
+    assert.notEqual(trip.ship.jeep, restored.ship.jeep);
+    comeHome(restored);
+    assert.deepEqual(restored.ship.jeep, { facingOut: true });
+  },
 });

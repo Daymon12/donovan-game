@@ -5,7 +5,6 @@
 // every footprint stays upright.
 import { TUNING } from './tuning.js';
 import { RULES } from '../../core/rules.js';
-import { deckFixed } from './deck.js';
 
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;
@@ -21,7 +20,7 @@ function slotAt(i, h, out = 0) {
 
 // The size of each one's footprint on the floor, in its own frame (x across, z along), at turn 0, and where its middle is
 // from its origin: the room it takes up, for keeping them apart. The ship's includes its circles and the jeep's square behind it.
-function footprint(id, slots = 4, ship = { w: 120, h: 120 }) {
+function footprint(id, slots, ship, scaffold) {
   if (id === 'pen') return { w: TUNING.pen.width, d: TUNING.pen.depth, ox: 0, oz: 0 };
   if (id === 'dock') return { w: TUNING.dock.size, d: TUNING.dock.size, ox: 0, oz: 0 };
   if (id === 'changing-room') return { w: 110, d: 100, ox: 0, oz: 0 };
@@ -29,13 +28,19 @@ function footprint(id, slots = 4, ship = { w: 120, h: 120 }) {
   const spotMid = -(bodyZ + TUNING.slots.ramp + J.spotGap + J.spotD / 2), pts = Array.from({ length: slots }, (_, i) => slotAt(i, ship.h));
   const xs = [-bodyX, bodyX, -J.spotW / 2, J.spotW / 2, ...pts.flatMap(p => [p.x - half, p.x + half])];
   const zs = [bodyZ, spotMid - J.spotD / 2, ...pts.flatMap(p => [p.z - half, p.z + half])]; // (the ship, circles, the jeep's square)
+  if (scaffold) {
+    const D = TUNING.scaffold;
+    xs.push(-D.outer - 46, D.outer + 2); // clearance to approach the ladder
+    zs.push(D.front + 2);
+  }
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   return { w: x1 - x0, d: z1 - z0, ox: (x0 + x1) / 2, oz: (z0 + z1) / 2 };
 }
 
 // shipSize(): how wide and long the ship is on the floor (its model's size), which sets its footprint and how far behind it the
 // arc of slots starts.
-export function createLayout(station = {}, slotCount = () => 4, shipSize = () => ({ w: 286, h: 308 })) {
+export function createLayout(station = {}, slotCount = () => 4, shipSize = () => ({ w: 286, h: 308 }),
+  jeepDepth = () => TUNING.hold.jeepDepth, hasScaffold = () => true) {
   const base = {
     pen: { x: TUNING.pen.x, z: TUNING.pen.z, turn: 0 },
     'changing-room': { x: TUNING.changing.x, z: TUNING.changing.z, turn: 0 },
@@ -64,21 +69,22 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
     atShipBack: point => L.inFrame('ship', point).z < 0,
     // The jeep's parking square directly behind the cargo opening, past the end of the ramp, as { x, z, w, d, turn } on the floor: w
     // and d are as it lies on the floor (they swap when the ship is turned a quarter), turn is the way a jeep parked there faces.
-    jeepSpot() {
+    jeepSpot(where = 'square') {
       const J = TUNING.jeep, { turn } = L.get('ship'), odd = sin(turn) !== 0;
+      if (where === 'station') return { ...TUNING.stationParking, w: J.spotW, d: J.spotD };
       const mid = L.local('ship', [0, -(shipSize().h / 2 + TUNING.slots.ramp + J.spotGap + J.spotD / 2)]);
       return { x: mid.x, z: mid.z, w: odd ? J.spotD : J.spotW, d: odd ? J.spotW : J.spotD, turn };
     },
     // Is this spot on the jeep's parking square (a little generously, for fingers)?
-    inJeepSquare(point, margin = 14) {
-      const spot = L.jeepSpot();
+    inJeepSquare(point, margin = 14, where = 'square') {
+      const spot = L.jeepSpot(where);
       return Math.abs(point.x - spot.x) <= spot.w / 2 + margin && Math.abs(point.z - spot.z) <= spot.d / 2 + margin;
     },
     // Where the jeep goes to climb into the ship: the foot of the ramp, the top of it at the tail, and inside the bay, as spots
     // on the floor (the ramp is as long as TUNING.slots.ramp leaves it).
     rampPoint: which => {
       const tail = -shipSize().h / 2, ramp = TUNING.slots.ramp;
-      const z = { foot: tail - ramp + 4, hinge: tail, inside: tail + 70, approach: tail - ramp - 60 }[which];
+      const z = { foot: tail - ramp, hinge: tail, inside: tail + jeepDepth(), approach: tail - ramp - 60 }[which];
       return L.local('ship', [0, z]);
     },
     // Slot i of the ship's slots, on the floor (pose: where the ship is held in the air, so the circles follow it), and the spot
@@ -91,7 +97,7 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
     shipFront: () => L.local('ship', [0, -(shipSize().h / 2 + TUNING.slots.ramp + TUNING.jeep.spotGap + TUNING.jeep.spotD + 40)]),
     // The floor a building takes up as an upright box, when it stands at `at` ({ x, z, turn }): { x, z, w, d }.
     box(id, at = L.get(id)) {
-      const f = footprint(id, slotCount(), shipSize()), odd = sin(at.turn) !== 0, c = cos(at.turn), s = sin(at.turn);
+      const f = footprint(id, slotCount(), shipSize(), hasScaffold()), odd = sin(at.turn) !== 0, c = cos(at.turn), s = sin(at.turn);
       return {
         x: at.x + f.ox * c + f.oz * s, z: at.z - f.ox * s + f.oz * c,
         w: odd ? f.d : f.w, d: odd ? f.w : f.d,
@@ -106,7 +112,7 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
       if (Math.abs(mine.x) + mine.w / 2 > width / 2 - m || Math.abs(mine.z) + mine.d / 2 > depth / 2 - m) return false;
       const { x, z, cols, gap, pad } = TUNING.spots, rows = Math.ceil(RULES.stationSpotsAtFirst / cols);
       const spots = { x: x + ((cols - 1) * gap) / 2, z: z - ((rows - 1) * gap) / 2, w: (cols - 1) * gap + pad, d: (rows - 1) * gap + pad };
-      const others = [...deckFixed(), ...IDS.filter(other => other !== id).map(other => L.box(other))];
+      const others = [L.jeepSpot('station'), ...IDS.filter(other => other !== id).map(other => L.box(other))];
       return apart(mine, spots) && others.every(other => apart(mine, other));
     },
     // The squares of the placement grid for building id if it stood at `at` (S130): exactly the floor it would take up, cut into

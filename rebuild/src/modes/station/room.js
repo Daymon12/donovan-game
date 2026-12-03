@@ -7,7 +7,6 @@ import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
 import { IDS } from './layout.js';
 import { GATE } from './dock.js';
-import { buildDeck } from './deck.js';
 
 const M = () => BABYLON.MeshBuilder;
 
@@ -145,6 +144,5 @@ export function buildRoom(scene, lists, station, layout) {
     rooms[room.id] = ROOM_BUILDERS[room.id](scene, station);
     if (IDS.includes(room.id)) layout.apply(room.id, rooms[room.id]);
   }
-  rooms.deck = buildDeck(scene);
   return { ...shell, rooms };
 }

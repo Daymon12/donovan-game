@@ -12,8 +12,8 @@ export const STEP = 18; // (how much higher than their feet they can step up)
 
 export function createBlockers(limits = null) {
   const solids = [], surfaces = [];
-  const topOf = (s, x, z) => (typeof s.top === 'function' ? s.top(x, z) : s.top);
-  const inside = (s, x, z) => (s.r === undefined
+  const at = (value, x, z) => (typeof value === 'function' ? value(x, z) : value);
+  const inside = (s, x, z) => s.contains?.(x, z) ?? (s.r === undefined
     ? Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.d / 2
     : Math.hypot(x - s.x, z - s.z) < s.r);
   return {
@@ -29,17 +29,26 @@ export function createBlockers(limits = null) {
     floorAt(x, z, y = 0) {
       let g = 0;
       for (const s of surfaces) {
-        const t = inside(s, x, z) ? topOf(s, x, z) : 0;
+        const t = !s.open?.() && inside(s, x, z) ? at(s.top, x, z) : 0;
         if (t <= y + STEP && t > g) g = t;
       }
       return g;
+    },
+    // Lowest overhead underside above the player's head, when there is a roof to fly into.
+    ceilingAt(x, z, y, height) {
+      let ceiling = Infinity;
+      for (const s of solids) {
+        const bottom = at(s.ceiling, x, z);
+        if (bottom !== undefined && y + height <= bottom && !s.open?.() && inside(s, x, z)) ceiling = Math.min(ceiling, bottom);
+      }
+      return ceiling;
     },
     // Is (x, z) blocked for something that is y up in the air? limits: {minX, maxX, minZ, maxZ}, the room's edge.
     // solidOnly leaves out the surfaces: whether the spot is inside a solid thing, not just too high to step onto.
     blocked(x, z, y = 0, solidOnly = false) {
       if (limits && (x < limits.minX || x > limits.maxX || z < limits.minZ || z > limits.maxZ)) return true;
-      if (!solidOnly && surfaces.some(s => !s.under && inside(s, x, z) && topOf(s, x, z) > y + STEP)) return true;
-      return solids.some(s => y < s.h && y >= (s.y0 ?? -Infinity) && !s.open?.() && inside(s, x, z));
+      if (!solidOnly && surfaces.some(s => !s.under && !s.open?.() && inside(s, x, z) && at(s.top, x, z) > y + STEP)) return true;
+      return solids.some(s => !s.open?.() && inside(s, x, z) && y < at(s.h, x, z) && y >= (at(s.y0, x, z) ?? -Infinity));
     },
     count: () => solids.length,
   };
