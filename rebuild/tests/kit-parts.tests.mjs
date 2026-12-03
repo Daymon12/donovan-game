@@ -340,6 +340,12 @@ run({
     const jeep = roundTrip(() => makeJeep(scene));
     assert.equal(jeep.kind, 'jeep');
     assert.equal(jeep.wheels.length, 4);
+    assert.ok(jeep.turret && jeep.turret.parent === jeep, 'the machine gun on its post, as in the old game');
+    assert.ok(jeep.hen && jeep.hen.parent === jeep.turret && typeof jeep.henWorld === 'function', 'a chicken sits on the gun, as in the games');
+    const bare = makeJeep(scene, { gunner: false });
+    assert.ok(bare.turret && !bare.hen, 'the gun without its chicken is still there');
+    bare.dispose();
+    assert.ok(jeep.driver.position.y < 5, 'the driver sits on the seat, his feet low, not floating above it');
     assert.equal(jeep.driver.enabled, false, 'nobody in it');
     jeep.setDriver('#ff0000');
     assert.equal(jeep.driver.enabled, true);
