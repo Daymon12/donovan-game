@@ -1399,6 +1399,17 @@ ideas:
     questions: none
     seen_when: "tap the back of the ship: the crates float up the ramp and stack on the back wall, then the jeep drives in and the bay shuts; tap again: the jeep drives out, then the crates float back to their circles"
     built: "Built 2026-12-02 (station/loading.js): the animation above; the stack is drawn in the ship's own frame so it goes with the ship; the jeep in the station is 0.8 of its size in the games so it fits the hold with the stack against the back wall. The chickens float in with the crates rather than walking in"
+  - id: S145
+    said: "ok so the boxes should actually be put second. and if you drive the jeep into it the boxes load up and you automatically get in your seat. so you drive tap the jeep. jeep goes in, the boxes go in and you lift off a little like you are leaving"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The loading order is the jeep first, then the boxes (and the unloading order the other way: boxes out, then the jeep). When the jeep is driven in (tap the jeep, drive, tap the ship) the boxes load by themselves, he takes his seat in the ship automatically, and the ship lifts off a little as if leaving"
+    questions: none
+    seen_when: "drive the jeep to the ship and tap it: the jeep goes in, the boxes float in over it, the bay shuts, he is in his seat and the ship rises a little"
+    built: "Built 2026-12-02 (station/loading.js, jeep-park.js): the order above; aboard the ship hovers 70 higher and settles back when he climbs out; the jeep and the stack rise with it"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

@@ -1,9 +1,12 @@
-// Loading and unloading the ship (S144): a tap on the back of the ship runs it like a packing truck. Shutting the back: what is
-// on the cargo circles floats up the ramp one after another and stacks against the back wall of the hold (crates, then the
-// chickens), then the jeep drives in if it is on its square, and the bay shuts. Opening the back is the other way round: the bay
-// opens, the jeep drives out first, then the stack floats back out to the circles it came from. What is in the ship is still
-// just the save's slots (core/home.js): this only draws the move. The stack lives in the ship's own frame, so it goes with the ship.
+// Loading and unloading the ship (S144, S145): a tap on the back of the ship runs it like a packing truck. Shutting the back: the
+// jeep drives in first if it is on its square, then what is on the cargo circles floats up the ramp and over the jeep one after
+// another and stacks against the back wall of the hold (crates, then the chickens), and the bay shuts. Opening the back is the other
+// way round: the bay opens, the stack floats back out to the circles it came from, then the jeep drives out. Driving the jeep in
+// (a tap on the ship while he drives it) is the same, and then he takes his seat in the ship and it lifts off a little, as if
+// leaving (the ship hovers while he is aboard, in update). What is in the ship is still just the save's slots (core/home.js): this
+// only draws the move. The stack lives in the ship's own frame, so it goes with the ship.
 import { thing } from './cargo.js';
+import { SIZE } from '../../kit/jeep.js';
 import { TUNING } from './tuning.js';
 
 const ease = t => t * t * (3 - 2 * t);
@@ -15,6 +18,7 @@ export function createLoading({ scene, s, game }) {
   const tail = () => -s.ship.size.h / 2;
   const floor = () => -5 * k(); // (the hold's floor, in the ship's frame)
   const ground = () => -TUNING.ship.y; // (the station floor, in the ship's frame)
+  const over = () => floor() + SIZE.h * TUNING.jeep.scale + size() / 2 + 8; // (high enough to float over the jeep in the hold)
   // The things in the slots, crates first, then the chickens, each with its place on the stack against the back wall.
   const cargo = () => save.ship.slots.map((slot, i) => (slot ? { slot, i } : null)).filter(Boolean)
     .sort((a, b) => Boolean(a.slot.who) - Boolean(b.slot.who)).map((one, n) => ({ ...one, stack: stackAt(n) }));
@@ -36,7 +40,8 @@ export function createLoading({ scene, s, game }) {
   const route = one => {
     const c = L.slotLocal(one.i), lift = H.float, at = ground() + size() / 2 + 3, top = floor() + size() / 2;
     return [{ x: c.x, y: at, z: c.z }, { x: c.x, y: at + lift, z: c.z }, { x: 0, y: at + lift, z: tail() - TUNING.slots.ramp + 4 },
-      { x: 0, y: top + lift, z: tail() }, { x: one.stack.x, y: top + lift + 6, z: one.stack.z }, one.stack];
+      { x: 0, y: top + lift, z: tail() }, { x: 0, y: over(), z: (tail() + one.stack.z) / 2 }, { x: one.stack.x, y: over(), z: one.stack.z },
+      one.stack];
   };
   const at = (path, t) => {
     const lengths = path.slice(1).map((p, j) => Math.hypot(p.x - path[j].x, p.y - path[j].y, p.z - path[j].z));
@@ -55,20 +60,38 @@ export function createLoading({ scene, s, game }) {
     time = 0;
   };
   const clearHeld = () => { held.forEach(n => n.dispose()); held = []; };
-  const finish = () => { mode = null; moving = []; };
+  let board = false; // (he is driving the jeep in: when all is loaded he takes his seat in the ship)
+  const finish = () => {
+    mode = null;
+    moving = [];
+    if (board) s.climbInto(true);
+    board = false;
+  };
   // Everything on its way has landed.
   const landed = () => {
     if (mode === 'load') {
-      const shut = () => { s.ship.bay.set(false); s.cargo.refresh(); finish(); };
-      if (s.jeepKit.park.onSquare && !s.jeepKit.park.inside) {
-        mode = 'jeep';
-        s.jeepKit.park.driveIn({ quiet: true, then: () => { s.cargo.refresh(); finish(); } });
-      } else shut();
+      s.ship.bay.set(false);
+      s.cargo.refresh();
+      finish();
+    } else if (s.jeepKit.park.inside) { // (the cargo is out: the jeep follows)
+      mode = 'jeep-out';
+      clearHeld();
+      s.cargo.refresh();
+      s.jeepKit.park.driveOut({ quiet: true, then: finish });
     } else {
       clearHeld();
       s.cargo.refresh();
       finish();
     }
+  };
+  // The jeep is in (or there is none): now the cargo goes in over it.
+  const stow = () => {
+    mode = 'load';
+    s.cargo.refresh();
+    const list = cargo();
+    list.forEach(one => s.cargo.showItem(one.i, false));
+    if (list.length) start(list, false);
+    else landed();
   };
   const floatOut = () => {
     mode = 'unload';
@@ -78,21 +101,26 @@ export function createLoading({ scene, s, game }) {
     if (!list.length) return landed();
     return start(list, true);
   };
+  // The jeep drives in first (when it is on its square or he is driving it), then the cargo.
+  const load = (options = {}) => {
+    board = !!options.board;
+    const park = s.jeepKit.park;
+    if (!park.inside && (park.onSquare || s.jeepKit.driving)) {
+      mode = 'jeep';
+      park.driveIn({ quiet: true, keepOpen: true, then: stow });
+    } else stow();
+  };
   const api = {
     get busy() {
       return mode !== null;
     },
     nodes: () => held,
+    load,
     // The door: shut with cargo and the jeep outside, it all goes in; shut, it all comes out.
     door() {
       if (mode || s.jeepKit.park.busy || s.jeepKit.driving) return true;
       if (s.ship.bay.open) {
-        mode = 'load';
-        s.cargo.refresh();
-        const list = cargo();
-        list.forEach(one => s.cargo.showItem(one.i, false));
-        if (list.length) start(list, false);
-        else landed();
+        load();
       } else {
         s.ship.bay.set(true);
         clearHeld();
@@ -101,14 +129,15 @@ export function createLoading({ scene, s, game }) {
           node.position.set(one.stack.x, one.stack.y, one.stack.z);
           held.push(node);
         });
-        mode = 'jeep-out';
-        if (s.jeepKit.park.inside) s.jeepKit.park.driveOut({ quiet: true, then: floatOut });
-        else floatOut();
+        mode = 'unload';
+        floatOut();
       }
       return true;
     },
     update(dtMs) {
       if (!mode && held.length && s.ship.bay.open) clearHeld(); // (opened some other way: nothing is stacked any more)
+      // Aboard, the ship lifts off a little as if leaving; out of his seat it settles back down (unless it is held by the force).
+      if (!s.force?.active) s.ship.position.y += (TUNING.ship.y + (s.aboard ? TUNING.ship.lift : 0) - s.ship.position.y) * Math.min(1, dtMs * 0.004);
       if (!moving.length) return;
       time += dtMs;
       for (const m of moving) {

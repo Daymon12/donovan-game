@@ -8,8 +8,9 @@ export const TUNING = Object.freeze({
   camera: { distance: 900, farthest: 1900 },
   start: { x: 0, z: -120 },
   // (nose: how far in front of the ship's middle he stands to climb in at its front, S129)
-  // (cell: a grid square of the ship, 88 so a jeep fits inside its cargo bay, S137)
-  ship: { x: 520, z: 220, y: 30, cell: 88, nose: 190 },
+  // (cell: a grid square of the ship, 88 so a jeep fits inside its cargo bay, S137; lift: how far it rises when he is aboard, as if
+  // leaving, S145)
+  ship: { x: 520, z: 220, y: 30, cell: 88, nose: 190, lift: 70 },
   // The ship's slots (S142): pads on either side of the jeep's parking square behind the cargo opening, alternating left and right,
   // gap apart (one grid square each); stand: how far beside a pad he stands to use it; ramp: how far the cargo ramp reaches behind
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.

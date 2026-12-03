@@ -39,7 +39,7 @@ function createPath(jeep) {
 export function createParking({ scene, s, game, kit }) {
   const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station, grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep);
   let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
-  let finish = null; // (what to do once the jeep is in the ship)
+  let finish = null, holdOpen = false; // (what to do once the jeep is in the ship; whether it leaves the bay open)
   let onSquare = true; // (parked on its square: it goes wherever the ship takes the square)
   const keep = () => game.keep?.();
   const floorY = () => TUNING.ship.y - (6 * TUNING.ship.cell) / 40; // (the bay floor: where the ramp's hinge is)
@@ -77,7 +77,7 @@ export function createParking({ scene, s, game, kit }) {
     followShip() {
       const y = floorY(), p = at('inside', y);
       drive.place(p.x, p.z, L.jeepSpot().turn);
-      jeep.position.y = y;
+      jeep.position.y = y + (s.ship.position.y - TUNING.ship.y); // (it rises with the ship when it lifts off)
     },
     get onSquare() {
       return onSquare;
@@ -87,10 +87,12 @@ export function createParking({ scene, s, game, kit }) {
       onSquare = false;
     },
     // quiet: the loading animation looks after the circles; then() runs when the jeep is in and the bay is shut.
-    driveIn({ quiet = false, then = null } = {}) {
+    // keepOpen: leave the bay open when it is in (the cargo still has to go in after it).
+    driveIn({ quiet = false, keepOpen = false, then = null } = {}) {
       if (phase || inside) return;
       onSquare = false;
       finish = then;
+      holdOpen = keepOpen;
       s.ship.bay.set(true);
       if (!quiet) s.cargo.refresh();
       phase = 'approach';
@@ -139,7 +141,7 @@ export function createParking({ scene, s, game, kit }) {
         path.start([at('foot'), at('hinge', y), at('inside', y)], () => {
           phase = null;
           inside = true;
-          s.ship.bay.set(false);
+          if (!holdOpen) s.ship.bay.set(false);
           if (!finish) s.cargo.refresh(); // (the bin is shut: its circles go; the loading animation does it itself)
           if (kit.driving) kit.leave(L.shipFront());
           park('ship');

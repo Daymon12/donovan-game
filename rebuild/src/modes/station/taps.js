@@ -43,6 +43,7 @@ function helpers(game, s, walker) {
 export function stationTaps(scene, game, s, walker, { ui = null, canvas = null } = {}) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const { go, climb } = helpers(game, s, walker);
+  s.climbInto = climb; // (the loading animation seats him in the ship when the jeep is driven in)
   // A floor tap close to any of these reaches it (small fingers, B17; the gaps between white squares, B20).
   const nearby = () => [...s.pen.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || []), ...s.rooms.deck.ladders];
   const actions = createActions(scenePicker(scene), { nearby });
@@ -74,7 +75,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('ship', {
     // The back of the ship opens and shuts the cargo bin (its circles show with it); the front climbs in (S129).
     tap: ({ point }) => {
-      if (s.jeepKit.driving) return s.jeepKit.park.driveIn(); // (the jeep drives itself into the bay)
+      if (s.jeepKit.driving) return s.loading.load({ board: true }); // (the jeep drives itself in, the cargo loads, he takes his seat)
       if (s.aboard) return climb(false);
       if (save.hands) { // (to its tail, where the bin opens)
         return go(s.layout.shipFront(), () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
