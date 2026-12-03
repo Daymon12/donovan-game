@@ -3,9 +3,11 @@
 Browser games (Babylon.js, plain JS modules, no build step). Kept short on purpose: this file is re-read every turn.
 
 ## Where things are
-- `index.html` + `src/` : the live game. `src/main.js` starts it; one file per game mode (`zombie.js`, `logroad.js`,
+- **Everything outside `rebuild/` is reference only** (owner, 2026-12-03): read the old game to port from it, but new work
+  goes in `rebuild/`. Don't build features in the old files.
+- `index.html` + `src/` : the old game. `src/main.js` starts it; one file per game mode (`zombie.js`, `logroad.js`,
   `mountain.js`, `chickenflight.js`, `rock.js`, `bird.js`), shared scene in `world.js`, UI in `screens.js`/`hud.js`.
-- `rebuild/` : the new game ("Space Chickens"), at http://localhost:8080/rebuild/. It has its own `rebuild/CLAUDE.md`
+- `rebuild/` : the new game ("Space Chickens"), at http://localhost:8080/rebuild/?legacy=1. It has its own `rebuild/CLAUDE.md`
   (test first, then fix; commit only with `rebuild/tools/ship.cjs`); read it before changing anything in `rebuild/`.
 - **"Chicken Planet 2" = the rebuild's farm: `rebuild/src/modes/farm/`** (`land.js` ground/dirt/stream, `tuning.js` numbers,
   tests in `rebuild/tests/mode-farm.tests.mjs`). Not the old `src/chickenfarm.js` (that's the original Chicken Planet).
@@ -14,7 +16,7 @@ Browser games (Babylon.js, plain JS modules, no build step). Kept short on purpo
 - `sw.js` : offline cache. If a change doesn't show up, it's probably the cache.
 
 ## Running it
-Preview server: `.claude/launch.json` config `game` (`node rebuild/tools/serve.cjs 8080`). If port 8080 already
+Preview server: `.claude/launch.json` config `game` (`node rebuild/tools/serve.cjs 8080 .`). If port 8080 already
 answers, just open http://localhost:8080/ instead of starting another.
 
 ## Connectors: off by default for game work

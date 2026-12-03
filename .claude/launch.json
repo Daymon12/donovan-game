@@ -6,7 +6,8 @@
       "runtimeExecutable": "node",
       "runtimeArgs": [
         "rebuild/tools/serve.cjs",
-        "8080"
+        "8080",
+        "."
       ],
       "port": 8080
     },

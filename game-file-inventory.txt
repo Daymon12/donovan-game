@@ -1,0 +1,640 @@
+SPACE CHICKENS AND THE ORIGINAL GAME — FILE INVENTORY
+Snapshot: December 3, 2026
+
+Scope
+Every project file present in the working tree, including the current untracked rebuild additions. The original
+file paths also match the repository’s current HEAD. Git internals and this report are outside the inventory.
+Local generated files are listed separately by path. Duplicate checks cover the project files only.
+
+WHERE THE ASSET LOGIC LIVES
+The rebuild’s assets/ folder contains assets/audio/wave.m4a. Loading code is in rebuild/src/core/assets.js.
+Audio playback and synthesized sound effects are in rebuild/src/core/sound.js. Most 3D objects are generated
+by code under rebuild/src/kit/ and rebuild/src/modes/. The Babylon engine and loader files are in rebuild/lib/.
+rebuild/tools/offline.cjs builds the manifest inside rebuild/sw.js, which provides browser offline loading.
+
+BYTE-FOR-BYTE DUPLICATES
+Compared the stored working-tree bytes of all 571 project files with Git blob hashes, without normalization.
+assets/audio/wave.m4a  =  rebuild/assets/audio/wave.m4a
+lib/babylon.js  =  rebuild/lib/babylon.js
+lib/babylonjs.loaders.min.js  =  rebuild/lib/babylonjs.loaders.min.js
+These are all the exact matches, including the comparison within each version.
+
+SAME RELATIVE PATH, DIFFERENT CONTENT
+.claude/launch.json  ↔  rebuild/.claude/launch.json — Starts the standalone Node preview on port 8080.
+.claude/settings.json  ↔  rebuild/.claude/settings.json — Wires the standalone Claude Code prompt and stop hooks.
+.gitignore  ↔  rebuild/.gitignore — Ignores developer logs, local Claude settings and installed Node packages.
+CLAUDE.md  ↔  rebuild/CLAUDE.md — Documents standalone setup, the architecture and the development workflow.
+index.html  ↔  rebuild/index.html — Main browser page with the game canvas, UI layer and Babylon script tags.
+src/main.js  ↔  rebuild/src/main.js — Boots the game, opens the station, connects controls and registers offline support.
+src/style.css  ↔  rebuild/src/style.css — Styles the full-screen canvas and UI container.
+sw.js  ↔  rebuild/sw.js — Generated service worker that caches the game and serves it offline.
+
+RELATED IMPLEMENTATIONS AND PORTS
+Original src/world.js → rebuild/src/core/engine.js, rebuild/src/core/scene.js, rebuild/src/kit/camera.js
+and rebuild/src/kit/paint.js. The original owns a shared 3D world. The rebuild splits those responsibilities.
+Original src/touch.js and per-mode controls → rebuild/src/core/stage.js and rebuild/src/kit/controls/.
+Original src/screens.js and src/hud.js → rebuild/src/core/places.js, rebuild/src/core/ui.js,
+rebuild/src/shell/place-list.js and rebuild/src/modes/station/. The station currently provides the new entry point.
+Original src/stars.js and browser saves → rebuild/src/core/wallet.js, rebuild/src/core/save.js and
+rebuild/src/core/legacy.js. The rebuild reads old save data through an importer.
+Original src/sound.js → rebuild/src/core/sound.js and rebuild/src/core/assets.js. Some synthesis code was ported.
+Original src/version.js and src/update.js → rebuild/src/core/version.js and rebuild/sw.js.
+Original src/chickenfarm.js → parts of rebuild/src/modes/farm/ and rebuild/src/kit/site/. Some terrain,
+collision, dock, flock and vehicle behavior was ported. The farm is a partial port of the original level.
+Original src/zombie.js → the hen, person, jeep and gun components under rebuild/src/kit/.
+Zombie Jeep itself is still an original-game mode.
+Original src/shipparts.js → rebuild/src/kit/ship/parts.js, model.js and part-models.js.
+Original src/shipbuilder.js and src/ship.js overlap with some rebuild ship and hangar features.
+The original ship builder and Space Rocks gameplay still live with the old game.
+Original src/travel.js → related trip rules in rebuild/src/core/trip.js and the farm arrival.
+The old galaxy and planet routing still live in the original game.
+
+Within the rebuild, several short names repeat on purpose. core/trailer.js stores trailer state, while
+kit/site/trailer.js handles the trailer in 3D. core/tractor.js and kit/site/tractor.js follow the same split.
+kit/jeep.js supplies the shared vehicle, while kit/site/jeep.js connects it to landing-site interactions.
+kit/controls/touch.js supplies reusable feedback, while kit/site/touch.js assigns the site’s feedback effects.
+
+REBUILD — 153 FILES
+rebuild/.claude/launch.json — Starts the standalone Node preview on port 8080.
+rebuild/.claude/settings.json — Wires the standalone Claude Code prompt and stop hooks.
+rebuild/.gitattributes — Keeps Git hook scripts and the generated service worker on LF line endings.
+rebuild/.gitignore — Ignores developer logs, local Claude settings and installed Node packages.
+rebuild/CLAUDE.md — Documents standalone setup, the architecture and the development workflow.
+rebuild/assets/audio/wave.m4a — Recorded wave sound, the rebuild's only file under assets/.
+rebuild/harness/prompt.cjs — Adds the plan, spec and relevant project memory to Claude Code prompts.
+rebuild/harness/state.cjs — Reads Claude hook input, tracks sessions and reads local Git status and history.
+rebuild/harness/stop.cjs — Checks for uncommitted work, missing step commits and unreviewed failures at session checkpoints.
+rebuild/index.html — Main browser page with the game canvas, UI layer and Babylon script tags.
+rebuild/lib/babylon.js — Vendored Babylon.js engine for 3D rendering.
+rebuild/lib/babylonjs.loaders.min.js — Vendored Babylon model-loader extensions, including glTF/GLB support.
+rebuild/memory/legacy.json — Snapshot of old paths, line counts, save keys and completed steps for standalone checks.
+rebuild/memory/plan.yaml — Numbered rebuild steps, porting targets, decisions and audits.
+rebuild/memory/problems.yaml — Records problems, review state and the regression checks that guard them.
+rebuild/memory/spec.yaml — Records requested features, agreed behavior and guardrails.
+rebuild/package.json — Marks JavaScript files as ES modules for Node and tests.
+rebuild/smoke.html — Browser entry point that runs the smoke test and displays its result in the tab title.
+rebuild/src/core/assets.js — Fetches bundled audio or other named assets as bytes or blobs.
+rebuild/src/core/chickens.js — Defines chicken XP ranks and which chickens can lead or join a flock.
+rebuild/src/core/engine.js — Owns the Babylon engine, render loop and frame-time cap.
+rebuild/src/core/home.js — Keeps station cargo, carried objects, chickens and placement changes consistent with the save.
+rebuild/src/core/inventory.js — Manages slots, stacks, transfers and identity for chicken cargo.
+rebuild/src/core/legacy.js — Converts original browser save keys to the rebuild's save model.
+rebuild/src/core/lists.js — Defines and validates the item, vehicle, skin and room registries.
+rebuild/src/core/members.js — Represents station members and who can change their station.
+rebuild/src/core/places.js — Registers places, swaps scenes, handles Back and cleans up when a place closes.
+rebuild/src/core/rules.js — Defines shared gameplay rules and numeric limits.
+rebuild/src/core/save.js — Reads, writes, imports and upgrades versioned browser saves.
+rebuild/src/core/scene.js — Creates and disposes a Babylon scene for each visit.
+rebuild/src/core/shuttle.js — Defines starter shuttle dimensions and cargo and bay measurements.
+rebuild/src/core/sound.js — Loads and plays the wave clip and synthesizes effects including clucks and explosions.
+rebuild/src/core/stage.js — Fits the canvas to the screen and handles Back, resize and touch behavior at the page level.
+rebuild/src/core/tractor.js — Keeps track of the tractor's saved position on the floor or in a trailer.
+rebuild/src/core/trailer.js — Stores trailer boxes and moves the trailer and its cargo between site and ship.
+rebuild/src/core/trip.js — Tracks temporary trip earnings and cargo, homecoming, quitting and losses.
+rebuild/src/core/ui.js — Creates reusable DOM controls and overlays.
+rebuild/src/core/version.js — Defines the rebuild version used for the offline cache.
+rebuild/src/core/wallet.js — Updates the shared saved balance of stars.
+rebuild/src/kit/camera.js — Moves and zooms the follow camera.
+rebuild/src/kit/collide.js — Tests blocking geometry, fences and traversable heights.
+rebuild/src/kit/controls/actions.js — Routes gestures to the tapped entity or to the ground.
+rebuild/src/kit/controls/choices.js — Shows actions such as rotate, discard or place beside a Force-held object.
+rebuild/src/kit/controls/force.js — Handles Force lifting, dragging and placing objects.
+rebuild/src/kit/controls/gestures.js — Recognizes tap, double tap, hold and drag from pointer input.
+rebuild/src/kit/controls/touch.js — Shows and clears visual touch feedback.
+rebuild/src/kit/crate.js — Builds the visible 3D cargo crate model.
+rebuild/src/kit/grid.js — Draws placement squares and highlights blocked footprints.
+rebuild/src/kit/hen.js — Builds the reusable hen model with the saved feather color.
+rebuild/src/kit/jeep-gun.js — Aims the turret, fires rounds and tracks them until they expire.
+rebuild/src/kit/jeep-seats.js — Controls driver, gunner and passenger seat assignments.
+rebuild/src/kit/jeep.js — Builds and drives the shared jeep model.
+rebuild/src/kit/pad.js — Builds the glowing ring used for floor and cargo slots.
+rebuild/src/kit/paint.js — Creates materials and provides helpers for placing procedural model parts.
+rebuild/src/kit/person.js — Builds and poses the character model and jetpack.
+rebuild/src/kit/ship/bay.js — Builds and animates the cargo ramp and cockpit canopy.
+rebuild/src/kit/ship/hangar.js — Builds the starter shuttle and exposes its key geometry.
+rebuild/src/kit/ship/model.js — Assembles a custom ship model from its grid of parts.
+rebuild/src/kit/ship/part-models.js — Builds the geometry of wings, boosters, tanks, guns and other attachments.
+rebuild/src/kit/ship/parts.js — Defines ship-part types and the grid rules for assembling a ship.
+rebuild/src/kit/site/cargo.js — Turns saved ship cargo and floor stock into visible crates, chickens and pads.
+rebuild/src/kit/site/dock.js — Animates the sliding gate at the co-op dock.
+rebuild/src/kit/site/feel.js — Shows interaction feedback when a move is refused or an object is held.
+rebuild/src/kit/site/flight.js — Handles local shuttle takeoff, steering, landing and docking.
+rebuild/src/kit/site/flock.js — Groups young chickens around a high-rank leader.
+rebuild/src/kit/site/follower.js — Moves companion chickens behind the player or to a target.
+rebuild/src/kit/site/hatch.js — Lets chickens leave cargo boxes at a planet dock and return to them.
+rebuild/src/kit/site/inspection.js — Displays box contents and handles picking up or returning individual items.
+rebuild/src/kit/site/jeep-flock.js — Coordinates chicken riders and followers around the jeep and trailer.
+rebuild/src/kit/site/jeep-park.js — Guides the jeep into and out of the shuttle cargo bay.
+rebuild/src/kit/site/jeep.js — Connects landing-site actions to jeep entry, driving, seat changes and exits.
+rebuild/src/kit/site/ladders.js — Routes the player over the boarding ladder and catwalk.
+rebuild/src/kit/site/layout.js — Places saved landing-site structures and vehicles with their rotation.
+rebuild/src/kit/site/lift.js — Determines what the Force can move and where it can land.
+rebuild/src/kit/site/loading.js — Sequences cargo and vehicle loading, unloading and ramp operation.
+rebuild/src/kit/site/parking-pads.js — Handles vehicle placement on the station's parking rectangles.
+rebuild/src/kit/site/pen.js — Creates the chicken pen's saved occupants and updates their movement.
+rebuild/src/kit/site/scaffold.js — Builds the boarding scaffold around the shuttle cockpit.
+rebuild/src/kit/site/ship-physics.js — Tracks the shuttle's solid and walkable surfaces as it moves.
+rebuild/src/kit/site/site.js — Assembles the reusable station and planet landing-site system.
+rebuild/src/kit/site/snap.js — Snaps nearby loose crates into empty cargo or floor slots.
+rebuild/src/kit/site/solids.js — Builds site obstacles and helps route around them.
+rebuild/src/kit/site/spots.js — Creates the marked floor slots for storing crates.
+rebuild/src/kit/site/taps.js — Maps landing-site gestures to walking, cargo and vehicle actions.
+rebuild/src/kit/site/targets.js — Builds practice targets and handles hits and respawning.
+rebuild/src/kit/site/touch.js — Assigns touch feedback effects by entity type on a landing site.
+rebuild/src/kit/site/tractor.js — Manages the tractor model, driving, mounting and trailer ramps.
+rebuild/src/kit/site/trailer.js — Handles towing, parking, the ramp and access to the trailer's boxes.
+rebuild/src/kit/site/tuning.js — Sets common landing-site dimensions, speeds and interaction distances.
+rebuild/src/kit/site/warp.js — Animates the shuttle and light streaks when it arrives from warp.
+rebuild/src/kit/walker.js — Moves and animates a character walking to a point.
+rebuild/src/main.js — Boots the game, opens the station, connects controls and registers offline support.
+rebuild/src/modes/farm/arrival.js — Handles travel to the farm, cargo arriving aboard the shuttle and returning home.
+rebuild/src/modes/farm/index.js — Runs the rebuilt Chicken Planet mode and its landing site.
+rebuild/src/modes/farm/land.js — Generates the farm yard, stream, woods and rocks.
+rebuild/src/modes/farm/tuning.js — Sets the dimensions, terrain and arrangement of the land and stream.
+rebuild/src/modes/station/doors.js — Builds and animates the farm door and optional doors to old-game levels.
+rebuild/src/modes/station/index.js — Runs the space station, the rebuild's starting place.
+rebuild/src/modes/station/launch.js — Displays the station's Launch control and its availability.
+rebuild/src/modes/station/room.js — Builds the station floor, walls, scenery and rooms.
+rebuild/src/modes/station/tuning.js — Sets station-specific door positions, room measurements and star scenery.
+rebuild/src/shell/place-list.js — Registers the station and farm and chooses the starting place.
+rebuild/src/shell/smoke.js — Visits real places, runs updates and checks for errors or leaked scenes and UI.
+rebuild/src/style.css — Styles the full-screen canvas and UI container.
+rebuild/sw.js — Generated service worker that caches the game and serves it offline.
+rebuild/tests/core-foundation.tests.mjs — Tests the engine, stage, camera, scene and place lifecycle.
+rebuild/tests/core-rules.tests.mjs — Tests the gameplay rules and the behavior they control.
+rebuild/tests/core-save.tests.mjs — Tests saved state, old-save import, upgrades, inventory, wallet and trips.
+rebuild/tests/core-sound.tests.mjs — Tests audio loading, unlocking, playback and asset URLs.
+rebuild/tests/helpers/fake-babylon.mjs — Supplies fake Babylon objects and draw counters for Node tests.
+rebuild/tests/helpers/fake-dom.mjs — Supplies a fake page, elements and events for Node tests.
+rebuild/tests/helpers/fake-storage.mjs — Supplies in-memory storage for save tests.
+rebuild/tests/helpers/fixture.cjs — Runs named assertions and creates temporary fixtures for tooling tests.
+rebuild/tests/helpers/station-world.mjs — Creates a test station with controls, fixtures and saved cargo.
+rebuild/tests/kit-jeep-gun.tests.mjs — Tests turret aim and projectile behavior.
+rebuild/tests/kit-parts.tests.mjs — Tests shared kit objects, including models, controls and interaction helpers.
+rebuild/tests/kit-seats.tests.mjs — Tests jeep seat assignments, swaps and chicken roles.
+rebuild/tests/kit-ships.tests.mjs — Tests the shuttle, bay, jeep, placement grid and climbing helpers.
+rebuild/tests/mode-farm.tests.mjs — Tests farm terrain, shuttle arrival, cargo and return to the station.
+rebuild/tests/mode-station-doors.tests.mjs — Tests doors to the farm and optional old-game levels.
+rebuild/tests/mode-station-flight.tests.mjs — Tests station shuttle steering, docking and unloading.
+rebuild/tests/mode-station-follower.tests.mjs — Tests following chickens, flocks and returning to the jeep.
+rebuild/tests/mode-station-jeep-seats.tests.mjs — Tests station jeep controls, seat changes and exits.
+rebuild/tests/mode-station-second-story.tests.mjs — Tests ladders, the boarding scaffold and movement around the shuttle.
+rebuild/tests/mode-station-targets.tests.mjs — Tests target selection, shooting, breakage and respawns.
+rebuild/tests/mode-station-tractor.tests.mjs — Tests the tractor, trailer ramp and box-versus-tractor cargo rules.
+rebuild/tests/mode-station-trailer.tests.mjs — Tests trailer parking, box taps and loading it for launch.
+rebuild/tests/mode-station.tests.mjs — Tests station layout, cargo, rooms, controls and shared site behavior.
+rebuild/tests/shell-smoke.tests.mjs — Tests the smoke tester's reporting of place errors and leaks.
+rebuild/tests/shell-start.tests.mjs — Tests startup, saves, reset and the standalone versus old-game entry points.
+rebuild/tests/tooling-funnel.tests.cjs — Tests plan parsing, commit rules, check order and Claude hooks.
+rebuild/tests/tooling-gate.tests.cjs — Tests the code and architecture gate with passing and failing fixtures.
+rebuild/tests/tooling-offline.tests.cjs — Tests offline file discovery, cache version and missing-file checks.
+rebuild/tests/tooling-problems.tests.cjs — Tests the problem log, failure review, porting checks and hook input.
+rebuild/tests/tooling-serve.tests.cjs — Tests preview paths, redirects, response types and cache headers.
+rebuild/tests/tooling-spec.tests.cjs — Tests spec validation, summaries and its relationship to the plan.
+rebuild/tools/areas.json — Declares code layers, file areas, test owners and protected capabilities.
+rebuild/tools/check.cjs — Runs the gate and every test suite and logs failures.
+rebuild/tools/commit-guard.cjs — Enforces what can be committed and the required commit-message format.
+rebuild/tools/gate-areas.cjs — Checks code ownership, dependency direction and test coverage by area.
+rebuild/tools/gate-files.cjs — Checks per-file rules including syntax, line count and prohibited patterns.
+rebuild/tools/gate-lex.cjs — Reads JavaScript structure for the gate without executing it.
+rebuild/tools/gate-steps.cjs — Matches step completion and deferred work to the plan and spec guardrails.
+rebuild/tools/gate.cjs — Collects files and runs the rebuild's architecture and quality checks.
+rebuild/tools/git-hooks/commit-msg — Runs the rebuild's commit-message check from either Git layout.
+rebuild/tools/git-hooks/pre-commit — Runs the rebuild's staged-file and test checks before committing.
+rebuild/tools/layout.cjs — Finds the rebuild's Git root and the optional original checkout.
+rebuild/tools/offline.cjs — Finds runtime assets and regenerates or verifies the service worker.
+rebuild/tools/plan-file.cjs — Parses and reports the plan, porting progress and available old-game changes.
+rebuild/tools/problems.cjs — Reads the problem log and identifies unreviewed check failures.
+rebuild/tools/serve.cjs — Serves the game locally with the correct media types and no-cache headers.
+rebuild/tools/ship.cjs — Refreshes the offline list, stages rebuild files and commits through the Git hooks.
+rebuild/tools/spec-file.cjs — Validates and summarizes the spec and its open items.
+
+ORIGINAL GAME AND REPOSITORY SUPPORT — 418 FILES
+.claude/launch.json — Starts the combined preview, alternate Python server and local co-op preview.
+.claude/settings.json — Calls the nested rebuild's Claude Code prompt and stop hooks.
+.github/CODEOWNERS — Sets the repository owner as reviewer for project changes.
+.github/workflows/planet-guard.yml — Runs the planet ownership check on pull requests.
+.gitignore — Ignores OS files, local settings, Wrangler output and rebuild logs.
+.nojekyll — Tells GitHub Pages to serve files without a Jekyll build.
+CLAUDE.md — Documents the old game and its relationship to the rebuild.
+assets/audio/music.mp3 — Background music used by Zombie Jeep.
+assets/audio/wave.m4a — Recorded cue used at the start of waves.
+assets/kenney/License.txt — License notice for the bundled Kenney space assets.
+assets/kenney/cars/License.txt — License notice for the Kenney car assets.
+assets/kenney/cars/Textures/colormap.png — Color texture supplied with the Kenney car assets.
+assets/kenney/cars/suv.glb — Kenney SUV model bundled with the original game.
+assets/kenney/craft_speederA.glb — Stock Kenney spacecraft mesh loaded by the original world.
+assets/kenney/graveyard/License.txt — License notice for the Kenney Graveyard assets.
+assets/kenney/graveyard/Textures/colormap.png — Color texture supplied with the Graveyard asset set.
+assets/kenney/graveyard/character-zombie.glb — Graveyard zombie mesh used as the boss.
+assets/kenney/graveyard/pine-crooked.glb — Crooked pine model used in world scenery.
+assets/kenney/graveyard/pine.glb — Straight pine model used in world scenery.
+assets/kenney/meteor.glb — Simpler meteor mesh used for broken asteroid pieces.
+assets/kenney/meteor_detailed.glb — Detailed model used for Space Rocks asteroids.
+assets/kenney/zombies/License.txt — License notice for the bundled animated zombie meshes.
+assets/kenney/zombies/zombie-a.glb — Animated model used for the slower zombie.
+assets/kenney/zombies/zombie-c.glb — Animated model used for the faster zombie.
+assets/voice/phrases/again1.mp3 — Teacher voice, variant 1: asks the player to try the sentence again.
+assets/voice/phrases/greatjob1.mp3 — Teacher voice, variant 1: congratulates the player after finishing the sentence.
+assets/voice/phrases/ground1.mp3 — Teacher voice, variant 1: prompts the player after the bird reaches the ground.
+assets/voice/phrases/ground2.mp3 — Teacher voice, variant 2: prompts the player after the bird reaches the ground.
+assets/voice/phrases/momma1.mp3 — Teacher voice, variant 1: introduces Momma Bird and her babies.
+assets/voice/phrases/newbird1.mp3 — Teacher voice, variant 1: announces a new bird.
+assets/voice/phrases/tapfly1.mp3 — Teacher voice, variant 1: tells the player to tap the bird to fly.
+assets/voice/phrases/yay1.mp3 — Teacher voice, variant 1: cheers when the player gets the word right.
+assets/voice/say/a.mp3 — Calm reading-card pronunciation of "a" for review.
+assets/voice/say/about.mp3 — Calm reading-card pronunciation of "about" for review.
+assets/voice/say/all.mp3 — Calm reading-card pronunciation of "all" for review.
+assets/voice/say/am.mp3 — Calm reading-card pronunciation of "am" for review.
+assets/voice/say/an.mp3 — Calm reading-card pronunciation of "an" for review.
+assets/voice/say/and.mp3 — Calm reading-card pronunciation of "and" for review.
+assets/voice/say/are.mp3 — Calm reading-card pronunciation of "are" for review.
+assets/voice/say/as.mp3 — Calm reading-card pronunciation of "as" for review.
+assets/voice/say/at.mp3 — Calm reading-card pronunciation of "at" for review.
+assets/voice/say/ball.mp3 — Calm reading-card pronunciation of "ball" for review.
+assets/voice/say/be.mp3 — Calm reading-card pronunciation of "be" for review.
+assets/voice/say/been.mp3 — Calm reading-card pronunciation of "been" for review.
+assets/voice/say/big.mp3 — Calm reading-card pronunciation of "big" for review.
+assets/voice/say/bigger.mp3 — Calm reading-card pronunciation of "bigger" for review.
+assets/voice/say/bird.mp3 — Calm reading-card pronunciation of "bird" for review.
+assets/voice/say/birds.mp3 — Calm reading-card pronunciation of "birds" for review.
+assets/voice/say/but.mp3 — Calm reading-card pronunciation of "but" for review.
+assets/voice/say/by.mp3 — Calm reading-card pronunciation of "by" for review.
+assets/voice/say/cake.mp3 — Calm reading-card pronunciation of "cake" for review.
+assets/voice/say/call.mp3 — Calm reading-card pronunciation of "call" for review.
+assets/voice/say/can.mp3 — Calm reading-card pronunciation of "can" for review.
+assets/voice/say/cat.mp3 — Calm reading-card pronunciation of "cat" for review.
+assets/voice/say/come.mp3 — Calm reading-card pronunciation of "come" for review.
+assets/voice/say/could.mp3 — Calm reading-card pronunciation of "could" for review.
+assets/voice/say/day.mp3 — Calm reading-card pronunciation of "day" for review.
+assets/voice/say/did.mp3 — Calm reading-card pronunciation of "did" for review.
+assets/voice/say/do.mp3 — Calm reading-card pronunciation of "do" for review.
+assets/voice/say/dog.mp3 — Calm reading-card pronunciation of "dog" for review.
+assets/voice/say/down.mp3 — Calm reading-card pronunciation of "down" for review.
+assets/voice/say/each.mp3 — Calm reading-card pronunciation of "each" for review.
+assets/voice/say/egg.mp3 — Calm reading-card pronunciation of "egg" for review.
+assets/voice/say/fast.mp3 — Calm reading-card pronunciation of "fast" for review.
+assets/voice/say/find.mp3 — Calm reading-card pronunciation of "find" for review.
+assets/voice/say/first.mp3 — Calm reading-card pronunciation of "first" for review.
+assets/voice/say/for.mp3 — Calm reading-card pronunciation of "for" for review.
+assets/voice/say/from.mp3 — Calm reading-card pronunciation of "from" for review.
+assets/voice/say/fun.mp3 — Calm reading-card pronunciation of "fun" for review.
+assets/voice/say/get.mp3 — Calm reading-card pronunciation of "get" for review.
+assets/voice/say/go.mp3 — Calm reading-card pronunciation of "go" for review.
+assets/voice/say/had.mp3 — Calm reading-card pronunciation of "had" for review.
+assets/voice/say/has.mp3 — Calm reading-card pronunciation of "has" for review.
+assets/voice/say/hat.mp3 — Calm reading-card pronunciation of "hat" for review.
+assets/voice/say/hats.mp3 — Calm reading-card pronunciation of "hats" for review.
+assets/voice/say/have.mp3 — Calm reading-card pronunciation of "have" for review.
+assets/voice/say/he.mp3 — Calm reading-card pronunciation of "he" for review.
+assets/voice/say/help.mp3 — Calm reading-card pronunciation of "help" for review.
+assets/voice/say/her.mp3 — Calm reading-card pronunciation of "her" for review.
+assets/voice/say/here.mp3 — Calm reading-card pronunciation of "here" for review.
+assets/voice/say/him.mp3 — Calm reading-card pronunciation of "him" for review.
+assets/voice/say/his.mp3 — Calm reading-card pronunciation of "his" for review.
+assets/voice/say/home.mp3 — Calm reading-card pronunciation of "home" for review.
+assets/voice/say/hot.mp3 — Calm reading-card pronunciation of "hot" for review.
+assets/voice/say/how.mp3 — Calm reading-card pronunciation of "how" for review.
+assets/voice/say/i.mp3 — Calm reading-card pronunciation of "i" for review.
+assets/voice/say/if.mp3 — Calm reading-card pronunciation of "if" for review.
+assets/voice/say/in.mp3 — Calm reading-card pronunciation of "in" for review.
+assets/voice/say/into.mp3 — Calm reading-card pronunciation of "into" for review.
+assets/voice/say/is.mp3 — Calm reading-card pronunciation of "is" for review.
+assets/voice/say/it.mp3 — Calm reading-card pronunciation of "it" for review.
+assets/voice/say/its.mp3 — Calm reading-card pronunciation of "its" for review.
+assets/voice/say/like.mp3 — Calm reading-card pronunciation of "like" for review.
+assets/voice/say/log.mp3 — Calm reading-card pronunciation of "log" for review.
+assets/voice/say/long.mp3 — Calm reading-card pronunciation of "long" for review.
+assets/voice/say/look.mp3 — Calm reading-card pronunciation of "look" for review.
+assets/voice/say/lot.mp3 — Calm reading-card pronunciation of "lot" for review.
+assets/voice/say/made.mp3 — Calm reading-card pronunciation of "made" for review.
+assets/voice/say/make.mp3 — Calm reading-card pronunciation of "make" for review.
+assets/voice/say/many.mp3 — Calm reading-card pronunciation of "many" for review.
+assets/voice/say/may.mp3 — Calm reading-card pronunciation of "may" for review.
+assets/voice/say/me.mp3 — Calm reading-card pronunciation of "me" for review.
+assets/voice/say/more.mp3 — Calm reading-card pronunciation of "more" for review.
+assets/voice/say/my.mp3 — Calm reading-card pronunciation of "my" for review.
+assets/voice/say/nest.mp3 — Calm reading-card pronunciation of "nest" for review.
+assets/voice/say/no.mp3 — Calm reading-card pronunciation of "no" for review.
+assets/voice/say/not.mp3 — Calm reading-card pronunciation of "not" for review.
+assets/voice/say/now.mp3 — Calm reading-card pronunciation of "now" for review.
+assets/voice/say/number.mp3 — Calm reading-card pronunciation of "number" for review.
+assets/voice/say/of.mp3 — Calm reading-card pronunciation of "of" for review.
+assets/voice/say/on.mp3 — Calm reading-card pronunciation of "on" for review.
+assets/voice/say/one.mp3 — Calm reading-card pronunciation of "one" for review.
+assets/voice/say/or.mp3 — Calm reading-card pronunciation of "or" for review.
+assets/voice/say/other.mp3 — Calm reading-card pronunciation of "other" for review.
+assets/voice/say/out.mp3 — Calm reading-card pronunciation of "out" for review.
+assets/voice/say/park.mp3 — Calm reading-card pronunciation of "park" for review.
+assets/voice/say/part.mp3 — Calm reading-card pronunciation of "part" for review.
+assets/voice/say/pen.mp3 — Calm reading-card pronunciation of "pen" for review.
+assets/voice/say/people.mp3 — Calm reading-card pronunciation of "people" for review.
+assets/voice/say/pick.mp3 — Calm reading-card pronunciation of "pick" for review.
+assets/voice/say/red.mp3 — Calm reading-card pronunciation of "red" for review.
+assets/voice/say/said.mp3 — Calm reading-card pronunciation of "said" for review.
+assets/voice/say/sat.mp3 — Calm reading-card pronunciation of "sat" for review.
+assets/voice/say/see.mp3 — Calm reading-card pronunciation of "see" for review.
+assets/voice/say/she.mp3 — Calm reading-card pronunciation of "she" for review.
+assets/voice/say/small.mp3 — Calm reading-card pronunciation of "small" for review.
+assets/voice/say/so.mp3 — Calm reading-card pronunciation of "so" for review.
+assets/voice/say/some.mp3 — Calm reading-card pronunciation of "some" for review.
+assets/voice/say/tail.mp3 — Calm reading-card pronunciation of "tail" for review.
+assets/voice/say/than.mp3 — Calm reading-card pronunciation of "than" for review.
+assets/voice/say/that.mp3 — Calm reading-card pronunciation of "that" for review.
+assets/voice/say/the.mp3 — Calm reading-card pronunciation of "the" for review.
+assets/voice/say/their.mp3 — Calm reading-card pronunciation of "their" for review.
+assets/voice/say/them.mp3 — Calm reading-card pronunciation of "them" for review.
+assets/voice/say/then.mp3 — Calm reading-card pronunciation of "then" for review.
+assets/voice/say/there.mp3 — Calm reading-card pronunciation of "there" for review.
+assets/voice/say/these.mp3 — Calm reading-card pronunciation of "these" for review.
+assets/voice/say/they.mp3 — Calm reading-card pronunciation of "they" for review.
+assets/voice/say/this.mp3 — Calm reading-card pronunciation of "this" for review.
+assets/voice/say/time.mp3 — Calm reading-card pronunciation of "time" for review.
+assets/voice/say/to.mp3 — Calm reading-card pronunciation of "to" for review.
+assets/voice/say/tree.mp3 — Calm reading-card pronunciation of "tree" for review.
+assets/voice/say/two.mp3 — Calm reading-card pronunciation of "two" for review.
+assets/voice/say/up.mp3 — Calm reading-card pronunciation of "up" for review.
+assets/voice/say/use.mp3 — Calm reading-card pronunciation of "use" for review.
+assets/voice/say/wags.mp3 — Calm reading-card pronunciation of "wags" for review.
+assets/voice/say/was.mp3 — Calm reading-card pronunciation of "was" for review.
+assets/voice/say/water.mp3 — Calm reading-card pronunciation of "water" for review.
+assets/voice/say/way.mp3 — Calm reading-card pronunciation of "way" for review.
+assets/voice/say/we.mp3 — Calm reading-card pronunciation of "we" for review.
+assets/voice/say/were.mp3 — Calm reading-card pronunciation of "were" for review.
+assets/voice/say/what.mp3 — Calm reading-card pronunciation of "what" for review.
+assets/voice/say/when.mp3 — Calm reading-card pronunciation of "when" for review.
+assets/voice/say/which.mp3 — Calm reading-card pronunciation of "which" for review.
+assets/voice/say/who.mp3 — Calm reading-card pronunciation of "who" for review.
+assets/voice/say/will.mp3 — Calm reading-card pronunciation of "will" for review.
+assets/voice/say/with.mp3 — Calm reading-card pronunciation of "with" for review.
+assets/voice/say/word.mp3 — Calm reading-card pronunciation of "word" for review.
+assets/voice/say/would.mp3 — Calm reading-card pronunciation of "would" for review.
+assets/voice/say/write.mp3 — Calm reading-card pronunciation of "write" for review.
+assets/voice/say/you.mp3 — Calm reading-card pronunciation of "you" for review.
+assets/voice/say/your.mp3 — Calm reading-card pronunciation of "your" for review.
+assets/voice/sentences/001.mp3 — Complete recording of numbered Bird Words sentence 001.
+assets/voice/sentences/002.mp3 — Complete recording of numbered Bird Words sentence 002.
+assets/voice/sentences/003.mp3 — Complete recording of numbered Bird Words sentence 003.
+assets/voice/sentences/004.mp3 — Complete recording of numbered Bird Words sentence 004.
+assets/voice/sentences/005.mp3 — Complete recording of numbered Bird Words sentence 005.
+assets/voice/sentences/006.mp3 — Complete recording of numbered Bird Words sentence 006.
+assets/voice/sentences/007.mp3 — Complete recording of numbered Bird Words sentence 007.
+assets/voice/sentences/008.mp3 — Complete recording of numbered Bird Words sentence 008.
+assets/voice/sentences/009.mp3 — Complete recording of numbered Bird Words sentence 009.
+assets/voice/sentences/010.mp3 — Complete recording of numbered Bird Words sentence 010.
+assets/voice/sentences/011.mp3 — Complete recording of numbered Bird Words sentence 011.
+assets/voice/sentences/012.mp3 — Complete recording of numbered Bird Words sentence 012.
+assets/voice/sentences/013.mp3 — Complete recording of numbered Bird Words sentence 013.
+assets/voice/sentences/014.mp3 — Complete recording of numbered Bird Words sentence 014.
+assets/voice/sentences/015.mp3 — Complete recording of numbered Bird Words sentence 015.
+assets/voice/sentences/016.mp3 — Complete recording of numbered Bird Words sentence 016.
+assets/voice/sentences/017.mp3 — Complete recording of numbered Bird Words sentence 017.
+assets/voice/sentences/018.mp3 — Complete recording of numbered Bird Words sentence 018.
+assets/voice/sentences/019.mp3 — Complete recording of numbered Bird Words sentence 019.
+assets/voice/sentences/020.mp3 — Complete recording of numbered Bird Words sentence 020.
+assets/voice/sentences/021.mp3 — Complete recording of numbered Bird Words sentence 021.
+assets/voice/sentences/022.mp3 — Complete recording of numbered Bird Words sentence 022.
+assets/voice/sentences/023.mp3 — Complete recording of numbered Bird Words sentence 023.
+assets/voice/sentences/024.mp3 — Complete recording of numbered Bird Words sentence 024.
+assets/voice/sentences/025.mp3 — Complete recording of numbered Bird Words sentence 025.
+assets/voice/sentences/026.mp3 — Complete recording of numbered Bird Words sentence 026.
+assets/voice/sentences/027.mp3 — Complete recording of numbered Bird Words sentence 027.
+assets/voice/sentences/028.mp3 — Complete recording of numbered Bird Words sentence 028.
+assets/voice/sentences/029.mp3 — Complete recording of numbered Bird Words sentence 029.
+assets/voice/sentences/030.mp3 — Complete recording of numbered Bird Words sentence 030.
+assets/voice/sentences/031.mp3 — Complete recording of numbered Bird Words sentence 031.
+assets/voice/sentences/032.mp3 — Complete recording of numbered Bird Words sentence 032.
+assets/voice/sentences/033.mp3 — Complete recording of numbered Bird Words sentence 033.
+assets/voice/sentences/034.mp3 — Complete recording of numbered Bird Words sentence 034.
+assets/voice/sentences/035.mp3 — Complete recording of numbered Bird Words sentence 035.
+assets/voice/sentences/036.mp3 — Complete recording of numbered Bird Words sentence 036.
+assets/voice/sentences/037.mp3 — Complete recording of numbered Bird Words sentence 037.
+assets/voice/sentences/038.mp3 — Complete recording of numbered Bird Words sentence 038.
+assets/voice/sentences/039.mp3 — Complete recording of numbered Bird Words sentence 039.
+assets/voice/sentences/040.mp3 — Complete recording of numbered Bird Words sentence 040.
+assets/voice/sentences/041.mp3 — Complete recording of numbered Bird Words sentence 041.
+assets/voice/sentences/042.mp3 — Complete recording of numbered Bird Words sentence 042.
+assets/voice/sentences/043.mp3 — Complete recording of numbered Bird Words sentence 043.
+assets/voice/sentences/044.mp3 — Complete recording of numbered Bird Words sentence 044.
+assets/voice/sentences/045.mp3 — Complete recording of numbered Bird Words sentence 045.
+assets/voice/sentences/046.mp3 — Complete recording of numbered Bird Words sentence 046.
+assets/voice/sentences/047.mp3 — Complete recording of numbered Bird Words sentence 047.
+assets/voice/sentences/048.mp3 — Complete recording of numbered Bird Words sentence 048.
+assets/voice/sentences/049.mp3 — Complete recording of numbered Bird Words sentence 049.
+assets/voice/sentences/050.mp3 — Complete recording of numbered Bird Words sentence 050.
+assets/voice/sentences/051.mp3 — Complete recording of numbered Bird Words sentence 051.
+assets/voice/sentences/052.mp3 — Complete recording of numbered Bird Words sentence 052.
+assets/voice/sentences/053.mp3 — Complete recording of numbered Bird Words sentence 053.
+assets/voice/sentences/054.mp3 — Complete recording of numbered Bird Words sentence 054.
+assets/voice/sentences/055.mp3 — Complete recording of numbered Bird Words sentence 055.
+assets/voice/sentences/056.mp3 — Complete recording of numbered Bird Words sentence 056.
+assets/voice/sentences/057.mp3 — Complete recording of numbered Bird Words sentence 057.
+assets/voice/sentences/058.mp3 — Complete recording of numbered Bird Words sentence 058.
+assets/voice/sentences/059.mp3 — Complete recording of numbered Bird Words sentence 059.
+assets/voice/sentences/060.mp3 — Complete recording of numbered Bird Words sentence 060.
+assets/voice/sentences/061.mp3 — Complete recording of numbered Bird Words sentence 061.
+assets/voice/sentences/062.mp3 — Complete recording of numbered Bird Words sentence 062.
+assets/voice/sentences/063.mp3 — Complete recording of numbered Bird Words sentence 063.
+assets/voice/sentences/064.mp3 — Complete recording of numbered Bird Words sentence 064.
+assets/voice/sentences/065.mp3 — Complete recording of numbered Bird Words sentence 065.
+assets/voice/sentences/066.mp3 — Complete recording of numbered Bird Words sentence 066.
+assets/voice/sentences/067.mp3 — Complete recording of numbered Bird Words sentence 067.
+assets/voice/sentences/068.mp3 — Complete recording of numbered Bird Words sentence 068.
+assets/voice/sentences/069.mp3 — Complete recording of numbered Bird Words sentence 069.
+assets/voice/sentences/070.mp3 — Complete recording of numbered Bird Words sentence 070.
+assets/voice/voice.json — Index of Bird Words clips for words, sentences and teacher phrases.
+assets/voice/words/a.mp3 — Short spoken "a" clip for words popped during play.
+assets/voice/words/about.mp3 — Short spoken "about" clip for words popped during play.
+assets/voice/words/all.mp3 — Short spoken "all" clip for words popped during play.
+assets/voice/words/am.mp3 — Short spoken "am" clip for words popped during play.
+assets/voice/words/an.mp3 — Short spoken "an" clip for words popped during play.
+assets/voice/words/and.mp3 — Short spoken "and" clip for words popped during play.
+assets/voice/words/are.mp3 — Short spoken "are" clip for words popped during play.
+assets/voice/words/as.mp3 — Short spoken "as" clip for words popped during play.
+assets/voice/words/at.mp3 — Short spoken "at" clip for words popped during play.
+assets/voice/words/ball.mp3 — Short spoken "ball" clip for words popped during play.
+assets/voice/words/be.mp3 — Short spoken "be" clip for words popped during play.
+assets/voice/words/been.mp3 — Short spoken "been" clip for words popped during play.
+assets/voice/words/big.mp3 — Short spoken "big" clip for words popped during play.
+assets/voice/words/bigger.mp3 — Short spoken "bigger" clip for words popped during play.
+assets/voice/words/bird.mp3 — Short spoken "bird" clip for words popped during play.
+assets/voice/words/birds.mp3 — Short spoken "birds" clip for words popped during play.
+assets/voice/words/but.mp3 — Short spoken "but" clip for words popped during play.
+assets/voice/words/by.mp3 — Short spoken "by" clip for words popped during play.
+assets/voice/words/cake.mp3 — Short spoken "cake" clip for words popped during play.
+assets/voice/words/call.mp3 — Short spoken "call" clip for words popped during play.
+assets/voice/words/can.mp3 — Short spoken "can" clip for words popped during play.
+assets/voice/words/cat.mp3 — Short spoken "cat" clip for words popped during play.
+assets/voice/words/come.mp3 — Short spoken "come" clip for words popped during play.
+assets/voice/words/could.mp3 — Short spoken "could" clip for words popped during play.
+assets/voice/words/day.mp3 — Short spoken "day" clip for words popped during play.
+assets/voice/words/did.mp3 — Short spoken "did" clip for words popped during play.
+assets/voice/words/do.mp3 — Short spoken "do" clip for words popped during play.
+assets/voice/words/dog.mp3 — Short spoken "dog" clip for words popped during play.
+assets/voice/words/down.mp3 — Short spoken "down" clip for words popped during play.
+assets/voice/words/each.mp3 — Short spoken "each" clip for words popped during play.
+assets/voice/words/egg.mp3 — Short spoken "egg" clip for words popped during play.
+assets/voice/words/fast.mp3 — Short spoken "fast" clip for words popped during play.
+assets/voice/words/find.mp3 — Short spoken "find" clip for words popped during play.
+assets/voice/words/first.mp3 — Short spoken "first" clip for words popped during play.
+assets/voice/words/for.mp3 — Short spoken "for" clip for words popped during play.
+assets/voice/words/from.mp3 — Short spoken "from" clip for words popped during play.
+assets/voice/words/fun.mp3 — Short spoken "fun" clip for words popped during play.
+assets/voice/words/get.mp3 — Short spoken "get" clip for words popped during play.
+assets/voice/words/go.mp3 — Short spoken "go" clip for words popped during play.
+assets/voice/words/had.mp3 — Short spoken "had" clip for words popped during play.
+assets/voice/words/has.mp3 — Short spoken "has" clip for words popped during play.
+assets/voice/words/hat.mp3 — Short spoken "hat" clip for words popped during play.
+assets/voice/words/hats.mp3 — Short spoken "hats" clip for words popped during play.
+assets/voice/words/have.mp3 — Short spoken "have" clip for words popped during play.
+assets/voice/words/he.mp3 — Short spoken "he" clip for words popped during play.
+assets/voice/words/help.mp3 — Short spoken "help" clip for words popped during play.
+assets/voice/words/her.mp3 — Short spoken "her" clip for words popped during play.
+assets/voice/words/here.mp3 — Short spoken "here" clip for words popped during play.
+assets/voice/words/him.mp3 — Short spoken "him" clip for words popped during play.
+assets/voice/words/his.mp3 — Short spoken "his" clip for words popped during play.
+assets/voice/words/home.mp3 — Short spoken "home" clip for words popped during play.
+assets/voice/words/hot.mp3 — Short spoken "hot" clip for words popped during play.
+assets/voice/words/how.mp3 — Short spoken "how" clip for words popped during play.
+assets/voice/words/i.mp3 — Short spoken "i" clip for words popped during play.
+assets/voice/words/if.mp3 — Short spoken "if" clip for words popped during play.
+assets/voice/words/in.mp3 — Short spoken "in" clip for words popped during play.
+assets/voice/words/into.mp3 — Short spoken "into" clip for words popped during play.
+assets/voice/words/is.mp3 — Short spoken "is" clip for words popped during play.
+assets/voice/words/it.mp3 — Short spoken "it" clip for words popped during play.
+assets/voice/words/its.mp3 — Short spoken "its" clip for words popped during play.
+assets/voice/words/like.mp3 — Short spoken "like" clip for words popped during play.
+assets/voice/words/log.mp3 — Short spoken "log" clip for words popped during play.
+assets/voice/words/long.mp3 — Short spoken "long" clip for words popped during play.
+assets/voice/words/look.mp3 — Short spoken "look" clip for words popped during play.
+assets/voice/words/lot.mp3 — Short spoken "lot" clip for words popped during play.
+assets/voice/words/made.mp3 — Short spoken "made" clip for words popped during play.
+assets/voice/words/make.mp3 — Short spoken "make" clip for words popped during play.
+assets/voice/words/many.mp3 — Short spoken "many" clip for words popped during play.
+assets/voice/words/may.mp3 — Short spoken "may" clip for words popped during play.
+assets/voice/words/me.mp3 — Short spoken "me" clip for words popped during play.
+assets/voice/words/more.mp3 — Short spoken "more" clip for words popped during play.
+assets/voice/words/my.mp3 — Short spoken "my" clip for words popped during play.
+assets/voice/words/nest.mp3 — Short spoken "nest" clip for words popped during play.
+assets/voice/words/no.mp3 — Short spoken "no" clip for words popped during play.
+assets/voice/words/not.mp3 — Short spoken "not" clip for words popped during play.
+assets/voice/words/now.mp3 — Short spoken "now" clip for words popped during play.
+assets/voice/words/number.mp3 — Short spoken "number" clip for words popped during play.
+assets/voice/words/of.mp3 — Short spoken "of" clip for words popped during play.
+assets/voice/words/on.mp3 — Short spoken "on" clip for words popped during play.
+assets/voice/words/one.mp3 — Short spoken "one" clip for words popped during play.
+assets/voice/words/or.mp3 — Short spoken "or" clip for words popped during play.
+assets/voice/words/other.mp3 — Short spoken "other" clip for words popped during play.
+assets/voice/words/out.mp3 — Short spoken "out" clip for words popped during play.
+assets/voice/words/park.mp3 — Short spoken "park" clip for words popped during play.
+assets/voice/words/part.mp3 — Short spoken "part" clip for words popped during play.
+assets/voice/words/pen.mp3 — Short spoken "pen" clip for words popped during play.
+assets/voice/words/people.mp3 — Short spoken "people" clip for words popped during play.
+assets/voice/words/pick.mp3 — Short spoken "pick" clip for words popped during play.
+assets/voice/words/red.mp3 — Short spoken "red" clip for words popped during play.
+assets/voice/words/said.mp3 — Short spoken "said" clip for words popped during play.
+assets/voice/words/sat.mp3 — Short spoken "sat" clip for words popped during play.
+assets/voice/words/see.mp3 — Short spoken "see" clip for words popped during play.
+assets/voice/words/she.mp3 — Short spoken "she" clip for words popped during play.
+assets/voice/words/small.mp3 — Short spoken "small" clip for words popped during play.
+assets/voice/words/so.mp3 — Short spoken "so" clip for words popped during play.
+assets/voice/words/some.mp3 — Short spoken "some" clip for words popped during play.
+assets/voice/words/tail.mp3 — Short spoken "tail" clip for words popped during play.
+assets/voice/words/than.mp3 — Short spoken "than" clip for words popped during play.
+assets/voice/words/that.mp3 — Short spoken "that" clip for words popped during play.
+assets/voice/words/the.mp3 — Short spoken "the" clip for words popped during play.
+assets/voice/words/their.mp3 — Short spoken "their" clip for words popped during play.
+assets/voice/words/them.mp3 — Short spoken "them" clip for words popped during play.
+assets/voice/words/then.mp3 — Short spoken "then" clip for words popped during play.
+assets/voice/words/there.mp3 — Short spoken "there" clip for words popped during play.
+assets/voice/words/these.mp3 — Short spoken "these" clip for words popped during play.
+assets/voice/words/they.mp3 — Short spoken "they" clip for words popped during play.
+assets/voice/words/this.mp3 — Short spoken "this" clip for words popped during play.
+assets/voice/words/time.mp3 — Short spoken "time" clip for words popped during play.
+assets/voice/words/to.mp3 — Short spoken "to" clip for words popped during play.
+assets/voice/words/tree.mp3 — Short spoken "tree" clip for words popped during play.
+assets/voice/words/two.mp3 — Short spoken "two" clip for words popped during play.
+assets/voice/words/up.mp3 — Short spoken "up" clip for words popped during play.
+assets/voice/words/use.mp3 — Short spoken "use" clip for words popped during play.
+assets/voice/words/wags.mp3 — Short spoken "wags" clip for words popped during play.
+assets/voice/words/was.mp3 — Short spoken "was" clip for words popped during play.
+assets/voice/words/water.mp3 — Short spoken "water" clip for words popped during play.
+assets/voice/words/way.mp3 — Short spoken "way" clip for words popped during play.
+assets/voice/words/we.mp3 — Short spoken "we" clip for words popped during play.
+assets/voice/words/were.mp3 — Short spoken "were" clip for words popped during play.
+assets/voice/words/what.mp3 — Short spoken "what" clip for words popped during play.
+assets/voice/words/when.mp3 — Short spoken "when" clip for words popped during play.
+assets/voice/words/which.mp3 — Short spoken "which" clip for words popped during play.
+assets/voice/words/who.mp3 — Short spoken "who" clip for words popped during play.
+assets/voice/words/will.mp3 — Short spoken "will" clip for words popped during play.
+assets/voice/words/with.mp3 — Short spoken "with" clip for words popped during play.
+assets/voice/words/word.mp3 — Short spoken "word" clip for words popped during play.
+assets/voice/words/would.mp3 — Short spoken "would" clip for words popped during play.
+assets/voice/words/write.mp3 — Short spoken "write" clip for words popped during play.
+assets/voice/words/you.mp3 — Short spoken "you" clip for words popped during play.
+assets/voice/words/your.mp3 — Short spoken "your" clip for words popped during play.
+icons/icon-180.png — 180-pixel Apple touch icon.
+icons/icon-192.png — 192-pixel install icon listed in the web app manifest.
+icons/icon-512.png — 512-pixel install icon listed in the web app manifest.
+index.html — Original game page with Babylon, the canvas, saves and offline setup. Links into the rebuild when present.
+lan.html — Browser page for the local co-op lobby and shared play.
+lib/babylon.js — Vendored Babylon.js 3D engine.
+lib/babylonjs.loaders.min.js — Vendored Babylon model-loader extensions, including glTF/GLB support.
+manifest.webmanifest — Game name, launch URL, colors and icons for installing the web app.
+pairing/lobby.js — Shared lobby and player state for online pairing and the LAN server.
+pairing/package.json — Marks pairing JavaScript as ES modules.
+pairing/worker.js — Cloudflare Worker and Durable Object that connect browser clients to pairing lobbies.
+pairing/wrangler.toml — Cloudflare deployment settings and the lobby's Durable Object binding.
+planets/README.md — Explains how to create and submit community planets.
+planets/example/owner.txt — Names the owner of the example planet for contribution checks.
+planets/example/planet.js — Example Rock Pop community planet and its game logic.
+planets/list.js — Registry of community planet folders.
+src/bird.js — Bird Words reading game, animations, teacher audio and progress.
+src/bullets.js — Defines projectile powers and draws their visual effects.
+src/chickenfarm.js — Original Chicken Planet farm, including terrain, flock, farm buildings and vehicles.
+src/chickenflight.js — Runs the chicken rescue and boarding encounter out in space.
+src/community.js — Loads community planet definitions and runs their game screen.
+src/coop-config.js — Provides default pairing and game URLs.
+src/explore.js — Runs open-space exploration, steering, combat and planet encounters.
+src/game.js — Runs the Space Rocks match, asteroid waves and transition into open space.
+src/hud.js — Creates HTML HUD components, buttons and player status overlays.
+src/jeepshop.js — Sells, displays and equips jeep upgrades using stars.
+src/local-coop.css — Styles the co-op lobby and its controls.
+src/local-coop.js — Runs local co-op lobby UI, player sessions and game handoffs.
+src/local-jeep.js — Tracks co-op participants, seats and local jeep controls during play.
+src/logroad.js — Runs the Log Road level and the road transition toward the Mountain.
+src/main.js — Boots the original game, sizes its stage and opens the starting screen.
+src/mountain.js — Runs Mountain Climb, paths, hazards and progression through peaks.
+src/online-pairing.js — Connects the browser to the online pairing socket or LAN lobby.
+src/profile.js — Isolates browser save keys per player in co-op frames.
+src/rock.js — Builds and updates drifting, breakable asteroids.
+src/screens.js — Routes between the title, settings and game screens and links to the rebuild when available.
+src/settings.js — Stores and retrieves the original game's settings.
+src/ship.js — Controls a player's space ship, movement and firing.
+src/shipbuilder.js — Runs the hangar and ship-building UI, including part purchases.
+src/shipparts.js — Defines and builds ship parts and calculates the properties of assembled ships.
+src/sound.js — Plays recorded audio and synthesizes effects through Web Audio.
+src/stars.js — Tracks the shared star currency for the original modes.
+src/style.css — Styles the original canvas, menus, overlays and HUD.
+src/touch.js — Handles iPad touch behavior, zoom suppression and Back gestures.
+src/travel.js — Defines planets, navigation, unlocks and trip state across space and levels.
+src/update.js — Checks GitHub for a new original-game version and can reload the page.
+src/version.js — Defines the original game's version used for update checks.
+src/wiimote.js — Connects a Wii Remote using the browser's WebHID interface.
+src/world.js — Owns the original Babylon scene, camera, media model loading and rendering utilities.
+src/zombie.js — Runs Zombie Jeep, including terrain, jeep physics, shooting, enemies, chickens and waves.
+sw.js — Original service worker with an offline cache for game files and media.
+tools/local-coop.mjs — Runs a local HTTP server and Wi-Fi co-op lobby.
+tools/make_icons.py — Generates the original app's three placeholder install icons.
+tools/make_voice.py — Generates the Bird Words teacher clips and their audio index.
+tools/planet-guard.mjs — Checks that community contributions only change their allowed planet folder.
+
+LOCAL GENERATED FILES
+.wrangler/cache/cf.json — Local Wrangler cache for Cloudflare connection metadata.
+pairing/.wrangler/tmp/bundle-TUJqpy/middleware-insertion-facade.js — Generated by Wrangler during local Worker development.
+pairing/.wrangler/tmp/bundle-TUJqpy/middleware-loader.entry.ts — Generated by Wrangler during local Worker development.
+pairing/.wrangler/tmp/dev-W60l53/worker.js — Generated by Wrangler during local Worker development.
+pairing/.wrangler/tmp/dev-W60l53/worker.js.map — Generated by Wrangler during local Worker development.
+rebuild/memory/log/checks.jsonl — Local log of rebuild check failures.
+rebuild/memory/log/gate.jsonl — Local log of rebuild Git hook decisions.
+rebuild/memory/log/sessions.json — Local Claude Code session state for the rebuild hooks.
