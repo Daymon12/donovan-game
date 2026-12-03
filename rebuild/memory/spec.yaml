@@ -1410,6 +1410,17 @@ ideas:
     questions: none
     seen_when: "drive the jeep to the ship and tap it: the jeep goes in, the boxes float in over it, the bay shuts, he is in his seat and the ship rises a little"
     built: "Built 2026-12-02 (station/loading.js, jeep-park.js): the order above; aboard the ship hovers 70 higher and settles back when he climbs out; the jeep and the stack rise with it"
+  - id: S146
+    said: "oh that means you actually can click two spots. the square parks your jeep, but you dont unload. but if you select the ship. thats the animation i described."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "Two separate taps: the parking square only parks the jeep (it drives there and parks, and nothing is unloaded); tapping the ship is the animation (the jeep goes in, the boxes load, he takes his seat, the ship lifts off a little), whether or not he was driving; the back of the ship is still the door that loads or unloads without a seat"
+    questions: none
+    seen_when: "tap the square: the jeep parks there; tap the ship: jeep in, boxes in, he is in his seat and it lifts off"
+    built: "Built 2026-12-02 (station/jeep-park.js parkJeep, loading.js launch, taps.js)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

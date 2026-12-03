@@ -458,4 +458,29 @@ run({
   'the cargo hold has a floor, a ceiling and a back wall and is long enough for the jeep, so you can see into it (S137)': () => {
     assert.ok(BAY.d * (TUNING.ship.cell / 40) > SIZE.l, 'the hold is longer than the jeep');
   },
+  'two taps: the square parks the jeep and unloads nothing; the ship runs the whole animation, with or without driving (S145)': () => {
+    const { s, scene, place, tap } = enter();
+    const kit = s.jeepKit, park = kit.park, jeep = kit.jeep, L = s.layout, home = L.jeepSpot(), floor = scene.meshes.find(m => m.name === 'floor');
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    const tapFloor = p => {
+      scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: p.x, y: 0, z: p.z } };
+      place.parts.actions.handle({ type: 'tap', x: 5, y: 5 });
+    };
+    kit.drive.place(home.x - 220, home.z - 40, 4); // (the jeep is left somewhere else, turned any way)
+    park.leaveSquare();
+    tapFloor(home);
+    step(900);
+    assert.deepEqual([jeep.position.x, jeep.position.z, jeep.rotation.y], [home.x, home.z, home.turn], 'a tap on the square parks it, facing the ship');
+    assert.equal(park.inside, false);
+    tap(s.ship, L.local('ship', [0, 40])); // (the ship: nobody is driving, it all happens by itself)
+    step(4000);
+    assert.equal(park.inside, true, 'the jeep drove in');
+    assert.equal(s.aboard, true, 'he is in his seat');
+    assert.equal(s.loading.nodes().length, s.save.ship.slots.filter(Boolean).length, 'with the cargo stacked');
+    assert.ok(s.ship.position.y > TUNING.ship.y + 50, 'and the ship lifted off');
+    tap(s.ship, L.local('ship', [0, 40])); // (climb out)
+    tapFloor(home);
+    step(200);
+    assert.equal(park.inside, true, 'a tap on the empty square does not unload the jeep from the ship');
+  },
 });

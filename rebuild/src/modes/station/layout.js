@@ -69,6 +69,11 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
       const mid = L.local('ship', [0, -(shipSize().h / 2 + TUNING.slots.ramp + J.spotGap + J.spotD / 2)]);
       return { x: mid.x, z: mid.z, w: odd ? J.spotD : J.spotW, d: odd ? J.spotW : J.spotD, turn };
     },
+    // Is this spot on the jeep's parking square (a little generously, for fingers)?
+    inJeepSquare(point, margin = 14) {
+      const spot = L.jeepSpot();
+      return Math.abs(point.x - spot.x) <= spot.w / 2 + margin && Math.abs(point.z - spot.z) <= spot.d / 2 + margin;
+    },
     // Where the jeep goes to climb into the ship: the foot of the ramp, the top of it at the tail, and inside the bay, as spots
     // on the floor (the ramp is as long as TUNING.slots.ramp leaves it).
     rampPoint: which => {

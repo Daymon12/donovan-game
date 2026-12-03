@@ -116,6 +116,13 @@ export function createLoading({ scene, s, game }) {
     },
     nodes: () => held,
     load,
+    // Tap the ship: everything loads and he takes his seat. Already loaded (the jeep is in and the bay is shut), he just takes it.
+    launch() {
+      if (mode || s.jeepKit.park.busy) return true;
+      if (!s.ship.bay.open && s.jeepKit.park.inside) return s.climbInto(true);
+      if (!s.ship.bay.open) s.ship.bay.set(true); // (shut with no jeep inside: open it so the cargo can go in, the seat comes after)
+      return load({ board: true });
+    },
     // The door: shut with cargo and the jeep outside, it all goes in; shut, it all comes out.
     door() {
       if (mode || s.jeepKit.park.busy || s.jeepKit.driving) return true;

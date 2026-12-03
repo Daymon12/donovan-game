@@ -57,6 +57,8 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const on = (kind, { tap, ...rest }) => actions.on(kind, {
     ...rest,
     tap: target => {
+      const onSquare = kind !== 'jeep' && kind !== 'ship' && target.point && s.layout.inJeepSquare(target.point, 0);
+      if (onSquare) return s.jeepKit.park.parkJeep(); // (a tap on the square parks the jeep)
       const steering = s.jeepKit.driving && kind !== 'jeep' && kind !== 'ship'; // (a tap steers the jeep)
       if (steering) return s.jeepKit.drive.goTo(target.point ?? target.node.position);
       if (s.aboard && kind !== 'ship') climb(false);
@@ -73,9 +75,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     hold: ({ gesture }) => lifting('pen')({ gesture }), // (a long press on the pen's fence or floor lifts the pen, S122)
   });
   on('ship', {
-    // The back of the ship opens and shuts the cargo bin (its circles show with it); the front climbs in (S129).
+    // Tap the ship and it all happens (S145): the jeep drives in, the cargo loads, he takes his seat and it lifts off a little;
+    // aboard, a tap climbs out. The back of the ship is the door: it loads or unloads without a seat (S144).
     tap: ({ point }) => {
-      if (s.jeepKit.driving) return s.loading.load({ board: true }); // (the jeep drives itself in, the cargo loads, he takes his seat)
       if (s.aboard) return climb(false);
       if (save.hands) { // (to its tail, where the bin opens)
         return go(s.layout.shipFront(), () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
@@ -84,7 +86,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
         sound.drum?.(true, 0.15);
         return s.loading.door();
       }
-      return walker.goTo(s.layout.shipNose(), () => climb(true));
+      return s.loading.launch();
     },
     hold: ({ gesture }) => !s.aboard && lifting('ship', s.ship)({ gesture }),
   });

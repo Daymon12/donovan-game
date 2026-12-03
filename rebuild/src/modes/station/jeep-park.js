@@ -87,6 +87,14 @@ export function createParking({ scene, s, game, kit }) {
       onSquare = false;
     },
     // quiet: the loading animation looks after the circles; then() runs when the jeep is in and the bay is shut.
+    // A tap on the square: the jeep drives itself there and parks, whatever way it is turned. It does not unload anything: a jeep in
+    // the ship stays in it. If he is driving it he climbs out beside it.
+    parkJeep() {
+      if (phase || inside) return;
+      onSquare = false;
+      phase = 'park';
+      drive.goTo(L.jeepSpot());
+    },
     // keepOpen: leave the bay open when it is in (the cargo still has to go in after it).
     driveIn({ quiet = false, keepOpen = false, then = null } = {}) {
       if (phase || inside) return;
@@ -149,6 +157,13 @@ export function createParking({ scene, s, game, kit }) {
           finish?.();
           finish = null;
         });
+      }
+      if (phase === 'park' && dist(jeep.position, L.jeepSpot()) < 16) {
+        phase = null;
+        api.toSquare();
+        park('square');
+        keep();
+        if (kit.driving) kit.leave();
       }
       path.update(dtMs);
     },
