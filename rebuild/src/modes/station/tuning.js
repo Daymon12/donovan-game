@@ -51,7 +51,8 @@ export const TUNING = Object.freeze({
   // Flying the ship round the station (S172): its speed, how fast it turns and speeds up or slows, how high it flies out in space
   // (over the walls), how far from its dock it gets there, how near its dock it docks, and how long docking and landing take.
   flight: { speed: 480, turn: 2.4, accel: 420, brake: 500, coast: 160, cruise: 520, rise: 500, reach: 110, dockMs: 1800 },
-  doors: { from: -660, gap: 100, w: 64, h: 124 }, // (S208: along the back wall, left of the middle)
+  doors: { from: -660, gap: 100, w: 64, h: 124, side: -40 }, // (S208: along the back wall, left of the middle; side: the first new level's door
+  // on the left wall, between the pen and the dock, S210)
   stars: 70,
   // Shake: a move that cannot happen shakes the thing that refused it, this far and this fast.
   feel: { shake: 0.12, shakeMs: 400 },

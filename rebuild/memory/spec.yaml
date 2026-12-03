@@ -2054,6 +2054,34 @@ ideas:
     area: planets
     kind: feature
     status: raw
+  - id: S211
+    said: "were are going to start with chicken planet. have a door to it first. start with only the land elements. rocks, trees, grass, dirt, river. have the dirt spot open, but just nothing in it. (then:) the old ones are over there. the new ones are on the other wall"
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: built
+    want: "Chicken planet moves in first, starting with its land only: grass, the empty dirt yard, the stream, trees and rocks, through a door on the station's left wall (old levels stay on the back wall)"
+    questions: none
+    seen_when: "tap the glowing door on the left wall: the farm land with an empty yard, a stream and forest; Back comes home"
+    step: R6
+  - id: S212
+    said: "put the ship, jeep, trailer, all the crates. the 4 crates inside the trailer, and the 6 crates with 10 chickens 5 in each box the rest of the 4 are empty. and the dock. (then:) have the way it looks inside the station on the dirt part. the dock should be there on the dirt. you fly and not landed you just flying around and you do the dock animation like you do in the space station. if you want to land at that dock."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: agreed
+    want: "On chicken planet's dirt yard (upper right) stands a dock laid out like the station's: scaffold, ramp squares and circles. You arrive flying the ship with the jeep and trailer hitched, 4 crates in the trailer and 6 in the hold (2 with 5 chickens each, 4 empty), and land by flying to the dock and docking as in the station"
+    questions: none
+    seen_when: "through the farm door you are flying over the land; fly to the dock on the dirt and the ship docks, lands and unloads like at the station"
+  - id: S213
+    said: "yes you should be able to build a dock, we are going to start building the spaceship asset. so wherever you can land on any planet. the dock can be built. and this is what happens when you enter that planet."
+    date: 2026-12-03
+    area: kit
+    kind: feature
+    status: agreed
+    want: "The dock is one shared part (kit), not the station's own: it can be built wherever you can land on any planet, and entering a planet means arriving in flight and docking there"
+    questions: "Which planets allow a dock, and where on each?; what does building a dock cost?"
+    seen_when: "the station and chicken planet both use the same dock; a test builds one on a new place"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

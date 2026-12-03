@@ -1,8 +1,9 @@
 // Every place in the game, in one list. Start-up (main.js) and the smoke page (smoke.js) both read it, so a new place
 // is in the game and in the smoke test the moment it is added here. first: the place the game opens into.
 import station from '../modes/station/index.js';
+import farm from '../modes/farm/index.js';
 
-export const PLACES = { station };
+export const PLACES = { station, farm };
 export const FIRST = 'station';
 
 export function addAll(places) {

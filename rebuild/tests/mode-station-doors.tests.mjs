@@ -1,13 +1,24 @@
-// Tests the station's doors to the old game's levels (src/modes/station/doors.js, S208).
-import { run, assert, enter } from './helpers/station-world.mjs';
+// Tests the station's doors (src/modes/station/doors.js): the old game's levels on the back wall (S208), and the levels moved into
+// the new game on the left wall (S210), which go to their own place.
+import { run, assert, enter, TUNING } from './helpers/station-world.mjs';
 
 run({
   'a door for each old level stands on the back wall, and tapping one takes him to that level (S208)': () => {
-    const { s, tap } = enter(), went = [], doors = s.doors.nodes();
+    const { s, tap } = enter(), went = [], doors = s.doors.nodes().filter(d => d.position.z > 0 && d.level !== 'farm');
     assert.deepEqual(doors.map(d => d.level), ['zombie', 'logroad', 'mountain', 'chicken', 'rocks', 'bird']);
     const open = s.doors.open;
     s.doors.open = node => { went.push(node.level); return open(node); };
     tap(doors[2]);
     assert.deepEqual(went, ['mountain'], 'it opened and he went');
+  },
+  'the new chicken planet has its own door on the left wall, and opening it visits that level (S210)': () => {
+    const world = enter();
+    const farm = world.s.doors.nodes().find(d => d.level === 'farm');
+    assert.ok(farm.position.x < -TUNING.room.width / 2 + 20, 'on the left wall');
+    assert.ok(Math.abs(farm.rotation.y + Math.PI / 2) < 1e-9, 'facing into the room');
+    world.s.doors.open(farm);
+    const game = world.game;
+    for (let i = 0; i < 40; i++) world.place.update(16);
+    assert.deepEqual(game.visited, ['farm']);
   },
 });

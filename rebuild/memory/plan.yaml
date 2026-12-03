@@ -6,6 +6,7 @@ goal: "Space Chickens, for children 6 to 14. A friends release: the stock game r
 status: active
 legacy_base: d16f267
 decisions:
+  - "The old levels move into the new game through station doors before space is built, chicken planet first, a piece at a time (land first); each gets its own place and a door on the left wall, the old levels keep theirs on the back wall (owner 2026-12-03, S210, S211)"
   - "The rebuild lives in rebuild/; the old game keeps running and shipping at the root until the release step (setup 2026-12-02)"
   - "No debt baseline: every gate rule is hard from the first commit (setup 2026-12-02)"
   - "Port, never import: old code is copied in and reshaped to fit the rules; the gate refuses imports that leave rebuild/ (setup 2026-12-02)"

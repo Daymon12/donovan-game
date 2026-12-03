@@ -37,7 +37,7 @@ export function enter(save = newSave()) {
   const listeners = {}, kept = [];
   const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
     addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
-  const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
+  const game = { lists, save, keep: () => kept.push(structuredClone(save)), visited: [], visit: level => game.visited.push(level) };
   place.enter({ scene, canvas, ui, game, cleanup: () => {} });
   const within = (mesh, node) => { for (let n = mesh; n; n = n.parent) if (n === node) return true; return false; };
   const tap = (node, point = node.position) => {
@@ -76,7 +76,7 @@ export function enter(save = newSave()) {
   };
   const emblem = id => ui.children.find(c => c.className.split(' ').pop() === id);
   const byKind = kind => scene.nodes.filter(n => n.kind === kind);
-  return { scene, place, ui, save, kept, tap, doubleTap, gesture, moveTo, emblem, listeners, s: place.parts, byKind };
+  return { game, scene, place, ui, save, kept, tap, doubleTap, gesture, moveTo, emblem, listeners, s: place.parts, byKind };
 }
 
 

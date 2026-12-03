@@ -8,7 +8,7 @@ import { createPlaces } from './core/places.js';
 import { stockLists } from './core/lists.js';
 import { load, write, forget } from './core/save.js';
 import { createSound } from './core/sound.js';
-import { addAll, FIRST } from './shell/place-list.js';
+import { addAll, FIRST, PLACES } from './shell/place-list.js';
 
 // storage: where the save lives (the browser's own storage when not given; tests pass a fake one).
 export function start(win = window, doc = document, { storage } = {}) {
@@ -24,8 +24,8 @@ export function start(win = window, doc = document, { storage } = {}) {
   const sound = createSound({ win });
   stage.onPress(() => sound.unlock());
   sound.loadAll();
-  // A station door goes to a level of the old game (S208), which comes back here when it is left.
-  const visit = level => win.location?.assign?.(`../?play=${level}`);
+  // A station door goes to a level moved into the new game (S210), or to one of the old game (S208), which comes back here when it is left.
+  const visit = level => (PLACES[level] ? places.go(level) : win.location?.assign?.(`../?play=${level}`));
   const game = { lists, save, sound, keep: () => write(save, storage), visit };
   const places = createPlaces({ engine, stage, game });
   addAll(places);

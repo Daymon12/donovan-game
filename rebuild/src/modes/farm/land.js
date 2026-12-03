@@ -1,0 +1,124 @@
+// Chicken planet's land (S211), ported from the old farm (src/chickenfarm.js: makeTiles, makeStream, makeTrees, placeRock): an
+// open dirt yard with nothing on it yet, a stream down its left side, and thick forest all round with rocks among the trees, the
+// same every visit (tileRandom). landPlan() is where everything stands (plain data: tests read it); buildLand(scene, plan) draws
+// it, the trees and rocks as instances of a few shared shapes so a thousand of them draw fast; landBlockers(plan) is what he
+// cannot walk through: the forest (or fly over), the rocks and the stream (he can jet over those).
+import { createBlockers } from '../../kit/collide.js';
+import { modelRoot, place } from '../../kit/paint.js';
+import { TUNING } from './tuning.js';
+
+const T = TUNING, S = T.tile;
+// The same "random" number every time for a square (the old farm's tileRandom).
+export const tileRandom = (i, j, n) => {
+  const v = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453;
+  return v - Math.floor(v);
+};
+
+// Squares count from the yard's back-left corner: i to the right, j towards you (the front). A square's middle on the ground.
+export function landPlan() {
+  const { cols, rows } = T.yard, left = -cols * S / 2, back = rows * S / 2;
+  const middle = (i, j) => ({ x: left + (i + 0.5) * S, z: back - (j + 0.5) * S });
+  const yard = { left, right: -left, back, front: -back };
+  const stream = { right: left - T.stream.gap, left: left - T.stream.gap - T.stream.width };
+  const F = T.forest, trees = [], rocks = [], wood = new Map();
+  const wet = x => x > stream.left - 16 && x < left; // (the stream and its bank: the way down to the water)
+  for (let i = -F.left; i < cols + F.right; i++) {
+    for (let j = -F.back; j < rows + F.front; j++) {
+      const at = middle(i, j), r = n => tileRandom(i, j, n);
+      if ((i >= 0 && i < cols && j >= 0 && j < rows) || wet(at.x)) continue;
+      const nudge = n => (r(n) - 0.5) * T.trees.nudge;
+      if (r(7) < T.trees.rock) rocks.push({ x: at.x + nudge(2) * 0.8, z: at.z + nudge(3) * 0.8, size: 1.5 + r(4) * 0.9, turn: r(4) * 6.28 });
+      else if (r(1) <= 1 - T.trees.bare) {
+        const tree = { x: at.x + nudge(2), z: at.z + nudge(3), size: T.trees.size + r(4) * T.trees.grow, shade: Math.floor(r(5) * 6), turn: r(6) };
+        trees.push(tree);
+        wood.set(`${i},${j}`, tree);
+      }
+    }
+  }
+  const square = (x, z) => `${Math.floor((x - left) / S)},${Math.floor((back - z) / S)}`;
+  const limits = { minX: left - F.left * S, maxX: -left + F.right * S, minZ: -back - F.front * S, maxZ: back + F.back * S };
+  return { yard, stream, trees, rocks, limits, treeAt: (x, z) => wood.get(square(x, z)) ?? null };
+}
+
+export function landBlockers(plan) {
+  const blockers = createBlockers(plan.limits), { stream } = plan;
+  blockers.add({ x: 0, z: 0, r: 1, h: T.trees.tall, contains: (x, z) => {
+    const tree = plan.treeAt(x, z);
+    return !!tree && Math.hypot(x - tree.x, z - tree.z) < T.trees.solid;
+  } });
+  for (const rock of plan.rocks) blockers.add({ x: rock.x, z: rock.z, r: T.rocks.solid * rock.size, h: 14 * rock.size });
+  const { minZ, maxZ } = plan.limits;
+  blockers.add({ x: (stream.left + stream.right) / 2, z: (minZ + maxZ) / 2, w: stream.right - stream.left, d: maxZ - minZ, h: 12 });
+  return blockers;
+}
+
+// A shape drawn at many places at once (thin instances): each at { x, y, z, sx, sy, sz, turn }.
+function many(mesh, spots) {
+  mesh.isPickable = false;
+  const M = BABYLON.Matrix;
+  mesh.thinInstanceAdd(spots.map(p => M.Scaling(p.sx, p.sy ?? p.sx, p.sz ?? p.sx).multiply(M.RotationY(p.turn)).multiply(M.Translation(p.x, p.y, p.z))));
+  return mesh;
+}
+
+// A pine like the old farm's (Kenney's graveyard pine): a trunk and three faceted tiers, 1 tall, in each shade of green.
+function plantForest(scene, root, trees) {
+  const M = BABYLON.MeshBuilder, at = t => ({ x: t.x, y: 0, z: t.z, sx: t.size, turn: t.turn * 6.28 });
+  const trunk = M.CreateCylinder('trunk', { diameter: 0.08, height: 0.2, tessellation: 6 }, scene);
+  trunk.bakeTransformIntoVertices?.(BABYLON.Matrix.Translation(0, 0.1, 0));
+  many(place(trunk, root.material(T.look.trunk), root), trees.map(at));
+  const tiers = [[0.62, 0.42, 0.15], [0.48, 0.36, 0.38], [0.32, 0.32, 0.6]];
+  T.look.greens.forEach((green, shade) => {
+    const mine = trees.filter(t => t.shade === shade).map(at);
+    if (!mine.length) return;
+    const paint = root.material(green);
+    for (const [width, tall, y] of tiers) {
+      const cone = M.CreateCylinder('pine', { diameterTop: 0, diameterBottom: width, height: tall, tessellation: 7 }, scene);
+      cone.bakeTransformIntoVertices?.(BABYLON.Matrix.Translation(0, y + tall / 2, 0));
+      cone.convertToFlatShadedMesh?.();
+      many(place(cone, paint, root), mine);
+    }
+  });
+}
+
+function makeStream(scene, root, plan) {
+  const { stream, limits } = plan, M = BABYLON.MeshBuilder, long = limits.maxZ - limits.minZ + 2000, mid = (limits.minZ + limits.maxZ) / 2;
+  const x = (stream.left + stream.right) / 2, w = stream.right - stream.left;
+  place(M.CreateGround('stream', { width: w, height: long }, scene), root.material(T.look.water, { shine: 0.4 }), root, x, 1, mid);
+  for (const side of [stream.left - T.stream.bank / 2, stream.right + T.stream.bank / 2]) {
+    place(M.CreateBox('bank', { width: T.stream.bank, height: 6, depth: long }, scene), root.material(T.look.bank), root, side, 1, mid);
+  }
+  const paint = root.material(T.look.ripple);
+  return Array.from({ length: T.stream.ripples }, (_, n) => {
+    const r = k => tileRandom(n, 99, k);
+    const ripple = M.CreateBox('ripple', { width: 10 + r(1) * 16, height: 1, depth: 3 }, scene);
+    return place(ripple, paint, root, stream.left + 10 + r(2) * (w - 20), 2, limits.minZ + r(3) * (limits.maxZ - limits.minZ));
+  });
+}
+
+// Draws the land. Gives { root, ground, update(dtMs) } (the ripples drift down the stream).
+export function buildLand(scene, plan) {
+  const root = modelRoot('farm-land', scene), M = BABYLON.MeshBuilder, { yard, limits } = plan;
+  const light = new BABYLON.HemisphericLight('sun', new BABYLON.Vector3(0.3, 1, 0.2), scene);
+  light.intensity = 1.05;
+  scene.clearColor = BABYLON.Color4.FromHexString(`${T.look.sky}ff`);
+  const ground = place(M.CreateGround('grass', { width: 12000, height: 12000 }, scene), root.material(T.look.grass, { shine: 0 }), root);
+  const dirt = M.CreateGround('yard', { width: yard.right - yard.left, height: yard.back - yard.front }, scene);
+  place(dirt, root.material(T.look.dirt, { shine: 0 }), root, 0, 0.5, 0);
+  const ripples = makeStream(scene, root, plan);
+  plantForest(scene, root, plan.trees);
+  if (plan.rocks.length) {
+    const rock = M.CreatePolyhedron('rock', { type: 2, size: T.rocks.size }, scene);
+    rock.convertToFlatShadedMesh?.();
+    many(place(rock, root.material(T.look.rock), root), plan.rocks.map(r => ({ x: r.x, y: 9 * r.size * 0.75, z: r.z,
+      sx: r.size, sy: r.size * 0.75, sz: r.size * (0.9 + (r.size - 1.5) / 3), turn: r.turn })));
+  }
+  return {
+    root, ground, light,
+    update(dtMs) {
+      for (const ripple of ripples) {
+        ripple.position.z -= T.stream.flow * dtMs;
+        if (ripple.position.z < limits.minZ) ripple.position.z = limits.maxZ;
+      }
+    },
+  };
+}
