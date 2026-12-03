@@ -5,7 +5,7 @@
 // (a tap on the ship while he drives it) is the same, and then he takes his seat in the ship and it lifts off a little, as if
 // leaving (the ship hovers while he is aboard, in update). What is in the ship is still just the save's slots (core/home.js): this
 // only draws the move. The stack lives in the ship's own frame, so it goes with the ship.
-import { thing } from './cargo.js';
+import { thing, padCargo } from './cargo.js';
 import { scoopLoose } from '../../core/home.js';
 import { chickenIds } from '../../core/inventory.js';
 import { leadsFlock } from '../../core/chickens.js';
@@ -29,8 +29,10 @@ export function createLoading({ scene, s, game }) {
     const crates = [], hens = [];
     save.ship.slots.forEach((slot, i) => {
       if (!slot) return;
-      if (!slot.who) crates.push({ slot, i, key: i, stack: stackAt(crates.length) });
-      else for (const who of chickenIds(slot)) hens.push({ slot: { ...slot, who }, i, key: who, stack: henAt(hens.length) });
+      // (a box of chickens goes in as its crate, S216; chickens that walked in from the floor walk up the ramp on their own)
+      const walked = chickenIds(slot).filter(who => boardedFrom.has(who));
+      if (!walked.length) crates.push({ slot, i, key: i, stack: stackAt(crates.length) });
+      else for (const who of chickenIds(slot)) hens.push({ slot: { ...slot, who }, i, key: who, stack: henAt(hens.length), hen: true });
     });
     return [...crates, ...hens];
   };
@@ -42,9 +44,9 @@ export function createLoading({ scene, s, game }) {
   const henAt = n => ({ x: (n % H.henColumns - (H.henColumns - 1) / 2) * H.henGap, y: floor(),
     z: tail() + size() + 5 + Math.floor(n / H.henColumns) * H.henGap });
   const make = ({ slot, i, key }) => {
-    const node = thing(scene, lists, save, slot);
+    const node = slot.who && key === i ? padCargo(scene, lists, save, slot) : thing(scene, lists, save, slot);
     node.parent = s.ship;
-    node.scaling.setAll(slot.who ? H.henScale : TUNING.slots.fit);
+    node.scaling.setAll(slot.who && key !== i ? H.henScale : TUNING.slots.fit);
     node.kind = null;
     node.slot = i;
     node.cargoKey = key;
@@ -54,7 +56,7 @@ export function createLoading({ scene, s, game }) {
   // of the ramp, up it and over the hold to above the stack, then down onto it.
   const route = one => {
     const c = L.slotLocal(one.i), lift = H.float, at = ground() + size() / 2 + 3, top = floor() + size() / 2;
-    if (one.slot.who) return [{ ...(one.origin ?? c), y: ground() }, { x: 0, y: ground(), z: tail() - TUNING.slots.ramp + 4 },
+    if (one.hen) return [{ ...(one.origin ?? c), y: ground() }, { x: 0, y: ground(), z: tail() - TUNING.slots.ramp + 4 },
       { x: 0, y: floor(), z: tail() }, one.stack];
     return [{ x: c.x, y: at, z: c.z }, { x: c.x, y: at + lift, z: c.z }, { x: 0, y: at + lift, z: tail() - TUNING.slots.ramp + 4 },
       { x: 0, y: top + lift, z: tail() }, { x: one.stack.x, y: top + lift + 6, z: one.stack.z }, one.stack];
@@ -121,6 +123,7 @@ export function createLoading({ scene, s, game }) {
   };
   // Everything on its way has landed.
   const landed = () => {
+    const unloaded = mode !== 'load';
     if (mode === 'load') {
       s.ship.bay.set(false);
       s.cargo.refresh();
@@ -136,6 +139,7 @@ export function createLoading({ scene, s, game }) {
       s.cargo.refresh();
       finish();
     }
+    if (unloaded) s.hatch?.out(); // (unloaded on a planet: the chickens hop out of their boxes, S216)
   };
   // The jeep is in (or there is none): now the cargo goes in over it.
   const stow = () => {
@@ -183,6 +187,11 @@ export function createLoading({ scene, s, game }) {
   // The jeep drives in first (when it is on its square or he is driving it), then the cargo.
   const load = (options = {}) => {
     const park = s.jeepKit.park;
+    if (s.hatch?.away() && !options.hensIn) { // (on a planet the chickens come home to their boxes first, S216)
+      mode = 'hens';
+      s.hatch.home(() => { mode = null; load({ ...options, hensIn: true }); });
+      return true;
+    }
     const loadJeep = !options.withoutJeep && !park.inside && (park.onSquare || s.jeepKit.driving);
     const staged = (loadJeep || park.inside) && s.trailer.onShipSquare();
     if (loadJeep && !s.jeepFlock.fitsShip(staged)) { s.feel.shake(s.trailer.node); return false; }

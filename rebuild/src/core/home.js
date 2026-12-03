@@ -259,6 +259,29 @@ export function boardShipChicken(save, lists, who, station = homeOf(save)) {
   return true;
 }
 
+// On a planet's dock (S216): one chicken hops out of its box in ship slot i onto the ground at `at` and roams there, remembering its
+// box. Gives who hopped out, or null.
+export function hopOutOfShip(save, i, at, station = homeOf(save)) {
+  if (!canAct(save, station)) return null;
+  const out = takeChicken(save.ship, i);
+  if (!out) return null;
+  const hen = chicken(save, out.who);
+  hen.at = 'station';
+  hen.roam = { station: station.id, x: at.x, z: at.z, box: i };
+  return out.who;
+}
+
+// And back in (S216): into the box it came out of (a new box on that circle if it is empty), else wherever there is room.
+export function hopIntoShip(save, lists, who, station = homeOf(save)) {
+  const hen = chicken(save, who), box = hen?.roam?.box;
+  if (!canAct(save, station) || hen?.roam?.station !== station.id) return false;
+  const own = Number.isInteger(box) && save.ship.slots[box] === null
+    ? putChicken(save.ship, lists, save.chickens, who, { emptySlot: box }) : putChicken(save.ship, lists, save.chickens, who, { into: box });
+  if (!own && !putChicken(save.ship, lists, save.chickens, who)) return false;
+  putChickenAt(hen, 'ship');
+  return true;
+}
+
 export function intoPen(save, station = homeOf(save)) {
   const held = save.hands;
   if (!canAct(save, station) || !held?.who || !penHasRoom(station)) return false;

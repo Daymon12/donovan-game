@@ -8,7 +8,8 @@ import { RULES } from './rules.js';
 export const chickenIds = slot => slot?.who ? [slot.who, ...(slot.companions ?? [])] : [];
 export const aboardChickenIds = ship => [...ship.slots.flatMap(chickenIds), ...(ship.jeep?.crew ?? []), ...(ship.trailer?.slots.flatMap(chickenIds) ?? [])];
 
-export function putChicken(box, lists, chickens, who, { emptySlot = null } = {}) {
+// into: the slot to put it in when it holds chickens with room (its own box, S216); emptySlot: an empty slot to start a new box in.
+export function putChicken(box, lists, chickens, who, { emptySlot = null, into = null } = {}) {
   const rank = id => chickenRank(chickens.find(c => c.id === id));
   const aboard = aboardChickenIds(box);
   const leader = rank(who) === LEADER_RANK;
@@ -19,7 +20,8 @@ export function putChicken(box, lists, chickens, who, { emptySlot = null } = {})
     box.slots[emptySlot] = { item: 'chicken', count: 1, who };
     return true;
   }
-  const slot = box.slots.find(s => s?.who && s.count < RULES.shipChickenPerSlot);
+  const room = s => s?.who && s.count < RULES.shipChickenPerSlot;
+  const slot = room(box.slots[into]) ? box.slots[into] : box.slots.find(room);
   if (!slot) return put(box, lists, 'chicken', 1, { who }) === 0;
   (slot.companions ??= []).push(who);
   slot.count++;

@@ -48,6 +48,12 @@ export const TUNING = Object.freeze({
   solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, boothH: 110, penGap: 100, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
   hands: { y: 18, z: 28, scale: 0.7 },
+  // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
+  henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },
+  // Hopping out of their boxes and back in on a planet (S216): ms between one chicken and the next, how long a hop takes and how high
+  // it goes, where the crate's rim is, how far beside its crate one lands (and how far apart they spread), how near its crate it has
+  // to be to hop in, and how long the ship waits for one before it hops in from wherever it is.
+  hatch: { gapMs: 380, hopMs: 420, high: 26, rim: 16, land: 42, spread: 22, reach: 14, giveUpMs: 9000 },
   // The placement grid (S130): how wide its squares are.
   grid: { size: 50 },
   // Flying the ship round the station (S172): its speed, how fast it turns and speeds up or slows, how high it flies out in space

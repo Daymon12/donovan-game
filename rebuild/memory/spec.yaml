@@ -2093,6 +2093,16 @@ ideas:
     want: "Arriving at a planet, the ship drops out of light speed: streaks of light rush past, the ship shoots in stretched and fast and brakes to a stop over the land; then he flies it round as at the station and lands on a dock if he wants"
     questions: none
     seen_when: "go through the chicken planet door: light streaks, the ship shoots in and stops over the land, then flies where you tap"
+  - id: S216
+    said: "the chickens are really small. they are supposed to be in the crate. have them hop out of the box 1 at a time or in 1 at a time when leaving."
+    date: 2026-12-03
+    area: chickens
+    kind: change
+    status: built
+    step: R6
+    want: "A box of chickens is an open crate, the size of every crate, with the chickens in it; on a planet's dock they hop out one at a time once the ship unloads, and back into their own box one at a time before it leaves"
+    questions: none
+    seen_when: "land on chicken planet's dock: two open crates of chickens on the circles, the chickens hop out one by one; tap the ship and they hop back in"
   - id: S215
     said: "There could be more than one dock to land on, at different parts of the planet."
     date: 2026-12-03

@@ -20,24 +20,31 @@ export function thing(scene, lists, save, slot) {
   return slot.single ? makeCargoItem(scene, slot.item) : makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
 }
 
-function padCargo(scene, lists, save, slot) {
-  const ids = chickenIds(slot);
-  if (ids.length < 2) return thing(scene, lists, save, slot);
-  const group = modelRoot('flock-cargo', scene);
+// A box of chickens (S216): an open crate, the size of every crate, with the chickens standing in it and their heads over its sides;
+// with nobody in it (its chickens are out on a planet), the empty crate waiting for them.
+export function henCrate(scene, lists, save, ids = []) {
+  const crate = makeCrate(scene, { item: lists.get('items', 'chicken'), count: ids.length }), C = TUNING.henCrate;
+  crate.setOpen(true);
   ids.forEach((who, i) => {
-    const hen = thing(scene, lists, save, { ...slot, who });
-    hen.parent = group;
+    const hen = thing(scene, lists, save, { item: 'chicken', who });
+    hen.parent = crate;
     hen.kind = null;
-    hen.scaling.setAll(0.64);
-    hen.position.set((i % 3 - 1) * 17, 0, i < 3 ? 9 : -9);
+    hen.scaling.setAll(C.scale);
+    hen.position.set(...C.spots[i % C.spots.length]);
+    hen.rotation.y = i * 1.3;
   });
-  return group;
+  return crate;
 }
+
+// What stands on a ship's circle: a crate, or a box of chickens.
+export const padCargo = (scene, lists, save, slot) => (slot.who ? henCrate(scene, lists, save, chickenIds(slot)) : thing(scene, lists, save, slot));
 
 // layout: where the ship stands (its row of slots is in front of it, layout.js).
 // binOpen(): whether the ship's cargo bin is open: its circles show only then (S129).
 export function createCargo(scene, { lists, save, station, player, spots, layout, binOpen = () => true }) {
   let shown = [];
+  // Its chickens are out on the planet (S216): the empty box waits on its circle for them.
+  const out = i => save.chickens.some(c => c.at === 'station' && c.roam?.station === station.id && c.roam.box === i);
   const clear = () => { shown.forEach(n => n.dispose()); shown = []; };
   const pads = () => binOpen() && save.ship.slots.forEach((slot, i) => {
     const pad = modelRoot('slot', scene);
@@ -47,8 +54,8 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     pad.kind = 'slot';
     pad.slot = i;
     shown.push(pad);
-    if (!slot) return;
-    const item = padCargo(scene, lists, save, slot);
+    if (!slot && !out(i)) return;
+    const item = slot ? padCargo(scene, lists, save, slot) : henCrate(scene, lists, save);
     item.parent = pad;
     item.scaling?.setAll?.(TUNING.slots.fit); // (inside its circle)
     item.position.set(0, 3, 0);

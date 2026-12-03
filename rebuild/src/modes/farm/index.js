@@ -19,7 +19,7 @@ export default {
           return { rooms: { floor: [] } };
         };
         ({ s, follow } = createSite({ ...world, game }, { ground, site: { ids: ['ship'], bounds: plan.limits, spots: false }, solids: landSolids(plan),
-          targets: [], addOns: () => [land] }));
+          targets: [], addOns: () => [land], hensHop: true }));
         Object.assign(s, { plan, land });
         s.flight.arrive(TUNING.dock.arrive);
       },

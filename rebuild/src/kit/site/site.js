@@ -4,7 +4,8 @@
 // updateSite(s, follow, dtMs) runs it each frame. options:
 //   ground(layout): builds the floor and what stands on it, giving { rooms } (the station's room, or a planet's land);
 //   site: { ids, bounds } for the layout (layout.js); solids: what else blocks the way (a planet's trees and rocks);
-//   targets: where the jeep's practice targets stand; addOns(s): the place's own extras, each with update(dtMs) (the station's doors).
+//   targets: where the jeep's practice targets stand; addOns(s): the place's own extras, each with update(dtMs) (the station's doors);
+//   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216).
 import { makePerson } from '../person.js';
 import { buildShip } from '../ship/model.js';
 import { BAY, buildHangarShip } from '../ship/hangar.js';
@@ -34,6 +35,7 @@ import { createLoading } from './loading.js';
 import { createFlight } from './flight.js';
 import { createInspection } from './inspection.js';
 import { snapLoose } from './snap.js';
+import { createHatch } from './hatch.js';
 import { TUNING } from './tuning.js';
 
 function buildGround(scene, game, { ground, site }) {
@@ -58,7 +60,7 @@ function buildGround(scene, game, { ground, site }) {
   return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
 }
 
-function addParts(scene, game, s, walker, { targets }) {
+function addParts(scene, game, s, walker, { targets, hensHop }) {
   s.walker = walker; // (the landing sends him along the scaffold, loading.js)
   s.targets = createTargets(scene, s.blockers, targets); // (for the jeep's chicken to shoot, S189)
   s.followers = createFollowers(scene, s); // (chickens following him on foot, S186)
@@ -73,17 +75,19 @@ function addParts(scene, game, s, walker, { targets }) {
   s.flight = createFlight({ s, scene });
   s.inspection = createInspection(scene, s, game.lists);
   s.parkingPads = createStationParkingPads(scene, s);
+  s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
 }
 
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
-export function createSite({ scene, canvas, ui, game, cleanup }, { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [] }) {
+export function createSite({ scene, canvas, ui, game, cleanup }, options) {
+  const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false } = options;
   const s = buildGround(scene, game, { ground, site });
   const starter = s.ship.parts.length === 0;
   s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout, starter, solids);
   if (starter) addShuttleCollision(s.blockers, s);
   s.scaffold = starter ? buildScaffold(scene, s) : null;
   const walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
-  addParts(scene, game, s, walker, { targets });
+  addParts(scene, game, s, walker, { targets, hensHop });
   s.addOns = addOns(s);
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
   // (aboard, the camera rises with the ship as it flies up, S176)
@@ -103,7 +107,7 @@ export function updateSite(s, follow, dtMs) {
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
   s.parkingPads.update();
-  for (const part of [s.flight, s.loading, s.pen, s.targets, ...s.addOns]) part.update(dtMs);
+  for (const part of [s.flight, s.loading, s.hatch, s.pen, s.targets, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
   s.jeepHen.update();
   for (const part of [s.flock, s.jeepFlock, s.followers]) part.update(dtMs);
   s.ship.hinges.forEach(h => h.update(dtMs));

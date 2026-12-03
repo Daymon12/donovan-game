@@ -1,7 +1,8 @@
 // Tests chicken planet (src/modes/farm/land.js, index.js, src/modes/farm/arrival.js and tuning.js, S211, S212): an empty dirt yard, the stream down
 // its left side, thick forest all round with rocks among the trees, the same every visit; he arrives flying his ship with its load
 // and docks it on the yard's dock, a landing site like the station's (src/kit/site/site.js, S213); Back from it goes home to the
-// station (src/shell/place-list.js names it). It arrives out of light speed (src/kit/site/warp.js, S214).
+// station (src/shell/place-list.js names it). It arrives out of light speed (src/kit/site/warp.js, S214). Its chickens ride in open
+// crates and hop out one at a time once it lands, and back into their own boxes to leave (src/kit/site/hatch.js, S216).
 import { run, assert, newSave, lists } from './helpers/station-world.mjs';
 
 const { landPlan, landBlockers } = await import('../src/modes/farm/land.js');
@@ -18,14 +19,14 @@ function visit(save = newSave()) {
 }
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 // Flies the ship to its dock on the yard, then lets it land and unload.
-function dock({ place, s }) {
+function dock({ place, s }, settle = 1500) {
   steps(place, 200); // (out of light speed first)
   const at = s.layout.get('ship');
   for (let i = 0; i < 3000 && s.flight.state !== 'docked'; i++) {
     if (i % 30 === 0) s.flight.goTo(at);
     place.update(16);
   }
-  steps(place, 1500);
+  steps(place, settle);
 }
 
 run({
@@ -110,6 +111,37 @@ run({
     assert.ok(s.layout.inJeepSquare(s.jeepKit.jeep.position), 'onto its square');
     assert.equal(s.save.ship.trailer, undefined, 'the trailer came out with it');
     assert.ok(s.trailer.hitch(), 'still hitched');
+  },
+  'its chickens ride in open crates, hop out one at a time after it lands, and hop back into their own boxes to leave (S216)': () => {
+    const world = visit(), { place, s, scene } = world, counts = () => s.save.ship.slots.map(x => x?.count ?? 0);
+    const crates = () => scene.meshes.filter(m => m.name === 'side' && !m.disposed).length;
+    const within = (m, kind) => { for (let n = m.parent; n; n = n.parent) if (n.name === kind) return true; return false; };
+    dock(world, 0);
+    for (let i = 0; i < 400 && s.loading.busy; i++) place.update(16);
+    const boxed = scene.meshes.filter(m => m.name === 'henBody' && !m.disposed && within(m, 'open-crate') === false && within(m, 'crate'));
+    assert.ok(boxed.length >= 9, `unloaded: they stand in their two open crates on the circles (${boxed.length}; the first may be hopping out)`);
+    assert.ok(crates() >= 8, 'open crates');
+    const seen = [];
+    for (let i = 0; i < 400 && s.followers.ids().length < 10; i++) {
+      place.update(16);
+      const n = s.followers.ids().length;
+      if (n !== seen.at(-1)) seen.push(n);
+    }
+    assert.deepEqual(counts(), [0, 0, 0, 0, 0, 0], 'all ten are out');
+    assert.ok(seen.every((n, i) => !i || n - seen[i - 1] === 1), `one at a time (${seen})`);
+    assert.ok(crates() >= 8, 'their empty crates wait on the circles');
+    const out = s.save.chickens.filter(c => c.id.startsWith('farm-hen'));
+    assert.ok(out.every(c => c.at === 'station' && Number.isInteger(c.roam.box)), 'saved as out on the ground, each with its box');
+    const boxOf = Object.fromEntries(out.map(c => [c.id, c.roam.box]));
+    steps(place, 600);
+    s.loading.launch();
+    steps(place, 1500);
+    assert.equal(s.followers.ids().length, 0, 'they all came home');
+    for (const [who, box] of Object.entries(boxOf)) {
+      const slot = s.save.ship.slots[box];
+      assert.ok([slot.who, ...(slot.companions ?? [])].includes(who), `${who} is back in its own box`);
+    }
+    assert.equal(s.ship.bay.open, false, 'and the crates went in');
   },
   'landed, he climbs down the dock’s ladder onto the dirt and a tap on the yard walks him there': () => {
     const world = visit(), { scene, place, s } = world;
