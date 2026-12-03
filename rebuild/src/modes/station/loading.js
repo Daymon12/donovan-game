@@ -150,6 +150,20 @@ export function createLoading({ scene, s, game }) {
       park.driveIn({ quiet: true, keepOpen: true, then: stow, fromRamp: options.fromRamp, backIn: options.backIn });
     } else stow();
   };
+  // Walking up the ramp into the hold on foot is getting in (S173): the cargo on the circles packs in and he takes his seat; the
+  // jeep stays out. It counts only when he comes in from outside (so walking out after a landing never sends him back in).
+  let outside = true;
+  const inHold = p => {
+    const k = TUNING.ship.cell / 40, q = L.inFrame('ship', p);
+    const low = Math.abs(p.y - (s.ship.position.y + BAY.floor * k)) < 8; // (standing on the hold's floor: not jetting over it or on the roof)
+    return low && Math.abs(q.x / k) < BAY.w / 2 && q.z / k > -BAY.d + 4 && q.z / k < -4;
+  };
+  const walkedIn = () => {
+    if (s.ship.parts?.length || s.aboard || s.exiting || s.jeepKit.driving || s.flight?.active || s.force?.active) return void (outside = true);
+    const inside = inHold(s.player.position);
+    if (inside && outside && !mode && !s.jeepKit.park.busy && s.ship.bay.open && !save.hands) load({ board: true, withoutJeep: true });
+    outside = !inside;
+  };
   const api = {
     get busy() {
       return mode !== null;
@@ -184,6 +198,7 @@ export function createLoading({ scene, s, game }) {
       return true;
     },
     update(dtMs) {
+      walkedIn();
       if (!mode && held.length && s.ship.bay.open) clearHeld(); // (opened some other way: nothing is stacked any more)
       s.ship.jets?.set(!!s.aboard); // (the engines are on while he is aboard)
       // Aboard, the ship lifts off a little as if leaving; out of his seat it settles back down (unless it is held by the force).

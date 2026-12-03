@@ -1659,6 +1659,17 @@ ideas:
     questions: none
     seen_when: "take off, drag your finger: the ship flies up over the walls and out; fly back to its docking spot: it lines up, lands and unloads"
     built: "Built 2026-12-03 (station/flight.js): aboard after lift-off, a tap or a held finger flies the ship (the jeep's finger controls, nothing in its way); away from its dock it climbs to 520, over the walls; flown back within reach of its dock it lines up, settles onto its spot and lands, then the landing unloads as before. Its scaffold stays at the dock while it flies, the jeep rides along hidden in the hold; no climbing out in mid-flight. Past the room an unseen floor takes the finger. Not built: doors and rooms behind glass (next), warp to Space Rocks (R7)"
+  - id: S173
+    said: "ok before i try walking into the back without the jeep will work as getting in, packing the stuff in the white boxes"
+    date: 2026-12-03
+    area: station
+    kind: feature
+    status: planned
+    step: R6
+    want: "Walking up the ramp into the ship's hold on foot (without the jeep) is getting in: the boxes on the white circles pack in and he takes his seat; the jeep stays out"
+    questions: none
+    seen_when: "walk up the open ramp into the hold: the boxes float in, the bay shuts, he is in his seat and it lifts off"
+    built: "Built 2026-12-03 (station/loading.js): it counts when he walks in from outside onto the hold's floor (not jetting over it or on the roof, not walking out after a landing)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

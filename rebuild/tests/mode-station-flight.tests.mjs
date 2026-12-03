@@ -1,6 +1,8 @@
 // Tests flying the ship round the station (src/modes/station/flight.js, S172) with the station test world: aboard, a finger flies
 // the ship up and out over the walls, its scaffold stays at the dock, a tap on the ship in mid-flight does not climb out, and
 // flying back to its docking spot lines it up, lands it on its spot and runs the landing (the bay opens, the cargo comes out).
+// Walking up the ramp into the hold on foot gets him in: the cargo packs in and he takes his seat, the jeep stays out (S173,
+// src/modes/station/loading.js).
 import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
 
 run({
@@ -37,5 +39,19 @@ run({
     assert.equal(s.aboard, false, 'and he is out of his seat');
     step(60);
     assert.equal(s.ship.bay.open, true, 'the landing opens the bay to unload');
+  },
+  'walking up the ramp into the hold on foot gets him in: the boxes pack in, he takes his seat, the jeep stays out (S173)': () => {
+    const { s, scene, place } = enter();
+    const L = s.layout, foot = L.rampPoint('foot'), inside = L.rampPoint('inside'), floor = scene.meshes.find(m => m.name === 'floor');
+    const n = s.save.ship.slots.filter(Boolean).length;
+    assert.ok(n > 0 && s.ship.bay.open, 'boxes on the circles and the bay open');
+    s.player.position.set(foot.x, 0, foot.z - 30);
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: inside.x, y: 0, z: inside.z } };
+    place.parts.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let i = 0; i < 4000 && !s.aboard; i++) place.update(16);
+    assert.equal(s.aboard, true, 'he walked in and took his seat');
+    assert.equal(s.loading.nodes().length, n, 'the boxes are packed in the hold');
+    assert.equal(s.ship.bay.open, false, 'the bay is shut');
+    assert.equal(s.jeepKit.park.inside, false, 'and the jeep stayed out');
   },
 });
