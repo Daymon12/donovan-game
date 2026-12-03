@@ -40,6 +40,28 @@ export function intoShip(save, lists, station = homeOf(save)) {
 // Crates left on the open floor, not on a spot (S111): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
 export const looseOf = station => (station.floor.loose ??= []);
 
+// A box's contents move one unit at a time. The source locates the same box until the gesture finishes.
+export function takeBoxItem(save, source, station = homeOf(save)) {
+  const { box, slots, index, loose } = source;
+  if (!canAct(save, station) || save.hands || slots[index] !== box || box.who || box.count < 1) return false;
+  save.hands = { item: box.item, count: 1, single: true };
+  if (box.count > 1) box.count--;
+  else if (loose) slots.splice(index, 1);
+  else slots[index] = null;
+  return true;
+}
+
+export function returnBoxItem(save, source, station = homeOf(save)) {
+  const { box, slots, index, loose } = source, held = save.hands;
+  if (!canAct(save, station) || !held?.single || held.item !== box.item) return false;
+  if (slots.includes(box)) box.count++;
+  else if (loose) slots.splice(index, 0, box);
+  else if (slots[index] === null) slots[index] = box;
+  else return false;
+  save.hands = null;
+  return true;
+}
+
 // The loose crates for which near(x, z) is true go into the ship's free slots (S147: loading sweeps up what lies round the ship). One that
 // has no room stays where it is. Returns how many went in.
 export function scoopLoose(save, lists, near, station = homeOf(save)) {
@@ -60,7 +82,7 @@ export function scoopLoose(save, lists, near, station = homeOf(save)) {
 export function ontoFloor(save, at, station = homeOf(save)) {
   const held = save.hands;
   if (!canAct(save, station) || !held || held.who || looseOf(station).length >= RULES.looseAtFirst) return false;
-  looseOf(station).push({ item: held.item, count: held.count, x: at.x, z: at.z });
+  looseOf(station).push({ item: held.item, count: held.count, x: at.x, z: at.z, ...(held.single ? { single: true } : {}) });
   save.hands = null;
   return true;
 }
@@ -68,8 +90,8 @@ export function ontoFloor(save, at, station = homeOf(save)) {
 // Picks up loose crate i from the open floor.
 export function fromFloor(save, i, station = homeOf(save)) {
   if (!canAct(save, station) || save.hands || !looseOf(station)[i]) return false;
-  const { item, count } = looseOf(station).splice(i, 1)[0];
-  save.hands = { item, count };
+  const { item, count, single } = looseOf(station).splice(i, 1)[0];
+  save.hands = { item, count, ...(single ? { single: true } : {}) };
   return true;
 }
 
@@ -124,7 +146,7 @@ export function backIntoShip(save, i, station = homeOf(save)) {
 export function ontoSpot(save, i, station = homeOf(save)) {
   const held = save.hands;
   if (!canAct(save, station) || !held || held.who || station.floor.slots[i] !== null) return false;
-  station.floor.slots[i] = held;
+  station.floor.slots[i] = { item: held.item, count: held.count };
   save.hands = null;
   return true;
 }

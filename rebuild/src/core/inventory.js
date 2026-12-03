@@ -26,8 +26,10 @@ export function putChicken(box, lists, chickens, who, { emptySlot = null } = {})
   return true;
 }
 
-export function takeChicken(box, i) {
-  const slot = box.slots[i], [who, ...remaining] = chickenIds(slot);
+export function takeChicken(box, i, selected = null) {
+  const slot = box.slots[i], ids = chickenIds(slot), who = selected ?? ids[0];
+  if (!ids.includes(who)) return null;
+  const remaining = ids.filter(id => id !== who);
   box.slots[i] = remaining.length ? { item: slot.item, count: remaining.length, who: remaining[0], companions: remaining.slice(1) } : null;
   return { item: slot.item, count: 1, who };
 }

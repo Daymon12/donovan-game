@@ -11,6 +11,26 @@ function driveUpToTrailer(s) {
 }
 
 run({
+  'opening a trailer box exposes its contents, and double-click picks the selected chicken': () => {
+    const { s, save, scene, gesture, doubleTap, byKind } = enter();
+    for (const who of ['c1', 'c2']) {
+      const i = save.ship.slots.findIndex(slot => slot?.who === who);
+      assert.ok(home.fromShip(save, i));
+      assert.ok(s.trailer.exchange());
+    }
+    const box = scene.nodes.find(n => n.kind === 'trailer-box');
+    const at = s.trailer.position();
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.parent?.parent === box), pickedPoint: at };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    assert.equal(byKind('crate-item').length, 2);
+    const hen = scene.nodes.find(n => n.who === 'c2' && n.parent?.kind === 'crate-item');
+    gesture('hold', hen.parent);
+    assert.equal(s.force.active, false);
+    doubleTap(hen.parent);
+    assert.equal(save.hands?.who, 'c2');
+    assert.equal(s.station.trailer.slots[0]?.who, 'c1');
+    assert.equal(s.station.trailer.slots[0]?.count, 1);
+  },
   'the Force moves the loaded trailer and snaps it back to its own square': () => {
     const { s, save, gesture, moveTo, scene, place } = enter();
     save.hands = { item: 'rock', count: 3 };
@@ -56,7 +76,7 @@ run({
     assert.equal(save.hands, null);
   },
   'tap the trailer square to park and unhitch the loaded trailer': () => {
-    const { s, scene, save, place, tap } = enter();
+    const { s, scene, save, place, tap, doubleTap } = enter();
     const spot = TUNING.trailerParking;
     step(place, 1);
     assert.equal(scene.meshes.filter(m => m.name === 'trailerSquare').length, 4);
@@ -74,7 +94,7 @@ run({
     assert.equal(s.station.trailer.slots[0].count, 3);
     s.jeepKit.leave();
     const box = scene.nodes.find(n => n.kind === 'trailer-box');
-    tap(box, spot);
+    doubleTap(box, spot);
     assert.deepEqual(save.hands, { item: 'rock', count: 3 });
   },
   'a fully packed jeep and trailer drive up the ramp and take off without using the ten ship slots': () => {

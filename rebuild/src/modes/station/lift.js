@@ -2,7 +2,7 @@
 // crate, veteran chicken, vehicle or building can be moved on the station floor. Cargo can also go into the ship or trailer.
 // Young chickens on the floor run from the Force. The mechanic itself is in kit/controls/force.js.
 import {
-  fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, flingAway, backIntoShip, placeBuilding, looseOf,
+  fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
 } from '../../core/home.js';
 import { lightPad } from '../../kit/controls/touch.js';
 import { createGrid } from '../../kit/grid.js';
@@ -51,11 +51,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (near) return { kind: 'spot', move: () => ontoSpot(save, near.spot, here) };
     if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
     if (s.blockers?.blocked(pt.x, pt.z) || ['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.spots.crateR, id))) return null;
-    return { kind: 'floor', move: () => {
-      if (!s.inspection.canOpen(pt) || !ontoFloor(save, pt, here)) return false;
-      s.inspection.open(looseOf(here).at(-1));
-      return true;
-    } };
+    return { kind: 'floor', move: () => ontoFloor(save, pt, here) };
   }
 
   function henWhere(pt, thing) {
@@ -102,6 +98,10 @@ export function stationLifting({ game, s, scene = null }) {
     if (o.kind === 'spot') return ontoSpot(save, o.i, here);
     if (o.kind === 'loose') return ontoFloor(save, o.at, here);
     if (o.kind === 'trailer-box') return loadTrailer(o.i);
+    if (o.kind === 'crate-item') {
+      const ok = returnBoxItem(save, o.source, here);
+      return o.source.trailer ? updateTrailer(ok) : ok;
+    }
     if (o.kind === 'jeep-hen') return s.flock.returnToJeep(o.at);
     if (o.kind === 'walking-hen') return s.flock.putDown(o.at, o.leader);
     return penChicken(o.at);
@@ -131,9 +131,6 @@ export function stationLifting({ game, s, scene = null }) {
       return;
     }
     grid?.hide();
-    const crate = at && save.hands && !save.hands.who ? heldNode() : null;
-    if (crate && !overTrailer(at)) crate.setOpen(s.inspection.preview(at, save.hands));
-    else { crate?.setOpen(false); s.inspection.hide(); }
     if (building || jeeping || s.trailer.floating) return;
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
     const places = save.hands?.who ? slots : [...freeSpots(), ...freeSlots()]; // (a chicken is never put on a spot)
@@ -168,7 +165,7 @@ export function stationLifting({ game, s, scene = null }) {
         from = s.rooms.floor[node.spot].position; // (a crate on a circle is placed relative to it: its own position is not the floor's)
         origin = { kind: 'spot', i: node.spot };
         ok = fromSpot(save, node.spot, here);
-      } else if (kind === 'crate') {
+      } else if (kind === 'crate' || kind === 'loose-item') {
         origin = { kind: 'loose', at: { x: node.position.x, z: node.position.z } };
         ok = fromFloor(save, node.loose, here);
       } else if (kind === 'trailer-box') {
@@ -177,12 +174,16 @@ export function stationLifting({ game, s, scene = null }) {
         from = node.getAbsolutePosition?.() ?? s.trailer.position();
         origin = { kind, i };
         ok = updateTrailer(unpackTrailer(save, here, i));
+      } else if (kind === 'crate-item') {
+        const source = s.inspection.take(node, { force: true });
+        if (!source) return null;
+        origin = { kind, source };
+        ok = source.trailer ? updateTrailer(true) : true;
       } else {
         from = liftChicken(node);
         ok = !!from;
       }
       if (!ok) return null;
-      if (!save.hands.who) s.inspection.open(null);
       s.cargo.forcing = true; // (it floats instead of being carried in the hands)
       commit();
       hot = null; // (the pads were just redrawn)
@@ -235,10 +236,9 @@ export function stationLifting({ game, s, scene = null }) {
       building.node.position.y = building.id === 'ship' ? TUNING.ship.y : 0;
       return true;
     },
-    discard: () => flingAway(save, here),
-    canDiscard: () => !building && !jeeping && !s.trailer.floating && !save.hands?.who,
+    canDiscard: () => false,
     refuse: node => s.feel.shake(node),
-    done(how) {
+    done() {
       if (s.trailer.floating) s.trailer.finishLift();
       jeeping = null;
       if (jeepKit()) jeepKit().floating = false;
@@ -247,8 +247,7 @@ export function stationLifting({ game, s, scene = null }) {
       s.shipFloating = false;
       building = null;
       commit();
-      if (how === 'discard') sound.boom?.(0.3);
-      else sound.drum?.(true, 0.2);
+      sound.drum?.(true, 0.2);
     },
   };
 }

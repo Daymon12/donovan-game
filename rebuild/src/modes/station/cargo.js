@@ -2,7 +2,7 @@
 // row of pads always in view in front of it (S94: hidden slots left nothing to find), a crate on every filled floor
 // spot, the loose crates on the open floor (S111), and whatever the player carries, held out in front of them in both
 // hands (S103). refresh() redraws them all from the save after every move.
-import { makeCrate } from '../../kit/crate.js';
+import { makeCargoItem, makeCrate } from '../../kit/crate.js';
 import { looseOf } from '../../core/home.js';
 import { makeHen } from '../../kit/hen.js';
 import { modelRoot } from '../../kit/paint.js';
@@ -17,7 +17,7 @@ export function thing(scene, lists, save, slot) {
     hen.who = slot.who;
     return hen;
   }
-  return makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
+  return slot.single ? makeCargoItem(scene) : makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
 }
 
 function padCargo(scene, lists, save, slot) {
@@ -69,6 +69,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     const crate = thing(scene, lists, save, c);
     crate.position.set(c.x, 0, c.z);
     crate.loose = i;
+    if (c.single) crate.kind = 'loose-item';
     shown.push(crate);
   });
   const held = () => {

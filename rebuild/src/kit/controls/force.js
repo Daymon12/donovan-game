@@ -103,6 +103,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       state.grab = false;
       if (!state.moved) return;
       if (pickFloor(g.x, g.y)) put(state.at, null); // (where the thing is, not where the finger is)
+      else if (rules.canDiscard?.() === false) settle();
       else discard();
     },
     // A tap while it floats: on a place it can go sends it there; on the thing itself or anywhere else cancels, and it

@@ -1,97 +1,125 @@
-// The five floor circles beside a crate show where its contents can be unpacked.
-import { looseOf } from '../../core/home.js';
+// Opening a crate exposes its contents on nearby circles. Each exposed item can be picked up separately.
+import { looseOf, takeBoxItem } from '../../core/home.js';
+import { trailerOf, unpackTrailer } from '../../core/trailer.js';
+import { chickenIds } from '../../core/inventory.js';
+import { makeCargoItem } from '../../kit/crate.js';
+import { makeHen } from '../../kit/hen.js';
 import { makePad } from '../../kit/pad.js';
-import { modelRoot, place } from '../../kit/paint.js';
+import { modelRoot } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 
 const { pad, gap, offset } = TUNING.inspection;
 const footprint = [[-gap, offset], [0, offset], [gap, offset], [-gap / 2, offset + gap], [gap / 2, offset + gap]];
 const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
+const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function createInspection(scene, s) {
-  const root = modelRoot('crate-inspection', scene);
-  const stone = root.material('#9094a1');
-  let circles = null;
-  const makeCircles = () => footprint.map((_, i) => {
-    const node = modelRoot('inspection-circle', scene);
-    node.parent = root;
-    makePad(scene, node, pad).isPickable = false;
-    const rock = place(BABYLON.MeshBuilder.CreateSphere('unpacked-rock', { diameter: 23, segments: 3 }, scene), stone, node, 0, 10, 0);
-    rock.scaling.set(1.15, 0.8, 1);
-    rock.rotation.y = i;
-    rock.isPickable = false;
-    return { node, rock };
-  });
+  const root = modelRoot('crate-inspection', scene), { save, station } = s;
+  let circles = [], opened = null, drawn = null;
   root.setEnabled(false);
-  let opened = null;
+  const makeCircles = () => footprint.map(() => {
+    const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene);
+    node.parent = root;
+    makePad(scene, node, pad);
+    item.parent = node;
+    return { node, item };
+  });
+
+  function lookup(node) {
+    if (node.kind === 'slot') return { slots: save.ship.slots, index: node.slot, model: node.item, at: node.position };
+    if (node.kind === 'trailer-box' && !save.ship.trailer) {
+      const at = node.getAbsolutePosition?.() ?? s.trailer.position();
+      return { slots: trailerOf(save, station).slots, index: node.boxIndex, model: node, at, trailer: true };
+    }
+    if (node.spot !== undefined) {
+      const model = s.cargo.nodes().find(n => n.kind === 'crate' && n.spot === node.spot);
+      return { slots: station.floor.slots, index: node.spot, model, at: s.rooms.floor[node.spot].position };
+    }
+    return { slots: looseOf(station), index: node.loose, model: node, at: node.position, loose: true };
+  }
+
+  function models() {
+    return [...s.cargo.nodes(), ...s.trailer.boxes()].filter(n => n.kind !== 'held' && n.kind !== 'loose-item');
+  }
+
+  function live() {
+    if (!opened) return null;
+    return models().map(lookup).find(source => source.model && source.slots[source.index] === opened) ?? null;
+  }
 
   function layout(at) {
-    const radius = pad / 2 + 2;
-    const jeep = s.jeepKit.jeep.position;
-    const engine = scene.getEngine?.(), camera = scene.activeCamera;
-    const w = engine?.getRenderWidth?.(), h = engine?.getRenderHeight?.();
-    const viewport = w && h && BABYLON.Vector3.Project && camera?.viewport?.toGlobal(w, h);
-    const visible = (x, z) => {
-      if (!viewport) return true;
-      const point = BABYLON.Vector3.Project(new BABYLON.Vector3(x, 2, z), BABYLON.Matrix.Identity(), scene.getTransformMatrix(), viewport);
-      return point.x >= 0 && point.x <= w && point.y >= 0 && point.y <= h && point.z >= 0 && point.z <= 1;
-    };
-    const free = ({ x, z }) => s.layout.clear(null, { x, z, w: pad + 4, d: pad + 4 })
-      && (s.jeepKit.park.inside || Math.hypot(x - jeep.x, z - jeep.z) >= radius + TUNING.jeep.solid)
-      && looseOf(s.station).every(crate => crate === at || Math.hypot(x - crate.x, z - crate.z) >= radius + TUNING.spots.crateR)
-      && [[-radius, 0], [radius, 0], [0, -radius], [0, radius]].every(([dx, dz]) => visible(x + dx, z + dz));
-    let best, bestCount = -1;
-    for (const [dx, dz] of directions) {
+    const radius = pad / 2 + 4;
+    const free = ({ x, z }) => [[0, 0], [-radius, 0], [radius, 0], [0, -radius], [0, radius]]
+      .every(([dx, dz]) => !s.blockers.blocked(x + dx, z + dz))
+      && !models().some(model => model.kind === 'slot' && distance(model.position, { x, z }) < radius + TUNING.slots.pad / 2);
+    let best = [], score = -1;
+    for (const extra of [0, gap, gap * 2]) for (const [dx, dz] of directions) {
       const row = footprint.map(([side, out]) => {
-        // Leave space for the force's delete emblem when the circles face the camera.
-        const reach = dz < 0 ? out + gap : out;
-        const p = { x: at.x - dz * side + dx * reach, z: at.z + dx * side + dz * reach };
-        return { ...p, free: free(p) };
+        const reach = out + extra, x = at.x - dz * side + dx * reach, z = at.z + dx * side + dz * reach;
+        return { x, z, free: free({ x, z }) };
       });
       const count = row.filter(p => p.free).length;
-      if (count === row.length) return row;
-      if (count > bestCount) {
-        best = row;
-        bestCount = count;
-      }
+      if (count === footprint.length) return row;
+      if (count > score) { best = row; score = count; }
     }
     return best;
   }
 
-  function draw(positions, count, ready) {
-    circles ??= makeCircles();
-    root.setEnabled(true);
-    circles.forEach(({ node, rock }, i) => {
+  function draw(source) {
+    if (!circles.length) circles = makeCircles();
+    const positions = layout(source.at);
+    const hens = chickenIds(opened);
+    let used = 0;
+    circles.forEach((circle, i) => {
+      const { node, item } = circle;
       const { x, z, free } = positions[i];
+      const visible = free && used < opened.count;
+      const who = visible ? hens[used++] : null;
       node.position.set(x, 0, z);
+      node.kind = visible ? 'crate-item' : null;
+      node.ring.isPickable = visible;
       node.ring.material.emissiveColor = free ? new BABYLON.Color3(0.4, 0.85, 1) : new BABYLON.Color3(0.75, 0.35, 0.2);
-      rock.setEnabled(ready && i < count);
+      item.setEnabled(visible && !who);
+      if (circle.hen?.who !== who) {
+        circle.hen?.dispose();
+        circle.hen = who ? makeHen(scene, save.chickens.find(c => c.id === who)) : null;
+        if (circle.hen) Object.assign(circle.hen, { who, kind: null, parent: node });
+      }
     });
+    root.setEnabled(true);
   }
 
+  const update = () => {
+    const source = live();
+    root.setEnabled(!!source);
+    if (!source) { drawn = null; return; }
+    if (drawn?.model === source.model && drawn.count === opened.count && distance(drawn, source.at) < 3) return;
+    source.model.setOpen(true);
+    draw(source);
+    drawn = { model: source.model, count: opened.count, x: source.at.x, z: source.at.z };
+  };
+
   return {
-    canOpen: at => layout(at).every(p => p.free),
-    open(crate) { opened = crate; },
-    hide() { root.setEnabled(false); },
-    preview(at, crate) {
-      const positions = layout(at);
-      const ready = positions.every(p => p.free);
-      draw(positions, crate.count, ready);
-      return ready;
+    update,
+    toggle(node) {
+      const source = lookup(node), box = source.slots[source.index];
+      if (!box || box.single || (box.who && !source.trailer) || !source.model?.setOpen) return false;
+      live()?.model.setOpen(false);
+      opened = opened === box ? null : box;
+      drawn = null;
+      update();
+      return true;
     },
-    update() {
-      if (s.force.active) return;
-      const index = looseOf(s.station).indexOf(opened);
-      if (index === -1) {
-        opened = null;
-        root.setEnabled(false);
-        return;
+    take(node, { force = false } = {}) {
+      const source = live();
+      const circle = circles.find(c => c.node === node && node.kind === 'crate-item');
+      if (!source || !circle) return null;
+      const origin = { ...source, box: opened };
+      if (circle.hen) {
+        if (force) { s.feel.shake(circle.hen); return null; }
+        return unpackTrailer(save, station, source.index, circle.hen.who) ? origin : null;
       }
-      const positions = layout(opened);
-      const ready = positions.every(p => p.free);
-      s.cargo.nodes().find(n => n.loose === index)?.setOpen(ready);
-      root.setEnabled(ready);
-      if (ready) draw(positions, opened.count, true);
+      return takeBoxItem(save, origin, station) ? origin : null;
     },
   };
 }

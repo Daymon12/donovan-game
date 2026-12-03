@@ -1,6 +1,6 @@
 // What each gesture does in the station (guardrail G25): tap a thing to walk over and act on it, and every move goes
 // through core/home.js and is saved at once. Tap the ship with empty hands to climb in, tap anywhere to climb out
-// (S51). Hold a crate or a chicken and the force lifts it, to drag, tap somewhere or delete (S111, the kit's force). A move that
+// (S51). Hold a crate or a chicken and the force lifts it to drag or place. A move that
 // cannot happen shakes the thing that refused it (feel.js). Press and hold the floor and the jetpack follows the finger
 // (S101, the kit's one way, the same in every place).
 import { addTouch } from '../../kit/controls/touch.js';
@@ -95,7 +95,32 @@ function addTrailerTaps({ on, go, s, save, force }) {
   };
   const hold = ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture);
   on('trailer', { tap: () => interact(), hold });
-  on('trailer-box', { tap: ({ node }) => interact(node.boxIndex), hold });
+  on('trailer-box', { tap: ({ node }) => s.inspection.toggle(node), doubleTap: ({ node }) => interact(node.boxIndex), hold });
+}
+
+function addCargoTaps({ on, game, s, go, sound, force }) {
+  const { lists, save } = game, here = s.station;
+  const lift = ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture);
+  const toggle = ({ node }) => s.inspection.toggle(node);
+  const slot = ({ node }) => go(s.layout.slotStand(node.slot, save.ship.slots.length, TUNING.slots.stand),
+    () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)), save.hands ? s.ship : node, true);
+  on('slot', {
+    tap: target => save.ship.slots[target.node.slot] && !save.ship.slots[target.node.slot].who ? toggle(target) : slot(target),
+    doubleTap: slot,
+    hold: target => save.ship.slots[target.node.slot] && lift(target),
+  });
+  const spot = ({ node }) => go(standBy(s.rooms.floor[node.spot].position, TUNING.spots.stand),
+    () => heard(save.hands ? ontoSpot(save, node.spot, here) : fromSpot(save, node.spot, here), () => sound.drum?.(true, 0.2)), s.rooms.floor[node.spot]);
+  const crate = ({ node }) => node.spot !== undefined ? spot({ node }) : go(standBy(node.position, TUNING.spots.stand),
+    () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
+  on('spot', { tap: target => here.floor.slots[target.node.spot] && !save.hands ? toggle(target) : spot(target), doubleTap: spot });
+  on('crate', { tap: toggle, doubleTap: crate, hold: lift });
+  on('loose-item', { tap: () => {}, doubleTap: crate, hold: lift });
+  on('crate-item', { tap: () => {}, doubleTap: ({ node }) => go(node, () => {
+    const source = s.inspection.take(node);
+    if (source?.trailer) s.trailer.refresh();
+    return heard(!!source, () => sound.drum?.(true, 0.2));
+  }, node, true), hold: lift });
 }
 
 // ui and canvas: where the choices beside the player are drawn (S117).
@@ -109,9 +134,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     rules: stationLifting({ game, s, scene }), tuning: TUNING.force,
     choices: ui ? createChoices({ ui, scene, canvas, target: s.player }) : null });
   s.force = force;
-  const on = (kind, { tap, ...rest }) => actions.on(kind, {
-    ...rest,
-    tap: target => {
+  const route = (kind, action) => target => {
       if (s.exiting) return;
       if (kind === 'ground' && target.point && !s.aboard && s.trailer.onSquare(target.point)) return s.trailer.park();
       if (!['jeep', 'ship', 'held', 'person', 'chicken'].includes(kind) && target.point) {
@@ -123,9 +146,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       const dock = kind === 'scaffold' || kind === 'ladder';
       if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
       if (s.aboard && kind !== 'ship' && kind !== 'cockpit') return s.flight.goTo(target.point); // (aboard, a tap flies the ship there)
-      return tap?.(target);
-    },
-  });
+      return action?.(target);
+  };
+  const on = (kind, { tap, doubleTap, ...rest }) => actions.on(kind, { ...rest, tap: route(kind, tap), doubleTap: doubleTap && route(kind, doubleTap) });
   const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
   const walk = point => s.jeepKit.pilot.goTo(point, null, penRoute(s.player.position, point, s.layout));
   const { floorTap, putLeaderDown } = addCarryTaps({ on, save, s, walker, done, walk, toPen, sound });
@@ -154,19 +177,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     hold: ({ gesture }) => !s.aboard && lifting('ship', s.ship)({ gesture }),
   });
   on('ramp', { tap: () => s.loading.door({ withoutJeep: s.jeepKit.driving }) });
-  on('slot', {
-    // (in front of the slot, not on it, S110)
-    tap: ({ node }) => go(s.layout.slotStand(node.slot, save.ship.slots.length, TUNING.slots.stand),
-      () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)), save.hands ? s.ship : node, true),
-    hold: ({ node, gesture }) => save.ship.slots[node.slot] && force.begin({ kind: 'slot', node }, gesture),
-  });
-  // In front of the spot or the crate, never inside it (S110). A crate is on a spot or loose on the open floor.
-  const spot = ({ node }) => go(standBy(s.rooms.floor[node.spot].position, TUNING.spots.stand),
-    () => heard(save.hands ? ontoSpot(save, node.spot, here) : fromSpot(save, node.spot, here), () => sound.drum?.(true, 0.2)), s.rooms.floor[node.spot]);
-  const crate = ({ node }) => (node.spot !== undefined ? spot({ node })
-    : go(standBy(node.position, TUNING.spots.stand), () => heard(!save.hands && fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node));
-  on('spot', { tap: spot });
-  on('crate', { tap: crate, hold: ({ node, gesture }) => force.begin({ kind: 'crate', node }, gesture) });
+  addCargoTaps({ on, game, s, go, sound, force });
   addChickenTaps({ on, s, go, save, sound, force });
   addTrailerTaps({ on, go, s, save, force });
   const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift: lifting('ship', s.ship) });

@@ -3,6 +3,13 @@ import { modelRoot, place } from './paint.js';
 
 const SIZE = 34;
 
+export function makeCargoItem(scene) {
+  const node = modelRoot('cargo-item', scene);
+  const rock = BABYLON.MeshBuilder.CreateSphere('unpacked-rock', { diameter: 23, segments: 3 }, scene);
+  place(rock, node.material('#9094a1'), node, 0, 10, 0).scaling.set(1.15, 0.8, 1);
+  return node;
+}
+
 export function makeCrate(scene, { item, count = 1 } = {}) {
   const node = modelRoot('crate', scene), M = BABYLON.MeshBuilder;
   const wood = node.material('#a8743a'), band = node.material('#6b4520');

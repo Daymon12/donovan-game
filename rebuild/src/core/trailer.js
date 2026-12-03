@@ -18,7 +18,7 @@ export function packTrailer(save, station, preferredSlot = null) {
     if (!boxChicken(save, boxes, held.who, preferredSlot)) return false;
   } else {
     if (empty < 0) return false;
-    boxes[empty] = held;
+    boxes[empty] = { item: held.item, count: held.count };
   }
   save.hands = null;
   return true;
@@ -47,12 +47,14 @@ export function boxFollowingChicken(save, station, who) {
   return boxChicken(save, station.trailer.slots, who);
 }
 
-export function unpackTrailer(save, station, i) {
+export function unpackTrailer(save, station, i, who = null) {
   if (!mayLoad(save, station) || save.hands) return false;
   const trailer = trailerOf(save, station), box = trailer.slots[i];
   if (!box) return false;
   if (box.who) {
-    save.hands = takeChicken(trailer, i);
+    const chosen = takeChicken(trailer, i, who);
+    if (!chosen) return false;
+    save.hands = chosen;
     hen(save, save.hands.who).at = 'hands';
   } else {
     save.hands = box;

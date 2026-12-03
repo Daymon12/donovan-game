@@ -87,7 +87,7 @@ export function createStationTrailer(scene, s, game) {
   s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40, open: () => floating || towing() });
 
   return {
-    node, towPoint, position, onSquare, towing, refresh,
+    node, towPoint, position, onSquare, towing, refresh, boxes: () => boxes,
     get floating() { return floating; },
     acceptsPoint: point => !floating && gap(position(), point) <= PARK.w / 2 + 8,
     lift() {

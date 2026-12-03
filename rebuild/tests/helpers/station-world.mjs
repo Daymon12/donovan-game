@@ -47,6 +47,16 @@ export function enter(save = newSave()) {
     listeners.pointerup({ pointerId: 1, clientX: 5, clientY: 5 });
     for (let i = 0; i < 400; i++) place.update(16);
   };
+  const doubleTap = (node, point = node.position) => {
+    const mesh = scene.meshes.find(m => within(m, node));
+    scene.pickResult = { hit: true, pickedMesh: mesh || null, pickedPoint: point };
+    const pointer = { pointerId: 1, clientX: 53, clientY: 53 };
+    for (let i = 0; i < 2; i++) {
+      listeners.pointerdown(pointer);
+      listeners.pointerup(pointer);
+    }
+    for (let i = 0; i < 400; i++) place.update(16);
+  };
   // Any gesture (hold, holdEnd) straight to the station's action map, on what is under the finger.
   const gesture = (type, node) => {
     const mesh = scene.meshes.find(m => within(m, node));
@@ -65,7 +75,8 @@ export function enter(save = newSave()) {
     }
   };
   const emblem = id => ui.children.find(c => c.className.split(' ').pop() === id);
-  return { scene, place, ui, save, kept, tap, gesture, moveTo, emblem, listeners, s: place.parts, byKind: k => scene.nodes.filter(n => n.kind === k) };
+  const byKind = kind => scene.nodes.filter(n => n.kind === kind);
+  return { scene, place, ui, save, kept, tap, doubleTap, gesture, moveTo, emblem, listeners, s: place.parts, byKind };
 }
 
 

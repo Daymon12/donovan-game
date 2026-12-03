@@ -1902,6 +1902,16 @@ ideas:
     want: "Chickens have no jetpacks. The Force can lift and move a rank-5 chicken, move the trailer with its cargo, and drop a crate onto the trailer. A loose rank-1–4 chicken runs from a Force attempt. A flock chases its own rank-5 leader when the Force moves it."
     questions: none
     seen_when: "hold a young chicken and it darts away. Hold a rank-5 leader and drag it while its flock chases. Use the same Force gesture to park the trailer and load a box into it."
+  - id: S196
+    said: "remove the x. you cant delete the box in this way anymore (it will be another way not sure yet). clicking the box will open and close (show the circles, hide the circles). double clicking it picks it up. the stuff inside the box, double click to pick it up. Or use the force to move it by long pressing it like everything else."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: built
+    step: R6
+    want: "Tap a crate to open or close its contents circles. Double-tap the crate to carry it or an exposed item to carry just that item. Hold a crate or individual cargo item to move it with the Force. The Force never deletes cargo, even when released off the floor."
+    questions: none
+    seen_when: "tap a box to see the circles, double-tap one rock, then hold a second rock and move it to a different slot. A floating crate shows no X and is returned if released off the floor."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
