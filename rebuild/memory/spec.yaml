@@ -1202,6 +1202,17 @@ ideas:
     seen_when: "mid climb, tap above, below and off the ladder; hold below to jet away, hold above to climb faster"
     said_more: "towards the top to make he go faster works. he should start going directly from where he was if you click the bottom stop immeditaly and start going down. or vice versa thats not working. the clicking the ground and holding doesnt jump him off while jetpacking"
     built: "Built 2026-12-02 in the kit's walker and jetpack controls, so every ladder works this way; fixed after the owner's try: a tap on him or the deck edge while he climbs counts as a tap on the ladder (above his middle up, below down), a hold on the ground while he climbs jets him off, and the ladder he let go of no longer grabs him again"
+  - id: S128
+    said: "i cant jet pack onto the ladder anymore, also can where you click on the ladder the guy will stop there. so clicking down on the ladder he will go to that part of the ladder and stop. and the jump off the ladder should jet pack him off. currently it just has him hop onto the ground"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "Jetting at a ladder grabs it again; a tap on a part of the ladder sends him to that height and he stops there on the ladder; leaving a ladder (a tap elsewhere, or a hold on the ground) is a jetpack jump off, not a drop to the ground"
+    questions: none
+    seen_when: "fly at a ladder and he grabs it; tap mid-ladder and he stops there; tap the floor and he jets off the ladder"
+    built: "Built 2026-12-02 in the kit's walker (climbTo, a short burn when he lets go) and the station's ladder taps"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

@@ -312,6 +312,29 @@ run({
     w.climb(ladder);
     w.goTo({ x: 300, z: 0 });
     assert.equal(w.climbing, false, 'a new place to go lets go of the ladder');
+    assert.equal(w.jetting, true, 'and the jetpack lights: he jets off, he does not just drop');
+    const off = person.position.y;
+    for (let i = 0; i < 10; i++) w.update(16);
+    assert.ok(person.position.y > off, 'rising for a moment');
+    for (let i = 0; i < 60; i++) w.update(16);
+    assert.equal(w.jetting, false, 'the jump is over after a moment with no finger holding it');
+    person.dispose();
+  },
+  'a tap on a ladder sends him to that height and he stays there; the ends of the ladder get him off (S125)': () => {
+    const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
+    const person = makePerson(scene), w = createWalker(person, { ladders: [ladder], blockers: createBlockers() });
+    w.climb(ladder, 120);
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.equal(person.position.y, 120, 'he went up to where he was sent');
+    assert.equal(w.climbing, true, 'and is still on the ladder, standing there');
+    w.climbTo(50);
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.equal(person.position.y, 50, 'sent lower, he goes down and stops');
+    w.climbTo(260);
+    for (let i = 0; i < 300 && w.climbing; i++) w.update(16);
+    assert.equal(person.position.y, 260, 'sent to the top end he gets off at the top');
+    assert.deepEqual([person.position.z], [70]);
+    assert.equal(w.climbing, false);
     person.dispose();
   },
   'at the top the jetpack sputters: the flame flickers while he starts to sink, then it cuts out and he falls fast (S107)': () => {

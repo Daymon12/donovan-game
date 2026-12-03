@@ -707,6 +707,30 @@ run({
     step(300);
     assert.equal(p.y, 0, 'a tap off the ladder lets go: he is on the floor and goes there');
   },
+  'jetting at a ladder grabs it, and a tap part way up it stops him there (S125)': () => {
+    const { s, scene, place, byKind } = enter();
+    const ladder = byKind('ladder').find(n => n.ladder.x > 0), L = ladder.ladder, p = s.player.position, actions = place.parts.actions;
+    const mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === ladder) return true; return false; });
+    const at = (type, y) => {
+      scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: { x: L.x, y, z: L.at.z + 3 } };
+      actions.handle({ type, x: 5, y: 5 });
+    };
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    p.set(L.x, 0, L.base.z - 150);
+    at('tap', 100); // (he is walking to the ladder)
+    step(2);
+    at('hold', 100); // (and a hold on it now lights the jetpack: he flies at it)
+    for (let i = 0; i < 200 && p.z < L.at.z - 5; i++) step(1);
+    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    step(5);
+    assert.ok(p.y > 0 && Math.abs(p.z - L.at.z) < 1, 'the jetpack took him onto the ladder');
+    at('tap', 150);
+    step(200);
+    assert.equal(p.y, 150, 'a tap part way up sends him there and he stops');
+    at('tap', 40);
+    step(200);
+    assert.equal(p.y, 40, 'a tap lower down sends him down to that part and he stops');
+  },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();
     place.exit();

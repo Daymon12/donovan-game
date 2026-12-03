@@ -14,10 +14,10 @@ import { swing, dangle } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
-  climbSpeed: 0.1, climbFast: 1.6 });
+  climbSpeed: 0.1, climbFast: 1.6, hopMs: 450 });
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
-  let climbing = null, released = null, quick = false; // (the ladder he is on, the one he let go of, climbing faster)
+  let climbing = null, released = null, quick = false, held = false, hop = 0; // (the ladder he is on, the one he let go of, climbing faster)
   let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
@@ -74,7 +74,11 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // On a ladder he can change his mind (S125): go up or down from where he is, climb faster while held, or let go (he
     // falls from there; the ladder will not grab him again until he is clear of it).
     climbWay(dir) {
-      if (climbing) climbing.dir = dir;
+      if (climbing) Object.assign(climbing, { dir, to: null });
+    },
+    // Climb to a height on the ladder and stop there (the top or bottom end gets him off).
+    climbTo(y) {
+      if (climbing) Object.assign(climbing, { to: Math.min(climbing.ladder.height, Math.max(0, y)) });
     },
     climbFast(on) {
       quick = on;
@@ -83,13 +87,16 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (!climbing) return;
       released = climbing.ladder;
       climbing = null;
+      hop = num('hopMs'); // (he jets off: the jetpack burns a moment even if no finger is holding)
+      light(true);
       from = node.position.y; // (the jetpack's top is measured from where he let go)
       spent = false;
       quick = false;
     },
     // Up the ladder from its foot, or down from its top (the same as running into it).
-    climb(ladder) {
+    climb(ladder, to = null) {
       startClimb(ladder, node.position.y >= ladder.height - 5 ? -1 : 1);
+      if (to !== null) walker.climbTo(to);
     },
     get jetting() {
       return jet;
@@ -106,6 +113,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // letting go and pressing again in the air never climbs past the top.
     jetpack(on) {
       if (climbing) return;
+      held = on;
       if (on && !jet && node.position.y <= floor()) from = node.position.y;
       light(on && !spent);
     },
@@ -114,6 +122,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       clock += dtMs;
       if (climbing) return climbStep(dtMs);
       grab();
+      if (hop > 0 && (hop -= dtMs) <= 0 && !held) light(false); // (the jump off a ladder is over)
       build(dtMs);
       burn();
       const lit = sputter > 0 ? spit(dtMs) : false;
@@ -170,18 +179,26 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     boost = 0;
     goal = null;
     if (node.flame) node.flame.setEnabled(false);
-    climbing = { ladder, dir };
+    climbing = { ladder, dir, to: null };
     node.position.x = ladder.at.x;
     node.position.z = ladder.at.z;
     node.rotation.y = ladder.face;
   }
   function climbStep(dtMs) {
-    const { ladder, dir } = climbing, p = node.position;
-    p.y += dir * tuning.climbSpeed * (quick ? tuning.climbFast : 1) * dtMs;
-    if (node.legs) swing(node, clock * tuning.speed);
-    if (dir > 0 ? p.y < ladder.height : p.y > 0) return undefined;
-    const to = dir > 0 ? ladder.top : ladder.bottom;
-    [p.x, p.z, p.y] = [to.x, to.z, dir > 0 ? ladder.height : 0];
+    const c = climbing, { ladder } = c, p = node.position, step = tuning.climbSpeed * (quick ? tuning.climbFast : 1) * dtMs;
+    if (c.to !== null) {
+      // Sent to a height: go towards it, and stop there (unless it is an end of the ladder, which gets him off).
+      c.dir = Math.sign(c.to - p.y);
+      if (Math.abs(c.to - p.y) <= step && c.to > 0 && c.to < ladder.height) {
+        [p.y, c.to, c.dir] = [c.to, null, 0];
+        return undefined;
+      }
+    }
+    p.y += c.dir * step;
+    if (node.legs && c.dir) swing(node, clock * tuning.speed);
+    if (c.dir === 0 || (c.dir > 0 ? p.y < ladder.height : p.y > 0)) return undefined;
+    const off = c.dir > 0 ? ladder.top : ladder.bottom;
+    [p.x, p.z, p.y] = [off.x, off.z, c.dir > 0 ? ladder.height : 0];
     climbing = null;
     quick = false;
     return undefined;

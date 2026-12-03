@@ -96,10 +96,10 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const ladders = deckLadders();
   const above = point => point.y >= s.player.position.y + 30; // (a tap above his middle, on the ladder)
   const toLadder = (l, point) => {
-    if (walker.climbing) return walker.climbWay(above(point) ? 1 : -1); // (towards the tap, on the ladder)
-    return toFoot(l);
+    if (walker.climbing) return point ? walker.climbTo(point.y) : walker.climbWay(1); // (to where he tapped on the ladder, and stop)
+    return toFoot(l, point);
   };
-  const toFoot = l => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l));
+  const toFoot = (l, point) => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l, point?.y ?? null));
   on('ladder', { tap: ({ node, point }) => toLadder(node.ladder, point) });
   // Tapping him or the deck's edge while he climbs is a tap on the ladder.
   actions.on('person', { tap: ({ point }) => (walker.climbing ? walker.climbWay(above(point) ? 1 : -1) : walk(point)) });
