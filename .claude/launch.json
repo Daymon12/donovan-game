@@ -3,10 +3,9 @@
   "configurations": [
     {
       "name": "game",
-      "runtimeExecutable": "python",
+      "runtimeExecutable": "node",
       "runtimeArgs": [
-        "-m",
-        "http.server",
+        "rebuild/tools/serve.cjs",
         "8080"
       ],
       "port": 8080
