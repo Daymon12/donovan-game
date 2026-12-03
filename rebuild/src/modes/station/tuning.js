@@ -59,5 +59,9 @@ export const TUNING = Object.freeze({
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
   // Practice targets for the jeep's chicken gunner (S189): where the three stand (x, z), how wide and tall, how many hits break one,
   // how long it stays broken before it comes back, and how long it jumps when hit.
+  // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
+  // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
+  // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
+  follow: { leave: 100, back: 70, gap: 45, spread: 26, slack: 20, speed: 0.2, hop: 50, touch: 50 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

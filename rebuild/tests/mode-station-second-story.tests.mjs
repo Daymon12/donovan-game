@@ -701,9 +701,9 @@ run({
     const { s, scene, place, tap, gesture } = enter();
     const kit = s.jeepKit, jeep = kit.jeep, floor = scene.meshes.find(m => m.name === 'floor');
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };
-    kit.seats.rider('gunner').rank = 0; // (a young chicken on the gun: it cannot take the wheel, S183)
     tap(jeep);
     assert.equal(kit.seat, 'driver', 'he gets in at the wheel');
+    kit.seats.rider('gunner').rank = 0; // (a young chicken on the gun: it cannot take the wheel, S183)
     const ahead = { x: jeep.position.x + Math.sin(jeep.rotation.y) * -300, z: jeep.position.z + Math.cos(jeep.rotation.y) * -300 };
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: ahead.x, y: 0, z: ahead.z } };
     s.actions.handle({ type: 'hold', x: 5, y: 5 });

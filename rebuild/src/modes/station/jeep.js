@@ -7,10 +7,12 @@
 // While he is in it the camera follows the jeep (the player node travels with it, hidden) and at the wheel every tap or hold is a
 // steer. createStationJeep(scene, s, walker) gives { jeep, drive, driving, seat, switchSeat, board, leave, pilot, update }: pilot
 // is the walker as the controls should see it, steering the jeep while he drives. The chicken shoots the station's targets
-// (targets.js): the nearest, or the one he tapped (aim(target), S185).
+// (targets.js): the nearest, or the one he tapped (gun.focus(target), S185). Out of the jeep, the chicken follows him once he walks
+// off (follower.js, S186), and hops back in when he comes back or gets in.
 import { makeJeep, createDrive, SIZE, DOORS } from '../../kit/jeep.js';
 import { createSeats } from '../../kit/jeep-seats.js';
 import { createJeepGun } from '../../kit/jeep-gun.js';
+import { JEEP_CHICKEN } from '../../core/save.js';
 import { TUNING } from './tuning.js';
 
 export function createStationJeep(scene, s, walker, jacket) {
@@ -25,8 +27,14 @@ export function createStationJeep(scene, s, walker, jacket) {
   const drive = createDrive(jeep, { canDrive });
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)
   const seats = createSeats(); // (the kit's seat rules: with a second person or a chicken in, they decide who sits where, S167)
-  const HEN = { kind: 'chicken', trained: true, rank: at.henRank }; // (the jeep's own chicken, always with it)
-  const settle = () => { seats.board('hen', HEN); jeep.henAt(seats.seatOf('hen')); };
+  const HEN = { kind: 'chicken', trained: true, rank: at.henRank }; // (the jeep's own chicken)
+  // It rides in the jeep unless it is following him on foot (follower.js, S186) or saved somewhere else (the pen, S187).
+  const henIn = () => (s.save?.chickens?.find(c => c.id === JEEP_CHICKEN.id)?.at ?? 'jeep') === 'jeep' && !s.followers?.has(JEEP_CHICKEN.id);
+  const settle = () => {
+    if (henIn()) seats.board('hen', HEN);
+    else if (seats.seatOf('hen')) seats.leave('hen');
+    jeep.henAt(seats.seatOf('hen'));
+  };
   settle();
   const gun = createJeepGun(scene, jeep, { targets: () => s.targets?.list() ?? [] });
   const chickenDrives = () => driving && seats.rider('driver')?.kind === 'chicken';
@@ -50,6 +58,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     },
     seats,
     gun,
+    settle, // (seats the jeep's chicken, or lets it go: follower.js says when)
     get chickenDrives() {
       return chickenDrives();
     },
@@ -76,6 +85,10 @@ export function createStationJeep(scene, s, walker, jacket) {
     },
     board() {
       api.park?.leaveSquare();
+      if (s.followers?.has(JEEP_CHICKEN.id) && (s.save?.chickens?.find(c => c.id === JEEP_CHICKEN.id)?.at ?? 'jeep') === 'jeep') {
+        s.followers.remove(JEEP_CHICKEN.id); // (following him, it hops back in with him, S186)
+      }
+      settle();
       driving = true;
       seat = seats.board('me') ?? 'driver';
       jeep.seatAt(seat);

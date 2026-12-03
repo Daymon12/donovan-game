@@ -90,7 +90,7 @@ const tests = {
     const save = away();
     assert.equal(explode(save).length, 2);
     assert.ok(save.trip.ship.slots.every(s => !s));
-    assert.equal(save.chickens[0].at, 'lost');
+    assert.equal(save.chickens.find(c => c.id === 'c1').at, 'lost');
     const kept = away();
     assert.deepEqual(explode(kept, rules({ explodeLoses: 'nothing' })), []);
     assert.equal(kept.trip.ship.slots.filter(Boolean).length, 2);

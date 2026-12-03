@@ -28,6 +28,7 @@ import { addShuttleCollision } from './ship-physics.js';
 import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
 import { createTargets } from './targets.js';
+import { createFollowers, jeepHen } from './follower.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
 import { createFlight } from './flight.js';
@@ -70,9 +71,11 @@ export default {
         walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
         s.walker = walker; // (the landing sends him along the scaffold, loading.js)
         s.targets = createTargets(scene, s.blockers); // (for the jeep's chicken to shoot, S189)
+        s.followers = createFollowers(scene, s); // (chickens following him on foot, S186)
         s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();
+        s.jeepHen = jeepHen({ s, kit: s.jeepKit, followers: s.followers });
         s.loading = createLoading({ scene, s, game });
         s.flight = createFlight({ s });
         s.inspection = createInspection(scene, s);
@@ -96,6 +99,8 @@ export default {
         s?.loading?.update(dtMs);
         s?.pen.update(dtMs);
         s?.targets?.update(dtMs);
+        s?.jeepHen?.update();
+        s?.followers?.update(dtMs);
         s?.ship.hinges.forEach(h => h.update(dtMs));
         s?.dockGate.update(dtMs, s.player, s.sound);
         s?.feel.update(dtMs);

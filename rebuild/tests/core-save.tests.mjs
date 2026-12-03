@@ -175,6 +175,9 @@ run({
     assert.equal(upgrade({ version: 1 }).hands, null, 'version 2: the player carries nothing yet');
     assert.equal(load(lists, fakeStorage()).version, VERSION, 'a save built from the old game is upgraded before it is written');
     assert.throws(() => upgrade({ version: VERSION + 1 }), /newer game/);
+    const old = upgrade({ version: 4, chickens: [{ id: 'c1', at: 'farm' }] });
+    assert.deepEqual(old.chickens.map(c => [c.id, c.at]), [['c1', 'farm'], ['jeep', 'jeep']], "version 5: the jeep's own chicken is saved (S186)");
+    assert.equal(upgrade(old).chickens.length, 2, 'once');
     assert.ok(LEGACY_NAMES.length > 10);
   },
   'the stowed jeep direction survives old-save migration, serialization and a trip': () => {

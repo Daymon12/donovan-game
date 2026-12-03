@@ -156,7 +156,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
       const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
       if (d <= Math.max(step, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);
-      if (!mid && !jet && d <= tuning.touch && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
+      if (!mid && !jet && d <= num('touch') && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
       if (!d) return pose(0);
       const stride = Math.min(d, step), nx = p.x + (dx / d) * stride, nz = p.z + (dz / d) * stride;
       // Straight on, else slide along x, else along z; a slide that hardly moves them is not getting anywhere.

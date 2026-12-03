@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: '2026-12-03T15:11:07Z'
+reviewed: '2026-12-03T15:17:03Z'
 problems:
   - id: B1
     date: 2026-12-02
@@ -271,3 +271,11 @@ problems:
     sooner: "a gun test that checks a round reaches what it was aimed at, not only that the turret turned"
     status: guarded
     guard: test: "focused, the chicken shoots that target until it is gone, then the nearest again (S185)"
+  - id: B33
+    date: 2026-12-03
+    step: R6
+    what: "A walker given its own tuning without a touch distance never arrived at a goal inside something solid (kit/walker.js read tuning.touch directly while every other number fell back to the kit's own): the jeep's chicken walked up to the jeep and stood there forever"
+    caught_by: test
+    sooner: "every walker number read through the same fallback, tested with a walker given partial tuning"
+    status: guarded
+    guard: test: "back at the jeep it hops onto the gun again (S186)"
