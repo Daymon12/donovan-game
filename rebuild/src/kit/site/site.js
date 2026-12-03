@@ -29,6 +29,7 @@ import { createFollowers, jeepHen } from './follower.js';
 import { createFlock } from './flock.js';
 import { createJeepFlock } from './jeep-flock.js';
 import { createStationTrailer } from './trailer.js';
+import { createSiteTractor } from './tractor.js';
 import { createStationParkingPads } from './parking-pads.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
@@ -70,6 +71,7 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
   s.jeepHen = jeepHen({ s, kit: s.jeepKit, followers: s.followers });
   s.flock = createFlock(s, game);
   s.trailer = createStationTrailer(scene, s, game);
+  s.tractor = createSiteTractor(scene, s, game, walker, () => jacketColor(game.lists, game.save)); // (S218)
   s.jeepFlock = createJeepFlock(scene, s, game);
   s.loading = createLoading({ scene, s, game });
   s.flight = createFlight({ s, scene });
@@ -106,6 +108,7 @@ export function updateSite(s, follow, dtMs) {
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
+  s.tractor.update(dtMs);
   s.parkingPads.update();
   for (const part of [s.flight, s.loading, s.hatch, s.pen, s.targets, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
   s.jeepHen.update();

@@ -15,6 +15,7 @@ import { createChoices } from '../controls/choices.js';
 import { stationLifting } from './lift.js';
 import { addLadderTaps } from './ladders.js';
 import { addJeepTaps } from './jeep.js';
+import { addTractorTaps } from './tractor.js';
 import { addTargetTaps } from './targets.js';
 import { flyingPilot } from './flight.js';
 import { TUNING } from './tuning.js';
@@ -141,6 +142,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   s.force = force;
   const route = (kind, action) => target => {
       if (s.exiting) return;
+      if (s.tractor.driving && kind !== 'tractor') return s.tractor.steer(target.point ?? target.node.position); // (S218)
       if (kind === 'ground' && target.point && !s.aboard) {
         const spot = s.trailer.onSquare(target.point);
         if (spot) return s.trailer.park(spot);
@@ -200,6 +202,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     hold: lifting('ship', s.ship),
   });
   addJeepTaps({ s, walker, on, force });
+  addTractorTaps({ s, walker, on, force });
   addTargetTaps({ s, on, walk });
   on('door', { tap: ({ node }) => !s.jeepKit.driving && s.doors.open(node) }); // (it opens from anywhere: testing, S208)
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
@@ -211,7 +214,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       return true;
     }),
   });
-  addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving }), force);
+  addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving }), force);
   const handle = actions.handle;
   actions.handle = gesture => (!s.exiting || gesture.type === 'pinch' ? handle(gesture) : null);
   return actions;

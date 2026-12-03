@@ -79,5 +79,10 @@ export const TUNING = Object.freeze({
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
   trailer: { snapOn: 14, offset: 41, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
     trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: CARGO_SCALE },
+  // The tractor (S218, the old farm's riding mower): where it stands in a new station, how big a solid it is, how fast it drives and
+  // turns (slower than the jeep), and how near the middle of the trailer's ramp lane it has to be, and how straight, to go up it (S219).
+  tractor: { x: 330, z: -380, turn: 0, solid: 30, speed: 170, turnRate: 3.2, lane: 12, square: 0.8 },
+  // The trailer's ramp (S219): how long it is, and how fast it swings down or up (per second).
+  ramp: { length: 30, swing: 3 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

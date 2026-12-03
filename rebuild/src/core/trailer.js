@@ -7,11 +7,13 @@ import { RULES } from './rules.js';
 export const newTrailer = () => ({ ...makeContainer(RULES.trailerBoxes), hitched: false });
 export const trailerOf = (save, station) => save.ship.trailer ?? station.trailer ?? (station.trailer = newTrailer());
 const mayLoad = (save, station) => mayAct(station, save.player) && !save.trip && !save.ship.trailer;
+// Boxes go in only while the tractor is not in it: four boxes or the tractor (S220).
+const roomForBoxes = (save, station) => mayLoad(save, station) && !trailerOf(save, station).tractor;
 const hen = (save, who) => save.chickens.find(c => c.id === who);
 
 export function packTrailer(save, station, preferredSlot = null) {
   const held = save.hands;
-  if (!mayLoad(save, station) || !held) return false;
+  if (!roomForBoxes(save, station) || !held) return false;
   const trailer = trailerOf(save, station), boxes = trailer.slots;
   const empty = boxes[preferredSlot] === null ? preferredSlot : boxes.indexOf(null);
   if (held.who) {
@@ -43,7 +45,7 @@ function boxChicken(save, boxes, who, preferredSlot = null) {
 }
 
 export function boxFollowingChicken(save, station, who) {
-  if (!mayLoad(save, station) || !station.trailer?.hitched || hen(save, who)?.roam?.station !== station.id) return false;
+  if (!roomForBoxes(save, station) || !station.trailer?.hitched || hen(save, who)?.roam?.station !== station.id) return false;
   return boxChicken(save, station.trailer.slots, who);
 }
 

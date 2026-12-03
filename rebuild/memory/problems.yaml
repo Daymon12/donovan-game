@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-03T22:03:21.000Z
+reviewed: 2026-12-03T22:16:53.000Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -351,3 +351,10 @@ problems:
     sooner: "Flock tests that pass the flock a fixed random (createFlock already takes rand)."
     status: accepted
     why: "Rare and only in the test; the fix (a seeded rand for the station's flock in tests) is small and goes with the next flock change."
+  - id: B43
+    date: 2026-12-03
+    step: R6
+    what: "In the desktop app's browser pane the station's camera, player, ship and jeep go to NaN in the first frames (the view goes blank), on a fresh save and at 67da874 before the tractor too; the old game's NaN never reaches a test because the fake Babylon has no real frame clock."
+    caught_by: preview
+    sooner: "A smoke test that runs the real start-up for a few frames and checks the camera and player positions are numbers."
+    status: open

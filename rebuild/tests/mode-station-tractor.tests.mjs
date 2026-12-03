@@ -1,0 +1,123 @@
+// Tests the tractor (S218: the old farm's riding mower) and the trailer's ramp (S219): src/kit/site/tractor.js, the save's rules in
+// src/core/tractor.js, and the trailer carrying either its four boxes or the tractor, never both (S220).
+import { run, assert, enter, newSave, home, TUNING } from './helpers/station-world.mjs';
+import { trailerOf, packTrailer } from '../src/core/trailer.js';
+import { parkInTrailer, tractorIn } from '../src/core/tractor.js';
+
+const step = (place, count = 420) => { for (let i = 0; i < count; i++) place.update(16); };
+
+// A point in the trailer's own frame (x across, z towards its drawbar, in trailer units) as a point on the floor.
+function onTrailer(s, lx, lz) {
+  const { x, z, turn, k } = s.trailer.frame();
+  return { x: x + (lx * Math.cos(turn) + lz * Math.sin(turn)) * k, z: z + (-lx * Math.sin(turn) + lz * Math.cos(turn)) * k };
+}
+
+// He gets on the tractor standing at (lx, lz) of the trailer's frame, facing turn (from the trailer's way), and drives to (tx, tz).
+function driveTractor({ s, place }, [lx, lz, turn], [tx, tz], frames = 420) {
+  const from = onTrailer(s, lx, lz);
+  s.tractor.board();
+  s.tractor.drive.place(from.x, from.z, s.trailer.frame().turn + turn);
+  s.tractor.steer(onTrailer(s, tx, tz));
+  step(place, frames);
+}
+
+run({
+  'a new player finds the tractor parked in the station, and the trailer has a ramp down at its back (S218, S219)': () => {
+    const { s, save, scene } = enter();
+    assert.equal(s.tractor.node.kind, 'tractor');
+    assert.deepEqual([s.tractor.node.position.x, s.tractor.node.position.z], [TUNING.tractor.x, TUNING.tractor.z]);
+    assert.deepEqual(home.homeOf(save).tractor, { at: null });
+    assert.ok(scene.meshes.some(m => m.name === 'mower-seat'), 'it is the old farm\'s riding mower');
+    assert.ok(scene.meshes.some(m => m.name === 'trailer-ramp'));
+    assert.equal(s.trailer.rampDown, true);
+  },
+  'driving the tractor up the ramp from behind parks it in the trailer, and he climbs out (S219)': () => {
+    const world = enter(), { s, save } = world;
+    driveTractor(world, [0, -110, 0], [0, 10]);
+    assert.ok(tractorIn(trailerOf(save, s.station)), 'parked in the trailer');
+    assert.equal(s.tractor.node.parent, s.trailer.node);
+    assert.equal(s.tractor.driving, false);
+    assert.notEqual(s.player.enabled, false, 'he is on foot again');
+    assert.equal(s.station.tractor, undefined);
+  },
+  'backing it up the ramp parks it too, facing out (S219)': () => {
+    const world = enter(), { s, save } = world;
+    driveTractor(world, [0, -110, Math.PI], [0, 10]);
+    assert.equal(tractorIn(trailerOf(save, s.station))?.turn, Math.PI);
+  },
+  'the trailer\'s side stops the tractor: it goes in only by the ramp': () => {
+    const world = enter(), { s, save } = world;
+    driveTractor(world, [110, 0, -Math.PI / 2], [0, 0]);
+    assert.equal(tractorIn(trailerOf(save, s.station)), null);
+    const { x, z } = s.tractor.node.position, mid = s.trailer.frame();
+    assert.ok(Math.hypot(x - mid.x, z - mid.z) > 50, 'it stopped at the side');
+  },
+  'with the Force he sets the tractor on the trailer and it parks inside (S219)': () => {
+    const { s, save, scene, gesture, moveTo } = enter();
+    gesture('hold', s.tractor.node);
+    assert.ok(s.force.active && s.tractor.floating);
+    const { x, z } = s.trailer.frame();
+    moveTo(s.tractor.node, x, z);
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x, z, y: 0 } };
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    assert.equal(s.force.active, false);
+    assert.ok(tractorIn(trailerOf(save, s.station)));
+    assert.equal(s.tractor.node.parent, s.trailer.node);
+  },
+  'the Force sets the tractor down on the floor where he lets go, and it stays there': () => {
+    const { s, save, scene, gesture, moveTo } = enter();
+    gesture('hold', s.tractor.node);
+    moveTo(s.tractor.node, -100, -330);
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x: -100, z: -330, y: 0 } };
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    assert.deepEqual([s.station.tractor.at.x, s.station.tractor.at.z], [-100, -330]);
+    const again = enter(structuredClone(save));
+    assert.deepEqual([again.s.tractor.node.position.x, again.s.tractor.node.position.z], [-100, -330]);
+  },
+  'the trailer takes its four boxes or the tractor, never both (S220)': () => {
+    const save = newSave(), station = home.homeOf(save);
+    save.hands = { item: 'rock', count: 2 };
+    assert.ok(packTrailer(save, station));
+    assert.equal(parkInTrailer(save, station), false, 'a box in it: no tractor');
+    save.hands = trailerOf(save, station).slots[0];
+    trailerOf(save, station).slots[0] = null;
+    assert.ok(parkInTrailer(save, station));
+    assert.equal(packTrailer(save, station), false, 'the tractor in it: no box');
+    assert.deepEqual(save.hands, { item: 'rock', count: 2 }, 'still in his arms');
+  },
+  'a trailer with a box in it stops a tractor driven at its ramp (S220)': () => {
+    const world = enter(), { s, save } = world;
+    save.hands = { item: 'rock', count: 2 };
+    assert.ok(s.trailer.exchange());
+    driveTractor(world, [0, -110, 0], [0, 10]);
+    assert.equal(tractorIn(trailerOf(save, s.station)), null);
+    assert.equal(s.tractor.node.parent, null);
+  },
+  'he drives the tractor back down the ramp and out, and it stays where he gets off (S219)': () => {
+    const world = enter(), { s, save, place } = world;
+    driveTractor(world, [0, -110, 0], [0, 10]);
+    s.tractor.board();
+    assert.equal(s.tractor.driving, true);
+    s.tractor.steer(onTrailer(s, 0, -150));
+    step(place, 420);
+    assert.equal(tractorIn(trailerOf(save, s.station)), null);
+    assert.equal(s.tractor.node.parent, null);
+    s.tractor.leave();
+    const { x, z } = s.tractor.node.position;
+    assert.deepEqual([s.station.tractor.at.x, s.station.tractor.at.z], [x, z]);
+  },
+  'the trailer with the tractor in it goes into the ship with the jeep and comes back out with it (S220)': () => {
+    const world = enter(), { s, save, place } = world;
+    driveTractor(world, [0, -110, 0], [0, 10]);
+    assert.ok(s.trailer.park('ship'));
+    s.loading.door();
+    step(place, 620);
+    assert.ok(tractorIn(save.ship.trailer), 'aboard in the trailer');
+    assert.equal(s.trailer.rampDown, false, 'the ramp is up while it travels');
+    const reloaded = enter(structuredClone(save));
+    assert.equal(reloaded.s.tractor.node.parent, reloaded.s.trailer.node);
+    reloaded.s.loading.door();
+    step(reloaded.place, 620);
+    assert.ok(tractorIn(reloaded.s.station.trailer));
+  },
+});

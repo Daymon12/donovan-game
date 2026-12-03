@@ -219,6 +219,15 @@ run({
     const kept = upgrade({ ...old, sites: { dock: { id: 'dock' } } });
     assert.deepEqual(kept.sites, { dock: { id: 'dock' } });
   },
+  'version 10 parks the tractor in the station once, and never makes a second one (S218)': () => {
+    const old = load(lists, fakeStorage());
+    old.version = 9;
+    delete old.stations[0].tractor;
+    assert.deepEqual(upgrade(old).stations[0].tractor, { at: null });
+    const inTrailer = structuredClone(old);
+    inTrailer.ship.trailer = { slots: [null, null, null, null], hitched: true, tractor: { turn: 0 } };
+    assert.equal(upgrade(inTrailer).stations[0].tractor, undefined, 'it is already in the trailer');
+  },
   'the stowed jeep direction survives old-save migration, serialization and a trip': () => {
     const old = load(lists, fakeStorage());
     old.version = 3;

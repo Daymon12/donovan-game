@@ -1,4 +1,5 @@
-// A towable trailer, its parking square, and four separately accessible cargo boxes.
+// A towable trailer, its parking square, and four separately accessible cargo boxes, or the tractor (S220): a ramp at its back
+// swings down while it stands still, for the tractor to drive up (S219, tractor.js), and up while it is towed or in the ship.
 import { modelRoot, place } from '../paint.js';
 import { SIZE } from '../jeep.js';
 import { createGrid } from '../grid.js';
@@ -12,6 +13,9 @@ const T = TUNING.trailer, PARK = TUNING.trailerParking;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const BEND = 1.1, JUMP = 40; // (how far the trailer swings from straight; a move this long is a jump, not driving)
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+// Its bed, in its own units: how high the top is, half its length, where the inside of its front end is, and how wide it is.
+export const BED = Object.freeze({ top: 14, half: 31, front: 28.5, width: 59 });
+const RAMP = TUNING.ramp, DOWN = -Math.asin(BED.top / RAMP.length), UP = Math.PI / 2;
 
 function makeTrailer(scene) {
   const node = modelRoot('chicken-trailer', scene), M = BABYLON.MeshBuilder;
@@ -21,18 +25,23 @@ function makeTrailer(scene) {
   box('trailer-bed', 57, 4, 62, wood, 0, 12, 0);
   box('drawbar', 7, 4, 27, metal, 0, 10, 40);
   for (const x of [-28, 28]) box('trailer-side', 3, 16, 62, metal, x, 20, 0);
-  for (const z of [-30, 30]) box('trailer-end', 56, 12, 3, metal, 0, 18, z);
+  box('trailer-end', 56, 12, 3, metal, 0, 18, 30);
+  const ramp = new BABYLON.TransformNode('trailer-hinge', scene); // (its back: a ramp hinged at the end of the bed, S219)
+  ramp.parent = node;
+  ramp.position.set(0, BED.top, -BED.half);
+  ramp.rotation.x = DOWN;
+  place(M.CreateBox('trailer-ramp', { width: 50, height: 2, depth: RAMP.length }, scene), metal, ramp, 0, -1, -RAMP.length / 2);
   const wheels = [-31, 31].map(x => {
     const wheel = M.CreateCylinder('trailer-wheel', { diameter: 22, height: 8, tessellation: 12 }, scene);
     place(wheel, tyre, node, x, 11, 0).rotation.z = Math.PI / 2;
     return wheel;
   });
-  return { node, wheels };
+  return { node, wheels, ramp };
 }
 
 export function createStationTrailer(scene, s, game) {
   const { jeep } = s.jeepKit, { save, station } = s;
-  const { node, wheels } = makeTrailer(scene);
+  const { node, wheels, ramp } = makeTrailer(scene);
   const grid = createGrid(scene, 'trailerSquare');
   const shipGrid = createGrid(scene, 'shipTrailerSquare');
   const offset = SIZE.rear + T.offset * jeep.scaling.z;
@@ -130,10 +139,21 @@ export function createStationTrailer(scene, s, game) {
 
   pose();
   refresh();
-  s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40, open: () => floating || towing() });
+  s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40,
+    open: () => floating || towing() || !!s.tractor?.entering }); // (the tractor drives up its ramp lane, S219)
 
+  // The ramp is down while it stands still out of the ship: towed along or packed, it is up.
+  const rampDown = () => !save.ship.trailer && !(towing() && s.jeepKit.drive.moving);
   return {
     node, towPoint, position, onSquare, towing, refresh, boxes: () => boxes,
+    get rampDown() { return rampDown(); },
+    // Where it stands and which way it faces (k: its scale), towed or not.
+    frame() {
+      const at = position(), turn = towing() && !floating ? jeep.rotation.y + bend : node.rotation.y;
+      return { x: at.x, z: at.z, turn, k: jeep.scaling.x };
+    },
+    // The tractor can go in (S219, S220): the ramp is down, nothing is in it, and it is on the floor.
+    takesTractor: () => rampDown() && !floating && !state().tractor && state().slots.every(box => !box),
     get floating() { return floating; },
     acceptsPoint: point => !floating && gap(position(), point) <= PARK.w / 2 + 8,
     lift() {
@@ -188,6 +208,8 @@ export function createStationTrailer(scene, s, game) {
       else shipGrid.show([{ ...s.layout.trailerSpot(), bad: false }]);
       const travel = gap(previous, jeep.position);
       if (towing()) wheels.forEach(wheel => { wheel.rotation.x += travel / 11; });
+      const swing = (rampDown() ? DOWN : UP) - ramp.rotation.x;
+      ramp.rotation.x += Math.sign(swing) * Math.min(Math.abs(swing), RAMP.swing / 60);
       previous = { x: jeep.position.x, z: jeep.position.z };
     },
   };

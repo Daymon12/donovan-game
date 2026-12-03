@@ -6,9 +6,10 @@ import { RULES } from './rules.js';
 import { fromLegacy, isLegacyKey } from './legacy.js';
 import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 import { chickenIds } from './inventory.js';
+import { withTractor } from './tractor.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 9;
+export const VERSION = 10;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -30,6 +31,8 @@ export const UPGRADES = {
   7: upgradeSixSlots,
   // 9 (S217): planets keep what is left on their docks: each dock that has been landed on is kept here by its id, like a station.
   8: s => ({ ...s, sites: s.sites ?? {} }),
+  // 10 (S218): the tractor, the old farm's riding mower, stands in his station (core/tractor.js).
+  9: withTractor,
 };
 
 // The chicken that comes with the jeep (a veteran soldier: it rides the gun, and can drive, S183).
