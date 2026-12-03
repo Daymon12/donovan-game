@@ -217,16 +217,26 @@ run({
     assert.ok(scene.materials.some(m => m.alpha > 0 && m.alpha < 0.5), 'see-through glass');
     ship.dispose();
   },
-  'the hangar canopy is hinged at its front edge: open, its back lifts up toward the nose, clear of the hump behind it (S180)': () => {
+  'the hangar canopy lifts its front on a rear hinge, and opened, its back stays well clear of the hold wall behind it (S181)': () => {
     const ship = buildHangarShip(scene, { cell: 40 });
     const glass = scene.meshes.filter(m => m.parent?.kind === 'cockpit'), pivot = glass[0].parent;
     assert.ok(glass.length > 5, 'the glass and its frame hang off the hinge');
-    assert.ok(glass.every(m => m.position.z <= 0.01), 'all of it lies behind the hinge: the hinge is at the front edge');
-    assert.equal(pivot.rotation.x, 0, 'shut, it lies flat');
+    assert.ok(glass.every(m => m.position.z >= -0.01), 'all of it lies ahead of the hinge: the hinge is at the back edge');
     ship.canopy.set(true, true);
-    const back = glass.reduce((a, m) => (m.position.z < a.position.z ? m : a));
-    const a = pivot.rotation.x, lift = back.position.y * Math.cos(a) - back.position.z * Math.sin(a); // (turned about x)
-    assert.ok(lift > 20, 'open, the back edge swings up high above the hinge');
+    const turn = (a, [x, y, z]) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]; // (about x)
+    const corners = glass.flatMap(m => {
+      const { width: w, height: h, depth: d } = m.opts, out = [];
+      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
+        const [x, y, z] = turn(m.rotation.x, [sx * w / 2, sy * h / 2, sz * d / 2]);
+        out.push(turn(pivot.rotation.x, [x + m.position.x, y + m.position.y, z + m.position.z]));
+      }
+      return out;
+    });
+    const front = Math.max(...corners.map(([, y]) => y)), back = Math.min(...corners.map(([, , z]) => z));
+    assert.ok(front > 30, 'open, the front swings up high');
+    const wall = scene.meshes.find(m => m.name === 'cargo-bulkhead'), face = wall.position.z + wall.opts.depth / 2;
+    assert.ok(pivot.position.z + back > face + 8, `its back swings to ${(pivot.position.z + back).toFixed(1)}, clear of the wall at ${face}`);
     ship.dispose();
   },
+
 });

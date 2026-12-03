@@ -50,11 +50,11 @@ run({
     gesture('hold', s.scaffold.root);
     assert.ok(s.force.active);
     fire(emblem('rotate'), 'click');
-    moveTo(s.ship, 500, 120);
+    moveTo(s.ship, 450, 120); // (turned, the stretched nose's catwalk reaches x 680: clear of the wall, S181)
     fire(emblem('confirm'), 'click');
     for (let i = 0; i < 20; i++) place.update(16);
     assert.equal(s.force.active, false);
-    assert.deepEqual([s.ship.position.x, s.ship.position.z, s.ship.rotation.y], [500, 120, Math.PI / 2]);
+    assert.deepEqual([s.ship.position.x, s.ship.position.z, s.ship.rotation.y], [450, 120, Math.PI / 2]);
     assert.equal(s.scaffold.root.parent, s.ship);
     assert.notDeepEqual(l.at, old);
     assert.deepEqual(l.at, s.layout.local('ship', [-TUNING.scaffold.outer, TUNING.scaffold.ladderZ]));

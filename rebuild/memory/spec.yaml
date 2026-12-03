@@ -1741,12 +1741,24 @@ ideas:
     date: 2026-12-03
     area: station
     kind: change
-    status: planned
+    status: dropped
     step: R6
+    why: "The owner changed their mind the same day: the front lifting on a rear hinge looks cooler; S181 keeps that and stretches the nose instead"
     want: "The hangar ship's glass canopy is hinged at its front edge: opening swings its back up toward the nose, so it no longer folds back into the hump and fins behind it and the ship can stay tight"
     questions: none
     seen_when: "tap the ship and watch the canopy open: its back lifts up and forward from the nose, nothing poking through the hull behind it"
     built: "Built 2026-12-03 (kit/ship/hangar.js): the canopy's pivot moved to its front edge and its pieces hang behind it; opening turns it the other way"
+  - id: S181
+    said: "ok sorry to be indisicive. i just think the open up the back is cooler looking. switch it back. stretch the front out enough away from the hull to be able to not clip and still open the other way."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The canopy goes back to its rear hinge with the front lifting; the nose is stretched so the cockpit sits further forward from the hull, and the opened canopy swings back clear of the hold's front wall and the hump; the scaffold moves with it"
+    questions: none
+    seen_when: "tap the ship: the canopy's front lifts, and from any side its back never touches or passes into the hull behind it"
+    built: "Built 2026-12-03 (kit/ship/hangar.js SHELL.stretch, station/tuning.js): the cockpit, canopy, pilot and nose sit 10 further forward, the scaffold's gangways, ladder and front catwalk move with them"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

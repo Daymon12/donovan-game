@@ -1,10 +1,10 @@
 // The station's numbers: where each room sits on the floor (ground units, the player is about 60 tall), how the slot
 // row sits in front of the ship, and how the pen's chickens wander. Change the layout here, never in the code.
 import { SIZE as JEEP } from '../../kit/jeep.js';
-import { BAY } from '../../kit/ship/hangar.js';
+import { BAY, SHELL } from '../../kit/ship/hangar.js';
 
-const SHIP = { x: 520, z: 220, y: 30, cell: 88, nose: 190, lift: 70 };
-const k = SHIP.cell / 40;
+const CELL = 88, k = CELL / 40, reach = SHELL.stretch * k; // (the nose stretched forward, S181: what stands by the cockpit moves with it)
+const SHIP = { x: 520, z: 220, y: 30, cell: CELL, nose: 190 + reach, lift: 70 };
 const rampRun = Math.sqrt((BAY.ramp * k) ** 2 - (SHIP.y + BAY.hinge * k) ** 2);
 
 export const TUNING = Object.freeze({
@@ -22,7 +22,8 @@ export const TUNING = Object.freeze({
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.
   slots: { gap: 50, pad: 44, stand: 50, ramp: rampRun, fit: 0.65 },
   // Boarding scaffold: two catwalks joined ahead of the nose, with a ladder and short gangways to either cockpit sill.
-  scaffold: { inner: 42, outer: 103, aft: 69, bow: 157, front: 207, height: 72, rail: 30, ladderZ: 174, gap: 38, gangwayZ: 106, sill: 31 },
+  scaffold: { inner: 42, outer: 103, aft: 69, bow: 157 + reach, front: 207 + reach, height: 72, rail: 30, ladderZ: 174 + reach, gap: 38,
+    gangwayZ: 106 + reach, sill: 31 },
   pen: { x: -440, z: 160, width: 380, depth: 300 },
   // Floor spots (the station's slots, S52): a grid of pads.
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).

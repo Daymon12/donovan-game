@@ -1,7 +1,7 @@
 // The hangar ship (S136): the starter ship drawn like the owner's reference picture: a long grey body with an orange top and a
 // dark glass canopy, a raised grey hump behind it with two orange fins, swept wings with orange tips, two grey side pods at
 // the back with a dark slot each and the square cargo bay between them with its folding ramp. The canopy lifts open on a
-// hinge at its front edge (S180) over a seat and a little dashboard of buttons (kit/ship/bay.js: hinge()). Faceted panels built to the
+// hinge at its rear edge over a seat and a little dashboard of buttons (kit/ship/bay.js: hinge()). Faceted panels built to the
 // same shape as every ship (nose toward +z, centred, kind 'ship', size, bay, canopy, hinges), so the station treats it the
 // same. A ship built in the ship builder keeps the block look (kit/ship/model.js).
 import { modelRoot, place, glow } from '../paint.js';
@@ -15,6 +15,9 @@ export const SHELL = Object.freeze({
   roofFoot: { half: 20, back: -57, front: 8 }, roofCrown: { half: 15, back: -31, front: 6 },
   wing: [[23, -43], [83, -37], [88, -26], [37, 17]], fin: [[21, -31], [37, -31], [34, 3], [21, 3]],
   canopy: { y: 19.7, z: 19, length: 42, open: 1.1 },
+  // How far the nose is stretched forward of the hull (S181): the cockpit sits this much further from the hold, so the canopy,
+  // lifting its front on a rear hinge, swings its back down clear of the hold wall and the hump behind it.
+  stretch: 10,
 });
 const LOOK = { grey: '#b8bfcc', trim: '#d3d9e2', steel: '#818a9a', dark: '#292e39', glass: '#242a35', orange: '#e8902b', inner: '#646c7a' };
 
@@ -92,7 +95,7 @@ const ceiling = BAY.floor + BAY.h, tail = -BAY.d;
 function buildShell(root, mat, shaped) {
   // Keep the nose and cockpit forward of the bulkhead. The old front parts shared its rear plane and flickered through it.
   shaped(root, mat.grey, 'nose-hull', [[-13, -8, 0.6], [13, -8, 0.6], [18, 8, 0.6], [-18, 8, 0.6]],
-    [[-9, -3, 70], [9, -3, 70], [14, 12, 70], [-14, 12, 70]]);
+    [[-9, -3, 70 + SHELL.stretch], [9, -3, 70 + SHELL.stretch], [14, 12, 70 + SHELL.stretch], [-14, 12, 70 + SHELL.stretch]]);
   const { roofFoot, roofCrown, roofBase, roofTop } = SHELL;
   shaped(root, mat.grey, 'cargo-shoulder', plate(roofFoot.half, roofFoot.back, roofFoot.front, ceiling + roofBase),
     plate(roofCrown.half, roofCrown.back, roofCrown.front, ceiling + roofTop));
@@ -158,28 +161,29 @@ function buildCargo(scene, root, mat, k, part, shaped, drop) {
 }
 
 function buildCockpit(scene, root, mat, k, part, shaped) {
-  // Orange cockpit rim around an inset floor, a seat and an instrument panel.
-  part(root, mat.dark, [27, 1.8, 45], [0, 11.8, 35]);
+  // Orange cockpit rim around an inset floor, a seat and an instrument panel, all moved forward by the stretch (S181): the rim
+  // and floor reach back to the hull, so the stretch is a longer deck.
+  const S = SHELL.stretch, ahead = (material, size, [x, y, z], turn) => part(root, material, size, [x, y, z + S], turn);
+  part(root, mat.dark, [27, 1.8, 45 + S], [0, 11.8, 35 + S / 2]);
   for (const side of [-1, 1]) {
     shaped(root, mat.orange, 'cockpit-rim', [[side * 12, 11, 12], [side * 18, 8, 12], [side * 17, 19, 12], [side * 12, 19, 12]],
-      [[side * 11, 12, 64], [side * 14.3, 11, 64], [side * 14, 18.6, 64], [side * 11, 18.6, 64]]);
+      [[side * 11, 12, 64 + S], [side * 14.3, 11, 64 + S], [side * 14, 18.6, 64 + S], [side * 11, 18.6, 64 + S]]);
   }
-  part(root, mat.orange, [28, 7, 8], [0, 14, 62]);
-  part(root, mat.trim, [12, 4, 12], [0, 14, 34]);
-  part(root, mat.grey, [12, 11, 4], [0, 19, 28], [-0.24, 0, 0]);
-  part(root, mat.dark, [23, 6, 9], [0, 14.5, 55], [-0.46, 0, 0]);
-  for (const x of [-6, 0, 6]) part(root, mat.steel, [3.8, 0.8, 2.3], [x, 17.5, 54], [-0.46, 0, 0]);
+  ahead(mat.orange, [28, 7, 8], [0, 14, 62]);
+  ahead(mat.trim, [12, 4, 12], [0, 14, 34]);
+  ahead(mat.grey, [12, 11, 4], [0, 19, 28], [-0.24, 0, 0]);
+  ahead(mat.dark, [23, 6, 9], [0, 14.5, 55], [-0.46, 0, 0]);
+  for (const x of [-6, 0, 6]) ahead(mat.steel, [3.8, 0.8, 2.3], [x, 17.5, 54], [-0.46, 0, 0]);
   const canopy = new BABYLON.TransformNode('canopy', scene);
   const glass = SHELL.canopy;
   canopy.kind = 'cockpit';
   canopy.parent = root;
-  canopy.position.set(0, glass.y * k, (glass.z + glass.length) * k);
+  canopy.position.set(0, glass.y * k, (glass.z + S) * k);
   // A raised canopy of glass you can see the pilot through (S174): a roof, a sloping windscreen at the front, a window each side
-  // and one behind, in a steel frame, on the steel rails it closes onto. It is hinged at its front edge (S180): every piece sits
-  // behind the hinge, and opening swings its back up toward the nose, so it never folds back into the hump behind it.
+  // and one behind, in a steel frame, on the steel rails it closes onto. It is hinged at its rear edge and its front lifts (S181).
   const pane = root.material('#a8dcff', { shine: 0.7 });
   pane.alpha = 0.3;
-  const lid = (material, size, [x, y, z], turn) => part(canopy, material, size, [x, y, z - glass.length], turn);
+  const lid = (material, size, at, turn) => part(canopy, material, size, at, turn);
   for (const x of [-1, 1]) lid(mat.steel, [2.4, 3, 42], [x * 12.6, 0, 21]);
   for (const z of [0, 42]) lid(mat.steel, [27, 3, 2], [0, 0, z]);
   lid(pane, [24, 1.2, 26], [0, 14, 14]);
@@ -192,7 +196,7 @@ function buildCockpit(scene, root, mat, k, part, shaped) {
     lid(mat.steel, [2, 2, 26], [x * 12.5, 14, 14]);
   }
   lid(mat.steel, [27, 2, 2], [0, 14, 27]);
-  return hinge(canopy, 0, glass.open);
+  return hinge(canopy, 0, -glass.open);
 }
 
 export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
@@ -212,7 +216,7 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   // The pilot: sits in the seat, seen through the glass; the station shows him while he is aboard.
   const pilot = makePerson(scene);
   pilot.parent = root;
-  pilot.position.set(0, 16 * k - pilot.legs[0].position.y, 31 * k);
+  pilot.position.set(0, 16 * k - pilot.legs[0].position.y, (31 + SHELL.stretch) * k);
   pilot.legs.forEach(leg => { leg.rotation.x = -1.3; });
   pilot.arms.forEach(arm => { arm.rotation.x = -1.0; });
   pilot.setEnabled(false);
