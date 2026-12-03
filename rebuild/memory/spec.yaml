@@ -2222,16 +2222,17 @@ ideas:
     area: farm
     kind: feature
     status: shaped
-    want: "Logs in the wood storage never come back out: they are spent to build, fences first and more later"
+    want: "Logs are spent to build: fences first, more later (changed 2026-12-03, S230: a storage gives its logs back, so they are no longer only spent)"
     questions: "How many logs per fence section (the old farm: one)?; Does he build fences only round the dirt, as in the old farm, or anywhere?"
   - id: S230
     said: "the wood storage works the same as the crates. open it up shows the white circles. i guess it doesnt have to be wood. just storage. sorry to change but it makes more sense. a storage has double the spots of a crate."
     date: 2026-12-03
     area: inventory
     kind: change
-    status: shaped
-    want: "A storage (for anything, not only wood) works like a crate: tap it open and its white circles show, with double a crate's spots (10 to a crate's 5)"
-    questions: "Can things be taken back out of a storage like a crate, so logs are no longer only spent (S229)?; Is it built at places with trees, and from what (logs)?; Does a storage travel, or does it stay where it is built?"
+    status: agreed
+    want: "A storage (for anything, not only wood) works like a crate: tap it open and its white circles show, with double a crate's spots (10 to a crate's 5), and things come back out. It costs 50 logs, is built anywhere on a planet, and stays there: buildings never go on the ship or to another planet (yet)"
+    questions: "answered 2026-12-03: things can be taken out; built anywhere; 50 logs; it stays on its planet, buildings can't be transported yet"
+    seen_when: "build a storage on chicken planet with 50 logs, put logs in and take one out; it is not in the ship and still there when he comes back"
   - id: S231
     said: "You can build crates with the wood."
     date: 2026-12-03
@@ -2255,6 +2256,14 @@ ideas:
     want: "A log can be lifted and moved with the Force like a crate: into a storage, a crate or the trailer, or set down on the ground"
     questions: none
     seen_when: "hold a log: it floats; drop it on a storage and it goes in"
+  - id: S234
+    said: "a dock will have a building attached to it for now on that you need to add to the asset. its a workbench. it has a little 3d printer on it. clicking it opens white spots like everywhere else with small models of the buildings that you can build. click and hold the building you can drag it and place it. if there isnt enough (clicking the workbench is the only way to know if you have enough, if there is enough it goes from greyed out to fully colored."
+    date: 2026-12-03
+    area: kit
+    kind: feature
+    status: shaped
+    want: "Every dock has a workbench with a little 3D printer on it. Tap it and white spots open with small models of the buildings he can build; a model is grey until he has enough to build it, then in full colour. Hold a coloured model to drag the building out and place it"
+    questions: "Which logs count as enough: those in the storages and crates on this planet, or only near the dock?; The station's dock too, or only planets' docks?; Is the storage the first model, with crates (S231) and fences (S229) beside it?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
