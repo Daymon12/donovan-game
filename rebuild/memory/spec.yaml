@@ -1238,10 +1238,17 @@ ideas:
     status: planned
     step: R6
     want: "While you move something with the force (a building, the ship, a crate), a placement grid on the floor shows the squares it would take up: green where it can be set down, red where it cannot, like the placement ghost in building games. It is part of the force, so it works the same everywhere"
+    answered: "ok just show around the thing as white grids any lines on the grid that make it so you can set it will turn red (owner 2026-12-02): no snapping, the squares just show; white lines round and under it, the lines of a square that stops it being set down turn red"
     questions: none
-    seen_when: "tap the back of the ship and its ramp folds down and the circles show; tap again and they go; tap the front and the cockpit and the bin shut and he is in; climbing out lifts the cockpit open"
-    agreed: "Owner said yes, build it (2026-12-02), with the defaults: the cockpit opens when he climbs out and shuts when he gets in (with the bin); every ship, built ones too, gets the opening at its tail and the canopy over its cockpit part"
-    built: "Built blocky 2026-12-02: kit/ship/bay.js on every ship (ramp, canopy hinged at its rear edge, seat and dashboard of buttons); the station hides the circles while the bin is shut, and starts with the bin open so a new player sees them"
+    seen_when: "lift a building or the ship: white grid squares round it, red edges where it cannot be set down; let go in a good spot and it goes there"
+    built: "Built 2026-12-02: kit/grid.js drawn from the station's layout.cells (the force asks the mode which squares are bad); for buildings and the ship"
+  - id: S131
+    said: "cant set it down like what lines of the grid is failing the accept. next to the x by your guy have a checkmark. it lights up when its in a good spot. clicking the button sets it there"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: dropped
+    why: "The owner took it back the same hour (actaully dont need the checkmark sorry. if its good and you release it will go there): the red grid lines say what is wrong, and letting go in a good spot sets it down"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

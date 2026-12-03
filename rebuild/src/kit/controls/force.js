@@ -12,8 +12,6 @@
 //   rules.settle()          puts it back exactly where it came from; true when it did. A tap that is not a target does this.
 //   rules.canDiscard()      optional: whether it may be deleted (cargo yes, a chicken never): shows the X beside the player.
 //   rules.rotate()          optional: turns it (a building, a ship part): shows the rotate emblem beside the player.
-//   rules.canPut(at)        optional: whether it may be set down at `at`; shows a check mark beside the player that lights up
-//                           when it can, and sets it down there when pressed (S130).
 //   rules.hover(at)         optional: called each frame with where it floats, so the mode can mark where it would land.
 
 export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9 });
@@ -56,7 +54,6 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     const list = [];
     if (rules.rotate && (rules.canRotate?.() ?? true)) list.push({ id: 'rotate', press: () => rules.rotate() });
     if (rules.canDiscard?.()) list.push({ id: 'delete', press: () => discard() });
-    if (rules.canPut) list.push({ id: 'confirm', press: () => put(state.at, null), lit: () => rules.canPut(state.at) });
     choices?.show(list);
   };
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());

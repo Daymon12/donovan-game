@@ -129,11 +129,6 @@ export function stationLifting({ game, s, scene = null }) {
       if (building) building.node.rotation.y = L.quarter(building.node.rotation.y);
     },
     canRotate: () => !!building,
-    // The check mark's light: can it be set down where it is going?
-    canPut(at) {
-      if (building) return L.fits(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn: quarter(building.node.rotation.y) });
-      return !!where(at, null);
-    },
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
       if (building) return true; // (any clear floor is a place for a building: a tap there puts it down)
