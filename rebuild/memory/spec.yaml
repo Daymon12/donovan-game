@@ -2154,33 +2154,75 @@ ideas:
     date: 2026-12-03
     area: assets
     kind: feature
-    status: shaped
-    want: "The next assets are the tools that change the ground, starting with the axe (the old farm also had the shovel to dig and the pickaxe for rocks)"
-    questions: "After the axe, which tools and in what order: shovel, pickaxe?; Does he have the axe from the start, or find or buy it?"
+    status: agreed
+    want: "The next assets are the tools that change the ground: the axe, the shovel and the pickaxe, all his from the start"
+    questions: "answered 2026-12-03: he has an axe, and the shovel and pickaxe as well"
+    seen_when: "on a planet with trees he chops with the axe, digs with the shovel and breaks rock with the pickaxe, without getting them first"
   - id: S222
     said: "click a tree, chop down the tree. you chop the tree down with the ax. 2 logs drop on the ground."
     date: 2026-12-03
     area: farm
     kind: feature
-    status: shaped
-    want: "Tap a tree: he walks over and chops it down with the axe, and 2 logs drop on the ground beside it"
-    questions: "Does the tree leave its square as grass and never grow back, as in the old farm?; Only on chicken planet, or on any planet with trees?"
+    status: agreed
+    want: "On any place with trees, tap a tree: he walks over and chops it down with the axe, 2 logs drop on the ground beside it, and its square is grass; trees never grow back"
+    questions: "answered 2026-12-03: any place with trees; it leaves grass; they don't grow back (seeds later, S225)"
+    seen_when: "tap a tree on chicken planet: he chops it, 2 logs lie on the grass where it stood"
   - id: S223
     said: "click one picks it up bring it to the wood storage."
     date: 2026-12-03
     area: farm
     kind: feature
-    status: shaped
-    want: "Tap a log to pick it up (one in his arms) and carry it to the wood storage; tapping the storage puts it in"
-    questions: "One log at a time, or can he carry more?; Can the Force move logs, and can logs go in crates, the trailer or the ship like other cargo?"
+    status: agreed
+    want: "Tap a log to pick it up, one at a time, and carry it to the wood storage; tapping the storage puts it in"
+    questions: "answered 2026-12-03: one at a time; the trailer and crates are S227 and S228"
+    seen_when: "tap a log: it is in his arms; tap the wood storage: it goes in and the storage shows one more"
   - id: S224
     said: "a new asset not in the old game is wood storage. wood storage can hold 20 wood"
     date: 2026-12-03
     area: assets
     kind: feature
     status: shaped
-    want: "A new wood storage holds up to 20 logs; it shows how full it is, and a log brought to a full one stays in his arms"
-    questions: "Where does it stand (on the farm's yard, at the dock), and can he move it with the Force like other buildings?; Can he take logs back out, and what is the wood for (fences, building)?; One storage, or can he build more?"
+    want: "Any place with trees lets him build a wood storage, which holds up to 20 logs; it shows how full it is, a log brought to a full one stays in his arms, and logs never come back out (S229)"
+    questions: "answered 2026-12-03: built at places with trees; logs can't be taken out, they are spent on building; still open: Does building one cost anything, and can he build more than one?; Can he move it with the Force like the station's buildings?"
+  - id: S225
+    said: "They dont grow back, there will be seeds in the future for that."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: raw
+  - id: S226
+    said: "it leaves the grass, you dig the grass to make dirt."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: agreed
+    want: "A chopped tree's square is grass; digging grass with the shovel makes it dirt"
+    questions: none
+    seen_when: "chop a tree, then dig its square: grass, then dirt"
+  - id: S227
+    said: "logs get carried one at a time, a trailer can hold six"
+    date: 2026-12-03
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "The trailer can carry six logs"
+    questions: "Are the six logs in place of its four boxes (like the tractor, S220), or in a box?; Since everything must be crated to travel (S228), do the trailer's logs stay on the planet, or go into the ship only in a crate?"
+  - id: S228
+    said: "logs can go in crates (crates have 5 slots, 5 logs per slot) they must be in a box to go on the ship. everything must be crated to be transported."
+    date: 2026-12-03
+    area: inventory
+    kind: rule
+    status: shaped
+    want: "A crate has 5 slots of 5 logs each (25 logs); logs, like everything else, go on the ship only in a crate"
+    questions: "Does every crate get 5 slots for every item (rocks too), or only for logs?; The jeep, trailer and tractor ride in the ship uncrated today: are vehicles the one exception?"
+  - id: S229
+    said: "no he cant take logs out, they are used as a way to build. building fences for now. more to come"
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Logs in the wood storage never come back out: they are spent to build, fences first and more later"
+    questions: "How many logs per fence section (the old farm: one)?; Does he build fences only round the dirt, as in the old farm, or anywhere?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -2378,3 +2420,8 @@ guardrails:
     from: S112, G25, P4
     status: built
     built_by: "src/kit/controls/force.js and walker.js, collide.js, touch.js; test: the force lives in kit and the station only supplies rules"
+  - id: G28
+    rule: "Nothing goes on the ship loose: every item travels in a crate (vehicles may be the exception, S228 asks); a test loads the ship and finds no uncrated item aboard"
+    why: "the owner's rule (2026-12-03): everything must be crated to be transported"
+    from: S228
+    status: proposed
