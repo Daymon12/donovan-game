@@ -3,6 +3,7 @@
 // flying back to its docking spot lines it up, lands it on its spot and runs the landing (the bay opens, the cargo comes out).
 // Walking up the ramp into the hold on foot gets him in: the cargo packs in and he takes his seat, the jeep stays out (S173,
 // src/modes/station/loading.js). Aboard he is seen in the cockpit, and a pinch pulls back further (S174).
+// At the dock he always gets out by the cockpit and walks to the ladder; walking to the cockpit gets him in (S178).
 import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
 
 run({
@@ -77,5 +78,42 @@ run({
     for (let i = 0; i < 20; i++) place.camera.zoom(0.5);
     assert.ok(place.camera.distance > TUNING.camera.farthest, 'pinched out, the camera goes further back than on foot');
     assert.ok(place.camera.distance <= TUNING.camera.flying);
+  },
+  'at the dock he always gets out by the cockpit, even after driving the jeep in, and walks to the ladder; the jeep drives out (S178)': () => {
+    const { s, scene, place, tap } = enter();
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    const space = scene.meshes.find(m => m.name === 'space'), dock = s.layout.get('ship');
+    const press = (type, at) => {
+      scene.pickResult = { hit: true, pickedMesh: space, pickedPoint: { x: at.x, y: 0, z: at.z } };
+      place.parts.actions.handle({ type, x: 5, y: 5 });
+    };
+    tap(s.jeepKit.jeep);
+    assert.equal(s.jeepKit.driving, true);
+    tap(s.ship, s.layout.local('ship', [0, 40])); // (drive it in: it loads, he takes his seat)
+    for (let i = 0; i < 5000 && !s.aboard; i++) place.update(16);
+    assert.equal(s.aboard, true);
+    press('hold', { x: dock.x - 1200, z: dock.z + 1400 });
+    step(300);
+    place.parts.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    press('tap', dock);
+    for (let i = 0; i < 3000 && s.flight.state !== 'docked'; i++) place.update(16);
+    step(3);
+    assert.equal(s.jeepKit.driving, false, 'he is not in the jeep');
+    assert.ok(Math.abs(s.player.position.y - TUNING.scaffold.height) < 2, 'he climbed out of the cockpit onto the scaffold');
+    const top = s.scaffold.ladder.ladder.top, gap = () => Math.hypot(s.player.position.x - top.x, s.player.position.z - top.z);
+    const start = gap();
+    step(200);
+    assert.ok(gap() < start && gap() < 10, 'and walked along it to the top of the ladder');
+    for (let i = 0; i < 4000 && s.loading.busy; i++) place.update(16);
+    assert.equal(s.jeepKit.park.inside, false, 'the jeep drove out by itself');
+  },
+  'walking up the scaffold to the cockpit gets him in, like tapping the ship (S178)': () => {
+    const { s, place } = enter();
+    const gangway = s.scaffold.boardingPoint(-1), top = s.scaffold.ladder.ladder.top;
+    s.player.position.set(top.x, TUNING.scaffold.height, top.z);
+    place.update(16);
+    s.walker.goTo(gangway);
+    for (let i = 0; i < 5000 && !s.aboard; i++) place.update(16);
+    assert.equal(s.aboard, true, 'he walked up to the cockpit and took his seat');
   },
 });

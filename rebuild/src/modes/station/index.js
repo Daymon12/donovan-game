@@ -66,6 +66,7 @@ export default {
         if (starter) addShuttleCollision(s.blockers, s);
         s.scaffold = starter ? buildScaffold(scene, s) : null;
         walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
+        s.walker = walker; // (the landing sends him along the scaffold, loading.js)
         s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();

@@ -1714,6 +1714,17 @@ ideas:
     questions: none
     seen_when: "fly back to the dock: as it lands he steps out onto the scaffold and can move while the cargo and jeep come out"
     built: "Built 2026-12-03 (station/loading.js ontoScaffold): at the station's dock he stands on the scaffold by the cockpit, free to move, as the unloading runs; with no dock the ramp walk-out stays"
+  - id: S178
+    said: "check the code. if he is in the jeep he backs out inside the jeep, but if he isnt in the jeep he goes out the cockpit. he should always go out the cockpit on a dock. and he should start walking to the blue circle. also walking to the cockpit will get him into the loading animation as well"
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "At a dock he always gets out by the cockpit, even when he came in driving the jeep (the jeep then drives out on its own); once out he sets off walking to the marked spot on the scaffold (the top of its ladder); and walking up the scaffold to the cockpit gets him in, running the loading like a tap on the ship"
+    questions: none
+    seen_when: "drive the jeep in, fly, land at the dock: he steps out of the cockpit and walks to the ladder while the jeep drives out empty; walk back to the cockpit and it loads and he takes his seat"
+    built: "Built 2026-12-03 (station/loading.js): ontoScaffold for every landing at the dock, a walk to the ladder's top, and the cockpit gangways as a walk-in trigger"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

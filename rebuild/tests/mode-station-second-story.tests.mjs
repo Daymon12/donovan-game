@@ -688,14 +688,13 @@ run({
 
     gesture('tap', s.ship);
     for (let i = 0; i < 600 && park.inside; i++) step(1);
-    assert.equal(kit.driving, true, 'he takes the jeep out in the driver seat');
+    assert.equal(kit.driving, false, 'at the dock he gets out by the cockpit, not in the jeep (S178)');
     const wheel = jeep.wheels[0].rotation.x;
     step(15);
-    assert.ok(jeep.wheels[0].rotation.x > wheel, 'the wheels roll forward on the ramp');
+    assert.ok(jeep.wheels[0].rotation.x > wheel, 'the jeep drives out nose first, its wheels rolling forward on the ramp');
     step(400);
     assert.equal(park.inside, false);
     assert.equal(s.exiting, false);
-    assert.equal(kit.driving, true);
     assert.equal(s.station.jeep.facingOut, true);
     assert.equal(save.ship.jeep, undefined);
   },
