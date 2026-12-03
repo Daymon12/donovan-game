@@ -505,4 +505,20 @@ run({
     step(200);
     assert.equal(park.inside, true, 'a tap on the empty square does not unload the jeep from the ship');
   },
+  'loading sweeps up the loose crates lying round the ship into its free slots; one far away stays, and a full ship leaves them (S147)': () => {
+    const { s, scene, place, byKind } = enter();
+    const L = s.layout, box = L.box('ship'), loose = home.looseOf(s.station);
+    loose.push({ item: 'rock', count: 2, x: box.x + 30, z: box.z - 60 }, { item: 'rock', count: 1, x: -600, z: -300 });
+    s.cargo.refresh();
+    const rocksNow = () => s.save.ship.slots.filter(x => x?.item === 'rock').reduce((n, x) => n + x.count, 0), before = rocksNow();
+    const mesh = scene.meshes.find(m => { for (let x = m; x; x = x.parent) if (x === s.ship) return true; return false; });
+    scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: L.local('ship', [0, -60]) };
+    place.parts.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let i = 0; i < 4000 && s.loading.busy; i++) place.update(16);
+    assert.equal(loose.length, 1, 'the crate by the ship went in, the one far away stayed on the floor');
+    assert.equal(loose[0].x, -600);
+    assert.equal(rocksNow(), before + 2, 'and its two rocks are in the slots of the ship');
+    assert.equal(s.loading.nodes().length, s.save.ship.slots.filter(Boolean).length, 'and was stacked with the rest');
+    assert.equal(byKind('slot').length, 0);
+  },
 });

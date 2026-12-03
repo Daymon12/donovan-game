@@ -35,6 +35,22 @@ export function intoShip(save, lists, station = homeOf(save)) {
 // Crates left on the open floor, not on a spot (S111): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
 export const looseOf = station => (station.floor.loose ??= []);
 
+// The loose crates for which near(x, z) is true go into the ship's free slots (S147: loading sweeps up what lies round the ship). One that
+// has no room stays where it is. Returns how many went in.
+export function scoopLoose(save, lists, near, station = homeOf(save)) {
+  if (!canAct(save, station)) return 0;
+  let n = 0;
+  const loose = looseOf(station);
+  for (let i = loose.length - 1; i >= 0; i--) {
+    const { item, count, x, z } = loose[i];
+    if (!near(x, z) || put(structuredClone(save.ship), lists, item, count) !== 0) continue;
+    put(save.ship, lists, item, count);
+    loose.splice(i, 1);
+    n++;
+  }
+  return n;
+}
+
 // Sets what the player carries down on the open floor at { x, z }. False when the floor has no room for another loose crate.
 export function ontoFloor(save, at, station = homeOf(save)) {
   const held = save.hands;

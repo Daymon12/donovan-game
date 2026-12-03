@@ -1429,9 +1429,10 @@ ideas:
     status: planned
     step: R6
     want: "Tapping the square swells its outline for a moment, and the jeep parks with him still in the seat (he does not get out); climbing out of the ship lands it and unloads by itself (the back opens, the boxes float out, the jeep drives out); the loose crates lying beside the ship are not its cargo, so they did not go in"
-    questions: "Should the ship also scoop up the loose crates lying close to it (inside its footprint) into its free slots when it loads, or only what is in its own slots?"
+    answered_scoop: "Yes, scoop them (owner 2026-12-02): loading also sweeps the loose crates lying inside the ship's footprint into its free slots (they then float in with the rest); one far away stays; with no free slot a crate stays on the floor"
+    questions: none
     seen_when: "tap the square and it swells; drive in, take off, climb out: the back opens, the boxes and the jeep come out"
-    built: "Built 2026-12-02: the square pulses when tapped, parking keeps him seated, climbing out unloads (the loose crates are not touched)"
+    built: "Built 2026-12-02: the square pulses when tapped, parking keeps him seated, climbing out unloads and loading scoops up loose crates round the ship (core/home.js scoopLoose)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

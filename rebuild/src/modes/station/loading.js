@@ -6,6 +6,7 @@
 // leaving (the ship hovers while he is aboard, in update). What is in the ship is still just the save's slots (core/home.js): this
 // only draws the move. The stack lives in the ship's own frame, so it goes with the ship.
 import { thing } from './cargo.js';
+import { scoopLoose } from '../../core/home.js';
 import { SIZE } from '../../kit/jeep.js';
 import { TUNING } from './tuning.js';
 
@@ -104,6 +105,10 @@ export function createLoading({ scene, s, game }) {
   // The jeep drives in first (when it is on its square or he is driving it), then the cargo.
   const load = (options = {}) => {
     board = !!options.board;
+    // Crates lying loose on the floor round the ship are swept up into its free slots first.
+    const around = L.box('ship');
+    const scooped = scoopLoose(save, lists, (x, z) => Math.abs(x - around.x) <= around.w / 2 && Math.abs(z - around.z) <= around.d / 2, s.station);
+    if (scooped) game.keep?.();
     const park = s.jeepKit.park;
     if (!park.inside && (park.onSquare || s.jeepKit.driving)) {
       mode = 'jeep';
