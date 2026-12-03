@@ -1646,6 +1646,14 @@ ideas:
     kind: feature
     status: raw
     want: "On the chicken planet a plague is eating the land; the chickens have to move. The player can teach them to be smart enough, or build the space station and bring the chickens there and let the plague take their planet (researching on the station what is destroying the land is part of it), or let the planet be destroyed and settle the Zombie Jeep planet instead"
+  - id: S172
+    said: "if i left the space station during the time i am expierementing and building out the game. i can do everything that i just explained. im just after you get your space station. So if i get into my spaceship right now, i will lift off. The next mechanic will be just flying around the space station area with the ship. and the docking procedure. you have to go out of the space station and go into warp drive to go to the speed of light to go to space rocks. where your galaxy lives. So now i want to work on just the animation of leaving the space station and flying around the space station."
+    date: 2026-12-03
+    area: space
+    kind: feature
+    status: shaped
+    want: "After lift-off the ship leaves the station (an animation out of the hangar), then the player flies it around the outside of the space station; flying back in is the docking procedure (later); going on to Space Rocks, where your galaxy is, means leaving the station's area and jumping to light speed (warp drive, later, R7). Work now: the leaving animation and flying around the station"
+    questions: "Where does the ship leave by: big doors in the back wall slide open and it flies out through them (suggested), or another way?; Outside, what do you see: the station floating in space as a blocky building with its hangar opening, the camera behind the ship (suggested)?; How do you fly: the same finger controls as the jeep (tap a spot and it flies there, hold and it follows your finger) on a flat plane round the station (suggested), or up and down too?; Is flying back into the hangar doors how you dock, landing back in the station where it was parked?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
