@@ -94,6 +94,11 @@ export default {
         s?.feel.update(dtMs);
         s?.force?.update(dtMs);
         s?.scaffold?.update();
+        follow?.reach(s?.aboard ? TUNING.camera.flying : TUNING.camera.farthest);
+        if (s?.ship.pilot) { // (he sits in the cockpit while he is aboard, in his own jacket, S174)
+          s.ship.pilot.setEnabled(!!s.aboard);
+          s.ship.pilot.jacket.diffuseColor = s.player.jacket.diffuseColor;
+        }
         follow?.update(dtMs);
         s?.inspection.update();
       },

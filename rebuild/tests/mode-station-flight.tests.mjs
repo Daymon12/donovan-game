@@ -2,7 +2,7 @@
 // the ship up and out over the walls, its scaffold stays at the dock, a tap on the ship in mid-flight does not climb out, and
 // flying back to its docking spot lines it up, lands it on its spot and runs the landing (the bay opens, the cargo comes out).
 // Walking up the ramp into the hold on foot gets him in: the cargo packs in and he takes his seat, the jeep stays out (S173,
-// src/modes/station/loading.js).
+// src/modes/station/loading.js). Aboard he is seen in the cockpit, and a pinch pulls back further (S174).
 import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
 
 run({
@@ -53,5 +53,16 @@ run({
     assert.equal(s.loading.nodes().length, n, 'the boxes are packed in the hold');
     assert.equal(s.ship.bay.open, false, 'the bay is shut');
     assert.equal(s.jeepKit.park.inside, false, 'and the jeep stayed out');
+  },
+  'aboard, he is seen sitting in the cockpit, and a pinch pulls the camera much further back for flying (S174)': () => {
+    const { s, place, tap } = enter();
+    assert.equal(s.ship.pilot.enabled, false, 'nobody in the cockpit while he is on foot');
+    tap(s.ship, s.layout.local('ship', [0, 40]));
+    for (let i = 0; i < 4000 && !s.aboard; i++) place.update(16);
+    place.update(16);
+    assert.equal(s.ship.pilot.enabled, true, 'aboard, he sits in the cockpit under the glass');
+    for (let i = 0; i < 20; i++) place.camera.zoom(0.5);
+    assert.ok(place.camera.distance > TUNING.camera.farthest, 'pinched out, the camera goes further back than on foot');
+    assert.ok(place.camera.distance <= TUNING.camera.flying);
   },
 });

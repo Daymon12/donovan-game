@@ -11,7 +11,7 @@ export const TUNING = Object.freeze({
   // The room, and its walls: the back and side walls stand tall so it feels like looking into a room of the station; the
   // front is a low lip so you can see in (S113). Pinch zooms out to the farthest distance to see the whole room.
   room: { width: 1500, depth: 1100, wall: 70, tall: 420 },
-  camera: { distance: 900, farthest: 1900 },
+  camera: { distance: 900, farthest: 1900, flying: 4200 }, // (flying: how far a pinch pulls back while he flies the ship, S174)
   start: { x: 0, z: -120 },
   // (nose: how far in front of the ship's middle he stands to climb in at its front, S129)
   // (cell: a grid square of the ship, 88 so a jeep fits inside its cargo bay, S137; lift: how far it rises when he is aboard, as if

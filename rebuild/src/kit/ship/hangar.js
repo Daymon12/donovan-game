@@ -6,6 +6,7 @@
 // same. A ship built in the ship builder keeps the block look (kit/ship/model.js).
 import { modelRoot, place, glow } from '../paint.js';
 import { hinge } from './bay.js';
+import { makePerson } from '../person.js';
 
 // The cargo opening, as drawn at 40 to a grid square: how wide and tall (the jeep has to fit through it, S137).
 export const BAY = Object.freeze({ w: 36, h: 40.5, d: 70, floor: -5, hinge: -6, ramp: 42 });
@@ -173,9 +174,22 @@ function buildCockpit(scene, root, mat, k, part, shaped) {
   canopy.kind = 'cockpit';
   canopy.parent = root;
   canopy.position.set(0, glass.y * k, glass.z * k);
-  part(canopy, mat.glass, [24, 2.4, 42], [0, 0, 21]);
+  // A raised canopy of glass you can see the pilot through (S174): a roof, a sloping windscreen at the front, a window each side
+  // and one behind, in a steel frame, on the steel rails it closes onto.
+  const pane = root.material('#a8dcff', { shine: 0.7 });
+  pane.alpha = 0.3;
   for (const x of [-1, 1]) part(canopy, mat.steel, [2.4, 3, 42], [x * 12.6, 0, 21]);
   for (const z of [0, 42]) part(canopy, mat.steel, [27, 3, 2], [0, 0, z]);
+  part(canopy, pane, [24, 1.2, 26], [0, 14, 14]);
+  part(canopy, pane, [24, 1.2, 20.5], [0, 7, 34.5], [0.75, 0, 0]);
+  part(canopy, pane, [24, 14, 1.2], [0, 7, 1]);
+  for (const x of [-1, 1]) {
+    part(canopy, pane, [1.2, 14, 26], [x * 12, 7, 14]);
+    part(canopy, pane, [1.2, 8, 10], [x * 12, 4, 31]);
+    for (const z of [1, 27]) part(canopy, mat.steel, [2, 14, 2], [x * 12.5, 7, z]);
+    part(canopy, mat.steel, [2, 2, 26], [x * 12.5, 14, 14]);
+  }
+  part(canopy, mat.steel, [27, 2, 2], [0, 14, 27]);
   return hinge(canopy, 0, -glass.open);
 }
 
@@ -193,6 +207,13 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   const lid = buildCockpit(scene, root, mat, k, part, shaped);
   const jets = addJets(scene, root, k);
 
-  Object.assign(root, { bay, canopy: lid, jets, hinges: [bay, lid, jets], kind: 'ship', size: { w: 130 * k, h: 140 * k }, parts: [] });
+  // The pilot: sits in the seat, seen through the glass; the station shows him while he is aboard.
+  const pilot = makePerson(scene);
+  pilot.parent = root;
+  pilot.position.set(0, 16 * k - pilot.legs[0].position.y, 31 * k);
+  pilot.legs.forEach(leg => { leg.rotation.x = -1.3; });
+  pilot.arms.forEach(arm => { arm.rotation.x = -1.0; });
+  pilot.setEnabled(false);
+  Object.assign(root, { bay, canopy: lid, jets, pilot, hinges: [bay, lid, jets], kind: 'ship', size: { w: 130 * k, h: 140 * k }, parts: [] });
   return root;
 }

@@ -10,13 +10,19 @@ export function makeFollowCamera(scene, target, { tuning = TUNING } = {}) {
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
   camera.maxZ = 10000;
-  const farthest = tuning.farthest ?? TUNING.farthest, ease = tuning.ease ?? TUNING.ease;
+  let farthest = tuning.farthest ?? TUNING.farthest;
+  const ease = tuning.ease ?? TUNING.ease;
   let want = tuning.distance;
   return {
     camera,
     // Fingers apart (scale above 1) zoom in; together, out.
     zoom(scale) {
       want = Math.min(farthest, Math.max(tuning.distance, want / scale));
+    },
+    // How far a pinch may pull back (more while flying a ship, S174); closer than the view is now, it eases in to it.
+    reach(far) {
+      farthest = far;
+      want = Math.min(want, farthest);
     },
     get distance() {
       return want;

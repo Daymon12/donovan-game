@@ -1670,6 +1670,17 @@ ideas:
     questions: none
     seen_when: "walk up the open ramp into the hold: the boxes float in, the bay shuts, he is in his seat and it lifts off"
     built: "Built 2026-12-03 (station/loading.js): it counts when he walks in from outside onto the hold's floor (not jetting over it or on the roof, not walking out after a landing)"
+  - id: S174
+    said: "good job it works. two things. when you get in, the zoom  out pinch should work so you can adjust the camera up more so he can fly around. also you should see the guy in the cockpit. and there should be the cockpit being closed and it looks like glass and you can see him. have a front and side windows. in the image is a terrible mockup what i mean."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "Aboard, a pinch zooms the camera much further out so he can fly around; he is seen sitting in the cockpit; the closed canopy is glass you can see him through, with a windscreen at the front and windows at the sides"
+    questions: none
+    seen_when: "get in: he sits in the cockpit under a glass canopy with front and side windows; pinch out and the camera pulls well back"
+    built: "Built 2026-12-03: the camera can pull back to 4200 while he is aboard (kit/camera.js reach), a raised see-through canopy (roof, sloping windscreen, side and rear windows in a steel frame) and a pilot in the seat in his own jacket while he is aboard (kit/ship/hangar.js)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

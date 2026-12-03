@@ -210,5 +210,11 @@ run({
     assert.deepEqual([person.position.z], [70]);
     assert.equal(w.climbing, false);
     person.dispose();
-  }
+  },
+  'the hangar ship has a glass canopy you can see through and a pilot in the seat, hidden until someone is aboard (S174)': () => {
+    const ship = buildHangarShip(scene, { cell: 40 });
+    assert.ok(ship.pilot && ship.pilot.enabled === false, 'a pilot, hidden at first');
+    assert.ok(scene.materials.some(m => m.alpha > 0 && m.alpha < 0.5), 'see-through glass');
+    ship.dispose();
+  },
 });
