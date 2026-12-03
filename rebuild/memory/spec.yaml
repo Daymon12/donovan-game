@@ -1336,7 +1336,9 @@ ideas:
     kind: feature
     status: shaped
     want: "The jeep (from the Zombie Jeep and Mountain games) is in the space station, and the player can get in and drive it up the ramp into the ship's cargo bay"
-    questions: "How do you get in the jeep (tap it, walk up to it)?; Is it driven with the same finger controls as the rest of the game (tap or hold the floor and it goes there), the way the old Zombie Jeep steers?; Does it park in the bay by itself when it gets there, and can it be driven out again?"
+    said_more: "yeah i am happy with how the jeep drives and its mechanics"
+    answered_more: "The jeep drives exactly as in the old Zombie Jeep and Mountain games (their steering and mechanics are kept as they are); it is ported into the shared kit so the station and every planet use the same one"
+    questions: "How do you get in the jeep: tap it and he climbs in (and tap again to get out), like the ship?; Does the jeep park itself when it is driven up the ramp into the bay, and can it be driven back out?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
