@@ -78,7 +78,7 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
     // on the floor (the ramp is as long as TUNING.slots.ramp leaves it).
     rampPoint: which => {
       const tail = -shipSize().h / 2, ramp = TUNING.slots.ramp;
-      const z = { foot: tail - ramp + 4, hinge: tail, inside: tail + 44, approach: tail - ramp - 60 }[which];
+      const z = { foot: tail - ramp + 4, hinge: tail, inside: tail + 70, approach: tail - ramp - 60 }[which];
       return L.local('ship', [0, z]);
     },
     // Slot i of the ship's slots, on the floor (pose: where the ship is held in the air, so the circles follow it), and the spot

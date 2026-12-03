@@ -1444,6 +1444,17 @@ ideas:
     questions: none
     seen_when: "put a crate near a circle and it is in it; take off and the jets glow red and ripple"
     built: "Built 2026-12-02: station/snap.js (every move and on opening; a drop near a ship circle goes into the ship), the hangar ship's two engines with red flames and a core that spool up, ripple and sway while aboard (kit/ship/hangar.js)"
+  - id: S149
+    said: "ok you are doing an amazing job. i havent been consistant and indecisive. put 4 boxes in the space stations circles. have the boxes sit differently. the jeep goes in first then the boxes afterwards stacked at the very end. so the jeep pulls all the way to the front as much as possible. then the boxes are loaded in the back"
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "Four boxes sit in the ship's circles; loading puts the jeep in first, pulled all the way to the front of the hold as far as it goes, and then the boxes are loaded in the back: stacked at the very end of the hold, by the door"
+    questions: none
+    seen_when: "four crates on the circles; load: the jeep goes right to the front of the hold, the crates stack by the door"
+    built: "Built 2026-12-02: the jeep parks 70 in from the door, against the front of the hold; the stack is the first thing inside the door (three wide, up); the four crates are in the owner's preview save (the ship's four slots)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

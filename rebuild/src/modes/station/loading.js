@@ -1,13 +1,12 @@
-// Loading and unloading the ship (S144, S145): a tap on the back of the ship runs it like a packing truck. Shutting the back: the
-// jeep drives in first if it is on its square, then what is on the cargo circles floats up the ramp and over the jeep one after
-// another and stacks against the back wall of the hold (crates, then the chickens), and the bay shuts. Opening the back is the other
-// way round: the bay opens, the stack floats back out to the circles it came from, then the jeep drives out. Driving the jeep in
+// Loading and unloading the ship (S144, S145, S149): a tap on the back of the ship runs it like a packing truck. Shutting the back: the
+// jeep drives in first if it is on its square, all the way to the front of the hold, then what is on the cargo circles floats up the
+// ramp one after another and stacks at the very end of the hold, by the door (crates, then the chickens), and the bay shuts. Opening
+// the back is the other way round: the bay opens, the stack floats back out to the circles it came from, then the jeep drives out. Driving the jeep in
 // (a tap on the ship while he drives it) is the same, and then he takes his seat in the ship and it lifts off a little, as if
 // leaving (the ship hovers while he is aboard, in update). What is in the ship is still just the save's slots (core/home.js): this
 // only draws the move. The stack lives in the ship's own frame, so it goes with the ship.
 import { thing } from './cargo.js';
 import { scoopLoose } from '../../core/home.js';
-import { SIZE } from '../../kit/jeep.js';
 import { TUNING } from './tuning.js';
 
 const ease = t => t * t * (3 - 2 * t);
@@ -19,14 +18,13 @@ export function createLoading({ scene, s, game }) {
   const tail = () => -s.ship.size.h / 2;
   const floor = () => -5 * k(); // (the hold's floor, in the ship's frame)
   const ground = () => -TUNING.ship.y; // (the station floor, in the ship's frame)
-  const over = () => floor() + SIZE.h * TUNING.jeep.scale + size() / 2 + 8; // (high enough to float over the jeep in the hold)
   // The things in the slots, crates first, then the chickens, each with its place on the stack against the back wall.
   const cargo = () => save.ship.slots.map((slot, i) => (slot ? { slot, i } : null)).filter(Boolean)
     .sort((a, b) => Boolean(a.slot.who) - Boolean(b.slot.who)).map((one, n) => ({ ...one, stack: stackAt(n) }));
   const stackAt = n => ({
     x: ((n % H.columns) - (H.columns - 1) / 2) * (size() + 3),
     y: floor() + size() / 2 + Math.floor(n / H.columns) * size(),
-    z: -18 * k() - size() / 2 - 1,
+    z: tail() + size() / 2 + 2, // (the very end of the hold, just inside the door)
   });
   const make = ({ slot, i }) => {
     const node = thing(scene, lists, save, slot);
@@ -41,8 +39,7 @@ export function createLoading({ scene, s, game }) {
   const route = one => {
     const c = L.slotLocal(one.i), lift = H.float, at = ground() + size() / 2 + 3, top = floor() + size() / 2;
     return [{ x: c.x, y: at, z: c.z }, { x: c.x, y: at + lift, z: c.z }, { x: 0, y: at + lift, z: tail() - TUNING.slots.ramp + 4 },
-      { x: 0, y: top + lift, z: tail() }, { x: 0, y: over(), z: (tail() + one.stack.z) / 2 }, { x: one.stack.x, y: over(), z: one.stack.z },
-      one.stack];
+      { x: 0, y: top + lift, z: tail() }, { x: one.stack.x, y: top + lift + 6, z: one.stack.z }, one.stack];
   };
   const at = (path, t) => {
     const lengths = path.slice(1).map((p, j) => Math.hypot(p.x - path[j].x, p.y - path[j].y, p.z - path[j].z));
