@@ -183,7 +183,9 @@ export function createLoading({ scene, s, game }) {
   const load = (options = {}) => {
     const park = s.jeepKit.park;
     const loadJeep = !options.withoutJeep && !park.inside && (park.onSquare || s.jeepKit.driving);
-    if (loadJeep && !s.jeepFlock.fitsShip()) { s.feel.shake(s.trailer.node); return false; }
+    const staged = loadJeep && park.onSquare && s.trailer.onShipSquare();
+    if (loadJeep && !s.jeepFlock.fitsShip(staged)) { s.feel.shake(s.trailer.node); return false; }
+    if (staged && !s.trailer.hitchForLoad()) return false;
     board = !!options.board;
     if ((options.flock || options.board) && !(s.jeepKit.driving && s.trailer.towing())) collectFlock();
     if (board && !s.jeepKit.driving) park.leaveAtStation();

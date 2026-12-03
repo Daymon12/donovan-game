@@ -17,7 +17,7 @@ export function thing(scene, lists, save, slot) {
     hen.who = slot.who;
     return hen;
   }
-  return slot.single ? makeCargoItem(scene) : makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
+  return slot.single ? makeCargoItem(scene, slot.item) : makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
 }
 
 function padCargo(scene, lists, save, slot) {
@@ -62,6 +62,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     crate.scaling.setAll(TUNING.spots.fit); // (inside its circle)
     crate.position.set(0, 2, 0);
     crate.spot = i;
+    if (slot.single) crate.kind = 'loose-item';
     shown.push(crate);
   });
   // Crates left on the open floor, each where it was set down (S111). node.loose is its place in the station's list.

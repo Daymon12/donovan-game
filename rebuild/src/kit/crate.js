@@ -3,10 +3,11 @@ import { modelRoot, place } from './paint.js';
 
 const SIZE = 34;
 
-export function makeCargoItem(scene) {
+export function makeCargoItem(scene, item = 'rock') {
   const node = modelRoot('cargo-item', scene);
-  const rock = BABYLON.MeshBuilder.CreateSphere('unpacked-rock', { diameter: 23, segments: 3 }, scene);
-  place(rock, node.material('#9094a1'), node, 0, 10, 0).scaling.set(1.15, 0.8, 1);
+  const egg = item === 'egg', sphere = BABYLON.MeshBuilder.CreateSphere(`unpacked-${item}`, { diameter: egg ? 17 : 23, segments: egg ? 10 : 3 }, scene);
+  place(sphere, node.material(egg ? '#fff1d9' : '#9094a1'), node, 0, egg ? 12 : 10, 0).scaling.set(...(egg ? [0.83, 1.25, 0.83] : [1.15, 0.8, 1]));
+  node.item = item;
   return node;
 }
 

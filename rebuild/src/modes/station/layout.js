@@ -10,6 +10,13 @@ import { BAY } from '../../kit/ship/hangar.js';
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;
 const cos = t => Math.round(Math.cos(t)), sin = t => Math.round(Math.sin(t)); // (exact for quarter-turns)
+export const PARKING_IDS = ['station-jeep-parking', 'station-trailer-parking'];
+const { jeep: JEEP, trailerParking: TRAILER } = TUNING;
+const jeepMid = h => -(h / 2 + TUNING.slots.ramp + JEEP.spotGap + JEEP.spotD / 2);
+const parkingDims = id => id === PARKING_IDS[0] ? { w: JEEP.spotW, d: JEEP.spotD } : { w: TRAILER.w, d: TRAILER.d };
+const parkingDefault = (id, h) => ({ x: 0, z: jeepMid(h) - (id === PARKING_IDS[0] ? 0 : JEEP.spotD / 2 + JEEP.spotGap + TRAILER.d / 2), turn: 0 });
+const contains = (box, point, margin) => Math.abs(point.x - box.x) <= box.w / 2 + margin && Math.abs(point.z - box.z) <= box.d / 2 + margin;
+const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.z - b.z) < (a.d + b.d) / 2;
 
 // Where slot i is in the ship's own frame (S132, S142): the circles stand on either side of the jeep's parking square, which is
 // directly behind the cargo opening: they alternate left and right, three to a column along the square, and further columns go
@@ -49,6 +56,14 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     dock: { x: TUNING.dock.x, z: TUNING.dock.z, turn: TUNING.dock.turn },
     ship: { x: TUNING.ship.x, z: TUNING.ship.z, turn: 0 },
   };
+  const parkingBox = (id, at) => {
+    const { w, d } = parkingDims(id), odd = sin(at.turn) !== 0;
+    return { ...at, w: odd ? d : w, d: odd ? w : d };
+  };
+  const shipParking = id => {
+    const ship = L.get('ship'), local = parkingDefault(id, shipSize().h);
+    return parkingBox(id, { ...L.local('ship', [local.x, local.z], ship), turn: L.snapTurn(ship.turn) });
+  };
   const L = {
     get: id => ({ ...base[id], ...(station.layout?.[id] || {}) }),
     // A point in building id's own frame (x across, z along) as a spot on the floor.
@@ -72,16 +87,33 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     // The jeep's parking square directly behind the cargo opening, past the end of the ramp, as { x, z, w, d, turn } on the floor: w
     // and d are as it lies on the floor (they swap when the ship is turned a quarter), turn is the way a jeep parked there faces.
     jeepSpot(where = 'square') {
-      const J = TUNING.jeep, { turn } = L.get('ship'), odd = sin(turn) !== 0;
-      if (where === 'station') return { ...TUNING.stationParking, w: J.spotW, d: J.spotD };
-      const mid = L.local('ship', [0, -(shipSize().h / 2 + TUNING.slots.ramp + J.spotGap + J.spotD / 2)]);
-      return { x: mid.x, z: mid.z, w: odd ? J.spotD : J.spotW, d: odd ? J.spotW : J.spotD, turn };
+      return where === 'station' ? L.parkingSpot(PARKING_IDS[0]) : shipParking(PARKING_IDS[0]);
+    },
+    trailerSpot: (where = 'ship') => where === 'station' ? L.parkingSpot(PARKING_IDS[1]) : shipParking(PARKING_IDS[1]),
+    parkingSpot: id => parkingBox(id, station.layout?.[id] ?? (id === PARKING_IDS[0] ? TUNING.stationParking : TRAILER)),
+    parkingBox,
+    parkingFits(id, at) {
+      const mine = parkingBox(id, at), { width, depth } = TUNING.room, m = TUNING.solid.margin;
+      if (Math.abs(mine.x) + mine.w / 2 > width / 2 - m || Math.abs(mine.z) + mine.d / 2 > depth / 2 - m) return false;
+      const other = PARKING_IDS.find(key => key !== id), { w, h } = shipSize();
+      const ship = L.get('ship'), odd = sin(ship.turn) !== 0;
+      const body = { ...ship, w: odd ? h : w, d: odd ? w : h };
+      const ramp = L.local('ship', [0, -(h + TUNING.slots.ramp) / 2]);
+      const rampW = BAY.w * TUNING.ship.cell / 40, rampD = TUNING.slots.ramp;
+      const cargo = (p, size) => ({ ...p, w: size, d: size });
+      const slots = Array.from({ length: slotCount() }, (_, i) => cargo(L.slot(i), TUNING.slots.pad));
+      const S = TUNING.spots, floor = Array.from({ length: RULES.stationSpotsAtFirst }, (_, i) => cargo({
+        x: S.x + (i % S.cols) * S.gap, z: S.z - Math.floor(i / S.cols) * S.gap,
+      }, S.pad));
+      const occupied = [L.parkingSpot(other), L.jeepSpot(), L.trailerSpot(), body,
+        { ...ramp, w: odd ? rampD : rampW, d: odd ? rampW : rampD }, ...slots, ...floor, ...IDS.filter(id => id !== 'ship').map(id => L.box(id))];
+      return occupied.every(box => !overlaps(mine, box));
     },
     // Is this spot on the jeep's parking square (a little generously, for fingers)?
     inJeepSquare(point, margin = 14, where = 'square') {
-      const spot = L.jeepSpot(where);
-      return Math.abs(point.x - spot.x) <= spot.w / 2 + margin && Math.abs(point.z - spot.z) <= spot.d / 2 + margin;
+      return contains(L.jeepSpot(where), point, margin);
     },
+    inTrailerSquare: (point, margin = 0, where = 'ship') => contains(L.trailerSpot(where), point, margin),
     // Where the jeep goes to climb into the ship: the foot of the ramp, the top of it at the tail, and inside the bay, as spots
     // on the floor (the ramp is as long as TUNING.slots.ramp leaves it).
     rampPoint: which => {
@@ -114,7 +146,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
       if (Math.abs(mine.x) + mine.w / 2 > width / 2 - m || Math.abs(mine.z) + mine.d / 2 > depth / 2 - m) return false;
       const { x, z, cols, gap, pad } = TUNING.spots, rows = Math.ceil(RULES.stationSpotsAtFirst / cols);
       const spots = { x: x + ((cols - 1) * gap) / 2, z: z - ((rows - 1) * gap) / 2, w: (cols - 1) * gap + pad, d: (rows - 1) * gap + pad };
-      const others = [L.jeepSpot('station'), TUNING.trailerParking, ...IDS.filter(other => other !== id).map(other => L.box(other))];
+      const others = [L.jeepSpot('station'), L.trailerSpot('station'), ...IDS.filter(other => other !== id).map(other => L.box(other))];
       return apart(mine, spots) && others.every(other => apart(mine, other));
     },
     // The squares of the placement grid for building id if it stood at `at` (S130): exactly the floor it would take up, cut into
@@ -139,6 +171,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
       node.rotation.y = turn;
     },
     // Turns a building a quarter-turn (the rotate emblem): the next turn for `turn`.
+    snapTurn: turn => Math.round(turn / QUARTER) * QUARTER,
     quarter: turn => ((Math.round(turn / QUARTER) + 1) % 4) * QUARTER,
   };
   return L;

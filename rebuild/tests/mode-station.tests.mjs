@@ -552,6 +552,43 @@ run({
     assert.equal(home.looseOf(here)[0], box, 'cancelling the final unit restores its box');
     assert.equal(box.count, 1);
   },
+  'an individual egg or rock taken from a box stays visible on its own ship slot': () => {
+    for (const item of ['egg', 'rock']) {
+      const save = newSave(), here = home.homeOf(save);
+      home.looseOf(here).push({ item, count: 2, x: 275, z: -330 });
+      const { s, scene, gesture, byKind } = enter(save);
+      gesture('tap', byKind('crate').find(n => n.loose === 0));
+      gesture('hold', byKind('crate-item').find(n => n.occupied));
+      const vacancy = byKind('slot').find(n => save.ship.slots[n.slot] === null);
+      gesture('tap', vacancy);
+      const slot = save.ship.slots[vacancy.slot];
+      assert.deepEqual(slot, { item, count: 1, single: true });
+      assert.equal(s.force.active, false);
+      const pad = byKind('slot').find(n => n.slot === vacancy.slot);
+      assert.ok(scene.meshes.some(n => n.name === `unpacked-${item}` && n.parent === pad.item));
+      const reopened = enter(structuredClone(save));
+      const savedPad = reopened.byKind('slot').find(n => n.slot === vacancy.slot);
+      assert.ok(reopened.scene.meshes.some(n => n.name === `unpacked-${item}` && n.parent === savedPad.item));
+    }
+  },
+  'a whole crate cannot occupy an empty circle inside another crate': () => {
+    const save = newSave(), here = home.homeOf(save);
+    const box = { item: 'rock', count: 3, x: 275, z: -330 };
+    home.looseOf(here).push(box);
+    const { s, gesture, moveTo, byKind } = enter(save);
+    gesture('tap', byKind('crate').find(n => n.loose === 0));
+    const pad = byKind('crate-item').find(n => !n.occupied);
+    const slot = byKind('slot').find(n => save.ship.slots[n.slot]?.item === 'rock');
+    gesture('hold', slot);
+    moveTo(byKind('held')[0], pad.position.x, pad.position.z);
+    assert.equal(s.inspection.canPut(pad), false);
+    gesture('tap', pad);
+    assert.equal(s.force.active, true);
+    assert.deepEqual(save.hands, { item: 'rock', count: 4 });
+    assert.deepEqual(home.looseOf(here), [box]);
+    assert.equal(box.count, 3);
+    assert.equal(pad.occupied, false);
+  },
   'crate circles use grey and white pad feedback and accept a Force drop into a vacancy': () => {
     const save = newSave(), here = home.homeOf(save);
     const box = { item: 'rock', count: 4, x: 275, z: -330 };

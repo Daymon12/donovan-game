@@ -40,14 +40,15 @@ export function makeContainer(slots) {
 
 // Puts up to n of an item in, filling stacks first, then empty slots. Returns how many did not fit.
 // who: the chicken's id (chickens only); events: a function that receives every change.
-export function put(box, lists, item, n = 1, { who = null, events = () => {} } = {}) {
+export function put(box, lists, item, n = 1, { who = null, single = false, events = () => {} } = {}) {
   const entry = lists.get('items', item);
   if (entry.stack === 1 && n !== 1) throw Error(`${item} goes in one at a time`);
   if (item === 'chicken' && !who) throw Error('a chicken is someone: put it in with who');
+  if (single && (n !== 1 || who)) throw Error('an individual item occupies one slot');
   let left = n;
   for (const slot of box.slots) {
     if (!left) break;
-    if (slot && slot.item === item && !slot.who && slot.count < entry.stack) {
+    if (!single && slot && slot.item === item && !slot.who && !slot.single && slot.count < entry.stack) {
       const add = Math.min(left, entry.stack - slot.count);
       slot.count += add;
       left -= add;
@@ -56,7 +57,7 @@ export function put(box, lists, item, n = 1, { who = null, events = () => {} } =
   for (let i = 0; i < box.slots.length && left; i++) {
     if (box.slots[i]) continue;
     const add = Math.min(left, entry.stack);
-    box.slots[i] = who ? { item, count: 1, who } : { item, count: add };
+    box.slots[i] = who ? { item, count: 1, who } : { item, count: add, ...(single ? { single: true } : {}) };
     left -= add;
   }
   if (n - left) events({ type: 'put', item, count: n - left, who });

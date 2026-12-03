@@ -68,6 +68,8 @@ function addCarryTaps({ on, save, s, walker, done, walk, toPen, sound }) {
 function nearThings(s, point) {
   const inspection = s.inspection.at(point);
   if (inspection) return [inspection];
+  const parking = !s.jeepKit.driving && s.parkingPads.at(point);
+  if (parking) return [parking];
   const cargo = s.cargo.nodes().filter(n => n.kind && n.kind !== 'held');
   return [...s.pen.nodes(), ...s.followers.nodes(), ...s.targets.nodes(), ...cargo, ...s.rooms.floor];
 }
@@ -139,12 +141,15 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   s.force = force;
   const route = (kind, action) => target => {
       if (s.exiting) return;
-      if (kind === 'ground' && target.point && !s.aboard && s.trailer.onSquare(target.point)) return s.trailer.park();
+      if (kind === 'ground' && target.point && !s.aboard) {
+        const spot = s.trailer.onSquare(target.point);
+        if (spot) return s.trailer.park(spot);
+      }
       if (!['jeep', 'ship', 'held', 'person', 'chicken'].includes(kind) && target.point) {
         const where = ['square', 'station'].find(id => s.layout.inJeepSquare(target.point, 0, id));
         if (where) return s.jeepKit.park.parkJeep(where);
       }
-      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'target', 'trailer', 'trailer-box'].includes(kind);
+      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'target', 'trailer', 'trailer-box', 'parking-pad'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
       const dock = kind === 'scaffold' || kind === 'ladder';
       if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
@@ -183,6 +188,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addCargoTaps({ on, game, s, go, sound, force });
   addChickenTaps({ on, s, go, save, sound, force });
   addTrailerTaps({ on, go, s, save, force });
+  on('parking-pad', { tap: ({ node }) => s.parkingPads.tap(node), hold: ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture) });
   const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift: lifting('ship', s.ship) });
   if (!scaffoldControls) on('person', { tap: ({ point }) => putLeaderDown() || walk(point) });
   if (scaffoldControls) on('cockpit', {

@@ -1,7 +1,7 @@
 // The rebuild's service worker: keeps the game playable offline. Written by tools/offline.cjs from the files that
 // are really there; do not edit by hand (the gate checks it). Network first, so updates arrive on the next launch,
 // and the saved copy when there is no internet. The cache name follows src/core/version.js.
-const CACHE = 'rebuild-0.1.8';
+const CACHE = 'rebuild-0.1.9';
 const FILES = [
   './',
   'index.html',
@@ -63,6 +63,7 @@ const FILES = [
   'src/modes/station/layout.js',
   'src/modes/station/lift.js',
   'src/modes/station/loading.js',
+  'src/modes/station/parking-pads.js',
   'src/modes/station/pen.js',
   'src/modes/station/room.js',
   'src/modes/station/scaffold.js',

@@ -41,7 +41,8 @@ export function stationLifting({ game, s, scene = null }) {
   const nearCircle = pt => s.cargo.nodes().some(n => n.kind === 'slot' && far(pt, n.position) <= T.snap);
   const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || nearCircle(pt)
     || far(pt, L.get('ship')) <= TUNING.solid.ship.r + T.shipReach;
-  const floorClear = pt => !s.blockers.blocked(pt.x, pt.z) && !['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.spots.crateR, id));
+  const floorClear = pt => !s.blockers.blocked(pt.x, pt.z) && !['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.spots.crateR, id))
+    && !['ship', 'station'].some(id => L.inTrailerSquare(pt, TUNING.spots.crateR, id));
   const fitsCrate = pt => save.hands?.single || s.inspection.canPlace(pt);
 
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
@@ -131,6 +132,7 @@ export function stationLifting({ game, s, scene = null }) {
   let hot = null;
   const grid = scene ? createGrid(scene) : null;
   const hover = at => {
+    if (s.parkingPads.active && at) return s.parkingPads.preview(at);
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
       const cells = L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn });
@@ -162,6 +164,7 @@ export function stationLifting({ game, s, scene = null }) {
     // source: { kind: 'slot' | 'crate' | 'chicken', node }.
     lift({ kind, node, id }) {
       if (s.loading?.busy || s.aboard || jeepKit().driving) return null;
+      if (kind === 'parking-pad') return s.parkingPads.lift(node);
       if (kind === 'building') return liftBuilding({ id, node });
       if (kind === 'trailer') return s.trailer.lift();
       if (kind === 'jeep') {
@@ -176,7 +179,7 @@ export function stationLifting({ game, s, scene = null }) {
         from = L.slot(node.slot, save.ship.slots.length);
         origin = { kind: 'slot', i: node.slot };
         ok = fromShip(save, node.slot, here);
-      } else if (kind === 'crate' && node.spot !== undefined) {
+      } else if ((kind === 'crate' || kind === 'loose-item') && node.spot !== undefined) {
         from = s.rooms.floor[node.spot].position; // (a crate on a circle is placed relative to it: its own position is not the floor's)
         origin = { kind: 'spot', i: node.spot };
         ok = fromSpot(save, node.spot, here);
@@ -207,6 +210,7 @@ export function stationLifting({ game, s, scene = null }) {
       return { node: heldNode(), from };
     },
     put(pt, thing) {
+      if (s.parkingPads.active) return s.parkingPads.put(pt);
       if (s.trailer.floating) return s.trailer.placeLifted(pt);
       if (jeeping) {
         const { park } = jeepKit();
@@ -220,12 +224,14 @@ export function stationLifting({ game, s, scene = null }) {
     },
     // Turns the building in the air a quarter-turn.
     rotate() {
+      if (s.parkingPads.active) return s.parkingPads.rotate();
       if (building) building.node.rotation.y = L.quarter(building.node.rotation.y);
     },
-    canRotate: () => !!building,
-    canConfirm: () => !!building, // (a building or the ship gets a check mark; a tap anywhere else cancels)
+    canRotate: () => !!building || s.parkingPads.active,
+    canConfirm: () => !!building || s.parkingPads.active,
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
+      if (s.parkingPads.active) return false;
       if (s.trailer.floating) return s.trailer.onSquare(pt, 12);
       if (jeeping) return !!jeepKit().park.snapTarget(pt);
       if (building) return false; // (a building is set down with the check mark: a tap anywhere cancels)
@@ -234,6 +240,7 @@ export function stationLifting({ game, s, scene = null }) {
       return !!target && (target.kind !== 'floor' || chickenRank(hen) === LEADER_RANK);
     },
     settle() {
+      if (s.parkingPads.active) return true;
       if (s.trailer.floating) return true;
       if (jeeping) {
         const { drive, park } = jeepKit();
@@ -254,6 +261,7 @@ export function stationLifting({ game, s, scene = null }) {
     canDiscard: () => false,
     refuse: node => s.feel.shake(node),
     done() {
+      if (s.parkingPads.active) s.parkingPads.finish();
       if (s.trailer.floating) s.trailer.finishLift();
       jeeping = null;
       if (jeepKit()) jeepKit().floating = false;

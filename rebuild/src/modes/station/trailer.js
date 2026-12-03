@@ -6,6 +6,7 @@ import { boxFollowingChicken, packTrailer, placeTrailer, trailerOf, unpackTraile
 import { chickenIds } from '../../core/inventory.js';
 import { makeCrate } from '../../kit/crate.js';
 import { TUNING } from './tuning.js';
+import { PARKING_IDS } from './layout.js';
 
 const T = TUNING.trailer, PARK = TUNING.trailerParking;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -31,6 +32,7 @@ export function createStationTrailer(scene, s, game) {
   const { jeep } = s.jeepKit, { save, station } = s;
   const { node, wheels } = makeTrailer(scene);
   const grid = createGrid(scene, 'trailerSquare');
+  const shipGrid = createGrid(scene, 'shipTrailerSquare');
   const offset = SIZE.rear + T.offset * jeep.scaling.z;
   let boxes = [], previous = { x: jeep.position.x, z: jeep.position.z }, floating = false;
   const state = () => trailerOf(save, station);
@@ -47,7 +49,7 @@ export function createStationTrailer(scene, s, game) {
       node.rotation.y = 0;
       node.scaling.setAll(1);
     } else {
-      const at = state().at ?? PARK;
+      const at = state().parking === 'ship' ? s.layout.trailerSpot() : state().at ?? s.layout.trailerSpot('station');
       node.parent = null;
       node.position.set(at.x, 0, at.z);
       node.rotation.y = at.turn;
@@ -79,9 +81,9 @@ export function createStationTrailer(scene, s, game) {
     if (ok) { pose(); refresh(); game.keep(); }
     return ok;
   };
-  const set = (hitched, at = null) => changed(placeTrailer(save, station, { hitched, at }));
+  const set = (hitched, at = null, parking = null) => changed(placeTrailer(save, station, { hitched, at, parking }));
   const position = () => towing() ? towPoint() : node.position;
-  const onSquare = (point, margin = 0) => Math.abs(point.x - PARK.x) < PARK.w / 2 + margin && Math.abs(point.z - PARK.z) < PARK.d / 2 + margin;
+  const onSquare = (point, margin = 0) => ['ship', 'station'].find(where => s.layout.inTrailerSquare(point, margin, where)) ?? null;
   pose();
   refresh();
   s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40, open: () => floating || towing() });
@@ -102,7 +104,7 @@ export function createStationTrailer(scene, s, game) {
       const d = PARK.w / 2 - 6;
       const clear = [[0, 0], [-d, -d], [-d, d], [d, -d], [d, d]].every(([x, z]) => !s.blockers.blocked(pt.x + x, pt.z + z));
       if (!snap && !clear) return false;
-      return placeTrailer(save, station, { hitched: false, at: snap ? null : { x: pt.x, z: pt.z, turn } });
+      return placeTrailer(save, station, { hitched: false, parking: snap, at: snap ? null : { x: pt.x, z: pt.z, turn } });
     },
     finishLift() {
       floating = false;
@@ -119,7 +121,9 @@ export function createStationTrailer(scene, s, game) {
     },
     hasChicken: who => state().slots.some(box => chickenIds(box).includes(who)),
     hopIn: who => changed(boxFollowingChicken(save, station, who)),
-    park: () => !s.jeepKit.park.busy && set(false),
+    park: where => !s.jeepKit.park.busy && set(false, null, where),
+    onShipSquare: () => !towing() && state().parking === 'ship',
+    hitchForLoad: () => set(true, null, 'ship'),
     hitch() {
       if (s.jeepKit.park.busy) return false;
       if (towing()) return set(false, { ...towPoint(), turn: jeep.rotation.y });
@@ -131,7 +135,10 @@ export function createStationTrailer(scene, s, game) {
     },
     update() {
       if (!floating) pose();
-      grid.show([{ ...PARK, bad: false }]);
+      if (s.parkingPads?.moving(PARKING_IDS[1])) grid.hide();
+      else grid.show([{ ...s.layout.trailerSpot('station'), bad: false }]);
+      if (save.ship.trailer) shipGrid.hide();
+      else shipGrid.show([{ ...s.layout.trailerSpot(), bad: false }]);
       const travel = gap(previous, jeep.position);
       if (towing()) wheels.forEach(wheel => { wheel.rotation.x += travel / 11; });
       previous = { x: jeep.position.x, z: jeep.position.z };

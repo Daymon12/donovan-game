@@ -147,7 +147,7 @@ export function createJeepFlock(scene, s, game) {
       }
       pose(dt);
     },
-    fitsShip: () => !trailer.towing() || trailerFitsShip(save, station, seatedVeterans()),
+    fitsShip: staged => (!staged && !trailer.towing()) || trailerFitsShip(save, station, seatedVeterans(), staged),
     stowRig() {
       const crew = seatedVeterans();
       if (!stowTrailerRig(save, station, crew)) return;

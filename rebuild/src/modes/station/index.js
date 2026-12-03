@@ -32,6 +32,7 @@ import { createFollowers, jeepHen } from './follower.js';
 import { createFlock } from './flock.js';
 import { createJeepFlock } from './jeep-flock.js';
 import { createStationTrailer } from './trailer.js';
+import { createStationParkingPads } from './parking-pads.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
 import { createFlight } from './flight.js';
@@ -85,6 +86,7 @@ export default {
         s.loading = createLoading({ scene, s, game });
         s.flight = createFlight({ s });
         s.inspection = createInspection(scene, s, game.lists);
+        s.parkingPads = createStationParkingPads(scene, s);
         if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
         // (aboard, the camera rises with the ship as it flies up, S176)
         const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
@@ -102,6 +104,7 @@ export default {
         s?.jeepKit?.update(dtMs);
         s?.jeepKit?.park?.update(dtMs);
         s?.trailer.update();
+        s?.parkingPads.update();
         s?.flight?.update(dtMs);
         s?.loading?.update(dtMs);
         s?.pen.update(dtMs);

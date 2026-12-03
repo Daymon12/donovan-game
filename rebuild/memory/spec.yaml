@@ -1942,6 +1942,26 @@ ideas:
     want: "Ship slots keep crates packed. To unpack a crate, move it somewhere with room for its circles. During a Force move, only overlapping circles turn red and the lid opens when all five circles are clear. The placement feedback is drawn in the station."
     questions: none
     seen_when: "tap a ship crate and it stays shut. Lift it, hover over a partly blocked floor area to see red and white circles, then move to clear floor and watch the lid open."
+  - id: S200
+    said: "behind the rectangle of the ship for the jeep parking should be the white rectangle for the trailer as well. dragging and dropping it there will be the same effect as the jeep."
+    date: 2026-12-03
+    area: station
+    kind: feature
+    status: built
+    step: R6
+    want: "A fixed trailer rectangle sits immediately behind the fixed jeep rectangle at the ship ramp. Force-dropping a trailer there snaps it into place. Only the separate jeep and trailer station parking spots can move and rotate."
+    questions: none
+    seen_when: "park the trailer by the ramp, then hold a separate station parking rectangle to move and rotate it. The ramp rectangles stay aligned."
+  - id: S201
+    said: "if you drag a item inside the crate into the spaceship slot, it becomes a crate. it should stay as the item it was inside the crate. You can store just an egg in the spaceship slots if you want."
+    date: 2026-12-03
+    area: inventory
+    kind: change
+    status: built
+    step: R6
+    want: "Individual items occupy their own spaceship slots and keep their models through a save and cargo moves. A whole crate cannot be placed in one of another crate's item circles."
+    questions: none
+    seen_when: "lift a rock or egg from an opened crate and put it in a ship slot. Its model stays visible. Try putting a whole crate in a contents circle and the placement is refused."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

@@ -1,5 +1,5 @@
-// Tests the parking square, box taps and packed launch through src/modes/station/trailer.js and loading.js.
-import { run, assert, enter, newSave, home, TUNING } from './helpers/station-world.mjs';
+// Tests trailer parking, box taps and launch through src/modes/station/trailer.js, src/modes/station/parking-pads.js and loading.js.
+import { run, assert, enter, newSave, home, TUNING, fire } from './helpers/station-world.mjs';
 import { aboardChickenIds } from '../src/core/inventory.js';
 
 const step = (place, count = 420) => { for (let i = 0; i < count; i++) place.update(16); };
@@ -11,6 +11,75 @@ function driveUpToTrailer(s) {
 }
 
 run({
+  'the ship trailer rectangle follows the jeep rectangle and snaps a trailer dropped onto it': () => {
+    const { s, scene, save, place, gesture, moveTo } = enter();
+    const jeep = s.layout.jeepSpot(), pad = s.layout.trailerSpot();
+    assert.equal(pad.x, jeep.x);
+    assert.ok(pad.z + pad.d / 2 < jeep.z - jeep.d / 2);
+    step(place, 1);
+    assert.equal(scene.meshes.filter(n => n.name === 'shipTrailerSquare' && n.enabled).length, 4);
+    gesture('hold', s.trailer.node);
+    const at = { x: pad.x + 14, z: pad.z - 10 };
+    moveTo(s.trailer.node, at.x, at.z);
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(n => n.name === 'floor'), pickedPoint: at };
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    assert.equal(s.force.active, false);
+    assert.equal(s.station.trailer.parking, 'ship');
+    assert.deepEqual([s.trailer.node.position.x, s.trailer.node.position.z, s.trailer.node.rotation.y], [pad.x, pad.z, pad.turn]);
+    const reopened = enter(structuredClone(save));
+    assert.deepEqual(reopened.s.trailer.position(), s.trailer.position());
+  },
+  'the two station parking pads rotate independently and the ship ramp pads stay fixed': () => {
+    const { s, save, place, gesture, moveTo, emblem, byKind } = enter();
+    const shipPads = [s.layout.jeepSpot(), s.layout.trailerSpot()];
+    assert.ok(s.trailer.park('station'));
+    s.jeepKit.park.put(s.layout.jeepSpot('station'));
+    const destinations = [{ x: 420, z: -385 }, { x: 300, z: -360 }];
+    for (const [i, pad] of byKind('parking-pad').entries()) {
+      gesture('hold', pad);
+      assert.ok(s.force.active && emblem('rotate') && emblem('confirm'));
+      fire(emblem('rotate'), 'click');
+      const { x, z } = destinations[i];
+      moveTo(pad, x, z);
+      fire(emblem('confirm'), 'click');
+      step(place, 3);
+      assert.equal(s.force.active, false);
+      const at = s.layout.parkingSpot(pad.parkingId);
+      assert.deepEqual([at.x, at.z, at.turn], [x, z, Math.PI / 2]);
+      assert.deepEqual([s.layout.jeepSpot(), s.layout.trailerSpot()], shipPads);
+    }
+    assert.deepEqual([s.jeepKit.jeep.position.x, s.jeepKit.jeep.position.z, s.jeepKit.jeep.rotation.y], [420, -385, Math.PI / 2]);
+    assert.deepEqual([s.trailer.node.position.x, s.trailer.node.position.z, s.trailer.node.rotation.y], [300, -360, Math.PI / 2]);
+    const reopened = enter(structuredClone(save)), restored = reopened.s;
+    assert.deepEqual(restored.layout.jeepSpot('station'), s.layout.jeepSpot('station'));
+    assert.deepEqual(restored.layout.trailerSpot('station'), s.layout.trailerSpot('station'));
+    assert.equal(restored.parkingPads.at(restored.layout.jeepSpot()), undefined);
+    assert.equal(restored.parkingPads.at(restored.layout.trailerSpot()), undefined);
+  },
+  'ship parking ignores positions saved by the earlier movable ramp-pad preview': () => {
+    const save = newSave();
+    home.homeOf(save).layout = {
+      'jeep-parking': { x: 300, z: -345, turn: Math.PI / 2 },
+      'trailer-parking': { x: 220, z: -410, turn: Math.PI / 2 },
+    };
+    const { s } = enter(save);
+    assert.equal(s.layout.jeepSpot().x, s.layout.get('ship').x);
+    assert.equal(s.layout.jeepSpot().turn, s.layout.get('ship').turn);
+    assert.equal(s.layout.trailerSpot().x, s.layout.get('ship').x);
+  },
+  'the ramp loads a trailer staged behind the parked jeep and parks it there again after unloading': () => {
+    const { s, place, save } = enter();
+    assert.ok(s.trailer.park('ship'));
+    s.loading.door();
+    step(place, 620);
+    assert.ok(s.jeepKit.park.inside && save.ship.trailer?.hitched);
+    assert.equal(save.ship.trailer.returnToShipParking, true);
+    s.loading.door();
+    step(place, 620);
+    assert.equal(save.ship.trailer, undefined);
+    assert.equal(s.station.trailer.parking, 'ship');
+    assert.equal(s.trailer.towing(), false);
+  },
   'opening a trailer box exposes its contents, and double-click picks the selected chicken': () => {
     const { s, save, scene, gesture, doubleTap, byKind } = enter();
     for (const who of ['c1', 'c2']) {

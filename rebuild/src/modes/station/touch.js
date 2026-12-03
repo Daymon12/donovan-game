@@ -21,6 +21,7 @@ export function stationSignals(scene) {
     jeep: model,
     trailer: model,
     'trailer-box': model,
+    'parking-pad': model,
     target: model,
     scaffold: model,
     cockpit: model,

@@ -7,6 +7,7 @@ import { SIZE } from '../../kit/jeep.js';
 import { jeepOf, jeepOnShip, placeJeep } from '../../core/home.js';
 import { BAY } from '../../kit/ship/hangar.js';
 import { TUNING } from './tuning.js';
+import { PARKING_IDS } from './layout.js';
 
 const PULSE_MS = 700;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -58,8 +59,8 @@ export function createParking({ scene, s, game, kit }) {
     drawing.show([{ x, z, w: Math.round(w * grow), d: Math.round(d * grow), bad: false }]);
   };
   const park = where => placeJeep(save, { at: where, x: jeep.position.x, z: jeep.position.z, turn: jeep.rotation.y, facingOut }, here);
-  const dockHeading = () => L.jeepSpot().turn + (facingOut ? Math.PI : 0);
-  const alignedOut = () => Math.cos(jeep.rotation.y - L.jeepSpot().turn) < -0.95;
+  const dockHeading = () => L.get('ship').turn + (facingOut ? Math.PI : 0);
+  const alignedOut = () => Math.cos(jeep.rotation.y - L.get('ship').turn) < -0.95;
   const snapTarget = pt => {
     const ship = dist(pt, L.jeepSpot()), station = dist(pt, L.jeepSpot('station'));
     if (Math.min(ship, station) > TUNING.jeep.snap) return null;
@@ -213,10 +214,11 @@ export function createParking({ scene, s, game, kit }) {
     },
     update(dtMs) {
       pulse = Math.max(0, pulse - dtMs);
-      outline('station', stationGrid);
-      if (inside) grid.hide(); // (the jeep is in the ship: its empty square is not drawn)
+      if (s.parkingPads?.moving(PARKING_IDS[0])) stationGrid.hide();
+      else outline('station', stationGrid);
+      if (inside) grid.hide();
       else outline('square', grid);
-      if (api.onSquare && !phase && !inside && !kit.driving && !kit.floating) api.toSquare('square', facingOut);
+      if (parked && !phase && !inside && !kit.driving && !kit.floating) api.toSquare(parked, facingOut);
       if (inside && !phase) api.followShip(); // (and in the hold it goes with the ship)
       if (phase === 'approach' && dist(jeep.position, at('approach')) < 30) startRamp(at('foot'));
       if (phase === 'park') {

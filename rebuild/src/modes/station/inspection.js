@@ -23,7 +23,7 @@ export function createInspection(scene, s, lists) {
   ghost.setEnabled(false);
   let previewPads = [], previousPreview = null;
   const makeCircles = () => footprint.map(() => {
-    const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene);
+    const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene, opened.who ? 'rock' : opened.item);
     node.parent = root;
     makePad(scene, node, pad);
     item.parent = node;
@@ -119,7 +119,7 @@ export function createInspection(scene, s, lists) {
     if (!circles.length) circles = makeCircles();
     syncContents();
     circles.forEach((circle, i) => {
-      const { node, item } = circle;
+      const { node } = circle;
       const { x, z, free } = positions[i];
       const entry = free ? contents[i] : null;
       const who = typeof entry === 'string' ? entry : null;
@@ -127,7 +127,12 @@ export function createInspection(scene, s, lists) {
       node.kind = free ? 'crate-item' : null;
       node.occupied = !!entry;
       node.ring.isPickable = free;
-      item.setEnabled(entry === true);
+      if (entry === true && circle.item.item !== opened.item) {
+        circle.item.dispose();
+        circle.item = makeCargoItem(scene, opened.item);
+        circle.item.parent = node;
+      }
+      circle.item.setEnabled(entry === true);
       if (circle.hen?.who !== who) {
         circle.hen?.dispose();
         circle.hen = who ? makeHen(scene, save.chickens.find(c => c.id === who)) : null;

@@ -63,15 +63,19 @@ export function unpackTrailer(save, station, i, who = null) {
   return true;
 }
 
-export function placeTrailer(save, station, { hitched, at = null }) {
+export function placeTrailer(save, station, { hitched, at = null, parking = null }) {
   if (!mayLoad(save, station)) return false;
   const trailer = trailerOf(save, station);
   Object.assign(trailer, { hitched, at });
+  if (parking === 'ship' && !hitched) trailer.parking = parking;
+  else delete trailer.parking;
+  if (hitched && parking === 'ship') trailer.returnToShipParking = true;
+  else delete trailer.returnToShipParking;
   return true;
 }
 
-export function trailerFitsShip(save, station, crew) {
-  if (!mayLoad(save, station) || !station.trailer?.hitched) return false;
+export function trailerFitsShip(save, station, crew, staged = false) {
+  if (!mayLoad(save, station) || !(station.trailer?.hitched || (staged && station.trailer?.parking === 'ship'))) return false;
   const birds = [...aboardChickenIds(save.ship), ...station.trailer.slots.flatMap(chickenIds), ...crew];
   const leaders = birds.filter(who => chickenRank(hen(save, who)) === LEADER_RANK).length;
   return leaders <= RULES.shipLeaderLimit && birds.length - leaders <= RULES.shipOtherChickenLimit;
@@ -94,5 +98,9 @@ export function unloadTrailerRig(save, station) {
   if (!mayAct(station, save.player) || save.trip || !save.ship.trailer) return [];
   station.trailer = save.ship.trailer;
   delete save.ship.trailer;
+  if (station.trailer.returnToShipParking) {
+    Object.assign(station.trailer, { hitched: false, parking: 'ship', at: null });
+    delete station.trailer.returnToShipParking;
+  }
   return save.ship.jeep?.crew ?? [];
 }
