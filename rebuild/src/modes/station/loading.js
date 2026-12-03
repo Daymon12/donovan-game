@@ -62,6 +62,7 @@ export function createLoading({ scene, s, game }) {
   const finish = () => {
     mode = null;
     moving = [];
+    if (board && s.jeepKit.driving) s.jeepKit.leave(L.shipFront()); // (from the jeep's seat straight to the ship's: no stepping out)
     if (board) s.climbInto(true);
     board = false;
   };

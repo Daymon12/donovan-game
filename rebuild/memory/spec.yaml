@@ -1455,6 +1455,15 @@ ideas:
     questions: none
     seen_when: "four crates on the circles; load: the jeep goes right to the front of the hold, the crates stack by the door"
     built: "Built 2026-12-02: the jeep parks 70 in from the door, against the front of the hold; the stack is the first thing inside the door (three wide, up); the four crates are in the owner's preview save (the ship's four slots)"
+  - id: S150
+    said: "during the box animation the guy doesnt stay in the jeep. he pops out for a second. and the ship can be scaled down so the jeep fits just snug to the jeep. but i feel that the jeep could be slightly bigger to the guy. so adjust the jeep scale up a little. then adjust the cargo hold so the boxes and jeep fit snug. enough room in the back for the boxes. i feel the boxes could be scaled down just slightly."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: shaped
+    want: "He stays in the jeep through the box animation (no popping out); the jeep a little bigger next to the person (about 0.95); the ship scaled down and its hold reshaped so the jeep and the stacked boxes fit snugly with room at the back; the boxes slightly smaller"
+    questions: none
+    built: "Partly built 2026-12-02: no popping out; the boxes are 0.65 (were 0.75). Not built yet: the bigger jeep and the snug, smaller ship with a reshaped hold (planned: grid square 68, hold 38 wide, 48 tall, 80 deep, the hump on the hold's roof)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

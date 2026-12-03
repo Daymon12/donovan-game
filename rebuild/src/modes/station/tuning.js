@@ -14,14 +14,14 @@ export const TUNING = Object.freeze({
   // The ship's slots (S142): pads on either side of the jeep's parking square behind the cargo opening, alternating left and right,
   // gap apart (one grid square each); stand: how far beside a pad he stands to use it; ramp: how far the cargo ramp reaches behind
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.
-  slots: { gap: 50, pad: 44, stand: 50, ramp: 80, fit: 0.75 },
+  slots: { gap: 50, pad: 44, stand: 50, ramp: 80, fit: 0.65 },
   // The second story (S125): a metal platform deck along the back wall, higher than the jetpack reaches from the floor, with a
   // railing round it and a gap at each of its two ladders (ladders at +-ladder x, climbing the deck's front face).
   deck: { z: 465, w: 660, d: 150, y: 260, rail: 40, ladder: 250, entry: 44, leg: 10 },
   pen: { x: -440, z: 160, width: 380, depth: 300 },
   // Floor spots (the station's slots, S52): a grid of pads.
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
-  spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: 0.75 },
+  spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: 0.65 },
   changing: { x: -20, z: 420 },
   // The jeep (S139): how big a solid it is, how far from it he climbs out, how fast it drives into and out of the ship, and its
   // parking square behind the ship (how wide and long, how far past the circles, how near it snaps to it when moved with the force).

@@ -159,7 +159,7 @@ export function createParking({ scene, s, game, kit }) {
           inside = true;
           if (!holdOpen) s.ship.bay.set(false);
           if (!finish) s.cargo.refresh(); // (the bin is shut: its circles go; the loading animation does it itself)
-          if (kit.driving) kit.leave(L.shipFront());
+          if (kit.driving && !holdOpen) kit.leave(L.shipFront()); // (loading: he stays in his seat until he moves to the ship's)
           park('ship');
           keep();
           finish?.();
