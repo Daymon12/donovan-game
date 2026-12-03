@@ -1779,6 +1779,42 @@ ideas:
     want: "With a chicken of a high enough rank on the gun, tapping the jeep swaps you: the chicken takes the wheel and you take the gun. Then a tap on the floor still drives the jeep there (the chicken steers where you point) and press and hold shoots the turret toward your finger. Tap the jeep again and you swap back: you drive as normal and the chicken on the gun shoots by itself"
     questions: none
     seen_when: "in the station jeep, tap the jeep: the chicken hops into the driver's seat and he stands at the gun; tap the floor and it drives there; hold and the gun turns to the finger and fires; tap the jeep and they swap back"
+  - id: S184
+    said: "keep the rank 2 as a chicken that can switch seats."
+    date: 2026-12-03
+    area: whole-game
+    kind: rule
+    status: raw
+  - id: S185
+    said: "if there is a target like a zombie and you click it when driving the chicken will focus on that one until it dies or you click another. when the chicken kills the target it goes back to shooting the closes target to the jeep."
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S186
+    said: "also the chicken will follow you around if you get out, and go like 10ft away. if you stay close he will stay inside the jeep and shoot. if you get close again he will hop into the turrent."
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S187
+    said: "if you go to the chicken coupe he will follow you inside, and will stay in the chicken coupe unless you pick him up by clicking him and taking him out of the chicken coupe area. set him down outside the coupe he will follow you."
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S188
+    said: "get into the ship he will be part of the loading animation. he goes into the back of the hull. and takes up a slot, 5 chickens max per slot."
+    date: 2026-12-03
+    area: whole-game
+    kind: change
+    status: raw
+  - id: S189
+    said: "have 3 targets in the space station that you click in the jeep the chicken will shoot at it. i want to test it out"
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: raw
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
