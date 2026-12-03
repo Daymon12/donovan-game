@@ -2048,6 +2048,12 @@ ideas:
     questions: none
     seen_when: "put both on the squares, or back into the trailer: it is hitched"
     step: R6
+  - id: S210
+    said: "what is the approach we should do to tie the planets together. the reason i have the doors is so when can start migrating the files from the other levels. just start forming a plan on what that even means"
+    date: 2026-12-03
+    area: planets
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
