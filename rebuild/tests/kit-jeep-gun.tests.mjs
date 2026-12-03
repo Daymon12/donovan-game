@@ -1,6 +1,7 @@
 // Tests the jeep's gun firing (kit/jeep-gun.js, S183): held, it swings toward the finger and fires rounds that fly that way and
 // go out after a while, and it stops when the finger lets go; on auto (a chicken on it) it fires by itself only at a target in
-// range, with the old Zombie Jeep's starting gun numbers.
+// range, with the old Zombie Jeep's starting gun numbers. A round that reaches a target hits it; a focused target is shot until it
+// is gone, then the nearest again (S185).
 import fixture from './helpers/fixture.cjs';
 import { install } from './helpers/fake-babylon.mjs';
 
@@ -17,7 +18,8 @@ run({
     assert.equal(gun.firing, false, 'quiet at first');
     gun.hold({ x: 300, z: 0 }); // (off to the jeep's right: it faces +z)
     step(gun, 30);
-    assert.ok(Math.abs(jeep.turret.rotation.y - Math.PI / 2) < 0.05, 'the turret turned to face the finger');
+    const pivot = jeep.turret.position.z * jeep.scaling.x; // (it turns on a pivot behind the jeep's middle, and aims from there)
+    assert.ok(Math.abs(jeep.turret.rotation.y - Math.atan2(300, -pivot)) < 0.05, 'the turret turned to face the finger');
     assert.ok(gun.rounds.length >= 1, 'and it fires');
     const round = gun.rounds[0].mesh, x = round.position.x;
     step(gun, 10);
@@ -45,6 +47,39 @@ run({
     step(gun, 60);
     assert.ok(gun.rounds.length >= 1, 'a target in range: it shoots');
     assert.ok(jeep.turret.rotation.y < -0.5, 'swung round toward it');
+    gun.dispose();
+    jeep.dispose();
+  },
+  'a round that reaches a target hits it and goes out (S189)': () => {
+    const jeep = makeJeep(scene), hits = [];
+    const target = { x: 0, z: 200, r: 25, hit: () => hits.push(1) };
+    const gun = createJeepGun(scene, jeep, { targets: () => [target] });
+    gun.auto = true;
+    step(gun, 60);
+    assert.ok(hits.length >= 1, 'the target was hit');
+    assert.ok(gun.rounds.every(r => r.mesh.position.z < 200), 'and the round that hit it went out');
+    gun.dispose();
+    jeep.dispose();
+  },
+  'focused, the chicken shoots that target until it is gone, then the nearest again (S185)': () => {
+    const jeep = makeJeep(scene), hits = { near: 0, far: 0 };
+    const near = { x: 0, z: 120, r: 20, hit: () => hits.near++ }, far = { x: -250, z: 0, r: 20, hit: () => hits.far++ };
+    const targets = [near, far];
+    const gun = createJeepGun(scene, jeep, { targets: () => targets });
+    gun.auto = true;
+    step(gun, 80);
+    assert.ok(hits.near >= 1 && hits.far === 0, 'on its own it shoots the nearest');
+    gun.focus(far);
+    assert.equal(gun.focused, far);
+    const before = hits.near;
+    step(gun, 120);
+    assert.ok(hits.far >= 1, 'focused: it turns and shoots the one tapped');
+    assert.ok(hits.near - before <= 1, 'and not the nearest (one round may still be on its way)');
+    targets.splice(targets.indexOf(far), 1); // (destroyed)
+    assert.equal(gun.focused, null, 'gone: no focus left');
+    const again = hits.near;
+    step(gun, 120);
+    assert.ok(hits.near > again, 'back to the nearest');
     gun.dispose();
     jeep.dispose();
   },

@@ -57,4 +57,7 @@ export const TUNING = Object.freeze({
   // and how big a floating thing looks. (How it floats and follows is the kit's: kit/controls/force.js.)
   force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14 },
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
+  // Practice targets for the jeep's chicken gunner (S189): where the three stand (x, z), how wide and tall, how many hits break one,
+  // how long it stays broken before it comes back, and how long it jumps when hit.
+  targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

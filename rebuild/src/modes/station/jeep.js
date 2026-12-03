@@ -6,7 +6,8 @@
 // swaps it to the wheel and him to the gun (S183): then a tap still drives there and a press and hold fires the gun at the finger.
 // While he is in it the camera follows the jeep (the player node travels with it, hidden) and at the wheel every tap or hold is a
 // steer. createStationJeep(scene, s, walker) gives { jeep, drive, driving, seat, switchSeat, board, leave, pilot, update }: pilot
-// is the walker as the controls should see it, steering the jeep while he drives.
+// is the walker as the controls should see it, steering the jeep while he drives. The chicken shoots the station's targets
+// (targets.js): the nearest, or the one he tapped (aim(target), S185).
 import { makeJeep, createDrive, SIZE, DOORS } from '../../kit/jeep.js';
 import { createSeats } from '../../kit/jeep-seats.js';
 import { createJeepGun } from '../../kit/jeep-gun.js';
@@ -27,7 +28,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   const HEN = { kind: 'chicken', trained: true, rank: at.henRank }; // (the jeep's own chicken, always with it)
   const settle = () => { seats.board('hen', HEN); jeep.henAt(seats.seatOf('hen')); };
   settle();
-  const gun = createJeepGun(scene, jeep);
+  const gun = createJeepGun(scene, jeep, { targets: () => s.targets?.list() ?? [] });
   const chickenDrives = () => driving && seats.rider('driver')?.kind === 'chicken';
   const shooting = () => driving && seat === 'gunner' && seats.shoots(); // (he is on the gun and someone drives: a hold fires)
   const forward = point => {

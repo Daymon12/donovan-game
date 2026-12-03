@@ -3,7 +3,8 @@
 // take out a crate, S52; crates go on the floor spots, the pen keeps
 // up to five chickens (pick one up, put it down and it walks home, S6, S35), the changing room changes their look
 // (S55), the co-op dock waits empty with its gate sliding open as you come up (S50, S95) and Launch stays dark
-// until space exists (S9, R7). Every move goes through core/home.js and is saved at once (home saves by itself,
+// until space exists (S9, R7). Three practice targets stand on the floor for the jeep's chicken to shoot
+// (S189). Every move goes through core/home.js and is saved at once (home saves by itself,
 // S21). Replaces the old game's title and lobby screens (src/screens.js); each planet's route there comes back as
 // its place. What each tap does is in taps.js.
 import { makePerson } from '../../kit/person.js';
@@ -26,6 +27,7 @@ import { stationBlockers } from './solids.js';
 import { addShuttleCollision } from './ship-physics.js';
 import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
+import { createTargets } from './targets.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
 import { createFlight } from './flight.js';
@@ -67,6 +69,7 @@ export default {
         s.scaffold = starter ? buildScaffold(scene, s) : null;
         walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
         s.walker = walker; // (the landing sends him along the scaffold, loading.js)
+        s.targets = createTargets(scene, s.blockers); // (for the jeep's chicken to shoot, S189)
         s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();
@@ -92,6 +95,7 @@ export default {
         s?.flight?.update(dtMs);
         s?.loading?.update(dtMs);
         s?.pen.update(dtMs);
+        s?.targets?.update(dtMs);
         s?.ship.hinges.forEach(h => h.update(dtMs));
         s?.dockGate.update(dtMs, s.player, s.sound);
         s?.feel.update(dtMs);

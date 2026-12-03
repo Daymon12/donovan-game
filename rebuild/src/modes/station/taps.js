@@ -14,6 +14,7 @@ import { createChoices } from '../../kit/controls/choices.js';
 import { stationLifting } from './lift.js';
 import { addLadderTaps } from './ladders.js';
 import { addJeepTaps } from './jeep.js';
+import { addTargetTaps } from './targets.js';
 import { flyingPilot } from './flight.js';
 import { TUNING } from './tuning.js';
 
@@ -53,7 +54,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const { go, climb } = helpers(game, s, walker);
   s.climbInto = climb; // (the loading animation seats him in the ship when the jeep is driven in)
   // A floor tap close to any of these reaches it (small fingers, B17; the gaps between white squares, B20).
-  const nearby = () => [...s.pen.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || [])];
+  const nearby = () => [...s.pen.nodes(), ...s.targets.nodes(), ...s.cargo.nodes().filter(n => n.kind), ...(s.rooms.floor || [])];
   const actions = createActions(scenePicker(scene), { nearby });
   actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
   const pickFloor = (x, y) => { const r = scene.pick(x, y, m => m.name === 'floor'); return r?.hit ? r.pickedPoint : null; };
@@ -70,7 +71,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
         const where = ['square', 'station'].find(id => s.layout.inJeepSquare(target.point, 0, id));
         if (where) return s.jeepKit.park.parkJeep(where);
       }
-      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit'].includes(kind);
+      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'target'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
       const dock = kind === 'scaffold' || kind === 'ladder';
       if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
@@ -135,6 +136,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     hold: lifting('ship', s.ship),
   });
   addJeepTaps({ s, walker, on, force });
+  addTargetTaps({ s, on, walk });
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {
     hold: ({ gesture }) => lifting('changing-room')({ gesture }),

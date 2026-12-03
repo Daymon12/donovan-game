@@ -65,6 +65,7 @@ const FILES = [
   'src/modes/station/snap.js',
   'src/modes/station/solids.js',
   'src/modes/station/taps.js',
+  'src/modes/station/targets.js',
   'src/modes/station/touch.js',
   'src/modes/station/tuning.js',
   'src/shell/place-list.js',

@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: '2026-12-03T15:04:34Z'
+reviewed: '2026-12-03T15:11:07Z'
 problems:
   - id: B1
     date: 2026-12-02
@@ -263,3 +263,11 @@ problems:
     sooner: "a dev server that tells the browser to check every file for a newer copy, tested to send no-cache"
     status: guarded
     guard: test: "the dev server serves the game with no-cache on every file, folders by their index, and nothing outside the repo (S175)"
+  - id: B32
+    date: 2026-12-03
+    step: R6
+    what: "The jeep's gun (S183) aimed from the jeep's middle but fires from the turret behind it, so its rounds flew about 30 units to the side of what it aimed at: it never hit a target across the room. Unseen until rounds had to hit something"
+    caught_by: test
+    sooner: "a gun test that checks a round reaches what it was aimed at, not only that the turret turned"
+    status: guarded
+    guard: test: "focused, the chicken shoots that target until it is gone, then the nearest again (S185)"
