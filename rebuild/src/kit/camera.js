@@ -5,7 +5,8 @@
 
 export const TUNING = Object.freeze({ distance: 900, farthest: 1500, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006, ease: 0.012 });
 
-export function makeFollowCamera(scene, target, { tuning = TUNING } = {}) {
+// height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given.
+export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0 } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
@@ -32,6 +33,7 @@ export function makeFollowCamera(scene, target, { tuning = TUNING } = {}) {
       const k = Math.min(1, tuning.follow * dtMs);
       camera.target.x += (target.position.x - camera.target.x) * k;
       camera.target.z += (target.position.z - camera.target.z) * k;
+      camera.target.y += (height() - camera.target.y) * k;
     },
   };
 }

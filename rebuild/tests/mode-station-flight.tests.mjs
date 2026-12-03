@@ -25,6 +25,7 @@ run({
     step(300);
     assert.ok(Math.hypot(s.ship.position.x - dock.x, s.ship.position.z - dock.z) > 600, 'it flew out, away from its dock');
     assert.ok(s.ship.position.y > TUNING.room.tall, 'up over the walls');
+    assert.ok(place.camera.camera.target.y > TUNING.room.tall * 0.6, 'and the camera rose with it (S176)');
     assert.equal(s.scaffold.root.parent, null, 'its scaffold stays standing at the dock');
     place.parts.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     tap(s.ship);
@@ -39,6 +40,8 @@ run({
     assert.equal(s.aboard, false, 'and he is out of his seat');
     step(60);
     assert.equal(s.ship.bay.open, true, 'the landing opens the bay to unload');
+    step(600);
+    assert.ok(place.camera.camera.target.y < 5, 'and back on the floor, the camera came down too');
   },
   'walking up the ramp into the hold on foot gets him in: the boxes pack in, he takes his seat, the jeep stays out (S173)': () => {
     const { s, scene, place } = enter();

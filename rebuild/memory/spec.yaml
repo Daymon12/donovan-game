@@ -1692,6 +1692,17 @@ ideas:
     questions: none
     seen_when: "after an update the game loads without needing a refresh"
     built: "Built 2026-12-03: rebuild/tools/serve.cjs, the preview's dev server (.claude/launch.json 'game'), sends Cache-Control: no-cache on every file"
+  - id: S176
+    said: "when the spaceship flys up the camera should go with it as well like the photos."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "When the ship flies up, the camera rises with it, so the ship stays in view above the station"
+    questions: none
+    seen_when: "take off and fly out: the view rises with the ship; land: it comes back down"
+    built: "Built 2026-12-03: the kit's follow camera can follow a height (kit/camera.js height); in the station it follows the ship's height while he is aboard"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

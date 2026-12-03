@@ -73,7 +73,9 @@ export default {
         s.flight = createFlight({ s });
         s.inspection = createInspection(scene, s);
         if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
-        follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
+        // (aboard, the camera rises with the ship as it flies up, S176)
+        const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
+        follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera }, height });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
         if (ui) addLaunch(ui);
