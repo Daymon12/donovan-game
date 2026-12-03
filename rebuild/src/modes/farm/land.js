@@ -109,6 +109,7 @@ export function buildLand(scene, plan) {
   const ground = place(M.CreateGround('grass', { width: 12000, height: 12000 }, scene), root.material(T.look.grass, { shine: 0 }), root);
   const dirt = M.CreateGround('yard', { width: yard.right - yard.left, height: yard.back - yard.front }, scene);
   place(dirt, root.material(T.look.dirt, { shine: 0 }), root, 0, 0.5, 0);
+  ground.isGround = dirt.isGround = true; // (the ground a landing site sets things down on: the Force lets go over it, B41)
   const ripples = makeStream(scene, root, plan);
   plantForest(scene, root, plan.trees);
   if (plan.rocks.length) {

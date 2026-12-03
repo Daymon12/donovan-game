@@ -17,6 +17,21 @@ function visit(save = newSave()) {
   place.enter({ scene, canvas: {}, game, cleanup: () => {} });
   return { scene, place, s: place.parts, save, kept };
 }
+// A finger on node (or on the yard at point), for the Force: hold it, drag it over the yard to point, let go.
+function forceDrag({ scene, place, s }, node, point, from = node.position) {
+  const within = (m, n) => { for (let p = m; p; p = p.parent) if (p === n) return true; return false; };
+  const yard = scene.meshes.find(m => m.name === 'yard');
+  scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => within(m, node)), pickedPoint: from };
+  s.actions.handle({ type: 'hold', x: 5, y: 5 });
+  steps(place, 30);
+  for (const [dx, dz] of [[40, 30], [0, 0]]) {
+    scene.pickResult = { hit: true, pickedMesh: yard, pickedPoint: { x: point.x + dx, y: 0, z: point.z + dz } };
+    s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+    steps(place, 120);
+  }
+  s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+  steps(place, 60);
+}
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 // Flies the ship to its dock on the yard, then lets it land and unload.
 function dock({ place, s }, settle = 1500) {
@@ -143,9 +158,22 @@ run({
     }
     assert.equal(s.ship.bay.open, false, 'and the crates went in');
   },
+  'with the Force he moves a crate out of the trailer onto the yard, and it stays there (B41)': () => {
+    const world = visit(), { s } = world;
+    dock(world);
+    const spot = { x: -150, z: 0 };
+    forceDrag(world, s.trailer.boxes()[0], spot, s.trailer.position());
+    assert.equal(s.save.hands, null);
+    const loose = s.station.floor.loose;
+    assert.equal(loose.length, 1, 'it lies on the yard');
+    assert.ok(Math.hypot(loose[0].x - spot.x, loose[0].z - spot.z) < 5, `where he let go (${loose[0].x}, ${loose[0].z})`);
+    assert.equal(s.station.trailer.slots.filter(Boolean).length, 3, 'out of the trailer');
+  },
   'landed, he climbs down the dock’s ladder onto the dirt and a tap on the yard walks him there': () => {
     const world = visit(), { scene, place, s } = world;
     dock(world);
+    for (let i = 0; i < 400 && s.hatch.busy; i++) place.update(16);
+    s.followers.ids().forEach(who => s.followers.remove(who)); // (no hen wandering under the finger: these taps are for the ground)
     const tap = to => {
       scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: to };
       s.actions.handle({ type: 'tap', x: 5, y: 5 });

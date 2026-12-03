@@ -42,7 +42,12 @@ class Scene {
   }
   render() { live.renders++; }
   // Tests set scene.pickResult = { hit, pickedMesh, pickedPoint } to say what is under the finger.
-  pick() { return this.pickResult; }
+  pick(x, y, predicate) { // (like Babylon: a predicate leaves out the meshes it refuses, so it hits what lies under them, if any)
+    const hit = this.pickResult;
+    if (!predicate || !hit?.pickedMesh || predicate(hit.pickedMesh)) return hit;
+    const under = this.meshes.find(m => predicate(m));
+    return under ? { ...hit, pickedMesh: under } : { hit: false };
+  }
   dispose() {
     if (this.isDisposed) return;
     for (const n of [...this.nodes]) if (!n.parent) n.dispose();

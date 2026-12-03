@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-03T20:49:48.000Z
+reviewed: 2026-12-03T21:10:38.000Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -335,3 +335,19 @@ problems:
     sooner: "Tap each new thing from the start spot in its test."
     status: guarded
     guard: test: "a door for each old level stands on the back wall, and tapping one takes him to that level (S208)"
+  - id: B41
+    date: 2026-12-03
+    step: R6
+    what: "On chicken planet the Force could not set a crate down: it only lets go over a mesh named 'floor', and the farm's ground is 'grass' and 'yard'. The fake Babylon ignored the pick predicate, so no test saw it."
+    caught_by: owner
+    sooner: "The fake scene's pick honours its predicate, and a planet's test drags a crate onto its ground."
+    status: guarded
+    guard: test: "with the Force he moves a crate out of the trailer onto the yard, and it stays there (B41)"
+  - id: B42
+    date: 2026-12-03
+    step: R6
+    what: "The follower test 'near the jeep it stays on the gun...' failed once in a full check and passed on six reruns: the flock wanders by Math.random, so a rare draw takes the jeep's chicken past the distance the test allows."
+    caught_by: check
+    sooner: "Flock tests that pass the flock a fixed random (createFlock already takes rand)."
+    status: accepted
+    why: "Rare and only in the test; the fix (a seeded rand for the station's flock in tests) is small and goes with the next flock change."

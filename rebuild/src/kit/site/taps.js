@@ -75,7 +75,7 @@ function nearThings(s, point) {
 }
 
 const floorPoint = (scene, x, y) => {
-  const hit = scene.pick(x, y, m => m.name === 'floor');
+  const hit = scene.pick(x, y, m => m.name === 'floor' || m.isGround === true); // (the station's floor, or a planet's ground, B41)
   return hit?.hit ? hit.pickedPoint : null;
 };
 

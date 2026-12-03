@@ -2103,6 +2103,15 @@ ideas:
     want: "A box of chickens is an open crate, the size of every crate, with the chickens in it; on a planet's dock they hop out one at a time once the ship unloads, and back into their own box one at a time before it leaves"
     questions: none
     seen_when: "land on chicken planet's dock: two open crates of chickens on the circles, the chickens hop out one by one; tap the ship and they hop back in"
+  - id: S217
+    said: "on the space station there are slots so you can store the crates on the space station. that needs to happen for the planets as well. because you can leave stuff on a planet, and it will stay there. so a planet needs to have all the same save stuff and placement like the space station"
+    date: 2026-12-03
+    area: planets
+    kind: feature
+    status: agreed
+    want: "A planet's dock is saved like the station: floor spots to store crates, and whatever is left there (crates, the jeep, the trailer, chickens, where things were moved) stays until he comes back. He arrives with his real ship and cargo from the station (its dock empty while he is away). Nobody owns a planet's dock: anyone who lands can take what is there, and things on the planet can destroy it while he is gone"
+    questions: "answered 2026-12-03: real ship (not the test load); a planet's dock belongs to nobody: don't leave what you don't want taken, and the planet itself can destroy it"
+    seen_when: "load crates at the station, fly to chicken planet, store a crate on its floor spots, fly home and back: the crate is still there; the station's dock was empty while away"
   - id: S215
     said: "There could be more than one dock to land on, at different parts of the planet."
     date: 2026-12-03
