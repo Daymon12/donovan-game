@@ -83,6 +83,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (!climbing) return;
       released = climbing.ladder;
       climbing = null;
+      from = node.position.y; // (the jetpack's top is measured from where he let go)
+      spent = false;
       quick = false;
     },
     // Up the ladder from its foot, or down from its top (the same as running into it).
@@ -151,9 +153,10 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   function grab() {
     const p = node.position;
     if (!goal && !jet) return;
-    if (released && !ladders.some(l => l === released && Math.hypot(p.x - l.at.x, p.z - l.at.z) < l.r + 10)) released = null;
+    const same = l => released && l.at.x === released.at.x && l.at.z === released.at.z; // (the same ladder, however it was handed over)
+    if (released && !ladders.some(l => same(l) && Math.hypot(p.x - l.at.x, p.z - l.at.z) < l.r + 10)) released = null;
     for (const l of ladders) {
-      if (l === released) continue;
+      if (same(l)) continue;
       const foot = Math.hypot(p.x - l.base.x, p.z - l.base.z) < l.r, edge = Math.hypot(p.x - l.edge.x, p.z - l.edge.z) < l.r;
       if (foot && p.y < l.height - 30) return startClimb(l, 1);
       if (edge && p.y >= l.height - 5) return startClimb(l, -1);

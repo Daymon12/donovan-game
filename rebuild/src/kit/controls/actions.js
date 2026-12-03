@@ -65,7 +65,7 @@ export function addJetpack(actions, walker, { canFly = () => true, ladderKind = 
   let steering = null; // 'walk': he follows the finger on foot; 'jet': the jetpack follows it; 'fast': a quick climb
   const start = (point, gesture) => {
     if (!point) return;
-    const jet = canFly() && (walker.walking || !!gesture?.again); // (already going, or click then click and hold: S121, S123)
+    const jet = canFly() && (walker.walking || walker.climbing || !!gesture?.again); // (already going or climbing, or click click hold: S121, S123)
     steering = jet ? 'jet' : 'walk';
     walker.goTo(point);
     if (jet) walker.jetpack(true);

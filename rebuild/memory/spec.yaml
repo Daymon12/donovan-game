@@ -1200,7 +1200,8 @@ ideas:
     want: "On a ladder he can change his mind: a tap towards the top sends him up, towards the bottom down, a tap elsewhere lets go of the ladder (and he goes there); a hold on the lower part lets go and the jetpack takes him there; a hold on the upper part climbs a little faster while it is held"
     questions: none
     seen_when: "mid climb, tap above, below and off the ladder; hold below to jet away, hold above to climb faster"
-    built: "Built 2026-12-02 in the kit's walker and jetpack controls, so every ladder works this way"
+    said_more: "towards the top to make he go faster works. he should start going directly from where he was if you click the bottom stop immeditaly and start going down. or vice versa thats not working. the clicking the ground and holding doesnt jump him off while jetpacking"
+    built: "Built 2026-12-02 in the kit's walker and jetpack controls, so every ladder works this way; fixed after the owner's try: a tap on him or the deck edge while he climbs counts as a tap on the ladder (above his middle up, below down), a hold on the ground while he climbs jets him off, and the ladder he let go of no longer grabs him again"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

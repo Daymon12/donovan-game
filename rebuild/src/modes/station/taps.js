@@ -94,14 +94,18 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   // A ladder: walk to its foot (or its top edge from the deck) and climb, as running into it does (S125). The deck sends
   // him to the nearer ladder when he is below it, and walks him about when he is up there.
   const ladders = deckLadders();
+  const above = point => point.y >= s.player.position.y + 30; // (a tap above his middle, on the ladder)
   const toLadder = (l, point) => {
-    if (walker.climbing) return walker.climbWay(point?.y >= s.player.position.y ? 1 : -1); // (towards the tap, on the ladder)
+    if (walker.climbing) return walker.climbWay(above(point) ? 1 : -1); // (towards the tap, on the ladder)
     return toFoot(l);
   };
   const toFoot = l => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l));
   on('ladder', { tap: ({ node, point }) => toLadder(node.ladder, point) });
+  // Tapping him or the deck's edge while he climbs is a tap on the ladder.
+  actions.on('person', { tap: ({ point }) => (walker.climbing ? walker.climbWay(above(point) ? 1 : -1) : walk(point)) });
   on('deck', {
     tap: ({ point }) => {
+      if (walker.climbing) return walker.climbWay(above(point) ? 1 : -1);
       if (s.player.position.y >= TUNING.deck.y - 5) return walk(point);
       const here = s.player.position;
       return toLadder(ladders.sort((a, b) => Math.hypot(a.x - here.x, a.at.z - here.z) - Math.hypot(b.x - here.x, b.at.z - here.z))[0]);

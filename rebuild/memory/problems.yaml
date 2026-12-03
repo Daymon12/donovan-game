@@ -199,3 +199,11 @@ problems:
     sooner: "a test that taps a point on a raised floor and checks he ends up standing on it (the stairs and a ladder now have one)"
     status: guarded
     guard: test: "the second story: a deck over the back wall, its railing with a gap at each ladder, a ladder to climb, stairs up to the ship (S125)"
+  - id: B24
+    date: 2026-12-02
+    step: R6
+    what: "Ladder control failed in the real game though its tests passed: the walker remembered the ladder he let go of by object, but the station handed it two different objects for the same ladder, so it grabbed him again at once (a hold on the ground never jetted him off); taps while he climbed landed on his own body or the deck's edge, not the ladder, and walked him off; a hold on the ground did not count him as already moving"
+    caught_by: owner
+    sooner: "a station test that drives a climb through the real taps and holds (his body, the floor, the ladder) with the objects the station really builds, not the walker alone"
+    status: guarded
+    guard: test: "on a ladder: a tap above him goes up, below goes down, elsewhere lets go; a hold above climbs faster, below jets off there (S125)"

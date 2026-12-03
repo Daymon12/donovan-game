@@ -680,6 +680,27 @@ run({
     step(200);
     assert.equal(p.y, 0, 'he came down');
     on('tap', 100);
+    for (let i = 0; i < 600 && p.y < 60; i++) step(1);
+    const floorMesh = scene.meshes.find(m => m.name === 'floor');
+    const personMesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === s.player) return true; return false; });
+    const onHim = (dy) => {
+      scene.pickResult = { hit: true, pickedMesh: personMesh, pickedPoint: { x: p.x, y: p.y + dy, z: p.z } };
+      actions.handle({ type: 'tap', x: 5, y: 5 });
+    };
+    onHim(-20);
+    assert.ok(moved(10) < 0, 'a tap on his legs while he climbs sends him down at once');
+    onHim(70);
+    assert.ok(moved(10) > 0, 'and on his head up at once');
+    scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: { x: 100, y: 0, z: 0 } };
+    actions.handle({ type: 'hold', x: 5, y: 5 });
+    step(2);
+    assert.equal(s.player.flame.enabled, true, 'a hold on the ground while he climbs jets him off the ladder');
+    assert.ok(p.x < L.x, 'and he flies after the finger');
+    actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    step(200);
+    on('tap', 100);
+    step(190);
+    on('tap', 100);
     step(170);
     scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x: 0, y: 0, z: 0 } };
     actions.handle({ type: 'tap', x: 5, y: 5 });
