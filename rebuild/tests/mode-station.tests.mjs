@@ -39,7 +39,7 @@ run({
   'a tap on the floor in the gap beside a white square still puts the crate there': () => {
     const { save, tap, byKind } = enter(upgrade(fromLegacy({}, lists)));
     tap(byKind('slot').find(n => save.ship.slots[n.slot]));
-    const spot = byKind('spot')[0], near = { x: spot.position.x + TUNING.spots.pad / 2 + 10, z: spot.position.z };
+    const spot = byKind('spot')[0], near = { x: spot.position.x - TUNING.spots.pad / 2 - 10, z: spot.position.z }; // (the gap on its free side)
     tap({ position: near }, near);
     assert.ok(home.homeOf(save).floor.slots[0], 'the crate went on the nearest square');
   },

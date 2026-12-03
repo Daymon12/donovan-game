@@ -35,7 +35,7 @@ function buildStation(scene, game) {
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
   player.position.set(TUNING.start.x, 0, TUNING.start.z);
   const pen = createPen(scene, save.chickens, { layout });
-  pen.sync(station.pen, layout.local('ship', [0, TUNING.slots.z])); // they walk home from the ship (S6)
+  pen.sync(station.pen, layout.shipFront()); // they walk home from the ship (S6)
   ship.bay.set(true, true); // (the bin starts open: a new player sees the circles)
   const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [], layout, binOpen: () => ship.bay.open });
   return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };

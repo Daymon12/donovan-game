@@ -9,15 +9,16 @@ export const TUNING = Object.freeze({
   start: { x: 0, z: -120 },
   // (nose: how far in front of the ship's middle he stands to climb in at its front, S129)
   ship: { x: 380, z: 220, y: 30, cell: 40, nose: 100 },
-  // The ship's slots: a row of pads in front of it, always in view.
-  slots: { z: -150, gap: 70, pad: 56, stand: 50 },
+  // The ship's slots (S132): pads in an arc round its back (r from its middle, gap apart along the arc, one grid square each), where
+  // the cargo bin opens; stand: how far beyond a pad he stands to use it.
+  slots: { r: 110, gap: 50, pad: 44, stand: 50 },
   // The second story (S125): a metal platform deck along the back wall, higher than the jetpack reaches from the floor, with a
   // railing round it and a gap at each of its two ladders (ladders at +-ladder x, climbing the deck's front face).
   deck: { z: 465, w: 660, d: 150, y: 260, rail: 40, ladder: 250, entry: 44, leg: 10 },
   pen: { x: -440, z: 160, width: 380, depth: 300 },
   // Floor spots (the station's slots, S52): a grid of pads.
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
-  spots: { x: 130, z: -70, cols: 4, gap: 100, pad: 70, stand: 58, crateR: 30 },
+  spots: { x: 130, z: -70, cols: 4, gap: 60, pad: 44, stand: 58, crateR: 30 },
   changing: { x: -20, z: 420 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
@@ -32,6 +33,6 @@ export const TUNING = Object.freeze({
   feel: { shake: 0.12, shakeMs: 400 },
   // What the station adds to the kit's force (S111): how near a spot a crate snaps, how near the ship counts as over it,
   // and how big a floating thing looks. (How it floats and follows is the kit's: kit/controls/force.js.)
-  force: { snap: 70, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14 },
+  force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14 },
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
 });

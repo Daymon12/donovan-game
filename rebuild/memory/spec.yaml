@@ -1251,6 +1251,17 @@ ideas:
     kind: feature
     status: dropped
     why: "The owner took it back the same hour (actaully dont need the checkmark sorry. if its good and you release it will go there): the red grid lines say what is wrong, and letting go in a good spot sets it down"
+  - id: S132
+    said: "also the circles should be slighlty smaller, taking up only one square of the room. and have it souround the ship in a arc so it takes up less room."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The circles (the ship's slots and the floor spots) are slightly smaller, each taking up one grid square; the ship's slots sit in an arc round the ship's back instead of a straight row, so they take up less room"
+    questions: none
+    seen_when: "the circles are small, one grid square each; the cargo circles curve round the back of the ship"
+    built: "Built 2026-12-02: pads 44 wide (grid squares are 50), floor spots 60 apart, the slots on an arc of radius 110 round the ship's tail, the ship's footprint (and the grid shown when moving it) follows the arc"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
