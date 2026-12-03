@@ -70,7 +70,9 @@ function waitScreen(world, ui) {
 // (When the app starts mid trip - it was closed out in space - it opens
 // back up in space, with the way home still remembered.)
 let started = false;
-export function showTitle(world, ui) {
+let rebuildEntry;
+export async function showTitle(world, ui) {
+  rebuildEntry = await window.rebuildEntry;
   // (Co-op: back from your friend's world, lifting off from that planet.)
   window.coopReturn = (key) => open(world, ui, (w, u) => mainSpace(w, u, { kind: 'planet', key }));
   const trip = !started && travel.load();
@@ -93,8 +95,7 @@ export function showTitle(world, ui) {
 }
 
 function titleScreen(world, ui) {
-  // The space station replaces this screen; only a co-op half (in a frame) still shows it.
-  if (window.parent === window) return location.assign('rebuild/');
+  if (window.parent === window && rebuildEntry) return location.assign(rebuildEntry);
   const { W, H } = world;
 
   const title = el('div', 'title');
@@ -141,12 +142,12 @@ function titleScreen(world, ui) {
   let busy = false;
   button(ui, 106, H - 52, '⚙ Settings', () => open(world, ui, settingsScreen),
     { width: 176, height: 56, fontSize: 24, color: '#3a4070' });
-  // Update opens the new game (rebuild/), always its newest build: its offline helper fetches from the internet first.
   button(ui, W - 104, H - 52, '↻ Update', () => {
     if (busy) return;
     busy = true;
-    status.textContent = 'Opening the new game...';
-    location.assign(`rebuild/?t=${Date.now()}`);
+    status.textContent = rebuildEntry ? 'Opening the new game...' : 'Reloading...';
+    if (rebuildEntry) location.assign(`${rebuildEntry}&t=${Date.now()}`);
+    else location.reload();
   }, { width: 160, height: 56, fontSize: 24, color: '#3a4070' });
 }
 

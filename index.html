@@ -5,9 +5,15 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
   <title>Donovan's Games</title>
 
-  <!-- The game loads at the new game's space station. This page only runs for a level, Settings or co-op. -->
+  <!-- When the rebuild is beside this game its station is the main entry point. -->
   <script>
-    if (window.parent === window && !/[?&](play|rocks|settings)\b/.test(location.search)) location.replace('rebuild/');
+    window.rebuildEntry = fetch('rebuild/index.html')
+      .then(response => response.ok ? response.text() : '')
+      .then(html => html.includes('<title>Space Chickens</title>') ? 'rebuild/?legacy=1' : null)
+      .catch(() => null);
+    if (window.parent === window && !/[?&](play|rocks|settings)\b/.test(location.search)) {
+      window.rebuildEntry.then(entry => { if (entry) location.replace(entry); });
+    }
   </script>
 
   <!-- Home-screen app setup (iPad "Add to Home Screen") -->
