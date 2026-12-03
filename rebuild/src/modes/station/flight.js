@@ -1,0 +1,104 @@
+// Flying the ship round the station (S172). The room is out in space: once he is aboard and it has lifted off, a tap or a held
+// finger flies the ship there, the same finger controls as the jeep (kit/jeep.js's drive, with nothing in the way), and as it
+// leaves its docking spot it climbs up over the walls and out into space; coming back it sinks again. Flown back to its docking
+// spot (where it is parked, by its scaffold and ladder), it docks: it lines up, settles down onto its spot and lands, and then
+// the landing runs as it does when he climbs out (station/loading.js exitShip: the bay opens and the cargo and the jeep come out).
+// While it flies, its scaffold stays at the dock, the jeep in its hold rides along out of sight, and what is solid round the dock
+// is not there (s.shipFloating), as when the force lifts it.
+import { createDrive } from '../../kit/jeep.js';
+import { TUNING } from './tuning.js';
+
+const ease = t => t * t * (3 - 2 * t);
+const turnTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
+
+export function createFlight({ s }) {
+  const F = TUNING.flight, ship = s.ship;
+  ship.wheels ??= []; // (the drive spins wheels: a ship has none)
+  const drive = createDrive(ship, { canDrive: () => true,
+    tuning: { speed: F.speed, turn: F.turn, accel: F.accel, brake: F.brake, coast: F.coast, near: 10, slowBy: 2 } });
+  let state = 'docked', out = false, t = 0, from = null;
+  const dock = () => s.layout.get('ship');
+  const away = () => Math.hypot(ship.position.x - dock().x, ship.position.z - dock().z);
+  const hover = () => TUNING.ship.y + TUNING.ship.lift;
+  // The scaffold belongs to the dock while the ship is away: it is left standing where the ship was parked.
+  const scaffold = on => {
+    const root = s.scaffold?.root;
+    if (!root) return;
+    if (on) {
+      root.parent = ship;
+      root.position.set(0, -ship.position.y, 0);
+      root.rotation.y = 0;
+    } else {
+      const at = dock();
+      root.parent = null;
+      root.position.set(at.x, 0, at.z);
+      root.rotation.y = at.turn;
+    }
+  };
+  const ride = on => { if (s.jeepKit?.park.inside) s.jeepKit.jeep.setEnabled(on); }; // (in the hold, it goes with the ship)
+  const launch = () => {
+    state = 'flying';
+    out = false;
+    s.shipFloating = true;
+    scaffold(false);
+    ride(false);
+    drive.place(ship.position.x, ship.position.z, ship.rotation.y);
+  };
+  const land = () => {
+    state = 'docking';
+    t = 0;
+    drive.stop();
+    from = { x: ship.position.x, y: ship.position.y, z: ship.position.z, turn: ship.rotation.y };
+  };
+  const docked = () => {
+    state = 'docked';
+    s.shipFloating = false;
+    scaffold(true);
+    ride(true);
+    s.loading.exitShip(); // (landed: the bay opens and the cargo and the jeep come out)
+  };
+  const api = {
+    // Flying or docking: the ship is not on its spot.
+    get active() {
+      return state !== 'docked';
+    },
+    get state() {
+      return state;
+    },
+    get moving() {
+      return state === 'flying' && drive.moving;
+    },
+    // A tap or a held finger while he is aboard: fly there (the first one takes it off its spot).
+    goTo(point) {
+      if (!s.aboard || state === 'docking' || !point || s.loading.busy) return;
+      if (state === 'docked') launch();
+      drive.goTo(point);
+    },
+    update(dtMs) {
+      if (state === 'flying') {
+        drive.update(dtMs);
+        const high = hover() + (F.cruise - hover()) * ease(Math.min(1, away() / F.rise)); // (up over the walls, away from the dock)
+        ship.position.y += (high - ship.position.y) * Math.min(1, dtMs * 0.003);
+        if (away() > F.reach * 2) out = true;
+        if (out && away() < F.reach) land();
+      } else if (state === 'docking') {
+        t = Math.min(1, t + dtMs / F.dockMs);
+        const k = ease(t), at = dock();
+        ship.position.set(from.x + (at.x - from.x) * k, from.y + (TUNING.ship.y - from.y) * k, from.z + (at.z - from.z) * k);
+        ship.rotation.y = t === 1 ? at.turn : turnTo(from.turn, at.turn, k); // (exactly its parked turn at the end)
+        if (t === 1) docked();
+      }
+      if (s.aboard) s.player.position.set(ship.position.x, 0, ship.position.z); // (the camera follows the ship)
+    },
+  };
+  return api;
+}
+
+// The walker as the controls see it (kit/controls/actions.js addJetpack): aboard, a held finger flies the ship; in the jeep it
+// drives; on foot it walks.
+export function flyingPilot(s) {
+  const pilot = Object.create(s.jeepKit.pilot);
+  pilot.goTo = (point, arrive, via) => (s.aboard ? s.flight.goTo(point) : s.jeepKit.pilot.goTo(point, arrive, via));
+  Object.defineProperty(pilot, 'walking', { get: () => (s.aboard ? s.flight.moving : s.jeepKit.pilot.walking) });
+  return pilot;
+}

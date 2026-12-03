@@ -109,17 +109,14 @@ run({
     save.trip = { ship: save.ship };
     assert.equal(home.ontoSpot(save, 0), false);
   },
-  'tap the ship with empty hands to climb in; a tap anywhere climbs back out': () => {
+  'tap the ship with empty hands to climb in; tapping the ship again climbs back out': () => {
     const { s, tap } = enter(upgrade(fromLegacy({}, lists)));
     tap(s.ship);
     assert.equal(s.aboard, true);
     assert.equal(s.player.enabled, false, 'the player is inside the ship');
-    tap({ position: { x: 0, z: -200 } }, { x: 0, z: -200 });
-    assert.equal(s.aboard, false);
-    assert.equal(s.player.enabled, true);
     tap(s.ship);
-    tap(s.ship);
-    assert.equal(s.aboard, false, 'tapping the ship again climbs out too');
+    for (let i = 0; i < 400; i++) s.flight.update(16);
+    assert.equal(s.aboard, false, 'tapping the ship again climbs out (a tap elsewhere flies it, S172)');
   },
   'hold a slot: the crate floats up and he points at it, an X pops up beside him and deletes it; a tap on the crate puts it down (S111, S117)': () => {
     const { s, save, place, gesture, byKind, ui } = enter(upgrade(fromLegacy({}, lists)));

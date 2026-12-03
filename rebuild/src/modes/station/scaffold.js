@@ -85,6 +85,6 @@ export function buildScaffold(scene, s) {
   return {
     root, ladder,
     boardingPoint: side => s.layout.local('ship', [side * (D.sill + 4), D.gangwayZ]),
-    update() { root.position.y = s.shipFloating ? -TUNING.ship.y : -s.ship.position.y; },
+    update() { if (root.parent === s.ship) root.position.y = s.shipFloating ? -TUNING.ship.y : -s.ship.position.y; }, // (left at the dock while it flies)
   };
 }

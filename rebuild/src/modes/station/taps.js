@@ -14,6 +14,7 @@ import { createChoices } from '../../kit/controls/choices.js';
 import { stationLifting } from './lift.js';
 import { addLadderTaps } from './ladders.js';
 import { addJeepTaps } from './jeep.js';
+import { flyingPilot } from './flight.js';
 import { TUNING } from './tuning.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
@@ -69,7 +70,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       }
       const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
-      if (s.aboard && kind !== 'ship' && kind !== 'cockpit') return climb(false);
+      if (s.aboard && kind !== 'ship' && kind !== 'cockpit') return s.flight.goTo(target.point); // (aboard, a tap flies the ship there)
       return tap?.(target);
     },
   });
@@ -89,7 +90,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     // Tap the ship and it all happens (S145): the jeep drives in, the cargo loads, he takes his seat and it lifts off a little;
     // aboard, a tap climbs out. The back of the ship is the door: it loads or unloads without a seat (S144).
     tap: ({ point }) => {
-      if (s.aboard) return climb(false);
+      if (s.aboard) return s.flight.active ? undefined : climb(false); // (no climbing out in mid-flight)
       if (point && s.player.position.y > TUNING.ship.y + 25 && point.y > TUNING.ship.y + 25) return walk(point);
       if (save.hands) { // (to its tail, where the bin opens)
         return go(s.layout.shipFront(), () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
@@ -123,7 +124,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const scaffoldControls = addLadderTaps({ scene, s, walker, on, actions, walk, lift: lifting('ship', s.ship) });
   if (scaffoldControls) on('cockpit', {
     tap: () => {
-      if (s.aboard) return climb(false);
+      if (s.aboard) return s.flight.active ? undefined : climb(false); // (no climbing out in mid-flight)
       if (s.jeepKit.driving) return s.loading.launch();
       if (!save.hands) return scaffoldControls.reachCockpit(() => s.loading.launch());
     },
@@ -139,7 +140,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       return true;
     }),
   });
-  addForce(addJetpack(actions, s.jeepKit.pilot, { canFly: () => !s.aboard && !s.jeepKit.driving }), force);
+  addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving }), force);
   const handle = actions.handle;
   actions.handle = gesture => (!s.exiting || gesture.type === 'pinch' ? handle(gesture) : null);
   return actions;

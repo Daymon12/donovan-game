@@ -1651,9 +1651,14 @@ ideas:
     date: 2026-12-03
     area: space
     kind: feature
-    status: shaped
+    status: planned
+    step: R6
     want: "After lift-off the ship leaves the station (an animation out of the hangar), then the player flies it around the outside of the space station; flying back in is the docking procedure (later); going on to Space Rocks, where your galaxy is, means leaving the station's area and jumping to light speed (warp drive, later, R7). Work now: the leaving animation and flying around the station"
-    questions: "Where does the ship leave by: big doors in the back wall slide open and it flies out through them (suggested), or another way?; Outside, what do you see: the station floating in space as a blocky building with its hangar opening, the camera behind the ship (suggested)?; How do you fly: the same finger controls as the jeep (tap a spot and it flies there, hold and it follows your finger) on a flat plane round the station (suggested), or up and down too?; Is flying back into the hangar doors how you dock, landing back in the station where it was parked?"
+    said_more: "ok what we are going to do is this area that we see is out in space the walls will have doors. you will walk in and it will look like you are seeing them through glass. but this area currently is \"outside in space\" to get out you just fly out of the area no doors opening. just fly up drag your finger and fly outwards. do that for now, just the flying out. (we will do the doors and other rooms next) we just need to do the animation of flying to the docking spot and it landing. kinda like when you drive the jeep into the back of the spaceship. you drive the spaceship to its little docking station ladder thing and it does the animation of the stuff unloading"
+    answered_more: "The room we see is out in space (its walls will get doors into rooms seen through glass, next). Leaving needs no doors: after lift-off, drag your finger and the ship flies up and out of the area. Coming back: fly the ship to its docking spot (its scaffold and ladder) and it does the landing animation, then the unloading one, like driving the jeep into the hold"
+    questions: none
+    seen_when: "take off, drag your finger: the ship flies up over the walls and out; fly back to its docking spot: it lines up, lands and unloads"
+    built: "Built 2026-12-03 (station/flight.js): aboard after lift-off, a tap or a held finger flies the ship (the jeep's finger controls, nothing in its way); away from its dock it climbs to 520, over the walls; flown back within reach of its dock it lines up, settles onto its spot and lands, then the landing unloads as before. Its scaffold stays at the dock while it flies, the jeep rides along hidden in the hold; no climbing out in mid-flight. Past the room an unseen floor takes the finger. Not built: doors and rooms behind glass (next), warp to Space Rocks (R7)"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

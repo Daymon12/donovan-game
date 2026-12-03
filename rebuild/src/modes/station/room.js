@@ -21,6 +21,9 @@ function buildShell(scene) {
   light.intensity = 0.95;
   const root = modelRoot('station', scene);
   const floor = place(M().CreateGround('floor', { width, height: depth }, scene), root.material('#3a4170'), root);
+  // Out past the room is space: an unseen floor far and wide, so a finger there still says where to fly the ship (S172).
+  const space = place(M().CreateGround('space', { width: 20000, height: 20000 }, scene), root.material('#000000'), root, 0, -2, 0);
+  space.visibility = 0;
   // Tall back and side walls with a lighter rim, a low lip along the front: you look into the room (S113).
   const walls = [[width, 12, 0, depth / 2, tall], [width, 12, 0, -depth / 2, wall], [12, depth, width / 2, 0, tall], [12, depth, -width / 2, 0, tall]];
   for (const [w, d, x, z, h] of walls) {

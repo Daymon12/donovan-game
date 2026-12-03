@@ -44,6 +44,9 @@ export const TUNING = Object.freeze({
   hands: { y: 18, z: 28, scale: 0.7 },
   // The placement grid (S130): how wide its squares are.
   grid: { size: 50 },
+  // Flying the ship round the station (S172): its speed, how fast it turns and speeds up or slows, how high it flies out in space
+  // (over the walls), how far from its dock it gets there, how near its dock it docks, and how long docking and landing take.
+  flight: { speed: 480, turn: 2.4, accel: 420, brake: 500, coast: 160, cruise: 520, rise: 500, reach: 110, dockMs: 1800 },
   stars: 70,
   // Shake: a move that cannot happen shakes the thing that refused it, this far and this fast.
   feel: { shake: 0.12, shakeMs: 400 },

@@ -28,6 +28,7 @@ import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
+import { createFlight } from './flight.js';
 import { createInspection } from './inspection.js';
 import { snapLoose } from './snap.js';
 import { TUNING } from './tuning.js';
@@ -69,6 +70,7 @@ export default {
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
         s.jeepKit.park.restore();
         s.loading = createLoading({ scene, s, game });
+        s.flight = createFlight({ s });
         s.inspection = createInspection(scene, s);
         if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
@@ -84,6 +86,7 @@ export default {
         if (!s?.aboard && !s?.exiting) walker?.update(dtMs);
         s?.jeepKit?.update(dtMs);
         s?.jeepKit?.park?.update(dtMs);
+        s?.flight?.update(dtMs);
         s?.loading?.update(dtMs);
         s?.pen.update(dtMs);
         s?.ship.hinges.forEach(h => h.update(dtMs));
