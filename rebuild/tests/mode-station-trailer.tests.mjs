@@ -11,6 +11,50 @@ function driveUpToTrailer(s) {
 }
 
 run({
+  'the Force moves the loaded trailer and snaps it back to its own square': () => {
+    const { s, save, gesture, moveTo, scene, place } = enter();
+    save.hands = { item: 'rock', count: 3 };
+    assert.ok(s.trailer.exchange());
+    const node = s.trailer.node;
+    gesture('hold', node);
+    assert.ok(s.force.active && s.trailer.floating);
+    assert.ok(node.position.y > 35, 'trailer stays floating through station updates');
+    moveTo(node, 220, -315);
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: 220, z: -315, y: 0 } };
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    step(place, 5);
+    assert.equal(s.force.active, false);
+    assert.deepEqual(s.station.trailer.at, { x: 220, z: -315, turn: 0 });
+    gesture('hold', node);
+    const square = TUNING.trailerParking;
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: square.x + 6, z: square.z, y: 0 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    assert.equal(s.station.trailer.at, null);
+    assert.equal(s.station.trailer.slots[0].count, 3);
+  },
+  'a Force-held crate loads into the trailer by tap or by dropping over the bed': () => {
+    const { s, save, gesture, moveTo, tap, scene, byKind } = enter();
+    const crates = () => byKind('slot').filter(n => save.ship.slots[n.slot]?.item === 'rock');
+    gesture('hold', crates()[0]);
+    assert.ok(s.force.active);
+    tap(s.trailer.node);
+    assert.equal(s.force.active, false);
+    assert.equal(s.station.trailer.slots[0].item, 'rock');
+    const { x, z } = s.trailer.position();
+    const box = scene.nodes.find(n => n.kind === 'trailer-box');
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.parent?.parent === box), pickedPoint: { x, z, y: 0 } };
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    assert.ok(s.force.active);
+    const held = s.cargo.nodes().find(n => n.kind === 'held');
+    moveTo(held, x, z);
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, z, y: 0 } };
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    assert.equal(s.force.active, false);
+    assert.equal(s.station.trailer.slots[0].item, 'rock');
+    assert.equal(save.hands, null);
+  },
   'tap the trailer square to park and unhitch the loaded trailer': () => {
     const { s, scene, save, place, tap } = enter();
     const spot = TUNING.trailerParking;

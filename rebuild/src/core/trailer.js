@@ -9,12 +9,13 @@ export const trailerOf = (save, station) => save.ship.trailer ?? station.trailer
 const mayLoad = (save, station) => mayAct(station, save.player) && !save.trip && !save.ship.trailer;
 const hen = (save, who) => save.chickens.find(c => c.id === who);
 
-export function packTrailer(save, station) {
+export function packTrailer(save, station, preferredSlot = null) {
   const held = save.hands;
   if (!mayLoad(save, station) || !held) return false;
-  const trailer = trailerOf(save, station), boxes = trailer.slots, empty = boxes.indexOf(null);
+  const trailer = trailerOf(save, station), boxes = trailer.slots;
+  const empty = boxes[preferredSlot] === null ? preferredSlot : boxes.indexOf(null);
   if (held.who) {
-    if (!boxChicken(save, boxes, held.who)) return false;
+    if (!boxChicken(save, boxes, held.who, preferredSlot)) return false;
   } else {
     if (empty < 0) return false;
     boxes[empty] = held;
@@ -23,15 +24,16 @@ export function packTrailer(save, station) {
   return true;
 }
 
-function boxChicken(save, boxes, who) {
+function boxChicken(save, boxes, who, preferredSlot = null) {
   const chicken = hen(save, who);
   if (!chicken || chickenRank(chicken) === LEADER_RANK || boxes.some(box => chickenIds(box).includes(who))) return false;
-  const box = boxes.find(box => box?.who && box.count < RULES.shipChickenPerSlot);
+  const accepts = box => box?.who && box.count < RULES.shipChickenPerSlot;
+  const box = accepts(boxes[preferredSlot]) ? boxes[preferredSlot] : boxes.find(accepts);
   if (box) {
     (box.companions ??= []).push(who);
     box.count++;
   } else {
-    const i = boxes.indexOf(null);
+    const i = boxes[preferredSlot] === null ? preferredSlot : boxes.indexOf(null);
     if (i < 0 || boxes.filter(box => box?.who).length >= RULES.trailerChickenBoxes) return false;
     boxes[i] = { item: 'chicken', count: 1, who };
   }

@@ -74,6 +74,15 @@ export function stationBlockers(getGate = () => null, getSlots = () => [], getLo
 const inBox = (p, b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2;
 export const inPen = (point, layout) => inBox(point, layout.box('pen'));
 
+// Look for a clear retreat, starting directly away from the source of the scare.
+export function escapePoint(at, from, reach, clear) {
+  const away = Math.atan2(at.x - from.x, at.z - from.z);
+  return [0, Math.PI / 4, -Math.PI / 4, Math.PI / 2, -Math.PI / 2, Math.PI].map(turn => ({
+    x: at.x + Math.sin(away + turn) * reach,
+    z: at.z + Math.cos(away + turn) * reach,
+  })).find(clear);
+}
+
 // The waypoints from one spot to another: through the pen's gap when one of them is in the pen and the other is not.
 export function penRoute(from, to, L = createLayout()) {
   const pen = L.get('pen'), dir = L.across('pen'), half = TUNING.pen.width / 2;

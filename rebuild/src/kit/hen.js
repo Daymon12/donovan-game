@@ -1,7 +1,7 @@
 // A hen: the station's chickens, the crew, and later every planet's chickens use this one model (about 30 tall,
 // facing +z). color: the feathers, from the chicken's own colour in the save. Ported from the old src/zombie.js makeHen.
-import { glow, modelRoot, place } from './paint.js';
-import { chickenRank, LEADER_RANK } from '../core/chickens.js';
+import { modelRoot, place } from './paint.js';
+import { chickenRank } from '../core/chickens.js';
 
 export const HEN_COLORS = ['#f6f2ea', '#c97b3d', '#fff4dc', '#e8a33a', '#63554f', '#d9d2c4', '#a8582a'];
 
@@ -23,18 +23,16 @@ export function makeHen(scene, chicken = {}) {
   for (const x of [-2.5, 2.5]) place(M.CreateBox('leg', { width: 1.6, height: 6, depth: 1.6 }, scene), yellow, body, x, 3, 0);
   node.kind = 'chicken';
   if (age < 1) body.scaling.setAll(0.47 + age * 0.32);
-  const flame = gear(scene, node, body, chicken);
+  gear(scene, node, body, chicken);
   let step = 0, idle = color * 170;
   node.animateHen = (dt, moving = false, scared = false) => {
     idle += dt;
     step += moving ? dt * (scared ? 0.026 : 0.014) : 0;
-    const lift = !!flame && moving && !scared;
     const stride = Math.sin(step);
     body.rotation.x = scared ? 0.15 : !moving && Math.sin(idle / 300) > 0.89 ? 0.4 : 0;
-    body.rotation.z = moving && !lift ? stride * 0.15 : 0;
-    const height = lift ? 24 + Math.sin(idle / 400) * 6 : moving ? Math.abs(stride) * (scared ? 6 : 3) : 0;
+    body.rotation.z = moving ? stride * 0.15 : 0;
+    const height = moving ? Math.abs(stride) * (scared ? 6 : 3) : 0;
     body.position.y += (height - body.position.y) * Math.min(1, dt * 0.012);
-    if (flame) { flame.setEnabled(lift); flame.scaling.y = 0.9 + Math.sin(idle / 40) * 0.2; }
   };
   return node;
 }
@@ -62,9 +60,4 @@ function gear(scene, node, body, chicken) {
     box('tassel', 0.8, 5, 0.8, node.material('#f0c64a'), 5, 28.5, 6);
   }
   if (rank >= 4) box('backpack', 10, 9, 5, node.material('#e0322a'), 0, 16, -9);
-  if (rank < LEADER_RANK || farmer) return null;
-  box('hen-jet', 9, 10, 4, node.material('#8a8f9c'), 0, 15, -12);
-  const flame = M.CreateCylinder('hen-flame', { diameterTop: 4, diameterBottom: 0, height: 9, tessellation: 8 }, scene);
-  place(flame, glow(scene, '#ff9a2e'), body, 0, 7, -12).setEnabled(false);
-  return flame;
 }

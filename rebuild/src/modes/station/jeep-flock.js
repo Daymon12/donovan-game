@@ -6,6 +6,7 @@ import { JEEP_CHICKEN } from '../../core/save.js';
 import { makeHen } from '../../kit/hen.js';
 import { placeJeepChicken } from '../../kit/jeep.js';
 import { TUNING } from './tuning.js';
+import { escapePoint } from './solids.js';
 
 const T = TUNING.trailer, OWN = JEEP_CHICKEN.id;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -86,10 +87,7 @@ export function createJeepFlock(scene, s, game) {
     if (time >= T.giveUpMs) {
       delete c.roam.leader;
       behind.delete(c.id);
-      const away = Math.atan2(node.position.x - at.x, node.position.z - at.z);
-      const escape = [0, Math.PI / 3, -Math.PI / 3, Math.PI / 2, -Math.PI / 2].map(turn => ({
-        x: node.position.x + Math.sin(away + turn) * T.far, z: node.position.z + Math.cos(away + turn) * T.far,
-      })).find(p => !s.blockers.blocked(p.x, p.z));
+      const escape = escapePoint(node.position, at, T.far, p => !s.blockers.blocked(p.x, p.z));
       followers.sendTo(c.id, escape, null, { pace: TUNING.follow.run, scared: true });
       game.keep();
       return;

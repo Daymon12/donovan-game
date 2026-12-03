@@ -32,6 +32,38 @@ run({
     assert.equal(save.hands?.who, 'jeep');
     assert.equal(jeep.henSeat, null);
   },
+  'young chickens run away from the Force instead of being picked up': () => {
+    const save = newSave(), station = home.homeOf(save);
+    station.pen.push('cadet');
+    save.chickens.push({ id: 'cadet', xp: 12, at: 'pen' });
+    const { s, gesture } = enter(save), hen = s.pen.nodes().find(n => n.who === 'cadet');
+    const middle = s.layout.get('pen');
+    hen.position.set(middle.x, 0, middle.z);
+    s.player.position.set(middle.x - 60, 0, middle.z);
+    gesture('hold', hen);
+    assert.equal(s.force.active, false);
+    assert.equal(save.hands, null);
+    assert.ok(hen.position.x > middle.x + 35, 'rank four runs away from the player');
+    assert.deepEqual(station.pen, ['cadet']);
+  },
+  'young hens chase their own rank-five leader while the Force moves it': () => {
+    const save = newSave(), station = home.homeOf(save);
+    const roam = { station: station.id, x: -80, z: -155 };
+    save.chickens.push({ id: 'leader', xp: 18, at: 'station', roam },
+      { id: 'young', xp: 1, at: 'station', roam: { ...roam, leader: 'leader', x: -105 } });
+    const { s, gesture, moveTo, place } = enter(save);
+    const young = s.followers.node('young'), player = { x: s.player.position.x, z: s.player.position.z };
+    gesture('hold', s.followers.node('leader'));
+    assert.equal(s.force.active, true);
+    assert.equal(save.hands?.who, 'leader');
+    const floating = s.cargo.nodes().find(n => n.kind === 'held'), goal = { x: 205, z: -340 };
+    const before = far(young.position, goal);
+    moveTo(floating, goal.x, goal.z);
+    steps(place, 160);
+    assert.ok(floating.position.y > 45 && far(floating.position, goal) < 3);
+    assert.equal(far(s.player.position, player), 0);
+    assert.ok(far(young.position, goal) < before - 120, 'the flock follows the floating leader while the player stands still');
+  },
   'near the jeep it stays on the gun; when he walks off it hops down and follows him a little way behind (S186)': () => {
     const world = outBesideJeep(), { s, place, kit, jeep, save } = world;
     assert.equal(jeep.henSeat, 'gunner', 'out beside the jeep: the chicken stays on the gun');

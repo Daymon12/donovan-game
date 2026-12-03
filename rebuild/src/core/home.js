@@ -177,6 +177,14 @@ export function takeWalkingChicken(save, who, station = homeOf(save)) {
   return true;
 }
 
+export function returnJeepChicken(save, station = homeOf(save)) {
+  const who = save.hands?.who;
+  if (!canAct(save, station) || who !== 'jeep') return false;
+  putChickenAt(chicken(save, who), 'jeep');
+  save.hands = null;
+  return true;
+}
+
 export function letChickenRoam(save, at, { who = save.hands?.who, leader, fromJeep = false, station = homeOf(save) } = {}) {
   if (!canAct(save, station) || !who || ![at.x, at.z].every(Number.isFinite)) return false;
   const hen = chicken(save, who);

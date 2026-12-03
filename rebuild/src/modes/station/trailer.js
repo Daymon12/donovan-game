@@ -32,7 +32,7 @@ export function createStationTrailer(scene, s, game) {
   const { node, wheels } = makeTrailer(scene);
   const grid = createGrid(scene, 'trailerSquare');
   const offset = SIZE.rear + T.offset * jeep.scaling.z;
-  let boxes = [], previous = { x: jeep.position.x, z: jeep.position.z };
+  let boxes = [], previous = { x: jeep.position.x, z: jeep.position.z }, floating = false;
   const state = () => trailerOf(save, station);
   const towing = () => state().hitched;
   const towPoint = (extra = 0) => {
@@ -84,12 +84,32 @@ export function createStationTrailer(scene, s, game) {
   const onSquare = (point, margin = 0) => Math.abs(point.x - PARK.x) < PARK.w / 2 + margin && Math.abs(point.z - PARK.z) < PARK.d / 2 + margin;
   pose();
   refresh();
-  s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40, open: towing });
+  s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40, open: () => floating || towing() });
 
   return {
     node, towPoint, position, onSquare, towing, refresh,
+    get floating() { return floating; },
+    acceptsPoint: point => !floating && gap(position(), point) <= PARK.w / 2 + 8,
+    lift() {
+      if (save.hands || save.ship.trailer || s.jeepKit.park.busy || s.jeepKit.driving) return null;
+      const point = position(), from = { x: point.x, z: point.z };
+      if (towing()) node.rotation.y = jeep.rotation.y;
+      floating = true;
+      return { node, from, scale: jeep.scaling.x, reach: PARK.w / 2 };
+    },
+    placeLifted(pt) {
+      const snap = onSquare(pt, 12), turn = node.rotation.y;
+      const d = PARK.w / 2 - 6;
+      const clear = [[0, 0], [-d, -d], [-d, d], [d, -d], [d, d]].every(([x, z]) => !s.blockers.blocked(pt.x + x, pt.z + z));
+      if (!snap && !clear) return false;
+      return placeTrailer(save, station, { hitched: false, at: snap ? null : { x: pt.x, z: pt.z, turn } });
+    },
+    finishLift() {
+      floating = false;
+      pose();
+    },
     canTowAt(x, z, yaw) {
-      if (!towing()) return true;
+      if (!towing() || floating) return true;
       const c = Math.cos(yaw), sin = Math.sin(yaw), scale = jeep.scaling.x;
       const corners = [[-32, -30], [32, -30], [-32, 30], [32, 30]];
       return corners.every(([a, b]) => {
@@ -110,7 +130,7 @@ export function createStationTrailer(scene, s, game) {
       return changed(save.hands ? packTrailer(save, station) : unpackTrailer(save, station, i));
     },
     update() {
-      pose();
+      if (!floating) pose();
       grid.show([{ ...PARK, bad: false }]);
       const travel = gap(previous, jeep.position);
       if (towing()) wheels.forEach(wheel => { wheel.rotation.x += travel / 11; });

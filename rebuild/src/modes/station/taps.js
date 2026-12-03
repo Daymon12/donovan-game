@@ -83,7 +83,7 @@ function addChickenTaps({ on, s, go, save, sound, force }) {
   });
 }
 
-function addTrailerTaps({ on, go, s, save }) {
+function addTrailerTaps({ on, go, s, save, force }) {
   const { trailer, jeepKit } = s;
   const interact = i => {
     if (jeepKit.driving) return i === undefined && trailer.hitch();
@@ -93,8 +93,9 @@ function addTrailerTaps({ on, go, s, save }) {
     const beside = { x: from.x + dx / d * reach, z: from.z + dz / d * reach };
     return go(beside, () => save.hands || i !== undefined ? trailer.exchange(i) : trailer.hitch(), trailer.node, true);
   };
-  on('trailer', { tap: () => interact() });
-  on('trailer-box', { tap: ({ node }) => interact(node.boxIndex) });
+  const hold = ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture);
+  on('trailer', { tap: () => interact(), hold });
+  on('trailer-box', { tap: ({ node }) => interact(node.boxIndex), hold });
 }
 
 // ui and canvas: where the choices beside the player are drawn (S117).
@@ -167,7 +168,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('spot', { tap: spot });
   on('crate', { tap: crate, hold: ({ node, gesture }) => force.begin({ kind: 'crate', node }, gesture) });
   addChickenTaps({ on, s, go, save, sound, force });
-  addTrailerTaps({ on, go, s, save });
+  addTrailerTaps({ on, go, s, save, force });
   const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift: lifting('ship', s.ship) });
   if (!scaffoldControls) on('person', { tap: ({ point }) => putLeaderDown() || walk(point) });
   if (scaffoldControls) on('cockpit', {

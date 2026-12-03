@@ -1879,7 +1879,7 @@ ideas:
     kind: feature
     status: planned
     step: R13
-    want: "Carry Chicken Planet's care, egg delivery, hatching, growth, school ranks, army training, farmer chores, garden and building rules forward. Preserve glass, cap, backpack, jetpack and role hats, plus the waddle, peck, hover and frightened run from the old farm."
+    want: "Carry Chicken Planet's care, egg delivery, hatching, growth, school ranks, army training, farmer chores, garden and building rules forward. Preserve glasses, cap, backpack and role hats, plus the waddle, peck and frightened run. S195 removes chicken jetpacks and hovering."
     questions: none
     seen_when: "raise a chick, work through the same five school ranks and gear, train a soldier or turn a rank-five chicken into a farmer, then load the flock."
   - id: S194
@@ -1892,6 +1892,16 @@ ideas:
     want: "A trailer has its own station parking square and four cargo boxes. At most two boxes hold chickens, with five named rank-1–4 hens per box. Towing it into the shuttle carries two seated rank-5 hens and the four trailer boxes without using the ten ship cargo slots."
     questions: none
     seen_when: "park and hitch the trailer, fill two chicken boxes and two other crates, seat the two veterans, drive up the ramp and take off with all ten ship slots empty."
+  - id: S195
+    said: "if you try to use the force on the chickens that are lower than rank 5 they will run away from the force as well. if you grab a rank 5 chicken with the force the chickens under it will chase after the rank 5 chicken as it is being moved from the force"
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: built
+    step: R6
+    want: "Chickens have no jetpacks. The Force can lift and move a rank-5 chicken, move the trailer with its cargo, and drop a crate onto the trailer. A loose rank-1–4 chicken runs from a Force attempt. A flock chases its own rank-5 leader when the Force moves it."
+    questions: none
+    seen_when: "hold a young chicken and it darts away. Hold a rank-5 leader and drag it while its flock chases. Use the same Force gesture to park the trailer and load a box into it."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

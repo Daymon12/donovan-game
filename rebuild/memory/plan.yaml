@@ -16,6 +16,7 @@ decisions:
   - "Keep today's look while rebuilding; graphics changes come later as their own steps (proposed 2026-12-02, Q8)"
   - "Rank 5 is required to swap into the jeep's driver seat. A rank-5 chicken leads up to five young hens on foot or behind the jeep (S190, S191)."
   - "The shuttle carries at most two rank-5 chickens and ten rank-1–4 chickens. The jeep and hitched four-box trailer fit in the hold without using the ship's ten cargo slots (S194)."
+  - "Chickens have no jetpacks. The Force can move trailers, crates and rank-5 chickens. Ranks 1–4 flee when targeted, and a flock chases its own Force-lifted leader (S195)."
 steps:
   - id: R0
     area: tooling

@@ -51,18 +51,21 @@ run({
     assert.equal(roundTrip(() => makeCrate(scene, { item: { id: 'rock' }, count: 5 })).item, 'rock');
     assert.equal(roundTrip(() => buildShip(scene, starterShip())).kind, 'ship');
   },
-  'rank-five gear flies and flickers, and the farmer hat replaces its flying gear': () => {
+  'chicken ranks keep their gear and walking animation without jetpacks': () => {
+    for (const xp of [0, 3, 7, 12, 18]) roundTrip(() => {
+      const hen = makeHen(scene, { xp });
+      const pieces = scene.meshes.filter(m => m.parent?.parent === hen);
+      assert.ok(!pieces.some(m => /jet|flame/.test(m.name)));
+      return hen;
+    });
     roundTrip(() => {
       const hen = makeHen(scene, { xp: 18, soldier: true });
       const pieces = scene.meshes.filter(m => m.parent?.parent === hen);
-      const flame = pieces.find(m => m.name === 'hen-flame');
       assert.ok(pieces.some(m => m.name === 'army-helmet'));
       assert.ok(pieces.some(m => m.name === 'glasses'));
-      assert.equal(flame.enabled, false);
       hen.animateHen(250, true);
-      assert.ok(flame.enabled && flame.parent.position.y > 0);
-      hen.animateHen(250);
-      assert.equal(flame.enabled, false);
+      const height = pieces[0].parent.position.y;
+      assert.ok(height > 0 && height <= 3, 'the veteran bobs with its footsteps');
       return hen;
     });
     roundTrip(() => {
