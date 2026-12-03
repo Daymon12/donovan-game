@@ -1932,6 +1932,16 @@ ideas:
     want: "All five crate circles need clear floor space and cannot overlap station or ship circles. The crate shakes briefly when opened or when the layout will not fit. Moving the crate with the Force previews its needed space, with blocked rings red."
     questions: none
     seen_when: "try opening beside the station slots, then move the crate with the Force into a place with inadequate room. The actual rings do not overlap the slots and the blocked preview turns red."
+  - id: S199
+    said: "when you put it into the spaceships slots you are like storing them tightly, you cant open a box that is stored away. so you drag it to somewhere you can open them."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: built
+    step: R6
+    want: "Ship slots keep crates packed. To unpack a crate, move it somewhere with room for its circles. During a Force move, only overlapping circles turn red and the lid opens when all five circles are clear. The placement feedback is drawn in the station."
+    questions: none
+    seen_when: "tap a ship crate and it stays shut. Lift it, hover over a partly blocked floor area to see red and white circles, then move to clear floor and watch the lid open."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

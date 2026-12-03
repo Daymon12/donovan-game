@@ -592,6 +592,11 @@ run({
   },
   'crate circles reserve floor space and the box shakes when its rings cannot all fit': () => {
     const { s, gesture, byKind } = enter();
+    // Babylon's vectors expose x and z as getters rather than own fields.
+    for (const pad of s.rooms.floor) {
+      const at = pad.position;
+      pad.position = Object.create({ get x() { return at.x; }, get z() { return at.z; } });
+    }
     s.station.floor.slots[2] = { item: 'rock', count: 4 };
     s.cargo.refresh();
     const crate = byKind('crate').find(n => n.spot === 2);
@@ -609,6 +614,22 @@ run({
     assert.ok(s.feel.shaking(crate));
     assert.equal(s.inspection.nodes().length, 0);
   },
+  'ship slots are tight storage and a crate can be opened only after taking it out': () => {
+    const { s, save, scene, gesture, moveTo, byKind } = enter();
+    const slot = byKind('slot').find(n => save.ship.slots[n.slot]?.item === 'rock');
+    gesture('tap', slot);
+    assert.equal(s.inspection.nodes().length, 0);
+    assert.ok(!scene.nodes.some(n => n.name === 'open-crate' && n.parent === slot.item));
+    gesture('hold', slot);
+    assert.ok(s.force.active);
+    const crate = byKind('held')[0];
+    moveTo(crate, 275, -330);
+    assert.ok(scene.nodes.some(n => n.name === 'open-crate' && n.parent === crate && n.enabled));
+    gesture('tap', slot);
+    assert.equal(s.force.active, false);
+    assert.equal(s.inspection.nodes().length, 0);
+    assert.equal(save.ship.slots[slot.slot]?.count, 4);
+  },
   'moving a box previews five rings in red where they cannot fit and refuses that placement': () => {
     const { s, save, scene, place, gesture, moveTo, byKind } = enter();
     const source = byKind('slot').find(n => save.ship.slots[n.slot]?.item === 'rock');
@@ -618,6 +639,12 @@ run({
     const preview = scene.nodes.filter(n => n.name === 'crate-placement-circle');
     assert.equal(preview.length, 5);
     assert.ok(preview.every(n => n.ring.material.emissiveColor.g === 1), 'the clear layout is white');
+    const mixed = { x: 260, z: -336 };
+    for (const [dx, dz] of [[-52, 0], [52, 0], [0, -52], [0, 52]]) s.blockers.add({ x: mixed.x + dx, z: mixed.z + dz, r: 4, h: 100 });
+    moveTo(crate, mixed.x, mixed.z);
+    assert.ok(preview.some(n => n.ring.material.emissiveColor.g < 0.5), 'only blocked rings turn red');
+    assert.ok(preview.some(n => n.ring.material.emissiveColor.g === 1), 'the clear rings stay white');
+    assert.ok(scene.nodes.some(n => n.name === 'closed-crate' && n.parent === crate && n.enabled));
     const bad = { x: -90, z: -405 };
     s.blockers.add({ h: 100, contains: (x, z) => {
       const d = Math.hypot(x - bad.x, z - bad.z);

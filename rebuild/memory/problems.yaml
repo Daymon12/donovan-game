@@ -303,3 +303,11 @@ problems:
     sooner: "Reload the fully packed rig, then move it out of the ship with one ramp action."
     status: guarded
     guard: test: "a fully packed jeep and trailer drive up the ramp and take off without using the ten ship slots"
+  - id: B37
+    date: 2026-12-03
+    step: R6
+    what: "Spreading Babylon floor pad vectors omitted their x and z getters, so white crate circles could overlap the grey pads."
+    caught_by: owner
+    sooner: "Give the floor pads getter-backed coordinates in the non-overlap test."
+    status: guarded
+    guard: test: "crate circles reserve floor space and the box shakes when its rings cannot all fit"

@@ -31,7 +31,7 @@ export function createInspection(scene, s, lists) {
   });
 
   function lookup(node) {
-    if (node.kind === 'slot') return { slots: save.ship.slots, index: node.slot, model: node.item, at: node.position };
+    if (node.kind === 'slot') return null;
     if (node.kind === 'trailer-box' && !save.ship.trailer) {
       const at = node.getAbsolutePosition?.() ?? s.trailer.position();
       return { slots: trailerOf(save, station).slots, index: node.boxIndex, model: node, at, trailer: true };
@@ -49,12 +49,12 @@ export function createInspection(scene, s, lists) {
 
   function live() {
     if (!opened) return null;
-    return models().map(lookup).find(source => source.model && source.slots[source.index] === opened) ?? null;
+    return models().map(lookup).find(source => source?.model && source.slots[source.index] === opened) ?? null;
   }
 
   function fixedPads() {
     const ship = save.ship.slots.map((_, i) => ({ ...s.layout.slot(i, save.ship.slots.length), radius: TUNING.slots.pad / 2 + 2 }));
-    const floor = s.rooms.floor.map(n => ({ ...n.position, radius: TUNING.spots.pad / 2 + 2 }));
+    const floor = s.rooms.floor.map(n => ({ x: n.position.x, z: n.position.z, radius: TUNING.spots.pad / 2 + 2 }));
     return [...ship, ...floor];
   }
 
@@ -64,9 +64,9 @@ export function createInspection(scene, s, lists) {
       .every(([dx, dz]) => !s.blockers.blocked(x + dx, z + dz))
       && !reserved.some(circle => distance(circle, { x, z }) < radius + circle.radius);
     let best = [], score = -1;
-    for (const extra of [0, gap, gap * 2]) for (const [dx, dz] of directions) {
+    for (const [dx, dz] of directions) {
       const row = footprint.map(([side, out]) => {
-        const reach = out + extra, x = at.x - dz * side + dx * reach, z = at.z + dx * side + dz * reach;
+        const x = at.x - dz * side + dx * out, z = at.z + dx * side + dz * out;
         return { x, z, free: free({ x, z }) };
       });
       const count = row.filter(p => p.free).length;
@@ -84,10 +84,12 @@ export function createInspection(scene, s, lists) {
   });
 
   function preview(at, bodyClear = true) {
-    if (!at) { ghost.setEnabled(false); previousPreview = null; return; }
-    if (previousPreview?.bodyClear === bodyClear && distance(previousPreview, at) < 2) return;
-    previousPreview = { x: at.x, z: at.z, bodyClear };
+    if (!at) { ghost.setEnabled(false); previousPreview = null; return false; }
+    if (previousPreview?.bodyClear === bodyClear && distance(previousPreview, at) < 2) return previousPreview.opens;
     const positions = layout(at, true);
+    const ringsClear = positions.every(p => p.free), opens = bodyClear && ringsClear;
+    previousPreview = { x: at.x, z: at.z, bodyClear, opens };
+    if (!bodyClear && ringsClear) { ghost.setEnabled(false); return false; }
     if (!previewPads.length) previewPads = footprint.map(() => {
       const node = modelRoot('crate-placement-circle', scene);
       node.parent = ghost;
@@ -98,9 +100,10 @@ export function createInspection(scene, s, lists) {
     positions.forEach(({ x, z, free }, i) => {
       const node = previewPads[i];
       node.position.set(x, 0, z);
-      if (free && bodyClear) lightPad(node, 1);
+      if (free) lightPad(node, 1);
       else node.ring.material.emissiveColor = BABYLON.Color3.FromHexString('#ff3b3b');
     });
+    return opens;
   }
 
   function syncContents() {
@@ -173,7 +176,8 @@ export function createInspection(scene, s, lists) {
       return origin;
     },
     toggle(node) {
-      const source = lookup(node), box = source.slots[source.index];
+      if (node.kind === 'slot') { s.feel.shake(node.item); return false; }
+      const source = lookup(node), box = source?.slots[source.index];
       if (!box || box.single || (box.who && !source.trailer) || !source.model?.setOpen) return false;
       const opening = opened !== box;
       if (opening) {

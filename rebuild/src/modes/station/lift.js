@@ -143,7 +143,9 @@ export function stationLifting({ game, s, scene = null }) {
     const box = at && save.hands && !save.hands.who && !save.hands.single;
     const spot = box && freeSpots().filter(n => far(at, n.position) <= T.snap).sort((a, b) => far(at, a.position) - far(at, b.position))[0];
     const show = box && !overTrailer(at) && !onShip(at);
-    s.inspection.preview(show ? spot?.position ?? at : null, !!spot || (show && floorClear(at) && s.inspection.clearance(at, TUNING.spots.crateR)));
+    const clear = !!spot || (show && floorClear(at) && s.inspection.clearance(at, TUNING.spots.crateR));
+    const opens = s.inspection.preview(show ? spot?.position ?? at : null, clear);
+    if (box) heldNode()?.setOpen(opens);
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
     const places = save.hands?.who ? slots : [...freeSpots(), ...freeSlots()]; // (a chicken is never put on a spot)
     const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];
