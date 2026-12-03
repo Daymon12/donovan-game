@@ -50,6 +50,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     jeep,
     drive,
     floating: false, // (held up by the force)
+    gotOut: false, // (he has climbed out of it: from then on its chicken follows him when he walks off, S186)
     get driving() {
       return driving;
     },
@@ -104,6 +105,7 @@ export function createStationJeep(scene, s, walker, jacket) {
       const lx = door.side * at.exit, lz = door.along; // (in the jeep's own frame: x to its right, z ahead)
       seats.leave('me');
       settle();
+      api.gotOut = true;
       driving = false;
       drive.stop();
       gun.release();

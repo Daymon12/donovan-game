@@ -18,9 +18,12 @@ function outBesideJeep() {
 const walkTo = ({ s, place }, x, z, n = 300) => { s.walker.goTo({ x, z }); steps(place, n); };
 
 run({
-  'a new save keeps the jeep\'s chicken, saved as the jeep\'s (S186, G9)': () => {
-    const { save } = enter();
+  'a new save keeps the jeep\'s chicken on the gun, saved as the jeep\'s, until he has ridden in it (S186, G9)': () => {
+    const { save, s, place } = enter();
     assert.equal(own(save).at, 'jeep');
+    steps(place, 200);
+    assert.ok(far(s.player.position, s.jeepKit.jeep.position) > TUNING.follow.leave, 'he starts away from the jeep');
+    assert.equal(s.jeepKit.jeep.henSeat, 'gunner', 'and it waits on the gun');
   },
   'near the jeep it stays on the gun; when he walks off it hops down and follows him a little way behind (S186)': () => {
     const world = outBesideJeep(), { s, place, kit, jeep, save } = world;

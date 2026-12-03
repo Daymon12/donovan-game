@@ -4,7 +4,8 @@
 // add(who, from) puts a hen for chicken who down at from ({ x, z }) and it follows. Where each chicken is in the save is the
 // caller's: following is not a place, so a chicken that follows is still saved where it belongs (G9).
 // jeepHen({ s, kit, followers }) is the jeep's own chicken (S186): it stays on the gun while he stays near the jeep, hops out and
-// follows him once he walks off, and hops back on the gun when he comes back to the jeep (or gets in it).
+// follows him once he has got out and walked off (not before he ever rode in it), and hops back on the gun when he comes back to
+// the jeep (or gets in it).
 import { makeHen } from '../../kit/hen.js';
 import { createWalker } from '../../kit/walker.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
@@ -70,7 +71,7 @@ export function jeepHen({ s, kit, followers }) {
       if (own()?.at !== 'jeep' || kit.driving || kit.park?.busy || kit.park?.inside) return;
       const jeep = kit.jeep.position, d = far(s.player.position, jeep);
       if (!followers.has(who)) {
-        if (d > T.leave && kit.jeep.henSeat) { // (he walked off: it hops down off the gun beside the jeep and follows)
+        if (d > T.leave && kit.jeep.henSeat && kit.gotOut) { // (he got out and walked off: it hops down beside the jeep and follows)
           const yaw = kit.jeep.rotation.y;
           followers.add(who, { x: jeep.x + Math.cos(yaw) * T.hop, z: jeep.z - Math.sin(yaw) * T.hop });
           kit.settle();
