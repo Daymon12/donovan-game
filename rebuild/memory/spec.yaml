@@ -1292,6 +1292,8 @@ ideas:
     status: planned
     step: R6
     want: "The emblems are smaller, just the icon with no blue (or red) circle behind it, and sit next to the thing being moved or turned; a check mark sets a building or the ship down at that spot, and a tap anywhere else cancels it back where it was (the check mark replaces 'tap to set it down'; the earlier dropped check mark S131 comes back in this form)"
+    said_more: "remove the blue circle around them, it should be below the thing you are working with and like way smaller. the size of the box"
+    answered_more: "The emblems sit on the floor just below the held thing (toward the camera, past its near edge) and are about the size of one grid square (46px); no circle behind them. The blue circle the owner still saw was a stale copy of the stylesheet: the current one is transparent (checked in the browser)"
     questions: none
     seen_when: "lift a building: small emblems beside it (rotate, check mark), no circle behind them; the check mark sets it down; a tap anywhere cancels"
     built: "Built 2026-12-02: kit emblems 56px with no button, a confirm choice (a canConfirm rule) and buildings are no longer a tap target; the press counts on the finger going down and its click is not a second press"

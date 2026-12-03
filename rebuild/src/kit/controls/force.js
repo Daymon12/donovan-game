@@ -4,7 +4,8 @@
 // anywhere else to cancel and it settles back where it came from (S118); or use the choices beside the player: delete
 // it, or rotate it (S117). Let go of a dragged thing off the edge of the floor and it is flung away. This is the
 // mechanic, the same in every mode; a mode supplies only its rules: what can be lifted and where it may land.
-//   rules.lift(source)      takes the thing up from where it was: { node (what floats), from: {x, z}, scale? }, or null.
+//   rules.lift(source)      takes the thing up from where it was: { node (what floats), from: {x, z}, scale?, reach? }, or null
+//                           (reach: how far its near edge is from its middle, where the emblems go just below it).
 //   rules.put(pt, thing)    puts it down at pt (thing: what is under the finger, or null): true when it landed.
 //   rules.discard()         throws it away (a flung or tapped crate): false when it must not be (a chicken).
 //   rules.refuse(node)      the thing cannot go there (a shake).   rules.done(how)  it is over: 'put' or 'discard'.
@@ -57,7 +58,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     if (rules.rotate && (rules.canRotate?.() ?? true)) list.push({ id: 'rotate', press: () => rules.rotate() });
     if (rules.canDiscard?.()) list.push({ id: 'delete', press: () => discard() });
     if (rules.canConfirm?.()) list.push({ id: 'confirm', press: () => put(state.at, null) });
-    choices?.show(list, state.node);
+    choices?.show(list, state.node, state.reach);
   };
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
   const settle = () => (rules.settle?.() ? (over('put'), true) : refuse()); // (cancel: back where it came from, S118)
@@ -73,7 +74,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       const lifted = rules.lift(source);
       if (!lifted) return rules.refuse(source.node), false;
       const { node, from } = lifted;
-      state = { node, at: { x: from.x, z: from.z }, grab: true, first: null, moved: false, clock: 0, offset: { x: 0, z: 0 } };
+      state = { node, reach: lifted.reach ?? 30, at: { x: from.x, z: from.z }, grab: true, first: null, moved: false, clock: 0, offset: { x: 0, z: 0 } };
       keepGrip(from, g);
       player.pointing = true;
       walker.stop();

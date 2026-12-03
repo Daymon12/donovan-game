@@ -46,7 +46,7 @@ export function stationLifting({ game, s, scene = null }) {
   const liftBuilding = ({ id, node }) => {
     if (save.hands || (id === 'ship' && s.aboard)) return null;
     building = { id, node };
-    return { node, from: L.get(id), scale: node.scaling.x };
+    return { node, from: L.get(id), scale: node.scaling.x, reach: L.box(id).d / 2 };
   };
   // Sets the building down with its middle at pt, turned as it is now, when it fits the room.
   const putBuilding = pt => {

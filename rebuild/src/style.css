@@ -66,10 +66,10 @@ html, body {
 .btn.choice {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 56px;
+  font-size: 34px;
   padding: 0;
-  width: 76px;
-  height: 76px;
+  width: 46px;
+  height: 46px;
   border: 0;
   background: none;
   box-shadow: none;
