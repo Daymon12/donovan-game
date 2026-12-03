@@ -4,8 +4,8 @@
 // floats. This is the owner-approved place for buttons beside Launch. An emblem is only its icon, never words (pillar P1).
 import { button } from '../../core/ui.js';
 
-export const ICONS = Object.freeze({ rotate: '🔄', delete: '✖️', confirm: '✔️' });
-const SPACE = 50; // (pixels between two emblems)
+export const ICONS = Object.freeze({ rotate: '🔄', delete: '✖️', confirm: '✔' });
+const SPACE = 42; // (pixels between two emblems)
 const BELOW = 24; // (how far in front of what is held, past its near edge, the emblems sit on the floor, in world units)
 
 // ui: the overlay the buttons go in; canvas: the 3D view (for its size on screen); target: the node they float by unless show()

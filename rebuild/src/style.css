@@ -66,15 +66,21 @@ html, body {
 .btn.choice {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 34px;
+  font-size: 26px;
   padding: 0;
-  width: 46px;
-  height: 46px;
+  width: 36px;
+  height: 36px;
   border: 0;
   background: none;
   box-shadow: none;
   border-radius: 50%;
   filter: drop-shadow(0 3px 5px #000b);
+}
+
+.btn.choice.confirm {
+  color: #2fd45a; /* (a plain check glyph, so it can be green) */
+  font-size: 34px;
+  font-weight: 900;
 }
 
 .btn.choice:active {
