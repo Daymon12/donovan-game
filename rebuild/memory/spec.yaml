@@ -1387,6 +1387,14 @@ ideas:
     questions: none
     seen_when: "look into the open bay: a lit hold; tap the back with the jeep on its square and it drives in as the door closes; tap again and it drives out"
     built: "Built 2026-12-02: the model has a real hold (steel floor, lit ceiling, back wall, the pods as its sides, long enough for the jeep); the back of the ship runs the jeep in and out; the jeep stands on the hold's floor and goes with the ship"
+  - id: S144
+    said: "i guess the boxes should be part of the animation. have the boxes go in first and stack on the back wall like a packing truck. then the jeep afterwards."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "Loading the ship is one animation: the crates on the cargo circles go up the ramp first and stack against the back wall of the hold like a packing truck, then the jeep drives in; unloading is the reverse (the jeep first, then the crates come back out to their circles)"
+    questions: "Do the crates slide up the ramp by themselves (floating in a line), or does the person carry them in one by one?; Do the chickens in the circles go in too (they hop in and sit in the hold) or do they stay out?; When it unloads do each crate go back to the same circle it left?; How do they stack: a grid against the back wall, two high, filling from the left?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
