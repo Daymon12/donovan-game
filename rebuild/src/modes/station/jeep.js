@@ -21,6 +21,7 @@ export function createStationJeep(scene, s, walker, jacket) {
       return driving;
     },
     board() {
+      api.park?.leaveSquare();
       driving = true;
       walker.stop();
       s.player.setEnabled(false);

@@ -289,4 +289,16 @@ run({
     assert.deepEqual([s.ship.position.x, s.ship.position.z], [TUNING.ship.x, TUNING.ship.z], 'back where it stands by default');
     assert.ok(Math.abs(spot.x) < width / 2 && Math.abs(spot.z) < depth / 2, 'and its parking square is inside the room');
   },
+  'a jeep parked on its square goes with it when the ship is moved (S139)': () => {
+    const { s, place, gesture, moveTo, emblem } = enter();
+    const jeep = s.jeepKit.jeep, before = s.layout.jeepSpot();
+    gesture('hold', s.ship);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    moveTo(s.ship, TUNING.ship.x, TUNING.ship.z - 60);
+    fire(emblem('confirm'), 'click');
+    for (let i = 0; i < 20; i++) place.update(16);
+    const after = s.layout.jeepSpot();
+    assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 30, 'the square moved with the ship');
+    assert.deepEqual([jeep.position.x, jeep.position.z], [after.x, after.z], 'and the jeep is on it');
+  },
 });

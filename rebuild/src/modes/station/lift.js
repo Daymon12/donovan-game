@@ -103,6 +103,7 @@ export function stationLifting({ game, s, scene = null }) {
         const { jeep, park } = jeepKit(), p = jeep.position;
         jeeping = { x: p.x, z: p.z, turn: jeep.rotation.y };
         jeepKit().floating = true;
+        park.leaveSquare();
         return { node: jeep, from: { x: p.x, z: p.z }, scale: 1, reach: TUNING.jeep.spotD / 2, park };
       }
       let ok, from = node.position;

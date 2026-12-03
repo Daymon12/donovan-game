@@ -39,6 +39,7 @@ function createPath(jeep) {
 export function createParking({ scene, s, game, kit }) {
   const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station, grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep);
   let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
+  let onSquare = true; // (parked on its square: it goes wherever the ship takes the square)
   const keep = () => game.keep?.();
   const floorY = () => TUNING.ship.y - (6 * TUNING.ship.cell) / 40; // (the bay floor: where the ramp's hinge is)
   const at = (which, y = 0) => ({ ...L.rampPoint(which), y });
@@ -54,6 +55,7 @@ export function createParking({ scene, s, game, kit }) {
     },
     // Sets the jeep on its square, facing the ship, whatever way it was turned.
     toSquare() {
+      onSquare = true;
       const spot = L.jeepSpot();
       drive.place(spot.x, spot.z, spot.turn);
       jeep.position.y = 0;
@@ -64,12 +66,19 @@ export function createParking({ scene, s, game, kit }) {
       if (saved?.at === 'ship') {
         inside = true;
         jeep.setEnabled(false);
-      } else if (saved?.at === 'floor') drive.place(saved.x, saved.z, saved.turn);
-      else api.toSquare();
+      } else if (saved?.at === 'floor') {
+        onSquare = false;
+        drive.place(saved.x, saved.z, saved.turn);
+      } else api.toSquare();
     },
     // The jeep goes to the ship: to the foot of the ramp, up it and in; the bay shuts behind it.
+    // It is off its square (someone climbed in, or it is lifted).
+    leaveSquare() {
+      onSquare = false;
+    },
     driveIn() {
       if (phase || inside) return;
+      onSquare = false;
       s.ship.bay.set(true);
       phase = 'approach';
       drive.goTo(at('approach'));
@@ -97,6 +106,7 @@ export function createParking({ scene, s, game, kit }) {
         api.toSquare();
         park('square');
       } else {
+        onSquare = false;
         drive.place(pt.x, pt.z, jeep.rotation.y);
         jeep.position.y = 0;
         park('floor');
@@ -105,6 +115,7 @@ export function createParking({ scene, s, game, kit }) {
     },
     update(dtMs) {
       outline();
+      if (onSquare && !phase && !inside && !kit.driving && !kit.floating) api.toSquare(); // (the ship was moved: it goes with its square)
       if (phase === 'approach' && dist(jeep.position, at('approach')) < 30) {
         phase = 'in';
         drive.place(at('approach').x, at('approach').z, L.jeepSpot().turn);
