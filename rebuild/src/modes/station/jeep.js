@@ -1,12 +1,15 @@
 // The jeep in the station (S139, S164): it stands on the floor; tap it and he walks over, climbs in and drives it the way the old
 // Zombie Jeep does (kit/jeep.js): tap a spot and it drives there, press and hold and it follows your finger, let go and it
 // stops. In the jeep, a tap on it switches seats between the wheel and the gun (leaving the wheel while it moves lets it coast to
-// a stop; on the gun taps do not steer, and with one player the gun does not shoot), and a long press jumps out beside it.
+// a stop; on the gun taps do not steer, and with one player the gun does not shoot), and a long press jumps out beside his
+// seat, on its side (S182). The jeep's own chicken rides on the gun and shoots by itself; it is a veteran, so a tap on the jeep
+// swaps it to the wheel and him to the gun (S183): then a tap still drives there and a press and hold fires the gun at the finger.
 // While he is in it the camera follows the jeep (the player node travels with it, hidden) and at the wheel every tap or hold is a
 // steer. createStationJeep(scene, s, walker) gives { jeep, drive, driving, seat, switchSeat, board, leave, pilot, update }: pilot
 // is the walker as the controls should see it, steering the jeep while he drives.
-import { makeJeep, createDrive, SIZE } from '../../kit/jeep.js';
+import { makeJeep, createDrive, SIZE, DOORS } from '../../kit/jeep.js';
 import { createSeats } from '../../kit/jeep-seats.js';
+import { createJeepGun } from '../../kit/jeep-gun.js';
 import { TUNING } from './tuning.js';
 
 export function createStationJeep(scene, s, walker, jacket) {
@@ -21,6 +24,12 @@ export function createStationJeep(scene, s, walker, jacket) {
   const drive = createDrive(jeep, { canDrive });
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)
   const seats = createSeats(); // (the kit's seat rules: with a second person or a chicken in, they decide who sits where, S167)
+  const HEN = { kind: 'chicken', trained: true, rank: at.henRank }; // (the jeep's own chicken, always with it)
+  const settle = () => { seats.board('hen', HEN); jeep.henAt(seats.seatOf('hen')); };
+  settle();
+  const gun = createJeepGun(scene, jeep);
+  const chickenDrives = () => driving && seats.rider('driver')?.kind === 'chicken';
+  const shooting = () => driving && seat === 'gunner' && seats.shoots(); // (he is on the gun and someone drives: a hold fires)
   const forward = point => {
     const { x, z } = jeep.position, heading = jeep.rotation.y;
     return (point.x - x) * Math.sin(heading) + (point.z - z) * Math.cos(heading);
@@ -39,16 +48,23 @@ export function createStationJeep(scene, s, walker, jacket) {
       return driving ? seat : null;
     },
     seats,
-    // A tap on the jeep while he is in it: from the wheel to the gun (it coasts to a stop), or back to the wheel.
+    gun,
+    get chickenDrives() {
+      return chickenDrives();
+    },
+    // A tap on the jeep while he is in it: from the wheel to the gun (with nobody at the wheel it coasts to a stop), or back. With
+    // the veteran chicken on the gun, they swap: it takes the wheel (S183).
     switchSeat() {
       const next = seats.switchSeat('me');
       if (!next) return; // (the other seat is taken: with two people in it nobody switches)
       seat = next;
-      if (seat === 'gunner') drive.coast();
+      if (seat === 'gunner' && !seats.rider('driver')) drive.coast();
+      gun.release();
       jeep.seatAt(seat);
+      jeep.henAt(seats.seatOf('hen'));
     },
     steer(point) {
-      if (api.park.busy || s.exiting || seat !== 'driver') return;
+      if (api.park.busy || s.exiting || (seat !== 'driver' && !chickenDrives())) return;
       drive.goTo(point, { reverse: forward(point) < -8 });
     },
     reverseFromTail(point) {
@@ -62,34 +78,47 @@ export function createStationJeep(scene, s, walker, jacket) {
       driving = true;
       seat = seats.board('me') ?? 'driver';
       jeep.seatAt(seat);
+      jeep.henAt(seats.seatOf('hen'));
       walker.stop();
       s.player.setEnabled(false);
       jeep.setDriver(jacket());
     },
-    // Climbs out: beside the driver's door, or at `spot` ({ x, z }) when the jeep is going into the ship.
+    // Climbs out beside his seat, on its side (S182): the wheel is on the left, the gun climbs down on the right. Or at `spot`
+    // ({ x, z }) when the jeep is going into the ship. The jeep's chicken goes back on the gun.
     leave(spot = null) {
+      const door = DOORS[seat] ?? DOORS.driver, yaw = jeep.rotation.y;
+      const lx = door.side * at.exit, lz = door.along; // (in the jeep's own frame: x to its right, z ahead)
       seats.leave('me');
+      settle();
       driving = false;
       drive.stop();
+      gun.release();
       jeep.setDriver(null);
-      const side = Math.cos(jeep.rotation.y), back = -Math.sin(jeep.rotation.y);
-      s.player.position.set(spot ? spot.x : jeep.position.x + side * at.exit, 0, spot ? spot.z : jeep.position.z + back * at.exit);
+      const x = jeep.position.x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, z = jeep.position.z - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
+      s.player.position.set(spot ? spot.x : x, 0, spot ? spot.z : z);
       s.player.setEnabled(true);
     },
     update(dtMs) {
       const before = { x: jeep.position.x, z: jeep.position.z };
       drive.update(dtMs);
+      gun.auto = seats.rider('gunner')?.kind === 'chicken' && seats.shoots(); // (the chicken on the gun shoots by itself)
+      gun.update(dtMs);
       if (driving) {
         api.park.tryRamp(before);
         s.player.position.set(jeep.position.x, jeep.position.y, jeep.position.z); // (the camera follows the player node)
       }
     },
   };
-  // The walker as the controls see it: while he drives, a place to go and a finger held both steer the jeep.
+  // The walker as the controls see it: while he drives, a place to go and a finger held both steer the jeep; on the gun with
+  // the chicken driving, a finger held fires the gun at it instead (S183), until it lets go.
   const pilot = Object.create(walker);
   Object.assign(pilot, {
-    goTo: (point, arrive, via) => (driving ? api.steer(point) : walker.goTo(point, arrive, via)),
+    goTo: (point, arrive, via) => {
+      if (shooting()) return gun.hold(point);
+      return driving ? api.steer(point) : walker.goTo(point, arrive, via);
+    },
     jetpack: on => (driving ? null : walker.jetpack(on)),
+    release: () => gun.release(),
   });
   Object.defineProperty(pilot, 'walking', { get: () => (driving ? drive.moving : walker.walking) });
   api.pilot = pilot;

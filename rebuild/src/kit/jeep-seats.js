@@ -4,9 +4,12 @@
 // seat and stays there, but a trained one goes on the gun when the gun is free. A person who gets out frees their seat, and someone
 // else can get into whatever seat is free. When the last person gets out, the chickens get out too and follow on foot. The gun
 // shoots with a trained chicken on it, or a person on it while someone else drives: one person alone cannot (shoots()).
-// createSeats() keeps the riders: { who, kind: 'person' | 'chicken', trained? } by seat.
+// A chicken of DRIVE_RANK or more on the gun swaps with the person at the wheel (S183): it drives where he points and he shoots;
+// switching again swaps them back. createSeats() keeps the riders: { who, kind: 'person' | 'chicken', trained?, rank? } by seat.
 
 export const SEATS = Object.freeze(['driver', 'gunner', 'passenger']);
+export const DRIVE_RANK = 2; // (a chicken this rank or higher can take the wheel, S183)
+const canDrive = rider => rider?.kind === 'chicken' && (rider.rank ?? 0) >= DRIVE_RANK;
 
 export function createSeats() {
   const at = { driver: null, gunner: null, passenger: null };
@@ -25,9 +28,9 @@ export function createSeats() {
     },
     // A person gets in: the wheel if it is free, else the gun (a chicken on the gun goes back to the passenger seat), else nothing.
     // A chicken gets in: the gun if it is trained and the gun is free, else the passenger seat. Returns the seat, or null.
-    board(who, { kind = 'person', trained = false } = {}) {
+    board(who, { kind = 'person', trained = false, rank = 0 } = {}) {
       if (seatOf(who)) return seatOf(who);
-      const rider = { who, kind, trained };
+      const rider = { who, kind, trained, rank };
       if (kind === 'chicken') {
         const seat = !at.passenger ? 'passenger' : null;
         if (!seat) return null;
@@ -36,7 +39,11 @@ export function createSeats() {
         return seatOf(who);
       }
       if (!at.driver) at.driver = rider;
-      else if (!at.gunner || at.gunner.kind === 'chicken') {
+      else if (at.driver.kind === 'chicken') { // (a chicken at the wheel gives it up to a person, S183)
+        const free = !at.gunner ? 'gunner' : !at.passenger ? 'passenger' : null;
+        if (!free) return null;
+        [at[free], at.driver] = [at.driver, rider];
+      } else if (!at.gunner || at.gunner.kind === 'chicken') {
         if (at.gunner) {
           if (at.passenger) return null; // (no seat for the chicken to go back to)
           at.passenger = at.gunner;
@@ -48,7 +55,16 @@ export function createSeats() {
     // A person moves to the other seat of the two (wheel or gun), only when that seat is free of people. A chicken on the gun gives it
     // up for a person. Returns the new seat, or null when they cannot switch (two people in the jeep).
     switchSeat(who) {
-      const seat = seatOf(who), other = seat === 'driver' ? 'gunner' : seat === 'gunner' ? 'driver' : null;
+      const seat = seatOf(who), me = at[seat];
+      if (seat === 'driver' && canDrive(at.gunner)) { // (a chicken that can drive takes the wheel, and he the gun, S183)
+        [at.driver, at.gunner] = [at.gunner, me];
+        return 'gunner';
+      }
+      if (seat === 'gunner' && at.driver?.kind === 'chicken') { // (and back)
+        [at.driver, at.gunner] = [me, at.driver];
+        return 'driver';
+      }
+      const other = seat === 'driver' ? 'gunner' : seat === 'gunner' ? 'driver' : null;
       if (!other || at[other]?.kind === 'person') return null;
       const chicken = at[other];
       if (chicken && at.passenger && at.passenger !== chicken) return null;
@@ -69,8 +85,9 @@ export function createSeats() {
       SEATS.forEach(s => { at[s] = null; });
       return out;
     },
-    // A trained chicken on the gun shoots; a person on it shoots only while someone else is in the jeep (one person alone cannot).
-    shoots: () => (at.gunner?.kind === 'chicken' ? !!at.gunner.trained : !!at.gunner && people() >= 2),
+    // A trained chicken on the gun shoots; a person on it shoots only while someone else drives, a person or a chicken (one person
+    // alone cannot).
+    shoots: () => (at.gunner?.kind === 'chicken' ? !!at.gunner.trained : !!at.gunner && !!at.driver),
   };
   return api;
 }

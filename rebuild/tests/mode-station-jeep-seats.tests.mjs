@@ -1,0 +1,62 @@
+// Tests the station jeep's seats (src/modes/station/jeep.js) with the station test world: he climbs out on the side of the seat
+// he is in (S182); the jeep's own chicken is a veteran, so a tap on the jeep swaps it to the wheel and him to the gun, where a tap
+// still drives and a hold fires the gun at the finger, and another tap swaps them back (S183).
+import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
+
+// Where he stands in the jeep's own frame: x to its right, z ahead.
+const local = (jeep, p) => {
+  const dx = p.x - jeep.position.x, dz = p.z - jeep.position.z, yaw = jeep.rotation.y;
+  return { x: Math.cos(yaw) * dx - Math.sin(yaw) * dz, z: Math.sin(yaw) * dx + Math.cos(yaw) * dz };
+};
+
+run({
+  'he climbs out on the side of his seat: from the wheel on the left, from the gun on the right by the gun (S182)': () => {
+    const { s, tap, gesture } = enter();
+    const kit = s.jeepKit, jeep = kit.jeep;
+    tap(jeep);
+    assert.equal(kit.seat, 'driver');
+    gesture('hold', jeep);
+    const out = local(jeep, s.player.position);
+    assert.ok(out.x < -TUNING.jeep.solid, 'out of the driver seat on the left');
+    assert.ok(out.z > 0, 'beside the seat, ahead of the middle');
+    kit.seats.rider('gunner').rank = 0; // (a young chicken: he goes on the gun alone)
+    tap(jeep);
+    kit.switchSeat();
+    assert.equal(kit.seat, 'gunner');
+    gesture('hold', jeep);
+    const down = local(jeep, s.player.position);
+    assert.ok(down.x > TUNING.jeep.solid, 'off the gun on the right');
+    assert.ok(down.z < -20, 'back by the gun');
+  },
+  'a veteran chicken swaps to the wheel: a tap drives, a hold fires the gun at the finger; a tap on the jeep swaps back (S183)': () => {
+    const { s, scene, place, tap } = enter();
+    const kit = s.jeepKit, jeep = kit.jeep, floor = scene.meshes.find(m => m.name === 'floor');
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    const point = at => { scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: at.x, y: 0, z: at.z } }; };
+    assert.equal(jeep.henSeat, 'gunner', 'the chicken rides on the gun');
+    tap(jeep);
+    tap(jeep);
+    assert.equal(kit.seat, 'gunner', 'a tap on the jeep: he takes the gun');
+    assert.equal(jeep.henSeat, 'driver', 'and the chicken takes the wheel');
+    assert.equal(kit.chickenDrives, true);
+    const start = { x: jeep.position.x, z: jeep.position.z }, to = { x: start.x - 150, z: start.z - 120 };
+    point(to);
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    step(600);
+    assert.ok(Math.hypot(jeep.position.x - to.x, jeep.position.z - to.z) < 40, 'a tap on the floor: the chicken drives there');
+    const parked = { x: jeep.position.x, z: jeep.position.z };
+    point({ x: parked.x + 300, z: parked.z });
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    step(60);
+    assert.ok(Math.hypot(jeep.position.x - parked.x, jeep.position.z - parked.z) < 2, 'a hold does not drive it');
+    assert.equal(kit.gun.firing, true, 'it fires the gun');
+    assert.ok(kit.gun.rounds.length >= 1, 'rounds fly');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    step(2);
+    assert.equal(kit.gun.firing, false, 'let go: the gun stops');
+    tap(jeep);
+    assert.equal(kit.seat, 'driver', 'a tap on the jeep swaps them back: he drives');
+    assert.equal(jeep.henSeat, 'gunner', 'the chicken is back on the gun');
+    assert.equal(kit.gun.auto, true, 'where it shoots by itself');
+  },
+});

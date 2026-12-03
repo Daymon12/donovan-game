@@ -95,6 +95,7 @@ export function addJetpack(actions, walker, { canFly = () => true, ladderKind = 
   const handle = actions.handle;
   actions.handle = gesture => {
     if ((gesture.type === 'holdEnd' || gesture.type === 'dragEnd') && steering) {
+      walker.release?.(); // (the finger let go: a walker busy while held stops, e.g. the jeep's gun, S183)
       if (steering === 'jet') walker.jetpack(false);
       if (steering === 'fast') walker.climbFast(false);
       steering = null;

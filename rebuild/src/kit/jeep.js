@@ -16,6 +16,12 @@ const SCALE = (132.25 * UNITS_PER_INCH) / (FRONT + REAR);
 // Clearance includes the spare tire and the chicken gunner.
 export const SIZE = Object.freeze({ w: 61 * SCALE, h: 77 * SCALE, l: (FRONT + REAR) * SCALE, front: FRONT * SCALE, rear: REAR * SCALE });
 const GUN_Z = -28.5; // (the gun's post: the middle of the truck bed)
+// Which side he climbs out on, from each seat (S182): -1 left, 1 right, and how far along the jeep (its own frame, world units).
+export const DOORS = Object.freeze({
+  driver: { side: Math.sign(SEAT[0]), along: SEAT[2] * SCALE },
+  passenger: { side: -Math.sign(SEAT[0]), along: SEAT[2] * SCALE },
+  gunner: { side: 1, along: GUNNER[2] * SCALE }, // (the gun stands in the middle: he climbs down on the right, by the gun)
+});
 
 const PAINT = { green: '#4f7a32', orange: '#e07b1a' };
 
@@ -99,6 +105,16 @@ function buildGun(scene, jeep, { box, cyl }, m, gunner) {
       hen.computeWorldMatrix(true);
       return hen.getAbsolutePosition().clone();
     };
+    // Which seat the chicken is in (S183): on its arm at the gun, sitting at the wheel or in the passenger seat, or out (null).
+    const SEATED = { driver: [SEAT[0], 23.5, SEAT[2]], passenger: [-SEAT[0], 23.5, SEAT[2]] };
+    jeep.henAt = seat => {
+      hen.setEnabled(!!seat);
+      const spot = SEATED[seat];
+      hen.parent = spot ? jeep : turret;
+      hen.position.set(...(spot ?? [0, -11.75, -11]));
+      jeep.henSeat = seat;
+    };
+    jeep.henSeat = 'gunner';
   }
 }
 

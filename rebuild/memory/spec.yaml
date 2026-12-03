@@ -1759,6 +1759,26 @@ ideas:
     questions: none
     seen_when: "tap the ship: the canopy's front lifts, and from any side its back never touches or passes into the hull behind it"
     built: "Built 2026-12-03 (kit/ship/hangar.js SHELL.stretch, station/tuning.js): the cockpit, canopy, pilot and nose sit 10 further forward, the scaffold's gangways, ladder and front catwalk move with them"
+  - id: S182
+    said: "can you make him exit on the right side. so if the person is on the left he exits on the left. and if he is on the right, he exits on the right."
+    date: 2026-12-03
+    area: whole-game
+    kind: change
+    status: planned
+    step: R6
+    want: "Getting out of the jeep, he climbs out on the side of the seat he is in, beside it: from the wheel (left) on the left, from the right on the right; from the gun he climbs out on the right, by the gun"
+    questions: none
+    seen_when: "drive, long press: he stands by the driver's door on the left; switch to the gun, long press: he stands on the right by the gun"
+  - id: S183
+    said: "also switching. once the chicken is a certain rank. switching the chicken will go in the drivers seat. this makes it so you can steer the car and shoot. so a sing click the jeep will drive, if you hold and click you will shoot the turrent. click the jeep the chicken will switch places with you and will autoshoot. and you steer like normal."
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: planned
+    step: R6
+    want: "With a chicken of a high enough rank on the gun, tapping the jeep swaps you: the chicken takes the wheel and you take the gun. Then a tap on the floor still drives the jeep there (the chicken steers where you point) and press and hold shoots the turret toward your finger. Tap the jeep again and you swap back: you drive as normal and the chicken on the gun shoots by itself"
+    questions: none
+    seen_when: "in the station jeep, tap the jeep: the chicken hops into the driver's seat and he stands at the gun; tap the floor and it drives there; hold and the gun turns to the finger and fires; tap the jeep and they swap back"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

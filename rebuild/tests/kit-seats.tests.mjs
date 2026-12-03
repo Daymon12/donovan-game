@@ -1,10 +1,11 @@
 // Tests who sits where in the jeep (kit/jeep-seats.js, S164, S167): the first person drives, the second takes the gun, nobody
 // switches with two people in, a chicken rides as passenger and a trained one takes a free gun, the chickens follow when the last
-// person gets out, and the gun shoots only with a trained chicken or a second person.
+// person gets out, and the gun shoots only with a trained chicken or a second person. A chicken of high enough rank swaps with
+// him: it takes the wheel and he takes the gun, and back (S183).
 import fixture from './helpers/fixture.cjs';
 
 const { run, assert } = fixture;
-const { createSeats } = await import('../src/kit/jeep-seats.js');
+const { createSeats, DRIVE_RANK } = await import('../src/kit/jeep-seats.js');
 
 run({
   'the first person in drives, the second takes the gun, a third has no seat (S167)': () => {
@@ -61,5 +62,36 @@ run({
     seats.board('bo');
     assert.equal(seats.seatOf('bo'), 'driver', 'the newcomer takes the free wheel');
     assert.equal(seats.shoots(), true, 'with someone driving, the gun shoots');
+  },
+  'a chicken of high enough rank on the gun swaps with him: it drives, he shoots; a tap swaps them back (S183)': () => {
+    const seats = createSeats();
+    seats.board('me');
+    seats.board('ace', { kind: 'chicken', trained: true, rank: DRIVE_RANK });
+    assert.equal(seats.seatOf('ace'), 'gunner');
+    assert.equal(seats.shoots(), true, 'on the gun, the chicken shoots by itself');
+    assert.equal(seats.switchSeat('me'), 'gunner', 'he takes the gun');
+    assert.equal(seats.seatOf('ace'), 'driver', 'and the chicken takes the wheel');
+    assert.equal(seats.shoots(), true, 'with the chicken driving, he can shoot');
+    assert.equal(seats.switchSeat('me'), 'driver', 'swapped back');
+    assert.equal(seats.seatOf('ace'), 'gunner');
+  },
+  'a lower rank chicken never takes the wheel: he goes on the gun alone and it moves to the passenger seat (S183)': () => {
+    const seats = createSeats();
+    seats.board('me');
+    seats.board('cadet', { kind: 'chicken', trained: true, rank: DRIVE_RANK - 1 });
+    assert.equal(seats.switchSeat('me'), 'gunner');
+    assert.equal(seats.seatOf('cadet'), 'passenger');
+    assert.equal(seats.rider('driver'), null, 'nobody drives');
+    assert.equal(seats.shoots(), false, 'and alone on the gun he cannot shoot');
+  },
+  'with the chicken driving, a second person takes the wheel and the chicken moves over; the last one out takes it along (S183)': () => {
+    const seats = createSeats();
+    seats.board('me');
+    seats.board('ace', { kind: 'chicken', trained: true, rank: DRIVE_RANK });
+    seats.switchSeat('me');
+    assert.equal(seats.board('bo'), 'driver', 'a person takes the wheel from the chicken');
+    assert.equal(seats.seatOf('ace'), 'passenger', 'the gun is taken: the chicken sits beside him');
+    seats.leave('bo');
+    assert.deepEqual(seats.leave('me'), ['ace'], 'the last person out: the chicken follows');
   },
 });

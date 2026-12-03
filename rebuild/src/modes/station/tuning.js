@@ -1,6 +1,7 @@
 // The station's numbers: where each room sits on the floor (ground units, the player is about 60 tall), how the slot
 // row sits in front of the ship, and how the pen's chickens wander. Change the layout here, never in the code.
 import { SIZE as JEEP } from '../../kit/jeep.js';
+import { DRIVE_RANK } from '../../kit/jeep-seats.js';
 import { BAY, SHELL } from '../../kit/ship/hangar.js';
 
 const CELL = 88, k = CELL / 40, reach = SHELL.stretch * k; // (the nose stretched forward, S181: what stands by the cockpit moves with it)
@@ -30,9 +31,10 @@ export const TUNING = Object.freeze({
   spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: 0.65 },
   inspection: { pad: 36, gap: 44, offset: 52 },
   changing: { x: -20, z: 420 },
-  // The jeep (S139): how big a solid it is, how far from it he climbs out, how fast it drives into and out of the ship, and its
-  // parking square behind the ship (how wide and long, how far past the circles, how near it snaps to it when moved with the force).
-  jeep: { solid: 40, exit: 60, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
+  // The jeep (S139): how big a solid it is, how far from it he climbs out, its chicken's rank (a veteran: it can drive, S183),
+  // how fast it drives into and out of the ship, and its parking square behind the ship (how wide and long, how far past the
+  // circles, how near it snaps to it when moved with the force).
+  jeep: { solid: 40, exit: 60, henRank: DRIVE_RANK, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
   stationParking: { x: -52, z: -100, turn: 0 },
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).

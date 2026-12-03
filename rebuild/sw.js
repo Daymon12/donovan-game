@@ -32,6 +32,7 @@ const FILES = [
   'src/kit/crate.js',
   'src/kit/grid.js',
   'src/kit/hen.js',
+  'src/kit/jeep-gun.js',
   'src/kit/jeep-seats.js',
   'src/kit/jeep.js',
   'src/kit/pad.js',
