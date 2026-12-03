@@ -1224,7 +1224,8 @@ ideas:
     answered_more: "The cockpit is the whole top canopy (the dark glass and the orange frame round it, outlined in green on the picture) as one piece that lifts open on a hinge at its rear edge, like an X-wing"
     said_pad_gone: "this is a bad mockup of the hindge and open, but it shows that there is a seat and little buttons.  and for the stairs. remove the stairs and the block its on. just have it on the ground."
     answered_pad_gone: "The ship sits on the ground: no landing pad, no stairs (retired, owner 2026-12-02, built). The open cockpit shows a seat and a little dashboard of buttons inside, like the owner's mock-up"
-    questions: "When the bin is closed are the circles hidden (today they are always in view, S52)?; Does the cockpit open when he walks up or climbs out, and does getting out open it?; Do ships built in the ship builder all get this opening, whatever their shape (the back is the tail end)?"
+    answered_circles: "Yes, hide them (owner 2026-12-02): with the cargo bin closed the slot circles are not shown; opening the bin shows them"
+    questions: "Does the cockpit open when he walks up or climbs out, and does getting out open it?; Do ships built in the ship builder all get this opening, whatever their shape (the back is the tail end)?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
