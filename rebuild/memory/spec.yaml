@@ -1326,9 +1326,17 @@ ideas:
     kind: feature
     status: shaped
     want: "The jeep from the Zombie Jeep and Mountain games can park inside the ship's cargo bay, so it can be taken to other planets"
-    questions: none
-    seen_when: "the starter ship looks like the reference: grey body, orange fins and tips, side pods with slots, a cargo bay with a ramp, an X-wing canopy over a seat and buttons"
-    built: "Built 2026-12-02 in code (kit/ship/hangar.js, plain boxes with the same hinged ramp and canopy); a smoother Blender version of it exists in a separate Blender scene and could replace it (needs a model loader)"
+    said_more: "yeah there will be a animation that the ship lands and the cargo opens and the jeep drives out."
+    answered_more: "On arrival at a planet there is an animation: the ship lands, the cargo bay opens and the jeep drives out (so the jeep is carried inside, and the ship's ramp and bay are what open)"
+    questions: "Is it one jeep, or one for each game (Zombie Jeep and Mountain)?; Does the jeep take a cargo slot's place, or have its own space inside the bay?; Where does the jeep stand in the station when it is not in the ship?"
+  - id: S139
+    said: "bring the jeep into the space station as well. i want to be able to drive the jeep into the ship."
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "The jeep (from the Zombie Jeep and Mountain games) is in the space station, and the player can get in and drive it up the ramp into the ship's cargo bay"
+    questions: "How do you get in the jeep (tap it, walk up to it)?; Is it driven with the same finger controls as the rest of the game (tap or hold the floor and it goes there), the way the old Zombie Jeep steers?; Does it park in the bay by itself when it gets there, and can it be driven out again?"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
