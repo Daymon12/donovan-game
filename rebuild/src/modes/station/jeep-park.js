@@ -130,7 +130,8 @@ export function createParking({ scene, s, game, kit }) {
       keep();
     },
     update(dtMs) {
-      outline();
+      if (inside) grid.hide(); // (the jeep is in the ship: its empty square is not drawn)
+      else outline();
       if (onSquare && !phase && !inside && !kit.driving && !kit.floating) api.toSquare(); // (the ship was moved: it goes with its square)
       if (inside && !phase) api.followShip(); // (and in the hold it goes with the ship)
       if (phase === 'approach' && dist(jeep.position, at('approach')) < 30) {

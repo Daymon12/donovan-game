@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-03T02:26:53Z
+reviewed: 2026-12-03T02:27:38Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -247,3 +247,11 @@ problems:
     sooner: "a test that moves the ship and checks what is parked on its square moved too, and one that opens a save with the ship at a spot it no longer fits"
     status: guarded
     guard: test: "a jeep parked on its square goes with it when the ship is moved (S139)"
+  - id: B30
+    date: 2026-12-02
+    step: R6
+    what: "The white rectangle of the jeep's parking square stayed drawn, empty, after the jeep had driven into the ship"
+    caught_by: owner
+    sooner: "a test of what is drawn once the jeep is inside, not only where the jeep is"
+    status: guarded
+    guard: test: "the door at the back loads and unloads the jeep: shut it and the jeep drives in as the bay closes, open it and it drives out (S139)"

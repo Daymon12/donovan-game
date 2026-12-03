@@ -324,17 +324,20 @@ run({
     assert.ok(box.w * box.d > 0, 'and the footprint of the ship covers all of it: ' + box.w + ' x ' + box.d);
   },
   'the door at the back loads and unloads the jeep: shut it and the jeep drives in as the bay closes, open it and it drives out (S139)': () => {
-    const { s, place, tap } = enter();
+    const { s, scene, place, tap } = enter();
     const kit = s.jeepKit, park = kit.park, jeep = kit.jeep, L = s.layout, back = L.local('ship', [0, -60]);
     const step = n => { for (let i = 0; i < n; i++) place.update(16); }, home = L.jeepSpot();
     assert.equal(s.ship.bay.open, true, 'the bay starts open and the jeep waits on its square');
     tap(s.ship, back);
     step(1500);
     assert.equal(park.inside, true, 'closing the back drove the jeep in');
+    const squareLines = () => scene.meshes.filter(m => m.name === 'jeepSquare' && m.enabled !== false).length;
+    assert.equal(squareLines(), 0, 'the empty square is not drawn while the jeep is in the ship');
     assert.equal(s.ship.bay.open, false, 'and the bay is shut');
     tap(s.ship, back);
     step(1500);
     assert.equal(park.inside, false, 'opening it drove the jeep out');
+    assert.ok(squareLines() > 0, 'and its square is drawn again');
     assert.equal(s.ship.bay.open, true);
     assert.ok(Math.hypot(jeep.position.x - home.x, jeep.position.z - home.z) < 1, 'onto its square again');
     kit.drive.place(home.x - 250, home.z, 1);
