@@ -1922,6 +1922,16 @@ ideas:
     want: "Use the same grey and white pad feedback for crate contents as for station slots. A vacant circle lights while a compatible Force-held item hovers over it. A tap or drag lets that item go into the open crate."
     questions: none
     seen_when: "tap a crate circle to make it flash white, then hover an individual rock over a vacant circle and drop it there. The rock fills that circle and is added back into the crate."
+  - id: S198
+    said: "also the circles cant overlap other circles. the circle take up space on the floors grid. when you can open a box it will do that little shake thing. when moving a box the circles show and will do the red like moving buildings."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: built
+    step: R6
+    want: "All five crate circles need clear floor space and cannot overlap station or ship circles. The crate shakes briefly when opened or when the layout will not fit. Moving the crate with the Force previews its needed space, with blocked rings red."
+    questions: none
+    seen_when: "try opening beside the station slots, then move the crate with the Force into a place with inadequate room. The actual rings do not overlap the slots and the blocked preview turns red."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

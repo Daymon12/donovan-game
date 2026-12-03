@@ -5,6 +5,7 @@ import { chickenIds } from '../../core/inventory.js';
 import { makeCargoItem } from '../../kit/crate.js';
 import { makeHen } from '../../kit/hen.js';
 import { makePad } from '../../kit/pad.js';
+import { lightPad } from '../../kit/controls/touch.js';
 import { modelRoot } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 
@@ -12,11 +13,15 @@ const { pad, gap, offset } = TUNING.inspection;
 const footprint = [[-gap, offset], [0, offset], [gap, offset], [-gap / 2, offset + gap], [gap / 2, offset + gap]];
 const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const radius = pad / 2 + 2;
 
 export function createInspection(scene, s, lists) {
   const root = modelRoot('crate-inspection', scene), { save, station } = s;
+  const ghost = modelRoot('crate-placement', scene);
   let circles = [], opened = null, drawn = null, contents = [];
   root.setEnabled(false);
+  ghost.setEnabled(false);
+  let previewPads = [], previousPreview = null;
   const makeCircles = () => footprint.map(() => {
     const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene);
     node.parent = root;
@@ -47,11 +52,17 @@ export function createInspection(scene, s, lists) {
     return models().map(lookup).find(source => source.model && source.slots[source.index] === opened) ?? null;
   }
 
-  function layout(at) {
-    const radius = pad / 2 + 4;
+  function fixedPads() {
+    const ship = save.ship.slots.map((_, i) => ({ ...s.layout.slot(i, save.ship.slots.length), radius: TUNING.slots.pad / 2 + 2 }));
+    const floor = s.rooms.floor.map(n => ({ ...n.position, radius: TUNING.spots.pad / 2 + 2 }));
+    return [...ship, ...floor];
+  }
+
+  function layout(at, reserveOpen = false) {
+    const reserved = reserveOpen ? [...fixedPads(), ...reservedPads()] : fixedPads();
     const free = ({ x, z }) => [[0, 0], [-radius, 0], [radius, 0], [0, -radius], [0, radius]]
       .every(([dx, dz]) => !s.blockers.blocked(x + dx, z + dz))
-      && !models().some(model => model.kind === 'slot' && distance(model.position, { x, z }) < radius + TUNING.slots.pad / 2);
+      && !reserved.some(circle => distance(circle, { x, z }) < radius + circle.radius);
     let best = [], score = -1;
     for (const extra of [0, gap, gap * 2]) for (const [dx, dz] of directions) {
       const row = footprint.map(([side, out]) => {
@@ -63,6 +74,33 @@ export function createInspection(scene, s, lists) {
       if (count > score) { best = row; score = count; }
     }
     return best;
+  }
+
+  const reservedPads = () => (drawn?.positions ?? []).filter(p => p.free).map(p => ({ ...p, radius }));
+  const clearance = (point, r) => !reservedPads().some(p => distance(p, point) < p.radius + r);
+  const overlaps = box => reservedPads().some(p => {
+    const dx = Math.max(0, Math.abs(p.x - box.x) - box.w / 2), dz = Math.max(0, Math.abs(p.z - box.z) - box.d / 2);
+    return Math.hypot(dx, dz) < p.radius;
+  });
+
+  function preview(at, bodyClear = true) {
+    if (!at) { ghost.setEnabled(false); previousPreview = null; return; }
+    if (previousPreview?.bodyClear === bodyClear && distance(previousPreview, at) < 2) return;
+    previousPreview = { x: at.x, z: at.z, bodyClear };
+    const positions = layout(at, true);
+    if (!previewPads.length) previewPads = footprint.map(() => {
+      const node = modelRoot('crate-placement-circle', scene);
+      node.parent = ghost;
+      makePad(scene, node, pad).isPickable = false;
+      return node;
+    });
+    ghost.setEnabled(true);
+    positions.forEach(({ x, z, free }, i) => {
+      const node = previewPads[i];
+      node.position.set(x, 0, z);
+      if (free && bodyClear) lightPad(node, 1);
+      else node.ring.material.emissiveColor = BABYLON.Color3.FromHexString('#ff3b3b');
+    });
   }
 
   function syncContents() {
@@ -102,8 +140,9 @@ export function createInspection(scene, s, lists) {
     if (!source) { drawn = null; return; }
     const samePlace = drawn && distance(drawn, source.at) < 3;
     if (samePlace && drawn.model === source.model && drawn.count === opened.count) return;
-    source.model.setOpen(true);
     const positions = samePlace ? drawn.positions : layout(source.at);
+    if (!positions.every(p => p.free)) { source.model.setOpen(false); opened = drawn = null; root.setEnabled(false); return; }
+    source.model.setOpen(true);
     draw(positions);
     drawn = { model: source.model, count: opened.count, x: source.at.x, z: source.at.z, positions };
   };
@@ -114,6 +153,10 @@ export function createInspection(scene, s, lists) {
 
   return {
     update,
+    preview,
+    clearance,
+    overlaps,
+    canPlace: point => clearance(point, TUNING.spots.crateR) && layout(point, true).every(p => p.free),
     at(point) {
       return nodes().filter(node => distance(node.position, point) <= pad / 2 + 8)
         .sort((a, b) => distance(a.position, point) - distance(b.position, point))[0] ?? null;
@@ -132,8 +175,13 @@ export function createInspection(scene, s, lists) {
     toggle(node) {
       const source = lookup(node), box = source.slots[source.index];
       if (!box || box.single || (box.who && !source.trailer) || !source.model?.setOpen) return false;
+      const opening = opened !== box;
+      if (opening) {
+        s.feel.shake(source.model);
+        if (!layout(source.at).every(p => p.free)) return false;
+      }
       live()?.model.setOpen(false);
-      opened = opened === box ? null : box;
+      opened = opening ? box : null;
       contents = [];
       drawn = null;
       update();

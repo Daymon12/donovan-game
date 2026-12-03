@@ -41,6 +41,8 @@ export function stationLifting({ game, s, scene = null }) {
   const nearCircle = pt => s.cargo.nodes().some(n => n.kind === 'slot' && far(pt, n.position) <= T.snap);
   const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || nearCircle(pt)
     || far(pt, L.get('ship')) <= TUNING.solid.ship.r + T.shipReach;
+  const floorClear = pt => !s.blockers.blocked(pt.x, pt.z) && !['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.spots.crateR, id));
+  const fitsCrate = pt => save.hands?.single || s.inspection.canPlace(pt);
 
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
   // floor is a place for a drag that lets go there, not for a tap (a tap there cancels).
@@ -48,10 +50,10 @@ export function stationLifting({ game, s, scene = null }) {
     const near = [...freeSpots(), ...freeSlots()].filter(n => far(pt, n.position) <= T.snap)
       .sort((a, b) => far(pt, a.position) - far(pt, b.position))[0];
     if (near?.kind === 'slot') return { kind: 'ship', move: () => backIntoShip(save, near.slot, here) };
-    if (near) return { kind: 'spot', move: () => ontoSpot(save, near.spot, here) };
+    if (near) return { kind: 'spot', move: () => fitsCrate(near.position) && ontoSpot(save, near.spot, here) };
     if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
-    if (s.blockers?.blocked(pt.x, pt.z) || ['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.spots.crateR, id))) return null;
-    return { kind: 'floor', move: () => ontoFloor(save, pt, here) };
+    if (!floorClear(pt) || !s.inspection.clearance(pt, TUNING.spots.crateR)) return null;
+    return { kind: 'floor', move: () => fitsCrate(pt) && ontoFloor(save, pt, here) };
   }
 
   function henWhere(pt, thing) {
@@ -78,7 +80,7 @@ export function stationLifting({ game, s, scene = null }) {
   // Sets the building down with its middle at pt, turned as it is now, when it fits the room.
   const putBuilding = pt => {
     const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn: quarter(building.node.rotation.y) };
-    if (!L.fits(building.id, at) || !placeBuilding(save, building.id, at, here)) return false;
+    if (!L.fits(building.id, at) || s.inspection.overlaps(L.box(building.id, at)) || !placeBuilding(save, building.id, at, here)) return false;
     L.apply(building.id, building.node);
     building.node.position.y = building.id === 'ship' ? TUNING.ship.y : 0;
     return true;
@@ -131,12 +133,17 @@ export function stationLifting({ game, s, scene = null }) {
   const hover = at => {
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
-      grid?.show(L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn }));
+      const cells = L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn });
+      grid?.show(cells.map(cell => ({ ...cell, bad: cell.bad || s.inspection.overlaps(cell) })));
       if (building.id === 'ship') s.cargo.follow({ x: at.x, z: at.z, turn }); // (its circles go with it, not only when it lands)
       return;
     }
     grid?.hide();
     if (building || jeeping || s.trailer.floating) return;
+    const box = at && save.hands && !save.hands.who && !save.hands.single;
+    const spot = box && freeSpots().filter(n => far(at, n.position) <= T.snap).sort((a, b) => far(at, a.position) - far(at, b.position))[0];
+    const show = box && !overTrailer(at) && !onShip(at);
+    s.inspection.preview(show ? spot?.position ?? at : null, !!spot || (show && floorClear(at) && s.inspection.clearance(at, TUNING.spots.crateR)));
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
     const places = save.hands?.who ? slots : [...freeSpots(), ...freeSlots()]; // (a chicken is never put on a spot)
     const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];

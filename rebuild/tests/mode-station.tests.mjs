@@ -590,6 +590,49 @@ run({
     assert.equal(empty.occupied, true);
     assert.deepEqual(color(empty), gray);
   },
+  'crate circles reserve floor space and the box shakes when its rings cannot all fit': () => {
+    const { s, gesture, byKind } = enter();
+    s.station.floor.slots[2] = { item: 'rock', count: 4 };
+    s.cargo.refresh();
+    const crate = byKind('crate').find(n => n.spot === 2);
+    assert.equal(s.inspection.toggle(crate), true);
+    const pads = byKind('crate-item');
+    assert.equal(pads.length, 5);
+    const fixed = [...byKind('spot'), ...byKind('slot')];
+    const gap = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
+    const clearance = (TUNING.inspection.pad + TUNING.spots.pad) / 2 + 4;
+    assert.ok(pads.every(pad => fixed.every(slot => gap(pad, slot) >= clearance)));
+    assert.ok(s.feel.shaking(crate), 'opening uses the box’s brief shake');
+    gesture('tap', crate);
+    s.blockers.add({ contains: () => true, h: 100 });
+    assert.equal(s.inspection.toggle(crate), false);
+    assert.ok(s.feel.shaking(crate));
+    assert.equal(s.inspection.nodes().length, 0);
+  },
+  'moving a box previews five rings in red where they cannot fit and refuses that placement': () => {
+    const { s, save, scene, place, gesture, moveTo, byKind } = enter();
+    const source = byKind('slot').find(n => save.ship.slots[n.slot]?.item === 'rock');
+    gesture('hold', source);
+    const crate = byKind('held')[0], at = { x: 275, z: -330 };
+    moveTo(crate, at.x, at.z);
+    const preview = scene.nodes.filter(n => n.name === 'crate-placement-circle');
+    assert.equal(preview.length, 5);
+    assert.ok(preview.every(n => n.ring.material.emissiveColor.g === 1), 'the clear layout is white');
+    const bad = { x: -90, z: -405 };
+    s.blockers.add({ h: 100, contains: (x, z) => {
+      const d = Math.hypot(x - bad.x, z - bad.z);
+      return d > 26 && d < 210;
+    } });
+    moveTo(crate, bad.x, bad.z);
+    assert.ok(preview.every(n => n.ring.material.emissiveColor.g < 0.5), 'the crate fits but its rings are blocked');
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: bad };
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    place.update(16);
+    assert.equal(s.force.active, true);
+    assert.equal(home.looseOf(s.station).length, 0);
+    assert.ok(s.feel.shaking(crate));
+  },
   'the player stops in front of a spot to put a crate down, never inside it, and cannot walk into a crate on a spot (S110)': () => {
     const { s, save, tap, doubleTap, byKind } = enter(upgrade(fromLegacy({}, lists)));
     doubleTap(byKind('slot').find(n => save.ship.slots[n.slot]));
