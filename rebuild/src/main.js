@@ -1,4 +1,4 @@
-// Start-up: builds the stage and the engine, loads the save (core/save.js; the first time, from the old game's saves),
+// Start-up: builds the stage and the engine, loads the save (core/save.js; the first time, or after ?reset, from the old game's saves),
 // adds every place from the place list, opens the first one (the station: no title screen, S2), and keeps the
 // game ready to play offline (the service worker, written by tools/offline.cjs). Back (edge swipe, Escape) always
 // goes to the place manager, which never freezes when there is nowhere to go.
@@ -6,7 +6,7 @@ import { createStage } from './core/stage.js';
 import { createEngine } from './core/engine.js';
 import { createPlaces } from './core/places.js';
 import { stockLists } from './core/lists.js';
-import { load, write } from './core/save.js';
+import { load, write, forget } from './core/save.js';
 import { createSound } from './core/sound.js';
 import { addAll, FIRST } from './shell/place-list.js';
 
@@ -14,6 +14,12 @@ import { addAll, FIRST } from './shell/place-list.js';
 export function start(win = window, doc = document, { storage } = {}) {
   const stage = createStage(win, doc);
   const engine = createEngine(stage);
+  // ?reset on the address starts over with a fresh save, straight into the space station (for working on the station's mechanics,
+  // S168); the address is put back so a reload does not reset again.
+  if (new URLSearchParams(win.location?.search ?? '').has('reset')) {
+    forget(storage);
+    win.history?.replaceState?.(null, '', win.location.pathname);
+  }
   const lists = stockLists(), save = load(lists, storage);
   const sound = createSound({ win });
   stage.onPress(() => sound.unlock());

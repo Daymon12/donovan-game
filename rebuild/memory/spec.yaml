@@ -1614,6 +1614,38 @@ ideas:
     questions: none
     seen_when: "the seat rules hold in tests now; seen in play once a second player (co-op, R9) and chickens that follow you are in the rebuild"
     built: "Built 2026-12-03 as the kit's seat rules (kit/jeep-seats.js), which the station's jeep now runs through for its one player. Not built yet: a second person in the jeep (co-op), a chicken riding with you and following you on foot, and the shooting itself"
+  - id: S168
+    said: "Spawn the space station in the browser so i can see it. and make it when you reset the game it goes to the space station so i can work on the mechanics more."
+    date: 2026-12-03
+    area: shell
+    kind: change
+    status: planned
+    step: R6
+    want: "While the station's mechanics are being worked on, a reset starts the game over straight in the space station (not in the story's first level, S162)"
+    questions: none
+    seen_when: "open /rebuild/?reset: a fresh save, straight into the station"
+    built: "Built 2026-12-03: ?reset on the address forgets the save (core/save.js forget) and the game opens in the station with a fresh one; the address is put back so a reload does not reset again"
+  - id: S169
+    said: "the main story is trying to populate the zombie jeep world with the chickens. the zombies will get difficult and more. with new bosses. The things you build will stay there, the chickens that you bring will stay there if you dont put them on your ship. The chickens and zombies will still be there and fighting even if you leave. If you dont come back, the zombies will eventually destroy what you built and the chickens on it."
+    date: 2026-12-03
+    area: zombie
+    kind: feature
+    status: raw
+    want: "The main story is settling the Zombie Jeep world with chickens: the zombies grow harder and more numerous, with new bosses; what you build there stays, and chickens you bring stay unless you take them back on your ship; the chickens and zombies keep fighting while you are away, and if you never come back the zombies in time destroy what you built and the chickens on it"
+  - id: S170
+    said: "You will have a little screen in the corner that will popup with a chicken head in it, like they are talking to you on the planet to give you stats."
+    date: 2026-12-03
+    area: whole-game
+    kind: feature
+    status: raw
+    want: "A small screen pops up in a corner with a chicken's head in it, as if the chickens on a planet are calling you, to tell you how things stand there"
+  - id: S171
+    said: "Meanwhile on chicken planet a plague is happening, and its consuming or like destroying the planet. They basically need to move, you have to teach them to be smart enough or build your space station and bring the chickens there and let the plague destroy there planet. (part of it is you research on the spacestation what is destroying the land) or you can choose to let it be destroyed and populate the zombie jeep planet."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: raw
+    want: "On the chicken planet a plague is eating the land; the chickens have to move. The player can teach them to be smart enough, or build the space station and bring the chickens there and let the plague take their planet (researching on the station what is destroying the land is part of it), or let the planet be destroyed and settle the Zombie Jeep planet instead"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

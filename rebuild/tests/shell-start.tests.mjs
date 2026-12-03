@@ -1,6 +1,6 @@
 // Tests start-up (src/main.js) with a fake Babylon and a fake page: the game loads the save and opens straight into
 // the station with no title screen (S2), the render loop draws it, Back with nowhere to go does not freeze, and keep()
-// writes the save (shell/place-list.js names the station first).
+// writes the save (shell/place-list.js names the station first); ?reset starts over in the station (S168).
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
@@ -27,6 +27,18 @@ run({
     game.game.save.wallet.stars = 5;
     assert.equal(game.game.keep(), true);
     assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).wallet.stars, 5);
+    game.engine.stop();
+  },
+  '?reset on the address starts over with a fresh save, straight into the station, and puts the address back (S168)': () => {
+    const storage = fakeStorage({ 'oldgame-stars': '12' });
+    storage.setItem(SAVE_KEY, JSON.stringify({ version: 4, wallet: { stars: 999 } }));
+    const replaced = [];
+    const history = { replaceState: (a, b, url) => replaced.push(url) };
+    const page = Object.assign(Object.create(win), { location: { search: '?reset', pathname: '/rebuild/' }, history });
+    const game = start(page, doc, { storage });
+    assert.equal(game.places.current, 'station', 'straight into the station');
+    assert.equal(game.game.save.wallet.stars, 12, 'a fresh save, not the old one');
+    assert.deepEqual(replaced, ['/rebuild/'], 'the address is put back so a reload does not reset again');
     game.engine.stop();
   },
 });

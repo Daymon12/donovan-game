@@ -61,6 +61,11 @@ export function load(lists, storage = globalThis.localStorage) {
   return save;
 }
 
+// Forgets the save on this device (a reset while building: the next load starts again from the old game's saves, S168).
+export function forget(storage = globalThis.localStorage) {
+  storage.removeItem(SAVE_KEY);
+}
+
 // Writes the save. Refused while away from home (returns false): the trip is kept in memory only.
 export function write(save, storage = globalThis.localStorage) {
   if (RULES.saveOnlyAtHome && save.trip) return false;
