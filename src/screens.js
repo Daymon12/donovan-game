@@ -71,6 +71,7 @@ function waitScreen(world, ui) {
 // (When the app starts mid trip - it was closed out in space - it opens
 // back up in space, with the way home still remembered.)
 let started = false;
+let fromStation = false; // (came through a door of the new game's station: leaving the level goes back there)
 export function showTitle(world, ui) {
   // (Co-op: back from your friend's world, lifting off from that planet.)
   window.coopReturn = (key) => open(world, ui, (w, u) => mainSpace(w, u, { kind: 'planet', key }));
@@ -78,15 +79,24 @@ export function showTitle(world, ui) {
   const query = new URLSearchParams(location.search);
   const showSettings = !started && query.has('settings');
   const rocks = !started && query.has('rocks'); // (Start in the co-op lobby with no one else: straight into space)
+  const door = !started && {
+    zombie: (w, u) => mainSpace(w, u, { kind: 'wormhole', key: 'zombie' }), logroad: roadScreen,
+    mountain: (w, u) => mainSpace(w, u, { kind: 'wormhole', key: 'mountain' }), chicken: chickenSpace, rocks: spaceRocks, bird: birdScreen,
+  }[query.get('play')];
   started = true;
   if (rocks) history.replaceState(null, '', location.pathname);
-  if (showSettings) open(world, ui, settingsScreen);
+  if (door) {
+    fromStation = true;
+    history.replaceState(null, '', location.pathname);
+    open(world, ui, door);
+  } else if (showSettings) open(world, ui, settingsScreen);
   else if (rocks) open(world, ui, (w, u) => mainSpace(w, u, { kind: 'middle' }));
   else if (trip) open(world, ui, (w, u) => spaceScreen(w, u, trip));
   else open(world, ui, titleScreen);
 }
 
 function titleScreen(world, ui) {
+  if (fromStation) return location.assign('rebuild/');
   const { W, H } = world;
 
   const title = el('div', 'title');
