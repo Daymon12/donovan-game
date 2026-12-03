@@ -26,7 +26,7 @@ export const lists = stockLists();
 // A save with three chickens aboard the ship and a crate of rocks in it.
 export function newSave() {
   const save = upgrade(fromLegacy({ 'g-chicken-passengers': '[{"color":1},{"color":2},{"color":3}]' }, lists));
-  save.ship = { slots: [...save.ship.slots.map(x => (x?.who ? x : null)), null, null] };
+  save.ship = { slots: save.ship.slots.map(x => (x?.who ? x : null)) };
   put(save.ship, lists, 'rock', 4);
   return save;
 }

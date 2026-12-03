@@ -1,6 +1,6 @@
 // Loading and unloading the ship (S144, S145, S149): a tap on the back of the ship runs it like a packing truck. Shutting the back: the
 // jeep drives in first if it is on its square, all the way to the front of the hold, then what is on the cargo circles floats up the
-// ramp one after another and stacks at the very end of the hold, by the door (crates, then the chickens), and the bay shuts. Opening
+// ramp one after another and stacks at the back of the hold (chickens near the door), and the bay shuts. Opening
 // the back is the other way round: the bay opens, the stack floats back out to the circles it came from, then the jeep drives out. Driving the jeep in
 // (a tap on the ship while he drives it) is the same, and then he takes his seat in the ship and it lifts off a little, as if
 // leaving (the ship hovers while he is aboard, in update). What is in the ship is still just the save's slots (core/home.js): this
@@ -9,6 +9,7 @@ import { thing } from './cargo.js';
 import { scoopLoose } from '../../core/home.js';
 import { chickenIds } from '../../core/inventory.js';
 import { leadsFlock } from '../../core/chickens.js';
+import { CRATE_SIZE, STACK_WIDE } from '../../core/shuttle.js';
 import { BAY } from '../../kit/ship/hangar.js';
 import { swing } from '../../kit/person.js';
 import { TUNING } from './tuning.js';
@@ -19,11 +20,11 @@ export function createLoading({ scene, s, game }) {
   const { lists, save } = game, H = TUNING.hold, L = s.layout, k = () => TUNING.ship.cell / 40;
   let mode = null, time = 0, moving = [], held = [];
   const boardedFrom = new Map();
-  const size = () => 34 * TUNING.slots.fit; // (a crate on the stack)
+  const size = () => CRATE_SIZE * TUNING.slots.fit;
   const tail = () => -s.ship.size.h / 2;
   const floor = () => BAY.floor * k(); // (the hold's floor, in the ship's frame)
   const ground = () => -TUNING.ship.y; // (the station floor, in the ship's frame)
-  // Crates load first. The chickens get their own floor space in the rear of the hold.
+  // Crates load first, stacked at the very back of the hold, by the door and behind the trailer (S204).
   const cargo = () => {
     const crates = [], hens = [];
     save.ship.slots.forEach((slot, i) => {
@@ -34,9 +35,9 @@ export function createLoading({ scene, s, game }) {
     return [...crates, ...hens];
   };
   const stackAt = n => ({
-    x: ((n % H.columns) - (H.columns - 1) / 2) * (size() + 3),
-    y: floor() + size() / 2 + Math.floor(n / H.columns) * size(),
-    z: tail() + size() / 2 + 2, // (the very end of the hold, just inside the door)
+    x: ((n % STACK_WIDE) - (STACK_WIDE - 1) / 2) * (size() + 2),
+    y: floor() + Math.floor(n / STACK_WIDE) * size(),
+    z: tail() + size() / 2 + 1,
   });
   const henAt = n => ({ x: (n % H.henColumns - (H.henColumns - 1) / 2) * H.henGap, y: floor(),
     z: tail() + size() + 5 + Math.floor(n / H.henColumns) * H.henGap });
@@ -183,7 +184,7 @@ export function createLoading({ scene, s, game }) {
   const load = (options = {}) => {
     const park = s.jeepKit.park;
     const loadJeep = !options.withoutJeep && !park.inside && (park.onSquare || s.jeepKit.driving);
-    const staged = loadJeep && park.onSquare && s.trailer.onShipSquare();
+    const staged = (loadJeep || park.inside) && s.trailer.onShipSquare();
     if (loadJeep && !s.jeepFlock.fitsShip(staged)) { s.feel.shake(s.trailer.node); return false; }
     if (staged && !s.trailer.hitchForLoad()) return false;
     board = !!options.board;
@@ -196,7 +197,10 @@ export function createLoading({ scene, s, game }) {
     if (loadJeep) {
       mode = 'jeep';
       park.driveIn({ quiet: true, keepOpen: true, then: stow, fromRamp: options.fromRamp, backIn: options.backIn });
-    } else stow();
+    } else {
+      if (staged) s.jeepFlock.stowRig();
+      stow();
+    }
   };
   // Walking up the ramp into the hold on foot is getting in (S173): the cargo on the circles packs in and he takes his seat; the
   // jeep stays out. It counts only when he comes in from outside (so walking out after a landing never sends him back in).

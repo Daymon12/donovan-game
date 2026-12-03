@@ -7,11 +7,12 @@
 import { modelRoot, place, glow } from '../paint.js';
 import { hinge } from './bay.js';
 import { makePerson } from '../person.js';
+import { BAY_WIDTH, BAY_DEPTH, POD_EDGE, SIDE_CARGO } from '../../core/shuttle.js';
 
 // The cargo opening, as drawn at 40 to a grid square: how wide and tall (the jeep has to fit through it, S137).
-export const BAY = Object.freeze({ w: 36, h: 40.5, d: 102, floor: -5, hinge: -6, ramp: 42 });
+export const BAY = Object.freeze({ w: BAY_WIDTH, h: 40.5, d: BAY_DEPTH, floor: -5, hinge: -6, ramp: 42 });
 export const SHELL = Object.freeze({
-  podEdge: 45, podFront: -18, roofBase: 2.6, roofTop: 15,
+  podEdge: POD_EDGE, podFront: -18, roofBase: 2.6, roofTop: 15,
   roofFoot: { half: 20, back: -57, front: 8 }, roofCrown: { half: 15, back: -31, front: 6 },
   wing: [[23, -43], [83, -37], [88, -26], [37, 17]], fin: [[21, -31], [37, -31], [34, 3], [21, 3]],
   canopy: { y: 19.7, z: 19, length: 42, open: 1.1 },
@@ -118,8 +119,13 @@ function buildCargo(scene, root, mat, k, part, shaped, drop) {
     const inner = BAY.w / 2, vent = 33, holeHalf = 5, low = 0, high = 28;
     const podCenter = edge - podWidth / 2;
     const podDepth = BAY.d + SHELL.podFront - 4;
-    part(root, mat.grey, [podWidth, podTop - podBottom, podDepth],
-      [side * podCenter, (podTop + podBottom) / 2, SHELL.podFront - podDepth / 2]);
+    const pod = (w, h, d, x, y, z) => part(root, mat.grey, [w, h, d], [side * x, y, z]);
+    const podMid = SHELL.podFront - podDepth / 2, podHeight = podTop - podBottom;
+    pod(podWidth, BAY.floor - podBottom, podDepth, podCenter, (BAY.floor + podBottom) / 2, podMid);
+    pod(podWidth, podTop - ceiling, podDepth, podCenter, (podTop + ceiling) / 2, podMid);
+    pod(edge - SIDE_CARGO.outer, podHeight, podDepth, (edge + SIDE_CARGO.outer) / 2, (podTop + podBottom) / 2, podMid);
+    pod(podWidth, podHeight, SHELL.podFront - SIDE_CARGO.front, podCenter,
+      (podTop + podBottom) / 2, (SHELL.podFront + SIDE_CARGO.front) / 2);
     const surround = (left, right, bottom, top) => part(root, mat.trim, [right - left, top - bottom, 4.1],
       [side * (left + right) / 2, (top + bottom) / 2, tail + 1.95]);
     surround(inner, vent - holeHalf, podBottom, podTop);

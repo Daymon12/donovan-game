@@ -29,14 +29,14 @@ export function createSeats({ overflow = () => false } = {}) {
       return people();
     },
     // A person gets in: the wheel if it is free, else the gun (a chicken on the gun goes back to the passenger seat), else nothing.
-    // A chicken gets in: the gun if it is trained and the gun is free, else the passenger seat. Returns the seat, or null.
-    board(who, { kind = 'person', trained = false, rank = 0 } = {}) {
+    // A chicken gets in: the gun if it is trained (or gun is asked) and the gun is free, else the passenger seat. Returns the seat, or null.
+    board(who, { kind = 'person', trained = false, rank = 0, gun = false } = {}) {
       if (seatOf(who)) return seatOf(who);
       const rider = { who, kind, trained, rank };
       if (kind === 'chicken') {
-        const seat = !at.gunner && (trained || canDrive(rider)) ? 'gunner' : !at.passenger ? 'passenger' : null;
+        const seat = !at.gunner && (gun || trained || canDrive(rider)) ? 'gunner' : !at.passenger ? 'passenger' : null;
         if (!seat) return null;
-        at.passenger = rider;
+        at[seat] = rider;
         settleChickens();
         return seatOf(who);
       }

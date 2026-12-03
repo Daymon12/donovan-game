@@ -1,7 +1,6 @@
 // A crate: what a slot becomes when you take it out of your ship and carry it (S52).
 import { modelRoot, place } from './paint.js';
-
-const SIZE = 34;
+import { CRATE_SIZE as SIZE } from '../core/shuttle.js';
 
 export function makeCargoItem(scene, item = 'rock') {
   const node = modelRoot('cargo-item', scene);

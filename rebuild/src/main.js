@@ -24,7 +24,9 @@ export function start(win = window, doc = document, { storage } = {}) {
   const sound = createSound({ win });
   stage.onPress(() => sound.unlock());
   sound.loadAll();
-  const game = { lists, save, sound, keep: () => write(save, storage) };
+  // A station door goes to a level of the old game (S208), which comes back here when it is left.
+  const visit = level => win.location?.assign?.(`../?play=${level}`);
+  const game = { lists, save, sound, keep: () => write(save, storage), visit };
   const places = createPlaces({ engine, stage, game });
   addAll(places);
   stage.onBack(() => places.back());

@@ -134,6 +134,36 @@ run({
     assert.equal(save.chickens.find(c => c.id === 'young').roam.leader, 'jeep');
     assert.ok(enter(structuredClone(save)).s.followers.has('young'), 'the flock survives reloading');
   },
+  'a chicken he is holding when he gets in jumps onto the gun, and is still seen (S202, B38)': () => {
+    for (const who of ['jeep', 'young']) {
+      const save = newSave(), station = home.homeOf(save);
+      if (who === 'young') own(save).at = 'pen';
+      station.pen.push(who === 'jeep' ? 'none' : 'jeep', 'young');
+      save.chickens.push({ id: 'young', xp: 0, at: 'pen' });
+      const { s, place } = enter(save), kit = s.jeepKit;
+      if (who === 'jeep') assert.equal(s.flock.take('jeep'), true);
+      else assert.equal(home.fromPen(save, who, s.station), true);
+      kit.board();
+      steps(place, 30);
+      assert.equal(save.hands, null, who);
+      assert.equal(kit.seats.seatOf(who === 'jeep' ? 'hen' : who), 'gunner', who);
+      assert.ok(who === 'jeep' ? kit.jeep.henSeat === 'gunner' : s.jeepFlock.riding().includes(who), who);
+      kit.leave();
+      steps(place, 3);
+      assert.ok(who === 'jeep' ? own(save).at === 'jeep' : s.followers.has(who), 'it gets out again: ' + who);
+    }
+  },
+  'a held chicken takes the passenger seat when the jeep’s chicken has the gun (S202)': () => {
+    const save = newSave();
+    save.chickens.push({ id: 'young', xp: 0, at: 'pen' });
+    home.homeOf(save).pen.push('young');
+    const { s, place } = enter(save);
+    home.fromPen(save, 'young', s.station);
+    s.jeepKit.board();
+    steps(place, 3);
+    assert.equal(s.jeepKit.seats.seatOf('hen'), 'gunner');
+    assert.equal(s.jeepKit.seats.seatOf('young'), 'passenger');
+  },
   'two rank-five chickens ride with the driver and a second player sends the gunner to the trailer': () => {
     const save = newSave(), station = home.homeOf(save), parked = enter(save).s.jeepKit.jeep.position;
     const roam = { station: station.id, x: parked.x - 95, z: parked.z };

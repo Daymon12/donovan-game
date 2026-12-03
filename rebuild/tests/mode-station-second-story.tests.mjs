@@ -349,7 +349,7 @@ run({
   'the cargo hold has a floor, a ceiling and a back wall and is long enough for the jeep, so you can see into it (S137)': () => {
     assert.ok(BAY.d * (TUNING.ship.cell / 40) > SIZE.l, 'the hold is longer than the jeep');
   },
-  'loading the ship: the jeep goes in first to the front of the hold, then the cargo stacks at the very end by the door; unloading reverses it (S149)': () => {
+  'loading the ship: the jeep goes to the front, crates stack at the back by the ramp, and hens stay near it (S149)': () => {
     const { s, scene, place, byKind } = enter();
     const L = s.layout, park = s.jeepKit.park, jeep = s.jeepKit.jeep, home = L.jeepSpot(), n = s.save.ship.slots.filter(Boolean).length;
     const mesh = scene.meshes.find(m => { for (let x = m; x; x = x.parent) if (x === s.ship) return true; return false; });
@@ -372,7 +372,10 @@ run({
     for (let i = 0; i < 3000 && s.loading.busy; i++) place.update(16);
     assert.equal(s.ship.bay.open, false, 'and the bay shuts');
     const atDoor = node => node.position.z > end && node.position.z < end + 30;
-    assert.ok(s.loading.nodes().every(atDoor), 'the cargo is stacked at the very end of the hold, by the door');
+    for (const node of s.loading.nodes()) {
+      if (node.who) assert.ok(atDoor(node), 'hens stay by the door');
+      else assert.ok(atDoor(node), 'crates stack at the very back, behind the jeep');
+    }
     assert.ok(L.inFrame('ship', jeep.position).z > end + 60, 'and the jeep is further in, towards the front of the hold');
     assert.equal(byKind('slot').length, 0, 'the circles are gone');
     assert.equal(s.aboard, false, 'no one takes a seat when the door did it');

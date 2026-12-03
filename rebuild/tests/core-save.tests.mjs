@@ -186,7 +186,7 @@ run({
     const save = upgrade({ version: 5, chickens: [{ id: 'jeep', xp: 0, at: 'hands' }, { id: 'farm', xp: 12, at: 'farm' }] });
     assert.deepEqual(save.chickens.map(c => [chickenRank(c), c.at]), [[5, 'hands'], [4, 'farm']]);
   },
-  'an old shuttle gains ten slots and extra chickens wait in the station': () => {
+  'an old shuttle gains six slots and extra chickens wait in the station': () => {
     const old = load(lists, fakeStorage());
     old.version = 6;
     old.ship.slots = [null, null, null, null];
@@ -197,10 +197,19 @@ run({
       old.ship.slots[start / 5] = { item: 'chicken', who: first.id, companions: rest.map(c => c.id), count: rest.length + 1 };
     }
     const save = upgrade(old);
-    assert.equal(save.ship.slots.length, 10);
+    assert.equal(save.ship.slots.length, RULES.shipSlotsDefault);
     assert.equal(save.ship.slots.reduce((n, c) => n + (c?.count ?? 0), 0), 10);
     assert.deepEqual(save.chickens.filter(c => c.at === 'station').map(c => c.id), ['old10', 'old11']);
     assert.equal(old.ship.slots[2].count, 2);
+  },
+  'a ten-slot ship becomes six: what was past the sixth is set down in the station, never lost (S204)': () => {
+    const old = load(lists, fakeStorage());
+    old.version = 7;
+    old.ship.slots = Array.from({ length: 10 }, (_, i) => ({ item: 'rock', count: i % 5 + 1 }));
+    const save = upgrade(old), floor = save.stations[0].floor;
+    const total = list => list.filter(Boolean).reduce((n, c) => n + c.count, 0);
+    assert.equal(save.ship.slots.length, 6);
+    assert.equal(total(save.ship.slots) + total(floor.slots) + total(floor.loose), total(old.ship.slots) + total(old.stations[0].floor.slots));
   },
   'the stowed jeep direction survives old-save migration, serialization and a trip': () => {
     const old = load(lists, fakeStorage());

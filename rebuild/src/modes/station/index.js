@@ -28,6 +28,7 @@ import { addShuttleCollision } from './ship-physics.js';
 import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
 import { createTargets } from './targets.js';
+import { createDoors } from './doors.js';
 import { createFollowers, jeepHen } from './follower.js';
 import { createFlock } from './flock.js';
 import { createJeepFlock } from './jeep-flock.js';
@@ -75,6 +76,7 @@ export default {
         walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
         s.walker = walker; // (the landing sends him along the scaffold, loading.js)
         s.targets = createTargets(scene, s.blockers); // (for the jeep's chicken to shoot, S189)
+        s.doors = createDoors(scene, game); // (to the old game's levels, S208)
         s.followers = createFollowers(scene, s); // (chickens following him on foot, S186)
         s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
         s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
@@ -109,6 +111,7 @@ export default {
         s?.loading?.update(dtMs);
         s?.pen.update(dtMs);
         s?.targets?.update(dtMs);
+        s?.doors?.update(dtMs);
         s?.jeepHen?.update();
         s?.flock.update(dtMs);
         s?.jeepFlock.update(dtMs);

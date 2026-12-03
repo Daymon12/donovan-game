@@ -5,6 +5,7 @@
 // every footprint stays upright.
 import { TUNING } from './tuning.js';
 import { RULES } from '../../core/rules.js';
+import { CRATES_PER_SIDE } from '../../core/shuttle.js';
 import { BAY } from '../../kit/ship/hangar.js';
 
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
@@ -19,10 +20,10 @@ const contains = (box, point, margin) => Math.abs(point.x - box.x) <= box.w / 2 
 const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.z - b.z) < (a.d + b.d) / 2;
 
 // Where slot i is in the ship's own frame (S132, S142): the circles stand on either side of the jeep's parking square, which is
-// directly behind the cargo opening: they alternate left and right, three to a column along the square, and further columns go
-// outward. h is how long the ship is. out pushes a spot further to its own side (where he stands to use it).
-function slotAt(i, h, out = 0) {
-  const { gap, pad } = TUNING.slots, side = i % 2 === 0 ? -1 : 1, index = Math.floor(i / 2), col = Math.floor(index / 3), row = index % 3;
+// directly behind the cargo opening. Each starter shuttle row mirrors the berths on its own side of the hull.
+function slotAt(i, h, rows, out = 0) {
+  const { gap, pad } = TUNING.slots, side = i % 2 === 0 ? -1 : 1, index = Math.floor(i / 2);
+  const col = Math.floor(index / rows), row = index % rows;
   return { x: side * (TUNING.jeep.spotW / 2 + 12 + pad / 2 + col * gap + out), z: -(h / 2 + 36 + row * gap) };
 }
 
@@ -33,7 +34,8 @@ function footprint(id, slots, ship, scaffold) {
   if (id === 'dock') return { w: TUNING.dock.size, d: TUNING.dock.size, ox: 0, oz: 0 };
   if (id === 'changing-room') return { w: 110, d: 100, ox: 0, oz: 0 };
   const half = TUNING.slots.pad / 2, bodyX = ship.w / 2, bodyZ = ship.h / 2, J = TUNING.jeep;
-  const spotMid = -(bodyZ + TUNING.slots.ramp + J.spotGap + J.spotD / 2), pts = Array.from({ length: slots }, (_, i) => slotAt(i, ship.h));
+  const spotMid = -(bodyZ + TUNING.slots.ramp + J.spotGap + J.spotD / 2);
+  const pts = Array.from({ length: slots }, (_, i) => slotAt(i, ship.h, scaffold ? CRATES_PER_SIDE : 3));
   const xs = [-bodyX, bodyX, -J.spotW / 2, J.spotW / 2, ...pts.flatMap(p => [p.x - half, p.x + half])];
   const zs = [bodyZ, spotMid - J.spotD / 2, ...pts.flatMap(p => [p.z - half, p.z + half])]; // (the ship, circles, the jeep's square)
   if (scaffold) {
@@ -60,6 +62,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     const { w, d } = parkingDims(id), odd = sin(at.turn) !== 0;
     return { ...at, w: odd ? d : w, d: odd ? w : d };
   };
+  const cargoAt = (i, out) => slotAt(i, shipSize().h, hasScaffold() ? CRATES_PER_SIDE : 3, out);
   const shipParking = id => {
     const ship = L.get('ship'), local = parkingDefault(id, shipSize().h);
     return parkingBox(id, { ...L.local('ship', [local.x, local.z], ship), turn: L.snapTurn(ship.turn) });
@@ -123,10 +126,10 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     },
     // Slot i of the ship's slots, on the floor (pose: where the ship is held in the air, so the circles follow it), and the spot
     // beside it, to its own side, where he stands to use it.
-    slot: (i, n, pose = L.get('ship')) => { const p = slotAt(i, shipSize().h); return L.local('ship', [p.x, p.z], pose); },
+    slot: (i, n, pose = L.get('ship')) => { const p = cargoAt(i); return L.local('ship', [p.x, p.z], pose); },
     // Slot i's spot in the ship's own frame (the loading animation starts a crate there).
-    slotLocal: i => slotAt(i, shipSize().h),
-    slotStand: (i, n, stand) => { const p = slotAt(i, shipSize().h, stand); return L.local('ship', [p.x, p.z]); },
+    slotLocal: i => cargoAt(i),
+    slotStand: (i, n, stand) => { const p = cargoAt(i, stand); return L.local('ship', [p.x, p.z]); },
     // Behind the jeep's square: where he comes out when he climbs out of the ship, and where the hens walk home from.
     shipFront: () => L.local('ship', [0, -(shipSize().h / 2 + TUNING.slots.ramp + TUNING.jeep.spotGap + TUNING.jeep.spotD + 40)]),
     // The floor a building takes up as an upright box, when it stands at `at` ({ x, z, turn }): { x, z, w, d }.

@@ -1796,7 +1796,7 @@ ideas:
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: planned
+    status: built
     step: R6
     want: "In the jeep, tap a target (a zombie, or the station's practice targets) and the chicken on the gun shoots that one until it is destroyed or you tap another; then it goes back to shooting the target nearest the jeep. Tapping a target never steers the jeep there"
     questions: none
@@ -1806,7 +1806,7 @@ ideas:
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: planned
+    status: built
     step: R6
     want: "Get out of the jeep and stay near it, and the chicken stays on the gun shooting; walk more than about 10 ft (100 units) away and it hops out and follows you a short way behind; come back near the jeep and it hops back onto the turret. Get back in the jeep while it follows and it hops back in too"
     questions: none
@@ -1836,7 +1836,7 @@ ideas:
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: planned
+    status: built
     step: R6
     want: "Three practice targets stand in the station: tap one from the jeep and the chicken shoots it; a few hits break it, and it comes back after a while so you can keep testing"
     questions: none
@@ -1970,6 +1970,84 @@ ideas:
     status: shaped
     want: "Make the station's look (buildings, stairs, ladders, walkway) as Blender models loaded into the game instead of boxes built in code. Suggested: pieces one at a time, not one baked station, because the buildings move and turn (S122); collision stays in code"
     questions: "Try it on one piece first (the stairs)?; Is a bigger download and slower start on the iPad acceptable?"
+  - id: S202
+    said: "if i am holding a chicken and enter the jeep. the chicken dissapears. he should jump into the turrent of the jeep"
+    date: 2026-12-03
+    area: station
+    kind: fix
+    status: built
+    want: "A chicken he is holding when he gets in the jeep hops onto the gun when it is free, else the passenger seat"
+    questions: none
+    seen_when: "get in holding a chicken and see it on the jeep"
+    step: R6
+  - id: S203
+    said: "we need to figure out how to manage the inventory. it should be actual size."
+    date: 2026-12-03
+    area: inventory
+    kind: change
+    status: built
+    want: "A box is the same size everywhere as it is in his arms"
+    questions: none
+    seen_when: "circles, floor spots, trailer and hold show boxes the size of the carried one"
+    step: R6
+  - id: S204
+    said: "the boxes should stack behind the trailer. if it cant stack behind the trailer. adjust the size of the ship to do that."
+    date: 2026-12-03
+    area: inventory
+    kind: change
+    status: built
+    want: "The starter ship holds six boxes (three circles a side), stacked two wide and three high at the back of the hold behind the trailer; the trailer holds four"
+    questions: none
+    seen_when: "load the ship: six boxes stand behind the trailer"
+    step: R6
+  - id: S205
+    said: "if you put the trailer and jeep in the ship. they should be attached. even if they werent attached before."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: built
+    want: "A trailer on the ship square goes into the ship hitched to the jeep, hitched before or not"
+    questions: none
+    seen_when: "park both on the white squares and load"
+    step: R6
+  - id: S206
+    said: "the trailer should be able to bend, it currently just stays straight."
+    date: 2026-12-03
+    area: station
+    kind: fix
+    status: built
+    want: "The towed trailer swings on its hitch as the jeep turns"
+    questions: none
+    seen_when: "drive a curve with the trailer on"
+    step: R6
+  - id: S207
+    said: "if you drive away from your ship, or walk away it should pack itself up. clicking the hull will unload it. (then:) this autoclose only happens on other planets. in the space shuttle it works the way it currently does."
+    date: 2026-12-03
+    area: station
+    kind: feature
+    status: shaped
+    want: "On other planets, walking or driving away packs up what is in the circles and the white squares by the ship, and tapping the hull unloads it; the station works as it does"
+    questions: none
+  - id: S208
+    said: "the title screen that used to be there. have it for now be doors, open the doors spawns you to that level. the doors will be used for other things, but for testing the game in need to be able to go to these places."
+    date: 2026-12-03
+    area: station
+    kind: feature
+    status: built
+    want: "For testing, a door in the station for each game on the old title screen; opening it goes to that level, and leaving it comes back"
+    questions: none
+    seen_when: "six doors on the back wall; tap one and you are in that game"
+    step: R6
+  - id: S209
+    said: "if the jeep and trailer are in the white squares by the ship. even if you use the force to put them there. they automatically snap together. the same thing when backing into the trailer. like hit the hitch with the back of the trailer. it will autoconnect onto it."
+    date: 2026-12-03
+    area: station
+    kind: feature
+    status: built
+    want: "The trailer hitches itself when both are on the ship's white squares, or when the jeep is backed onto it"
+    questions: none
+    seen_when: "put both on the squares, or back into the trailer: it is hitched"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

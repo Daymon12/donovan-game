@@ -1,8 +1,26 @@
 // Tests trailer parking, box taps and launch through src/modes/station/trailer.js, src/modes/station/parking-pads.js and loading.js.
-import { run, assert, enter, newSave, home, TUNING, fire } from './helpers/station-world.mjs';
+import { run, assert, enter, newSave, home, TUNING, RULES, fire } from './helpers/station-world.mjs';
 import { aboardChickenIds } from '../src/core/inventory.js';
+import { CRATE_SIZE } from '../src/core/shuttle.js';
+import { BAY } from '../src/kit/ship/hangar.js';
 
+const { SIZE } = await import('../src/kit/jeep.js');
 const step = (place, count = 420) => { for (let i = 0; i < count; i++) place.update(16); };
+
+// Six boxes stand at the back of the hold, two wide and three high, clear behind the trailer (S204).
+function checkCrateBerths(s) {
+  const loaded = s.loading.nodes(), size = CRATE_SIZE * TUNING.slots.fit, tail = -s.ship.size.h / 2, jeep = s.jeepKit.jeep;
+  assert.equal(loaded.length, 6);
+  assert.equal(new Set(loaded.map(box => Math.round(box.position.x))).size, 2, 'two wide');
+  assert.equal(new Set(loaded.map(box => Math.round(box.position.y))).size, 3, 'three high');
+  const trailerEnd = s.layout.inFrame('ship', jeep.position).z - SIZE.rear - (TUNING.trailer.offset + 31.5) * jeep.scaling.z;
+  for (const box of loaded) {
+    assert.equal(box.parent, s.ship);
+    assert.ok(box.position.z - size / 2 >= tail, 'inside the door');
+    assert.ok(box.position.z + size / 2 <= trailerEnd, 'behind the trailer');
+    assert.ok(box.position.y + size <= (BAY.floor + BAY.h) * TUNING.ship.cell / 40, 'under the roof');
+  }
+}
 
 function driveUpToTrailer(s) {
   const spot = TUNING.trailerParking;
@@ -11,6 +29,64 @@ function driveUpToTrailer(s) {
 }
 
 run({
+  'a jeep and trailer put on the ship squares snap together, and stay apart if unhitched there (S209)': () => {
+    const { s, place } = enter();
+    s.trailer.park('ship');
+    step(place, 3);
+    assert.ok(s.jeepKit.park.onSquare);
+    assert.equal(s.trailer.towing(), true);
+    s.trailer.hitch();
+    step(place, 10);
+    assert.equal(s.trailer.towing(), false, 'unhitched by hand: it stays off');
+  },
+  'backing the jeep onto the trailer hitches it; driving past forwards does not (S209)': () => {
+    const { s } = enter(), kit = s.jeepKit, spot = TUNING.trailerParking;
+    kit.board();
+    const at = s.trailer.node.position;
+    const roll = (z, dz) => {
+      kit.drive.place(at.x, z, 0);
+      s.trailer.update();
+      kit.jeep.position.z += dz;
+      s.trailer.update();
+    };
+    roll(at.z + 116, 2);
+    assert.equal(s.trailer.towing(), false, 'driving off forwards');
+    roll(at.z + 160, -2);
+    assert.equal(s.trailer.towing(), false, 'backing, still short of it');
+    roll(at.z + 116, -2);
+    assert.equal(s.trailer.towing(), true, String(spot.turn));
+  },
+  'the trailer swings on its hitch as the jeep turns, and straightens in a straight run (S206)': () => {
+    const { s, place } = enter(), kit = s.jeepKit, spot = TUNING.trailerParking;
+    driveUpToTrailer(s);
+    assert.ok(s.trailer.hitch());
+    kit.drive.place(0, -250, 0);
+    step(place, 2);
+    for (let i = 1; i <= 30; i++) {
+      const turn = i * 0.05;
+      kit.jeep.position.x += Math.sin(turn) * 3;
+      kit.jeep.position.z += Math.cos(turn) * 3;
+      kit.jeep.rotation.y = turn;
+      s.trailer.update();
+    }
+    assert.ok(s.trailer.node.rotation.y < -0.2, 'it trails behind the turn: ' + s.trailer.node.rotation.y);
+    for (let i = 0; i < 200; i++) {
+      kit.jeep.position.x += Math.sin(1.5) * 3;
+      kit.jeep.position.z += Math.cos(1.5) * 3;
+      s.trailer.update();
+    }
+    assert.ok(Math.abs(s.trailer.bend) < 0.05, 'straight again');
+  },
+  'a trailer on the ship square goes in hitched with the jeep, though it was not hitched before (S205)': () => {
+    const { s, place, save } = enter();
+    assert.ok(s.trailer.park('ship') !== false);
+    assert.equal(s.trailer.towing(), false);
+    s.loading.load();
+    step(place, 900);
+    assert.equal(s.jeepKit.park.inside, true);
+    assert.ok(save.ship.trailer, 'the trailer is aboard');
+    assert.equal(s.trailer.node.parent, s.jeepKit.jeep);
+  },
   'the ship trailer rectangle follows the jeep rectangle and snaps a trailer dropped onto it': () => {
     const { s, scene, save, place, gesture, moveTo } = enter();
     const jeep = s.layout.jeepSpot(), pad = s.layout.trailerSpot();
@@ -77,8 +153,8 @@ run({
     s.loading.door();
     step(place, 620);
     assert.equal(save.ship.trailer, undefined);
-    assert.equal(s.station.trailer.parking, 'ship');
-    assert.equal(s.trailer.towing(), false);
+    assert.equal(s.station.trailer.returnToShipParking, true);
+    assert.equal(s.trailer.towing(), true, 'back on the two squares, they snap together (S209)');
   },
   'opening a trailer box exposes its contents, and double-click picks the selected chicken': () => {
     const { s, save, scene, gesture, doubleTap, byKind } = enter();
@@ -166,12 +242,22 @@ run({
     doubleTap(box, spot);
     assert.deepEqual(save.hands, { item: 'rock', count: 3 });
   },
-  'a fully packed jeep and trailer drive up the ramp and take off without using the ten ship slots': () => {
+  'the jeep and four trailer crates fly with all six cargo berths full': () => {
     const save = newSave(), station = home.homeOf(save);
-    save.ship.slots = Array(10).fill(null);
+    save.ship.slots.fill(null);
+    for (let i = 0; i < save.ship.slots.length; i++) {
+      save.hands = { item: 'rock', count: i % 5 + 1 };
+      assert.ok(home.backIntoShip(save, i, station));
+    }
     const spot = TUNING.trailerParking;
     save.chickens.push({ id: 'ace', xp: 18, soldier: true, at: 'station', roam: { station: station.id, x: spot.x - 70, z: spot.z + 90 } });
     const { s, place, tap } = enter(save);
+    const circles = s.cargo.nodes().filter(n => n.kind === 'slot').map(n => s.layout.inFrame('ship', n.position));
+    for (const side of [-1, 1]) {
+      const row = circles.filter(p => Math.sign(p.x) === side);
+      assert.equal(row.length, RULES.shipSlotsDefault / 2);
+      assert.ok(row.every(p => p.x === row[0].x), 'three circles in a row each side');
+    }
     for (let i = 0; i < 10; i++) {
       save.chickens.push({ id: `p${i}`, xp: i % 2 ? 12 : 0, at: 'hands' });
       save.hands = { item: 'chicken', count: 1, who: `p${i}` };
@@ -188,7 +274,7 @@ run({
     const { x, z } = s.layout.rampPoint('foot'), turn = s.layout.get('ship').turn;
     s.jeepKit.drive.place(x, z - 18, turn);
     s.jeepKit.steer(s.layout.rampPoint('inside'));
-    step(place);
+    step(place, 680);
     assert.equal(s.jeepKit.park.inside, true);
     assert.equal(s.ship.bay.open, false);
     assert.equal(s.trailer.node.parent, s.jeepKit.jeep);
@@ -196,19 +282,22 @@ run({
     assert.equal(s.ship.jets.on, true);
     assert.deepEqual(save.ship.jeep.crew, ['jeep', 'ace']);
     assert.deepEqual(save.ship.trailer.slots.map(box => box.count), [5, 5, 5, 3]);
-    assert.equal(save.ship.slots.filter(slot => slot === null).length, 10);
+    assert.equal(s.trailer.boxes().length, 4);
+    checkCrateBerths(s);
     assert.equal(aboardChickenIds(save.ship).length, 12);
     s.flight.goTo({ x: 520, z: -950 });
     step(place, 200);
     assert.ok(s.ship.position.y > TUNING.ship.y + TUNING.ship.lift);
     const reloaded = enter(structuredClone(save));
     assert.equal(reloaded.s.jeepKit.park.inside, true);
+    assert.deepEqual(reloaded.save.ship.slots, save.ship.slots);
     assert.deepEqual(reloaded.save.ship.trailer.slots, save.ship.trailer.slots);
     assert.equal(reloaded.s.ship.bay.open, false);
     reloaded.s.loading.door();
-    step(reloaded.place);
+    step(reloaded.place, 680);
     assert.equal(reloaded.save.ship.trailer, undefined);
     assert.equal(reloaded.s.station.trailer.slots.filter(Boolean).length, 4);
+    assert.equal(reloaded.s.cargo.nodes().filter(n => n.kind === 'slot' && n.item).length, RULES.shipSlotsDefault);
     assert.equal(reloaded.s.followers.has('ace'), true);
   },
 });

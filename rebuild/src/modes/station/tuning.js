@@ -2,8 +2,9 @@
 // row sits in front of the ship, and how the pen's chickens wander. Change the layout here, never in the code.
 import { SIZE as JEEP } from '../../kit/jeep.js';
 import { BAY, SHELL } from '../../kit/ship/hangar.js';
+import { CARGO_SCALE, SHUTTLE_CELL } from '../../core/shuttle.js';
 
-const CELL = 88, k = CELL / 40, reach = SHELL.stretch * k; // (the nose stretched forward, S181: what stands by the cockpit moves with it)
+const CELL = SHUTTLE_CELL, k = CELL / 40, reach = SHELL.stretch * k; // (the nose stretched forward, S181: what stands by the cockpit moves with it)
 const SHIP = { x: 520, z: 220, y: 30, cell: CELL, nose: 190 + reach, lift: 70 };
 const rampRun = Math.sqrt((BAY.ramp * k) ** 2 - (SHIP.y + BAY.hinge * k) ** 2);
 
@@ -20,14 +21,14 @@ export const TUNING = Object.freeze({
   // The ship's slots (S142): pads on either side of the jeep's parking square behind the cargo opening, alternating left and right,
   // gap apart (one grid square each); stand: how far beside a pad he stands to use it; ramp: how far the cargo ramp reaches behind
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.
-  slots: { gap: 50, pad: 44, stand: 50, ramp: rampRun, fit: 0.65 },
+  slots: { gap: 50, pad: 44, stand: 50, ramp: rampRun, fit: CARGO_SCALE },
   // Boarding scaffold: two catwalks joined ahead of the nose, with a ladder and short gangways to either cockpit sill.
   scaffold: { inner: 42, outer: 103, aft: 69, bow: 157 + reach, front: 207 + reach, height: 72, rail: 30, ladderZ: 174 + reach, gap: 38,
     gangwayZ: 106 + reach, sill: 31 },
   pen: { x: -440, z: 160, width: 380, depth: 300 },
   // Floor spots (the station's slots, S52): a grid of pads.
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
-  spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: 0.65 },
+  spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: CARGO_SCALE },
   inspection: { pad: 36, gap: 44, offset: 52 },
   changing: { x: -20, z: 420 },
   // The jeep (S139): how big a solid it is, how far from it he climbs out, its chicken's rank (a veteran: it can drive, S183),
@@ -38,7 +39,7 @@ export const TUNING = Object.freeze({
   trailerParking: { x: 72, z: -260, turn: 0, w: 84, d: 84 },
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
-  hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 4, henColumns: 5, henGap: 14, henScale: 0.48 },
+  hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 1, henColumns: 5, henGap: 14, henScale: 0.48 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.
@@ -50,6 +51,7 @@ export const TUNING = Object.freeze({
   // Flying the ship round the station (S172): its speed, how fast it turns and speeds up or slows, how high it flies out in space
   // (over the walls), how far from its dock it gets there, how near its dock it docks, and how long docking and landing take.
   flight: { speed: 480, turn: 2.4, accel: 420, brake: 500, coast: 160, cruise: 520, rise: 500, reach: 110, dockMs: 1800 },
+  doors: { from: -660, gap: 100, w: 64, h: 124 }, // (S208: along the back wall, left of the middle)
   stars: 70,
   // Shake: a move that cannot happen shakes the thing that refused it, this far and this fast.
   feel: { shake: 0.12, shakeMs: 400 },
@@ -64,7 +66,7 @@ export const TUNING = Object.freeze({
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
   follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, hop: 50, touch: 50, retarget: 10,
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
-  trailer: { offset: 47, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
-    trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: 0.76 },
+  trailer: { snapOn: 14, offset: 41, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
+    trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: CARGO_SCALE },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

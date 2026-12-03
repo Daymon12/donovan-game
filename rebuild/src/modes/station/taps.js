@@ -201,6 +201,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   });
   addJeepTaps({ s, walker, on, force });
   addTargetTaps({ s, on, walk });
+  on('door', { tap: ({ node }) => !s.jeepKit.driving && s.doors.open(node) }); // (it opens from anywhere: testing, S208)
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {
     hold: ({ gesture }) => lifting('changing-room')({ gesture }),

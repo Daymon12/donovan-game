@@ -8,7 +8,7 @@ import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 import { chickenIds } from './inventory.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 7;
+export const VERSION = 8;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -26,6 +26,8 @@ export const UPGRADES = {
   5: upgradeVeterans,
   // 7: ten shuttle slots and the packed rig's passenger limits. Excess hens wait in the station.
   6: upgradeStockRig,
+  // 8 (S204): the starter ship holds six boxes: what was in a slot past that is set down in the station, never lost.
+  7: upgradeSixSlots,
 };
 
 // The chicken that comes with the jeep (a veteran soldier: it rides the gun, and can drive, S183).
@@ -60,6 +62,24 @@ function upgradeStockRig(save) {
   });
   if (!save.shipParts?.length) while (slots.length < RULES.shipSlotsDefault) slots.push(null);
   return { ...save, chickens, ship: { ...save.ship, slots } };
+}
+
+function upgradeSixSlots(save) {
+  const station = save.stations?.find(s => s.members?.includes(save.player));
+  if (!station || save.shipParts?.length || !(save.ship?.slots?.length > RULES.shipSlotsDefault)) return save;
+  const slots = save.ship.slots.slice(0, RULES.shipSlotsDefault), over = save.ship.slots.slice(RULES.shipSlotsDefault).filter(Boolean);
+  const floor = { ...station.floor, slots: [...station.floor.slots], loose: [...(station.floor.loose ?? [])] };
+  const ashore = new Set();
+  for (const box of over) {
+    const free = slots.indexOf(null), spot = floor.slots.indexOf(null);
+    if (free >= 0) slots[free] = box;
+    else if (box.who) chickenIds(box).forEach(who => ashore.add(who));
+    else if (spot >= 0) floor.slots[spot] = box;
+    else floor.loose.push({ ...box, x: floor.loose.length * 45 - 150, z: 40 });
+  }
+  const chickens = (save.chickens ?? []).map(c => (ashore.has(c.id) ? { ...c, at: 'station', roam: { station: station.id, x: 0, z: 0 } } : c));
+  const stations = save.stations.map(s => (s === station ? { ...s, floor } : s));
+  return { ...save, chickens, stations, ship: { ...save.ship, slots } };
 }
 
 function withStartingCargo(s) {

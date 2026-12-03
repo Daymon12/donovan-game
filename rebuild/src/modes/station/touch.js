@@ -13,6 +13,7 @@ export function stationSignals(scene) {
     person: model,
     held: model,
     chicken: model,
+    door: model,
     crate: model,
     'loose-item': model,
     'crate-item': lightPad,

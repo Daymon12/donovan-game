@@ -97,6 +97,7 @@ export function createStationJeep(scene, s, walker, jacket) {
       driving = true;
       seat = seats.board('me') ?? 'driver';
       jeep.seatAt(seat);
+      s.jeepFlock?.rideHeld();
       jeep.henAt(seats.seatOf('hen'));
       walker.stop();
       s.player.setEnabled(false);

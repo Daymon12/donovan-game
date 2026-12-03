@@ -1,6 +1,6 @@
 // Rank-five hens ride in the jeep or its trailer; their younger flock chases the trailer on foot.
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
-import { boardShipChicken, letChickenRoam } from '../../core/home.js';
+import { boardShipChicken, letChickenRoam, returnJeepChicken } from '../../core/home.js';
 import { stowTrailerRig, trailerFitsShip, unloadTrailerRig } from '../../core/trailer.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { makeHen } from '../../kit/hen.js';
@@ -60,6 +60,24 @@ export function createJeepFlock(scene, s, game) {
     }
     behind.clear();
     s.jeepKit.settle();
+  }
+
+  // He gets in holding a chicken: it jumps in too, onto the gun when that is free, else the passenger seat (S202).
+  function rideHeld() {
+    const who = save.hands?.who;
+    if (!who) return;
+    if (who === OWN) {
+      if (!returnJeepChicken(save, station)) return;
+      s.jeepKit.settle();
+    } else {
+      if (!letChickenRoam(save, jeep.position, { station })) return;
+      const c = hen(who);
+      if (seats.board(who, { kind: 'chicken', trained: c.soldier, rank: chickenRank(c), gun: true })) board(who, false);
+      else if (!board(who, true)) followers.add(who, tail());
+      pose(0);
+    }
+    s.cargo.refresh();
+    game.keep();
   }
 
   function loadLeaders(at) {
@@ -126,6 +144,7 @@ export function createJeepFlock(scene, s, game) {
   }
 
   return {
+    rideHeld,
     inTrailer: who => riding.get(who)?.trailer === true || trailer.hasChicken(who),
     riding: riders,
     overflow(rider) {

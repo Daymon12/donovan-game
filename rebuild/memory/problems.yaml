@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: '2026-12-03T16:24:20Z'
+reviewed: 2026-12-03T19:56:01.000Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -302,7 +302,7 @@ problems:
     caught_by: test
     sooner: "Reload the fully packed rig, then move it out of the ship with one ramp action."
     status: guarded
-    guard: test: "a fully packed jeep and trailer drive up the ramp and take off without using the ten ship slots"
+    guard: test: "the jeep and four trailer crates fly with all six cargo berths full"
   - id: B37
     date: 2026-12-03
     step: R6
@@ -311,3 +311,27 @@ problems:
     sooner: "Give the floor pads getter-backed coordinates in the non-overlap test."
     status: guarded
     guard: test: "crate circles reserve floor space and the box shakes when its rings cannot all fit"
+  - id: B38
+    date: 2026-12-03
+    step: R6
+    what: "Getting into the jeep while holding a chicken made it vanish: it stayed in the hidden player's arms."
+    caught_by: owner
+    sooner: "Board the jeep with something in his arms in a test."
+    status: guarded
+    guard: test: "a chicken he is holding when he gets in jumps onto the gun, and is still seen (S202, B38)"
+  - id: B39
+    date: 2026-12-03
+    step: R6
+    what: "The towed trailer was fixed straight behind the jeep and never bent in a turn."
+    caught_by: owner
+    sooner: "Drive a curve in a test and check the trailer's angle."
+    status: guarded
+    guard: test: "the trailer swings on its hitch as the jeep turns, and straightens in a straight run (S206)"
+  - id: B40
+    date: 2026-12-03
+    step: R6
+    what: "Walking to a door on the back wall stopped him at the pen, so the door never opened; a door now opens on the tap from where he stands."
+    caught_by: test
+    sooner: "Tap each new thing from the start spot in its test."
+    status: guarded
+    guard: test: "a door for each old level stands on the back wall, and tapping one takes him to that level (S208)"

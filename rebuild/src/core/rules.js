@@ -3,9 +3,11 @@
 // it (tests/core-rules.tests.mjs), and a rule nothing reads yet waits outside this list until its step (slots per hull
 // square, S30, comes with the ship builder in R7). Owner decisions are noted beside each rule with their spec idea.
 
+import { CRATES_PER_SIDE } from './shuttle.js';
+
 export const RULES = Object.freeze({
   // Slots (S28, S31): a ship holds this many slots when its hull is not known yet.
-  shipSlotsDefault: 10,
+  shipSlotsDefault: 2 * CRATES_PER_SIDE,
   shipChickenPerSlot: 5,
   shipLeaderLimit: 2,
   shipOtherChickenLimit: 10,
