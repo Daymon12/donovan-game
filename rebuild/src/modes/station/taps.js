@@ -6,7 +6,7 @@
 import { addTouch } from '../../kit/controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../../kit/controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
-import { penRoute, padRoute, standBy } from './solids.js';
+import { penRoute, standBy } from './solids.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../../kit/controls/force.js';
 import { createChoices } from '../../kit/controls/choices.js';
@@ -56,7 +56,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     },
   });
   const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
-  const walk = point => walker.goTo(point, null, [...penRoute(s.player.position, point, s.layout), ...padRoute(s.player.position, point, s.layout)]);
+  const walk = point => walker.goTo(point, null, penRoute(s.player.position, point, s.layout));
   // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
   on('ground', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)) });
@@ -67,7 +67,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('ship', {
     tap: () => {
       if (s.aboard) return climb(false);
-      if (save.hands) return go(s.layout.shipFront(), () => intoShip(save, lists, here), s.ship); // (to its tail: the pad is raised)
+      if (save.hands) return go(s.ship.position, () => intoShip(save, lists, here), s.ship);
       return walker.goTo(s.layout.shipFront(), () => climb(true));
     },
     hold: ({ gesture }) => !s.aboard && lifting('ship', s.ship)({ gesture }),
@@ -89,8 +89,6 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     tap: ({ node }) => go(node, () => heard(fromPen(save, node.who, here), () => sound.bawk?.(0.25, 1.2)), node),
     hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
   });
-  // The pad and its stairs are the ship's: walk onto them, or a long press lifts the whole ship (S125).
-  on('pad', { tap: ({ point }) => walk(point), hold: ({ gesture }) => lifting('ship', s.ship)({ gesture }) });
   addLadderTaps({ scene, s, walker, on, actions, walk });
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {

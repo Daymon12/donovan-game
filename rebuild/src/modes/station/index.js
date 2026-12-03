@@ -13,7 +13,7 @@ import { createWalker } from '../../kit/walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../../kit/camera.js';
 import { attachGestures } from '../../kit/controls/gestures.js';
 import { homeOf, looseOf } from '../../core/home.js';
-import { buildRoom, buildPad } from './room.js';
+import { buildRoom } from './room.js';
 import { deckLadders } from './deck.js';
 import { createPen } from './pen.js';
 import { createCargo } from './cargo.js';
@@ -31,7 +31,6 @@ function buildStation(scene, game) {
   const room = buildRoom(scene, lists, station, layout);
   const ship = buildShip(scene, usable(save.shipParts || []) ? save.shipParts : starterShip(), { cell: TUNING.ship.cell });
   ship.position.y = TUNING.ship.y;
-  buildPad(scene).parent = ship; // (the pad and its stairs go where the ship goes)
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
   player.position.set(TUNING.start.x, 0, TUNING.start.z);

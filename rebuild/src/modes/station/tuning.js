@@ -7,12 +7,9 @@ export const TUNING = Object.freeze({
   room: { width: 1500, depth: 1100, wall: 70, tall: 420 },
   camera: { distance: 900, farthest: 1900 },
   start: { x: 0, z: -120 },
-  // The ship sits on its landing pad (S125): a raised pad with a flight of stairs up to it from the ship's tail, the end the
-  // cargo row is at. The pad and stairs turn with the ship as one piece. y is the ship's height (the pad's top and a little).
-  ship: { x: 380, z: 260, y: 40, cell: 40 },
-  pad: { half: 65, h: 36, stairs: { w: 60, len: 120 } },
-  // The ship's slots: a row of pads at its tail, beyond the foot of the stairs, always in view.
-  slots: { z: -230, gap: 70, pad: 56, stand: 50 },
+  ship: { x: 380, z: 220, y: 30, cell: 40 },
+  // The ship's slots: a row of pads in front of it, always in view.
+  slots: { z: -150, gap: 70, pad: 56, stand: 50 },
   // The second story (S125): a metal platform deck along the back wall, higher than the jetpack reaches from the floor, with a
   // railing round it and a gap at each of its two ladders (ladders at +-ladder x, climbing the deck's front face).
   deck: { z: 465, w: 660, d: 150, y: 260, rail: 40, ladder: 250, entry: 44, leg: 10 },

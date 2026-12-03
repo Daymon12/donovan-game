@@ -613,8 +613,8 @@ run({
     assert.equal(s.blockers.blocked(380, 260), false, 'not where it was');
     assert.ok(gatewayAt(s.layout).x !== undefined, 'the dock gate still finds its gateway');
   },
-  'the second story: a deck over the back wall, its railing with a gap at each ladder, a ladder to climb, stairs up to the ship (S125)': () => {
-    const { s, scene, place, byKind } = enter();
+  'the second story: a deck over the back wall, its railing with a gap at each ladder, two ladders (S125)': () => {
+    const { s, byKind } = enter();
     const D = TUNING.deck, b = s.blockers;
     assert.deepEqual(byKind('ladder').length, 2, 'two ladders');
     assert.equal(b.floorAt(0, D.z, D.y), D.y, 'the deck is a floor up there');
@@ -623,20 +623,6 @@ run({
     assert.equal(b.blocked(0, edge, D.y), true, 'the railing stops him on the deck');
     assert.equal(b.blocked(0, edge, D.y + D.rail + 5), false, 'but he can fly over it');
     assert.equal(b.blocked(D.ladder, edge, D.y), false, 'there is a gap at each ladder');
-    const L = s.layout, top = TUNING.pad.h, stairs = TUNING.pad.stairs;
-    const tail = len => L.local('ship', [0, -TUNING.pad.half - len]);
-    assert.ok(b.floorAt(tail(stairs.len - 1).x, tail(stairs.len - 1).z, 0) < 1, 'the foot of the stairs is on the floor');
-    const mid = tail(stairs.len / 2);
-    assert.ok(Math.abs(b.floorAt(mid.x, mid.z, top) - top / 2) < 1, 'halfway up is half the height');
-    assert.equal(b.floorAt(L.get('ship').x + 40, L.get('ship').z + 40, top), top, 'the pad is the top');
-    assert.equal(b.blocked(L.get('ship').x + 60, L.get('ship').z + 60, 0), true, 'a wall from the floor at its side');
-    const { player } = s, foot = tail(stairs.len + 30);
-    player.position.set(foot.x, 0, foot.z);
-    const sides = L.local('ship', [50, -TUNING.pad.half + 10]); // (on the pad, clear of the ship itself)
-    scene.pickResult = { hit: true, pickedMesh: null, pickedPoint: { x: sides.x, y: top, z: sides.z } };
-    s.actions.handle({ type: 'tap', x: 5, y: 5 });
-    for (let i = 0; i < 400; i++) place.update(16);
-    assert.ok(Math.abs(player.position.y - top) < 1, 'a tap on the pad walks him up the stairs onto it');
   },
   'tap a ladder: he walks to its foot and climbs up, then a tap on it from the deck takes him down (S125)': () => {
     const { s, tap, byKind } = enter();
