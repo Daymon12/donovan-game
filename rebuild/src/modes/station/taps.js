@@ -12,6 +12,7 @@ import { createForce, addForce } from '../../kit/controls/force.js';
 import { createChoices } from '../../kit/controls/choices.js';
 import { stationLifting } from './lift.js';
 import { addLadderTaps } from './ladders.js';
+import { addJeepTaps } from './jeep.js';
 import { TUNING } from './tuning.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
@@ -55,12 +56,13 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const on = (kind, { tap, ...rest }) => actions.on(kind, {
     ...rest,
     tap: target => {
+      if (s.jeepKit.driving && kind !== 'jeep') return s.jeepKit.drive.goTo(target.point ?? target.node.position); // (a tap steers the jeep)
       if (s.aboard && kind !== 'ship') climb(false);
       return tap?.(target);
     },
   });
   const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
-  const walk = point => walker.goTo(point, null, penRoute(s.player.position, point, s.layout));
+  const walk = point => s.jeepKit.pilot.goTo(point, null, penRoute(s.player.position, point, s.layout));
   // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
   on('ground', { tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)) });
@@ -102,6 +104,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
   });
   addLadderTaps({ scene, s, walker, on, actions, walk });
+  addJeepTaps({ s, walker, on });
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {
     hold: ({ gesture }) => lifting('changing-room')({ gesture }),
@@ -111,5 +114,5 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       return true;
     }),
   });
-  return addForce(addJetpack(actions, walker, { canFly: () => !s.aboard }), force);
+  return addForce(addJetpack(actions, s.jeepKit.pilot, { canFly: () => !s.aboard && !s.jeepKit.driving }), force);
 }

@@ -1,0 +1,156 @@
+// The jeep (S139), the same one in the station and on every planet: the model and how it drives, ported from the old Zombie
+// Jeep (src/zombie.js makeJeep and driveJeep) without the guns, shield, armour and blade, which belong to the Zombie Jeep
+// planet. It faces +z. makeJeep() gives the model with its wheels (jeep.wheels), a seat for a driver (jeep.setDriver) and
+// jeep.kind 'jeep'. createDrive() drives it like the old game: it turns toward where you point and speeds up, slowing as it
+// gets there, and stops when you let go (the same numbers; the old ones were in pixels per second, as here).
+import { modelRoot, place, glow } from './paint.js';
+import { makePerson } from './person.js';
+
+export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, accel: 900, radius: 34, near: 6, slowBy: 4 });
+const SEAT = [-11, 24, 9]; // (where the driver sits, in the jeep's own frame)
+
+const PAINT = { green: '#4f7a32', orange: '#e07b1a' };
+
+// The box and cylinder helpers for building one jeep's parts.
+function parts(scene, jeep) {
+  const M = BABYLON.MeshBuilder;
+  return {
+    box: (w, h, d, material, x, y, z, parent = jeep) => {
+      return place(M.CreateBox('jeepPart', { width: w, height: h, depth: d }, scene), material, parent, x, y, z);
+    },
+    cyl: (dia, h, material, x, y, z, parent = jeep) => {
+      return place(M.CreateCylinder('jeepPart', { diameter: dia, height: h, tessellation: 18 }, scene), material, parent, x, y, z);
+    },
+  };
+}
+
+// The body: the underside and bumpers, the hood and grille, the open cab, the truck bed, fenders, windscreen, seats and wheel.
+function buildBody(scene, jeep, { box, cyl }, m) {
+  box(40, 6, 96, m.dark, 0, 12, 0);
+  box(54, 5, 4, m.dark, 0, 14, 51.5);
+  box(52, 5, 4, m.dark, 0, 15, -51);
+  box(38, 11, 22, m.body, 0, 29, 37.5);
+  box(36, 21, 3, m.body, 0, 25, 48);
+  for (let i = 0; i < 7; i++) box(2.2, 14, 1, m.black, -9 + i * 3, 24, 49.8);
+  for (const x of [-13.5, 13.5]) cyl(7, 2, m.lamp, x, 30, 49.9).rotation.x = Math.PI / 2;
+  box(46, 3, 33, m.body, 0, 18, 9.5);
+  for (const x of [-21.5, 21.5]) box(3, 17, 33, m.body, x, 25, 9.5);
+  box(46, 20, 3, m.body, 0, 26, 26.5);
+  box(46, 22, 3, m.body, 0, 30, -7.5);
+  box(46, 3, 41, m.dark, 0, 21.5, -28.5);
+  for (const x of [-21.5, 21.5]) box(3, 13, 41, m.body, x, 28, -28.5);
+  box(46, 13, 3, m.body, 0, 28, -49.5);
+  for (const x of [-25, 25]) {
+    box(11, 3, 28, m.body, x, 27, 34);
+    box(10, 3, 26, m.body, x, 36, -30);
+  }
+  const screen = new BABYLON.TransformNode('windscreen', scene);
+  screen.parent = jeep;
+  screen.position.set(0, 35, 26);
+  screen.rotation.x = -0.2;
+  for (const x of [-20, 20]) box(2, 20, 2, m.dark, x, 10, 0, screen);
+  box(42, 2, 2, m.dark, 0, 20, 0, screen);
+  box(38, 18, 0.6, m.glass, 0, 10, 0, screen);
+  for (const x of [-11, 11]) {
+    box(14, 4, 14, m.seat, x, 21.5, 9);
+    box(14, 14, 3, m.seat, x, 29, 1.5).rotation.x = -0.15;
+  }
+  const wheel = new BABYLON.TransformNode('steering', scene);
+  wheel.parent = jeep;
+  wheel.position.set(-11, 36, 20);
+  wheel.rotation.x = -1.0;
+  place(BABYLON.MeshBuilder.CreateTorus('steer', { diameter: 11, thickness: 1.4, tessellation: 18 }, scene), m.black, wheel, 0, 0, 0);
+  cyl(20, 5, m.tyre, 0, 28, -53.5).rotation.x = Math.PI / 2; // (a spare wheel on the tailgate)
+  cyl(9, 5.6, m.dark, 0, 28, -53.5).rotation.x = Math.PI / 2;
+}
+
+export function makeJeep(scene, { paint = 'green' } = {}) {
+  const jeep = modelRoot('jeep', scene), p = parts(scene, jeep), mat = (color, opts) => jeep.material(color, opts);
+  const m = { body: mat(PAINT[paint] || paint), dark: mat(paint === 'orange' ? '#9c5a1a' : '#3f5a28'), black: mat('#1c2216'), seat: mat('#cdb37a'),
+    tyre: mat('#26282b'), lamp: glow(scene, '#fff4c2'), glass: mat('#cfe8ff', { shine: 0.6 }) };
+  buildBody(scene, jeep, p, m);
+  jeep.wheels = []; // (they spin as it drives)
+  for (const z of [34, -30]) {
+    for (const x of [-25, 25]) {
+      const w = new BABYLON.TransformNode('wheel', scene);
+      w.parent = jeep;
+      w.position.set(x, 12, z);
+      p.cyl(24, 8, m.tyre, 0, 0, 0, w).rotation.z = Math.PI / 2;
+      p.cyl(12, 8.6, m.dark, 0, 0, 0, w).rotation.z = Math.PI / 2;
+      jeep.wheels.push(w);
+    }
+  }
+  // The driver: a person sitting at the wheel, shown only while someone drives.
+  const driver = makePerson(scene, { jacket: '#2ec4ff' });
+  driver.parent = jeep;
+  driver.position.set(SEAT[0], SEAT[1], SEAT[2]);
+  driver.legs.forEach(leg => { leg.rotation.x = -1.5; });
+  driver.arms.forEach(arm => { arm.rotation.x = -1.0; });
+  driver.setEnabled(false);
+  jeep.driver = driver;
+  jeep.setDriver = jacket => {
+    driver.setEnabled(!!jacket);
+    if (jacket) driver.jacket.diffuseColor = BABYLON.Color3.FromHexString(jacket);
+  };
+  jeep.kind = 'jeep';
+  jeep.radius = TUNING.radius;
+  return jeep;
+}
+
+// Drives a jeep node over the floor. blockers: kit/collide.js (optional). Returns goTo(point), stop(), update(dtMs) and what it
+// is doing (moving, speed, heading). It turns toward the point (the shortest way round) and speeds up, slowing as it gets near;
+// at the point, or when it hits something, it brakes to a stop. A new goTo replaces the last. Faces +z at heading 0.
+export function createDrive(jeep, { blockers = null, tuning = TUNING } = {}) {
+  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0;
+  const num = key => tuning[key] ?? TUNING[key];
+  const free = (x, z) => !blockers || !blockers.blocked(x, z, 0);
+  return {
+    goTo(point) {
+      goal = { x: point.x, z: point.z };
+    },
+    stop() {
+      goal = null;
+    },
+    get moving() {
+      return !!goal || speed > 1;
+    },
+    get speed() {
+      return speed;
+    },
+    get heading() {
+      return heading;
+    },
+    // Puts it somewhere facing a way (parking, the force): stops it.
+    place(x, z, turn) {
+      jeep.position.x = x;
+      jeep.position.z = z;
+      heading = turn;
+      jeep.rotation.y = turn;
+      goal = null;
+      speed = 0;
+    },
+    update(dtMs) {
+      const s = dtMs / 1000, p = jeep.position;
+      if (goal) {
+        const dx = goal.x - p.x, dz = goal.z - p.z, dist = Math.hypot(dx, dz);
+        if (dist > num('near')) {
+          const diff = Math.atan2(Math.sin(Math.atan2(dx, dz) - heading), Math.cos(Math.atan2(dx, dz) - heading));
+          heading += Math.max(-num('turn') * s, Math.min(num('turn') * s, diff));
+          const want = Math.min(num('speed'), dist * num('slowBy'));
+          speed += Math.max(-num('brake') * s, Math.min(num('accel') * s, want - speed));
+        } else {
+          goal = null;
+        }
+      }
+      if (!goal) speed = Math.max(0, speed - num('brake') * s);
+      const nx = p.x + Math.sin(heading) * speed * s, nz = p.z + Math.cos(heading) * speed * s;
+      if (free(nx, nz)) [p.x, p.z] = [nx, nz];
+      else if (free(nx, p.z)) p.x = nx;
+      else if (free(p.x, nz)) p.z = nz;
+      else speed = 0;
+      jeep.rotation.y = heading;
+      spun += speed * s / 12;
+      for (const w of jeep.wheels) w.rotation.x = spun; // (the wheels spin with speed)
+    },
+  };
+}

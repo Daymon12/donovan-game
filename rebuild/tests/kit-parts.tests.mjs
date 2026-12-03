@@ -1,6 +1,6 @@
 // Tests R5's kit with a fake Babylon: every model is built and disposed with nothing left behind (kit/paint.js,
 // kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js, kit/ship/hangar.js,
-// kit/grid.js), every kind
+// kit/grid.js, kit/jeep.js), every kind
 // of ship part has a model, the controls turn the same pointer moves into the same gestures from a finger and a mouse
 // (kit/controls/gestures.js, guardrail G25), the action map finds the thing under the finger or falls back to the
 // ground (kit/controls/actions.js), solid things that stop a walker (kit/collide.js), the round pads (kit/pad.js), the
@@ -19,6 +19,7 @@ const { makeCrate } = await import('../src/kit/crate.js');
 const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src/kit/ship/parts.js');
 const { buildShip } = await import('../src/kit/ship/model.js');
 const { buildHangarShip } = await import('../src/kit/ship/hangar.js');
+const { makeJeep, createDrive, TUNING: JEEP } = await import('../src/kit/jeep.js');
 const { createBlockers } = await import('../src/kit/collide.js');
 const { createGrid } = await import('../src/kit/grid.js');
 const { makePad } = await import('../src/kit/pad.js');
@@ -334,6 +335,40 @@ run({
       for (let i = 0; i < 10; i++) bay.update(100);
       assert.equal(bay.amount, 0, 'and shut again');
     }
+  },
+  'the jeep: built and disposed cleanly, a driver sits in it only while someone drives (S139)': () => {
+    const jeep = roundTrip(() => makeJeep(scene));
+    assert.equal(jeep.kind, 'jeep');
+    assert.equal(jeep.wheels.length, 4);
+    assert.equal(jeep.driver.enabled, false, 'nobody in it');
+    jeep.setDriver('#ff0000');
+    assert.equal(jeep.driver.enabled, true);
+    jeep.setDriver(null);
+    assert.equal(jeep.driver.enabled, false);
+    jeep.dispose();
+  },
+  'the jeep drives like the old Zombie Jeep: it turns toward the point, speeds up, slows as it gets there and stops, its wheels turn (S139)': () => {
+    const jeep = makeJeep(scene), drive = createDrive(jeep);
+    drive.goTo({ x: 400, z: 0 }); // (off to its right: heading 0 faces +z)
+    jeep.wheels.forEach(w => assert.equal(w.rotation.x, 0));
+    let fastest = 0, turned = false;
+    for (let i = 0; i < 600 && drive.moving; i++) {
+      drive.update(16);
+      fastest = Math.max(fastest, drive.speed);
+      turned = turned || Math.abs(drive.heading) > 0.5;
+    }
+    assert.ok(turned, 'it swung round toward the point');
+    assert.ok(fastest > 100 && fastest <= JEEP.speed + 1e-9, 'it sped up, never past the top speed');
+    assert.ok(Math.hypot(jeep.position.x - 400, jeep.position.z) < 40, 'and stopped near it');
+    assert.ok(jeep.wheels[0].rotation.x > 0, 'the wheels spun');
+    assert.ok(Math.abs(jeep.rotation.y - drive.heading) < 1e-9, 'it faces where it is going');
+    const walls = createBlockers();
+    walls.add({ x: 200, z: 0, w: 20, d: 400, h: 100 });
+    const other = makeJeep(scene), stuck = createDrive(other, { blockers: walls });
+    stuck.goTo({ x: 400, z: 0 });
+    for (let i = 0; i < 400; i++) stuck.update(16);
+    assert.ok(other.position.x < 200, 'a wall stops it: it never gets through');
+    jeep.dispose();
   },
   'a ladder: running into its foot climbs it, the top edge climbs down, and the jetpack to its side grabs it (S125)': () => {
     const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };

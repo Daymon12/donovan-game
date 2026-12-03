@@ -23,6 +23,8 @@ export const TUNING = Object.freeze({
   // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
   spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: 0.75 },
   changing: { x: -20, z: 420 },
+  // The jeep (S139): where it stands, which way it faces, how big a solid it is, and how far from it he climbs out.
+  jeep: { x: 200, z: -330, turn: 0, solid: 48, exit: 70 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.

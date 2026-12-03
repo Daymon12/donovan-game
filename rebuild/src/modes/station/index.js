@@ -24,6 +24,7 @@ import { addLaunch } from './launch.js';
 import { createDockGate } from './dock.js';
 import { stationBlockers } from './solids.js';
 import { createLayout } from './layout.js';
+import { createStationJeep } from './jeep.js';
 import { TUNING } from './tuning.js';
 
 function buildStation(scene, game) {
@@ -53,6 +54,7 @@ export default {
         s = buildStation(scene, game);
         s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout);
         walker = createWalker(s.player, { blockers: s.blockers, ladders: deckLadders() });
+        s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
@@ -64,6 +66,7 @@ export default {
       update(dtMs) {
         s?.actions?.touch.update(dtMs);
         walker?.update(dtMs);
+        s?.jeepKit?.update(dtMs);
         s?.pen.update(dtMs);
         s?.ship.hinges.forEach(h => h.update(dtMs));
         s?.dockGate.update(dtMs, s.player, s.sound);

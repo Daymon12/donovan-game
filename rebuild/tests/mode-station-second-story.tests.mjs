@@ -1,5 +1,5 @@
 // Tests the station's second story and what moves things round it: the deck and its ladders (src/modes/station/deck.js,
-// src/modes/station/ladders.js), climbing by tap, hold and jetpack, the ship's cargo bay and cockpit that open from its back
+// src/modes/station/ladders.js, src/modes/station/jeep.js), climbing by tap, hold and jetpack, the ship's cargo bay and cockpit that open from its back
 // and front (kit/ship/bay.js), and the placement grid shown while a building is moved (kit/grid.js), with the station test world.
 import { run, assert, TUNING, enter, createLayout, fire } from './helpers/station-world.mjs';
 
@@ -200,5 +200,32 @@ run({
     fire(emblem('confirm'), 'click');
     assert.equal(s.force.active, false, 'the check mark sets it down');
     assert.deepEqual(s.layout.get('pen'), { x: -500, z: 160, turn: s.layout.quarter(before.turn) }, 'turned, and there');
+  },
+  'the jeep: tap it and he walks over and climbs in, taps and holds steer it, tap it again to climb out (S139)': () => {
+    const { s, scene, place, tap, byKind } = enter();
+    const kit = s.jeepKit, jeep = kit.jeep, at = TUNING.jeep;
+    assert.equal(byKind('jeep').length, 1, 'the jeep is in the station');
+    assert.deepEqual([jeep.position.x, jeep.position.z], [at.x, at.z], 'where tuning puts it');
+    tap(jeep);
+    assert.equal(kit.driving, true, 'he climbed in');
+    assert.equal(s.player.enabled, false, 'he is in the seat, not standing there');
+    assert.equal(jeep.driver.enabled, true);
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: at.x - 250, y: 0, z: at.z + 200 } };
+    s.actions.handle({ type: 'tap', x: 5, y: 5 });
+    for (let i = 0; i < 600; i++) place.update(16);
+    assert.ok(Math.hypot(jeep.position.x - (at.x - 250), jeep.position.z - (at.z + 200)) < 40, 'a tap on the floor drives it there');
+    assert.deepEqual([s.player.position.x, s.player.position.z], [jeep.position.x, jeep.position.z], 'the camera node goes with it');
+    const stopped = [jeep.position.x, jeep.position.z];
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: stopped[0] + 200, y: 0, z: stopped[1] } };
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    for (let i = 0; i < 30; i++) place.update(16);
+    assert.ok(Math.hypot(jeep.position.x - stopped[0], jeep.position.z - stopped[1]) > 5, 'a press and hold steers it too');
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let i = 0; i < 300; i++) place.update(16);
+    tap(jeep);
+    assert.equal(kit.driving, false, 'tap it again and he climbs out');
+    assert.equal(s.player.enabled, true);
+    assert.ok(Math.hypot(s.player.position.x - jeep.position.x, s.player.position.z - jeep.position.z) > TUNING.jeep.solid, 'beside it, not inside it');
   },
 });

@@ -1334,11 +1334,16 @@ ideas:
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
+    step: R6
     want: "The jeep (from the Zombie Jeep and Mountain games) is in the space station, and the player can get in and drive it up the ramp into the ship's cargo bay"
     said_more: "yeah i am happy with how the jeep drives and its mechanics"
     answered_more: "The jeep drives exactly as in the old Zombie Jeep and Mountain games (their steering and mechanics are kept as they are); it is ported into the shared kit so the station and every planet use the same one"
-    questions: "How do you get in the jeep: tap it and he climbs in (and tap again to get out), like the ship?; Does the jeep park itself when it is driven up the ramp into the bay, and can it be driven back out?"
+    said_design: "click inside the jeep to get into the jeep and drive it around the space staion. click the ship and it will drive the jeep to the ship. there will be a square in front of the space station that the jeep will park in. similar to the crates. you can use the force to move the jeep to that square and it will snap there no matter its angle. when you click the door the animation will drive the jeep out of the dock and park it into the square."
+    answered_design: "Tap the jeep and he gets in and drives it round the station. Tap the ship and the jeep drives itself into the ship's bay. A jeep-sized parking square in front of the ship's door holds the jeep, like a crate's circle: lift the jeep with the force, put it near the square and it snaps there at the right angle whatever its angle. Tap the door (the cargo ramp) and the jeep drives itself out of the bay and parks in the square"
+    questions: none
+    seen_when: "tap the jeep: he drives it about with taps and holds; (stage 2) the parking square, the force snap, tap the ship to drive in, tap the door to drive out"
+    built: "Stage 1 built 2026-12-02: the jeep model and its finger-following drive in the kit (kit/jeep.js), the jeep in the station: tap to climb in, tap or hold to steer, tap it to climb out. Stage 2 (parking square, force snap, drive into the ship and out of the door, saved where it is) not built yet"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
