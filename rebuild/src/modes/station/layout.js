@@ -44,8 +44,8 @@ export function createLayout(station = {}, slotCount = () => 4, shipLength = () 
   const L = {
     get: id => ({ ...base[id], ...(station.layout?.[id] || {}) }),
     // A point in building id's own frame (x across, z along) as a spot on the floor.
-    local(id, [lx, lz]) {
-      const { x, z, turn } = L.get(id), c = cos(turn), s = sin(turn);
+    local(id, [lx, lz], pose = L.get(id)) {
+      const { x, z, turn } = pose, c = cos(turn), s = sin(turn);
       return { x: x + lx * c + lz * s, z: z - lx * s + lz * c };
     },
     // Which way building id's local +x runs on the floor (the pen's open side faces it).
@@ -63,7 +63,8 @@ export function createLayout(station = {}, slotCount = () => 4, shipLength = () 
     atShipBack: point => L.inFrame('ship', point).z < 0,
     // Slot i of the ship's row of n, on the floor, and the spot in front of the ship where he stands to climb in.
     slotRadius: () => radiusFor(shipLength()),
-    slot: (i, n) => { const p = ringAt(i, n, 0, L.slotRadius()); return L.local('ship', [p.x, p.z]); },
+    // (pose: where the ship is held in the air, so the circles can follow it as it moves)
+    slot: (i, n, pose = L.get('ship')) => { const p = ringAt(i, n, 0, L.slotRadius()); return L.local('ship', [p.x, p.z], pose); },
     // Where he stands to use slot i: in front of it (toward the front of the ship), not on it.
     slotStand: (i, n, stand) => { const p = ringAt(i, n, stand, L.slotRadius()); return L.local('ship', [p.x, p.z]); },
     // Behind the ship's tail beyond its slots: where he comes out when he climbs out, and where the hens walk home from.

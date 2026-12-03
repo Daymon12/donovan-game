@@ -66,8 +66,14 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     shown.push(item);
   };
   const refresh = () => { clear(); pads(); crates(); loose(); held(); };
+  // The ship is held in the air at pose ({ x, z, turn }): its circles, and what is in them, move with it.
+  const follow = pose => shown.filter(n => n.kind === 'slot').forEach(pad => {
+    const at = layout.slot(pad.slot, save.ship.slots.length, pose);
+    pad.position.set(at.x, 0, at.z);
+  });
   const api = {
     refresh,
+    follow,
     nodes: () => shown,
     forcing: false, // (true while the player lifts something with the force: it floats instead of being carried, force.js)
   };

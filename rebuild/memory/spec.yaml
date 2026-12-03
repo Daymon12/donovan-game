@@ -1273,6 +1273,17 @@ ideas:
     questions: none
     seen_when: "turn the pen and tap anywhere: it is set down; crates sit inside their circles; the ramp ends before the circles"
     built: "Built 2026-12-02: a tap on the floating building sets it down, crates and hens scaled 0.75, the arc of circles starts beyond the ramp's end (radius follows the ship's length)"
+  - id: S134
+    said: "ok two things. the circles dont follow the ship when you move, but it does when you accept. lets move the rotate and x when available lives next to the thing you are deleting. its current location is off, and the scale is small. and it doesnt need to the blue button just the emblem."
+    date: 2026-12-02
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "While the ship is moved, its circles (and what is in them) move and turn with it all the way; the rotate and X emblems float next to the thing being moved, not above the player, much bigger, and as just the emblem with no coloured button behind it"
+    questions: none
+    seen_when: "lift the ship and drag it: the circles go with it; the emblems sit beside it, large, with no blue circle"
+    built: "Built 2026-12-02: cargo follows the floating ship's pose each frame; the kit's emblems anchor to the held thing, 84px with no button behind"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

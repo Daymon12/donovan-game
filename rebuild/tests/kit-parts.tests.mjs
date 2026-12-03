@@ -262,6 +262,21 @@ run({
     assert.ok(Math.abs(person.position.y - (280 - 100) * 0.3) < 1e-6, 'he walked up the ramp, his feet on it');
     person.dispose();
   },
+  'the emblems float by the thing the force holds, not the player (S117)': () => {
+    const ui = document.createElement('div'), player = makePerson(scene), held = makeCrate(scene, {});
+    const choices = createChoices({ ui, scene, canvas: { clientWidth: 100, clientHeight: 100 }, target: player });
+    let shownBy = null;
+    const spy = { show: (list, node) => { shownBy = node; choices.show(list, node); }, hide: () => choices.hide(), update: () => choices.update() };
+    const walker = createWalker(player);
+    const force = createForce({ player, walker, find: () => null, pickFloor: () => ({ x: 0, z: 0 }), choices: spy,
+      rules: { lift: () => ({ node: held, from: { x: 5, z: 5 } }), put: () => true, discard: () => true, refuse: () => {}, done: () => {},
+        canDiscard: () => true } });
+    force.begin({ node: held });
+    assert.equal(shownBy, held, 'beside what is held');
+    choices.hide();
+    held.dispose();
+    player.dispose();
+  },
   'an emblem presses the moment the finger lands, and the click after it is the same press, so a moving emblem is never missed (S117)': () => {
     const ui = document.createElement('div'), player = makePerson(scene);
     const choices = createChoices({ ui, scene, canvas: { clientWidth: 100, clientHeight: 100 }, target: player });

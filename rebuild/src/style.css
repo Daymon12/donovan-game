@@ -62,20 +62,23 @@ html, body {
   transform: translate(-60px, -50%);
 }
 
-/* The choices beside the player while the force holds something (S117): rotate and delete. */
+/* The choices next to what the force holds (S117): rotate and delete, just the emblem, big, no button behind it. */
 .choice {
   position: absolute;
   transform: translate(-50%, -50%);
-  font-size: 38px;
-  padding: 10px;
+  font-size: 84px;
+  padding: 0;
+  width: 110px;
+  height: 110px;
+  background: none;
+  box-shadow: none;
   border-radius: 50%;
-  width: 76px;
-  height: 76px;
+  filter: drop-shadow(0 4px 6px #000a);
 }
 
-.choice.delete {
-  background: #ff6b6b;
-  box-shadow: 0 6px 0 #a83a3a;
+.choice:active {
+  transform: translate(-50%, -50%) scale(0.9);
+  box-shadow: none;
 }
 
 /* Launch (S9): bottom centre of the station; dark until space exists (R7). */

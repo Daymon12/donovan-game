@@ -56,7 +56,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     const list = [];
     if (rules.rotate && (rules.canRotate?.() ?? true)) list.push({ id: 'rotate', press: () => rules.rotate() });
     if (rules.canDiscard?.()) list.push({ id: 'delete', press: () => discard() });
-    choices?.show(list);
+    choices?.show(list, state.node);
   };
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
   const settle = () => (rules.settle?.() ? (over('put'), true) : refuse()); // (cancel: back where it came from, S118)

@@ -76,6 +76,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
       grid?.show(L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn }));
+      if (building.id === 'ship') s.cargo.follow({ x: at.x, z: at.z, turn }); // (its circles go with it, not only when it lands)
       return;
     }
     grid?.hide();
