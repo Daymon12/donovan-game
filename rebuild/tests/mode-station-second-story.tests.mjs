@@ -23,14 +23,10 @@ run({
     assert.equal(s.blockers.blocked(rail.x, rail.z, D.height), true);
     assert.equal(s.blockers.blocked(rail.x, rail.z, D.height + D.rail + 4), false);
   },
-  'tap the scaffold ladder to climb up and down, and tap a catwalk to walk along it (S141)': () => {
+  'tap the scaffold ladder to climb up and down (S141)': () => {
     const { s, tap } = enter();
-    const { ladder, root } = s.scaffold, l = ladder.ladder, D = TUNING.scaffold;
+    const { ladder } = s.scaffold, l = ladder.ladder, D = TUNING.scaffold;
     tap(ladder, { ...l.at, y: l.height });
-    assert.equal(s.player.position.y, D.height);
-    const along = { ...s.layout.local('ship', [-74, D.gangwayZ]), y: D.height };
-    tap(root, along);
-    assert.ok(Math.hypot(s.player.position.x - along.x, s.player.position.z - along.z) < 1);
     assert.equal(s.player.position.y, D.height);
     tap(ladder, { ...l.at, y: 0 });
     assert.equal(s.player.position.y, 0);
@@ -39,11 +35,14 @@ run({
   'tapping the cockpit from the station floor climbs the ladder, crosses the gangway and boards (S141)': () => {
     const { s, tap, byKind, place } = enter();
     s.jeepKit.park.put({ x: 320, z: -280 });
+    let gotInAt = null;
+    const launch = s.loading.launch;
+    s.loading.launch = () => { gotInAt ??= s.player.position.y; return launch(); };
     tap(byKind('cockpit')[0], { ...s.layout.local('ship', [0, 106]), y: 72 });
     for (let i = 0; i < 300 && !s.aboard; i++) place.update(16);
     assert.equal(s.aboard, true);
     assert.equal(s.jeepKit.park.inside, false);
-    assert.equal(s.player.position.y, TUNING.scaffold.height);
+    assert.equal(gotInAt, TUNING.scaffold.height, 'he went up the ladder and over the gangway to the cockpit to get in');
   },
   'lifting the scaffold moves and turns the ship, ladder and catwalk together (S141)': () => {
     const { s, gesture, moveTo, emblem, place } = enter();

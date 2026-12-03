@@ -39,16 +39,18 @@ export function addLadderTaps({ scene, s, walker, on, actions, walk, lift }) {
     return climb(null, height > 8 && height < D.height - 4 ? height : null);
   } });
   actions.on('person', { tap: ({ point, gesture }) => (walker.climbing ? walker.climbTo(heightAt(gesture, point)) : walk(point)) });
-  on('scaffold', {
-    tap: ({ point }) => (walker.climbing || p.y < D.height - 2 ? climb() : guide(point)),
-    hold: lift,
-  });
   const toCockpit = then => {
     const side = Math.sign(L.inFrame('ship', p).x) || -1;
     guide(scaffold.boardingPoint(side), then);
   };
+  const reachCockpit = then => (p.y < D.height - 2 || walker.climbing ? climb(() => toCockpit(then)) : toCockpit(then));
+  // A tap on the scaffold takes him all the way into the ship (S179): up the ladder, along to the cockpit and into his seat.
+  on('scaffold', {
+    tap: () => reachCockpit(() => s.loading.launch()),
+    hold: lift,
+  });
   return {
-    reachCockpit: then => (p.y < D.height - 2 || walker.climbing ? climb(() => toCockpit(then)) : toCockpit(then)),
+    reachCockpit,
     nearLadderTap({ point, gesture }) {
       if (!walker.climbing || !point || Math.hypot(point.x - l.at.x, point.z - l.at.z) > 50) return false;
       walker.climbTo(heightAt(gesture, point));

@@ -1725,6 +1725,17 @@ ideas:
     questions: none
     seen_when: "drive the jeep in, fly, land at the dock: he steps out of the cockpit and walks to the ladder while the jeep drives out empty; walk back to the cockpit and it loads and he takes his seat"
     built: "Built 2026-12-03 (station/loading.js): ontoScaffold for every landing at the dock, a walk to the ladder's top, and the cockpit gangways as a walk-in trigger"
+  - id: S179
+    said: "if you are in the dock and you have lifted off, clicking the dock will land you back down. and clicking the scaffolding will have you get into the ship, not just go up the stairs. seperate the getting into the cockpit from the animation loading the hull. have both animations play at the same time, wait until both are finished to make him leave."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "Lifted off but still over the dock, a tap on the dock (scaffold or ladder) lands it and he climbs out; a tap on the scaffold takes him up, along to the cockpit and into his seat; on foot he sits down while the hold loads at the same time, and it lifts off only once both are done"
+    questions: none
+    seen_when: "tap the scaffold: he climbs, walks to the cockpit and sits while the boxes pack in; it lifts only when the hold is shut; tap the dock while it hovers and it lands and he gets out"
+    built: "Built 2026-12-03 (station/ladders.js, taps.js, loading.js): the scaffold tap goes to the cockpit and in, launch seats him on foot while load runs, the jets and lift wait for the loading, and a dock tap while hovering at the dock lands"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

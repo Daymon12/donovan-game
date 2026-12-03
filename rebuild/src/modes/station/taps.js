@@ -39,8 +39,10 @@ function helpers(game, s, walker) {
     s.boardedInJeep = fromJeep;
     s.player.setEnabled(false);
     s.ship.canopy.set(false);
-    s.ship.bay.set(false);
-    s.cargo.refresh();
+    if (!s.loading?.busy) { // (seated while the hold is still loading, S179: the loading shuts the bay itself)
+      s.ship.bay.set(false);
+      s.cargo.refresh();
+    }
   };
   return { done, go, climb };
 }
@@ -70,6 +72,8 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       }
       const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
+      const dock = kind === 'scaffold' || kind === 'ladder';
+      if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
       if (s.aboard && kind !== 'ship' && kind !== 'cockpit') return s.flight.goTo(target.point); // (aboard, a tap flies the ship there)
       return tap?.(target);
     },

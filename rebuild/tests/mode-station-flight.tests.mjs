@@ -4,6 +4,8 @@
 // Walking up the ramp into the hold on foot gets him in: the cargo packs in and he takes his seat, the jeep stays out (S173,
 // src/modes/station/loading.js). Aboard he is seen in the cockpit, and a pinch pulls back further (S174).
 // At the dock he always gets out by the cockpit and walks to the ladder; walking to the cockpit gets him in (S178).
+// A tap on the scaffold takes him all the way in; he sits down while the hold loads, and it lifts off only once both are done;
+// lifted off at the dock, a tap on the dock lands it again (S179).
 import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
 
 run({
@@ -115,5 +117,32 @@ run({
     s.walker.goTo(gangway);
     for (let i = 0; i < 5000 && !s.aboard; i++) place.update(16);
     assert.equal(s.aboard, true, 'he walked up to the cockpit and took his seat');
+  },
+  'a tap on the scaffold gets him in; he sits down while the hold loads, and it lifts off only once both are done (S179)': () => {
+    const { s, place, tap } = enter();
+    const n = s.save.ship.slots.filter(Boolean).length;
+    assert.ok(n > 0, 'boxes on the circles to load');
+    tap(s.scaffold.root);
+    for (let i = 0; i < 4000 && !s.aboard; i++) place.update(16);
+    assert.equal(s.aboard, true, 'up the ladder, along to the cockpit and into his seat');
+    assert.equal(s.loading.busy, true, 'the hold is still loading beside him');
+    place.update(16);
+    assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'it waits on the ground while the hold loads');
+    assert.equal(s.ship.jets.on, false, 'engines still off');
+    for (let i = 0; i < 4000 && s.loading.busy; i++) place.update(16);
+    assert.equal(s.loading.nodes().length, n, 'the boxes are packed in');
+    for (let i = 0; i < 400; i++) place.update(16);
+    assert.ok(s.ship.position.y > TUNING.ship.y + TUNING.ship.lift / 2, 'both done: it lifts off');
+  },
+  'lifted off at the dock, a tap on the dock lands it and he climbs back out (S179)': () => {
+    const { s, place, tap } = enter();
+    tap(s.ship, s.layout.local('ship', [0, 40]));
+    for (let i = 0; i < 4000 && (!s.aboard || s.loading.busy); i++) place.update(16);
+    assert.equal(s.aboard, true);
+    assert.equal(s.flight.state, 'docked', 'hovering over its dock');
+    tap(s.scaffold.root);
+    assert.equal(s.aboard, false, 'the tap on the dock lands it');
+    for (let i = 0; i < 600; i++) place.update(16);
+    assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'back down on its spot');
   },
 });

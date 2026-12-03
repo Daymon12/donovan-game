@@ -204,8 +204,12 @@ export function createLoading({ scene, s, game }) {
       const park = s.jeepKit.park;
       if (mode || (park.busy && !(park.parkingAtStation && !s.jeepKit.driving))) return true;
       if (!s.ship.bay.open && park.inside) return s.climbInto(true);
-      if (!s.ship.bay.open) s.ship.bay.set(true); // (shut with no jeep inside: open it so the cargo can go in, the seat comes after)
-      return load({ board: true });
+      if (!s.ship.bay.open) s.ship.bay.set(true); // (shut with no jeep inside: open it so the cargo can go in)
+      if (s.jeepKit.driving) return load({ board: true }); // (driving, he rides the jeep in and takes his seat after)
+      // On foot (S179): he takes his seat at once while the hold loads beside him; it lifts off when both are done.
+      park.leaveAtStation();
+      load({});
+      return s.climbInto(true);
     },
     // The door: shut with cargo and the jeep outside, it all goes in; shut, it all comes out.
     door({ withoutJeep = false } = {}) {
@@ -218,9 +222,10 @@ export function createLoading({ scene, s, game }) {
     update(dtMs) {
       walkedIn();
       if (!mode && held.length && s.ship.bay.open) clearHeld(); // (opened some other way: nothing is stacked any more)
-      s.ship.jets?.set(!!s.aboard); // (the engines are on while he is aboard)
+      const ready = !!s.aboard && !mode; // (seated and the hold loaded: only then does it lift off, S179)
+      s.ship.jets?.set(ready); // (the engines are on once it is ready to go)
       // Aboard, the ship lifts off a little as if leaving; out of his seat it settles back down (unless it is held by the force).
-      const hover = TUNING.ship.y + (s.aboard ? TUNING.ship.lift : 0);
+      const hover = TUNING.ship.y + (ready ? TUNING.ship.lift : 0);
       if (!s.force?.active && !s.flight?.active) s.ship.position.y += (hover - s.ship.position.y) * Math.min(1, dtMs * 0.004);
       if (mode === 'landing' && s.ship.position.y <= TUNING.ship.y + 1) {
         s.ship.position.y = TUNING.ship.y;
