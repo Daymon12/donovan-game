@@ -40,6 +40,8 @@ export function intoShip(save, lists, station = homeOf(save)) {
 
 // Crates left on the open floor, not on a spot (S111): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
 export const looseOf = station => (station.floor.loose ??= []);
+// (A single piece, like a log, lies on the floor without taking a crate's place.)
+const crates = station => looseOf(station).filter(c => !c.single).length;
 
 // A box's contents move one unit at a time. The source locates the same box until the gesture finishes.
 export function takeBoxItem(save, source, station = homeOf(save)) {
@@ -60,7 +62,7 @@ export function canPutBoxItem(save, lists, source, station = homeOf(save)) {
     return !!(trailer && !save.ship.trailer && hen && chickenRank(hen) < LEADER_RANK && box.count < RULES.shipChickenPerSlot
       && !chickenIds(box).includes(held.who));
   }
-  return !!held.single && held.count === 1 && box.count < lists.get('items', box.item).stack;
+  return !!held.single && held.count === 1 && box.count < (source.room ?? lists.get('items', box.item).stack); // (room: a storage's, S230)
 }
 
 export function putBoxItem(save, lists, source, station = homeOf(save)) {
@@ -105,7 +107,7 @@ export function scoopLoose(save, lists, near, station = homeOf(save)) {
 // Sets what the player carries down on the open floor at { x, z }. False when the floor has no room for another loose crate.
 export function ontoFloor(save, at, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held || held.who || looseOf(station).length >= RULES.looseAtFirst) return false;
+  if (!canAct(save, station) || !held || held.who || (!held.single && crates(station) >= RULES.looseAtFirst)) return false;
   looseOf(station).push({ item: held.item, count: held.count, x: at.x, z: at.z, ...(held.single ? { single: true } : {}) });
   save.hands = null;
   return true;

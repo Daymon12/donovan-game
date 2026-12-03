@@ -17,12 +17,19 @@ import { addLadderTaps } from './ladders.js';
 import { addJeepTaps } from './jeep.js';
 import { addTractorTaps } from './tractor.js';
 import { addTargetTaps } from './targets.js';
+import { addChopping } from './chop.js';
+import { addBuildTaps } from './workbench.js';
 import { flyingPilot } from './flight.js';
 import { TUNING } from './tuning.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
 export const jacketColor = jacketOf;
 const heard = (ok, play) => { if (ok) play?.(); return ok; };
+// Where to stand to reach a thing at point from where he is: reach short of it, on his side.
+const toward = (point, from, reach) => {
+  const d = Math.hypot(from.x - point.x, from.z - point.z) || 1;
+  return { x: point.x + (from.x - point.x) / d * reach, z: point.z + (from.z - point.z) / d * reach };
+};
 
 function helpers(game, s, walker) {
   const { save } = game, here = s.station, feel = s.feel;
@@ -120,7 +127,10 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
     () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
   on('spot', { tap: target => here.floor.slots[target.node.spot] && !save.hands ? toggle(target) : spot(target), doubleTap: spot });
   on('crate', { tap: toggle, doubleTap: crate, hold: lift });
-  on('loose-item', { tap: () => {}, doubleTap: crate, hold: lift });
+  const pickUp = ({ node }) => go(toward(node.position, s.player.position, TUNING.spots.stand),
+    () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
+  // A log is picked up with one tap (S223); a loose crate opens with a tap and is picked up with a double tap.
+  on('loose-item', { tap: target => target.node.item === 'log' && pickUp(target), doubleTap: crate, hold: lift }); // (a log: one tap, S223)
   const moveCrateItem = ({ node }) => go(node, () => {
     const source = save.hands ? s.inspection.put(node) : s.inspection.take(node);
     if (source?.trailer) s.trailer.refresh();
@@ -204,6 +214,8 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addJeepTaps({ s, walker, on, force });
   addTractorTaps({ s, walker, on, force });
   addTargetTaps({ s, on, walk });
+  s.chop = addChopping({ s, game, walker, on, trees: s.trees });
+  addBuildTaps({ s, on, go, force });
   on('door', { tap: ({ node }) => !s.jeepKit.driving && s.doors.open(node) }); // (it opens from anywhere: testing, S208)
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
   on('changing-room', {

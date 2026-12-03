@@ -43,6 +43,7 @@ export function stockLists() {
   return createLists()
     .add('items', 'rock', { icon: '🪨', stack: 5, deletable: true })
     .add('items', 'egg', { icon: '🥚', stack: 5, deletable: true })
+    .add('items', 'log', { icon: '🪵', stack: 5, deletable: true }) // (a chopped tree's, S222)
     .add('items', 'chicken', { icon: '🐔', stack: 1, deletable: false })
     .add('vehicles', 'ship', { icon: '🚀', kind: 'space' })
     .add('vehicles', 'jeep', { icon: '🚙', kind: 'ground' })

@@ -13,6 +13,7 @@ import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoSh
 import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
+import { chopTree, intoStorage, buildStorage, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -112,6 +113,37 @@ const tests = {
     save.hands = { item: 'rock', count: 1 };
     assert.equal(flingAway(save), true);
     assert.equal(save.hands, null);
+  },
+  'logsPerTree: a chopped tree drops this many logs, once; logs lie loose without using a crate’s place on the floor (S222)': () => {
+    const save = newSave(), station = save.stations[0];
+    const spots = [{ x: 1, z: 1 }, { x: 2, z: 2 }, { x: 3, z: 3 }];
+    assert.equal(chopTree(save, station, '3,4', spots), true);
+    assert.equal(chopTree(save, station, '3,4', spots), false, 'a tree comes down once');
+    assert.equal(looseOf(station).filter(c => c.item === 'log').length, RULES.logsPerTree);
+    for (let i = 0; i < RULES.looseAtFirst; i++) { save.hands = { item: 'rock', count: 1 }; assert.ok(ontoFloor(save, { x: i, z: 0 })); }
+    assert.ok(fromFloor(save, 0), 'a log is picked up');
+    assert.deepEqual(save.hands, { item: 'log', count: 1, single: true });
+  },
+  'storageSlots: a storage takes this many of one kind and no more, and things come back out (S230)': () => {
+    const save = newSave(), station = save.stations[0];
+    assert.ok(buildStorage(save, station, { x: 0, z: 0 }), 'the first storage is free');
+    for (let i = 0; i <= RULES.storageSlots; i++) {
+      save.hands = { item: 'log', count: 1, single: true };
+      assert.equal(intoStorage(save, station, 0), i < RULES.storageSlots);
+    }
+    assert.deepEqual(save.hands, { item: 'log', count: 1, single: true }, 'the one that did not fit stays in his arms');
+    save.hands = { item: 'rock', count: 1, single: true };
+    assert.equal(intoStorage(save, station, 0), false, 'one kind at a time');
+  },
+  'storageLogs: a second storage costs this many logs from the place’s storages (S230, S234)': () => {
+    const save = newSave(), station = save.stations[0];
+    assert.ok(buildStorage(save, station, { x: 0, z: 0 }));
+    assert.equal(canBuild(station, 'storage'), false);
+    for (let i = 0; i < 5; i++) storagesOf(station).push({ x: i, z: 9, slots: [{ item: 'log', count: RULES.storageSlots }] });
+    assert.equal(logsIn(station), RULES.storageLogs);
+    assert.ok(buildStorage(save, station, { x: 0, z: 50 }));
+    assert.equal(logsIn(station), 0);
+    assert.equal(storagesOf(station).length, 7);
   },
   'a thing taken out of a ship slot goes back into that same slot, never joining another stack; a taken slot refuses it (S118)': () => {
     const save = newSave();

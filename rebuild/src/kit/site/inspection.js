@@ -1,4 +1,5 @@
-// Opening a crate exposes its contents on nearby circles. Each exposed item can be picked up separately.
+// Opening a crate exposes its contents on nearby circles. Each exposed item can be picked up separately. A storage (S230) opens the
+// same way onto double a crate's circles, in two rows.
 import { canPutBoxItem, looseOf, putBoxItem, takeBoxItem } from '../../core/home.js';
 import { trailerOf, unpackTrailer } from '../../core/trailer.js';
 import { chickenIds } from '../../core/inventory.js';
@@ -7,10 +8,12 @@ import { makeHen } from '../hen.js';
 import { makePad } from '../pad.js';
 import { lightPad } from '../controls/touch.js';
 import { modelRoot } from '../paint.js';
+import { RULES } from '../../core/rules.js';
 import { TUNING } from './tuning.js';
 
 const { pad, gap, offset } = TUNING.inspection;
-const footprint = [[-gap, offset], [0, offset], [gap, offset], [-gap / 2, offset + gap], [gap / 2, offset + gap]];
+const CRATE = [[-gap, offset], [0, offset], [gap, offset], [-gap / 2, offset + gap], [gap / 2, offset + gap]];
+const STORE = [0, 1].flatMap(row => [-2, -1, 0, 1, 2].map(i => [i * gap + row * gap / 2, offset + 8 + row * gap]));
 const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const radius = pad / 2 + 2;
@@ -21,7 +24,7 @@ export function createInspection(scene, s, lists) {
   let circles = [], opened = null, drawn = null, contents = [];
   root.setEnabled(false);
   ghost.setEnabled(false);
-  let previewPads = [], previousPreview = null;
+  let previewPads = [], previousPreview = null, footprint = CRATE;
   const makeCircles = () => footprint.map(() => {
     const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene, opened.who ? 'rock' : opened.item);
     node.parent = root;
@@ -32,6 +35,9 @@ export function createInspection(scene, s, lists) {
 
   function lookup(node) {
     if (node.kind === 'slot') return null;
+    if (node.kind === 'storage') {
+      return { slots: station.storages[node.storage].slots, index: 0, model: node, at: node.position, room: RULES.storageSlots };
+    }
     if (node.kind === 'trailer-box' && !save.ship.trailer) {
       const at = node.getAbsolutePosition?.() ?? s.trailer.position();
       return { slots: trailerOf(save, station).slots, index: node.boxIndex, model: node, at, trailer: true };
@@ -44,7 +50,7 @@ export function createInspection(scene, s, lists) {
   }
 
   function models() {
-    return [...s.cargo.nodes(), ...s.trailer.boxes()].filter(n => n.kind !== 'held' && n.kind !== 'loose-item');
+    return [...s.cargo.nodes(), ...s.trailer.boxes(), ...(s.storages?.nodes() ?? [])].filter(n => n.kind !== 'held' && n.kind !== 'loose-item');
   }
 
   function live() {
@@ -58,19 +64,19 @@ export function createInspection(scene, s, lists) {
     return [...ship, ...floor];
   }
 
-  function layout(at, reserveOpen = false) {
+  function layout(at, reserveOpen = false, shape = footprint) {
     const reserved = reserveOpen ? [...fixedPads(), ...reservedPads()] : fixedPads();
     const free = ({ x, z }) => [[0, 0], [-radius, 0], [radius, 0], [0, -radius], [0, radius]]
       .every(([dx, dz]) => !s.blockers.blocked(x + dx, z + dz))
       && !reserved.some(circle => distance(circle, { x, z }) < radius + circle.radius);
     let best = [], score = -1;
     for (const [dx, dz] of directions) {
-      const row = footprint.map(([side, out]) => {
+      const row = shape.map(([side, out]) => {
         const x = at.x - dz * side + dx * out, z = at.z + dx * side + dz * out;
         return { x, z, free: free({ x, z }) };
       });
       const count = row.filter(p => p.free).length;
-      if (count === footprint.length) return row;
+      if (count === shape.length) return row;
       if (count > score) { best = row; score = count; }
     }
     return best;
@@ -86,11 +92,11 @@ export function createInspection(scene, s, lists) {
   function preview(at, bodyClear = true) {
     if (!at) { ghost.setEnabled(false); previousPreview = null; return false; }
     if (previousPreview?.bodyClear === bodyClear && distance(previousPreview, at) < 2) return previousPreview.opens;
-    const positions = layout(at, true);
+    const positions = layout(at, true, CRATE);
     const ringsClear = positions.every(p => p.free), opens = bodyClear && ringsClear;
     previousPreview = { x: at.x, z: at.z, bodyClear, opens };
     if (!bodyClear && ringsClear) { ghost.setEnabled(false); return false; }
-    if (!previewPads.length) previewPads = footprint.map(() => {
+    if (!previewPads.length) previewPads = CRATE.map(() => {
       const node = modelRoot('crate-placement-circle', scene);
       node.parent = ghost;
       makePad(scene, node, pad).isPickable = false;
@@ -164,7 +170,7 @@ export function createInspection(scene, s, lists) {
     preview,
     clearance,
     overlaps,
-    canPlace: point => clearance(point, TUNING.spots.crateR) && layout(point, true).every(p => p.free),
+    canPlace: point => clearance(point, TUNING.spots.crateR) && layout(point, true, CRATE).every(p => p.free),
     at(point) {
       return nodes().filter(node => distance(node.position, point) <= pad / 2 + 8)
         .sort((a, b) => distance(a.position, point) - distance(b.position, point))[0] ?? null;
@@ -184,10 +190,11 @@ export function createInspection(scene, s, lists) {
       if (node.kind === 'slot') { s.feel.shake(node.item); return false; }
       const source = lookup(node), box = source?.slots[source.index];
       if (!box || box.single || (box.who && !source.trailer) || !source.model?.setOpen) return false;
-      const opening = opened !== box;
+      const opening = opened !== box, shape = source.room ? STORE : CRATE;
       if (opening) {
         s.feel.shake(source.model);
-        if (!layout(source.at).every(p => p.free)) return false;
+        if (!layout(source.at, false, shape).every(p => p.free)) return false;
+        if (shape !== footprint) { circles.forEach(c => c.node.dispose()); circles = []; footprint = shape; }
       }
       live()?.model.setOpen(false);
       opened = opening ? box : null;

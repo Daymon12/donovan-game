@@ -3,7 +3,8 @@
 // same every visit (tileRandom). landPlan() is where everything stands (plain data: tests read it); buildLand(scene, plan) draws
 // it, the trees and rocks as instances of a few shared shapes so a thousand of them draw fast; landBlockers(plan) is what he
 // cannot walk through: the forest (or fly over), the rocks and the stream (he can jet over those); landSolids(plan) is the same
-// as a list, for a landing site's own blockers (S212).
+// as a list, for a landing site's own blockers (S212). A tree can be chopped down (S222): plan tree.down, and the land's fell(tree)
+// hides it; the forest's trees are pickable as kind 'tree'.
 import { createBlockers } from '../../kit/collide.js';
 import { modelRoot, place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
@@ -30,7 +31,8 @@ export function landPlan() {
       const nudge = n => (r(n) - 0.5) * T.trees.nudge;
       if (r(7) < T.trees.rock) rocks.push({ x: at.x + nudge(2) * 0.8, z: at.z + nudge(3) * 0.8, size: 1.5 + r(4) * 0.9, turn: r(4) * 6.28 });
       else if (r(1) <= 1 - T.trees.bare) {
-        const tree = { x: at.x + nudge(2), z: at.z + nudge(3), size: T.trees.size + r(4) * T.trees.grow, shade: Math.floor(r(5) * 6), turn: r(6) };
+        const tree = { key: `${i},${j}`, x: at.x + nudge(2), z: at.z + nudge(3), size: T.trees.size + r(4) * T.trees.grow,
+          shade: Math.floor(r(5) * 6), turn: r(6), down: false };
         trees.push(tree);
         wood.set(`${i},${j}`, tree);
       }
@@ -45,7 +47,7 @@ export function landSolids(plan) {
   const { stream } = plan, { minZ, maxZ } = plan.limits;
   const forest = { x: 0, z: 0, r: 1, h: T.trees.tall, contains: (x, z) => {
     const tree = plan.treeAt(x, z);
-    return !!tree && Math.hypot(x - tree.x, z - tree.z) < T.trees.solid;
+    return !!tree && !tree.down && Math.hypot(x - tree.x, z - tree.z) < T.trees.solid;
   } };
   const rocks = plan.rocks.map(rock => ({ x: rock.x, z: rock.z, r: T.rocks.solid * rock.size, h: 14 * rock.size }));
   return [forest, ...rocks, { x: (stream.left + stream.right) / 2, z: (minZ + maxZ) / 2, w: stream.right - stream.left, d: maxZ - minZ, h: 12 }];
@@ -58,8 +60,9 @@ export function landBlockers(plan) {
 }
 
 // A shape drawn at many places at once (thin instances): each at { x, y, z, sx, sy, sz, turn }.
-function many(mesh, spots) {
-  mesh.isPickable = false;
+function many(mesh, spots, kind = null) {
+  mesh.isPickable = !!kind;
+  if (kind) Object.assign(mesh, { kind, thinInstanceEnablePicking: true });
   const M = BABYLON.Matrix;
   mesh.thinInstanceAdd(spots.map(p => M.Scaling(p.sx, p.sy ?? p.sx, p.sz ?? p.sx).multiply(M.RotationY(p.turn)).multiply(M.Translation(p.x, p.y, p.z))));
   return mesh;
@@ -68,21 +71,30 @@ function many(mesh, spots) {
 // A pine like the old farm's (Kenney's graveyard pine): a trunk and three faceted tiers, 1 tall, in each shade of green.
 function plantForest(scene, root, trees) {
   const M = BABYLON.MeshBuilder, at = t => ({ x: t.x, y: 0, z: t.z, sx: t.size, turn: t.turn * 6.28 });
+  const shapes = []; // (each drawn shape with the trees it draws, in order: a chopped tree's place in it is hidden)
   const trunk = M.CreateCylinder('trunk', { diameter: 0.08, height: 0.2, tessellation: 6 }, scene);
   trunk.bakeTransformIntoVertices?.(BABYLON.Matrix.Translation(0, 0.1, 0));
-  many(place(trunk, root.material(T.look.trunk), root), trees.map(at));
+  shapes.push({ mesh: many(place(trunk, root.material(T.look.trunk), root), trees.map(at)), trees });
   const tiers = [[0.62, 0.42, 0.15], [0.48, 0.36, 0.38], [0.32, 0.32, 0.6]];
   T.look.greens.forEach((green, shade) => {
-    const mine = trees.filter(t => t.shade === shade).map(at);
+    const mine = trees.filter(t => t.shade === shade);
     if (!mine.length) return;
     const paint = root.material(green);
     for (const [width, tall, y] of tiers) {
       const cone = M.CreateCylinder('pine', { diameterTop: 0, diameterBottom: width, height: tall, tessellation: 7 }, scene);
       cone.bakeTransformIntoVertices?.(BABYLON.Matrix.Translation(0, y + tall / 2, 0));
       cone.convertToFlatShadedMesh?.();
-      many(place(cone, paint, root), mine);
+      shapes.push({ mesh: many(place(cone, paint, root), mine.map(at), 'tree'), trees: mine });
     }
   });
+  const gone = BABYLON.Matrix.Scaling(0, 0, 0);
+  return tree => { // (chopped: it goes from every shape that draws it)
+    tree.down = true;
+    for (const { mesh, trees: drawn } of shapes) {
+      const i = drawn.indexOf(tree);
+      if (i >= 0) mesh.thinInstanceSetMatrixAt(i, gone);
+    }
+  };
 }
 
 function makeStream(scene, root, plan) {
@@ -101,7 +113,7 @@ function makeStream(scene, root, plan) {
   });
 }
 
-// Draws the land. Gives { root, ground, update(dtMs) } (the ripples drift down the stream).
+// Draws the land. Gives { root, ground, fell(tree), update(dtMs) } (the ripples drift down the stream).
 export function buildLand(scene, plan) {
   const root = modelRoot('farm-land', scene), M = BABYLON.MeshBuilder, { yard, limits } = plan;
   const light = new BABYLON.HemisphericLight('sun', new BABYLON.Vector3(0.3, 1, 0.2), scene);
@@ -112,7 +124,8 @@ export function buildLand(scene, plan) {
   place(dirt, root.material(T.look.dirt, { shine: 0 }), root, 0, 0.5, 0).material.zOffset = T.overGrass;
   ground.isGround = dirt.isGround = true; // (the ground a landing site sets things down on: the Force lets go over it, B41)
   const ripples = makeStream(scene, root, plan);
-  plantForest(scene, root, plan.trees);
+  const fell = plantForest(scene, root, plan.trees);
+  plan.trees.filter(tree => tree.down).forEach(fell);
   if (plan.rocks.length) {
     const rock = M.CreatePolyhedron('rock', { type: 2, size: T.rocks.size }, scene);
     rock.convertToFlatShadedMesh?.();
@@ -120,7 +133,7 @@ export function buildLand(scene, plan) {
       sx: r.size, sy: r.size * 0.75, sz: r.size * (0.9 + (r.size - 1.5) / 3), turn: r.turn })));
   }
   return {
-    root, ground, light,
+    root, ground, light, fell,
     update(dtMs) {
       for (const ripple of ripples) {
         ripple.position.z -= T.stream.flow * dtMs;

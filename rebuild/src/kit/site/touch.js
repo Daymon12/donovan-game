@@ -22,6 +22,10 @@ export function stationSignals(scene) {
     jeep: model,
     trailer: model,
     tractor: model,
+    tree: () => {}, // (the forest is one mesh: nothing to light)
+    storage: model,
+    workbench: model,
+    blueprint: lightPad,
     'trailer-box': model,
     'parking-pad': model,
     target: model,

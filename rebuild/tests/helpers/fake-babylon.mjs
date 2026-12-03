@@ -81,6 +81,7 @@ class TransformNode extends Node {
 class Mesh extends Node {
   constructor(name, opts, scene = opts) { super(name, scene, 'meshes'); this.opts = opts; this.instances = []; live.meshes++; }
   thinInstanceAdd(m) { this.instances.push(...[].concat(m)); }
+  thinInstanceSetMatrixAt(i, m) { this.instances[i] = m; }
 }
 // Only what the shapes need: a matrix records how it was made.
 class Matrix {

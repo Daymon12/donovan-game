@@ -84,5 +84,12 @@ export const TUNING = Object.freeze({
   tractor: { x: 330, z: -380, turn: 0, solid: 30, speed: 170, turnRate: 3.2, lane: 12, square: 0.8 },
   // The trailer's ramp (S219): how long it is, and how fast it swings down or up (per second).
   ramp: { length: 30, swing: 3 },
+  // Chopping a tree (S222): how far from it he stands to chop, how long a chop takes (the old farm's), and how far apart its logs fall.
+  chop: { reach: 55, ms: 900, logGap: 20 },
+  // A storage (S230): how big it is (double a crate), how big a solid, and how far from it he stands to use it.
+  storage: { w: 78, d: 42, h: 36, solid: 30, stand: 55 },
+  // The dock's workbench (S234): where it stands beside the ship (in the ship's frame: past its side, along it), how big a solid, how
+  // far in front of it its building models stand on their white spots and how far apart, and how big a model is.
+  workbench: { side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

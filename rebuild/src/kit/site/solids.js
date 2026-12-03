@@ -52,8 +52,9 @@ function boothSides(add, L) {
 function crateSolids(add, getSlots, getLoose, L) {
   const { crateR } = TUNING.spots;
   getSlots().forEach((_, i) => add({ ...L.spotAt(i), r: crateR, h: T.crateH, open: () => !getSlots()[i] }));
+  const crates = () => getLoose().filter(c => !c.single); // (a log or a loose piece lies flat: he steps over it)
   for (let i = 0; i < RULES.looseAtFirst; i++) {
-    add({ get x() { return getLoose()[i]?.x ?? 0; }, get z() { return getLoose()[i]?.z ?? 0; }, r: crateR, h: T.crateH, open: () => !getLoose()[i] });
+    add({ get x() { return crates()[i]?.x ?? 0; }, get z() { return crates()[i]?.z ?? 0; }, r: crateR, h: T.crateH, open: () => !crates()[i] });
   }
 }
 

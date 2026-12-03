@@ -10,6 +10,10 @@ import { landPlan, buildLand, landSolids } from './land.js';
 import { arrive } from './arrival.js';
 import { TUNING } from './tuning.js';
 
+// The standing tree nearest point, within a square of it, or null.
+const treeAt = (plan, point) => plan.trees.filter(t => !t.down && Math.hypot(t.x - point.x, t.z - point.z) <= TUNING.tile)
+  .sort((a, b) => Math.hypot(a.x - point.x, a.z - point.z) - Math.hypot(b.x - point.x, b.z - point.z))[0] ?? null;
+
 export default {
   make() {
     let s = null, follow = null, land = null, trip = null;
@@ -17,13 +21,16 @@ export default {
       enter(world) {
         const plan = landPlan();
         trip = arrive(world.game);
-        const { game } = trip;
+        const { game } = trip, chopped = game.save.stations[0].chopped ?? [];
+        plan.trees.forEach(tree => { tree.down = chopped.includes(tree.key); }); // (what he chopped stays down, S222)
         const ground = layout => {
           land = buildLand(world.scene, plan);
           return { rooms: { floor: buildSpots(world.scene, game.save.stations[0], layout) } };
         };
-        ({ s, follow } = createSite({ ...world, game }, { ground, site: { ids: ['ship'], bounds: plan.limits, spotsAt: TUNING.spots }, solids: landSolids(plan),
-          targets: [], addOns: () => [land], hensHop: true }));
+        ({ s, follow } = createSite({ ...world, game }, { ground,
+          site: { ids: ['ship'], bounds: plan.limits, spotsAt: TUNING.spots }, solids: landSolids(plan),
+          targets: [], addOns: () => [land], hensHop: true,
+          trees: { at: point => treeAt(plan, point), fell: tree => land.fell(tree) } }));
         Object.assign(s, { plan, land });
         s.flight.arrive(TUNING.dock.arrive);
       },

@@ -2,8 +2,22 @@
 import { modelRoot, place } from './paint.js';
 import { CRATE_SIZE as SIZE } from '../core/shuttle.js';
 
+// A log (S222): a short brown trunk lying on its side, with paler cut ends.
+function makeLog(scene, node) {
+  const M = BABYLON.MeshBuilder;
+  const bark = node.material('#7a4f2a');
+  place(M.CreateCylinder('log', { diameter: 12, height: 34, tessellation: 10 }, scene), bark, node, 0, 6, 0).rotation.z = Math.PI / 2;
+  const cut = node.material('#d9b27a');
+  for (const x of [-17.2, 17.2]) {
+    place(M.CreateCylinder('log-end', { diameter: 10, height: 0.6, tessellation: 10 }, scene), cut, node, x, 6, 0).rotation.z = Math.PI / 2;
+  }
+  node.item = 'log';
+  return node;
+}
+
 export function makeCargoItem(scene, item = 'rock') {
   const node = modelRoot('cargo-item', scene);
+  if (item === 'log') return makeLog(scene, node);
   const egg = item === 'egg', sphere = BABYLON.MeshBuilder.CreateSphere(`unpacked-${item}`, { diameter: egg ? 17 : 23, segments: egg ? 10 : 3 }, scene);
   place(sphere, node.material(egg ? '#fff1d9' : '#9094a1'), node, 0, egg ? 12 : 10, 0).scaling.set(...(egg ? [0.83, 1.25, 0.83] : [1.15, 0.8, 1]));
   node.item = item;
