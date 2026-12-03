@@ -5,7 +5,6 @@ import Game from './game.js';
 import ZombieGame from './zombie.js';
 import { button, el } from './hud.js';
 import { VERSION } from './version.js';
-import { checkForUpdate } from './update.js';
 import * as settings from './settings.js';
 import Mountain from './mountain.js';
 import BirdGame from './bird.js';
@@ -143,13 +142,12 @@ function titleScreen(world, ui) {
   let busy = false;
   button(ui, 106, H - 52, '⚙ Settings', () => open(world, ui, settingsScreen),
     { width: 176, height: 56, fontSize: 24, color: '#3a4070' });
-  button(ui, W - 104, H - 52, '↻ Update', async () => {
+  // Update opens the new game (rebuild/), always its newest build: its offline helper fetches from the internet first.
+  button(ui, W - 104, H - 52, '↻ Update', () => {
     if (busy) return;
     busy = true;
-    status.textContent = 'Checking...';
-    const result = await checkForUpdate();
-    status.textContent = result.message;
-    if (!result.reloading) busy = false;
+    status.textContent = 'Opening the new game...';
+    location.assign(`rebuild/?t=${Date.now()}`);
   }, { width: 160, height: 56, fontSize: 24, color: '#3a4070' });
 }
 
