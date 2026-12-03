@@ -641,12 +641,12 @@ run({
   'tap a ladder: he walks to its foot and climbs up, then a tap on it from the deck takes him down (S125)': () => {
     const { s, tap, byKind } = enter();
     const ladder = byKind('ladder').find(n => n.ladder.x > 0);
-    tap(ladder, { x: ladder.ladder.x, y: 80, z: ladder.ladder.at.z });
+    tap(ladder, { x: ladder.ladder.x, y: 400, z: ladder.ladder.at.z });
     assert.equal(s.player.position.y, TUNING.deck.y, 'he is up on the deck');
     tap(s.rooms.deck, { x: 100, y: TUNING.deck.y, z: 500 });
     assert.ok(Math.abs(s.player.position.x - 100) < 1 && s.player.position.y === TUNING.deck.y, 'and walks about up there');
-    tap(ladder, { x: ladder.ladder.x, y: 80, z: ladder.ladder.at.z });
-    assert.equal(s.player.position.y, 0, 'a tap on the ladder from the deck brings him down');
+    tap(ladder, { x: ladder.ladder.x, y: -10, z: ladder.ladder.at.z });
+    assert.equal(s.player.position.y, 0, 'a tap on the foot of the ladder from the deck brings him down');
     assert.ok(s.player.position.z < TUNING.deck.z - TUNING.deck.d / 2, 'in front of the deck');
   },
   'on a ladder: a tap above him goes up, below goes down, elsewhere lets go; a hold above climbs faster, below jets off there (S125)': () => {
@@ -700,12 +700,19 @@ run({
     step(200);
     on('tap', 100);
     step(190);
+    assert.ok(p.y > 0 && p.y < 200, 'he climbed to where he tapped');
     on('tap', 100);
     step(170);
     scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { x: 0, y: 0, z: 0 } };
     actions.handle({ type: 'tap', x: 5, y: 5 });
     step(300);
-    assert.equal(p.y, 0, 'a tap off the ladder lets go: he is on the floor and goes there');
+    assert.equal(p.y, 0, 'a tap off the ladder lets go: he is on the floor and goes there ');
+  },
+  'a tap part way up a ladder from the floor: he runs into its foot and climbs to that height, not the top (S125)': () => {
+    const { s, tap, byKind } = enter();
+    const ladder = byKind('ladder').find(n => n.ladder.x > 0);
+    tap(ladder, { x: ladder.ladder.x, y: 120, z: ladder.ladder.at.z });
+    assert.equal(s.player.position.y, 120, 'he climbed to where he tapped and stopped');
   },
   'jetting at a ladder grabs it, and a tap part way up it stops him there (S125)': () => {
     const { s, scene, place, byKind } = enter();

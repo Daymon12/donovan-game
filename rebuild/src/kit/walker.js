@@ -17,7 +17,7 @@ export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetH
   climbSpeed: 0.1, climbFast: 1.6, hopMs: 450 });
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
-  let climbing = null, released = null, quick = false, held = false, hop = 0; // (the ladder he is on, the one he let go of, climbing faster)
+  let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)
   let goal = null, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
@@ -60,6 +60,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // goal replaces it or something blocks the way).
     goTo(point, arrive = null, via = []) {
       if (climbing) walker.leave(); // (a new place to go lets go of the ladder)
+      wish = null;
       goal = { x: point.x, z: point.z, arrive, via: [...via] };
     },
     stop() {
@@ -77,6 +78,10 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (climbing) Object.assign(climbing, { dir, to: null });
     },
     // Climb to a height on the ladder and stop there (the top or bottom end gets him off).
+    // On the way to a ladder: which height to climb to when he gets on it (he gets on by running into its foot).
+    climbWish(y) {
+      wish = y;
+    },
     climbTo(y) {
       if (climbing) Object.assign(climbing, { to: Math.min(climbing.ladder.height, Math.max(0, y)) });
     },
@@ -163,7 +168,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const p = node.position;
     if (!goal && !jet) return;
     const same = l => released && l.at.x === released.at.x && l.at.z === released.at.z; // (the same ladder, however it was handed over)
-    if (released && !ladders.some(l => same(l) && Math.hypot(p.x - l.at.x, p.z - l.at.z) < l.r + 10)) released = null;
+    if (released && !ladders.some(l => same(l) && Math.hypot(p.x - l.at.x, p.z - l.at.z) < l.r + 50)) released = null; // (clear of its foot too)
     for (const l of ladders) {
       if (same(l)) continue;
       const foot = Math.hypot(p.x - l.base.x, p.z - l.base.z) < l.r, edge = Math.hypot(p.x - l.edge.x, p.z - l.edge.z) < l.r;
@@ -180,6 +185,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     goal = null;
     if (node.flame) node.flame.setEnabled(false);
     climbing = { ladder, dir, to: null };
+    if (wish !== null) walker.climbTo(wish);
+    wish = null;
     node.position.x = ladder.at.x;
     node.position.z = ladder.at.z;
     node.rotation.y = ladder.face;

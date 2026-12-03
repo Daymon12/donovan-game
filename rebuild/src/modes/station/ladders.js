@@ -17,7 +17,10 @@ export function addLadderTaps({ scene, s, walker, on, actions, walk }) {
     if (walker.climbing) return walker.climbTo(heightAt(gesture, point)); // (to where he tapped on the ladder, and stop)
     return toFoot(l, point);
   };
-  const toFoot = (l, point) => walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l, point?.y ?? null));
+  const toFoot = (l, point) => {
+    walker.goTo(s.player.position.y >= l.height - 5 ? l.edge : l.base, () => walker.climb(l, point?.y ?? null));
+    if (point) walker.climbWish(point.y); // (running into the ladder gets him on it: he climbs to where he tapped, not the top)
+  };
   on('ladder', { tap: ({ node, point, gesture }) => toLadder(node.ladder, point, gesture) });
   // Tapping him or the deck's edge while he climbs is a tap on the ladder too.
   actions.on('person', { tap: ({ point, gesture }) => (walker.climbing ? toLadder(null, point, gesture) : walk(point)) });
