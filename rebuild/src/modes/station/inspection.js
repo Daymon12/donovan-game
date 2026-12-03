@@ -1,5 +1,5 @@
 // Opening a crate exposes its contents on nearby circles. Each exposed item can be picked up separately.
-import { looseOf, takeBoxItem } from '../../core/home.js';
+import { canPutBoxItem, looseOf, putBoxItem, takeBoxItem } from '../../core/home.js';
 import { trailerOf, unpackTrailer } from '../../core/trailer.js';
 import { chickenIds } from '../../core/inventory.js';
 import { makeCargoItem } from '../../kit/crate.js';
@@ -13,9 +13,9 @@ const footprint = [[-gap, offset], [0, offset], [gap, offset], [-gap / 2, offset
 const directions = [[-1, 0], [1, 0], [0, -1], [0, 1]];
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function createInspection(scene, s) {
+export function createInspection(scene, s, lists) {
   const root = modelRoot('crate-inspection', scene), { save, station } = s;
-  let circles = [], opened = null, drawn = null;
+  let circles = [], opened = null, drawn = null, contents = [];
   root.setEnabled(false);
   const makeCircles = () => footprint.map(() => {
     const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene);
@@ -65,21 +65,28 @@ export function createInspection(scene, s) {
     return best;
   }
 
-  function draw(source) {
+  function syncContents() {
+    const desired = opened.who ? chickenIds(opened) : Array(opened.count).fill(true);
+    contents = footprint.map((_, i) => {
+      const found = desired.indexOf(contents[i]);
+      return found < 0 ? null : desired.splice(found, 1)[0];
+    });
+    contents = contents.map(entry => entry ?? desired.shift() ?? null);
+  }
+
+  function draw(positions) {
     if (!circles.length) circles = makeCircles();
-    const positions = layout(source.at);
-    const hens = chickenIds(opened);
-    let used = 0;
+    syncContents();
     circles.forEach((circle, i) => {
       const { node, item } = circle;
       const { x, z, free } = positions[i];
-      const visible = free && used < opened.count;
-      const who = visible ? hens[used++] : null;
+      const entry = free ? contents[i] : null;
+      const who = typeof entry === 'string' ? entry : null;
       node.position.set(x, 0, z);
-      node.kind = visible ? 'crate-item' : null;
-      node.ring.isPickable = visible;
-      node.ring.material.emissiveColor = free ? new BABYLON.Color3(0.4, 0.85, 1) : new BABYLON.Color3(0.75, 0.35, 0.2);
-      item.setEnabled(visible && !who);
+      node.kind = free ? 'crate-item' : null;
+      node.occupied = !!entry;
+      node.ring.isPickable = free;
+      item.setEnabled(entry === true);
       if (circle.hen?.who !== who) {
         circle.hen?.dispose();
         circle.hen = who ? makeHen(scene, save.chickens.find(c => c.id === who)) : null;
@@ -93,33 +100,57 @@ export function createInspection(scene, s) {
     const source = live();
     root.setEnabled(!!source);
     if (!source) { drawn = null; return; }
-    if (drawn?.model === source.model && drawn.count === opened.count && distance(drawn, source.at) < 3) return;
+    const samePlace = drawn && distance(drawn, source.at) < 3;
+    if (samePlace && drawn.model === source.model && drawn.count === opened.count) return;
     source.model.setOpen(true);
-    draw(source);
-    drawn = { model: source.model, count: opened.count, x: source.at.x, z: source.at.z };
+    const positions = samePlace ? drawn.positions : layout(source.at);
+    draw(positions);
+    drawn = { model: source.model, count: opened.count, x: source.at.x, z: source.at.z, positions };
   };
+
+  const nodes = () => drawn ? circles.map(c => c.node).filter(n => n.kind) : [];
+  const eligible = (node, source) => !!source && nodes().includes(node) && !contents[circles.findIndex(c => c.node === node)]
+    && canPutBoxItem(save, lists, { ...source, box: opened }, station);
 
   return {
     update,
+    at(point) {
+      return nodes().filter(node => distance(node.position, point) <= pad / 2 + 8)
+        .sort((a, b) => distance(a.position, point) - distance(b.position, point))[0] ?? null;
+    },
+    nodes,
+    canPut: node => eligible(node, live()),
+    put(node) {
+      const source = live();
+      if (!eligible(node, source)) return null;
+      const entry = save.hands.who ?? true;
+      const origin = { ...source, box: opened };
+      if (!putBoxItem(save, lists, origin, station)) return null;
+      contents[circles.findIndex(c => c.node === node)] = entry;
+      return origin;
+    },
     toggle(node) {
       const source = lookup(node), box = source.slots[source.index];
       if (!box || box.single || (box.who && !source.trailer) || !source.model?.setOpen) return false;
       live()?.model.setOpen(false);
       opened = opened === box ? null : box;
+      contents = [];
       drawn = null;
       update();
       return true;
     },
     take(node, { force = false } = {}) {
       const source = live();
-      const circle = circles.find(c => c.node === node && node.kind === 'crate-item');
-      if (!source || !circle) return null;
+      const index = circles.findIndex(c => c.node === node && node.kind === 'crate-item');
+      if (!source || index < 0 || !contents[index]) return null;
+      const circle = circles[index];
       const origin = { ...source, box: opened };
       if (circle.hen) {
         if (force) { s.feel.shake(circle.hen); return null; }
-        return unpackTrailer(save, station, source.index, circle.hen.who) ? origin : null;
-      }
-      return takeBoxItem(save, origin, station) ? origin : null;
+        if (!unpackTrailer(save, station, source.index, circle.hen.who)) return null;
+      } else if (!takeBoxItem(save, origin, station)) return null;
+      contents[index] = null;
+      return origin;
     },
   };
 }

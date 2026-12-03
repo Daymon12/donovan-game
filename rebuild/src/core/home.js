@@ -3,8 +3,9 @@
 // things are kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
 // first (guardrail G19): in a station you are not a member of, you can do nothing. The pen's room is a rule (G10).
 import { RULES } from './rules.js';
-import { put, take, drop, putChicken, takeChicken } from './inventory.js';
+import { chickenIds, put, take, drop, putChicken, takeChicken } from './inventory.js';
 import { mayAct } from './members.js';
+import { chickenRank, LEADER_RANK } from './chickens.js';
 
 // The station the player belongs to (their home), or null when they are homeless.
 export const homeOf = save => save.stations.find(s => mayAct(s, save.player)) || null;
@@ -48,6 +49,29 @@ export function takeBoxItem(save, source, station = homeOf(save)) {
   if (box.count > 1) box.count--;
   else if (loose) slots.splice(index, 1);
   else slots[index] = null;
+  return true;
+}
+
+export function canPutBoxItem(save, lists, source, station = homeOf(save)) {
+  const { box, slots, index, trailer } = source, held = save.hands;
+  if (!canAct(save, station) || !held || slots[index] !== box || box.item !== held.item) return false;
+  if (box.who) {
+    const hen = held.who && chicken(save, held.who);
+    return !!(trailer && !save.ship.trailer && hen && chickenRank(hen) < LEADER_RANK && box.count < RULES.shipChickenPerSlot
+      && !chickenIds(box).includes(held.who));
+  }
+  return !!held.single && held.count === 1 && box.count < lists.get('items', box.item).stack;
+}
+
+export function putBoxItem(save, lists, source, station = homeOf(save)) {
+  if (!canPutBoxItem(save, lists, source, station)) return false;
+  const { who } = save.hands, { box } = source;
+  if (who) {
+    (box.companions ??= []).push(who);
+    putChickenAt(chicken(save, who), 'trailer');
+  }
+  box.count++;
+  save.hands = null;
   return true;
 }
 

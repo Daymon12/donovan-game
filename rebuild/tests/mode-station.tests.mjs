@@ -482,7 +482,7 @@ run({
     const { s, save, scene, tap, gesture, moveTo, byKind } = enter();
     const source = byKind('slot').find(n => save.ship.slots[n.slot]?.item === 'rock');
     const ground = scene.meshes.find(n => n.name === 'floor');
-    const shownRocks = () => byKind('crate-item').length;
+    const shownRocks = () => byKind('crate-item').filter(n => n.occupied).length;
     const inspection = () => scene.nodes.find(n => n.name === 'crate-inspection');
     const release = (x, z) => {
       scene.pickResult = { hit: true, pickedMesh: ground, pickedPoint: { x, y: 0, z } };
@@ -524,7 +524,7 @@ run({
     home.looseOf(here).push(box);
     const { s, place, gesture, doubleTap, byKind, ui } = enter(save);
     gesture('tap', byKind('crate').find(n => n.loose === 0));
-    const items = () => byKind('crate-item');
+    const items = () => byKind('crate-item').filter(n => n.occupied);
     assert.equal(items().length, 3);
     gesture('tap', items()[0]);
     assert.equal(save.hands, null, 'one click leaves the item in place');
@@ -551,6 +551,44 @@ run({
     gesture('tap', byKind('held')[0]);
     assert.equal(home.looseOf(here)[0], box, 'cancelling the final unit restores its box');
     assert.equal(box.count, 1);
+  },
+  'crate circles use grey and white pad feedback and accept a Force drop into a vacancy': () => {
+    const save = newSave(), here = home.homeOf(save);
+    const box = { item: 'rock', count: 4, x: 275, z: -330 };
+    const rock = { item: 'rock', count: 1, single: true, x: 115, z: -385 };
+    home.looseOf(here).push(box, rock);
+    const { s, place, scene, gesture, moveTo, byKind } = enter(save);
+    gesture('tap', byKind('crate').find(n => n.loose === 0));
+    const pads = byKind('crate-item');
+    const empty = pads.find(p => !p.occupied), filled = pads.find(p => p.occupied);
+    const gray = byKind('spot')[0].ring.material.emissiveColor;
+    const color = node => node.ring.material.emissiveColor;
+    assert.equal(pads.length, 5);
+    assert.deepEqual(color(empty), gray);
+    assert.deepEqual(color(filled), gray);
+    const press = type => {
+      scene.pickResult = { hit: true, pickedMesh: empty.ring, pickedPoint: empty.position };
+      s.actions.handle({ type, x: 5, y: 5 });
+    };
+    press('press');
+    assert.equal(color(empty).r, 1);
+    press('release');
+    for (let i = 0; i < 30; i++) place.update(16);
+    assert.deepEqual(color(empty), gray);
+    gesture('hold', byKind('loose-item')[0]);
+    const lifted = byKind('held')[0];
+    moveTo(lifted, filled.position.x, filled.position.z);
+    assert.deepEqual(color(filled), gray, 'the Force does not mark an occupied circle as a drop target');
+    moveTo(lifted, empty.position.x, empty.position.z);
+    assert.equal(color(empty).r, 1);
+    press('holdEnd');
+    place.update(16);
+    assert.equal(s.force.active, false);
+    assert.equal(save.hands, null);
+    assert.deepEqual(home.looseOf(here), [box]);
+    assert.equal(box.count, 5);
+    assert.equal(empty.occupied, true);
+    assert.deepEqual(color(empty), gray);
   },
   'the player stops in front of a spot to put a crate down, never inside it, and cannot walk into a crate on a spot (S110)': () => {
     const { s, save, tap, doubleTap, byKind } = enter(upgrade(fromLegacy({}, lists)));

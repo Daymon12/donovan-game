@@ -1912,6 +1912,16 @@ ideas:
     want: "Tap a crate to open or close its contents circles. Double-tap the crate to carry it or an exposed item to carry just that item. Hold a crate or individual cargo item to move it with the Force. The Force never deletes cargo, even when released off the floor."
     questions: none
     seen_when: "tap a box to see the circles, double-tap one rock, then hold a second rock and move it to a different slot. A floating crate shows no X and is returned if released off the floor."
+  - id: S197
+    said: "the circles in the crate should work the same as the grey ones. they are grey, you can click them and they turn white. hovering over them when using the force will show the white so you can drop it into the box."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: built
+    step: R6
+    want: "Use the same grey and white pad feedback for crate contents as for station slots. A vacant circle lights while a compatible Force-held item hovers over it. A tap or drag lets that item go into the open crate."
+    questions: none
+    seen_when: "tap a crate circle to make it flash white, then hover an individual rock over a vacant circle and drop it there. The rock fills that circle and is added back into the crate."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

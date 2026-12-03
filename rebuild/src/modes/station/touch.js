@@ -15,7 +15,7 @@ export function stationSignals(scene) {
     chicken: model,
     crate: model,
     'loose-item': model,
-    'crate-item': model,
+    'crate-item': lightPad,
     'changing-room': model,
     dock: model,
     jeep: model,

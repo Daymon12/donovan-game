@@ -10,7 +10,7 @@ export const REST = 0.45; // (a ring pad's brightness at rest, from 0 to 1)
 export function lightPad(pad, level) {
   const m = pad.ring?.material;
   const v = REST + (1 - REST) * level;
-  if (m) m.emissiveColor = new BABYLON.Color3(v, v, v);
+  if (m && (m.emissiveColor?.r !== v || m.emissiveColor?.g !== v || m.emissiveColor?.b !== v)) m.emissiveColor = new BABYLON.Color3(v, v, v);
 }
 
 // A model: every plain material under node glows a little when touched, and goes back to what it was. skip: a mesh

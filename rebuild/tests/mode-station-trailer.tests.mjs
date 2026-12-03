@@ -22,7 +22,7 @@ run({
     const at = s.trailer.position();
     scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.parent?.parent === box), pickedPoint: at };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
-    assert.equal(byKind('crate-item').length, 2);
+    assert.equal(byKind('crate-item').filter(n => n.occupied).length, 2);
     const hen = scene.nodes.find(n => n.who === 'c2' && n.parent?.kind === 'crate-item');
     gesture('hold', hen.parent);
     assert.equal(s.force.active, false);

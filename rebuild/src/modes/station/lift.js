@@ -86,6 +86,11 @@ export function stationLifting({ game, s, scene = null }) {
 
   const overTrailer = (pt, thing) => ['trailer', 'trailer-box'].includes(thing?.kind) || s.trailer.acceptsPoint(pt);
   const where = (pt, thing) => {
+    const circle = thing?.kind === 'crate-item' ? thing.node : s.inspection.at(pt);
+    if (circle) return { kind: 'crate', move: () => {
+      const source = s.inspection.put(circle);
+      return source?.trailer ? updateTrailer(true) : !!source;
+    } };
     if (overTrailer(pt, thing)) return { kind: 'trailer', move: () => loadTrailer() };
     return save.hands?.who ? henWhere(pt, thing) : crateWhere(pt, thing);
   };
@@ -135,9 +140,10 @@ export function stationLifting({ game, s, scene = null }) {
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
     const places = save.hands?.who ? slots : [...freeSpots(), ...freeSlots()]; // (a chicken is never put on a spot)
     const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];
-    const target = pads.sort((a, b) => far(at, a.position) - far(at, b.position))[0] ?? null;
-    if (target === hot) return;
-    if (hot) lightPad(hot, 0);
+    const cratePad = at && s.inspection.at(at);
+    const target = cratePad ? (s.inspection.canPut(cratePad) ? cratePad : null)
+      : pads.sort((a, b) => far(at, a.position) - far(at, b.position))[0] ?? null;
+    if (hot && target !== hot) lightPad(hot, 0);
     hot = target;
     if (hot) lightPad(hot, 1);
   };

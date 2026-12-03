@@ -84,7 +84,7 @@ export default {
         s.jeepFlock = createJeepFlock(scene, s, game);
         s.loading = createLoading({ scene, s, game });
         s.flight = createFlight({ s });
-        s.inspection = createInspection(scene, s);
+        s.inspection = createInspection(scene, s, game.lists);
         if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
         // (aboard, the camera rises with the ship as it flies up, S176)
         const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);

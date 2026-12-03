@@ -65,7 +65,9 @@ function addCarryTaps({ on, save, s, walker, done, walk, toPen, sound }) {
   return { putLeaderDown, floorTap: point => save.hands?.who && (!leaderHeld() || inPen(point, s.layout)) ? toPen(point) : walk(point) };
 }
 
-function nearThings(s) {
+function nearThings(s, point) {
+  const inspection = s.inspection.at(point);
+  if (inspection) return [inspection];
   const cargo = s.cargo.nodes().filter(n => n.kind && n.kind !== 'held');
   return [...s.pen.nodes(), ...s.followers.nodes(), ...s.targets.nodes(), ...cargo, ...s.rooms.floor];
 }
@@ -116,18 +118,19 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
   on('spot', { tap: target => here.floor.slots[target.node.spot] && !save.hands ? toggle(target) : spot(target), doubleTap: spot });
   on('crate', { tap: toggle, doubleTap: crate, hold: lift });
   on('loose-item', { tap: () => {}, doubleTap: crate, hold: lift });
-  on('crate-item', { tap: () => {}, doubleTap: ({ node }) => go(node, () => {
-    const source = s.inspection.take(node);
+  const moveCrateItem = ({ node }) => go(node, () => {
+    const source = save.hands ? s.inspection.put(node) : s.inspection.take(node);
     if (source?.trailer) s.trailer.refresh();
     return heard(!!source, () => sound.drum?.(true, 0.2));
-  }, node, true), hold: lift });
+  }, node, true);
+  on('crate-item', { tap: target => save.hands && moveCrateItem(target), doubleTap: moveCrateItem, hold: lift });
 }
 
 // ui and canvas: where the choices beside the player are drawn (S117).
 export function stationTaps(scene, game, s, walker, { ui = null, canvas = null } = {}) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const { go, climb, done } = helpers(game, s, walker);
-  const actions = createActions(scenePicker(scene), { nearby: () => nearThings(s) });
+  const actions = createActions(scenePicker(scene), { nearby: point => nearThings(s, point) });
   actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
   const find = g => { const thing = actions.find(g); return thing && { node: thing, kind: thing.kind }; };
   const force = createForce({ player: s.player, walker, find, pickFloor: (x, y) => floorPoint(scene, x, y),
