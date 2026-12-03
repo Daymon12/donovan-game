@@ -50,21 +50,21 @@ run({
   'sound files load from the shared assets folder and play; a broken one stays silent': async () => {
     const { win } = fakeWindow(), asked = [];
     const load = async f => { asked.push(f); return f.endsWith('none.m4a') ? null : 'bytes'; };
-    const sound = createSound({ win, files: { ...FILES, broken: '../assets/audio/none.m4a' }, load });
+    const sound = createSound({ win, files: { ...FILES, broken: 'assets/audio/none.m4a' }, load });
     await sound.loadAll();
-    assert.deepEqual(asked.sort(), ['../assets/audio/none.m4a', '../assets/audio/wave.m4a']);
+    assert.deepEqual(asked.sort(), ['assets/audio/none.m4a', 'assets/audio/wave.m4a']);
     assert.equal(sound.duration('wave'), 2.5);
     assert.equal(sound.duration('broken'), 0);
     sound.unlock();
     assert.equal(typeof sound.play('wave').stop, 'function');
     sound.play('broken').stop();
   },
-  'assets: files are fetched by their whole ../assets/ path, and nothing else is fetched': async () => {
+  'assets: files are fetched by their whole assets/ path, and nothing else is fetched': async () => {
     const urls = [], fetcher = async url => { urls.push(url); return { arrayBuffer: async () => 'b', blob: async () => 'blob' }; };
-    assert.equal(await loadBytes('../assets/audio/wave.m4a', fetcher), 'b');
-    assert.equal(await loadBlob('../assets/audio/music.mp3', fetcher), 'blob');
+    assert.equal(await loadBytes('assets/audio/wave.m4a', fetcher), 'b');
+    assert.equal(await loadBlob('assets/audio/music.mp3', fetcher), 'blob');
     await assert.rejects(loadBytes('audio/wave.m4a', fetcher), /not under/);
-    assert.deepEqual(urls, ['../assets/audio/wave.m4a', '../assets/audio/music.mp3']);
+    assert.deepEqual(urls, ['assets/audio/wave.m4a', 'assets/audio/music.mp3']);
   },
   'the offline copy holds every sound file': async () => {
     const { readFileSync } = await import('node:fs');
@@ -77,7 +77,7 @@ run({
     await sound.loadAll();
     sound.boom();
     sound.play('wave').stop();
-    const m = sound.music('../assets/audio/music.mp3');
+    const m = sound.music('assets/audio/music.mp3');
     m.volume(0.1);
     m.stop();
   },

@@ -32,12 +32,12 @@ export function newSave() {
 }
 
 // Enters the station with a fake canvas; tap(node) taps what is under the finger, then lets the player walk there.
-export function enter(save = newSave()) {
+export function enter(save = newSave(), { legacyDoors = true } = {}) {
   const scene = new BABYLON.Scene({}), place = station.make(), ui = document.createElement('div');
   const listeners = {}, kept = [];
   const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
     addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
-  const game = { lists, save, keep: () => kept.push(structuredClone(save)), visited: [], visit: level => game.visited.push(level) };
+  const game = { lists, save, legacyDoors, keep: () => kept.push(structuredClone(save)), visited: [], visit: level => game.visited.push(level) };
   place.enter({ scene, canvas, ui, game, cleanup: () => {} });
   const within = (mesh, node) => { for (let n = mesh; n; n = n.parent) if (n === node) return true; return false; };
   const tap = (node, point = node.position) => {

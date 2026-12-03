@@ -5,7 +5,7 @@
 import { loadBytes, loadBlob } from './assets.js';
 
 // Sound files by name, each by its whole path so the offline copy holds it (core/assets.js).
-export const FILES = { wave: '../assets/audio/wave.m4a' };
+export const FILES = { wave: 'assets/audio/wave.m4a' };
 const NOTHING = { stop() {} };
 
 // A burst of hiss (for claps, explosions and wings), seconds long.

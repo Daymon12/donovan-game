@@ -4,9 +4,11 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { repoLayout } = require('../tools/layout.cjs');
+const { readLegacySnapshot } = require('../tools/plan-file.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const REPO = path.resolve(ROOT, '..');
+const layout = repoLayout(ROOT);
 const SESSIONS = path.join(ROOT, 'memory', 'log', 'sessions.json');
 const KEEP = 60;
 
@@ -41,21 +43,25 @@ function touchSession(id, change) {
 const sessionRecord = id => loadSessions()[id] || null;
 
 function git(args) {
-  const r = spawnSync('git', ['-C', REPO, ...args], { encoding: 'utf8' });
+  if (!layout) return '';
+  const r = spawnSync('git', ['-C', layout.repo, ...args], { encoding: 'utf8' });
   return r.status === 0 ? r.stdout : '';
 }
 
 // Paths under rebuild/ that are changed, staged or new but not committed.
-const uncommitted = () => git(['status', '--porcelain', '--untracked-files=all', '--', 'rebuild']).split('\n').filter(Boolean).map(l => l.slice(3));
+const uncommitted = () => layout
+  ? git(['status', '--porcelain', '--untracked-files=all', '--', layout.scope]).split('\n').filter(Boolean).map(l => l.slice(3))
+  : [];
 
 // Step ids named by rebuild commits ("Rebuild R3: ...").
 function committedSteps() {
-  const ids = new Set();
-  for (const s of git(['log', '--format=%s', '--', 'rebuild']).split('\n')) {
+  const ids = new Set(layout?.prefix ? [] : readLegacySnapshot(ROOT)?.shippedSteps || []);
+  if (!layout) return ids;
+  for (const s of git(['log', '--format=%s', '--', layout.scope]).split('\n')) {
     const m = s.match(/^Rebuild (R\d+):/);
     if (m) ids.add(m[1]);
   }
   return ids;
 }
 
-module.exports = { ROOT, REPO, readInput, touchSession, sessionRecord, uncommitted, committedSteps };
+module.exports = { ROOT, readInput, touchSession, sessionRecord, uncommitted, committedSteps };

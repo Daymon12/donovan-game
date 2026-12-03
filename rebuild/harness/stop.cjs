@@ -28,8 +28,8 @@ function holdReason({ dirty, plan, planError, committed, unreviewed = [] }) {
   }
   if (dirty.length) {
     const list = dirty.slice(0, 8).join(', ') + (dirty.length > 8 ? `, and ${dirty.length - 8} more` : '');
-    out.push(`rebuild/ has uncommitted work (${list}). If the step's piece is finished: node rebuild/tools/check.cjs --quiet, fix what ` +
-      'fails, then node rebuild/tools/ship.cjs R<n> "<what changed>". If it is not finished, say in one line what is half done.');
+    out.push(`The rebuild has uncommitted work (${list}). From the rebuild folder, run node tools/check.cjs --quiet, fix what ` +
+      'fails, then run node tools/ship.cjs R<n> "<what changed>". If it is still in progress, say in one line what is half done.');
   }
   if (planError) out.push(`rebuild/memory/plan.yaml does not read: ${planError}`);
   else if (plan) out.push(...planProblems(plan, committed));

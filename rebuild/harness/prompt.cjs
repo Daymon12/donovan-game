@@ -22,7 +22,7 @@ function shortLine(plan) {
 function specLine() {
   try {
     const spec = readSpec(ROOT);
-    return spec ? summary(spec) + ' Open items: node rebuild/tools/spec-file.cjs --open' : '';
+    return spec ? summary(spec) + ' From the rebuild folder, run node tools/spec-file.cjs --open for open items.' : '';
   } catch (error) {
     return `rebuild/memory/spec.yaml does not read: ${error.message}`;
   }
@@ -50,7 +50,7 @@ function fullBrief(plan) {
   if (decisions.length) out.push('Owner decisions:', ...decisions);
   if (lessons.length) out.push('Lessons so far:', ...lessons);
   out.push(problemsLine());
-  out.push('Funnel: edit, node rebuild/tools/check.cjs --quiet, then node rebuild/tools/ship.cjs R<n> "<what changed>".');
+  out.push('From the rebuild folder, run node tools/check.cjs --quiet, then node tools/ship.cjs R<n> "<what changed>".');
   return out.join('\n');
 }
 

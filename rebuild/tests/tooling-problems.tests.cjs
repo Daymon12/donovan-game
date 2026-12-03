@@ -120,14 +120,13 @@ run({
       '    audited: 2026-12-02 | clean\n    replaces: src/main.js\n';
     const fs = require('node:fs'), os = require('node:os');
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rebuild-old-'));
-    fs.mkdirSync(path.join(dir, 'src'));
-    fs.writeFileSync(path.join(dir, 'src/main.js'), '// old\n');
     const { analyze } = require('../tools/gate.cjs');
     const root = path.join(dir, 'rebuild');
     fs.mkdirSync(path.join(root, 'memory'), { recursive: true });
     fs.mkdirSync(path.join(root, 'tools'));
     fs.copyFileSync(path.join(REBUILD, 'tools/areas.json'), path.join(root, 'tools/areas.json'));
     fs.writeFileSync(path.join(root, 'memory/plan.yaml'), plan);
+    fs.writeFileSync(path.join(root, 'memory/legacy.json'), JSON.stringify({ paths: { 'src/main.js': 1 } }));
     const detail = () => analyze(root).issues.filter(i => i.rule === 'plan').map(i => i.detail).join();
     assert.match(detail(), /R1 is done but no rebuild code says it ports src\/main\.js/);
     fs.mkdirSync(path.join(root, 'src/core'), { recursive: true });

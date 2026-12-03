@@ -1,7 +1,7 @@
 'use strict';
 // The offline file list (guardrail G4): writes rebuild/sw.js, the service worker that keeps the game playable with no
-// internet, from the files that are really there: every page, script and stylesheet in the rebuild, Babylon from
-// ../lib, and every ../assets file the game's code names. Nobody keeps the list by hand: ship.cjs runs this before
+// internet, from the files that are really there: the game page, scripts and stylesheet, bundled Babylon from
+// lib/, and every assets/ file the game's code names. Nobody keeps the list by hand: ship.cjs runs this before
 // each commit, and the gate fails when sw.js is out of date. The cache name carries the version from src/core/version.js.
 // Usage: node rebuild/tools/offline.cjs [--check]      (--check: exit 1 if sw.js is out of date, write nothing)
 const fs = require('node:fs');
@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SW = 'sw.js';
-const SHARED = ['../lib/babylon.js', '../lib/babylonjs.loaders.min.js'];
+const LIBRARIES = ['lib/babylon.js', 'lib/babylonjs.loaders.min.js'];
 
 function walk(dir, rel = '') {
   if (!fs.existsSync(dir)) return [];
@@ -24,8 +24,8 @@ function offlineFiles(root = ROOT) {
   const own = ['index.html', ...walk(path.join(root, 'src'), 'src').filter(f => /\.(js|css)$/.test(f))]
     .filter(f => fs.existsSync(path.join(root, f)));
   const code = own.filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-  const assets = [...code.matchAll(/['"`](\.\.\/assets\/[^'"`\s]+\.[a-z0-9]+)['"`]/gi)].map(m => m[1]);
-  return ['./', ...own.sort(), ...SHARED, ...[...new Set(assets)].sort()];
+  const assets = [...code.matchAll(/['"`](assets\/[^'"`\s]+\.[a-z0-9]+)['"`]/gi)].map(m => m[1]);
+  return ['./', ...own.sort(), ...LIBRARIES, ...[...new Set(assets)].sort()];
 }
 
 function version(root = ROOT) {
@@ -72,8 +72,12 @@ self.addEventListener('fetch', event => {
 function offlineIssues(root = ROOT) {
   const file = path.join(root, SW);
   if (!fs.existsSync(path.join(root, 'index.html'))) return [];
-  if (fs.existsSync(file) && fs.readFileSync(file, 'utf8') === serviceWorker(root)) return [];
-  return [{ file: SW, rule: 'offline', line: 1, detail: 'sw.js is out of date with the game\'s files: run node rebuild/tools/offline.cjs (ship.cjs does)' }];
+  const missing = offlineFiles(root).filter(f => !fs.existsSync(path.join(root, f)));
+  const issues = missing.map(f => ({ file: SW, rule: 'offline', line: 1, detail: `Missing offline file: ${f}` }));
+  if (!fs.existsSync(file) || fs.readFileSync(file, 'utf8') !== serviceWorker(root)) {
+    issues.push({ file: SW, rule: 'offline', line: 1, detail: 'sw.js is out of date: run node tools/offline.cjs from the rebuild folder' });
+  }
+  return issues;
 }
 
 function write(root = ROOT) {
@@ -83,7 +87,7 @@ function write(root = ROOT) {
   return true;
 }
 
-module.exports = { offlineFiles, serviceWorker, offlineIssues, write };
+module.exports = { LIBRARIES, offlineFiles, serviceWorker, offlineIssues, write };
 if (require.main === module) {
   if (process.argv.includes('--check')) process.exitCode = offlineIssues().length ? 1 : 0;
   else console.log(write() ? 'offline: sw.js written' : 'offline: sw.js already up to date');

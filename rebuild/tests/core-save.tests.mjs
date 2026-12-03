@@ -4,6 +4,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import fixture from './helpers/fixture.cjs';
+import layout from '../tools/layout.cjs';
+import plans from '../tools/plan-file.cjs';
 import { fakeStorage } from './helpers/fake-storage.mjs';
 import { RULES } from '../src/core/rules.js';
 import { createLists, stockLists } from '../src/core/lists.js';
@@ -17,6 +19,13 @@ import { chickenRank } from '../src/core/chickens.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
+
+function liveLegacyKeys(src) {
+  const text = fs.readdirSync(src).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
+  const prefix = (text.match(/localStorage\.(?:get|set)Item\(\s*['`]([a-z]+)-/) || [])[1];
+  assert.ok(prefix, 'found the old game\'s save prefix word');
+  return [...text.matchAll(new RegExp(`['\`](${prefix}-[a-z0-9-]+|bird[A-Z][a-zA-Z]+)`, 'g'))].map(m => m[1]);
+}
 
 // A realistic old save: every key the old game writes (under a made-up prefix word: the import must not depend on it).
 const OLD = {
@@ -144,11 +153,10 @@ run({
     assert.deepEqual(save.chickens, []);
   },
   'every save key in the old game is imported': () => {
-    const src = path.join(REBUILD, '..', 'src');
-    const text = fs.readdirSync(src).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-    const prefix = (text.match(/localStorage\.(?:get|set)Item\(\s*['`]([a-z]+)-/) || [])[1];
-    assert.ok(prefix, 'found the old game\'s save prefix word');
-    const found = new Set([...text.matchAll(new RegExp(`['\`](${prefix}-[a-z0-9-]+|bird[A-Z][a-zA-Z]+)`, 'g'))].map(m => m[1]));
+    const captured = plans.readLegacySnapshot(REBUILD).saveKeys;
+    assert.ok(captured.length, 'the legacy save key inventory travels with the rebuild');
+    const repo = layout.legacyRoot(REBUILD);
+    const found = new Set(repo ? [...captured, ...liveLegacyKeys(path.join(repo, 'src'))] : captured);
     const unknown = [...found].filter(k => !isLegacyKey(k) && !NOT_KEYS.includes(k));
     assert.deepEqual(unknown, [], 'the old game saves a key the rebuild does not import: add it to core/legacy.js');
   },

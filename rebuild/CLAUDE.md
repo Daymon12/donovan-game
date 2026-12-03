@@ -1,7 +1,21 @@
 # Rebuild of Space Chickens
 
-The game is rebuilt here, in `rebuild/`, one plan step at a time, on a shared core and kit. The old game at the repo root
-keeps running and shipping until the switch-over step. Everything that enters `rebuild/` goes through the funnel below.
+The game is rebuilt here, one plan step at a time, on a shared core and kit. Move the entire folder to run it on its own.
+The commands below run from this folder with Node.js and Git installed.
+
+## Run, check and ship
+
+- Run `node tools/serve.cjs 8080` and open http://localhost:8080/. The smoke page is at http://localhost:8080/smoke.html.
+- Run all checks with `node tools/check.cjs --quiet`. Babylon and the wave sound are bundled in `lib/` and `assets/`.
+- To use a fresh standalone Git repository, run `git init -b main` and `git config core.hooksPath tools/git-hooks`.
+  On macOS or Linux, if you moved a copy from Windows, run `chmod +x tools/git-hooks/pre-commit tools/git-hooks/commit-msg` once.
+- Run `node tools/ship.cjs R<n> "<what changed>"` with the active plan step. It refreshes the offline file list, stages the rebuild
+  and commits through both Git hooks. To publish to a repository you control, configure its URL with `git remote add origin <url>`
+  and run `git push -u origin main` for the first push. Git history and remotes are stored in the repository's `.git` directory.
+- With the original repo serving both games, open `/rebuild/?legacy=1` to enable the doors to original levels. The standalone
+  station offers the rebuilt farm. Browser saves use the site's origin, so changing the host or port starts with that origin's saves.
+- `memory/legacy.json` records the old revision, the plan's legacy paths and line counts, legacy save keys and completed steps.
+  The standalone checks use that inventory. Tracking later old-game changes requires the old checkout.
 
 ## The spec (what the game should be)
 
@@ -14,7 +28,7 @@ are at the top of the file; the short version:
   (with `seen_when`). A plan step that carries it makes it `planned` (`step: R5`).
 - Ideas that are rules ("never lose their chickens") also get a `guardrails` entry: the test or gate rule that keeps it true.
 - `pillars` are the promises every mode keeps; `modes` say what each mode *is* and what must survive its port.
-- `node rebuild/tools/spec-file.cjs` shows it by area (`farm`, `space`, ...); `--open` lists what you still owe.
+- `node tools/spec-file.cjs` shows it by area (`farm`, `space`, ...); `--open` lists what you still owe.
 - While the plan is active, the prompt hook reminds you on every message to catch ideas: the spec takes ideas during
   every step. Before a step starts, agree with the owner the spec ideas it carries (mark them agreed, then planned).
 
@@ -30,7 +44,7 @@ audit later. So:
 - Before fixing a bug, write the test that fails because of it; that test is its guard.
 - Several problems of one kind mean a missing guardrail: propose it in the spec.
 - `check.cjs` logs every failing run; the Stop hook and `ship.cjs` say when failures are not reviewed yet. Look at
-  them, log the real ones, then set `reviewed:` to now. `node rebuild/tools/problems.cjs` shows open problems and the
+  them, log the real ones, then set `reviewed:` to now. `node tools/problems.cjs` shows open problems and the
   checks that fail most.
 - The gate refuses a guard that points at nothing, and a done step that leaves a problem open.
 
@@ -64,7 +78,7 @@ in them, never in Claude's own memory folder.
 The loop: build, a check fails or a bug shows, it is logged with its guard, the guard runs on every later commit, and
 the brief carries the lesson into the next session. It is there to make building easier: known kinds of failure and
 tests being written pass by themselves; it only stops you for something new to learn.
-- Quote a list item that starts with `word:` so it stays text. `node rebuild/tools/plan-file.cjs` prints where things stand.
+- Quote a list item that starts with `word:` so it stays text. `node tools/plan-file.cjs` prints where things stand.
 
 ## Architecture (enforced by the gate)
 
@@ -78,7 +92,7 @@ tests being written pass by themselves; it only stops you for something new to l
 | shell | `src/main.js`, `src/shell/` | start-up, title, space map. Reaches a mode only through its `index.js` |
 
 - One mode never imports another; what two modes share moves down to kit.
-- Imports are relative paths to files inside `rebuild/`. Babylon is the global `BABYLON` (from `../lib`). Assets load from `../assets`.
+- Imports are relative paths inside this folder. Babylon is the global `BABYLON` from `lib/`. Assets load from `assets/`.
 - **Owners:** some capabilities have one owner file, and only it may touch them: the engine and render loop (`core/engine.js`),
   making a scene (`core/scene.js`), storage (`core/save.js`), screen size (`core/stage.js`), audio (`core/sound.js`),
   touch and pointer listeners (`kit/controls/`), the network (`core/net.js`, `core/assets.js`). Everyone else asks the owner.
@@ -86,7 +100,7 @@ tests being written pass by themselves; it only stops you for something new to l
 
 ## Gate rules (all hard; there is no baseline)
 
-`node rebuild/tools/gate.cjs` (`--areas` for each area's size). A failure means fix the code. Never weaken a rule, a test or the
+`node tools/gate.cjs` (`--areas` for each area's size). A failure means fix the code. Never weaken a rule, a test or the
 area map to pass.
 
 - File at most **800 lines** (past 600, plan the split), function at most **60**, line at most **160** characters.
@@ -98,16 +112,16 @@ area map to pass.
 
 ## The funnel
 
-1. **Start a step:** set it `doing` in the plan (one at a time). `node rebuild/tools/plan-file.cjs` lists the old files it
+1. **Start a step:** set it `doing` in the plan (one at a time). `node tools/plan-file.cjs` lists the old files it
    replaces and the old-game commits since `legacy_base` that touched them: port those too.
 2. **Port in small pieces:** read the old code, copy it in, and reshape it to fit the layers and limits. Never import the old game.
    Pull shared parts down to kit or core instead of copying them twice.
 3. **Test behaviour:** `tests/<area>-<topic>.tests.mjs` for game files (plain node, `node:assert`), named after the files they cover.
-4. **Check:** `node rebuild/tools/check.cjs --quiet` (gate plus every test).
-5. **Ship:** `node rebuild/tools/ship.cjs R<n> "<what changed>"`. It stages all of `rebuild/` and commits. The git hooks refuse a
+4. **Check:** `node tools/check.cjs --quiet` (gate plus every test).
+5. **Ship:** `node tools/ship.cjs R<n> "<what changed>"`. It stages all of `rebuild/` and commits. The git hooks refuse a
    commit unless it holds only `rebuild/` files, everything in `rebuild/` is staged, the checks pass, and it is named
    `Rebuild R<n>: ...` for a step that is doing or done. A step may take many ships. Never `--no-verify`. Never push (the owner does).
-6. **See it:** for anything that renders, start the `game` preview server and open `http://localhost:8080/rebuild/` at iPad size.
+6. **See it:** for anything that renders, start the `game` preview server and open `http://localhost:8080/` at iPad size.
 7. **Finish the step (audit):** the done_when is met and seen; `check.cjs` passes; no file in the touched areas is near 800 lines
    without a planned split; nothing duplicated across areas; nothing half-switched left behind; every old file in `replaces` is
    fully covered. Then write `status: done`, the `audited:` line, any lessons and problems, and ship that as the step's last commit.
@@ -118,4 +132,5 @@ Answer it by shipping, or say in one line what is half done.
 ## Never
 
 - Change old-game files in a rebuild commit. Fixes to the old game are their own commits, outside the funnel.
-- Turn the hooks off or work around them. Setup once per clone: `git config core.hooksPath rebuild/tools/git-hooks`.
+- Turn the hooks off or work around them. Set `core.hooksPath` to `tools/git-hooks` in a standalone clone or
+  `rebuild/tools/git-hooks` in the original repo.

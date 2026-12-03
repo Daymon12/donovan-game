@@ -358,3 +358,11 @@ problems:
     caught_by: preview
     sooner: "A smoke test that runs the real start-up for a few frames and checks the camera and player positions are numbers."
     status: open
+  - id: B44
+    date: 2026-12-03
+    step: R6
+    what: "The rebuild preview served its parent folder and the offline worker loaded Babylon and audio from that folder, so moving the rebuild broke startup."
+    caught_by: test
+    sooner: "Run the preview and check every offline file from the rebuild's own web root."
+    status: guarded
+    guard: test: "offline: a missing bundled asset is refused even when sw.js is current"

@@ -2149,6 +2149,38 @@ ideas:
     want: "The trailer carries either its four boxes or the tractor, never both, and goes into the ship either way; the ship's six stacked boxes stay"
     questions: "answered 2026-12-03 (proposed default): the 4 boxes are the trailer's four"
     seen_when: "with a box in the trailer the tractor cannot go in; with the tractor in, no box goes in; load the rig and the tractor flies in the trailer"
+  - id: S221
+    said: "the next assets will be the tools that change the ground."
+    date: 2026-12-03
+    area: assets
+    kind: feature
+    status: shaped
+    want: "The next assets are the tools that change the ground, starting with the axe (the old farm also had the shovel to dig and the pickaxe for rocks)"
+    questions: "After the axe, which tools and in what order: shovel, pickaxe?; Does he have the axe from the start, or find or buy it?"
+  - id: S222
+    said: "click a tree, chop down the tree. you chop the tree down with the ax. 2 logs drop on the ground."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Tap a tree: he walks over and chops it down with the axe, and 2 logs drop on the ground beside it"
+    questions: "Does the tree leave its square as grass and never grow back, as in the old farm?; Only on chicken planet, or on any planet with trees?"
+  - id: S223
+    said: "click one picks it up bring it to the wood storage."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Tap a log to pick it up (one in his arms) and carry it to the wood storage; tapping the storage puts it in"
+    questions: "One log at a time, or can he carry more?; Can the Force move logs, and can logs go in crates, the trailer or the ship like other cargo?"
+  - id: S224
+    said: "a new asset not in the old game is wood storage. wood storage can hold 20 wood"
+    date: 2026-12-03
+    area: assets
+    kind: feature
+    status: shaped
+    want: "A new wood storage holds up to 20 logs; it shows how full it is, and a log brought to a full one stays in his arms"
+    questions: "Where does it stand (on the farm's yard, at the dock), and can he move it with the Force like other buildings?; Can he take logs back out, and what is the wood for (fences, building)?; One storage, or can he build more?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

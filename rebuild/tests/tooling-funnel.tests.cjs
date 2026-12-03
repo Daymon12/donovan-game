@@ -79,9 +79,11 @@ run({
     assert.match(stop.holdReason({ ...clean, committed: new Set() }), /R0 is marked done but no "Rebuild R0: \.\.\." commit/);
     assert.match(stop.holdReason({ ...clean, plan: null, planError: 'line 3: bad' }), /does not read: line 3/);
   },
-  'hooks are wired in the repo settings': () => {
-    const settings = require(path.join(REBUILD, '..', '.claude', 'settings.json'));
-    assert.match(JSON.stringify(settings.hooks.UserPromptSubmit), /rebuild\/harness\/prompt\.cjs/);
-    assert.match(JSON.stringify(settings.hooks.Stop), /rebuild\/harness\/stop\.cjs/);
+  'hooks are wired in the rebuild project settings': () => {
+    const settings = require(path.join(REBUILD, '.claude', 'settings.json'));
+    const { command: promptHook } = settings.hooks.UserPromptSubmit[0].hooks[0];
+    const { command: stopHook } = settings.hooks.Stop[0].hooks[0];
+    assert.equal(promptHook, 'node "$CLAUDE_PROJECT_DIR/harness/prompt.cjs"');
+    assert.equal(stopHook, 'node "$CLAUDE_PROJECT_DIR/harness/stop.cjs"');
   },
 });

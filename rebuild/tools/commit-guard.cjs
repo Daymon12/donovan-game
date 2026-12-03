@@ -15,13 +15,14 @@ const { spawnSync } = require('node:child_process');
 const { readPlan, stepById } = require('./plan-file.cjs');
 const { runAll } = require('./check.cjs');
 const { needsReview } = require('./problems.cjs');
+const { repoLayout } = require('./layout.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
-const REPO = path.resolve(ROOT, '..');
+const layout = repoLayout(ROOT);
 const WIRING = new Set(['.claude/settings.json', '.gitignore']);
 const MESSAGE = /^Rebuild (R\d+): (\S.{7,})$/;
 
-const git = args => spawnSync('git', ['-C', REPO, ...args], { encoding: 'utf8' }).stdout || '';
+const git = args => spawnSync('git', ['-C', layout.repo, ...args], { encoding: 'utf8' }).stdout || '';
 const staged = () => git(['diff', '--cached', '--name-only', '-z']).split('\0').filter(Boolean);
 
 function log(entry) {
@@ -31,12 +32,12 @@ function log(entry) {
 }
 
 // Rule 1 and 2. Returns the reasons the commit may not go ahead ([] = fine).
-function shapeProblems(files, statusLines) {
+function shapeProblems(files, statusLines, prefix = 'rebuild/') {
   const out = [];
-  const others = files.filter(f => !f.startsWith('rebuild/') && !WIRING.has(f));
+  const others = files.filter(f => !f.startsWith(prefix) && !WIRING.has(f));
   if (others.length) out.push(`A rebuild commit holds only rebuild/ files. Commit these on their own: ${others.join(', ')}`);
   const loose = statusLines.filter(l => l.slice(1, 2) !== ' ' || l.startsWith('??')).map(l => l.slice(3));
-  if (loose.length) out.push(`Stage all of rebuild/ so the checks see what is committed (ship.cjs does this): ${loose.join(', ')}`);
+  if (loose.length) out.push(`Stage all of the rebuild so the checks see what is committed (ship.cjs does this): ${loose.join(', ')}`);
   return out;
 }
 
@@ -61,8 +62,9 @@ function messageProblem(message, plan) {
 
 function pre() {
   const files = staged();
-  if (!files.some(f => f.startsWith('rebuild/'))) return 0;
-  const problems = shapeProblems(files, git(['status', '--porcelain', '--', 'rebuild']).split('\n').filter(Boolean));
+  if (!files.some(f => f.startsWith(layout.prefix))) return 0;
+  const status = git(['status', '--porcelain', '--', layout.scope]).split('\n').filter(Boolean);
+  const problems = shapeProblems(files, status, layout.prefix);
   const review = reviewProblem(needsReview(ROOT, files));
   if (review) problems.push(review);
   if (problems.length) {
@@ -77,7 +79,7 @@ function pre() {
 }
 
 function msg(file) {
-  if (!staged().some(f => f.startsWith('rebuild/'))) return 0;
+  if (!staged().some(f => f.startsWith(layout.prefix))) return 0;
   const problem = messageProblem(fs.readFileSync(file, 'utf8'), readPlan(ROOT));
   log({ hook: 'msg', ok: !problem, problem: problem || undefined });
   if (problem) console.error('rebuild commit refused: ' + problem);
@@ -87,5 +89,10 @@ function msg(file) {
 module.exports = { WIRING, MESSAGE, shapeProblems, messageProblem, reviewProblem };
 if (require.main === module) {
   const [mode, file] = process.argv.slice(2);
-  process.exitCode = mode === 'pre' ? pre() : mode === 'msg' ? msg(file) : 2;
+  if (!layout) {
+    console.error('rebuild commit refused: Git worktree not found.');
+    process.exitCode = 1;
+  } else {
+    process.exitCode = mode === 'pre' ? pre() : mode === 'msg' ? msg(file) : 2;
+  }
 }

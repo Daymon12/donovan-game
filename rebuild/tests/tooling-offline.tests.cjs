@@ -13,7 +13,10 @@ function tempRebuild() {
   const put = (f, t) => { fs.mkdirSync(path.dirname(path.join(root, f)), { recursive: true }); fs.writeFileSync(path.join(root, f), t); };
   put('index.html', '<!doctype html>');
   put('src/core/version.js', "export const VERSION = '2.3.4';\n");
-  put('src/kit/hen.js', "const model = '../assets/kenney/hen.glb';\n");
+  put('src/kit/hen.js', "const model = 'assets/kenney/hen.glb';\n");
+  put('assets/kenney/hen.glb', '');
+  put('lib/babylon.js', '');
+  put('lib/babylonjs.loaders.min.js', '');
   return { root, put };
 }
 
@@ -22,9 +25,16 @@ run({
     const { root } = tempRebuild();
     const files = offline.offlineFiles(root);
     assert.ok(files.includes('src/kit/hen.js'));
-    assert.ok(files.includes('../lib/babylon.js'));
-    assert.ok(files.includes('../assets/kenney/hen.glb'));
+    assert.ok(files.includes('lib/babylon.js'));
+    assert.ok(files.includes('assets/kenney/hen.glb'));
+    assert.ok(files.every(file => !file.startsWith('../')));
     assert.match(offline.serviceWorker(root), /const CACHE = 'rebuild-2\.3\.4';/);
+  },
+  'offline: a missing bundled asset is refused even when sw.js is current': () => {
+    const { root } = tempRebuild();
+    offline.write(root);
+    fs.unlinkSync(path.join(root, 'assets/kenney/hen.glb'));
+    assert.match(offline.offlineIssues(root)[0].detail, /missing.*assets\/kenney\/hen\.glb/i);
   },
   'offline: a new game file makes sw.js out of date until it is written again': () => {
     const { root, put } = tempRebuild();

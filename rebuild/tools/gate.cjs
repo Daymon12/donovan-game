@@ -8,11 +8,11 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { fileIssues } = require('./gate-files.cjs');
 const { areaIssues, areaReport } = require('./gate-areas.cjs');
-const { readPlan, planIssues, listOf } = require('./plan-file.cjs');
+const { readPlan, planIssues, listOf, legacyLineCounts } = require('./plan-file.cjs');
 const { SPEC, readSpec, specIssues } = require('./spec-file.cjs');
 const { FILE: PROBLEMS, readProblems, problemIssues } = require('./problems.cjs');
 const { stepIssues } = require('./gate-steps.cjs');
-const { offlineIssues } = require('./offline.cjs');
+const { LIBRARIES, offlineIssues } = require('./offline.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const SKIP = new Set(['node_modules', '.git', 'log']);
@@ -26,7 +26,10 @@ function inventory(root) {
       if (SKIP.has(e.name)) continue;
       const full = path.join(dir, e.name);
       if (e.isDirectory()) visit(full);
-      else if (CHECKED.test(e.name)) out.push(path.relative(root, full).split(path.sep).join('/'));
+      else if (CHECKED.test(e.name)) {
+        const file = path.relative(root, full).split(path.sep).join('/');
+        if (!LIBRARIES.includes(file)) out.push(file); // Babylon is distributed as-is.
+      }
     }
   };
   visit(root);
@@ -55,10 +58,10 @@ function analyze(root = ROOT) {
 // Every old-game file a step replaces must exist, and once the step is done the rebuild code that ports it must name
 // it ("Ported from the old src/stars.js"). Guards problems B8 and B12: a step claiming old files it does not cover.
 function replacesIssues(root, plan, gameText) {
-  const repo = path.resolve(root, '..'), out = [];
+  const paths = legacyLineCounts(root, plan), out = [];
   const add = detail => out.push({ file: 'memory/plan.yaml', rule: 'plan', line: 1, detail });
   for (const s of plan.steps || []) for (const f of listOf(s.replaces)) {
-    if (!fs.existsSync(path.join(repo, f))) add(`${s.id} replaces ${f}, which is not a file in the old game`);
+    if (!Object.hasOwn(paths, f)) add(`${s.id} replaces ${f}, which is not a known file in the old game`);
     else if (s.status === 'done' && !gameText.includes(f)) add(`${s.id} is done but no rebuild code says it ports ${f} (name it in a comment)`);
   }
   return out;

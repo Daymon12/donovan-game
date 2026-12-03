@@ -21,4 +21,8 @@ run({
     for (let i = 0; i < 40; i++) world.place.update(16);
     assert.deepEqual(game.visited, ['farm']);
   },
+  'the standalone station has only the door to the rebuild farm': () => {
+    const { s } = enter(undefined, { legacyDoors: false });
+    assert.deepEqual(s.doors.nodes().map(d => d.level), ['farm']);
+  },
 });

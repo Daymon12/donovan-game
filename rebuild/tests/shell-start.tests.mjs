@@ -29,6 +29,19 @@ run({
     assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).wallet.stars, 5);
     game.engine.stop();
   },
+  'only the old game entry point enables doors to the old levels': () => {
+    for (const search of ['', '?legacy=1']) {
+      const visited = [];
+      const page = Object.assign(Object.create(win), { location: { search, assign: url => visited.push(url) } });
+      const game = start(page, doc, { storage: fakeStorage() });
+      assert.equal(game.game.legacyDoors, !!search);
+      game.game.visit('mountain');
+      assert.deepEqual(visited, search ? ['../?play=mountain'] : []);
+      game.game.visit('farm');
+      assert.equal(game.places.current, 'farm');
+      game.engine.stop();
+    }
+  },
   '?reset on the address starts over with a fresh save, straight into the station, and puts the address back (S168)': () => {
     const storage = fakeStorage({ 'oldgame-stars': '12' });
     storage.setItem(SAVE_KEY, JSON.stringify({ version: 4, wallet: { stars: 999 } }));

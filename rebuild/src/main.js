@@ -16,17 +16,23 @@ export function start(win = window, doc = document, { storage } = {}) {
   const engine = createEngine(stage);
   // ?reset on the address starts over with a fresh save, straight into the space station (for working on the station's mechanics,
   // S168); the address is put back so a reload does not reset again.
-  if (new URLSearchParams(win.location?.search ?? '').has('reset')) {
+  const query = new URLSearchParams(win.location?.search ?? '');
+  const legacyDoors = query.get('legacy') === '1';
+  if (query.has('reset')) {
     forget(storage);
-    win.history?.replaceState?.(null, '', win.location.pathname);
+    const suffix = legacyDoors ? '?legacy=1' : '';
+    win.history?.replaceState?.(null, '', win.location.pathname + suffix);
   }
   const lists = stockLists(), save = load(lists, storage);
   const sound = createSound({ win });
   stage.onPress(() => sound.unlock());
   sound.loadAll();
-  // A station door goes to a level moved into the new game (S210), or to one of the old game (S208), which comes back here when it is left.
-  const visit = level => (PLACES[level] ? places.go(level) : win.location?.assign?.(`../?play=${level}`));
-  const game = { lists, save, sound, keep: () => write(save, storage), visit };
+  // The original game explicitly enables its doors when it launches the rebuild next to it.
+  const visit = level => {
+    if (Object.hasOwn(PLACES, level)) return places.go(level);
+    if (legacyDoors) win.location?.assign?.(`../?play=${encodeURIComponent(level)}`);
+  };
+  const game = { lists, save, sound, keep: () => write(save, storage), visit, legacyDoors };
   const places = createPlaces({ engine, stage, game });
   addAll(places);
   stage.onBack(() => places.back());

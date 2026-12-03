@@ -6,6 +6,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
+const { legacyRoot } = require('./layout.cjs');
 
 const PLAN = 'memory/plan.yaml';
 const STEP_STATUS = ['todo', 'doing', 'done'];
@@ -68,15 +69,30 @@ const stepById = (plan, id) => (plan?.steps || []).find(s => s.id === id);
 const currentStep = plan => (plan?.steps || []).find(s => s.status === 'doing') || (plan?.steps || []).find(s => s.status === 'todo');
 const listOf = v => String(v || '').split(',').map(s => s.trim()).filter(s => s && s !== 'none');
 
+// The original checkout is live while embedded. The moved project has the captured inventory for its porting checks.
+function readLegacySnapshot(root) {
+  const file = path.join(root, 'memory/legacy.json');
+  return fs.existsSync(file) ? JSON.parse(fs.readFileSync(file, 'utf8')) : null;
+}
+
+function legacyLineCounts(root, plan) {
+  const repo = legacyRoot(root);
+  if (!repo) return readLegacySnapshot(root)?.paths || {};
+  const files = new Set((plan.steps || []).flatMap(s => listOf(s.replaces)));
+  const counts = Object.create(null);
+  for (const f of files) {
+    const full = path.join(repo, f);
+    if (fs.statSync(full, { throwIfNoEntry: false })?.isFile()) counts[f] = fs.readFileSync(full, 'utf8').split('\n').length;
+  }
+  return counts;
+}
+
 // Old-game files the plan's steps replace, and how many of their lines finished steps have ported.
 function progress(root, plan) {
-  const repo = path.resolve(root, '..'), count = f => {
-    const full = path.join(repo, f);
-    return fs.existsSync(full) ? fs.readFileSync(full, 'utf8').split('\n').length : 0;
-  };
+  const counts = legacyLineCounts(root, plan);
   let done = 0, total = 0;
   for (const s of plan.steps || []) for (const f of listOf(s.replaces)) {
-    const n = count(f);
+    const n = Object.hasOwn(counts, f) ? counts[f] : 0;
     total += n;
     if (s.status === 'done') done += n;
   }
@@ -86,8 +102,9 @@ function progress(root, plan) {
 // One-line commits in the old game since the plan's legacy_base, touching the files a step replaces.
 function legacyDrift(root, plan, step) {
   const files = listOf(step?.replaces);
-  if (!plan.legacy_base || !files.length) return [];
-  const r = spawnSync('git', ['-C', path.resolve(root, '..'), 'log', '--format=%h %s', `${plan.legacy_base}..HEAD`, '--', ...files], { encoding: 'utf8' });
+  const repo = legacyRoot(root);
+  if (!repo || !plan.legacy_base || !files.length) return [];
+  const r = spawnSync('git', ['-C', repo, 'log', '--format=%h %s', `${plan.legacy_base}..HEAD`, '--', ...files], { encoding: 'utf8' });
   return r.status === 0 ? r.stdout.split('\n').filter(Boolean) : [];
 }
 
@@ -111,5 +128,6 @@ function statusText(root) {
   return out.join('\n');
 }
 
-module.exports = { PLAN, parsePlan, planIssues, readPlan, stepById, currentStep, listOf, progress, legacyDrift, stepLine, statusText };
+module.exports = { PLAN, parsePlan, planIssues, readPlan, stepById, currentStep, listOf, readLegacySnapshot, legacyLineCounts,
+  progress, legacyDrift, stepLine, statusText };
 if (require.main === module) console.log(statusText(path.resolve(__dirname, '..')));

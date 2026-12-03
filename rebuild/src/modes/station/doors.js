@@ -44,7 +44,7 @@ export function createDoors(scene, game) {
     Object.assign(node, { kind: 'door', level, leaf });
     return node;
   };
-  const old = LEVELS.map((level, i) => {
+  const old = (game.legacyDoors ? LEVELS : []).map((level, i) => {
     const node = door(level, false);
     node.position.set(from + i * gap, 0, z);
     return node;
