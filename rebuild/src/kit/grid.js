@@ -6,12 +6,12 @@ import { glow } from './paint.js';
 
 const THICK = 2.5, HIGH = 1.8;
 
-export function createGrid(scene) {
+export function createGrid(scene, name = 'grid') {
   const pool = [];
   let key = '', used = 0;
   const edge = i => {
     if (!pool[i]) {
-      pool[i] = BABYLON.MeshBuilder.CreateBox('grid', { width: 1, height: 0.5, depth: 1 }, scene);
+      pool[i] = BABYLON.MeshBuilder.CreateBox(name, { width: 1, height: 0.5, depth: 1 }, scene);
       pool[i].isPickable = false; // (a tap goes through the lines to the floor)
     }
     return pool[i];

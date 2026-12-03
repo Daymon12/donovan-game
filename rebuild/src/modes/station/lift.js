@@ -40,6 +40,9 @@ export function stationLifting({ game, s, scene = null }) {
     return onShip(pt, thing) ? { kind: 'ship', move: () => intoShip(save, lists, here) } : null;
   }
 
+  // The jeep in the air (S139): where it stood, so it can go back. It snaps onto its square when put near it, at any angle.
+  let jeeping = null;
+  const jeepKit = () => s.jeepKit;
   // A building or the ship in the air (S122): { id, node }, with where it stood so it can go back.
   let building = null;
   const quarter = turn => Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
@@ -80,7 +83,7 @@ export function stationLifting({ game, s, scene = null }) {
       return;
     }
     grid?.hide();
-    if (building) return;
+    if (building || jeeping) return;
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
     const places = save.hands?.who ? slots : [...freeSpots(), ...slots]; // (a chicken is never put on a spot)
     const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];
@@ -96,6 +99,12 @@ export function stationLifting({ game, s, scene = null }) {
     // source: { kind: 'slot' | 'crate' | 'chicken', node }.
     lift({ kind, node, id }) {
       if (kind === 'building') return liftBuilding({ id, node });
+      if (kind === 'jeep') {
+        const { jeep, park } = jeepKit(), p = jeep.position;
+        jeeping = { x: p.x, z: p.z, turn: jeep.rotation.y };
+        jeepKit().floating = true;
+        return { node: jeep, from: { x: p.x, z: p.z }, scale: 1, reach: TUNING.jeep.spotD / 2, park };
+      }
       let ok, from = node.position;
       if (kind === 'slot') {
         from = L.slot(node.slot, save.ship.slots.length);
@@ -121,6 +130,12 @@ export function stationLifting({ game, s, scene = null }) {
       return { node: heldNode(), from };
     },
     put(pt, thing) {
+      if (jeeping) {
+        const spot = L.jeepSpot(), near = Math.hypot(pt.x - spot.x, pt.z - spot.z) <= TUNING.jeep.snap;
+        if (!near && s.blockers.blocked(pt.x, pt.z)) return false; // (not into a wall or a building)
+        jeepKit().park.put(pt);
+        return true;
+      }
       if (building) return putBuilding(pt);
       const target = where(pt, thing);
       return !!target && target.move();
@@ -133,11 +148,18 @@ export function stationLifting({ game, s, scene = null }) {
     canConfirm: () => !!building, // (a building or the ship gets a check mark; a tap anywhere else cancels)
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
+      if (jeeping) return Math.hypot(pt.x - L.jeepSpot().x, pt.z - L.jeepSpot().z) <= TUNING.jeep.snap; // (the square is the place it goes)
       if (building) return false; // (a building is set down with the check mark: a tap anywhere cancels)
       const target = where(pt, thing);
       return !!target && target.kind !== 'floor';
     },
     settle() {
+      if (jeeping) {
+        const { drive } = jeepKit();
+        drive.place(jeeping.x, jeeping.z, jeeping.turn);
+        jeepKit().jeep.position.y = 0;
+        return true;
+      }
       if (!building) return settle();
       L.apply(building.id, building.node); // (back where it stood)
       building.node.rotation.y = L.get(building.id).turn;
@@ -145,9 +167,11 @@ export function stationLifting({ game, s, scene = null }) {
       return true;
     },
     discard: () => flingAway(save, here),
-    canDiscard: () => !building && !save.hands?.who, // (cargo can be deleted; a chicken, a building and the ship never)
+    canDiscard: () => !building && !jeeping && !save.hands?.who, // (cargo can be deleted; a chicken, a building and the ship never)
     refuse: node => s.feel.shake(node),
     done(how) {
+      jeeping = null;
+      if (jeepKit()) jeepKit().floating = false;
       hover(null);
       s.cargo.forcing = false;
       building = null;

@@ -27,8 +27,10 @@ function footprint(id, slots = 4, r = TUNING.slots.r, ship = { w: 120, h: 120 })
   if (id === 'pen') return { w: TUNING.pen.width, d: TUNING.pen.depth, ox: 0, oz: 0 };
   if (id === 'dock') return { w: TUNING.dock.size, d: TUNING.dock.size, ox: 0, oz: 0 };
   if (id === 'changing-room') return { w: 110, d: 100, ox: 0, oz: 0 };
-  const half = TUNING.slots.pad / 2, bodyX = ship.w / 2, bodyZ = ship.h / 2, pts = Array.from({ length: slots }, (_, i) => ringAt(i, slots, 0, r));
-  const xs = [-bodyX, bodyX, ...pts.flatMap(p => [p.x - half, p.x + half])], zs = [bodyZ, ...pts.flatMap(p => [p.z - half, p.z + half])];
+  const half = TUNING.slots.pad / 2, bodyX = ship.w / 2, bodyZ = ship.h / 2, J = TUNING.jeep,
+    spotMid = -(r + half + J.spotGap + J.spotD / 2), pts = Array.from({ length: slots }, (_, i) => ringAt(i, slots, 0, r));
+  const xs = [-bodyX, bodyX, -J.spotW / 2, J.spotW / 2, ...pts.flatMap(p => [p.x - half, p.x + half])];
+  const zs = [bodyZ, spotMid - J.spotD / 2, ...pts.flatMap(p => [p.z - half, p.z + half])]; // (the ship, circles, the jeep's square)
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   return { w: x1 - x0, d: z1 - z0, ox: (x0 + x1) / 2, oz: (z0 + z1) / 2 };
 }
@@ -64,6 +66,20 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
     atShipBack: point => L.inFrame('ship', point).z < 0,
     // Slot i of the ship's row of n, on the floor, and the spot in front of the ship where he stands to climb in.
     slotRadius: () => radiusFor(shipSize().h),
+    // The jeep's parking square behind the ship, past its circles, as { x, z, w, d, turn } on the floor: w and d are as it lies on
+    // the floor (they swap when the ship is turned a quarter), turn is the way a jeep parked there faces (toward the ship).
+    jeepSpot() {
+      const J = TUNING.jeep, { turn } = L.get('ship'), mid = L.local('ship', [0, -(L.slotRadius() + TUNING.slots.pad / 2 + J.spotGap + J.spotD / 2)]);
+      const odd = sin(turn) !== 0;
+      return { x: mid.x, z: mid.z, w: odd ? J.spotD : J.spotW, d: odd ? J.spotW : J.spotD, turn };
+    },
+    // Where the jeep goes to climb into the ship: the foot of the ramp, the top of it at the tail, and inside the bay, as spots
+    // on the floor (the ramp is as long as TUNING.slots.ramp leaves it).
+    rampPoint: which => {
+      const tail = -shipSize().h / 2, ramp = TUNING.slots.ramp;
+      const z = { foot: tail - ramp + 4, hinge: tail, inside: tail + 60, approach: tail - ramp - 60 }[which];
+      return L.local('ship', [0, z]);
+    },
     // (pose: where the ship is held in the air, so the circles can follow it as it moves)
     slot: (i, n, pose = L.get('ship')) => { const p = ringAt(i, n, 0, L.slotRadius()); return L.local('ship', [p.x, p.z], pose); },
     // Where he stands to use slot i: in front of it (toward the front of the ship), not on it.

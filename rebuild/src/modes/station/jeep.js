@@ -8,15 +8,15 @@ import { TUNING } from './tuning.js';
 
 export function createStationJeep(scene, s, walker, jacket) {
   const jeep = makeJeep(scene), at = TUNING.jeep;
-  jeep.position.set(at.x, 0, at.z);
-  jeep.rotation.y = at.turn;
   const drive = createDrive(jeep, { blockers: s.blockers });
   let driving = false;
   // He cannot walk through the jeep, and the jeep does not stop itself while he drives it.
-  s.blockers.add({ get x() { return jeep.position.x; }, get z() { return jeep.position.z; }, r: at.solid, h: 60, open: () => driving });
+  const away = () => driving || api.floating || !!api.park?.busy; // (it is not in the way of itself while it moves)
+  s.blockers.add({ get x() { return jeep.position.x; }, get z() { return jeep.position.z; }, r: at.solid, h: 60, open: away });
   const api = {
     jeep,
     drive,
+    floating: false, // (held up by the force)
     get driving() {
       return driving;
     },
@@ -26,12 +26,13 @@ export function createStationJeep(scene, s, walker, jacket) {
       s.player.setEnabled(false);
       jeep.setDriver(jacket());
     },
-    leave() {
+    // Climbs out: beside the driver's door, or at `spot` ({ x, z }) when the jeep is going into the ship.
+    leave(spot = null) {
       driving = false;
       drive.stop();
       jeep.setDriver(null);
-      const side = Math.cos(jeep.rotation.y), back = -Math.sin(jeep.rotation.y); // (beside the driver's door, clear of it)
-      s.player.position.set(jeep.position.x + side * at.exit, 0, jeep.position.z + back * at.exit);
+      const side = Math.cos(jeep.rotation.y), back = -Math.sin(jeep.rotation.y);
+      s.player.position.set(spot ? spot.x : jeep.position.x + side * at.exit, 0, spot ? spot.z : jeep.position.z + back * at.exit);
       s.player.setEnabled(true);
     },
     update(dtMs) {
@@ -51,7 +52,11 @@ export function createStationJeep(scene, s, walker, jacket) {
 }
 
 // What a tap on the jeep does: walk to it and climb in; tap it again while he drives and he climbs out.
-export function addJeepTaps({ s, walker, on }) {
+// A press and hold lifts it with the force (never while he drives it, or while it is going into the ship).
+export function addJeepTaps({ s, walker, on, force }) {
   const kit = s.jeepKit;
-  on('jeep', { tap: () => (kit.driving ? kit.leave() : walker.goTo(kit.jeep.position, () => kit.board())) });
+  on('jeep', {
+    tap: () => (kit.driving ? kit.leave() : walker.goTo(kit.jeep.position, () => kit.board())),
+    hold: ({ gesture }) => !kit.driving && !kit.park.busy && !kit.park.inside && force.begin({ kind: 'jeep', node: kit.jeep }, gesture),
+  });
 }

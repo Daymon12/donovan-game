@@ -25,6 +25,7 @@ import { createDockGate } from './dock.js';
 import { stationBlockers } from './solids.js';
 import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
+import { createParking } from './jeep-park.js';
 import { TUNING } from './tuning.js';
 
 function buildStation(scene, game) {
@@ -36,6 +37,8 @@ function buildStation(scene, game) {
   ship = usable(save.shipParts || []) ? buildShip(scene, save.shipParts, { cell: TUNING.ship.cell })
     : buildHangarShip(scene, { cell: TUNING.ship.cell, drop: TUNING.ship.y - (6 * TUNING.ship.cell) / 40 });
   ship.position.y = TUNING.ship.y;
+  // A saved spot the ship no longer fits (it grew, S137): it goes back to its own place rather than half out of the room.
+  if (station.layout?.ship && !layout.fits('ship', layout.get('ship'))) delete station.layout.ship;
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
   player.position.set(TUNING.start.x, 0, TUNING.start.z);
@@ -55,6 +58,8 @@ export default {
         s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout);
         walker = createWalker(s.player, { blockers: s.blockers, ladders: deckLadders() });
         s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
+        s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
+        s.jeepKit.park.restore();
         follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera } });
         const actions = stationTaps(scene, game, s, walker, { ui, canvas });
         if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
@@ -67,6 +72,7 @@ export default {
         s?.actions?.touch.update(dtMs);
         walker?.update(dtMs);
         s?.jeepKit?.update(dtMs);
+        s?.jeepKit?.park?.update(dtMs);
         s?.pen.update(dtMs);
         s?.ship.hinges.forEach(h => h.update(dtMs));
         s?.dockGate.update(dtMs, s.player, s.sound);

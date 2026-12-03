@@ -1,0 +1,126 @@
+// The jeep and the ship (S139): the parking square behind the ship's cargo ramp (drawn as a white outline, it moves with the ship),
+// the jeep driving itself into the bay (it drives to the foot of the ramp, climbs it and goes in; the bay shuts and it is
+// inside) and out again (the bay opens, it backs down the ramp onto the square), and where the jeep is kept in the save
+// (core/home.js placeJeep): on its square, on the floor, or in the ship. The kit's drive (kit/jeep.js) does the ordinary driving.
+import { createGrid } from '../../kit/grid.js';
+import { jeepOf, placeJeep } from '../../core/home.js';
+import { TUNING } from './tuning.js';
+
+const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// Moves the jeep along points { x, z, y } at `speed`, its height following the points (a ramp); wheels turn as it goes (back:
+// reversing). done() runs at the last point.
+function createPath(jeep) {
+  let points = [], at = 0, back = false, done = null, along = 0;
+  return {
+    get active() {
+      return points.length > 0;
+    },
+    start(list, then, reverse = false) {
+      [points, at, back, done, along] = [list, 0, reverse, then, 0];
+      jeep.position.set(list[0].x, list[0].y, list[0].z);
+    },
+    update(dtMs) {
+      if (!points.length) return;
+      const from = points[at], to = points[at + 1], len = dist(from, to) || 1;
+      along = Math.min(len, along + (TUNING.jeep.speed * dtMs) / 1000);
+      const t = along / len;
+      jeep.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.z + (to.z - from.z) * t);
+      for (const w of jeep.wheels) w.rotation.x += ((back ? -1 : 1) * TUNING.jeep.speed * dtMs) / 12000;
+      if (along < len) return;
+      along = 0;
+      if (++at < points.length - 1) return;
+      points = [];
+      done?.();
+    },
+  };
+}
+
+export function createParking({ scene, s, game, kit }) {
+  const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station, grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep);
+  let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
+  const keep = () => game.keep?.();
+  const floorY = () => TUNING.ship.y - (6 * TUNING.ship.cell) / 40; // (the bay floor: where the ramp's hinge is)
+  const at = (which, y = 0) => ({ ...L.rampPoint(which), y });
+  const outline = () => grid.show([{ ...(({ x, z, w, d }) => ({ x, z, w, d }))(L.jeepSpot()), bad: false }]);
+  const park = (where, extra = {}) => placeJeep(save, { at: where, x: jeep.position.x, z: jeep.position.z, turn: jeep.rotation.y, ...extra }, here);
+  const api = {
+    kit,
+    get busy() {
+      return phase !== null;
+    },
+    get inside() {
+      return inside;
+    },
+    // Sets the jeep on its square, facing the ship, whatever way it was turned.
+    toSquare() {
+      const spot = L.jeepSpot();
+      drive.place(spot.x, spot.z, spot.turn);
+      jeep.position.y = 0;
+    },
+    // Where the jeep is saved to be when the station opens: on its square unless it was left on the floor or is in the ship.
+    restore() {
+      const saved = jeepOf(here);
+      if (saved?.at === 'ship') {
+        inside = true;
+        jeep.setEnabled(false);
+      } else if (saved?.at === 'floor') drive.place(saved.x, saved.z, saved.turn);
+      else api.toSquare();
+    },
+    // The jeep goes to the ship: to the foot of the ramp, up it and in; the bay shuts behind it.
+    driveIn() {
+      if (phase || inside) return;
+      s.ship.bay.set(true);
+      phase = 'approach';
+      drive.goTo(at('approach'));
+    },
+    // The jeep drives out of the bay, down the ramp and onto its square.
+    driveOut() {
+      if (phase || !inside) return;
+      s.ship.bay.set(true);
+      jeep.setEnabled(true);
+      inside = false;
+      phase = 'out';
+      const spot = L.jeepSpot(), y = floorY();
+      drive.place(at('inside').x, at('inside').z, spot.turn);
+      path.start([at('inside', y), at('hinge', y), at('foot'), { x: spot.x, z: spot.z, y: 0 }], () => {
+        phase = null;
+        api.toSquare();
+        park('square');
+        keep();
+      }, true);
+    },
+    // Lets go of a jeep that was moved with the force: onto the square if it was put near it (at the right angle), else where it is.
+    put(pt) {
+      const spot = L.jeepSpot();
+      if (dist(pt, spot) <= TUNING.jeep.snap) {
+        api.toSquare();
+        park('square');
+      } else {
+        drive.place(pt.x, pt.z, jeep.rotation.y);
+        jeep.position.y = 0;
+        park('floor');
+      }
+      keep();
+    },
+    update(dtMs) {
+      outline();
+      if (phase === 'approach' && dist(jeep.position, at('approach')) < 30) {
+        phase = 'in';
+        drive.place(at('approach').x, at('approach').z, L.jeepSpot().turn);
+        const y = floorY();
+        path.start([at('foot'), at('hinge', y), at('inside', y)], () => {
+          phase = null;
+          inside = true;
+          s.ship.bay.set(false);
+          jeep.setEnabled(false);
+          if (kit.driving) kit.leave(L.shipFront());
+          park('ship');
+          keep();
+        });
+      }
+      path.update(dtMs);
+    },
+  };
+  return api;
+}

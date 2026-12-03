@@ -7,6 +7,8 @@
 import { modelRoot, place, glow } from '../paint.js';
 import { hinge } from './bay.js';
 
+// The cargo opening, as drawn at 40 to a grid square: how wide and tall (the jeep has to fit through it, S137).
+export const BAY = Object.freeze({ w: 42, h: 40 });
 const LOOK = { grey: '#aeb4c0', steel: '#7d8594', dark: '#2a2f3c', glass: '#1b2638', orange: '#f28c28' };
 
 // cell: how many pixels one grid square is (the starter ship is three squares long). drop: how far the hinge of the ramp is above
@@ -23,8 +25,8 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   part(root, mat.grey, [34, 16, 112], [0, 0, -2]);
   part(root, mat.grey, [24, 12, 22], [0, -1, 60]); // (the nose)
   part(root, mat.orange, [30, 6, 56], [0, 9, 26]); // (the orange top in front of the hump)
-  part(root, mat.grey, [38, 18, 38], [0, 14, -22]); // (the hump behind the cockpit)
-  part(root, mat.grey, [30, 8, 14], [0, 24, -22], [0.35, 0, 0]);
+  part(root, mat.grey, [38, 24, 38], [0, 17, -22]); // (the hump behind the cockpit)
+  part(root, mat.grey, [30, 8, 14], [0, 31, -22], [0.35, 0, 0]);
   for (const side of [-1, 1]) part(root, mat.orange, [6, 22, 22], [side * 23, 18, -18], [0, 0, -side * 0.22]); // (the fins)
 
   // Swept wings, grey with orange tips.
@@ -35,18 +37,18 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
 
   // The back: two side pods with a dark slot each, and the cargo bay between them.
   for (const side of [-1, 1]) {
-    part(root, mat.grey, [26, 30, 36], [side * 30, 7, -52]);
-    part(root, mat.dark, [7, 18, 3], [side * 30, 8, -70.5]);
+    part(root, mat.grey, [24, 44, 36], [side * 33, 14, -52]);
+    part(root, mat.dark, [6, 24, 3], [side * 33, 16, -70.5]);
   }
-  part(root, mat.dark, [34, 28, 14], [0, 8, -60]); // (the opening)
-  part(root, mat.steel, [34, 4, 6], [0, -8, -68]); // (the sill)
-  const ramp = new BABYLON.TransformNode('ramp', scene), len = 30;
+  part(root, mat.dark, [BAY.w, BAY.h, 16], [0, 12, -60]); // (the opening: wide and tall enough for the jeep, and its gun)
+  part(root, mat.steel, [42, 4, 6], [0, -8, -68]); // (the sill)
+  const ramp = new BABYLON.TransformNode('ramp', scene), len = 36;
   ramp.parent = root;
   ramp.position.set(0, -6 * k, -70 * k);
-  part(ramp, mat.grey, [28, 2.5, len], [0, 0, -len / 2]);
-  for (const z of [0.3, 0.62]) part(ramp, mat.dark, [20, 0.6, 4], [0, 1.4, -len * z]);
+  part(ramp, mat.grey, [38, 2.5, len], [0, 0, -len / 2]);
+  for (const z of [0.3, 0.62]) part(ramp, mat.dark, [28, 0.6, 4], [0, 1.4, -len * z]);
   for (const x of [-1, 1]) {
-    const pin = place(M.CreateCylinder('hinge', { diameter: 4 * k, height: 5 * k, tessellation: 8 }, scene), mat.steel, ramp, x * 11 * k, 0, 0);
+    const pin = place(M.CreateCylinder('hinge', { diameter: 4 * k, height: 5 * k, tessellation: 8 }, scene), mat.steel, ramp, x * 15 * k, 0, 0);
     pin.rotation.z = Math.PI / 2;
   }
   const bay = hinge(ramp, Math.PI / 2, -Math.asin(Math.min(1, drop / (len * k)))); // (shut: standing up over the opening)

@@ -48,6 +48,7 @@ const FILES = [
   'src/modes/station/dock.js',
   'src/modes/station/feel.js',
   'src/modes/station/index.js',
+  'src/modes/station/jeep-park.js',
   'src/modes/station/jeep.js',
   'src/modes/station/ladders.js',
   'src/modes/station/launch.js',

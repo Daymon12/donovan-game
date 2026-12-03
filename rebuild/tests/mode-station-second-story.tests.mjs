@@ -1,7 +1,10 @@
 // Tests the station's second story and what moves things round it: the deck and its ladders (src/modes/station/deck.js,
-// src/modes/station/ladders.js, src/modes/station/jeep.js), climbing by tap, hold and jetpack, the ship's cargo bay and cockpit that open from its back
-// and front (kit/ship/bay.js), and the placement grid shown while a building is moved (kit/grid.js), with the station test world.
-import { run, assert, TUNING, enter, createLayout, fire } from './helpers/station-world.mjs';
+// src/modes/station/ladders.js, src/modes/station/jeep.js, src/modes/station/jeep-park.js), climbing by tap, hold and jetpack, the
+// ship's cargo bay and cockpit that open from its back and front (kit/ship/bay.js), and the placement grid shown while a building is
+// moved (kit/grid.js), with the station test world.
+import { run, assert, TUNING, enter, newSave, home, createLayout, fire } from './helpers/station-world.mjs';
+import { SIZE } from '../src/kit/jeep.js';
+import { BAY } from '../src/kit/ship/hangar.js';
 
 run({
   'the second story: a deck over the back wall, its railing with a gap at each ladder, two ladders (S125)': () => {
@@ -203,18 +206,18 @@ run({
   },
   'the jeep: tap it and he walks over and climbs in, taps and holds steer it, tap it again to climb out (S139)': () => {
     const { s, scene, place, tap, byKind } = enter();
-    const kit = s.jeepKit, jeep = kit.jeep, at = TUNING.jeep;
+    const kit = s.jeepKit, jeep = kit.jeep, at = s.layout.jeepSpot();
     assert.equal(byKind('jeep').length, 1, 'the jeep is in the station');
-    assert.deepEqual([jeep.position.x, jeep.position.z], [at.x, at.z], 'where tuning puts it');
+    assert.deepEqual([jeep.position.x, jeep.position.z], [at.x, at.z], 'parked on its square');
     tap(jeep);
     assert.equal(kit.driving, true, 'he climbed in');
     assert.equal(s.player.enabled, false, 'he is in the seat, not standing there');
     assert.equal(jeep.driver.enabled, true);
     const floor = scene.meshes.find(m => m.name === 'floor');
-    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: at.x - 250, y: 0, z: at.z + 200 } };
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: at.x - 150, y: 0, z: at.z - 120 } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
     for (let i = 0; i < 600; i++) place.update(16);
-    assert.ok(Math.hypot(jeep.position.x - (at.x - 250), jeep.position.z - (at.z + 200)) < 40, 'a tap on the floor drives it there');
+    assert.ok(Math.hypot(jeep.position.x - (at.x - 150), jeep.position.z - (at.z - 120)) < 40, 'a tap on the floor drives it there');
     assert.deepEqual([s.player.position.x, s.player.position.z], [jeep.position.x, jeep.position.z], 'the camera node goes with it');
     const stopped = [jeep.position.x, jeep.position.z];
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: stopped[0] + 200, y: 0, z: stopped[1] } };
@@ -227,5 +230,63 @@ run({
     assert.equal(kit.driving, false, 'tap it again and he climbs out');
     assert.equal(s.player.enabled, true);
     assert.ok(Math.hypot(s.player.position.x - jeep.position.x, s.player.position.z - jeep.position.z) > TUNING.jeep.solid, 'beside it, not inside it');
+  },
+  'the ship fits the jeep: its cargo opening is wider and taller than the jeep with its gun and chicken, and its ramp reaches the floor (S137)': () => {
+    const k = TUNING.ship.cell / 40;
+    assert.ok(BAY.w * k > SIZE.w && BAY.h * k > SIZE.h, 'the opening is bigger than the jeep');
+    const { s } = enter();
+    assert.ok(s.ship.size.h > SIZE.l * 2, 'and the ship is more than twice as long as the jeep');
+  },
+  'parking the jeep: tap the ship while driving and it drives up the ramp into the bay; tap the door and it drives out onto its square (S139)': () => {
+    const { s, place, tap } = enter();
+    const kit = s.jeepKit, park = kit.park, jeep = kit.jeep, L = s.layout, step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    const home = L.jeepSpot();
+    assert.deepEqual([jeep.position.x, jeep.position.z, jeep.rotation.y], [home.x, home.z, home.turn], 'it starts on its square, facing the ship');
+    tap(jeep);
+    assert.equal(kit.driving, true);
+    tap(s.ship, L.local('ship', [0, 40]));
+    step(1500);
+    assert.equal(park.inside, true, 'the jeep is in the ship');
+    assert.equal(jeep.enabled, false, 'out of sight inside it');
+    assert.equal(s.ship.bay.open, false, 'with the bay shut behind it');
+    assert.equal(kit.driving, false, 'and he is out, not stuck inside it');
+    assert.equal(s.player.enabled, true);
+    assert.equal(s.station.jeep.at, 'ship', 'saved: it is in the ship');
+    tap(s.ship, L.local('ship', [0, -60]));
+    step(1500);
+    assert.equal(park.inside, false, 'a tap on the door drove it out');
+    assert.equal(jeep.enabled, true);
+    assert.ok(Math.hypot(jeep.position.x - home.x, jeep.position.z - home.z) < 1 && jeep.position.y === 0, 'onto its square, on the floor');
+    assert.equal(s.station.jeep.at, 'square', 'saved: it is on its square');
+  },
+  'the jeep and the force: put near its square it snaps there at the right angle, whatever its angle; elsewhere it stays (S139)': () => {
+    const { s, scene, place, gesture, moveTo, tap } = enter();
+    const kit = s.jeepKit, jeep = kit.jeep, L = s.layout, home = L.jeepSpot();
+    kit.drive.place(home.x - 250, home.z + 60, 2.3); // (somewhere else, turned any way)
+    gesture('hold', jeep);
+    assert.equal(s.force.active, true, 'the jeep is lifted');
+    moveTo(jeep, home.x + 40, home.z - 30); // (near the square, not on it)
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let i = 0; i < 40; i++) place.update(16);
+    assert.equal(s.force.active, false, 'let go near the square: it is put down');
+    assert.deepEqual([jeep.position.x, jeep.position.z, jeep.rotation.y, jeep.position.y], [home.x, home.z, home.turn, 0],
+      'snapped onto the square, facing the ship');
+    assert.equal(s.station.jeep.at, 'square');
+    gesture('hold', jeep);
+    moveTo(jeep, home.x - 220, home.z + 120);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    for (let i = 0; i < 40; i++) place.update(16);
+    const there = { x: home.x - 220, z: home.z + 120 };
+    assert.ok(Math.abs(jeep.position.x - there.x) < 2 && Math.abs(jeep.position.z - there.z) < 2, 'far from the square: where it is put');
+    assert.equal(s.station.jeep.at, 'floor');
+    assert.ok(scene && tap, 'ok');
+  },
+  'a saved ship spot that no longer fits goes back to its own place, so the parking square is never outside the room (S137)': () => {
+    const save = newSave();
+    home.homeOf(save).layout = { ship: { x: 410, z: 146, turn: -Math.PI / 2 } };
+    const { s } = enter(save);
+    const spot = s.layout.jeepSpot(), { width, depth } = TUNING.room;
+    assert.deepEqual([s.ship.position.x, s.ship.position.z], [TUNING.ship.x, TUNING.ship.z], 'back where it stands by default');
+    assert.ok(Math.abs(spot.x) < width / 2 && Math.abs(spot.z) < depth / 2, 'and its parking square is inside the room');
   },
 });

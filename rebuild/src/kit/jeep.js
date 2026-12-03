@@ -9,6 +9,8 @@ import { makeHen } from './hen.js';
 
 export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, accel: 900, radius: 34, near: 6, slowBy: 4 });
 const SEAT = [-11, 0, 9]; // (where the driver sits, in the jeep's own frame: his feet are at the floor and his hips on the seat)
+// How big the jeep is, with its gun and the chicken on it: what a ship's cargo bay has to fit (S137).
+export const SIZE = Object.freeze({ w: 58, h: 80, l: 108 });
 const GUN_Z = -28.5; // (the gun's post: the middle of the truck bed)
 
 const PAINT = { green: '#4f7a32', orange: '#e07b1a' };
