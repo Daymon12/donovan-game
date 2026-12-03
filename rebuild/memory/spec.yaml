@@ -1784,37 +1784,61 @@ ideas:
     date: 2026-12-03
     area: whole-game
     kind: rule
-    status: raw
+    status: built
+    step: R6
+    want: "A chicken of rank 2 or more (DRIVE_RANK) is a veteran: it can swap seats with him in the jeep and take the wheel; younger ones stay on the gun"
+    questions: none
+    seen_when: "the jeep's own chicken is rank 2: tap the jeep while driving and it swaps to the wheel (S183); a rank 0 or 1 chicken does not"
   - id: S185
     said: "if there is a target like a zombie and you click it when driving the chicken will focus on that one until it dies or you click another. when the chicken kills the target it goes back to shooting the closes target to the jeep."
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "In the jeep, tap a target (a zombie, or the station's practice targets) and the chicken on the gun shoots that one until it is destroyed or you tap another; then it goes back to shooting the target nearest the jeep. Tapping a target never steers the jeep there"
+    questions: none
+    seen_when: "drive the jeep near the station's targets: the chicken shoots the nearest; tap a farther one and it turns and shoots that one until it breaks, then back to the nearest"
   - id: S186
     said: "also the chicken will follow you around if you get out, and go like 10ft away. if you stay close he will stay inside the jeep and shoot. if you get close again he will hop into the turrent."
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "Get out of the jeep and stay near it, and the chicken stays on the gun shooting; walk more than about 10 ft (100 units) away and it hops out and follows you a short way behind; come back near the jeep and it hops back onto the turret. Get back in the jeep while it follows and it hops back in too"
+    questions: none
+    seen_when: "climb out and stand by the jeep: the chicken stays on the gun; walk across the room: it hops down and follows; walk back to the jeep: it hops onto the gun"
   - id: S187
     said: "if you go to the chicken coupe he will follow you inside, and will stay in the chicken coupe unless you pick him up by clicking him and taking him out of the chicken coupe area. set him down outside the coupe he will follow you."
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "The coop is the pen: walk into it with the chicken following and it follows you in and stays there with the pen's hens (saved as in the pen). Tap it to pick it up and carry it out; set it down outside the pen and it follows you again"
+    questions: "Only the jeep's own chicken follows, or any chicken you set down outside the pen?"
+    seen_when: "walk into the pen with the chicken following: it stays inside when you leave; tap it, carry it out, set it down on the floor: it follows you"
   - id: S188
     said: "get into the ship he will be part of the loading animation. he goes into the back of the hull. and takes up a slot, 5 chickens max per slot."
     date: 2026-12-03
     area: whole-game
     kind: change
-    status: raw
+    status: planned
+    step: R6
+    want: "Get into the ship with a chicken following and it is part of the loading animation: it hops into the back of the hold and takes up a ship slot. Chickens share a slot, 5 to a slot (each one still a named individual); this changes S34"
+    questions: none
+    seen_when: "with the chicken following, tap the ship: it hops up the ramp into the back of the hold with the crates and shows in a slot; five chickens fill one slot"
   - id: S189
     said: "have 3 targets in the space station that you click in the jeep the chicken will shoot at it. i want to test it out"
     date: 2026-12-03
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "Three practice targets stand in the station: tap one from the jeep and the chicken shoots it; a few hits break it, and it comes back after a while so you can keep testing"
+    questions: none
+    seen_when: "three targets on the station floor; in the jeep, the chicken shoots them and they break and come back"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02
