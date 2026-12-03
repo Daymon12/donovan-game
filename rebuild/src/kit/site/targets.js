@@ -21,9 +21,9 @@ function makeTarget(scene) {
   return node;
 }
 
-export function createTargets(scene, blockers = null) {
+export function createTargets(scene, blockers = null, spots = TUNING.targets.at) {
   const T = TUNING.targets;
-  const all = T.at.map(([x, z]) => {
+  const all = spots.map(([x, z]) => {
     const node = makeTarget(scene);
     node.position.set(x, 0, z);
     const target = { x, z, r: T.r, node, hits: 0, gone: 0, pop: 0 };

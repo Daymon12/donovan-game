@@ -1,0 +1,121 @@
+// A landing site (S213): the dock where a ship parks, with everything round it: the ship and its scaffold, the circles and parking
+// squares, the jeep and trailer, the crates, the chickens and the player, with the same taps everywhere. The station is the first
+// one; a planet builds one on its own ground (S212). createSite(world, options) sets it all up and gives the site's parts (s);
+// updateSite(s, follow, dtMs) runs it each frame. options:
+//   ground(layout): builds the floor and what stands on it, giving { rooms } (the station's room, or a planet's land);
+//   site: { ids, bounds } for the layout (layout.js); solids: what else blocks the way (a planet's trees and rocks);
+//   targets: where the jeep's practice targets stand; addOns(s): the place's own extras, each with update(dtMs) (the station's doors).
+import { makePerson } from '../person.js';
+import { buildShip } from '../ship/model.js';
+import { BAY, buildHangarShip } from '../ship/hangar.js';
+import { usable } from '../ship/parts.js';
+import { createWalker } from '../walker.js';
+import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
+import { attachGestures } from '../controls/gestures.js';
+import { homeOf, looseOf } from '../../core/home.js';
+import { buildScaffold } from './scaffold.js';
+import { createPen } from './pen.js';
+import { createCargo } from './cargo.js';
+import { createFeel } from './feel.js';
+import { stationTaps, jacketColor } from './taps.js';
+import { createDockGate } from './dock.js';
+import { stationBlockers } from './solids.js';
+import { addShuttleCollision } from './ship-physics.js';
+import { createLayout } from './layout.js';
+import { createStationJeep } from './jeep.js';
+import { createTargets } from './targets.js';
+import { createFollowers, jeepHen } from './follower.js';
+import { createFlock } from './flock.js';
+import { createJeepFlock } from './jeep-flock.js';
+import { createStationTrailer } from './trailer.js';
+import { createStationParkingPads } from './parking-pads.js';
+import { createParking } from './jeep-park.js';
+import { createLoading } from './loading.js';
+import { createFlight } from './flight.js';
+import { createInspection } from './inspection.js';
+import { snapLoose } from './snap.js';
+import { TUNING } from './tuning.js';
+
+function buildGround(scene, game, { ground, site }) {
+  const { lists, save } = game, station = homeOf(save);
+  let ship = null; // (built below: the layout asks how long it is)
+  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 },
+    () => ship?.parts.length ? 70 : TUNING.hold.jeepDepth, () => !ship?.parts.length, site);
+  const room = ground(layout);
+  // The starter ship has the hangar look (S136); a ship the player built keeps its own parts.
+  ship = usable(save.shipParts || []) ? buildShip(scene, save.shipParts, { cell: TUNING.ship.cell })
+    : buildHangarShip(scene, { cell: TUNING.ship.cell, drop: TUNING.ship.y + BAY.hinge * TUNING.ship.cell / 40 });
+  ship.position.y = TUNING.ship.y;
+  // A saved spot the ship no longer fits (it grew, S137): it goes back to its own place rather than half out of the room.
+  if (station.layout?.ship && !layout.fits('ship', layout.get('ship'))) delete station.layout.ship;
+  layout.apply('ship', ship);
+  const player = makePerson(scene, { jacket: jacketColor(lists, save) });
+  player.position.set(TUNING.start.x, 0, TUNING.start.z);
+  const pen = createPen(scene, save.chickens, { layout });
+  pen.sync(station.pen, layout.shipFront()); // they walk home from the ship (S6)
+  ship.bay.set(true, true); // (the bin starts open: a new player sees the circles)
+  const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [], layout, binOpen: () => ship.bay.open });
+  return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
+}
+
+function addParts(scene, game, s, walker, { targets }) {
+  s.walker = walker; // (the landing sends him along the scaffold, loading.js)
+  s.targets = createTargets(scene, s.blockers, targets); // (for the jeep's chicken to shoot, S189)
+  s.followers = createFollowers(scene, s); // (chickens following him on foot, S186)
+  s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
+  s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
+  s.jeepKit.park.restore();
+  s.jeepHen = jeepHen({ s, kit: s.jeepKit, followers: s.followers });
+  s.flock = createFlock(s, game);
+  s.trailer = createStationTrailer(scene, s, game);
+  s.jeepFlock = createJeepFlock(scene, s, game);
+  s.loading = createLoading({ scene, s, game });
+  s.flight = createFlight({ s, scene });
+  s.inspection = createInspection(scene, s, game.lists);
+  s.parkingPads = createStationParkingPads(scene, s);
+}
+
+// world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
+export function createSite({ scene, canvas, ui, game, cleanup }, { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [] }) {
+  const s = buildGround(scene, game, { ground, site });
+  const starter = s.ship.parts.length === 0;
+  s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout, starter, solids);
+  if (starter) addShuttleCollision(s.blockers, s);
+  s.scaffold = starter ? buildScaffold(scene, s) : null;
+  const walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
+  addParts(scene, game, s, walker, { targets });
+  s.addOns = addOns(s);
+  if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
+  // (aboard, the camera rises with the ship as it flies up, S176)
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
+  const follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera }, height });
+  const actions = stationTaps(scene, game, s, walker, { ui, canvas });
+  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
+  s.actions = actions;
+  actions.pinch(g => follow.zoom(g.scale)); // (pinch or wheel zooms the view, S113)
+  s.sound = game.sound;
+  return { s, follow };
+}
+
+export function updateSite(s, follow, dtMs) {
+  s.actions?.touch.update(dtMs);
+  if (!s.aboard && !s.exiting) s.walker.update(dtMs);
+  for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
+  s.trailer.update();
+  s.parkingPads.update();
+  for (const part of [s.flight, s.loading, s.pen, s.targets, ...s.addOns]) part.update(dtMs);
+  s.jeepHen.update();
+  for (const part of [s.flock, s.jeepFlock, s.followers]) part.update(dtMs);
+  s.ship.hinges.forEach(h => h.update(dtMs));
+  s.dockGate.update(dtMs, s.player, s.sound);
+  s.feel.update(dtMs);
+  s.force?.update(dtMs);
+  s.scaffold?.update();
+  follow.reach(s.aboard ? TUNING.camera.flying : TUNING.camera.farthest);
+  if (s.ship.pilot) { // (he sits in the cockpit while he is aboard, in his own jacket, S174)
+    s.ship.pilot.setEnabled(!!s.aboard);
+    s.ship.pilot.jacket.diffuseColor = s.player.jacket.diffuseColor;
+  }
+  follow.update(dtMs);
+  s.inspection.update();
+}

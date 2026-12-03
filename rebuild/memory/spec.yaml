@@ -2069,7 +2069,8 @@ ideas:
     date: 2026-12-03
     area: farm
     kind: feature
-    status: agreed
+    status: built
+    step: R6
     want: "On chicken planet's dirt yard (upper right) stands a dock laid out like the station's: scaffold, ramp squares and circles. You arrive flying the ship with the jeep and trailer hitched, 4 crates in the trailer and 6 in the hold (2 with 5 chickens each, 4 empty), and land by flying to the dock and docking as in the station"
     questions: none
     seen_when: "through the farm door you are flying over the land; fly to the dock on the dirt and the ship docks, lands and unloads like at the station"
@@ -2082,6 +2083,22 @@ ideas:
     want: "The dock is one shared part (kit), not the station's own: it can be built wherever you can land on any planet, and entering a planet means arriving in flight and docking there"
     questions: "Which planets allow a dock, and where on each?; what does building a dock cost?"
     seen_when: "the station and chicken planet both use the same dock; a test builds one on a new place"
+  - id: S214
+    said: "i want like a think starwars warp light speed sequence where the ship appears like its going really fast then has come to a stop from light speed. fly around like you do at the space station. land if you want too on the dock."
+    date: 2026-12-03
+    area: planets
+    kind: feel
+    status: built
+    step: R6
+    want: "Arriving at a planet, the ship drops out of light speed: streaks of light rush past, the ship shoots in stretched and fast and brakes to a stop over the land; then he flies it round as at the station and lands on a dock if he wants"
+    questions: none
+    seen_when: "go through the chicken planet door: light streaks, the ship shoots in and stops over the land, then flies where you tap"
+  - id: S215
+    said: "There could be more than one dock to land on, at different parts of the planet."
+    date: 2026-12-03
+    area: planets
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

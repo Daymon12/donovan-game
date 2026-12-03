@@ -2,7 +2,12 @@
 // with rocks in it, tileRandom). Change the land here, never in the code. Sizes are the old farm's, in ground units.
 export const TUNING = Object.freeze({
   tile: 60, // (the land is squares this big: the yard is dirt squares, the forest one tree a square)
-  yard: { cols: 17, rows: 9 }, // (the open dirt yard you start with, its middle at 0, 0; nothing on it yet)
+  yard: { cols: 17, rows: 15 }, // (the open dirt yard you start with, its middle at 0, 0: deep enough for the dock, S212)
+  // The dock on the yard (S212): where the ship parks (its nose to the back, near the right side), where the jeep's and trailer's
+  // own white squares stand, and where the ship is flying when he arrives (high over the yard's front).
+  dock: { ship: { x: 310, z: 150, turn: 0 }, jeep: { x: -40, z: -150, turn: 0 }, trailer: { x: 80, z: -300, turn: 0 }, arrive: { x: -200, z: -250 } },
+  // What he arrives with (S212): 4 crates in the trailer, and in the ship 2 boxes of 5 chickens and 4 empty berths.
+  load: { trailer: [['rock', 5], ['rock', 5], ['rock', 3], ['rock', 3]], henBoxes: 2, hensPerBox: 5 },
   stream: { gap: 30, width: 80, bank: 12, ripples: 14, flow: 0.04 }, // (down the yard's left side, flowing towards you)
   // How many squares of forest stand round the yard each way (the old farm's land went on past the right and below the screen),
   // and how many of those you can walk into (none: the forest is thick; edge: squares past the last tree that are still land).
@@ -11,5 +16,4 @@ export const TUNING = Object.freeze({
   rocks: { size: 14, solid: 11 },
   look: { sky: '#bfe3f5', grass: '#7cb850', dirt: '#c9a46b', water: '#3b8fd4', ripple: '#d8f1ff', bank: '#7a6a52', trunk: '#6b4a2b',
     rock: '#8d939c', greens: ['#3f7d3a', '#2f6a35', '#4f9045', '#26592e', '#5a9440', '#3a7a55'] },
-  camera: { distance: 900, farthest: 1800, beta: 0.62 },
 });

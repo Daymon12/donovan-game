@@ -53,6 +53,11 @@ export const TUNING = Object.freeze({
   // Flying the ship round the station (S172): its speed, how fast it turns and speeds up or slows, how high it flies out in space
   // (over the walls), how far from its dock it gets there, how near its dock it docks, and how long docking and landing take.
   flight: { speed: 480, turn: 2.4, accel: 420, brake: 500, coast: 160, cruise: 520, rise: 500, reach: 110, dockMs: 1800 },
+  // Dropping out of light speed on arriving at a planet (S214): how long it takes, how far behind it starts, how long it is stretched
+  // at full speed, and its streaks of light: how many, how thick and long, how far round the ship (inner to outer), how far ahead of
+  // it and behind it they run, how fast they rush past, and their colours.
+  warp: { ms: 2600, far: 5000, stretch: 4, streaks: 180, thick: 6, length: 1400, inner: 90, outer: 900, ahead: 1800, behind: 4200, rush: 1.2,
+    colors: ['#ffffff', '#cfe6ff', '#9fd0ff'] },
   // Shake: a move that cannot happen shakes the thing that refused it, this far and this fast.
   feel: { shake: 0.12, shakeMs: 400 },
   // What the station adds to the kit's force (S111): how near a spot a crate snaps, how near the ship counts as over it,

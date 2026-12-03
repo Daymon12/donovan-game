@@ -6,17 +6,18 @@
 // While it flies, its scaffold stays at the dock, the jeep in its hold rides along out of sight, and what is solid round the dock
 // is not there (s.shipFloating), as when the force lifts it.
 import { createDrive } from '../jeep.js';
+import { createWarp } from './warp.js';
 import { TUNING } from './tuning.js';
 
 const ease = t => t * t * (3 - 2 * t);
 const turnTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
 
-export function createFlight({ s }) {
+export function createFlight({ s, scene = null }) {
   const F = TUNING.flight, ship = s.ship;
   ship.wheels ??= []; // (the drive spins wheels: a ship has none)
   const drive = createDrive(ship, { canDrive: () => true,
     tuning: { speed: F.speed, turn: F.turn, accel: F.accel, brake: F.brake, coast: F.coast, near: 10, slowBy: 2 } });
-  let state = 'docked', out = false, t = 0, from = null;
+  let state = 'docked', out = false, t = 0, from = null, warp = null;
   const dock = () => s.layout.get('ship');
   const away = () => Math.hypot(ship.position.x - dock().x, ship.position.z - dock().z);
   const hover = () => TUNING.ship.y + TUNING.ship.lift;
@@ -68,13 +69,34 @@ export function createFlight({ s }) {
     get moving() {
       return state === 'flying' && drive.moving;
     },
+    // Coming in from space (S212): he is aboard, high over at ({ x, z }) and flying, with the bay shut, until he flies it to its dock.
+    // It drops out of light speed first (S214): it shoots in and stops over at, and only then does it take a tap.
+    arrive(at, { lightSpeed = true } = {}) {
+      s.aboard = true;
+      s.player.setEnabled(false);
+      s.ship.canopy.set(false);
+      s.ship.bay.set(false, true);
+      s.cargo.refresh();
+      ship.position.set(at.x, F.cruise, at.z);
+      launch();
+      out = true;
+      if (!lightSpeed || !scene) return;
+      state = 'arriving';
+      warp = createWarp(scene, ship, { x: at.x, y: F.cruise, z: at.z });
+    },
     // A tap or a held finger while he is aboard: fly there (the first one takes it off its spot).
     goTo(point) {
-      if (!s.aboard || state === 'docking' || !point || s.loading.busy) return;
+      if (!s.aboard || state === 'docking' || state === 'arriving' || !point || s.loading.busy) return;
       if (state === 'docked') launch();
       drive.goTo(point);
     },
     update(dtMs) {
+      if (state === 'arriving') { // (the camera waits where it will stop, and watches it shoot in)
+        warp.update(dtMs);
+        s.player.position.set(warp.to.x, 0, warp.to.z);
+        if (warp.done) [state, warp] = ['flying', null];
+        return drive.place(ship.position.x, ship.position.z, ship.rotation.y);
+      }
       if (state === 'flying') {
         drive.update(dtMs);
         const high = hover() + (F.cruise - hover()) * ease(Math.min(1, away() / F.rise)); // (up over the walls, away from the dock)

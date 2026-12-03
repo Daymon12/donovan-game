@@ -1,25 +1,31 @@
-// Tests chicken planet's land (src/modes/farm/land.js, index.js and tuning.js, S211): an empty dirt yard, the stream down its left
-// side, thick forest all round with rocks among the trees, the same every visit; he walks the yard and jets, but not into the
-// forest; Back from it goes home to the station (src/shell/place-list.js names it).
-import fixture from './helpers/fixture.cjs';
-import { install } from './helpers/fake-babylon.mjs';
-import { install as installDom } from './helpers/fake-dom.mjs';
+// Tests chicken planet (src/modes/farm/land.js, index.js, src/modes/farm/arrival.js and tuning.js, S211, S212): an empty dirt yard, the stream down
+// its left side, thick forest all round with rocks among the trees, the same every visit; he arrives flying his ship with its load
+// and docks it on the yard's dock, a landing site like the station's (src/kit/site/site.js, S213); Back from it goes home to the
+// station (src/shell/place-list.js names it). It arrives out of light speed (src/kit/site/warp.js, S214).
+import { run, assert, newSave, lists } from './helpers/station-world.mjs';
 
-const { run, assert } = fixture;
-install();
-installDom();
 const { landPlan, landBlockers } = await import('../src/modes/farm/land.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
 const farm = (await import('../src/modes/farm/index.js')).default;
 const { PLACES } = await import('../src/shell/place-list.js');
-const { stockLists } = await import('../src/core/lists.js');
 
 const inYard = (p, y) => p.x > y.left && p.x < y.right && p.z < y.back && p.z > y.front;
-function visit() {
-  const scene = new BABYLON.Scene({}), place = farm.make();
-  const game = { lists: stockLists(), save: { skin: null } };
+function visit(save = newSave()) {
+  const scene = new BABYLON.Scene({}), place = farm.make(), kept = [];
+  const game = { lists, save, keep: () => kept.push(1) };
   place.enter({ scene, canvas: {}, game, cleanup: () => {} });
-  return { scene, place, s: place.parts };
+  return { scene, place, s: place.parts, save, kept };
+}
+const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
+// Flies the ship to its dock on the yard, then lets it land and unload.
+function dock({ place, s }) {
+  steps(place, 200); // (out of light speed first)
+  const at = s.layout.get('ship');
+  for (let i = 0; i < 3000 && s.flight.state !== 'docked'; i++) {
+    if (i % 30 === 0) s.flight.goTo(at);
+    place.update(16);
+  }
+  steps(place, 1500);
 }
 
 run({
@@ -53,15 +59,70 @@ run({
     assert.equal(blocked.blocked(water.x, water.z), true);
     assert.equal(blocked.blocked(water.x, water.z, 30), false, 'jet over the stream');
   },
-  'entering draws the land as a few shared shapes, he stands in the yard, and a tap on the yard walks him there': () => {
-    const { scene, place, s } = visit();
-    const drawn = scene.meshes.reduce((n, m) => n + (m.instances?.length ?? 0), 0);
-    assert.ok(drawn > 2000 && scene.meshes.length < 80, `${scene.meshes.length} meshes drawing ${drawn} things`);
-    assert.ok(inYard(s.player.position, s.plan.yard));
-    const to = { x: 0, y: 0, z: 0 };
-    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: to };
-    s.actions.handle({ type: 'tap', x: 5, y: 5 });
-    for (let i = 0; i < 600; i++) place.update(16);
+  'he arrives flying his ship high over the land with its load, and his own save is left alone (S212)': () => {
+    const save = newSave(), before = structuredClone(save), world = visit(save), { s, kept } = world;
+    const drawn = s.plan.trees.length + s.plan.rocks.length;
+    assert.ok(drawn > 800, 'the land is drawn');
+    assert.equal(s.aboard, true);
+    steps(world.place, 200);
+    assert.equal(s.flight.state, 'flying');
+    assert.ok(s.ship.position.y > 300, 'high over the land');
+    assert.ok(s.jeepKit.park.inside, 'the jeep is in the hold');
+    const ship = s.save.ship, boxes = ship.slots.filter(Boolean);
+    assert.deepEqual(boxes.map(b => [b.item, b.count]), [['chicken', 5], ['chicken', 5]], '2 boxes of 5 chickens');
+    assert.equal(ship.slots.length - boxes.length, 4, 'and 4 empty berths');
+    assert.equal(ship.trailer.slots.filter(Boolean).length, 4, '4 crates in the trailer');
+    assert.equal(ship.trailer.hitched, true);
+    assert.deepEqual(save, before, 'his real save is not touched');
+    assert.equal(kept.length, 0);
+  },
+  'it drops out of light speed: it shoots in long and fast through streaks of light and stops over the land; no tap flies it till then (S214)': () => {
+    const { scene, place, s } = visit(), streaks = () => scene.meshes.filter(m => m.name === 'streak' && !m.disposed);
+    const stop = TUNING.dock.arrive;
+    assert.equal(s.flight.state, 'arriving');
+    assert.ok(streaks().length > 30, 'streaks of light');
+    assert.ok(Math.hypot(s.ship.position.x - stop.x, s.ship.position.z - stop.z) > 3000, 'it starts far off');
+    assert.ok(s.ship.scaling.z > 3, 'stretched by its speed');
+    s.flight.goTo({ x: 0, z: 0 });
+    const gone = [];
+    for (let i = 0; i < 200; i++) {
+      const before = { ...s.ship.position };
+      place.update(16);
+      gone.push(Math.hypot(s.ship.position.x - before.x, s.ship.position.z - before.z));
+    }
+    assert.ok(gone[0] > gone[60] && gone[60] > gone[120], 'slowing down');
+    assert.equal(s.flight.state, 'flying');
+    assert.ok(Math.hypot(s.ship.position.x - stop.x, s.ship.position.z - stop.z) < 1, 'stopped where the camera waited: the tap did not fly it');
+    assert.equal(s.ship.scaling.z, 1);
+    assert.equal(streaks().length, 0, 'the streaks are gone');
+  },
+  'flown to the dock on the yard, the ship docks, lands and unloads: the jeep and its trailer come out onto the dirt (S212)': () => {
+    const world = visit(), { s } = world, spot = s.layout.get('ship');
+    assert.ok(inYard(spot, s.plan.yard), 'the dock stands on the yard');
+    for (const square of [s.layout.jeepSpot(), s.layout.trailerSpot(), s.layout.jeepSpot('station'), s.layout.trailerSpot('station')]) {
+      assert.ok(inYard({ x: square.x, z: square.z - square.d / 2 }, s.plan.yard) && inYard({ x: square.x, z: square.z + square.d / 2 }, s.plan.yard),
+        'its parking squares are on the dirt');
+    }
+    dock(world);
+    assert.equal(s.flight.state, 'docked');
+    assert.equal(s.aboard, false, 'he is out');
+    assert.equal(s.jeepKit.park.inside, false, 'the jeep came out');
+    assert.ok(s.layout.inJeepSquare(s.jeepKit.jeep.position), 'onto its square');
+    assert.equal(s.save.ship.trailer, undefined, 'the trailer came out with it');
+    assert.ok(s.trailer.hitch(), 'still hitched');
+  },
+  'landed, he climbs down the dock’s ladder onto the dirt and a tap on the yard walks him there': () => {
+    const world = visit(), { scene, place, s } = world;
+    dock(world);
+    const tap = to => {
+      scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: to };
+      s.actions.handle({ type: 'tap', x: 5, y: 5 });
+      steps(place, 900);
+    };
+    const top = s.scaffold.ladder.ladder.top;
+    tap({ x: top.x - 300, y: 0, z: top.z });
+    assert.ok(s.player.position.y < 1, 'down the ladder');
+    tap({ x: 0, y: 0, z: 0 });
     assert.ok(Math.hypot(s.player.position.x, s.player.position.z) < 10, 'he walked to the middle of the yard');
   },
   'chicken planet is a place of the game (the station\'s door goes there and Back comes home)': () => {

@@ -2,7 +2,8 @@
 // open dirt yard with nothing on it yet, a stream down its left side, and thick forest all round with rocks among the trees, the
 // same every visit (tileRandom). landPlan() is where everything stands (plain data: tests read it); buildLand(scene, plan) draws
 // it, the trees and rocks as instances of a few shared shapes so a thousand of them draw fast; landBlockers(plan) is what he
-// cannot walk through: the forest (or fly over), the rocks and the stream (he can jet over those).
+// cannot walk through: the forest (or fly over), the rocks and the stream (he can jet over those); landSolids(plan) is the same
+// as a list, for a landing site's own blockers (S212).
 import { createBlockers } from '../../kit/collide.js';
 import { modelRoot, place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
@@ -40,15 +41,19 @@ export function landPlan() {
   return { yard, stream, trees, rocks, limits, treeAt: (x, z) => wood.get(square(x, z)) ?? null };
 }
 
-export function landBlockers(plan) {
-  const blockers = createBlockers(plan.limits), { stream } = plan;
-  blockers.add({ x: 0, z: 0, r: 1, h: T.trees.tall, contains: (x, z) => {
+export function landSolids(plan) {
+  const { stream } = plan, { minZ, maxZ } = plan.limits;
+  const forest = { x: 0, z: 0, r: 1, h: T.trees.tall, contains: (x, z) => {
     const tree = plan.treeAt(x, z);
     return !!tree && Math.hypot(x - tree.x, z - tree.z) < T.trees.solid;
-  } });
-  for (const rock of plan.rocks) blockers.add({ x: rock.x, z: rock.z, r: T.rocks.solid * rock.size, h: 14 * rock.size });
-  const { minZ, maxZ } = plan.limits;
-  blockers.add({ x: (stream.left + stream.right) / 2, z: (minZ + maxZ) / 2, w: stream.right - stream.left, d: maxZ - minZ, h: 12 });
+  } };
+  const rocks = plan.rocks.map(rock => ({ x: rock.x, z: rock.z, r: T.rocks.solid * rock.size, h: 14 * rock.size }));
+  return [forest, ...rocks, { x: (stream.left + stream.right) / 2, z: (minZ + maxZ) / 2, w: stream.right - stream.left, d: maxZ - minZ, h: 12 }];
+}
+
+export function landBlockers(plan) {
+  const blockers = createBlockers(plan.limits);
+  landSolids(plan).forEach(solid => blockers.add(solid));
   return blockers;
 }
 

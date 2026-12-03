@@ -59,20 +59,22 @@ function crateSolids(add, getSlots, getLoose) {
 
 // getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getSlots() and
 // getLoose(): what is on each floor spot and on the open floor, asked each step too. L: where each building stands.
-export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => [], L = createLayout(), starter = false) {
-  const { width, depth } = TUNING.room, m = T.margin;
-  const blockers = createBlockers({ minX: -width / 2 + m, maxX: width / 2 - m, minZ: -depth / 2 + m, maxZ: depth / 2 - m });
+// solids: what else stands on this site's floor (a planet's trees, rocks and water, S213), each as kit/collide.js takes it.
+export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => [], L = createLayout(), starter = false, solids = []) {
+  const { minX, maxX, minZ, maxZ } = L.bounds, m = T.margin;
+  const blockers = createBlockers({ minX: minX + m, maxX: maxX - m, minZ: minZ + m, maxZ: maxZ - m });
   const add = solid => blockers.add(solid);
   if (!starter) add({ get x() { return L.get('ship').x; }, get z() { return L.get('ship').z; }, r: T.ship.r, h: T.ship.h });
-  boothSides(add, L);
-  penSides(add, L);
-  dockSides(add, getGate, L);
+  if (L.has('changing-room')) boothSides(add, L);
+  if (L.has('pen')) penSides(add, L);
+  if (L.has('dock')) dockSides(add, getGate, L);
+  solids.forEach(add);
   crateSolids(add, getSlots, getLoose);
   return blockers;
 }
 
 const inBox = (p, b) => Math.abs(p.x - b.x) < b.w / 2 && Math.abs(p.z - b.z) < b.d / 2;
-export const inPen = (point, layout) => inBox(point, layout.box('pen'));
+export const inPen = (point, layout) => layout.has('pen') && inBox(point, layout.box('pen'));
 
 // Look for a clear retreat, starting directly away from the source of the scare.
 export function escapePoint(at, from, reach, clear) {
@@ -87,6 +89,7 @@ export function escapePoint(at, from, reach, clear) {
 export function penRoute(from, to, L = createLayout()) {
   const pen = L.get('pen'), dir = L.across('pen'), half = TUNING.pen.width / 2;
   const at = d => ({ x: pen.x + dir.x * d, z: pen.z + dir.z * d });
+  if (!L.has('pen')) return [];
   const inside = at(half - 40), outside = at(half + 40), mine = L.box('pen');
   if (inBox(from, mine) === inBox(to, mine)) return [];
   return inBox(from, mine) ? [inside, outside] : [outside, inside];
