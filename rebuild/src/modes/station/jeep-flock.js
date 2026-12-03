@@ -1,49 +1,32 @@
 // Rank-five hens ride in the jeep or its trailer; their younger flock chases the trailer on foot.
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { boardShipChicken, letChickenRoam } from '../../core/home.js';
+import { stowTrailerRig, trailerFitsShip, unloadTrailerRig } from '../../core/trailer.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { makeHen } from '../../kit/hen.js';
-import { placeJeepChicken, SIZE } from '../../kit/jeep.js';
-import { modelRoot, place } from '../../kit/paint.js';
+import { placeJeepChicken } from '../../kit/jeep.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.trailer, OWN = JEEP_CHICKEN.id;
 const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const seatID = who => who === OWN ? 'hen' : who;
 
-function makeTrailer(scene, jeep) {
-  const node = modelRoot('chicken-trailer', scene), M = BABYLON.MeshBuilder;
-  node.parent = jeep;
-  node.position.z = -SIZE.rear / jeep.scaling.z - T.offset;
-  const wood = node.material('#a98354'), metal = node.material('#626e58'), tyre = node.material('#292b27');
-  const box = (name, w, h, d, mat, x, y, z) => place(M.CreateBox(name, { width: w, height: h, depth: d }, scene), mat, node, x, y, z);
-  box('trailer-bed', 57, 4, 62, wood, 0, 12, 0);
-  box('drawbar', 7, 4, 27, metal, 0, 10, 40);
-  for (const x of [-28, 28]) box('trailer-side', 3, 16, 62, metal, x, 20, 0);
-  for (const z of [-30, 30]) box('trailer-end', 56, 12, 3, metal, 0, 18, z);
-  const wheels = [-31, 31].map(x => {
-    const wheel = M.CreateCylinder('trailer-wheel', { diameter: 22, height: 8, tessellation: 12 }, scene);
-    place(wheel, tyre, node, x, 11, 0).rotation.z = Math.PI / 2;
-    return wheel;
-  });
-  return { node, wheels };
-}
-
 export function createJeepFlock(scene, s, game) {
   const { jeep, seats } = s.jeepKit, { save, followers, station } = s;
-  const trailer = makeTrailer(scene, jeep);
+  const trailer = s.trailer;
   const riding = new Map(), behind = new Map();
+  const stowed = new Map();
   let previous = { x: jeep.position.x, z: jeep.position.z }, driven = 0;
   const hen = who => save.chickens.find(c => c.id === who);
   const veteran = who => chickenRank(hen(who)) === LEADER_RANK;
-  const tail = () => {
-    const yaw = jeep.rotation.y, d = -trailer.node.position.z * jeep.scaling.z + 21;
-    return { x: jeep.position.x - Math.sin(yaw) * d, z: jeep.position.z - Math.cos(yaw) * d };
-  };
+  const tail = () => trailer.towPoint(21);
   const trailerIDs = () => [...riding].filter(([, r]) => r.trailer).map(([who]) => who);
   const riders = () => [...riding.keys(), ...(seats.seatOf('hen') && !riding.has(OWN) ? [OWN] : [])];
+  const seatedVeterans = () => ['gunner', 'passenger', 'driver'].map(seat => seats.rider(seat))
+    .filter(r => r?.kind === 'chicken' && r.rank === LEADER_RANK).map(r => r.who === 'hen' ? OWN : r.who);
 
   function board(who, inTrailer) {
+    if (inTrailer && !trailer.towing()) return false;
     const previous = riding.get(who);
     const loaded = trailerIDs();
     if (inTrailer && !previous?.trailer && loaded.length >= T.capacity) {
@@ -97,7 +80,7 @@ export function createJeepFlock(scene, s, game) {
 
   function chase(c, node, at, moving, dt) {
     const gap = distance(node.position, at);
-    if (gap < T.hopReach && !moving && board(c.id, true)) return;
+    if (gap < T.hopReach && !moving && trailer.hopIn(c.id)) { followers.remove(c.id); return; }
     const time = moving && gap > T.far ? (behind.get(c.id) ?? 0) + dt : 0;
     behind.set(c.id, time);
     if (time >= T.giveUpMs) {
@@ -132,8 +115,20 @@ export function createJeepFlock(scene, s, game) {
     }
   }
 
+  function poseStowed() {
+    const crew = save.ship.jeep?.crew ?? [];
+    crew.forEach((who, i) => {
+      if (!stowed.has(who)) {
+        const node = makeHen(scene, hen(who));
+        node.kind = null;
+        stowed.set(who, node);
+      }
+      placeJeepChicken(jeep, stowed.get(who), i === 0 ? 'gunner' : 'passenger');
+    });
+  }
+
   return {
-    inTrailer: who => riding.get(who)?.trailer === true,
+    inTrailer: who => riding.get(who)?.trailer === true || trailer.hasChicken(who),
     riding: riders,
     overflow(rider) {
       const who = rider.who === 'hen' ? OWN : rider.who;
@@ -142,8 +137,7 @@ export function createJeepFlock(scene, s, game) {
     update(dt) {
       const travel = distance(previous, jeep.position), at = tail(), moving = dt > 0 && travel / dt > T.boardSpeed;
       previous = { x: jeep.position.x, z: jeep.position.z };
-      trailer.node.setEnabled(!s.jeepKit.park.inside && !s.jeepKit.park.busy);
-      for (const wheel of trailer.wheels) wheel.rotation.x += travel / 11;
+      if (save.ship.trailer) return poseStowed();
       if (!s.jeepKit.driving) { if (driven) unload(); driven = 0; return; }
       driven += dt;
       if (!moving && !s.jeepKit.park.busy && !s.loading?.busy) loadLeaders(jeep.position);
@@ -154,6 +148,30 @@ export function createJeepFlock(scene, s, game) {
         if (node && c.roam?.leader && leaderRides(c.roam.leader)) chase(c, node, at, moving, dt);
       }
       pose(dt);
+    },
+    fitsShip: () => !trailer.towing() || trailerFitsShip(save, station, seatedVeterans()),
+    stowRig() {
+      const crew = seatedVeterans();
+      if (!stowTrailerRig(save, station, crew)) return;
+      for (const who of crew) remove(who);
+      driven = 0;
+    },
+    prepareRig() {
+      if (trailer.towing()) for (const who of trailerIDs()) this.leaveBehind(who);
+    },
+    rollOut() {
+      const crew = unloadTrailerRig(save, station);
+      for (const node of stowed.values()) node.dispose();
+      stowed.clear();
+      for (const who of crew) {
+        if (who === OWN) hen(who).at = 'jeep';
+        else {
+          const p = tail();
+          Object.assign(hen(who), { at: 'station', roam: { station: station.id, ...p } });
+          followers.add(who, p);
+        }
+      }
+      s.jeepKit.settle();
     },
     boardShip(who) {
       if (!boardShipChicken(save, game.lists, who, station)) return false;

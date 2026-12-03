@@ -6,10 +6,11 @@ import { chickenRank, LEADER_RANK } from './chickens.js';
 import { RULES } from './rules.js';
 
 export const chickenIds = slot => slot?.who ? [slot.who, ...(slot.companions ?? [])] : [];
+export const aboardChickenIds = ship => [...ship.slots.flatMap(chickenIds), ...(ship.jeep?.crew ?? []), ...(ship.trailer?.slots.flatMap(chickenIds) ?? [])];
 
 export function putChicken(box, lists, chickens, who, { emptySlot = null } = {}) {
   const rank = id => chickenRank(chickens.find(c => c.id === id));
-  const aboard = box.slots.flatMap(chickenIds);
+  const aboard = aboardChickenIds(box);
   const leader = rank(who) === LEADER_RANK;
   const limit = leader ? (RULES.shipLeaderLimit) : RULES.shipOtherChickenLimit;
   if (aboard.includes(who) || aboard.filter(id => (rank(id) === LEADER_RANK) === leader).length >= limit) return false;

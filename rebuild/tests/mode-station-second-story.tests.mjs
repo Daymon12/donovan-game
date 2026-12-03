@@ -50,11 +50,11 @@ run({
     gesture('hold', s.scaffold.root);
     assert.ok(s.force.active);
     fire(emblem('rotate'), 'click');
-    moveTo(s.ship, 450, 120); // (turned, the stretched nose's catwalk reaches x 680: clear of the wall, S181)
+    moveTo(s.ship, 450, 190); // (leave room for the longer hold and its ramp)
     fire(emblem('confirm'), 'click');
     for (let i = 0; i < 20; i++) place.update(16);
     assert.equal(s.force.active, false);
-    assert.deepEqual([s.ship.position.x, s.ship.position.z, s.ship.rotation.y], [450, 120, Math.PI / 2]);
+    assert.deepEqual([s.ship.position.x, s.ship.position.z, s.ship.rotation.y], [450, 190, Math.PI / 2]);
     assert.equal(s.scaffold.root.parent, s.ship);
     assert.notDeepEqual(l.at, old);
     assert.deepEqual(l.at, s.layout.local('ship', [-TUNING.scaffold.outer, TUNING.scaffold.ladderZ]));
@@ -571,13 +571,14 @@ run({
       assert.ok(spot.w > SIZE.w && spot.d > SIZE.l, `the ${where} rectangle fits the jeep`);
     }
   },
-  'the starter shuttle fits snugly around the jeep without shortening the hold (S155)': () => {
+  'the starter shuttle fits snugly around the jeep and its hitched trailer': () => {
     const scale = TUNING.ship.cell / 40;
     const sideGap = (BAY.w * scale - SIZE.w) / 2;
     const lampGap = (BAY.h - 1) * scale - SIZE.h;
     const { columns } = TUNING.hold;
     const stackWidth = columns * 34 * TUNING.slots.fit + (columns - 1) * 3;
-    assert.equal(BAY.d, 70);
+    const { s } = enter(), trailerLength = (TUNING.trailer.offset + 32) * s.jeepKit.jeep.scaling.z;
+    assert.ok(BAY.d * scale > SIZE.l + trailerLength, 'the rear ramp can shut behind the hitched trailer');
     assert.ok(sideGap > 4 && sideGap < 8, 'the jeep clears both side walls with a narrow gap');
     assert.ok(lampGap > 2 && lampGap < 6, 'the chicken gunner clears the ceiling light');
     assert.ok(BAY.w * scale > stackWidth, 'three crates still fit across the hold');

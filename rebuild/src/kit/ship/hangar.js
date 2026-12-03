@@ -9,7 +9,7 @@ import { hinge } from './bay.js';
 import { makePerson } from '../person.js';
 
 // The cargo opening, as drawn at 40 to a grid square: how wide and tall (the jeep has to fit through it, S137).
-export const BAY = Object.freeze({ w: 36, h: 40.5, d: 70, floor: -5, hinge: -6, ramp: 42 });
+export const BAY = Object.freeze({ w: 36, h: 40.5, d: 102, floor: -5, hinge: -6, ramp: 42 });
 export const SHELL = Object.freeze({
   podEdge: 45, podFront: -18, roofBase: 2.6, roofTop: 15,
   roofFoot: { half: 20, back: -57, front: 8 }, roofCrown: { half: 15, back: -31, front: 6 },
@@ -50,7 +50,7 @@ function loft(scene, parent, material, name, k, first, last) {
   return place(mesh, material, parent);
 }
 
-const ENGINE_Z = -70.3;
+const ENGINE_Z = -BAY.d - 0.3;
 // The burners sit inside the square slots. The flames are only visible when the shuttle is powered up.
 function addJets(scene, root, k) {
   const M = BABYLON.MeshBuilder, flames = [];
@@ -117,7 +117,9 @@ function buildCargo(scene, root, mat, k, part, shaped, drop) {
   for (const side of [-1, 1]) {
     const inner = BAY.w / 2, vent = 33, holeHalf = 5, low = 0, high = 28;
     const podCenter = edge - podWidth / 2;
-    part(root, mat.grey, [podWidth, podTop - podBottom, 48], [side * podCenter, (podTop + podBottom) / 2, -42]);
+    const podDepth = BAY.d + SHELL.podFront - 4;
+    part(root, mat.grey, [podWidth, podTop - podBottom, podDepth],
+      [side * podCenter, (podTop + podBottom) / 2, SHELL.podFront - podDepth / 2]);
     const surround = (left, right, bottom, top) => part(root, mat.trim, [right - left, top - bottom, 4.1],
       [side * (left + right) / 2, (top + bottom) / 2, tail + 1.95]);
     surround(inner, vent - holeHalf, podBottom, podTop);
@@ -220,6 +222,6 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   pilot.legs.forEach(leg => { leg.rotation.x = -1.3; });
   pilot.arms.forEach(arm => { arm.rotation.x = -1.0; });
   pilot.setEnabled(false);
-  Object.assign(root, { bay, canopy: lid, jets, pilot, hinges: [bay, lid, jets], kind: 'ship', size: { w: 130 * k, h: 140 * k }, parts: [] });
+  Object.assign(root, { bay, canopy: lid, jets, pilot, hinges: [bay, lid, jets], kind: 'ship', size: { w: 130 * k, h: 2 * BAY.d * k }, parts: [] });
   return root;
 }

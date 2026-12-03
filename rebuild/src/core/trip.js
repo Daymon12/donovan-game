@@ -2,7 +2,7 @@
 // never in the save; coming home writes them in (and only then is the game saved, S21). The rules decide the rest:
 // quitting while away throws the trip away (S22), the ship exploding empties its slots, chickens included (S36),
 // and dying on a planet changes nothing (S37). Chickens lost are recorded by name so none vanishes unseen (G9).
-import { chickenIds, empty } from './inventory.js';
+import { aboardChickenIds, empty } from './inventory.js';
 import { earn } from './wallet.js';
 import { RULES, LOSSES } from './rules.js';
 
@@ -25,8 +25,13 @@ function lose(save, what, why) {
   const trip = save.trip;
   if (what === 'the trip') save.trip = null;
   if (what !== 'ship slots') return [];
+  const chickens = aboardChickenIds(trip.ship);
   const lost = empty(trip.ship, { events: e => trip.lost.push(e), why });
-  for (const slot of lost) for (const who of chickenIds(slot)) markChicken(save, who, 'lost');
+  if (trip.ship.trailer) empty(trip.ship.trailer, { events: e => trip.lost.push(e), why });
+  for (const who of trip.ship.jeep?.crew ?? []) trip.lost.push({ type: 'lost', why, item: 'chicken', count: 1, who });
+  delete trip.ship.trailer;
+  if (trip.ship.jeep) delete trip.ship.jeep.crew;
+  for (const who of chickens) markChicken(save, who, 'lost');
   return lost;
 }
 

@@ -83,6 +83,20 @@ function addChickenTaps({ on, s, go, save, sound, force }) {
   });
 }
 
+function addTrailerTaps({ on, go, s, save }) {
+  const { trailer, jeepKit } = s;
+  const interact = i => {
+    if (jeepKit.driving) return i === undefined && trailer.hitch();
+    const from = trailer.position(), { x, z } = s.player.position;
+    const dx = x - from.x, dz = z - from.z, d = Math.hypot(dx, dz) || 1;
+    const reach = TUNING.trailer.approach;
+    const beside = { x: from.x + dx / d * reach, z: from.z + dz / d * reach };
+    return go(beside, () => save.hands || i !== undefined ? trailer.exchange(i) : trailer.hitch(), trailer.node, true);
+  };
+  on('trailer', { tap: () => interact() });
+  on('trailer-box', { tap: ({ node }) => interact(node.boxIndex) });
+}
+
 // ui and canvas: where the choices beside the player are drawn (S117).
 export function stationTaps(scene, game, s, walker, { ui = null, canvas = null } = {}) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
@@ -98,11 +112,12 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     ...rest,
     tap: target => {
       if (s.exiting) return;
+      if (kind === 'ground' && target.point && !s.aboard && s.trailer.onSquare(target.point)) return s.trailer.park();
       if (!['jeep', 'ship', 'held', 'person', 'chicken'].includes(kind) && target.point) {
         const where = ['square', 'station'].find(id => s.layout.inJeepSquare(target.point, 0, id));
         if (where) return s.jeepKit.park.parkJeep(where);
       }
-      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'target'].includes(kind);
+      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'target', 'trailer', 'trailer-box'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
       const dock = kind === 'scaffold' || kind === 'ladder';
       if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
@@ -152,6 +167,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('spot', { tap: spot });
   on('crate', { tap: crate, hold: ({ node, gesture }) => force.begin({ kind: 'crate', node }, gesture) });
   addChickenTaps({ on, s, go, save, sound, force });
+  addTrailerTaps({ on, go, s, save });
   const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift: lifting('ship', s.ship) });
   if (!scaffoldControls) on('person', { tap: ({ point }) => putLeaderDown() || walk(point) });
   if (scaffoldControls) on('cockpit', {

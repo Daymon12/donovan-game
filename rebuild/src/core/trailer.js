@@ -1,0 +1,94 @@
+// The trailer has its own boxes and moves as a unit between the station and ship.
+import { mayAct } from './members.js';
+import { makeContainer, aboardChickenIds, chickenIds, takeChicken } from './inventory.js';
+import { chickenRank, LEADER_RANK } from './chickens.js';
+import { RULES } from './rules.js';
+
+export const newTrailer = () => ({ ...makeContainer(RULES.trailerBoxes), hitched: false });
+export const trailerOf = (save, station) => save.ship.trailer ?? station.trailer ?? (station.trailer = newTrailer());
+const mayLoad = (save, station) => mayAct(station, save.player) && !save.trip && !save.ship.trailer;
+const hen = (save, who) => save.chickens.find(c => c.id === who);
+
+export function packTrailer(save, station) {
+  const held = save.hands;
+  if (!mayLoad(save, station) || !held) return false;
+  const trailer = trailerOf(save, station), boxes = trailer.slots, empty = boxes.indexOf(null);
+  if (held.who) {
+    if (!boxChicken(save, boxes, held.who)) return false;
+  } else {
+    if (empty < 0) return false;
+    boxes[empty] = held;
+  }
+  save.hands = null;
+  return true;
+}
+
+function boxChicken(save, boxes, who) {
+  const chicken = hen(save, who);
+  if (!chicken || chickenRank(chicken) === LEADER_RANK || boxes.some(box => chickenIds(box).includes(who))) return false;
+  const box = boxes.find(box => box?.who && box.count < RULES.shipChickenPerSlot);
+  if (box) {
+    (box.companions ??= []).push(who);
+    box.count++;
+  } else {
+    const i = boxes.indexOf(null);
+    if (i < 0 || boxes.filter(box => box?.who).length >= RULES.trailerChickenBoxes) return false;
+    boxes[i] = { item: 'chicken', count: 1, who };
+  }
+  chicken.at = 'trailer';
+  delete chicken.roam;
+  return true;
+}
+
+export function boxFollowingChicken(save, station, who) {
+  if (!mayLoad(save, station) || !station.trailer?.hitched || hen(save, who)?.roam?.station !== station.id) return false;
+  return boxChicken(save, station.trailer.slots, who);
+}
+
+export function unpackTrailer(save, station, i) {
+  if (!mayLoad(save, station) || save.hands) return false;
+  const trailer = trailerOf(save, station), box = trailer.slots[i];
+  if (!box) return false;
+  if (box.who) {
+    save.hands = takeChicken(trailer, i);
+    hen(save, save.hands.who).at = 'hands';
+  } else {
+    save.hands = box;
+    trailer.slots[i] = null;
+  }
+  return true;
+}
+
+export function placeTrailer(save, station, { hitched, at = null }) {
+  if (!mayLoad(save, station)) return false;
+  const trailer = trailerOf(save, station);
+  Object.assign(trailer, { hitched, at });
+  return true;
+}
+
+export function trailerFitsShip(save, station, crew) {
+  if (!mayLoad(save, station) || !station.trailer?.hitched) return false;
+  const birds = [...aboardChickenIds(save.ship), ...station.trailer.slots.flatMap(chickenIds), ...crew];
+  const leaders = birds.filter(who => chickenRank(hen(save, who)) === LEADER_RANK).length;
+  return leaders <= RULES.shipLeaderLimit && birds.length - leaders <= RULES.shipOtherChickenLimit;
+}
+
+export function stowTrailerRig(save, station, crew) {
+  if (!save.ship.jeep || !trailerFitsShip(save, station, crew)) return false;
+  save.ship.trailer = station.trailer;
+  delete station.trailer;
+  save.ship.jeep.crew = [...crew];
+  for (const who of save.ship.jeep.crew) {
+    const chicken = hen(save, who);
+    chicken.at = 'rig';
+    delete chicken.roam;
+  }
+  return true;
+}
+
+export function unloadTrailerRig(save, station) {
+  if (!mayAct(station, save.player) || save.trip || !save.ship.trailer) return [];
+  station.trailer = save.ship.trailer;
+  delete save.ship.trailer;
+  return save.ship.jeep?.crew ?? [];
+}

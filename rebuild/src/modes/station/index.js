@@ -31,6 +31,7 @@ import { createTargets } from './targets.js';
 import { createFollowers, jeepHen } from './follower.js';
 import { createFlock } from './flock.js';
 import { createJeepFlock } from './jeep-flock.js';
+import { createStationTrailer } from './trailer.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
 import { createFlight } from './flight.js';
@@ -41,7 +42,7 @@ import { TUNING } from './tuning.js';
 function buildStation(scene, game) {
   const { lists, save } = game, station = homeOf(save);
   let ship = null; // (built below: the layout asks how long it is)
-  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 308 },
+  const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 },
     () => ship?.parts.length ? 70 : TUNING.hold.jeepDepth, () => !ship?.parts.length);
   const room = buildRoom(scene, lists, station, layout);
   // The starter ship has the hangar look (S136); a ship the player built keeps its own parts.
@@ -79,6 +80,7 @@ export default {
         s.jeepKit.park.restore();
         s.jeepHen = jeepHen({ s, kit: s.jeepKit, followers: s.followers });
         s.flock = createFlock(s, game);
+        s.trailer = createStationTrailer(scene, s, game);
         s.jeepFlock = createJeepFlock(scene, s, game);
         s.loading = createLoading({ scene, s, game });
         s.flight = createFlight({ s });
@@ -99,6 +101,7 @@ export default {
         if (!s?.aboard && !s?.exiting) walker?.update(dtMs);
         s?.jeepKit?.update(dtMs);
         s?.jeepKit?.park?.update(dtMs);
+        s?.trailer.update();
         s?.flight?.update(dtMs);
         s?.loading?.update(dtMs);
         s?.pen.update(dtMs);

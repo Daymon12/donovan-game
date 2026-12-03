@@ -5,9 +5,10 @@
 import { RULES } from './rules.js';
 import { fromLegacy, isLegacyKey } from './legacy.js';
 import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
+import { chickenIds } from './inventory.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 6;
+export const VERSION = 7;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -23,6 +24,8 @@ export const UPGRADES = {
   4: s => (!s.chickens || s.chickens.some(c => c.id === JEEP_CHICKEN.id) ? s : { ...s, chickens: [...s.chickens, { ...JEEP_CHICKEN }] }),
   // 6: the station's veteran becomes a rank-five hen, even in an existing save.
   5: upgradeVeterans,
+  // 7: ten shuttle slots and the packed rig's passenger limits. Excess hens wait in the station.
+  6: upgradeStockRig,
 };
 
 // The chicken that comes with the jeep (a veteran soldier: it rides the gun, and can drive, S183).
@@ -31,19 +34,31 @@ export const JEEP_CHICKEN = Object.freeze({ id: 'jeep', color: 0, xp: RANK_XP[LE
 const promoteJeepChicken = hen => hen.id === JEEP_CHICKEN.id ? { ...hen, xp: Math.max(hen.xp ?? 0, JEEP_CHICKEN.xp) } : hen;
 
 function upgradeVeterans(save) {
-  if (!save.chickens) return save;
-  const chickens = save.chickens.map(c => ({ ...promoteJeepChicken(c) }));
-  if (!save.ship?.slots) return { ...save, chickens };
+  return save.chickens ? { ...save, chickens: save.chickens.map(promoteJeepChicken) } : save;
+}
+
+function upgradeStockRig(save) {
+  if (!save.ship?.slots) return save;
+  const chickens = (save.chickens ?? []).map(c => ({ ...c }));
+  const station = save.stations?.find(s => s.members?.includes(save.player));
   let leaders = 0, others = 0;
+  const retain = who => {
+    const hen = chickens.find(c => c.id === who);
+    if (!hen) return true;
+    const room = chickenRank(hen) === LEADER_RANK ? (++leaders <= RULES.shipLeaderLimit) : (++others <= RULES.shipOtherChickenLimit);
+    if (room) return true;
+    hen.at = station ? 'station' : 'farm';
+    if (station) hen.roam = { station: station.id, x: 0, z: 0 };
+    return false;
+  };
   const slots = save.ship.slots.map(slot => {
     if (!slot?.who) return slot;
-    const hen = chickens.find(c => c.id === slot.who);
-    if (!hen) return slot;
-    const room = chickenRank(hen) === LEADER_RANK ? (++leaders <= RULES.shipLeaderLimit) : (++others <= RULES.shipOtherChickenLimit);
-    if (room) return slot;
-    hen.at = 'farm';
-    return null;
+    const ids = chickenIds(slot).filter(retain);
+    if (!ids.length) return null;
+    const [who, ...companions] = ids;
+    return { item: slot.item, count: ids.length, who, ...(companions.length ? { companions } : {}) };
   });
+  if (!save.shipParts?.length) while (slots.length < RULES.shipSlotsDefault) slots.push(null);
   return { ...save, chickens, ship: { ...save.ship, slots } };
 }
 

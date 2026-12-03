@@ -1866,7 +1866,8 @@ ideas:
     date: 2026-12-03
     area: inventory
     kind: rule
-    status: built
+    status: dropped
+    why: "S194 keeps two rank-5 chickens and lowers the maximum for rank 1–4 to ten, as two five-chicken trailer boxes."
     step: R6
     want: "The ship holds at most two rank-5 chickens and twelve lower-rank chickens, limited further by available cargo slots. Each slot can hold up to five named chickens."
     questions: none
@@ -1881,6 +1882,16 @@ ideas:
     want: "Carry Chicken Planet's care, egg delivery, hatching, growth, school ranks, army training, farmer chores, garden and building rules forward. Preserve glass, cap, backpack, jetpack and role hats, plus the waddle, peck, hover and frightened run from the old farm."
     questions: none
     seen_when: "raise a chick, work through the same five school ranks and gear, train a soldier or turn a rank-five chicken into a farmer, then load the flock."
+  - id: S194
+    said: "a fully packed space ship (if bringing max chickens). will be the jeep, two 5 star chickens, a trailer with 4 boxes. two of the boxes will have 5 chickens that have a lower rank than 5 (1-4)."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: built
+    step: R6
+    want: "A trailer has its own station parking square and four cargo boxes. At most two boxes hold chickens, with five named rank-1–4 hens per box. Towing it into the shuttle carries two seated rank-5 hens and the four trailer boxes without using the ten ship cargo slots."
+    questions: none
+    seen_when: "park and hitch the trailer, fill two chicken boxes and two other crates, seat the two veterans, drive up the ramp and take off with all ten ship slots empty."
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

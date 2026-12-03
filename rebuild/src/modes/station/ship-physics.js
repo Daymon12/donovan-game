@@ -80,7 +80,7 @@ export function cargoWaypoints(s, from, to) {
     return true;
   };
   if (clear(from, to)) return [];
-  const course = [-1, 1].flatMap(side => [[92, 25], [92, -48], [51, -77]].map(([x, z]) => s.layout.local('ship', [side * x * k, z * k])));
+  const course = [-1, 1].flatMap(side => [[92, 25], [92, -48], [51, tail - 7]].map(([x, z]) => s.layout.local('ship', [side * x * k, z * k])));
   if (s.scaffold) {
     const D = TUNING.scaffold;
     for (const side of [-1, 1]) course.push(s.layout.local('ship', [side * (D.outer + 22), D.front + 15]));

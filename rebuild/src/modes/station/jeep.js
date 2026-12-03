@@ -25,7 +25,8 @@ export function createStationJeep(scene, s, walker, jacket) {
   const canDrive = (x, z, heading) => {
     if (s.blockers.blocked(x, z)) return false;
     const c = Math.cos(heading), t = Math.sin(heading);
-    return corners.every(([u, v]) => !s.blockers.blocked(x + c * u + t * v, z - t * u + c * v));
+    return corners.every(([u, v]) => !s.blockers.blocked(x + c * u + t * v, z - t * u + c * v))
+      && (s.trailer?.canTowAt(x, z, heading) ?? true);
   };
   const drive = createDrive(jeep, { canDrive });
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)

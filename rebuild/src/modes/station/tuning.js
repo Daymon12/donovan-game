@@ -35,6 +35,7 @@ export const TUNING = Object.freeze({
   // circles, how near it snaps to it when moved with the force).
   jeep: { solid: 40, exit: 60, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
   stationParking: { x: -52, z: -100, turn: 0 },
+  trailerParking: { x: 72, z: -260, turn: 0, w: 84, d: 84 },
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
   hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 4, henColumns: 5, henGap: 14, henScale: 0.48 },
@@ -64,6 +65,6 @@ export const TUNING = Object.freeze({
   follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, hop: 50, touch: 50, retarget: 10,
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
   trailer: { offset: 47, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
-    trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14 },
+    trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: 0.76 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

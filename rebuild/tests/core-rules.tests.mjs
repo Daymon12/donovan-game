@@ -1,6 +1,6 @@
 // Tests the universe rules (src/core/rules.js, guardrail G10): every rule has a test here named after it, each test
 // shows the game doing what the rule says (and, for the loss rules, doing something else when the rule says so), and no
-// game file outside rules.js sets a rule itself. Uses core/legacy.js, core/save.js, core/home.js and core/trip.js.
+// game file outside rules.js sets a rule itself. Uses core/legacy.js, core/save.js, core/home.js, core/trip.js and core/trailer.js.
 import fs from 'node:fs';
 import path from 'node:path';
 import fixture from './helpers/fixture.cjs';
@@ -12,6 +12,7 @@ import { upgrade, write } from '../src/core/save.js';
 import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoShip } from '../src/core/home.js';
 import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
+import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -50,12 +51,38 @@ const tests = {
     const ship = makeContainer(3);
     assert.deepEqual(leaders.map(c => putChicken(ship, lists, leaders, c.id)), [true, true, false]);
   },
-  'shipOtherChickenLimit: twelve lower-rank chickens may board even with two leaders aboard': () => {
-    const flock = Array.from({ length: 15 }, (_, i) => ({ id: `chicken${i}`, xp: i < 2 ? 18 : 12 }));
+  'shipOtherChickenLimit: ten lower-rank chickens may board even with two leaders aboard': () => {
+    const flock = Array.from({ length: 13 }, (_, i) => ({ id: `chicken${i}`, xp: i < 2 ? 18 : 12 }));
     const ship = makeContainer(5);
-    assert.ok(flock.slice(0, 14).every(c => putChicken(ship, lists, flock, c.id)));
-    assert.equal(putChicken(ship, lists, flock, flock[14].id), false);
-    assert.equal(ship.slots.flatMap(chickenIds).length, 14);
+    assert.ok(flock.slice(0, 12).every(c => putChicken(ship, lists, flock, c.id)));
+    assert.equal(putChicken(ship, lists, flock, flock[12].id), false);
+    assert.equal(ship.slots.flatMap(chickenIds).length, 12);
+  },
+  'trailerBoxes: four crates fit, and a fifth stays in the player’s hands': () => {
+    const save = newSave(), station = save.stations[0];
+    for (let i = 0; i < 5; i++) {
+      save.hands = { item: 'rock', count: i + 1 };
+      assert.equal(packTrailer(save, station), i < 4);
+    }
+    assert.equal(save.hands.count, 5);
+    assert.deepEqual(trailerOf(save, station).slots.map(box => box.count), [1, 2, 3, 4]);
+    assert.equal(save.ship.slots.filter(Boolean).length, RULES.startingCargo.length);
+  },
+  'trailerChickenBoxes: two boxes hold five rank 1–4 hens each and each hen can be retrieved': () => {
+    const save = newSave(), station = save.stations[0];
+    for (let i = 0; i < 11; i++) {
+      const hen = { id: `c${i}`, xp: i % 2 ? 12 : 0, at: 'hands' };
+      save.chickens.push(hen);
+      save.hands = { item: 'chicken', who: hen.id, count: 1 };
+      assert.equal(packTrailer(save, station), i < 10);
+    }
+    save.hands = { item: 'chicken', who: 'jeep', count: 1 };
+    assert.equal(packTrailer(save, station), false, 'rank five rides outside the boxes');
+    assert.deepEqual(trailerOf(save, station).slots.map(box => box?.count ?? 0), [5, 5, 0, 0]);
+    save.hands = null;
+    assert.ok(unpackTrailer(save, station, 0));
+    assert.equal(save.hands.who, 'c0');
+    assert.equal(trailerOf(save, station).slots[0].count, 4);
   },
   'startingCargo: a new ship comes with this cargo, and a save with crates already gets none': () => {
     const cargo = newSave().ship.slots.filter(Boolean);

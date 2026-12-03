@@ -108,6 +108,10 @@ run({
     save.chickens.push({ id: 'ace', xp: 18, at: 'station', roam });
     const { s, place } = enter(save), kit = s.jeepKit;
     kit.board();
+    const spot = TUNING.trailerParking;
+    kit.drive.place(spot.x, spot.z + 90, spot.turn);
+    assert.ok(s.trailer.hitch());
+    s.followers.node('ace').position.set(spot.x - 80, 0, spot.z + 85);
     steps(place, 3);
     assert.equal(kit.seats.seatOf('hen'), 'gunner');
     assert.equal(kit.seats.seatOf('ace'), 'passenger');
@@ -121,11 +125,13 @@ run({
     const save = newSave(), station = home.homeOf(save), start = enter(save).s.jeepKit.jeep.position;
     const roam = { station: station.id, x: start.x - 700, z: start.z, leader: 'jeep' };
     save.chickens.push({ id: 'close', xp: 0, at: 'station', roam: { ...roam } }, { id: 'far', xp: 0, at: 'station', roam: { ...roam } });
-    const { s, place, scene } = enter(save), kit = s.jeepKit;
-    const trailer = scene.nodes.find(n => n.name === 'chicken-trailer');
-    const d = -trailer.position.z * kit.jeep.scaling.z + 21;
-    s.followers.node('close').position.set(start.x - Math.sin(kit.jeep.rotation.y) * d, 0, start.z - Math.cos(kit.jeep.rotation.y) * d);
+    const { s, place } = enter(save), kit = s.jeepKit;
     kit.board();
+    const spot = TUNING.trailerParking;
+    kit.drive.place(spot.x, spot.z + 90, spot.turn);
+    assert.ok(s.trailer.hitch());
+    const close = s.trailer.towPoint(21);
+    s.followers.node('close').position.set(close.x, 0, close.z);
     steps(place, 2);
     assert.equal(s.jeepFlock.inTrailer('close'), true);
     assert.equal(s.jeepFlock.inTrailer('far'), false);

@@ -181,15 +181,17 @@ export function createLoading({ scene, s, game }) {
   };
   // The jeep drives in first (when it is on its square or he is driving it), then the cargo.
   const load = (options = {}) => {
-    board = !!options.board;
     const park = s.jeepKit.park;
-    if (options.flock || options.board) collectFlock();
+    const loadJeep = !options.withoutJeep && !park.inside && (park.onSquare || s.jeepKit.driving);
+    if (loadJeep && !s.jeepFlock.fitsShip()) { s.feel.shake(s.trailer.node); return false; }
+    board = !!options.board;
+    if ((options.flock || options.board) && !(s.jeepKit.driving && s.trailer.towing())) collectFlock();
     if (board && !s.jeepKit.driving) park.leaveAtStation();
     // Crates lying loose on the floor round the ship are swept up into its free slots first.
     const around = L.box('ship');
     const scooped = scoopLoose(save, lists, (x, z) => Math.abs(x - around.x) <= around.w / 2 && Math.abs(z - around.z) <= around.d / 2, s.station);
     if (scooped) game.keep?.();
-    if (!options.withoutJeep && !park.inside && (park.onSquare || s.jeepKit.driving)) {
+    if (loadJeep) {
       mode = 'jeep';
       park.driveIn({ quiet: true, keepOpen: true, then: stow, fromRamp: options.fromRamp, backIn: options.backIn });
     } else stow();

@@ -82,6 +82,7 @@ export function createParking({ scene, s, game, kit }) {
       if (!finish) s.cargo.refresh();
       if (kit.driving && !holdOpen) kit.leave(L.shipFront());
       park('ship');
+      s.jeepFlock?.stowRig();
       keep();
       finish?.();
       finish = null;
@@ -112,6 +113,7 @@ export function createParking({ scene, s, game, kit }) {
         inside = true;
         facingOut = aboard?.facingOut === true;
         api.followShip();
+        if (save.ship.trailer) { s.ship.bay.set(false, true); s.cargo.refresh(); }
       } else if (saved?.at === 'floor') {
         parked = null;
         drive.place(saved.x, saved.z, saved.turn);
@@ -136,6 +138,7 @@ export function createParking({ scene, s, game, kit }) {
       const p = frame(jeep.position), foot = frame(at('foot')).z;
       const linedUp = Math.abs(p.x) <= (BAY.w * TUNING.ship.cell / 40 - SIZE.w) / 2;
       const alignment = Math.cos(jeep.rotation.y - L.get('ship').turn);
+      if (s.trailer?.towing() && alignment < 0) return;
       const entering = p.z > frame(before).z && Math.abs(alignment) > 0.95;
       if (linedUp && entering && p.z >= foot - 3 && p.z <= foot + 20) s.loading.rampEntry(alignment < 0);
     },
@@ -165,7 +168,8 @@ export function createParking({ scene, s, game, kit }) {
     // keepOpen: leave the bay open when it is in (the cargo still has to go in after it).
     driveIn({ quiet = false, keepOpen = false, then = null, fromRamp = false, backIn } = {}) {
       if (phase || inside) return;
-      facingOut = backIn ?? (api.onSquare ? facingOut : alignedOut() && dist(jeep.position, L.jeepSpot()) < 60);
+      facingOut = !s.trailer?.towing() && (backIn ?? (api.onSquare ? facingOut : alignedOut() && dist(jeep.position, L.jeepSpot()) < 60));
+      s.jeepFlock?.prepareRig();
       parked = null;
       finish = then;
       holdOpen = keepOpen;
@@ -187,6 +191,7 @@ export function createParking({ scene, s, game, kit }) {
       path.start([at('inside', bayY(BAY.floor)), at('hinge', bayY(BAY.hinge)), at('foot'), { x: spot.x, z: spot.z, y: 0 }], () => {
         phase = null;
         api.toSquare('square', facingOut);
+        s.jeepFlock?.rollOut();
         park('square');
         keep();
         then?.();

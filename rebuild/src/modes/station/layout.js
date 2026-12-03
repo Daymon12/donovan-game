@@ -5,6 +5,7 @@
 // every footprint stays upright.
 import { TUNING } from './tuning.js';
 import { RULES } from '../../core/rules.js';
+import { BAY } from '../../kit/ship/hangar.js';
 
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;
@@ -39,7 +40,8 @@ function footprint(id, slots, ship, scaffold) {
 
 // shipSize(): how wide and long the ship is on the floor (its model's size), which sets its footprint and how far behind it the
 // arc of slots starts.
-export function createLayout(station = {}, slotCount = () => 4, shipSize = () => ({ w: 286, h: 308 }),
+export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefault,
+  shipSize = () => ({ w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 }),
   jeepDepth = () => TUNING.hold.jeepDepth, hasScaffold = () => true) {
   const base = {
     pen: { x: TUNING.pen.x, z: TUNING.pen.z, turn: 0 },
@@ -112,7 +114,7 @@ export function createLayout(station = {}, slotCount = () => 4, shipSize = () =>
       if (Math.abs(mine.x) + mine.w / 2 > width / 2 - m || Math.abs(mine.z) + mine.d / 2 > depth / 2 - m) return false;
       const { x, z, cols, gap, pad } = TUNING.spots, rows = Math.ceil(RULES.stationSpotsAtFirst / cols);
       const spots = { x: x + ((cols - 1) * gap) / 2, z: z - ((rows - 1) * gap) / 2, w: (cols - 1) * gap + pad, d: (rows - 1) * gap + pad };
-      const others = [L.jeepSpot('station'), ...IDS.filter(other => other !== id).map(other => L.box(other))];
+      const others = [L.jeepSpot('station'), TUNING.trailerParking, ...IDS.filter(other => other !== id).map(other => L.box(other))];
       return apart(mine, spots) && others.every(other => apart(mine, other));
     },
     // The squares of the placement grid for building id if it stood at `at` (S130): exactly the floor it would take up, cut into

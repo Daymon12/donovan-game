@@ -1,0 +1,81 @@
+// Tests the parking square, box taps and packed launch through src/modes/station/trailer.js and loading.js.
+import { run, assert, enter, newSave, home, TUNING } from './helpers/station-world.mjs';
+import { aboardChickenIds } from '../src/core/inventory.js';
+
+const step = (place, count = 420) => { for (let i = 0; i < count; i++) place.update(16); };
+
+function driveUpToTrailer(s) {
+  const spot = TUNING.trailerParking;
+  s.jeepKit.board();
+  s.jeepKit.drive.place(spot.x, spot.z + 90, spot.turn);
+}
+
+run({
+  'tap the trailer square to park and unhitch the loaded trailer': () => {
+    const { s, scene, save, place, tap } = enter();
+    const spot = TUNING.trailerParking;
+    step(place, 1);
+    assert.equal(scene.meshes.filter(m => m.name === 'trailerSquare').length, 4);
+    assert.equal(s.trailer.node.parent, null);
+    save.hands = { item: 'rock', count: 3 };
+    tap(s.trailer.node);
+    assert.equal(save.hands, null);
+    assert.equal(s.station.trailer.slots[0].count, 3);
+    driveUpToTrailer(s);
+    tap(s.trailer.node);
+    assert.equal(s.trailer.node.parent, s.jeepKit.jeep);
+    tap({ position: spot }, spot);
+    assert.equal(s.trailer.node.parent, null);
+    assert.deepEqual([s.trailer.node.position.x, s.trailer.node.position.z], [spot.x, spot.z]);
+    assert.equal(s.station.trailer.slots[0].count, 3);
+    s.jeepKit.leave();
+    const box = scene.nodes.find(n => n.kind === 'trailer-box');
+    tap(box, spot);
+    assert.deepEqual(save.hands, { item: 'rock', count: 3 });
+  },
+  'a fully packed jeep and trailer drive up the ramp and take off without using the ten ship slots': () => {
+    const save = newSave(), station = home.homeOf(save);
+    save.ship.slots = Array(10).fill(null);
+    const spot = TUNING.trailerParking;
+    save.chickens.push({ id: 'ace', xp: 18, soldier: true, at: 'station', roam: { station: station.id, x: spot.x - 70, z: spot.z + 90 } });
+    const { s, place, tap } = enter(save);
+    for (let i = 0; i < 10; i++) {
+      save.chickens.push({ id: `p${i}`, xp: i % 2 ? 12 : 0, at: 'hands' });
+      save.hands = { item: 'chicken', count: 1, who: `p${i}` };
+      assert.ok(s.trailer.exchange());
+    }
+    for (const count of [5, 3]) {
+      save.hands = { item: 'rock', count };
+      assert.ok(s.trailer.exchange());
+    }
+    driveUpToTrailer(s);
+    tap(s.trailer.node);
+    assert.equal(s.jeepKit.seats.seatOf('ace'), 'passenger');
+    assert.ok(s.trailer.towing());
+    const { x, z } = s.layout.rampPoint('foot'), turn = s.layout.get('ship').turn;
+    s.jeepKit.drive.place(x, z - 18, turn);
+    s.jeepKit.steer(s.layout.rampPoint('inside'));
+    step(place);
+    assert.equal(s.jeepKit.park.inside, true);
+    assert.equal(s.ship.bay.open, false);
+    assert.equal(s.trailer.node.parent, s.jeepKit.jeep);
+    assert.equal(s.aboard, true);
+    assert.equal(s.ship.jets.on, true);
+    assert.deepEqual(save.ship.jeep.crew, ['jeep', 'ace']);
+    assert.deepEqual(save.ship.trailer.slots.map(box => box.count), [5, 5, 5, 3]);
+    assert.equal(save.ship.slots.filter(slot => slot === null).length, 10);
+    assert.equal(aboardChickenIds(save.ship).length, 12);
+    s.flight.goTo({ x: 520, z: -950 });
+    step(place, 200);
+    assert.ok(s.ship.position.y > TUNING.ship.y + TUNING.ship.lift);
+    const reloaded = enter(structuredClone(save));
+    assert.equal(reloaded.s.jeepKit.park.inside, true);
+    assert.deepEqual(reloaded.save.ship.trailer.slots, save.ship.trailer.slots);
+    assert.equal(reloaded.s.ship.bay.open, false);
+    reloaded.s.loading.door();
+    step(reloaded.place);
+    assert.equal(reloaded.save.ship.trailer, undefined);
+    assert.equal(reloaded.s.station.trailer.slots.filter(Boolean).length, 4);
+    assert.equal(reloaded.s.followers.has('ace'), true);
+  },
+});

@@ -17,6 +17,8 @@ export function stationSignals(scene) {
     'changing-room': model,
     dock: model,
     jeep: model,
+    trailer: model,
+    'trailer-box': model,
     target: model,
     scaffold: model,
     cockpit: model,
