@@ -1,7 +1,7 @@
 // The hangar ship (S136): the starter ship drawn like the owner's reference picture: a long grey body with an orange top and a
 // dark glass canopy, a raised grey hump behind it with two orange fins, swept wings with orange tips, two grey side pods at
 // the back with a dark slot each and the square cargo bay between them with its folding ramp. The canopy lifts open on a
-// hinge at its rear edge over a seat and a little dashboard of buttons (kit/ship/bay.js: hinge()). Faceted panels built to the
+// hinge at its front edge (S180) over a seat and a little dashboard of buttons (kit/ship/bay.js: hinge()). Faceted panels built to the
 // same shape as every ship (nose toward +z, centred, kind 'ship', size, bay, canopy, hinges), so the station treats it the
 // same. A ship built in the ship builder keeps the block look (kit/ship/model.js).
 import { modelRoot, place, glow } from '../paint.js';
@@ -173,24 +173,26 @@ function buildCockpit(scene, root, mat, k, part, shaped) {
   const glass = SHELL.canopy;
   canopy.kind = 'cockpit';
   canopy.parent = root;
-  canopy.position.set(0, glass.y * k, glass.z * k);
+  canopy.position.set(0, glass.y * k, (glass.z + glass.length) * k);
   // A raised canopy of glass you can see the pilot through (S174): a roof, a sloping windscreen at the front, a window each side
-  // and one behind, in a steel frame, on the steel rails it closes onto.
+  // and one behind, in a steel frame, on the steel rails it closes onto. It is hinged at its front edge (S180): every piece sits
+  // behind the hinge, and opening swings its back up toward the nose, so it never folds back into the hump behind it.
   const pane = root.material('#a8dcff', { shine: 0.7 });
   pane.alpha = 0.3;
-  for (const x of [-1, 1]) part(canopy, mat.steel, [2.4, 3, 42], [x * 12.6, 0, 21]);
-  for (const z of [0, 42]) part(canopy, mat.steel, [27, 3, 2], [0, 0, z]);
-  part(canopy, pane, [24, 1.2, 26], [0, 14, 14]);
-  part(canopy, pane, [24, 1.2, 20.5], [0, 7, 34.5], [0.75, 0, 0]);
-  part(canopy, pane, [24, 14, 1.2], [0, 7, 1]);
+  const lid = (material, size, [x, y, z], turn) => part(canopy, material, size, [x, y, z - glass.length], turn);
+  for (const x of [-1, 1]) lid(mat.steel, [2.4, 3, 42], [x * 12.6, 0, 21]);
+  for (const z of [0, 42]) lid(mat.steel, [27, 3, 2], [0, 0, z]);
+  lid(pane, [24, 1.2, 26], [0, 14, 14]);
+  lid(pane, [24, 1.2, 20.5], [0, 7, 34.5], [0.75, 0, 0]);
+  lid(pane, [24, 14, 1.2], [0, 7, 1]);
   for (const x of [-1, 1]) {
-    part(canopy, pane, [1.2, 14, 26], [x * 12, 7, 14]);
-    part(canopy, pane, [1.2, 8, 10], [x * 12, 4, 31]);
-    for (const z of [1, 27]) part(canopy, mat.steel, [2, 14, 2], [x * 12.5, 7, z]);
-    part(canopy, mat.steel, [2, 2, 26], [x * 12.5, 14, 14]);
+    lid(pane, [1.2, 14, 26], [x * 12, 7, 14]);
+    lid(pane, [1.2, 8, 10], [x * 12, 4, 31]);
+    for (const z of [1, 27]) lid(mat.steel, [2, 14, 2], [x * 12.5, 7, z]);
+    lid(mat.steel, [2, 2, 26], [x * 12.5, 14, 14]);
   }
-  part(canopy, mat.steel, [27, 2, 2], [0, 14, 27]);
-  return hinge(canopy, 0, -glass.open);
+  lid(mat.steel, [27, 2, 2], [0, 14, 27]);
+  return hinge(canopy, 0, glass.open);
 }
 
 export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {

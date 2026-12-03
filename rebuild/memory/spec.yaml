@@ -1736,6 +1736,17 @@ ideas:
     questions: none
     seen_when: "tap the scaffold: he climbs, walks to the cockpit and sits while the boxes pack in; it lifts only when the hold is shut; tap the dock while it hovers and it lands and he gets out"
     built: "Built 2026-12-03 (station/ladders.js, taps.js, loading.js): the scaffold tap goes to the cockpit and in, launch seats him on foot while load runs, the jets and lift wait for the loading, and a dock tap while hovering at the dock lands"
+  - id: S180
+    said: "i guess have the hindge of the cockpit open from the front is the better way. so you can tighen up the spaceship and not do clipping."
+    date: 2026-12-03
+    area: station
+    kind: change
+    status: planned
+    step: R6
+    want: "The hangar ship's glass canopy is hinged at its front edge: opening swings its back up toward the nose, so it no longer folds back into the hump and fins behind it and the ship can stay tight"
+    questions: none
+    seen_when: "tap the ship and watch the canopy open: its back lifts up and forward from the nose, nothing poking through the hull behind it"
+    built: "Built 2026-12-03 (kit/ship/hangar.js): the canopy's pivot moved to its front edge and its pieces hang behind it; opening turns it the other way"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

@@ -217,4 +217,16 @@ run({
     assert.ok(scene.materials.some(m => m.alpha > 0 && m.alpha < 0.5), 'see-through glass');
     ship.dispose();
   },
+  'the hangar canopy is hinged at its front edge: open, its back lifts up toward the nose, clear of the hump behind it (S180)': () => {
+    const ship = buildHangarShip(scene, { cell: 40 });
+    const glass = scene.meshes.filter(m => m.parent?.kind === 'cockpit'), pivot = glass[0].parent;
+    assert.ok(glass.length > 5, 'the glass and its frame hang off the hinge');
+    assert.ok(glass.every(m => m.position.z <= 0.01), 'all of it lies behind the hinge: the hinge is at the front edge');
+    assert.equal(pivot.rotation.x, 0, 'shut, it lies flat');
+    ship.canopy.set(true, true);
+    const back = glass.reduce((a, m) => (m.position.z < a.position.z ? m : a));
+    const a = pivot.rotation.x, lift = back.position.y * Math.cos(a) - back.position.z * Math.sin(a); // (turned about x)
+    assert.ok(lift > 20, 'open, the back edge swings up high above the hinge');
+    ship.dispose();
+  },
 });
