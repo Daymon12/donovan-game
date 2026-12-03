@@ -20,10 +20,11 @@ function thing(scene, lists, save, slot) {
 }
 
 // layout: where the ship stands (its row of slots is in front of it, layout.js).
-export function createCargo(scene, { lists, save, station, player, spots, layout }) {
+// binOpen(): whether the ship's cargo bin is open: its circles show only then (S129).
+export function createCargo(scene, { lists, save, station, player, spots, layout, binOpen = () => true }) {
   let shown = [];
   const clear = () => { shown.forEach(n => n.dispose()); shown = []; };
-  const pads = () => save.ship.slots.forEach((slot, i) => {
+  const pads = () => binOpen() && save.ship.slots.forEach((slot, i) => {
     const pad = modelRoot('slot', scene);
     const at = layout.slot(i, save.ship.slots.length);
     pad.position.set(at.x, 0, at.z);

@@ -36,7 +36,8 @@ function buildStation(scene, game) {
   player.position.set(TUNING.start.x, 0, TUNING.start.z);
   const pen = createPen(scene, save.chickens, { layout });
   pen.sync(station.pen, layout.local('ship', [0, TUNING.slots.z])); // they walk home from the ship (S6)
-  const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [], layout });
+  ship.bay.set(true, true); // (the bin starts open: a new player sees the circles)
+  const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [], layout, binOpen: () => ship.bay.open });
   return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
 }
 
@@ -60,6 +61,7 @@ export default {
         s?.actions?.touch.update(dtMs);
         walker?.update(dtMs);
         s?.pen.update(dtMs);
+        s?.ship.hinges.forEach(h => h.update(dtMs));
         s?.dockGate.update(dtMs, s.player, s.sound);
         s?.feel.update(dtMs);
         s?.force?.update(dtMs);

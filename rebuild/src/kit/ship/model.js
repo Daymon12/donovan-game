@@ -5,6 +5,7 @@
 import { hex, glow, darker } from '../paint.js';
 import { PARTS, CORE_AT, cellsOf, layers, bounds, wingSide, key } from './parts.js';
 import { makePart } from './part-models.js';
+import { addBay } from './bay.js';
 
 function materials(scene, color) {
   const own = [];
@@ -73,7 +74,7 @@ function bodyExtras(scene, node, P, p, s, tall, m) {
   }
   if (P.kind === 'core') {
     add(BABYLON.MeshBuilder.CreateBox('stripe', { width: s * 0.92, height: s * 0.06, depth: s * 0.2 }, scene), m.glowPaint, 0, tall / 2, -s * 0.3);
-    add(BABYLON.MeshBuilder.CreateSphere('dome', { diameter: s * 0.62, segments: 12 }, scene), m.glass, 0, tall / 2, s * 0.06);
+    // (the glass over the seat is the hinged canopy: kit/ship/bay.js)
   }
 }
 
@@ -107,6 +108,8 @@ export function buildShip(scene, parts, { color = '#2ec4ff', cell = 30 } = {}) {
     return { ...p, index: i, node, ox, oy };
   });
   root.onDisposeObservable.add(() => m.own.forEach(mat => mat.dispose()));
+  const at = root.parts.find(p => p.id === 'core') || root.parts[0];
+  addBay(scene, root, { cell, m, tail: -(b.h * cell) / 2, core: [at.ox, -at.oy] });
   root.kind = 'ship';
   root.size = { w: b.w * cell, h: b.h * cell };
   return root;

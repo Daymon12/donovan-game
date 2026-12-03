@@ -1218,14 +1218,29 @@ ideas:
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
+    step: R6
     want: "Every ship has a cargo opening at its back with a hinged ramp (like the picture the owner sent) and a hinged cockpit that opens. Tapping the back of the ship opens or closes the cargo bin, and the slot circles on the floor show or hide with it. Tapping the front gets him in: the cockpit closes and the cargo opening closes too"
     said_more: "think x wing where the full thing opens on a hinge. the green kinda shows."
     answered_more: "The cockpit is the whole top canopy (the dark glass and the orange frame round it, outlined in green on the picture) as one piece that lifts open on a hinge at its rear edge, like an X-wing"
     said_pad_gone: "this is a bad mockup of the hindge and open, but it shows that there is a seat and little buttons.  and for the stairs. remove the stairs and the block its on. just have it on the ground."
     answered_pad_gone: "The ship sits on the ground: no landing pad, no stairs (retired, owner 2026-12-02, built). The open cockpit shows a seat and a little dashboard of buttons inside, like the owner's mock-up"
     answered_circles: "Yes, hide them (owner 2026-12-02): with the cargo bin closed the slot circles are not shown; opening the bin shows them"
-    questions: "Does the cockpit open when he walks up or climbs out, and does getting out open it?; Do ships built in the ship builder all get this opening, whatever their shape (the back is the tail end)?"
+    questions: none
+    seen_when: "tap the back of the ship and its ramp folds down and the circles show; tap again and they go; tap the front and the cockpit and the bin shut and he is in; climbing out lifts the cockpit open"
+    agreed: "Owner said yes, build it (2026-12-02), with the defaults: the cockpit opens when he climbs out and shuts when he gets in (with the bin); every ship, built ones too, gets the opening at its tail and the canopy over its cockpit part"
+    built: "Built blocky 2026-12-02: kit/ship/bay.js on every ship (ramp, canopy hinged at its rear edge, seat and dashboard of buttons); the station hides the circles while the bin is shut, and starts with the bin open so a new player sees them"
+  - id: S130
+    said: "for moving things around. do the typcal grid that marks what grid that will take up, green means good, red means bad. the typical workflow for moving and building games"
+    date: 2026-12-02
+    area: station
+    kind: feature
+    status: shaped
+    want: "While you move something with the force (a building, the ship, a crate), a placement grid on the floor shows the squares it would take up: green where it can be set down, red where it cannot, like the placement ghost in building games. It is part of the force, so it works the same everywhere"
+    questions: none
+    seen_when: "tap the back of the ship and its ramp folds down and the circles show; tap again and they go; tap the front and the cockpit and the bin shut and he is in; climbing out lifts the cockpit open"
+    agreed: "Owner said yes, build it (2026-12-02), with the defaults: the cockpit opens when he climbs out and shuts when he gets in (with the bin); every ship, built ones too, gets the opening at its tail and the canopy over its cockpit part"
+    built: "Built blocky 2026-12-02: kit/ship/bay.js on every ship (ramp, canopy hinged at its rear edge, seat and dashboard of buttons); the station hides the circles while the bin is shut, and starts with the bin open so a new player sees them"
   - id: S126
     said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
     date: 2026-12-02

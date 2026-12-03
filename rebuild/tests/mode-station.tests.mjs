@@ -97,9 +97,14 @@ run({
   },
   'take the crate out of a ship slot, set it on a floor spot, pick it up and tap the ship to put it back': () => {
     const { s, save, kept, tap, byKind } = enter();
-    tap(s.ship);
+    const back = s.layout.local('ship', [0, -40]);
+    assert.equal(byKind('slot').length, save.ship.slots.length, 'the bin starts open: the circles are in view');
+    tap(s.ship, back);
+    assert.equal(byKind('slot').length, 0, 'a tap on the back of the ship shuts the bin and the circles go');
+    assert.equal(s.ship.bay.open, false);
+    tap(s.ship, back);
     const slots = byKind('slot');
-    assert.equal(slots.length, save.ship.slots.length);
+    assert.equal(slots.length, save.ship.slots.length, 'and another opens it: they come back');
     const rockSlot = save.ship.slots.findIndex(x => x?.item === 'rock');
     tap(slots.find(n => n.slot === rockSlot));
     assert.deepEqual(save.hands, { item: 'rock', count: 4 });
@@ -729,6 +734,23 @@ run({
     actions.handle({ type: 'tap', x: 5, y: 5 });
     step(200);
     assert.ok(Math.abs(p.y - 120) < 1e-6, 'a tap beside the thin ladder, on the floor, still means the height the finger points at');
+  },
+  'the ship: the back opens and shuts the cargo bin, the front climbs in and shuts the cockpit and the bin, climbing out opens the cockpit (S129)': () => {
+    const { s, tap, byKind } = enter();
+    const front = s.layout.local('ship', [0, 40]);
+    assert.deepEqual([s.ship.bay.open, s.ship.canopy.open], [true, false], 'the bin starts open and the cockpit shut');
+    tap(s.ship, front);
+    assert.equal(s.aboard, true, 'a tap on the front climbs in');
+    assert.deepEqual([s.ship.bay.open, s.ship.canopy.open], [false, false], 'the cockpit and the bin are shut');
+    assert.equal(byKind('slot').length, 0, 'and the circles are gone');
+    tap(s.ship, front);
+    assert.equal(s.aboard, false);
+    assert.equal(s.ship.canopy.open, true, 'climbing out opens the cockpit');
+    assert.equal(s.ship.bay.open, false, 'the bin stays shut until the back is tapped');
+    tap(s.ship, s.layout.local('ship', [0, -40]));
+    assert.equal(byKind('slot').length, s.save.ship.slots.length, 'the back opens it and the circles are there');
+    assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, -1])), true);
+    assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, 1])), false);
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();

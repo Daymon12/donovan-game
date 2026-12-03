@@ -30,6 +30,9 @@ function helpers(game, s, walker) {
   const climb = into => {
     s.aboard = into;
     s.player.setEnabled(!into);
+    s.ship.canopy.set(!into); // (the cockpit shuts when he gets in and opens when he climbs out, S129)
+    if (into) s.ship.bay.set(false);
+    s.cargo.refresh();
     if (!into) s.player.position.set(s.layout.shipFront().x, 0, s.layout.shipFront().z);
   };
   return { done, go, climb };
@@ -65,10 +68,16 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     hold: ({ gesture }) => lifting('pen')({ gesture }), // (a long press on the pen's fence or floor lifts the pen, S122)
   });
   on('ship', {
-    tap: () => {
+    // The back of the ship opens and shuts the cargo bin (its circles show with it); the front climbs in (S129).
+    tap: ({ point }) => {
       if (s.aboard) return climb(false);
-      if (save.hands) return go(s.ship.position, () => intoShip(save, lists, here), s.ship);
-      return walker.goTo(s.layout.shipFront(), () => climb(true));
+      if (save.hands) return go(s.ship.position, () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
+      if (point && s.layout.atShipBack(point)) {
+        s.ship.bay.set(!s.ship.bay.open);
+        s.cargo.refresh();
+        return sound.drum?.(true, 0.15);
+      }
+      return walker.goTo(s.layout.shipNose(), () => climb(true));
     },
     hold: ({ gesture }) => !s.aboard && lifting('ship', s.ship)({ gesture }),
   });

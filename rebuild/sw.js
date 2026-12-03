@@ -34,6 +34,7 @@ const FILES = [
   'src/kit/pad.js',
   'src/kit/paint.js',
   'src/kit/person.js',
+  'src/kit/ship/bay.js',
   'src/kit/ship/model.js',
   'src/kit/ship/part-models.js',
   'src/kit/ship/parts.js',

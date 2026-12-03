@@ -7,7 +7,8 @@ export const TUNING = Object.freeze({
   room: { width: 1500, depth: 1100, wall: 70, tall: 420 },
   camera: { distance: 900, farthest: 1900 },
   start: { x: 0, z: -120 },
-  ship: { x: 380, z: 220, y: 30, cell: 40 },
+  // (nose: how far in front of the ship's middle he stands to climb in at its front, S129)
+  ship: { x: 380, z: 220, y: 30, cell: 40, nose: 100 },
   // The ship's slots: a row of pads in front of it, always in view.
   slots: { z: -150, gap: 70, pad: 56, stand: 50 },
   // The second story (S125): a metal platform deck along the back wall, higher than the jetpack reaches from the floor, with a

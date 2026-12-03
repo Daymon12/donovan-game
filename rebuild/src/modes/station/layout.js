@@ -40,6 +40,14 @@ export function createLayout(station = {}, slotCount = () => 4) {
       const { turn } = L.get(id);
       return { x: cos(turn), z: -sin(turn) };
     },
+    // A spot on the floor in building id's own frame (x across, z along): the other way round from local().
+    inFrame(id, point) {
+      const { x, z, turn } = L.get(id), dx = point.x - x, dz = point.z - z, c = cos(turn), s = sin(turn);
+      return { x: dx * c - dz * s, z: dx * s + dz * c };
+    },
+    // The spot where he stands to climb in at the ship's front, and whether a spot is at its back half (where the bay is).
+    shipNose: () => L.local('ship', [0, TUNING.ship.nose]),
+    atShipBack: point => L.inFrame('ship', point).z < 0,
     // Slot i of the ship's row of n, on the floor, and the spot in front of the ship where he stands to climb in.
     slot: (i, n) => L.local('ship', [(i - (n - 1) / 2) * TUNING.slots.gap, TUNING.slots.z]),
     // Where he stands to use slot i: in front of it (toward the front of the ship), not on it.

@@ -1,5 +1,5 @@
 // Tests R5's kit with a fake Babylon: every model is built and disposed with nothing left behind (kit/paint.js,
-// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js), every kind
+// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js), every kind
 // of ship part has a model, the controls turn the same pointer moves into the same gestures from a finger and a mouse
 // (kit/controls/gestures.js, guardrail G25), the action map finds the thing under the finger or falls back to the
 // ground (kit/controls/actions.js), solid things that stop a walker (kit/collide.js), the round pads (kit/pad.js), the
@@ -260,6 +260,25 @@ run({
     for (let i = 0; i < 200; i++) w.update(16);
     assert.ok(Math.abs(person.position.y - (280 - 100) * 0.3) < 1e-6, 'he walked up the ramp, his feet on it');
     person.dispose();
+  },
+  'every ship has a cargo bay with a ramp and a hinged canopy over a seat and buttons, shut at first, that swing open and shut (S129)': () => {
+    for (const parts of [starterShip(), everyPart()]) {
+      const ship = buildShip(scene, parts, { cell: 40 }), { bay, canopy } = ship;
+      assert.ok(bay && canopy, 'both are on every ship');
+      assert.deepEqual([bay.open, bay.amount, canopy.open, canopy.amount], [false, 0, false, 0], 'shut at first');
+      const ramp = ship.getChildren?.().find(n => n.name === 'ramp') || null;
+      bay.set(true);
+      canopy.set(true);
+      assert.equal(bay.open, true);
+      for (let i = 0; i < 10; i++) { bay.update(100); canopy.update(100); }
+      assert.deepEqual([bay.amount, canopy.amount], [1, 1], 'they swing all the way open in under a second');
+      if (ramp) assert.ok(ramp.rotation.x < 0, 'the ramp is folded down');
+      bay.set(false);
+      canopy.set(false, true);
+      assert.equal(canopy.amount, 0, 'instant');
+      for (let i = 0; i < 10; i++) bay.update(100);
+      assert.equal(bay.amount, 0, 'and shut again');
+    }
   },
   'a ladder: running into its foot climbs it, the top edge climbs down, and the jetpack to its side grabs it (S125)': () => {
     const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
