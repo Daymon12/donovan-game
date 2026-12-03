@@ -186,7 +186,7 @@ run({
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     assert.equal(s.force.active, true, 'still floating after a hold with no drag');
     const choices = ui.children.filter(c => c.className.includes('choice'));
-    assert.deepEqual(choices.map(c => c.className.split(' ').pop()), ['delete'], 'cargo shows the X beside him');
+    assert.deepEqual(choices.map(c => c.className.split(' ').pop()), ['delete', 'confirm'], 'cargo shows the X and the check mark beside him');
     fire(choices[0], 'click');
     assert.equal(s.force.active, false);
     assert.equal(save.hands, null, 'the X deleted the crate');
@@ -348,7 +348,7 @@ run({
     gesture('hold', byKind('slot').find(n => n.slot === i));
     assert.equal(save.hands.who, who);
     const floating = byKind('held')[0];
-    assert.equal(ui.children.filter(c => c.className.includes('choice')).length, 0, 'a chicken has no X to delete it');
+    assert.ok(!ui.children.some(c => c.className.includes('delete')), 'a chicken has no X to delete it');
     gesture('tap', floating);
     assert.equal(s.force.active, false, 'a tap that is not a place it can go cancels');
     assert.equal(save.ship.slots[i]?.who, who, 'and the chicken settles back in the very slot it came from');
@@ -579,7 +579,7 @@ run({
     const emblems = () => ui.children.filter(c => c.className.includes('choice'));
     gesture('hold', s.rooms.pen);
     assert.equal(s.force.active, true, 'the pen is lifted');
-    assert.deepEqual(emblems().map(c => c.className.split(' ').pop()), ['rotate'], 'a building can be turned and not deleted');
+    assert.deepEqual(emblems().map(c => c.className.split(' ').pop()), ['rotate', 'confirm'], 'turn it or set it down, never delete');
     fire(emblems()[0], 'click');
     assert.ok(Math.abs(s.rooms.pen.rotation.y - (before.turn + Math.PI / 2)) < 1e-9, 'the rotate emblem turns it a quarter-turn');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
@@ -605,7 +605,7 @@ run({
     gesture('hold', s.ship);
     assert.equal(s.force.active, true, 'the ship is lifted');
     const emblems = ui.children.filter(c => c.className.includes('choice')).map(c => c.className.split(' ').pop());
-    assert.deepEqual(emblems, ['rotate'], 'rotate, never delete');
+    assert.deepEqual(emblems, ['rotate', 'confirm'], 'rotate and the check mark, never delete');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: 470, y: 0, z: 260 } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
@@ -751,6 +751,37 @@ run({
     assert.equal(byKind('slot').length, s.save.ship.slots.length, 'the back opens it and the circles are there');
     assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, -1])), true);
     assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, 1])), false);
+  },
+  'moving a building: a white grid round it, red on squares where it cannot go, and a check mark that lights in a good spot and sets it down (S130)': () => {
+    const { s, scene, place, gesture, ui } = enter();
+    const floor = scene.meshes.find(m => m.name === 'floor');
+    const lines = () => scene.meshes.filter(m => m.name === 'grid' && m.enabled !== false);
+    const red = () => lines().filter(m => m.material.emissiveColor.hex === '#ff3b3b').length;
+    const check = () => ui.children.find(c => c.className.includes('confirm'));
+    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
+    const dragTo = (x, z) => {
+      scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } };
+      s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+      step(120);
+    };
+    assert.equal(lines().length, 0, 'no grid until something is moved');
+    gesture('hold', s.rooms.pen);
+    step(60);
+    assert.ok(lines().length > 20, 'a grid is drawn round the pen');
+    assert.equal(red(), 0, 'all white where it stands');
+    assert.equal(check().lit, true, 'the check mark is lit: it can be set down where it is');
+    dragTo(0, 0);
+    assert.ok(red() > 0, 'over the floor spots some lines are red');
+    assert.equal(check().lit, false, 'and the check mark is dim');
+    fire(check(), 'click');
+    assert.equal(s.force.active, true, 'pressing it there does not set it down');
+    dragTo(-500, 160);
+    assert.equal(red(), 0);
+    assert.equal(check().lit, true, 'in a good spot it lights up');
+    fire(check(), 'click');
+    assert.equal(s.force.active, false, 'pressing it sets the building down');
+    assert.deepEqual([s.rooms.pen.position.x, s.rooms.pen.position.z], [-500, 160]);
+    assert.equal(lines().length, 0, 'and the grid goes');
   },
   'leaving the station leaves nothing behind': () => {
     const { scene, place } = enter();

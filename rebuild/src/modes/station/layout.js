@@ -62,14 +62,30 @@ export function createLayout(station = {}, slotCount = () => 4) {
       };
     },
     // Can building id stand at `at`? Inside the room and clear of every other building and the floor spots.
-    fits(id, at) {
-      const { width, depth } = TUNING.room, mine = L.box(id, at), m = TUNING.solid.margin;
+    fits: (id, at) => L.clear(id, L.box(id, at)),
+    // Is the floor box `mine` ({ x, z, w, d }) free for building id: inside the room and clear of the other buildings?
+    clear(id, mine) {
+      const { width, depth } = TUNING.room, m = TUNING.solid.margin;
       const apart = (a, b) => Math.abs(a.x - b.x) >= (a.w + b.w) / 2 + 16 || Math.abs(a.z - b.z) >= (a.d + b.d) / 2 + 16;
       if (Math.abs(mine.x) + mine.w / 2 > width / 2 - m || Math.abs(mine.z) + mine.d / 2 > depth / 2 - m) return false;
       const { x, z, cols, gap, pad } = TUNING.spots, rows = Math.ceil(RULES.stationSpotsAtFirst / cols);
       const spots = { x: x + ((cols - 1) * gap) / 2, z: z - ((rows - 1) * gap) / 2, w: (cols - 1) * gap + pad, d: (rows - 1) * gap + pad };
       const others = [...deckFixed(), ...IDS.filter(other => other !== id).map(other => L.box(other))];
       return apart(mine, spots) && others.every(other => apart(mine, other));
+    },
+    // The squares of the placement grid for building id if it stood at `at` (S130): every square under its footprint
+    // (bad where the floor there is not free) and a ring of free squares round it. Squares are `size` wide, on the world's grid.
+    cells(id, at, size = TUNING.grid.size) {
+      const mine = L.box(id, at), cells = [];
+      const first = (mid, len) => Math.floor((mid - len / 2) / size) - 1, last = (mid, len) => Math.ceil((mid + len / 2) / size) + 1;
+      for (let col = first(mine.x, mine.w); col < last(mine.x, mine.w); col++) {
+        for (let row = first(mine.z, mine.d); row < last(mine.z, mine.d); row++) {
+          const x = (col + 0.5) * size, z = (row + 0.5) * size;
+          const under = Math.abs(x - mine.x) < mine.w / 2 && Math.abs(z - mine.z) < mine.d / 2;
+          cells.push({ x, z, bad: under && !L.clear(id, { x, z, w: size, d: size }) });
+        }
+      }
+      return cells;
     },
     // Puts a node where building id stands (its height is the node's own).
     apply(id, node) {

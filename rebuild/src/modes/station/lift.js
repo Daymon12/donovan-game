@@ -8,12 +8,13 @@ import {
   fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, flingAway, backIntoShip, placeBuilding,
 } from '../../core/home.js';
 import { lightPad } from '../../kit/controls/touch.js';
+import { createGrid } from '../../kit/grid.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-export function stationLifting({ game, s }) {
+export function stationLifting({ game, s, scene = null }) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const heldNode = () => s.cargo.nodes().find(n => n.kind === 'held');
   const commit = () => { game.keep(); s.cargo.refresh(); s.pen.sync(here.pen, s.player.position); };
@@ -70,7 +71,14 @@ export function stationLifting({ game, s }) {
 
   // The ring a floating thing would land on turns white (S114): the nearest free spot or ship slot within snap reach.
   let hot = null;
+  const grid = scene ? createGrid(scene) : null;
   const hover = at => {
+    if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
+      const turn = quarter(building.node.rotation.y);
+      grid?.show(L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn }), TUNING.grid.size);
+      return;
+    }
+    grid?.hide();
     if (building) return;
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
     const places = save.hands?.who ? slots : [...freeSpots(), ...slots]; // (a chicken is never put on a spot)
@@ -121,6 +129,11 @@ export function stationLifting({ game, s }) {
       if (building) building.node.rotation.y = L.quarter(building.node.rotation.y);
     },
     canRotate: () => !!building,
+    // The check mark's light: can it be set down where it is going?
+    canPut(at) {
+      if (building) return L.fits(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn: quarter(building.node.rotation.y) });
+      return !!where(at, null);
+    },
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
       if (building) return true; // (any clear floor is a place for a building: a tap there puts it down)

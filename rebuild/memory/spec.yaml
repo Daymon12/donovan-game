@@ -1235,7 +1235,8 @@ ideas:
     date: 2026-12-02
     area: station
     kind: feature
-    status: shaped
+    status: planned
+    step: R6
     want: "While you move something with the force (a building, the ship, a crate), a placement grid on the floor shows the squares it would take up: green where it can be set down, red where it cannot, like the placement ghost in building games. It is part of the force, so it works the same everywhere"
     questions: none
     seen_when: "tap the back of the ship and its ramp folds down and the circles show; tap again and they go; tap the front and the cockpit and the bin shut and he is in; climbing out lifts the cockpit open"

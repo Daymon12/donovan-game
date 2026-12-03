@@ -25,6 +25,8 @@ export const TUNING = Object.freeze({
   solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 55, h: 70 }, rail: 8, boothH: 110, penGap: 100, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
   hands: { y: 18, z: 28, scale: 0.7 },
+  // The placement grid (S130): how wide its squares are.
+  grid: { size: 50 },
   stars: 70,
   // Shake: a move that cannot happen shakes the thing that refused it, this far and this fast.
   feel: { shake: 0.12, shakeMs: 400 },

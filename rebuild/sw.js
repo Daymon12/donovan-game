@@ -30,6 +30,7 @@ const FILES = [
   'src/kit/controls/gestures.js',
   'src/kit/controls/touch.js',
   'src/kit/crate.js',
+  'src/kit/grid.js',
   'src/kit/hen.js',
   'src/kit/pad.js',
   'src/kit/paint.js',

@@ -47,7 +47,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const actions = createActions(scenePicker(scene), { nearby });
   actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
   const pickFloor = (x, y) => { const r = scene.pick(x, y, m => m.name === 'floor'); return r?.hit ? r.pickedPoint : null; };
-  const force = createForce({ player: s.player, walker, find: g => actions.find(g), pickFloor, rules: stationLifting({ game, s }), tuning: TUNING.force,
+  const force = createForce({ player: s.player, walker, find: g => actions.find(g), pickFloor, rules: stationLifting({ game, s, scene }), tuning: TUNING.force,
     choices: ui ? createChoices({ ui, scene, canvas, target: s.player }) : null });
   s.force = force;
   const heard = (ok, play) => { if (ok) play?.(); return ok; };

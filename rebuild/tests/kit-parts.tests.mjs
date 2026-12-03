@@ -1,5 +1,5 @@
 // Tests R5's kit with a fake Babylon: every model is built and disposed with nothing left behind (kit/paint.js,
-// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js), every kind
+// kit/hen.js, kit/person.js, kit/crate.js, kit/ship/parts.js, kit/ship/model.js, kit/ship/part-models.js, kit/ship/bay.js, kit/grid.js), every kind
 // of ship part has a model, the controls turn the same pointer moves into the same gestures from a finger and a mouse
 // (kit/controls/gestures.js, guardrail G25), the action map finds the thing under the finger or falls back to the
 // ground (kit/controls/actions.js), solid things that stop a walker (kit/collide.js), the round pads (kit/pad.js), the
@@ -18,6 +18,7 @@ const { makeCrate } = await import('../src/kit/crate.js');
 const { PARTS, starterShip, usable, hullSquares, bounds } = await import('../src/kit/ship/parts.js');
 const { buildShip } = await import('../src/kit/ship/model.js');
 const { createBlockers } = await import('../src/kit/collide.js');
+const { createGrid } = await import('../src/kit/grid.js');
 const { makePad } = await import('../src/kit/pad.js');
 const { createGestures, attachGestures } = await import('../src/kit/controls/gestures.js');
 const { createActions, addJetpack } = await import('../src/kit/controls/actions.js');
@@ -260,6 +261,19 @@ run({
     for (let i = 0; i < 200; i++) w.update(16);
     assert.ok(Math.abs(person.position.y - (280 - 100) * 0.3) < 1e-6, 'he walked up the ramp, his feet on it');
     person.dispose();
+  },
+  'the placement grid: white lines round the squares, red on the edges of a bad square, one line per edge, gone when hidden (S130)': () => {
+    const grid = createGrid(scene), lines = () => scene.meshes.filter(m => m.name === 'grid' && m.enabled !== false);
+    const color = m => m.material.emissiveColor.hex;
+    grid.show([{ x: 25, z: 25, bad: false }, { x: 75, z: 25, bad: true }], 50);
+    assert.equal(lines().length, 7, 'two squares share one edge: 4 + 4 - 1');
+    assert.equal(lines().filter(m => color(m) === '#ff3b3b').length, 4, 'the bad square has red edges (the shared one too)');
+    assert.equal(lines().filter(m => color(m) === '#ffffff').length, 3, 'and the good square keeps white on its other three');
+    assert.ok(lines().every(m => m.isPickable === false), 'a tap goes through the lines');
+    grid.show([{ x: 25, z: 25, bad: false }], 50);
+    assert.equal(lines().length, 4, 'a new set redraws');
+    grid.hide();
+    assert.equal(lines().length, 0, 'and it can be taken away');
   },
   'every ship has a cargo bay with a ramp and a hinged canopy over a seat and buttons, shut at first, that swing open and shut (S129)': () => {
     for (const parts of [starterShip(), everyPart()]) {
