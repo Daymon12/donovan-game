@@ -88,7 +88,8 @@ function plantForest(scene, root, trees) {
 function makeStream(scene, root, plan) {
   const { stream, limits } = plan, M = BABYLON.MeshBuilder, long = limits.maxZ - limits.minZ + 2000, mid = (limits.minZ + limits.maxZ) / 2;
   const x = (stream.left + stream.right) / 2, w = stream.right - stream.left;
-  place(M.CreateGround('stream', { width: w, height: long }, scene), root.material(T.look.water, { shine: 0.4 }), root, x, 1, mid);
+  place(M.CreateGround('stream', { width: w, height: long }, scene), root.material(T.look.water, { shine: 0.4 }), root, x, 1, mid)
+    .material.zOffset = T.overGrass;
   for (const side of [stream.left - T.stream.bank / 2, stream.right + T.stream.bank / 2]) {
     place(M.CreateBox('bank', { width: T.stream.bank, height: 6, depth: long }, scene), root.material(T.look.bank), root, side, 1, mid);
   }
@@ -108,7 +109,7 @@ export function buildLand(scene, plan) {
   scene.clearColor = BABYLON.Color4.FromHexString(`${T.look.sky}ff`);
   const ground = place(M.CreateGround('grass', { width: 12000, height: 12000 }, scene), root.material(T.look.grass, { shine: 0 }), root);
   const dirt = M.CreateGround('yard', { width: yard.right - yard.left, height: yard.back - yard.front }, scene);
-  place(dirt, root.material(T.look.dirt, { shine: 0 }), root, 0, 0.5, 0);
+  place(dirt, root.material(T.look.dirt, { shine: 0 }), root, 0, 0.5, 0).material.zOffset = T.overGrass;
   ground.isGround = dirt.isGround = true; // (the ground a landing site sets things down on: the Force lets go over it, B41)
   const ripples = makeStream(scene, root, plan);
   plantForest(scene, root, plan.trees);

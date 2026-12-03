@@ -8,7 +8,7 @@ import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 import { chickenIds } from './inventory.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 8;
+export const VERSION = 9;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -28,6 +28,8 @@ export const UPGRADES = {
   6: upgradeStockRig,
   // 8 (S204): the starter ship holds six boxes: what was in a slot past that is set down in the station, never lost.
   7: upgradeSixSlots,
+  // 9 (S217): planets keep what is left on their docks: each dock that has been landed on is kept here by its id, like a station.
+  8: s => ({ ...s, sites: s.sites ?? {} }),
 };
 
 // The chicken that comes with the jeep (a veteran soldier: it rides the gun, and can drive, S183).

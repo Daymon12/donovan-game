@@ -8,8 +8,8 @@ export function makeStation(id, founder) {
 
 export const isMember = (station, player) => !!station && station.members.includes(player);
 
-// Every action in a station asks this first.
-export const mayAct = (station, player) => isMember(station, player);
+// Every action in a station asks this first. A planet's dock (open) is nobody's: anyone who lands there may act (S217).
+export const mayAct = (station, player) => station?.open === true || isMember(station, player);
 
 // A member lets a player in. Returns true if the player is now a member.
 export function letIn(station, byMember, player) {

@@ -2,8 +2,10 @@
 // its left side, thick forest all round with rocks among the trees, the same every visit; he arrives flying his ship with its load
 // and docks it on the yard's dock, a landing site like the station's (src/kit/site/site.js, S213); Back from it goes home to the
 // station (src/shell/place-list.js names it). It arrives out of light speed (src/kit/site/warp.js, S214). Its chickens ride in open
-// crates and hop out one at a time once it lands, and back into their own boxes to leave (src/kit/site/hatch.js, S216).
-import { run, assert, newSave, lists } from './helpers/station-world.mjs';
+// crates and hop out one at a time once it lands, and back into their own boxes to leave (src/kit/site/hatch.js, S216). It is his own
+// ship on a trip, and the planet's dock keeps what he leaves on its floor spots (src/kit/site/spots.js), its ground or wandering by
+// it for the next visit (S217).
+import { run, assert, newSave, lists, home } from './helpers/station-world.mjs';
 
 const { landPlan, landBlockers } = await import('../src/modes/farm/land.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
@@ -11,9 +13,20 @@ const farm = (await import('../src/modes/farm/index.js')).default;
 const { PLACES } = await import('../src/shell/place-list.js');
 
 const inYard = (p, y) => p.x > y.left && p.x < y.right && p.z < y.back && p.z > y.front;
-function visit(save = newSave()) {
+// His save with the load he takes there: 2 boxes of 5 young chickens in the ship (4 berths empty), the jeep in its hold, and at the
+// station the hitched trailer with 4 crates (they travel in the ship).
+function loadedSave() {
+  const save = newSave(), station = home.homeOf(save);
+  const hens = Array.from({ length: 10 }, (_, i) => ({ id: `hen-${i + 1}`, color: i % 4, xp: 0, age: 1, soldier: false, farmer: false, at: 'ship' }));
+  save.chickens = [...save.chickens.filter(c => c.id === 'jeep'), ...hens];
+  const box = b => ({ item: 'chicken', count: 5, who: hens[b * 5].id, companions: hens.slice(b * 5 + 1, b * 5 + 5).map(h => h.id) });
+  save.ship.slots = [box(0), box(1), null, null, null, null];
+  station.trailer = { slots: [['rock', 5], ['rock', 5], ['rock', 3], ['rock', 3]].map(([item, count]) => ({ item, count })), hitched: true };
+  return save;
+}
+function visit(save = loadedSave()) {
   const scene = new BABYLON.Scene({}), place = farm.make(), kept = [];
-  const game = { lists, save, keep: () => kept.push(1) };
+  const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
   place.enter({ scene, canvas: {}, game, cleanup: () => {} });
   return { scene, place, s: place.parts, save, kept };
 }
@@ -45,6 +58,13 @@ function dock({ place, s }, settle = 1500) {
 }
 
 run({
+  'the yard dirt and the stream are drawn over the grass, so they never flicker through it (they lie only a unit above it)': () => {
+    const { scene } = visit();
+    for (const name of ['yard', 'stream']) {
+      const mesh = scene.meshes.find(m => m.name === name);
+      assert.ok(mesh.material.zOffset < 0, `${name} is drawn over the grass`);
+    }
+  },
   'the yard is open dirt with nothing on it, the stream runs down its left side, and forest stands all round (S211)': () => {
     const plan = landPlan(), { yard, stream } = plan;
     assert.equal(yard.right - yard.left, TUNING.yard.cols * TUNING.tile);
@@ -75,8 +95,8 @@ run({
     assert.equal(blocked.blocked(water.x, water.z), true);
     assert.equal(blocked.blocked(water.x, water.z, 30), false, 'jet over the stream');
   },
-  'he arrives flying his ship high over the land with its load, and his own save is left alone (S212)': () => {
-    const save = newSave(), before = structuredClone(save), world = visit(save), { s, kept } = world;
+  'he arrives flying his own ship high over the land with its load; away, nothing is saved (S212, S217)': () => {
+    const save = loadedSave(), world = visit(save), { s, kept } = world;
     const drawn = s.plan.trees.length + s.plan.rocks.length;
     assert.ok(drawn > 800, 'the land is drawn');
     assert.equal(s.aboard, true);
@@ -89,8 +109,38 @@ run({
     assert.equal(ship.slots.length - boxes.length, 4, 'and 4 empty berths');
     assert.equal(ship.trailer.slots.filter(Boolean).length, 4, '4 crates in the trailer');
     assert.equal(ship.trailer.hitched, true);
-    assert.deepEqual(save, before, 'his real save is not touched');
-    assert.equal(kept.length, 0);
+    assert.ok(save.trip, 'he is on a trip');
+    assert.equal(kept.length, 0, 'nothing is saved away from home (S21)');
+  },
+  'what he leaves on the planet’s dock stays there; the rest comes home with him, and is saved there (S217)': () => {
+    const save = loadedSave(), world = visit(save), { s, place } = world;
+    dock(world);
+    for (let i = 0; i < 400 && s.hatch.busy; i++) place.update(16);
+    const spot = s.rooms.floor[0];
+    assert.ok(spot, 'the dock has floor spots');
+    forceDrag(world, s.trailer.boxes()[0], spot.position, s.trailer.position());
+    assert.deepEqual(s.station.floor.slots[0], { item: 'rock', count: 5 }, 'a crate stored on its first floor spot');
+    place.exit();
+    assert.equal(save.trip, null, 'home again');
+    assert.equal(world.kept.length, 1, 'and saved');
+    const kept = save.sites[TUNING.dockId];
+    assert.deepEqual(kept.floor.slots[0], { item: 'rock', count: 5 }, 'the crate stays on the planet');
+    assert.equal(kept.open, true, 'a dock nobody owns');
+    assert.equal(home.homeOf(save).trailer, undefined);
+    assert.equal(save.ship.trailer.slots.filter(Boolean).length, 3, 'the trailer came home in the hold with its other 3 crates');
+    assert.ok(save.ship.jeep, 'and the jeep');
+    const out = save.chickens.filter(c => c.id.startsWith('hen-'));
+    assert.ok(out.every(c => c.at === 'station' && c.roam.station === kept.id), 'the chickens he left out wander by the dock');
+    assert.deepEqual(save.ship.slots.filter(Boolean), [], 'their boxes are empty');
+    const again = visit(save);
+    assert.deepEqual(again.s.station.floor.slots[0], { item: 'rock', count: 5 }, 'next time the crate is still there');
+    assert.equal(again.s.followers.ids().length, 10, 'and so are the chickens');
+  },
+  'quitting away throws the trip away: the save on the device is as it was before he left (S22)': () => {
+    const save = loadedSave(), before = JSON.stringify(save), world = visit(save);
+    dock(world);
+    assert.equal(world.kept.length, 0);
+    assert.ok(JSON.stringify(save) !== before && save.trip, 'away, the trip is only in memory');
   },
   'it drops out of light speed: it shoots in long and fast through streaks of light and stops over the land; no tap flies it till then (S214)': () => {
     const { scene, place, s } = visit(), streaks = () => scene.meshes.filter(m => m.name === 'streak' && !m.disposed);

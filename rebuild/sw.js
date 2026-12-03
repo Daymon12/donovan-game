@@ -68,6 +68,7 @@ const FILES = [
   'src/kit/site/site.js',
   'src/kit/site/snap.js',
   'src/kit/site/solids.js',
+  'src/kit/site/spots.js',
   'src/kit/site/taps.js',
   'src/kit/site/targets.js',
   'src/kit/site/touch.js',

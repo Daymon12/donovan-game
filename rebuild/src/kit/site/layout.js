@@ -55,10 +55,11 @@ export const roomBounds = () => {
 
 // shipSize(): how wide and long the ship is on the floor (its model's size), which sets its footprint and how far behind it the
 // arc of slots starts. site: what this landing site has built (S213), { ids: the buildings that stand there, bounds: the edge
-// of its floor, spots: whether it has the station's floor spots }; the station has them all, in its room.
+// of its floor, spots: whether it has floor spots to store crates on, spotsAt: where the first one is (S217) }; the station has them
+// all, in its room.
 export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefault,
   shipSize = () => ({ w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 }),
-  jeepDepth = () => TUNING.hold.jeepDepth, hasScaffold = () => true, { ids = IDS, bounds = roomBounds(), spots = true } = {}) {
+  jeepDepth = () => TUNING.hold.jeepDepth, hasScaffold = () => true, { ids = IDS, bounds = roomBounds(), spots = true, spotsAt = TUNING.spots } = {}) {
   const m = TUNING.solid.margin;
   const within = box => box.x - box.w / 2 >= bounds.minX + m && box.x + box.w / 2 <= bounds.maxX - m
     && box.z - box.d / 2 >= bounds.minZ + m && box.z + box.d / 2 <= bounds.maxZ - m;
@@ -81,6 +82,8 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     ids,
     bounds,
     has: id => ids.includes(id),
+    // Floor spot i (the station's slots, S52; a planet's dock has them too, S217): rows of them running away from the ship.
+    spotAt: i => ({ x: spotsAt.x + (i % TUNING.spots.cols) * TUNING.spots.gap, z: spotsAt.z - Math.floor(i / TUNING.spots.cols) * TUNING.spots.gap }),
     get: id => ({ ...base[id], ...(station.layout?.[id] || {}) }),
     // A point in building id's own frame (x across, z along) as a spot on the floor.
     local(id, [lx, lz], pose = L.get(id)) {
@@ -118,9 +121,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
       const rampW = BAY.w * TUNING.ship.cell / 40, rampD = TUNING.slots.ramp;
       const cargo = (p, size) => ({ ...p, w: size, d: size });
       const slots = Array.from({ length: slotCount() }, (_, i) => cargo(L.slot(i), TUNING.slots.pad));
-      const S = TUNING.spots, floor = Array.from({ length: (spots && RULES.stationSpotsAtFirst) || 0 }, (_, i) => cargo({
-        x: S.x + (i % S.cols) * S.gap, z: S.z - Math.floor(i / S.cols) * S.gap,
-      }, S.pad));
+      const floor = Array.from({ length: (spots && RULES.stationSpotsAtFirst) || 0 }, (_, i) => cargo(L.spotAt(i), TUNING.spots.pad));
       const occupied = [L.parkingSpot(other), L.jeepSpot(), L.trailerSpot(), body,
         { ...ramp, w: odd ? rampD : rampW, d: odd ? rampW : rampD }, ...slots, ...floor, ...ids.filter(id => id !== 'ship').map(id => L.box(id))];
       return occupied.every(box => !overlaps(mine, box));
@@ -159,7 +160,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     clear(id, mine) {
       const apart = (a, b) => Math.abs(a.x - b.x) >= (a.w + b.w) / 2 + 16 || Math.abs(a.z - b.z) >= (a.d + b.d) / 2 + 16;
       if (!within(mine)) return false;
-      const { x, z, cols, gap, pad } = TUNING.spots, rows = Math.ceil(RULES.stationSpotsAtFirst / cols);
+      const { x, z } = spotsAt, { cols, gap, pad } = TUNING.spots, rows = Math.ceil(RULES.stationSpotsAtFirst / cols);
       const floorSpots = spots && { x: x + ((cols - 1) * gap) / 2, z: z - ((rows - 1) * gap) / 2, w: (cols - 1) * gap + pad, d: (rows - 1) * gap + pad };
       const others = [L.jeepSpot('station'), L.trailerSpot('station'), ...ids.filter(other => other !== id).map(other => L.box(other))];
       return (!floorSpots || apart(mine, floorSpots)) && others.every(other => apart(mine, other));

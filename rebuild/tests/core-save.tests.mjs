@@ -211,6 +211,14 @@ run({
     assert.equal(save.ship.slots.length, 6);
     assert.equal(total(save.ship.slots) + total(floor.slots) + total(floor.loose), total(old.ship.slots) + total(old.stations[0].floor.slots));
   },
+  'version 9 keeps the planets’ docks, none at first (S217)': () => {
+    const old = load(lists, fakeStorage());
+    old.version = 8;
+    delete old.sites;
+    assert.deepEqual(upgrade(old).sites, {});
+    const kept = upgrade({ ...old, sites: { dock: { id: 'dock' } } });
+    assert.deepEqual(kept.sites, { dock: { id: 'dock' } });
+  },
   'the stowed jeep direction survives old-save migration, serialization and a trip': () => {
     const old = load(lists, fakeStorage());
     old.version = 3;

@@ -2108,7 +2108,8 @@ ideas:
     date: 2026-12-03
     area: planets
     kind: feature
-    status: agreed
+    status: built
+    step: R6
     want: "A planet's dock is saved like the station: floor spots to store crates, and whatever is left there (crates, the jeep, the trailer, chickens, where things were moved) stays until he comes back. He arrives with his real ship and cargo from the station (its dock empty while he is away). Nobody owns a planet's dock: anyone who lands can take what is there, and things on the planet can destroy it while he is gone"
     questions: "answered 2026-12-03: real ship (not the test load); a planet's dock belongs to nobody: don't leave what you don't want taken, and the planet itself can destroy it"
     seen_when: "load crates at the station, fly to chicken planet, store a crate on its floor spots, fly home and back: the crate is still there; the station's dock was empty while away"
@@ -2118,6 +2119,30 @@ ideas:
     area: planets
     kind: feature
     status: raw
+  - id: S218
+    said: "the tractor can be put inside the trailer. find the tractor. its becoming an asset in the rebuild."
+    date: 2026-12-03
+    area: assets
+    kind: feature
+    status: shaped
+    want: "The old farm's riding mower (green, yellow seat) comes into the rebuild as the tractor, a drivable vehicle that fits in the trailer"
+    questions: "Is the tractor the old riding mower?; Does it come without its own little trailer?; Where does it first stand?; Who can drive it?"
+  - id: S219
+    said: "give the trailer a ramp. make it so using the force, or driving it into the back of the trailer parks it in there."
+    date: 2026-12-03
+    area: assets
+    kind: feature
+    status: shaped
+    want: "The trailer has a back ramp; driving the tractor up it, or setting the tractor on the trailer with the Force, parks it inside"
+    questions: "Does it come out the same two ways?; Can it be loaded while the trailer is hitched to the jeep?"
+  - id: S220
+    said: "you can either have 4 boxes or the tractor inside the ship"
+    date: 2026-12-03
+    area: inventory
+    kind: rule
+    status: shaped
+    want: "The trailer carries either its four boxes or the tractor, never both, and goes into the ship either way; the ship's six stacked boxes stay"
+    questions: "Are the 4 boxes the trailer's four, or four of the ship's own boxes?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

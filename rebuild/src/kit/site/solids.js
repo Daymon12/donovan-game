@@ -49,9 +49,9 @@ function boothSides(add, L) {
 
 // A crate on each floor spot is solid while the spot holds one, and so is each loose crate on the open floor: he cannot
 // walk into one, only round it (or jet over).
-function crateSolids(add, getSlots, getLoose) {
-  const { x, z, cols, gap, crateR } = TUNING.spots;
-  getSlots().forEach((_, i) => add({ x: x + (i % cols) * gap, z: z - Math.floor(i / cols) * gap, r: crateR, h: T.crateH, open: () => !getSlots()[i] }));
+function crateSolids(add, getSlots, getLoose, L) {
+  const { crateR } = TUNING.spots;
+  getSlots().forEach((_, i) => add({ ...L.spotAt(i), r: crateR, h: T.crateH, open: () => !getSlots()[i] }));
   for (let i = 0; i < RULES.looseAtFirst; i++) {
     add({ get x() { return getLoose()[i]?.x ?? 0; }, get z() { return getLoose()[i]?.z ?? 0; }, r: crateR, h: T.crateH, open: () => !getLoose()[i] });
   }
@@ -69,7 +69,7 @@ export function stationBlockers(getGate = () => null, getSlots = () => [], getLo
   if (L.has('pen')) penSides(add, L);
   if (L.has('dock')) dockSides(add, getGate, L);
   solids.forEach(add);
-  crateSolids(add, getSlots, getLoose);
+  crateSolids(add, getSlots, getLoose, L);
   return blockers;
 }
 

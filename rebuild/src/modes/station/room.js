@@ -3,10 +3,10 @@
 // Each room is a node with a kind, so the action map knows what a tap on it means: the pen, the floor spots, the
 // changing room and the co-op dock (the farm's Ship Dock, empty until co-op, S50, S95).
 import { modelRoot, place, glow } from '../../kit/paint.js';
-import { makePad } from '../../kit/pad.js';
 import { TUNING } from './tuning.js';
 import { IDS } from '../../kit/site/layout.js';
 import { GATE } from '../../kit/site/dock.js';
+import { buildSpots } from '../../kit/site/spots.js';
 
 const M = () => BABYLON.MeshBuilder;
 
@@ -62,17 +62,6 @@ function buildPen(scene) {
 }
 
 // The floor spots: one pad per slot of the station's floor container. spot.spot is its slot number.
-function buildSpots(scene, { floor }) {
-  const { x, z, cols, gap, pad } = TUNING.spots;
-  return floor.slots.map((_, i) => {
-    const root = modelRoot('spot', scene);
-    root.position.set(x + (i % cols) * gap, 0, z - Math.floor(i / cols) * gap); // (rows run away from the ship)
-    makePad(scene, root, pad);
-    root.kind = 'spot';
-    root.spot = i;
-    return root;
-  });
-}
 
 // The changing room (S55): a booth you run into to change your look.
 function buildChanging(scene) {
@@ -144,7 +133,7 @@ export function buildRoom(scene, lists, station, layout) {
   const shell = buildShell(scene), rooms = {};
   for (const room of lists.all('rooms')) {
     if (!ROOM_BUILDERS[room.id]) continue;
-    rooms[room.id] = ROOM_BUILDERS[room.id](scene, station);
+    rooms[room.id] = ROOM_BUILDERS[room.id](scene, station, layout);
     if (IDS.includes(room.id)) layout.apply(room.id, rooms[room.id]);
   }
   return { ...shell, rooms };
