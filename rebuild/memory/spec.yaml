@@ -2831,7 +2831,7 @@ ideas:
     kind: feature
     status: shaped
     want: "While flying, a long press on the ship opens white circles round it, like his backpack rings and the bench's building circles: the ship's own choices (guns, buildings)"
-    questions: "How many circles, and is it one circle for guns and one for buildings, each opening its choices (as the owner described), or a circle per item?; Does a long press on the parked ship do anything (today on the ground a long press on him is the backpack)?"
+    questions: "answered 2026-12-04: two circles, buildings and weapons, each opening its choices (only the dock and the turret for now); open: does a long press on the parked ship do anything (today on the ground a long press on him is the backpack)?"
   - id: S294
     said: "You are able to build stuff from your spaceship with the force. you can only use the materials you have on the ship for resources. they wont show just like the other buildings."
     date: 2026-12-04
@@ -2839,7 +2839,7 @@ ideas:
     kind: feature
     status: shaped
     want: "From the flying ship he builds with the Force, paid only from what the ship carries (its cargo slots), never from storages on the ground"
-    questions: "they wont show: does that mean the materials are not shown being used up (they just leave the cargo), or that the buildings are not shown until they land?; Which buildings can be built from the ship: the same as the workbench's (storage, and later the barn), or a ship list of its own?; Is it a planet thing only, or at the station too?"
+    questions: "answered 2026-12-04: no UI for now: the materials leave the cargo without being shown (popups and a materials corner come later, S301); a ship list of its own, separate from the workbench's; at the station as well as on planets; for now the only building on it is the dock (the metal frame the ship parks at), for testing, so the ship can land at the zombie area; open: what does a dock cost from the cargo?"
   - id: S295
     said: "I was thinking the first would be a turrent that will work just like any of the other weapons auto shoot or click to shoot."
     date: 2026-12-04
@@ -2847,7 +2847,7 @@ ideas:
     kind: feature
     status: shaped
     want: "The first ship weapon is a turret that works like the other weapons: it shoots by itself at what is in range, or at what he taps"
-    questions: "Is the turret on the ship (shooting down while it flies) or one he drops and sets down on the ground (like the old turret trailers)?; What does it shoot: zombies only, or anything an enemy is?; Does it need ammo from the cargo, or never runs out?; Range and how often it shoots: the old jeep gun (range 380, a shot every 0.65 s)?"
+    questions: "answered 2026-12-04: it is attached to the ship, the ship's weapon, its first (more ship changes later, S299); it shoots down at the zombies; a turret building like the old ones comes later (S300); open: anything an enemy is, or zombies only?; ammo from the cargo, or never runs out?; range and rate of the jeep gun (380, a shot every 0.65 s)?"
   - id: S296
     said: "the selection will work the same as tools. click the gun and the circle changes to show the choices of guns. click one that becomes the available."
     date: 2026-12-04
@@ -2855,7 +2855,7 @@ ideas:
     kind: feature
     status: shaped
     want: "Picking a gun works like the tools: tap the gun circle and it opens into the choices of guns; tap one and it becomes the ship's gun in use"
-    questions: "Is only one gun in use at a time?; Where do guns come from: built at a workbench, bought, or the ship has them all from the start?"
+    questions: "answered 2026-12-04: the weapons circle holds only the turret for now; open: one gun in use at a time?; does the ship have the turret from the start?"
   - id: S297
     said: "same with building, click the building and it will show the buildings and works like the fences. drag it out with the force and land it where you want. when it lands it appears like it was spawned there."
     date: 2026-12-04
@@ -2871,7 +2871,25 @@ ideas:
     kind: rule
     status: shaped
     want: "Every building can only be built on dirt (the yard, the zombie area, squares painted dirt), never on grass, in the trees or in the stream; one rule for all buildings, whether built from the bench or from the ship (S297)"
-    questions: "A group change (S267): a buildings standard 'built only on dirt', reaching pen, changing room, co-op dock, storage and the dock's scaffold (and the crate if it joins buildings, S291): yes?; Does it also hold when a building is lifted and moved with the Force (let go on grass, it goes back), or only when it is first built?; Do painted dirt squares count as dirt?"
+    questions: "Open: a group change (S267): a buildings standard 'built only on dirt', reaching pen, changing room, co-op dock, storage and the dock's scaffold (and the crate if it joins buildings, S291): yes?; Does it also hold when a building is lifted and moved with the Force (let go on grass, it goes back), or only when it is first built?; Do painted dirt squares count as dirt?"
+  - id: S299
+    said: "you can make modifications to the ship in the future. this is its first weapon."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: raw
+  - id: S300
+    said: "one of the building will be a turrent like the old ones"
+    date: 2026-12-04
+    area: assets
+    kind: feature
+    status: raw
+  - id: S301
+    said: "im trying to build this without a ui for now. we will do the ui after everything is built. But i am thinking of using popups showing how many it used or needs. and a inventory in the corner of all the materials, but for now not that stuff."
+    date: 2026-12-04
+    area: whole-game
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
