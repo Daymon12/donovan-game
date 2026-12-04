@@ -2699,7 +2699,7 @@ ideas:
     kind: feature
     status: agreed
     want: "Chickens flee zombies and run faster than them, so in the open they get away; a fence lets zombies corner them and then they cannot outrun them. Where they run: a chicken that is not an army chicken runs to the farm; rank 5 and up run into the barn; under rank 5 they run into the trees when there is no fence, or huddle scared in the fence's corners, but follow a rank-5 chicken near them into the barn"
-    questions: "answered 2026-12-04: as the want says (old game: zombies only chased chickens and never caught one); open: what is an army chicken (a rank, or chickens he takes on missions) and is 'the farm' the pen?; until the barn is built, where do rank-5 chickens run?; what happens to a caught chicken: blink then poof (S16)?"
+    questions: "answered 2026-12-04: as the want says (old game: zombies only chased chickens and never caught one); the farm is the pen; army chickens are taught in the military base (S290); held 2026-12-04: the owner said hold off, zombies come first and much is built before chickens (school, barn, more buildings); open for then: until the barn is built, where do rank-5 chickens run?; what happens to a caught chicken: blink then poof (S16)?"
     seen_when: "walk a zombie toward loose chickens: they run off faster than it; near a fence they bunch in a corner and it reaches them; a young hen next to a rank-5 chicken follows it to the barn"
   - id: S280
     said: "the next asset is zombies. ... i like how they function"
@@ -2751,7 +2751,7 @@ ideas:
     kind: feature
     status: agreed
     want: "Enemies hurt everything (the player, the jeep, chickens, buildings, the ship), limited only by the weapons they have: an enemy with hands hurts what it can reach on the ground, a rock thrower (S287) can hit the ship in the air; so each enemy type says which weapons it has, and its weapons say what they reach"
-    questions: "answered 2026-12-04: just have enemies hurt everything, but limited to the weapons they have; a group change (S267): the enemies group's standard becomes 'has weapons' (not a can-hurt list), reaching zombies and all four types, whose weapon is their hands for now: say so before building; open: do the two bosses hit harder than the normal and fast ones?"
+    questions: "answered 2026-12-04: just have enemies hurt everything, but limited to the weapons they have; a group change (S267): the enemies group's standard becomes 'has weapons' (not a can-hurt list), reaching zombies and all four types, whose weapon is their hands for now: owner said yes 2026-12-04; open: do the two bosses hit harder than the normal and fast ones?"
     seen_when: "a test walks every enemy type through its weapons: each hurts what its weapons reach and nothing else (no zombie with hands hurts a ship in the air)"
   - id: S286
     said: "when you drive the ship near they will reconize it. like try to go towards it and like gather under it to destroy it. so fly over the area that the zombies are in and they can see the ship"
@@ -2760,7 +2760,7 @@ ideas:
     kind: feature
     status: agreed
     want: "Zombies see the ship as soon as they come into the camera's view: they stop wandering, follow it and crowd underneath it; they cannot hurt it in the air for now (a rock thrower comes later, S287); the ship has a life and, on the ground, zombies wreck it like a building; a wrecked ship explodes: all its cargo is lost and he wakes at his space station with no cargo (S36); the ship is faster, so a zombie that drops out of view loses it and goes back to wandering (S284)"
-    questions: "answered 2026-12-04: no hurting the ship in the air for now; the ship has a life and is destroyed like a building; you lose everything when it explodes, spawn at your space station with no cargo; they see it once they are in the camera's view; they follow it, but out of view they lose it; open (S270): the ship's life and being wrecked are the same as a building's, so should 'has a life, can be wrecked' be one standard shared by buildings and the ship (a group change)?; how many hits can the ship take?"
+    questions: "answered 2026-12-04: no hurting the ship in the air for now; the ship has a life and is destroyed like a building; you lose everything when it explodes, spawn at your space station with no cargo; they see it once they are in the camera's view; they follow it, but out of view they lose it; 2026-12-04: the ship is a vehicle, so it is damaged under S289, but hold off on damaging the ship and anything in the sky until the zombie that can do it (S287) is built; for now they only follow it and crowd under it"
     seen_when: "fly the ship over the zombie area: the zombies in view turn, follow it and bunch under it; fly on and they fall behind, drop out of view and wander again; nothing in the air is hurt"
   - id: S287
     said: "there will be a zombie later that can throw rocks at the ship."
@@ -2775,9 +2775,27 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: rule
+    status: agreed
+    want: "Zombies in the trees cannot be seen by the player, but they can see the ship and chase it: in the trees a zombie is only a position (a dot, no model drawn); fly the ship to an empty spot and zombies come out of the trees toward it, drawn as they step into the open"
+    questions: "answered 2026-12-04: the person can't see the zombies in the trees, but the zombie will chase the ship; you can just make it a dot (a small xyz position) and not draw them in the trees; flying to an empty spot brings zombies out of the trees to it"
+    seen_when: "fly the ship over an empty clearing: no zombies at first, then zombies walk out of the tree line toward it; no zombie model is ever seen inside the trees"
+  - id: S289
+    said: "vehicle and buildings can be damaged. ship falls under vehicles, so the damage variable is for all items (in the future zombies/enemies will be able to destroy trees) we dont need to worry about the ship yet the zombie that does it isnt built yet, so just hold off on that varaible (things in the sky can be damaged is a later feature)"
+    date: 2026-12-04
+    area: assets
+    kind: rule
+    status: agreed
+    want: "Buildings and vehicles can be damaged: each has a life that enemies' weapons take down, and at none it is wrecked; it is one group standard (can be damaged), so every building and every vehicle gets it in the same commit, trees later; being damaged in the sky (the ship flying) waits for an enemy that reaches the sky (S287)"
+    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; open: how many hits does each take (old jeep and turret trailer: 10 bars), and what does a wrecked building leave (gone, a broken pile to repair, the storage spills what it holds)?"
+    seen_when: "a test walks every building and vehicle through 'can be damaged': each loses life when hit and is wrecked at none; nothing in the sky loses life"
+  - id: S290
+    said: "army chickens can be tought in the military base to shoot. they where army hats. You can teach a chicken to help with chores by bring them to the barn. they get a straw hat. You have to water and feed the hay (all of this is in the code for the old game we will bring it over when it comes to chickens.)"
+    date: 2026-12-04
+    area: chickens
+    kind: feature
     status: shaped
-    want: "A zombie in the trees is hidden: the player cannot see it there, only when it walks out into the open (so ones wandering in and out of the trees, S284, appear and disappear at the tree line)"
-    questions: "Is that the rule you want (hidden among the trees), or a problem you saw?; Hidden from the zombies' side too: a zombie in the trees cannot see the ship (S286) until it steps out?"
+    want: "Later, when chickens come over: chickens are taught jobs, from the old game: in the military base they learn to shoot and wear army hats (army chickens); brought to the barn they learn chores and wear straw hats; hay has to be watered and fed; chickens have a school and many buildings of their own"
+    questions: "Held 2026-12-04: focus is on zombies; ported from the old game when chickens are brought over"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
