@@ -2405,6 +2405,18 @@ ideas:
     questions: "answered 2026-12-03: a tool in the backpack that works like the shovel"
     seen_when: "take the fence tool from the bench, lift it with the Force along the edge of a painted patch: fence sections appear along it, a log each (5 rocks where it touches grey)"
     step: R6
+  - id: S249
+    said: "new measurement for what it costs to work the force like stamina while doing the force a bar slowly depletes by you when you get to the bottom the force stops. works like the jetpack, but takes 5 times longer to replenish at first. (this makes the doing it yourself like picking up the crates and moving them makes sense now)"
+    date: 2026-12-03
+    area: kit
+    kind: rule
+    status: raw
+  - id: S250
+    said: "the circles for a planet. those can be deleted. the storage you can build takes place of that."
+    date: 2026-12-03
+    area: planets
+    kind: remove
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
