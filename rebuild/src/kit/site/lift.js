@@ -5,7 +5,9 @@
 // (S238), or goes back to its ring. A colour held in the backpack lifts the shovel to paint a stroke with it (S255, ground.js), and
 // the fence tool lays fences as it floats (S248): those two work only while held, and let go they go back to their ring. A log or
 // rock floating over others of its kind gathers them into a bundle (S262, core/bundle.js), set down scattered or put in a storage.
-// A building placed from a list, like a storage, is lifted and turned because its group says so (core/groups.js, S265).
+// A building placed from a list, like a storage, is lifted and turned because its group says so (core/groups.js, S265). A building
+// is set down only on dirt (its group's 'dirt', S298, G31): while it floats its squares show, red where it cannot go. A building
+// dragged off the flying ship's circles (S297, ship-rings.js) is built where it is let go.
 // The mechanic itself is in kit/controls/force.js.
 import {
   fromShip, intoShip, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
@@ -19,11 +21,21 @@ import { intoStorage } from '../../core/storage.js';
 import { can } from '../../core/groups.js';
 import { intoBackpack, outOfBackpack } from '../../core/tools.js';
 import { chooseTip } from '../../core/ground.js';
+import { dirtUnder, footCells } from './ground.js';
 import { bundleIntoStorage, bundleWeight, gather, scatter } from '../../core/bundle.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// Whether a floating building has to stand on dirt (S298): a building, or the ship with its dock (the scaffold) round it.
+const dirtBound = (s, building) => can(building.id, 'dirt') || (building.id === 'ship' && !!s.scaffold);
+// The squares a floating storage or a building from the bench or the ship would take at at, or null.
+function floatingFoot(s, building, at) {
+  if (s.shipRings?.floating) return s.shipRings.cells(at);
+  const r = s.workbench.floating ? s.workbench.footR() : building?.keeper ? TUNING.storage.solid : 0;
+  return r ? footCells(s, at, 2 * r, 2 * r) : null;
+}
 
 // Buildings kept in a list on the place, and the keeper in the site that lifts, places and settles them (storage.js).
 const KEEPERS = Object.freeze({ storage: 'storages' });
@@ -104,11 +116,12 @@ export function stationLifting({ game, s, scene = null }) {
     if (id === 'ship') s.shipFloating = true;
     return { node, from: L.get(id), scale: node.scaling.x, reach: L.box(id).d / 2 };
   };
-  // Sets the building down with its middle at pt, turned as it is now, when it fits the room.
+  // Sets the building down with its middle at pt, turned as it is now, when it fits the room (and, bound to dirt, is on it).
   const putBuilding = pt => {
     if (building.keeper) return building.keeper.place(building.node, pt, quarter(building.node.rotation.y));
     const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn: quarter(building.node.rotation.y) };
-    if (!L.fits(building.id, at) || s.inspection.overlaps(L.box(building.id, at)) || !placeBuilding(save, building.id, at, here)) return false;
+    if (!L.fits(building.id, at) || s.inspection.overlaps(L.box(building.id, at))) return false;
+    if ((dirtBound(s, building) && !dirtUnder(s, L.box(building.id, at))) || !placeBuilding(save, building.id, at, here)) return false;
     L.apply(building.id, building.node);
     building.node.position.y = building.id === 'ship' ? TUNING.ship.y : 0;
     return true;
@@ -176,10 +189,12 @@ export function stationLifting({ game, s, scene = null }) {
       s.cargo.pile(heldNode());
     }
     if (s.parkingPads.active && at) return s.parkingPads.preview(at);
+    const foot = at && floatingFoot(s, building, at);
+    if (foot) return grid?.show(foot); // (a storage, a bench's or the ship's building: its squares, red off dirt, S298)
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
       const cells = L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn });
-      grid?.show(cells.map(cell => ({ ...cell, bad: cell.bad || s.inspection.overlaps(cell) })));
+      grid?.show(cells.map(cell => ({ ...cell, bad: cell.bad || s.inspection.overlaps(cell) || (dirtBound(s, building) && !dirtUnder(s, cell)) })));
       if (building.id === 'ship') s.cargo.follow({ x: at.x, z: at.z, turn }); // (its circles go with it, not only when it lands)
       return;
     }
@@ -207,6 +222,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (['jeep', 'trailer', 'tractor'].includes(kind)) return 'building';
     if (kind === 'storage') return 'storage';
     if (kind === 'blueprint') return node.building === 'storage' ? 'storage' : 'small';
+    if (kind === 'ship-blueprint') return 'building';
     if (stroke) return 'painting';
     return fencing() ? 'fencing' : 'small';
   };
@@ -242,6 +258,7 @@ export function stationLifting({ game, s, scene = null }) {
     },
     // The thing itself taken up from where it was.
     liftFrom({ kind, node, id }) {
+      if (kind === 'ship-blueprint') return s.shipRings.lift(node); // (S297: from the flying ship, he aboard)
       if (s.loading?.busy || s.aboard || jeepKit().driving || s.tractor.driving) return null;
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
       if (KEEPERS[kind]) return liftPlaced(kind, node);
@@ -300,6 +317,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.trailer.floating) return s.trailer.placeLifted(pt);
       if (s.tractor.floating) return s.tractor.placeLifted(pt);
       if (s.workbench.floating) return s.workbench.placeLifted(pt);
+      if (s.shipRings.floating) return s.shipRings.placeLifted(pt);
       if (jeeping) {
         const { park } = jeepKit();
         if (!park.snapTarget(pt) && s.blockers.blocked(pt.x, pt.z)) return false; // (not into a wall or a building)
@@ -322,7 +340,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.parkingPads.active || working()) return false;
       if (s.trailer.floating) return s.trailer.onSquare(pt, 12);
       if (s.tractor.floating) return s.trailer.acceptsPoint(pt);
-      if (s.workbench.floating) return false; // (dragged out and let go: a tap cancels)
+      if (s.workbench.floating || s.shipRings.floating) return false; // (dragged out and let go: a tap cancels)
       if (jeeping) return !!jeepKit().park.snapTarget(pt);
       if (building) return false; // (a building is set down with the check mark: a tap anywhere cancels)
       const target = where(pt, thing);
@@ -331,7 +349,7 @@ export function stationLifting({ game, s, scene = null }) {
     },
     settle() {
       if (s.parkingPads.active) return true;
-      if (s.trailer.floating || s.tractor.floating || s.workbench.floating) return true;
+      if (s.trailer.floating || s.tractor.floating || s.workbench.floating || s.shipRings.floating) return true;
       if (jeeping) {
         const { drive, park } = jeepKit();
         if (jeeping.parked) {
@@ -356,6 +374,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.trailer.floating) s.trailer.finishLift();
       if (s.tractor.floating) s.tractor.finishLift();
       if (s.workbench.floating) s.workbench.finishLift();
+      if (s.shipRings.floating) s.shipRings.finishLift();
       stroke?.end();
       stroke = null;
       fenceKind = 'fence';
@@ -363,7 +382,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (jeepKit()) jeepKit().floating = false;
       hover(null);
       s.cargo.forcing = false;
-      s.shipFloating = false;
+      s.shipFloating = !!s.flight?.active; // (still flying after a building was dragged off it, S297)
       building = null;
       commit();
       sound.drum?.(true, 0.2);

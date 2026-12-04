@@ -4,6 +4,8 @@
 // here the player is about 61), with the first wave's numbers (no waves here, S277): speed and turn (per second), hits to knock
 // out, size (normal 1), and how many live on the planet. About 12 are in the open at once (S273): they pick spots in the open
 // this share of the time, else in the trees near it; the big boss rests deep in the trees and comes out every few minutes.
+import { HIT_MS } from '../../core/damage.js';
+
 const ZOMBIES = Object.freeze({
   scale: 0.77,
   types: {
@@ -13,7 +15,9 @@ const ZOMBIES = Object.freeze({
     'zombie-boss': { speed: [32, 32], turn: 1.0, hp: 20, size: 2.2, count: 1 },
   },
   radius: 24, // (how much room one takes, times its size: they push apart, never one blob)
-  yardDraw: 0.05, // (now and then one heads off through the trees to the yard, S292; the zombie area draws them 1)
+  // They have not found the land he builds on yet (S308): they keep to the zombie area and this far into the trees round it, never
+  // to the yard, even following the ship. (The yard joins their areas once they have found it.)
+  range: 2000,
   openShare: 0.8, // (how often a wandering zombie heads for a spot in the open, else into the trees round it)
   roam: 900, // (how far into the trees round an open area they wander)
   wanderPace: 0.7, // (wandering is slower than chasing)
@@ -28,6 +32,9 @@ const ZOMBIES = Object.freeze({
   view: 0.8, // (what the camera sees: this much of its distance round the middle of the view)
   crowd: 70, // (under the ship they bunch this close to the spot below it)
   flashMs: 150, burstMs: 600, // (a hit flashes, a knock-out bursts)
+  // Buildings (S307): a zombie this near one walks up to it, stops this close and hits it every hitMs (core/damage.js HIT_MS). How
+  // far round its middle each kind of building is solid to them, and how big its explosion is.
+  smash: { sight: 450, reach: 4, hitMs: HIT_MS, r: { scaffold: 70, storage: 40 }, boom: { size: 5, ms: 2500 } },
 });
 
 export const TUNING = Object.freeze({
@@ -45,9 +52,6 @@ export const TUNING = Object.freeze({
   rocks: { size: 14, solid: 11 },
   look: { sky: '#bfe3f5', grass: '#7cb850', dirt: '#c9a46b', water: '#3b8fd4', ripple: '#d8f1ff', bank: '#7a6a52', trunk: '#6b4a2b',
     rock: '#8d939c', greens: ['#3f7d3a', '#2f6a35', '#4f9045', '#26592e', '#5a9440', '#3a7a55'] },
-  // (Depth bias for the flat things lying just above the grass, the dirt and the stream: a unit apart, the depth buffer can't
-  // tell which is in front from far off, so they flickered. Negative is drawn over.)
-  overGrass: -2,
   // The zombie area (S283): a clearing cut out of the forest, as big as the yard, this many feet from the yard's middle to its own,
   // off to the right, out of view (feet by the player's height, about 5.5 ft, kit/person.js).
   clearing: { feet: 500, cols: 17, rows: 15, playerFeet: 5.5 },

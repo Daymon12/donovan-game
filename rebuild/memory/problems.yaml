@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-04T16:11:40Z
+reviewed: 2026-12-04T19:32:09Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -414,3 +414,27 @@ problems:
     sooner: "A test that the grass covers the land's limits on every side, so a bigger forest can never outgrow it."
     status: guarded
     guard: test: "the grass reaches past the forest on every side, the far side of the zombie area too"
+  - id: B51
+    date: 2026-12-04
+    step: R6
+    what: "The grass test failed (left to right): to stop the dirt and stream flickering over the grass from far off (B46), the grass became several pieces with the yard, the zombie area and the stream cut out, but the test still read only the first piece called grass, which no longer spans the land. The code was right; the test had not followed the change."
+    caught_by: test
+    sooner: "Change a mesh's shape and its tests in the same edit: grep tests for the mesh name before splitting it."
+    status: guarded
+    guard: test: "the grass reaches past the forest on every side, the far side of the zombie area too"
+  - id: B52
+    date: 2026-12-04
+    step: R6
+    what: "The follower test failed now and then in full runs (about 1 in 25): the jeep's chicken hops off the gun late, so when he stops after a short walk it is still about 155 away; once he had stood still it began wandering round him from back there, and a wander spot that was blocked left it standing far behind for up to 3 s. A real game fault the random pick only sometimes showed."
+    caught_by: test
+    sooner: "A test that blocks every wander spot, so the random pick cannot hide a chicken stuck far behind."
+    status: guarded
+    guard: test: "a chicken left behind catches up before it wanders: he stops while it is still far, and it comes on at its follow pace (S186, B52)"
+  - id: B53
+    date: 2026-12-04
+    step: R6
+    what: "Two failed runs while the ship's circles were being built: stationTaps() grew to 61 lines (function-size rule) and the new ship actions had no touch signal yet (G26). Both were caught by their own guards mid-edit and fixed before this commit."
+    caught_by: gate
+    sooner: "They were caught at once by the gate rule and the G26 test; nothing earlier is needed."
+    status: accepted
+    why: "the guards already in place stopped them; the code was fixed before shipping"

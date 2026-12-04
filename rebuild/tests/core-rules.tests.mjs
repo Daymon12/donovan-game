@@ -19,6 +19,7 @@ import { backpackOf, benchToBackpack, fromBench, intoBackpack } from '../src/cor
 import { breakRock } from '../src/core/ground.js';
 import { FULL, drainForce, refillForce, forceLevelOf } from '../src/core/force.js';
 import { gather } from '../src/core/bundle.js';
+import { buildDock, canShipBuild, docksOf, inCargo, moveToDock, weaponOf, chooseWeapon } from '../src/core/docks.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -204,6 +205,22 @@ const tests = {
     assert.ok(buildStorage(save, station, { x: 0, z: 50 }));
     assert.equal(logsIn(station), 0);
     assert.equal(storagesOf(station).length, 7);
+  },
+  'dockLogs: the ship builds a dock for nothing yet (S305), never from the storages; landing there swaps docks (S294, src/core/docks.js)': () => {
+    const save = newSave(), station = save.stations[0];
+    storagesOf(station).push({ x: 0, z: 0, slots: [{ item: 'log', count: 99 }] });
+    save.ship.slots = save.ship.slots.map(() => null);
+    assert.equal(RULES.dockLogs, 0, 'nothing on the ship costs anything yet (S305)');
+    save.ship.slots[1] = { item: 'log', count: 3 };
+    assert.equal(canShipBuild(save, 'scaffold'), true, 'free, with no logs needed');
+    assert.ok(buildDock(save, station, { x: 500, z: 0, turn: 0 }));
+    assert.deepEqual(docksOf(station), [{ x: 500, z: 0, turn: 0 }]);
+    assert.equal(inCargo(save, 'log'), 3, 'nothing taken from the cargo');
+    assert.equal(storagesOf(station)[0].slots[0].count, 99, 'the storage untouched');
+    assert.ok(moveToDock(save, station, 0, { x: 1, z: 2, turn: 0 }));
+    assert.deepEqual([station.layout.ship.x, docksOf(station)[0].x], [500, 1], 'the ship stands at the new dock, the old one stays');
+    assert.equal(weaponOf(save), 'turret', 'the turret from the start (S296)');
+    assert.equal(chooseWeapon(save, 'laser'), false);
   },
   'crateLogs: a crate costs this many logs from the place’s storages and is set down empty; it fills with one kind and stays when emptied (S231)': () => {
     const save = newSave(), station = save.stations[0];

@@ -3,13 +3,30 @@
 // brush(point) paints the square there in his shovel's tip colour; stroke(colour) is a stroke of the shovel the Force carries (S255,
 // lift.js): the square under it shows the colour first, and moving on paints the squares on its way;
 // edgeNear(point) is where a fence snaps: the edge between two colours nearest it, metal when it touches grey (S245).
-// createGround(scene, s, grid) gives it.
+// dirt(box) says whether every square under a floor box ({ x, z, w, d }) is dirt: tan or dark brown, the yard's, the zombie area's or
+// painted so (S298, G31: buildings are built only on dirt). createGround(scene, s, grid) gives it; dirtUnder(s, box) asks a place,
+// and footCells(s, at, w, d) cuts a footprint into the placement grid's squares (S130), each bad where it is blocked or not dirt.
 import { modelRoot, place } from '../paint.js';
 import { PAINT } from '../tools.js';
 import { paintOf, paintSquare, shovelTip } from '../../core/ground.js';
 import { TUNING } from './tuning.js';
 
 const G = TUNING.ground;
+export const DIRT = Object.freeze(['tan', 'brown']);
+// A place with no land (the station's floor) is all floor: dirt is asked only where there is ground.
+export const dirtUnder = (s, box) => !s.ground || s.ground.dirt(box);
+
+// The squares a footprint w × d with its middle at `at` takes, about the grid's size each, bad where blocked or not on dirt.
+export function footCells(s, at, w, d, size = TUNING.grid.size) {
+  const across = Math.max(1, Math.round(w / size)), along = Math.max(1, Math.round(d / size)), cw = w / across, cd = d / along, cells = [];
+  for (let i = 0; i < across; i++) {
+    for (let j = 0; j < along; j++) {
+      const x = at.x - w / 2 + (i + 0.5) * cw, z = at.z - d / 2 + (j + 0.5) * cd, cell = { x, z, w: cw, d: cd };
+      cells.push({ ...cell, bad: s.blockers.blocked(x, z) || !dirtUnder(s, cell) });
+    }
+  }
+  return cells;
+}
 
 export function createGround(scene, s, grid) {
   const { save, station } = s, root = modelRoot('painted-ground', scene), S = grid.size;
@@ -83,6 +100,12 @@ export function createGround(scene, s, grid) {
           show(null);
         },
       };
+    },
+    // Every square under box ({ x, z, w, d }, its edges a hair in) is dirt.
+    dirt(box) {
+      const a = grid.square(box.x - box.w / 2 + 1, box.z + box.d / 2 - 1), b = grid.square(box.x + box.w / 2 - 1, box.z - box.d / 2 + 1);
+      for (let i = a.i; i <= b.i; i++) for (let j = a.j; j <= b.j; j++) if (!DIRT.includes(colour(i, j))) return false;
+      return true;
     },
     // The edge between two colours nearest point, within reach of it: { x, z, turn, metal }, or null.
     edgeNear(point) {

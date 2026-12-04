@@ -2,10 +2,11 @@
 // over and puts it in; tap it with empty hands and it opens onto its white circles (inspection.js), double a crate's spots, where
 // a double tap takes a thing back out. A log let go on it with the Force goes in too (lift.js). Built at the dock's workbench
 // (workbench.js); where they stand is the place's own (core/storage.js) and they never travel. A storage is in the buildings group
-// (core/groups.js, S265): the Force lifts it, turns it and sets it down on clear ground (lift(), place(), settle(), asked by lift.js).
+// (core/groups.js, S265): the Force lifts it, turns it and sets it down on clear ground, only on dirt (S298) (lift(), place(), settle(), asked by lift.js).
 // makeStorage(scene) is the model, createStorages(scene, s, game) draws the place's storages from the save.
 import { modelRoot, place } from '../paint.js';
 import { intoStorage, moveStorage } from '../../core/storage.js';
+import { dirtUnder } from './ground.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.storage;
@@ -66,7 +67,7 @@ export function createStorages(scene, s, game) {
       const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn }, r = T.solid, b = s.layout.bounds;
       const inside = at.x - r >= b.minX && at.x + r <= b.maxX && at.z - r >= b.minZ && at.z + r <= b.maxZ;
       const clear = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => !s.blockers.blocked(at.x + dx, at.z + dz));
-      if (!inside || !clear || !moveStorage(save, station, node.storage, at)) return false;
+      if (!inside || !clear || !dirtUnder(s, { x: at.x, z: at.z, w: 2 * r, d: 2 * r }) || !moveStorage(save, station, node.storage, at)) return false;
       lifted = null;
       node.position.set(at.x, 0, at.z);
       node.rotation.y = at.turn;

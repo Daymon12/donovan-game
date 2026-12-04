@@ -99,9 +99,14 @@ export const TUNING = Object.freeze({
   // A bundle the Force carries (S262): how far apart its pieces lie (heaped, and set down), and how high each layer of five sits.
   bundle: { gap: 14, rise: 6 },
   // His backpack's rings (S236): how far round him they stand, how big a ring, how big a tool on it and a colour's disc (S254).
+  // The flying ship's circles (S293): how far round it (towards the view, spread apart by this angle), how far under it, how wide;
+  // the small dock and turret on them; how far from a floating dock's middle the Force holds it; the overhead view angle.
+  shipRings: { r: 240, spread: 0.55, below: 80, pad: 96, model: 0.3, weapon: 1.8, flame: 0.7, reach: 150, cameraBeta: 0.02 },
+  // The ship's turret under its nose (S295): how far forward and how far under the ship.
+  turret: { nose: 120, below: 6 },
   backpack: { r: 50, pad: 34, model: 1, disc: 26, fence: 26, fenceScale: 0.9 }, // (fence: a fence choice's length on its ring, S260)
-  // Painted ground (S243): how high the painted squares lie (and the square a stroke shows next, S255), their depth bias (over the
-  // land's own, -2), how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke holds still on a
+  // Painted ground (S243): how high the painted squares lie (and the square a stroke shows next, S255), their depth bias,
+  // how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke holds still on a
   // square before moving paints (S255).
   ground: { y: 0.8, preview: 1.2, over: -3, snap: 26, still: 300 },
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its

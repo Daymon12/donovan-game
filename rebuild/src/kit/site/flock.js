@@ -80,7 +80,7 @@ export function createFlock(s, game, rand = Math.random) {
     if (!at || inCoop) return;
     if (held || lead.suspended || s.aboard || s.jeepKit.driving || s.cargo.forcing || followers.sent(who)) return;
     if (inPen(at, layout) && inPen(player.position, layout) && home(who, at)) return;
-    if (standing >= T.settleMs) return wander(who, at, player.position);
+    if (standing >= T.settleMs && distance(at, player.position) <= T.roamR + T.gap) return wander(who, at, player.position); // (caught up, B52)
     rests.delete(who);
     const coop = inPen(at, layout) !== inPen(player.position, layout);
     followers.guide(who, coop ? player.position : shortOf(at, player.position, T.gap));

@@ -11,9 +11,15 @@
 // A zombie (S272): hp: it has hits and loses one when hit; flash: it flashes when hit; burst: knocked out, it bursts and is gone,
 // with no stars and no drop (S281); emerge: it comes up out of the ground or walks out of the trees (S276); chase: it follows
 // what it sees and wanders when there is nothing (S284, S286); keep: it is saved on the planet where it stands.
+// dirt: it is built and set down only on dirt (S298, G31): over grass, trees or the stream its squares show red and nothing is built
+// (a place with no land, the station's floor, is all floor). A vehicle (the ship, jeep, tractor, trailer) is lifted by the Force.
+// damage: it has a life by its size that enemies' weapons take down, and at none it blows up and is gone (S289, S307, core/damage.js).
+// shoots: a ship weapon rides on the flying ship and shoots by itself at every enemy in range, or at the one tapped (S295, S296).
 export const GROUPS = Object.freeze({
-  building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate']) }),
+  building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage']) }),
   workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
+  vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift']) }),
+  'ship-weapon': Object.freeze({ parent: null, can: Object.freeze(['shoots']) }),
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
   enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),
   zombie: Object.freeze({ parent: 'enemy', can: Object.freeze(['hp', 'flash', 'burst', 'emerge', 'chase', 'keep']) }),
@@ -26,6 +32,11 @@ export const MEMBERS = Object.freeze({
   dock: 'building',
   storage: 'building',
   scaffold: 'workshop', // (the dock: the metal frame with ladder and catwalk the ship parks against; 'dock' above is the co-op square)
+  ship: 'vehicle',
+  jeep: 'vehicle',
+  tractor: 'vehicle',
+  trailer: 'vehicle',
+  turret: 'ship-weapon', // (the ship's first weapon, under its nose)
   log: 'item',
   rock: 'item',
   'zombie-normal': 'zombie', // (the old slow one: shuffles)

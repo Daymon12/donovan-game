@@ -1,4 +1,5 @@
-// The shuttle's boarding scaffold surrounds the cockpit and follows the ship during station placement (S141).
+// The shuttle's boarding scaffold surrounds the cockpit and follows the ship during station placement (S141). The dock's frame
+// (drawScaffold) is drawn the same for a dock built from the flying ship that stands on its own (S294, built-docks.js).
 import { modelRoot, place } from '../paint.js';
 import { TUNING } from './tuning.js';
 
@@ -8,7 +9,7 @@ const box = (x, z, w, d) => ({ x, z, w, d });
 const strip = (x0, x1, z0, z1) => box((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(z1 - z0));
 const decks = [strip(-D.inner, D.inner, D.bow, D.front)];
 const gangways = [];
-const legs = [];
+const legs = []; // (exported for a built dock's solid legs)
 const rails = [strip(-D.outer, D.outer, D.front - 3, D.front), strip(-D.inner, D.inner, D.bow, D.bow + 3)];
 for (const side of [-1, 1]) {
   const outer = side * D.outer, inner = side * D.inner;
@@ -45,12 +46,11 @@ function makeLadder(scene, root, part, mat, layout, available) {
   return node;
 }
 
-export function buildScaffold(scene, s) {
-  const root = modelRoot('boarding-scaffold', scene);
-  root.kind = 'scaffold';
-  root.parent = s.ship;
-  root.position.y = -TUNING.ship.y;
-  const mat = { dark: root.material('#505b69'), metal: root.material('#8796a4'), trim: root.material('#bdc7ce'), edge: root.material('#dda04a') };
+// The frame's decks, gangways, legs and rails under root; gives { mat, part } to add more.
+export function drawScaffold(scene, root, { grey = false } = {}) {
+  const tint = c => (grey ? '#9a9a9a' : c);
+  const mat = { dark: root.material(tint('#505b69')), metal: root.material(tint('#8796a4')), trim: root.material(tint('#bdc7ce')),
+    edge: root.material(tint('#dda04a')) };
   const part = (owner, material, area, y, h) => place(BABYLON.MeshBuilder.CreateBox('scaffold-part',
     { width: area.w, height: h, depth: area.d }, scene), material, owner, area.x, y, area.z);
   for (const area of decks) part(root, mat.metal, area, D.height - 3, 6);
@@ -70,6 +70,15 @@ export function buildScaffold(scene, s) {
       part(root, mat.metal, post, D.height + D.rail / 2, D.rail + 3);
     }
   }
+  return { mat, part };
+}
+
+export function buildScaffold(scene, s) {
+  const root = modelRoot('boarding-scaffold', scene);
+  root.kind = 'scaffold';
+  root.parent = s.ship;
+  root.position.y = -TUNING.ship.y;
+  const { mat, part } = drawScaffold(scene, root);
   const ladder = makeLadder(scene, root, part, mat, s.layout, () => !s.shipFloating);
   const collision = area => (x, z) => {
     const p = s.layout.inFrame('ship', { x, z });
@@ -88,3 +97,4 @@ export function buildScaffold(scene, s) {
     update() { if (root.parent === s.ship) root.position.y = s.shipFloating ? -TUNING.ship.y : -s.ship.position.y; }, // (left at the dock while it flies)
   };
 }
+export const SCAFFOLD_LEGS = legs;

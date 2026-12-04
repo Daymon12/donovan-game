@@ -4,7 +4,8 @@
 // nothing to chase they wander like particles on a slow flow, mostly to spots in the place's open areas and into the trees round
 // them (S284); one that the camera sees follows the flying ship and crowds under it, and loses it out of view (S286). A hit takes
 // hp and flashes it; knocked out it bursts and is gone, and after a while another comes, from the ground or out of the trees.
-// The big boss rests deep in the trees and comes out every few minutes (S273). Ported from the old src/zombie.js (spawnZombie,
+// The big boss rests deep in the trees and comes out every few minutes (S273). A building near one (within smash.sight) draws it
+// before anything else: it walks up to it and hits it with its hands, one hit every smash.hitMs (S307). Ported from the old src/zombie.js (spawnZombie,
 // updateDiggers, walkZombie, spreadZombies), reshaped for a place's land. A place gives its numbers (tuning), its open areas
 // (rectangles, the first is home: the zombie area, each with a draw: how often wanderers head there) and the land's bounds.
 
@@ -107,8 +108,31 @@ export function createHorde({ tuning: Z, areas, bounds, kept = null, seed = 7 })
     }
   };
 
+  // Walks up to the nearest building in sight and hits it with its hands; false when none is in sight.
+  const smash = (z, dtMs, buildings) => {
+    const gap = b => Math.hypot(b.x - z.x, b.z - z.z) - b.r - z.r;
+    const prey = buildings.filter(b => gap(b) < Z.smash.sight).sort((a, b) => gap(a) - gap(b))[0];
+    if (!prey) return false;
+    z.chasing = false;
+    z.heading = turnTo(z.heading, Math.atan2(prey.x - z.x, prey.z - z.z), z.turn * dtMs);
+    const d = gap(prey);
+    if (d > Z.smash.reach) {
+      const move = Math.min(d - Z.smash.reach, z.speed * dtMs);
+      z.x += Math.sin(z.heading) * move;
+      z.z += Math.cos(z.heading) * move;
+      z.hitting = 0;
+      return true;
+    }
+    z.hitting = (z.hitting ?? 0) + dtMs;
+    if (z.hitting >= Z.smash.hitMs) {
+      z.hitting -= Z.smash.hitMs;
+      prey.hit(1);
+    }
+    return true;
+  };
+
   // One zombie's step: a digger climbs out; the others turn towards where they are going (the ship's spot if they see it) and walk.
-  const step = (z, dtMs, { ship, sees, away }) => {
+  const step = (z, dtMs, { ship, sees, away, buildings }) => {
     if (z.flash > 0) z.flash = Math.max(0, z.flash - dtMs);
     if (z.state === 'digging') {
       z.age += dtMs;
@@ -116,6 +140,7 @@ export function createHorde({ tuning: Z, areas, bounds, kept = null, seed = 7 })
       return;
     }
     if (z.wait > 0) return void (z.wait -= dtMs);
+    if (z.state === 'walking' && !z.resting && smash(z, dtMs, buildings)) return;
     const seen = !!ship && z.state === 'walking' && sees(z.x, z.z);
     if (z.chasing && !seen) z.goal = wander(z); // (out of view: it loses the ship)
     z.chasing = seen;
@@ -161,12 +186,13 @@ export function createHorde({ tuning: Z, areas, bounds, kept = null, seed = 7 })
     },
     // Drawn: on top in the open, or climbing out of its hole (in the trees it is only a position, S288).
     shown: z => (z.state === 'walking' && z.open) || (z.state === 'digging' && z.age >= Z.dig.holeMs),
-    // ship: where the flying ship is ({ x, z }, or null); sees(x, z): the camera sees there; away: where no hole may open.
-    update(dtMs, { ship = null, sees = () => false, away = [] } = {}) {
+    // ship: where the flying ship is ({ x, z }, or null); sees(x, z): the camera sees there; away: where no hole may open;
+    // buildings: what they walk up to and hit ({ x, z, r, hit(n) }, S307).
+    update(dtMs, { ship = null, sees = () => false, away = [], buildings = [] } = {}) {
       t += dtMs;
       boss();
       replace(away);
-      for (const z of zombies) step(z, dtMs, { ship, sees, away });
+      for (const z of zombies) step(z, dtMs, { ship, sees, away, buildings });
       spread();
       for (const z of zombies) Object.assign(z, land.clamp(z), { open: land.open(z.x, z.z) });
     },

@@ -4,9 +4,10 @@
 // player's face, S258) and farthest, easing there; the view starts at distance. The same in every place.
 
 export const TUNING = Object.freeze({ distance: 900, closest: 250, farthest: 1500, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006, ease: 0.012 });
+const TILT_MS = 320;
 
 // height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given.
-export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0 } = {}) {
+export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0, tilt = () => tuning.beta } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
@@ -14,6 +15,7 @@ export function makeFollowCamera(scene, target, { tuning = TUNING, height = () =
   let farthest = tuning.farthest ?? TUNING.farthest;
   const ease = tuning.ease ?? TUNING.ease;
   let want = tuning.distance;
+  let tiltFrom = camera.beta, tiltTo = camera.beta, tiltElapsed = TILT_MS;
   return {
     camera,
     // Fingers apart (scale above 1) zoom in; together, out.
@@ -30,6 +32,17 @@ export function makeFollowCamera(scene, target, { tuning = TUNING, height = () =
     },
     update(dtMs) {
       camera.radius += (want - camera.radius) * Math.min(1, ease * dtMs);
+      const nextTilt = tilt();
+      if (nextTilt !== tiltTo) {
+        tiltFrom = camera.beta;
+        tiltTo = nextTilt;
+        tiltElapsed = 0;
+      }
+      if (tiltElapsed < TILT_MS) {
+        tiltElapsed = Math.min(TILT_MS, tiltElapsed + dtMs);
+        const t = tiltElapsed / TILT_MS;
+        camera.beta = tiltFrom + (tiltTo - tiltFrom) * t * t * (3 - 2 * t);
+      }
       const k = Math.min(1, tuning.follow * dtMs);
       camera.target.x += (target.position.x - camera.target.x) * k;
       camera.target.z += (target.position.z - camera.target.z) * k;

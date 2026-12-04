@@ -127,11 +127,10 @@ function plantForest(scene, root, trees) {
   };
 }
 
-function makeStream(scene, root, plan) {
-  const { stream, limits } = plan, M = BABYLON.MeshBuilder, long = limits.maxZ - limits.minZ + 2000, mid = (limits.minZ + limits.maxZ) / 2;
+function makeStream(scene, root, plan, water) {
+  const { stream, limits } = plan, M = BABYLON.MeshBuilder, long = water.back - water.front, mid = (water.back + water.front) / 2;
   const x = (stream.left + stream.right) / 2, w = stream.right - stream.left;
-  place(M.CreateGround('stream', { width: w, height: long }, scene), root.material(T.look.water, { shine: 0.4 }), root, x, 1, mid)
-    .material.zOffset = T.overGrass;
+  place(M.CreateGround('stream', { width: w, height: long }, scene), root.material(T.look.water, { shine: 0.4 }), root, x, 1, mid);
   for (const side of [stream.left - T.stream.bank / 2, stream.right + T.stream.bank / 2]) {
     place(M.CreateBox('bank', { width: T.stream.bank, height: 6, depth: long }, scene), root.material(T.look.bank), root, side, 1, mid);
   }
@@ -143,23 +142,37 @@ function makeStream(scene, root, plan) {
   });
 }
 
+// Cut the dirt and water out of the grass so there are no overlapping ground surfaces at high zoom.
+function cutGround(land, patch) {
+  const left = Math.max(land.left, patch.left), right = Math.min(land.right, patch.right);
+  const front = Math.max(land.front, patch.front), back = Math.min(land.back, patch.back);
+  if (left >= right || front >= back) return [land];
+  return [
+    { ...land, right: left },
+    { ...land, left: right },
+    { left, right, front: land.front, back: front },
+    { left, right, front: back, back: land.back },
+  ].filter(piece => piece.left < piece.right && piece.front < piece.back);
+}
+
 // Draws the land. Gives { root, ground, fell(tree), smash(rock), update(dtMs) } (the ripples drift down the stream).
 export function buildLand(scene, plan) {
   const root = modelRoot('farm-land', scene), M = BABYLON.MeshBuilder, { yard, limits } = plan;
   const light = new BABYLON.HemisphericLight('sun', new BABYLON.Vector3(0.3, 1, 0.2), scene);
   light.intensity = 1.05;
   scene.clearColor = BABYLON.Color4.FromHexString(`${T.look.sky}ff`);
-  const wide = (limits.maxX - limits.minX) + 8000, deep = (limits.maxZ - limits.minZ) + 8000; // (the grass reaches past all the forest)
-  const ground = place(M.CreateGround('grass', { width: wide, height: deep }, scene), root.material(T.look.grass, { shine: 0 }), root,
-    (limits.minX + limits.maxX) / 2, 0, (limits.minZ + limits.maxZ) / 2);
-  const dirt = M.CreateGround('yard', { width: yard.right - yard.left, height: yard.back - yard.front }, scene);
-  place(dirt, root.material(T.look.dirt, { shine: 0 }), root, 0, 0.5, 0).material.zOffset = T.overGrass;
-  for (const [n, c] of plan.clearings.entries()) { // (the zombie area's dirt, S283)
-    const patch = M.CreateGround(`clearing-${n}`, { width: c.right - c.left, height: c.back - c.front }, scene);
-    place(patch, dirt.material, root, (c.left + c.right) / 2, 0.5, (c.back + c.front) / 2).isGround = true;
-  }
-  ground.isGround = dirt.isGround = true; // (the ground a landing site sets things down on: the Force lets go over it, B41)
-  const ripples = makeStream(scene, root, plan);
+  const bounds = { left: limits.minX - 4000, right: limits.maxX + 4000, front: limits.minZ - 4000, back: limits.maxZ + 4000 };
+  const water = { ...plan.stream, front: limits.minZ - 1000, back: limits.maxZ + 1000 };
+  const grass = root.material(T.look.grass, { shine: 0 }), dirt = root.material(T.look.dirt, { shine: 0 });
+  const patch = (name, { left, right, front, back }, material) => {
+    const mesh = M.CreateGround(name, { width: right - left, height: back - front }, scene);
+    return Object.assign(place(mesh, material, root, (left + right) / 2, 0, (front + back) / 2), { isGround: true });
+  };
+  const lawns = [yard, ...plan.clearings, water].reduce((pieces, cut) => pieces.flatMap(piece => cutGround(piece, cut)), [bounds]);
+  const [ground] = lawns.map(lawn => patch('grass', lawn, grass));
+  patch('yard', yard, dirt);
+  plan.clearings.forEach((clearing, i) => patch(`clearing-${i}`, clearing, dirt));
+  const ripples = makeStream(scene, root, plan, water);
   const fell = plantForest(scene, root, plan.trees);
   plan.trees.filter(tree => tree.down).forEach(fell);
   let rockMesh = null;

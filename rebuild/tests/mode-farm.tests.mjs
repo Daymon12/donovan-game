@@ -58,11 +58,17 @@ function dock({ place, s }, settle = 1500) {
 }
 
 run({
-  'the yard dirt and the stream are drawn over the grass, so they never flicker through it (they lie only a unit above it)': () => {
+  'grass never overlaps the dirt or water surfaces under the overhead camera': () => {
     const { scene } = visit();
-    for (const name of ['yard', 'stream']) {
-      const mesh = scene.meshes.find(m => m.name === name);
-      assert.ok(mesh.material.zOffset < 0, `${name} is drawn over the grass`);
+    const fields = scene.meshes.filter(n => ['yard', 'stream'].includes(n.name) || n.name.startsWith('clearing-'));
+    const grass = scene.meshes.filter(n => n.name === 'grass');
+    assert.ok(fields.length >= 3 && grass.length > 1);
+    for (const tile of grass) {
+      for (const field of fields) {
+        const x = (tile.opts.width + field.opts.width) / 2 - Math.abs(tile.position.x - field.position.x);
+        const z = (tile.opts.height + field.opts.height) / 2 - Math.abs(tile.position.z - field.position.z);
+        assert.ok(x <= 0 || z <= 0, `grass and ${field.name} have no overlapping area`);
+      }
     }
   },
   'the yard is open dirt with nothing on it, the stream runs down its left side, and forest stands all round (S211)': () => {

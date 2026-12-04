@@ -37,6 +37,7 @@ export default {
         Object.assign(s, { plan, land });
         zombies = createZombies(world.scene, s, () => follow?.camera);
         s.zombies = zombies;
+        s.enemies = () => zombies.targets(); // (for the ship's turret, S295)
         s.addOns.push(zombies);
         s.flight.arrive(TUNING.dock.arrive);
       },

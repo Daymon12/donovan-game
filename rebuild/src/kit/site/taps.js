@@ -3,7 +3,8 @@
 // (S51). Hold a crate or a chicken and the force lifts it to drag or place. A move that
 // cannot happen shakes the thing that refused it (feel.js). Press and hold the floor and the jetpack follows the finger
 // (S101, the kit's one way, the same in every place). A tap on him sets down what he holds (S235); a long press on him opens his
-// backpack (S236).
+// backpack (S236). Flying, a long press on the ship opens its circles (S293, ship-rings.js), and a tap on an enemy (any kind in the
+// enemy group) has the ship's turret shoot that one (S295).
 import { addTouch } from '../controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
 import { fromShip, intoShip, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
@@ -25,7 +26,7 @@ import { addChopping } from './chop.js';
 import { addBuildTaps } from './workbench.js';
 import { flyingPilot } from './flight.js';
 import { TUNING } from './tuning.js';
-import { can } from '../../core/groups.js';
+import { can, membersOf } from '../../core/groups.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
 export const jacketColor = jacketOf;
@@ -156,6 +157,16 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
 }
 
 // ui and canvas: where the choices beside the player are drawn (S117).
+// The flying ship's circles (S293): a tap opens a circle's choices or picks a weapon; a long press drags a building out (S297).
+// An enemy (any kind in its group) is tapped like the ground on foot; aboard, the turret shoots it (route above, S295).
+function addShipTaps({ actions, on, s, force, floorTap }) {
+  for (const kind of membersOf('enemy')) on(kind, { tap: target => floorTap(target.point) });
+  for (const kind of ['ship-ring', 'ship-weapon', 'ship-blueprint', 'ship-empty-slot', 'ship-socket', 'ship-jet', 'ship-thruster']) {
+    actions.on(kind, { tap: ({ node }) => s.shipRings.tap(node),
+      hold: ({ node, gesture }) => (kind === 'ship-blueprint' ? force.begin({ kind, node }, gesture) : s.shipRings.toggle()) });
+  }
+}
+
 export function stationTaps(scene, game, s, walker, { ui = null, canvas = null } = {}) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const { go, climb, done } = helpers(game, s, walker);
@@ -183,7 +194,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
       const dock = kind === 'scaffold' || kind === 'ladder';
       if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
-      if (s.aboard && kind !== 'ship' && kind !== 'cockpit') return s.flight.goTo(target.point); // (aboard, a tap flies the ship there)
+      if (s.aboard && kind !== 'ship' && kind !== 'cockpit') { // (a tap flies the ship there; on an enemy the turret shoots it, S295)
+        return (can(kind, 'weapons') && s.turret.focus(target.node)) || s.flight.goTo(target.point);
+      }
       return action?.(target);
   };
   const on = (kind, { tap, doubleTap, ...rest }) => actions.on(kind, { ...rest, tap: route(kind, tap), doubleTap: doubleTap && route(kind, doubleTap) });
@@ -201,7 +214,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     // Tap the ship and it all happens (S145): the jeep drives in, the cargo loads, he takes his seat and it lifts off a little;
     // aboard, a tap climbs out. The back of the ship is the door: it loads or unloads without a seat (S144).
     tap: ({ point }) => {
-      if (s.aboard) return s.flight.active ? undefined : climb(false); // (no climbing out in mid-flight)
+      if (s.aboard) return s.flight.active ? void s.shipRings.back() : climb(false); // (no climbing out in mid-flight; its circles' layer back)
       if (point && s.player.position.y > TUNING.ship.y + 25 && point.y > TUNING.ship.y + 25) return walk(point);
       if (save.hands) { // (to its tail, where the bin opens)
         return go(s.layout.shipFront(), () => { s.ship.bay.set(true); return intoShip(save, lists, here); }, s.ship);
@@ -212,7 +225,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       }
       return s.loading.launch();
     },
-    hold: ({ gesture }) => !s.aboard && lifting('ship', s.ship)({ gesture }),
+    hold: ({ gesture }) => (s.aboard ? s.shipRings.toggle() : lifting('ship', s.ship)({ gesture })), // (flying: its circles, S293)
   });
   on('ramp', { tap: () => s.loading.door({ withoutJeep: s.jeepKit.driving }) });
   addCargoTaps({ on, game, s, go, sound, force });
@@ -223,12 +236,13 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   if (!scaffoldControls) on('person', { tap: ({ point }) => putLeaderDown() || walk(point) });
   if (scaffoldControls) on('cockpit', {
     tap: () => {
-      if (s.aboard) return s.flight.active ? undefined : climb(false); // (no climbing out in mid-flight)
+      if (s.aboard) return s.flight.active ? void s.shipRings.back() : climb(false);
       if (s.jeepKit.driving) return s.loading.launch();
       if (!save.hands) return scaffoldControls.reachCockpit(() => s.loading.launch());
     },
-    hold: lifting('ship', s.ship),
+    hold: target => (s.aboard ? s.shipRings.toggle() : lifting('ship', s.ship)(target)),
   });
+  addShipTaps({ actions, on, s, force, floorTap });
   addJeepTaps({ s, walker, on, force });
   addTractorTaps({ s, walker, on, force });
   addTargetTaps({ s, on, walk });

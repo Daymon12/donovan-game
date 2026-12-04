@@ -7,6 +7,7 @@ import { createEngine } from './core/engine.js';
 import { createPlaces } from './core/places.js';
 import { stockLists } from './core/lists.js';
 import { load, write, forget } from './core/save.js';
+import { put } from './core/inventory.js';
 import { createSound } from './core/sound.js';
 import { addAll, FIRST, PLACES } from './shell/place-list.js';
 
@@ -24,6 +25,8 @@ export function start(win = window, doc = document, { storage } = {}) {
     win.history?.replaceState?.(null, '', win.location.pathname + suffix);
   }
   const lists = stockLists(), save = load(lists, storage);
+  // ?supplies (a test switch, S306): every empty ship slot gets a full crate of logs, to try building at once.
+  if (query.has('supplies')) put(save.ship, lists, 'log', save.ship.slots.length * lists.get('items', 'log').stack);
   const sound = createSound({ win });
   stage.onPress(() => sound.unlock());
   sound.loadAll();

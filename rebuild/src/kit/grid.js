@@ -5,7 +5,7 @@
 // their own materials, drawn over a planet's ground (whose dirt has a depth bias of its own), so from far off they never flicker (B46).
 import { glow } from './paint.js';
 
-const THICK = 2.5, HIGH = 1.8, OVER = -4; // (OVER: depth bias, past the farm's overGrass of -2)
+const THICK = 2.5, HIGH = 1.8, OVER = -4;
 
 export function createGrid(scene, name = 'grid') {
   const pool = [];

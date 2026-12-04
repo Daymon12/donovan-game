@@ -54,18 +54,30 @@ function loft(scene, parent, material, name, k, first, last) {
 const ENGINE_Z = -BAY.d - 0.3;
 // The burners sit inside the square slots. The flames are only visible when the shuttle is powered up.
 function addJets(scene, root, k) {
-  const M = BABYLON.MeshBuilder, flames = [];
+  const M = BABYLON.MeshBuilder, flames = [], pods = [];
   for (const side of [-1, 1]) {
-    for (const [color, diameter, length] of [['#ff2a1a', 9, 34], ['#ffb02e', 5.5, 22]]) {
+    const pod = new BABYLON.TransformNode('sliding-jet', scene);
+    pod.parent = root;
+    pod.position.set(side * 33 * k, 10 * k, ENGINE_Z * k);
+    const nozzle = place(M.CreateCylinder('jet-nozzle', { diameter: 14 * k, height: 10 * k, tessellation: 12 }, scene),
+      root.material(LOOK.steel), pod, 0, 0, 3 * k);
+    nozzle.rotation.x = Math.PI / 2;
+    nozzle.setEnabled(false);
+    const rail = place(M.CreateBox('jet-rail', { width: 30 * k, height: 4 * k, depth: 9 * k }, scene),
+      root.material(LOOK.orange), root, side * 38 * k, 10 * k, (ENGINE_Z + 9) * k);
+    rail.setEnabled(false);
+    pods.push({ pod, nozzle, rail, side });
+    for (const [layer, color, diameter, length] of [[0, '#ff2a1a', 9, 34], [1, '#ffb02e', 5.5, 22]]) {
       const cone = M.CreateCylinder('flame', { diameterTop: 0, diameterBottom: diameter * k, height: length * k, tessellation: 10 }, scene);
-      place(cone, glow(scene, color), root, side * 33 * k, 10 * k, (ENGINE_Z - length / 2) * k);
+      place(cone, glow(scene, color), pod, 0, 0, -length / 2 * k);
       cone.rotation.x = -Math.PI / 2;
       cone.setEnabled(false);
-      flames.push({ cone, side, length });
+      flames.push({ cone, side, length, layer });
     }
   }
   let want = false, level = 0, clock = 0;
   return {
+    pods,
     get on() {
       return want;
     },
@@ -75,6 +87,19 @@ function addJets(scene, root, k) {
     set(on) {
       want = on;
     },
+    // The thruster colour (S304): the outer and inner flame colours.
+    paint(colors) {
+      flames.forEach(f => { f.cone.material = glow(scene, colors[f.layer]); });
+    },
+    spread(progress) {
+      for (const { pod, nozzle, rail, side } of pods) {
+        pod.position.x = side * (33 + 32 * progress) * k;
+        nozzle.setEnabled(progress > 0.04);
+        rail.setEnabled(progress > 0.04);
+        rail.position.x = side * (38 + 12 * progress) * k;
+        rail.scaling.x = 0.25 + progress;
+      }
+    },
     update(dtMs) {
       clock += dtMs;
       level = Math.min(1, Math.max(0, level + (want ? dtMs / 500 : -dtMs / 300)));
@@ -83,7 +108,7 @@ function addJets(scene, root, k) {
         const wave = 1 + 0.16 * Math.sin(clock / 55 + i * 1.7) + 0.09 * Math.sin(clock / 23 + i);
         cone.scaling.set(1 + 0.1 * Math.sin(clock / 41 + i), level * wave, 1 + 0.1 * Math.cos(clock / 37 + i));
         cone.rotation.y = side * 0.08 * Math.sin(clock / 90 + i); // (the flame sways)
-        cone.position.z = (ENGINE_Z - length * level * wave / 2) * k;
+        cone.position.z = -length * level * wave / 2 * k;
       });
     },
   };
@@ -93,9 +118,9 @@ const profile = (points, y) => points.map(([x, z]) => [x, y, z]);
 const plate = (w, back, front, y) => profile([[-w, back], [w, back], [w, front], [-w, front]], y);
 const ceiling = BAY.floor + BAY.h, tail = -BAY.d;
 
-function buildShell(root, mat, shaped) {
+function buildShell(root, nose, mat, shaped) {
   // Keep the nose and cockpit forward of the bulkhead. The old front parts shared its rear plane and flickered through it.
-  shaped(root, mat.grey, 'nose-hull', [[-13, -8, 0.6], [13, -8, 0.6], [18, 8, 0.6], [-18, 8, 0.6]],
+  shaped(nose, mat.grey, 'nose-hull', [[-13, -8, 0.6], [13, -8, 0.6], [18, 8, 0.6], [-18, 8, 0.6]],
     [[-9, -3, 70 + SHELL.stretch], [9, -3, 70 + SHELL.stretch], [14, 12, 70 + SHELL.stretch], [-14, 12, 70 + SHELL.stretch]]);
   const { roofFoot, roofCrown, roofBase, roofTop } = SHELL;
   shaped(root, mat.grey, 'cargo-shoulder', plate(roofFoot.half, roofFoot.back, roofFoot.front, ceiling + roofBase),
@@ -112,33 +137,77 @@ function buildShell(root, mat, shaped) {
   }
 }
 
+// A round socket (S302, S304): a light rim round a dark middle, where a weapon or a thruster colour is chosen; tapped as kind.
+function socket(scene, k, mat, parent, [x, y, z], kind, index) {
+  const M = BABYLON.MeshBuilder;
+  const rim = place(M.CreateCylinder(kind, { diameter: 17 * k, height: 3 * k, tessellation: 24 }, scene), mat.trim, parent, x * k, y * k, z * k);
+  place(M.CreateCylinder(`${kind}-inset`, { diameter: 11 * k, height: k, tessellation: 24 }, scene), mat.dark, rim, 0, 1.6 * k, 0);
+  Object.assign(rim, { kind, index });
+  rim.setEnabled(false);
+  return rim;
+}
+
+function flightDeck(scene, root, k, mat, part, { nose, jets }) {
+  const deck = new BABYLON.TransformNode('selection-deck', scene);
+  deck.parent = root;
+  // A framed deck (S303): a steel frame, the grey plate in it and an orange stripe down each side.
+  part(deck, mat.steel, [2 * SHELL.podEdge + 5, 3, 66], [0, -1, 0]);
+  part(deck, mat.grey, [2 * SHELL.podEdge, 4, 61], [0, 0, 0]);
+  for (const side of [-1, 1]) part(deck, mat.orange, [3, 4.4, 55], [side * (SHELL.podEdge - 4), 0.2, 0]);
+  const rail = part(root, mat.steel, [25, 10, 33], [0, 1, 15]);
+  rail.setEnabled(false);
+  const noseBracket = part(nose, mat.steel, [21, 4, 20], [0, 16, 80]);
+  noseBracket.setEnabled(false);
+  // The weapon sockets (S302): nose, left wing tip, right wing tip; and a socket on each jet for its colour (S304).
+  const mounts = [[nose, [0, 19, 85]], [root, [-65, 5, -27]], [root, [65, 5, -27]]]
+    .map(([parent, at], i) => socket(scene, k, mat, parent, at, 'ship-socket', i));
+  const jetMounts = jets.pods.map(({ pod }, i) => socket(scene, k, mat, pod, [0, 8.5, 2], 'ship-jet', i));
+  deck.setEnabled(false);
+  return {
+    deck, mounts, jetMounts, scale: k,
+    pose(progress) {
+      nose.position.z = 27 * k * progress;
+      jets.spread(progress);
+      deck.position.set(0, (40 + 5 * progress) * k, (-64 - 8 * progress) * k);
+      deck.scaling.z = 0.44 + 0.56 * progress;
+      deck.setEnabled(progress > 0.08);
+      rail.setEnabled(progress > 0);
+      noseBracket.setEnabled(progress > 0.16);
+      for (const mount of [...mounts, ...jetMounts]) mount.setEnabled(progress > 0.16);
+    },
+  };
+}
+
 function buildCargo(scene, root, mat, k, part, shaped, drop) {
   const M = BABYLON.MeshBuilder, edge = SHELL.podEdge, podWidth = edge - BAY.w / 2, podBottom = -8, podTop = ceiling + 3;
+  const roofBack = tail - 0.1, roofFront = SHELL.podFront;
+  part(root, mat.grey, [2 * edge, podTop - ceiling, roofFront - roofBack],
+    [0, (ceiling + podTop) / 2, (roofBack + roofFront) / 2]).name = 'cargo-roof';
   // Each rear pod has a recessed rectangular vent with an inset dark panel.
   for (const side of [-1, 1]) {
     const inner = BAY.w / 2, vent = 33, holeHalf = 5, low = 0, high = 28;
     const podCenter = edge - podWidth / 2;
     const podDepth = BAY.d + SHELL.podFront - 4;
     const pod = (w, h, d, x, y, z) => part(root, mat.grey, [w, h, d], [side * x, y, z]);
-    const podMid = SHELL.podFront - podDepth / 2, podHeight = podTop - podBottom;
+    const podMid = SHELL.podFront - podDepth / 2, cavityHeight = ceiling - BAY.floor;
     pod(podWidth, BAY.floor - podBottom, podDepth, podCenter, (BAY.floor + podBottom) / 2, podMid);
-    pod(podWidth, podTop - ceiling, podDepth, podCenter, (podTop + ceiling) / 2, podMid);
-    pod(edge - SIDE_CARGO.outer, podHeight, podDepth, (edge + SIDE_CARGO.outer) / 2, (podTop + podBottom) / 2, podMid);
-    pod(podWidth, podHeight, SHELL.podFront - SIDE_CARGO.front, podCenter,
-      (podTop + podBottom) / 2, (SHELL.podFront + SIDE_CARGO.front) / 2);
+    // The side and front cap meet the roof and each other at their edges so no exterior faces overlap.
+    pod(edge - SIDE_CARGO.outer, cavityHeight, podDepth, (edge + SIDE_CARGO.outer) / 2, (ceiling + BAY.floor) / 2, podMid);
+    pod(SIDE_CARGO.outer - inner, cavityHeight, SHELL.podFront - SIDE_CARGO.front, (inner + SIDE_CARGO.outer) / 2,
+      (ceiling + BAY.floor) / 2, (SHELL.podFront + SIDE_CARGO.front) / 2);
     const surround = (left, right, bottom, top) => part(root, mat.trim, [right - left, top - bottom, 4.1],
       [side * (left + right) / 2, (top + bottom) / 2, tail + 1.95]);
-    surround(inner, vent - holeHalf, podBottom, podTop);
-    surround(vent + holeHalf, edge, podBottom, podTop);
+    surround(inner, vent - holeHalf, podBottom, ceiling);
+    surround(vent + holeHalf, edge, podBottom, ceiling);
     surround(vent - holeHalf, vent + holeHalf, podBottom, low);
-    surround(vent - holeHalf, vent + holeHalf, high, podTop);
+    surround(vent - holeHalf, vent + holeHalf, high, ceiling);
     part(root, mat.dark, [holeHalf * 2, high - low, 0.16], [side * vent, (high + low) / 2, tail + 3.8]);
     part(root, mat.grey, [3, BAY.h + 3, 18], [side * (BAY.w / 2 + 1.5), BAY.floor + BAY.h / 2, -9]);
   }
   // The cargo hold itself, open at the back and wide and tall enough for the jeep with its gun (BAY): a steel floor, a lit
   // ceiling and a back wall, so you can see into it.
   part(root, mat.steel, [BAY.w, 3, BAY.d], [0, BAY.floor - 1.5, -BAY.d / 2]);
-  part(root, mat.inner, [BAY.w, 3, BAY.d], [0, ceiling + 1.5, -BAY.d / 2]);
+  part(root, mat.inner, [BAY.w, 3, -roofFront], [0, ceiling + 1.5, roofFront / 2]);
   part(root, mat.inner, [BAY.w + 0.4, BAY.h + 0.4, 3], [0, BAY.floor + BAY.h / 2, 1.5]).name = 'cargo-bulkhead';
   part(root, glow(scene, '#fff4c2'), [30, 1.2, 50], [0, ceiling - 0.4, -BAY.d / 2]);
   part(root, mat.steel, [BAY.w - 0.25, 4, 6], [0, -8, tail + 2]); // (the sill)
@@ -216,18 +285,24 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
     return mesh;
   };
   const shaped = (parent, material, name, from, to) => loft(scene, parent, material, name, k, from, to);
-  buildShell(root, mat, shaped);
+  const nose = modelRoot('extending-nose', scene);
+  nose.parent = root;
+  buildShell(root, nose, mat, shaped);
   const bay = buildCargo(scene, root, mat, k, part, shaped, drop);
-  const lid = buildCockpit(scene, root, mat, k, part, shaped);
+  const lid = buildCockpit(scene, nose, mat, k, part, shaped);
   const jets = addJets(scene, root, k);
+  const deck = flightDeck(scene, root, k, mat, part, { nose, jets });
 
   // The pilot: sits in the seat, seen through the glass; the station shows him while he is aboard.
   const pilot = makePerson(scene);
-  pilot.parent = root;
+  pilot.parent = nose;
   pilot.position.set(0, 16 * k - pilot.legs[0].position.y, (31 + SHELL.stretch) * k);
   pilot.legs.forEach(leg => { leg.rotation.x = -1.3; });
   pilot.arms.forEach(arm => { arm.rotation.x = -1.0; });
   pilot.setEnabled(false);
-  Object.assign(root, { bay, canopy: lid, jets, pilot, hinges: [bay, lid, jets], kind: 'ship', size: { w: 130 * k, h: 2 * BAY.d * k }, parts: [] });
+  Object.assign(root, {
+    bay, canopy: lid, jets, pilot, flightDeck: deck, hinges: [bay, lid, jets],
+    kind: 'ship', size: { w: 130 * k, h: 2 * BAY.d * k }, parts: [],
+  });
   return root;
 }

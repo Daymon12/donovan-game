@@ -49,9 +49,14 @@ run({
     assert.ok(plan.open(middle(c).x, middle(c).z) && plan.open(0, 0) && !plan.open(c.left - 2 * S, middle(c).z));
   },
   'the grass reaches past the forest on every side, the far side of the zombie area too': () => {
-    const { s, scene } = visit(), grass = scene.meshes.find(m => m.name === 'grass'), { limits } = s.plan, o = grass.opts;
-    assert.ok(grass.position.x - o.width / 2 < limits.minX && grass.position.x + o.width / 2 > limits.maxX, 'left to right');
-    assert.ok(grass.position.z - o.height / 2 < limits.minZ && grass.position.z + o.height / 2 > limits.maxZ, 'back to front');
+    // (The grass is several pieces with the dirt and the stream cut out of it, so no two ground surfaces overlap: together they reach.)
+    const { s, scene } = visit(), pieces = scene.meshes.filter(m => m.name === 'grass'), { limits } = s.plan;
+    const edge = (f, pick) => f(...pieces.map(m => m.position[pick.axis] + pick.sign * m.opts[pick.size] / 2));
+    assert.ok(pieces.length > 1, 'cut round the dirt and the stream');
+    assert.ok(edge(Math.min, { axis: 'x', sign: -1, size: 'width' }) < limits.minX && edge(Math.max, { axis: 'x', sign: 1, size: 'width' }) > limits.maxX,
+      'left to right');
+    assert.ok(edge(Math.min, { axis: 'z', sign: -1, size: 'height' }) < limits.minZ && edge(Math.max, { axis: 'z', sign: 1, size: 'height' }) > limits.maxZ,
+      'back to front');
   },
   'he lands to zombies already walking about in the zombie area, far from the yard (S273, S283)': () => {
     const { s } = visit(), [c] = s.plan.clearings, { horde, view } = s.zombies;
@@ -65,6 +70,7 @@ run({
   },
   'fly the ship over the zombie area: those in view follow it and crowd under it; fly on and they lose it (S286)': () => {
     const world = arriveFlying(), { s } = world, spot = middle(s.plan.clearings[0]);
+    s.enemies = () => []; // (the ship's turret, S295, would shoot them: here it has nothing to aim at)
     flyTo(world, spot, 1100);
     flyTo(world, { x: spot.x - 100, z: spot.z }, 1200); // (it hovers there a while)
     const ship = { x: s.ship.position.x, z: s.ship.position.z };
@@ -112,5 +118,14 @@ run({
     again.enter({ scene: new BABYLON.Scene({}), canvas: {}, game: { lists, save, keep: () => {} }, cleanup: () => {} });
     assert.deepEqual(again.parts.zombies.horde.keep().map(k => [k.kind, k.x, k.z]), before.map(k => [k.kind, k.x, k.z]));
     again.exit();
+  },
+  'they have not found the yard yet: they keep to their area and the trees round it, even with the ship over the yard (S308)': () => {
+    const world = arriveFlying(), { s, place } = world, [home] = s.plan.clearings, { yard } = s.plan;
+    for (let i = 0; i < 4000; i++) {
+      if (i % 50 === 0) s.flight.goTo(middle(yard));
+      place.update(16);
+      for (const z of s.zombies.horde.zombies) assert.ok(z.x >= home.left - Z.range, 'none comes past the edge of their range');
+    }
+    assert.ok(home.left - Z.range > yard.right + 1000, 'their range stops far from the yard');
   },
 });

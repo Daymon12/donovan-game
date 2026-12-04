@@ -8,6 +8,8 @@
 //   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216);
 //   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks and the
 //   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243).
+// Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
+// a place with enemies sets s.enemies() for the turret to shoot.
 import { makePerson } from '../person.js';
 import { buildShip } from '../ship/model.js';
 import { BAY, buildHangarShip } from '../ship/hangar.js';
@@ -44,6 +46,10 @@ import { createWorkbench } from './workbench.js';
 import { createFences } from './fences.js';
 import { createGround } from './ground.js';
 import { createBackpack } from './backpack.js';
+import { createBuiltDocks } from './built-docks.js';
+import { createShipRings } from './ship-rings.js';
+import { createShipTurret } from '../ship-turret.js';
+import { weaponsOf } from '../../core/docks.js';
 import { TUNING } from './tuning.js';
 
 function buildGround(scene, game, { ground, site }) {
@@ -90,6 +96,11 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.workbench = createWorkbench(scene, s, game); // (every dock's, S234)
+  s.builtDocks = createBuiltDocks(scene, s, game); // (docks built from the flying ship, S294)
+  s.shipRings = createShipRings(scene, s, game); // (S293)
+  s.enemies ??= () => []; // (a place with enemies gives them: { x, z, r, kind, node, hit() })
+  s.turret = createShipTurret(scene, s.ship, { targets: () => s.enemies(), nose: TUNING.turret.nose, below: TUNING.turret.below,
+    armed: () => s.flight.state === 'flying' && weaponsOf(game.save).includes('turret') }); // (S295, S302)
 }
 
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
@@ -107,7 +118,9 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
   // (aboard, the camera rises with the ship as it flies up, S176)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
-  const follow = makeFollowCamera(scene, s.player, { tuning: { ...CAMERA, ...TUNING.camera }, height });
+  const tuning = { ...CAMERA, ...TUNING.camera };
+  const tilt = () => (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
+  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt });
   const actions = stationTaps(scene, game, s, walker, { ui, canvas });
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
   s.actions = actions;
@@ -125,8 +138,10 @@ export function updateSite(s, follow, dtMs) {
   s.chop?.update(dtMs);
   s.workbench.update();
   s.backpack.update();
+  s.turret.update(dtMs);
   s.parkingPads.update();
   for (const part of [s.flight, s.loading, s.hatch, s.pen, s.targets, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
+  s.shipRings.update(dtMs);
   s.jeepHen.update();
   for (const part of [s.flock, s.jeepFlock, s.followers]) part.update(dtMs);
   s.ship.hinges.forEach(h => h.update(dtMs));

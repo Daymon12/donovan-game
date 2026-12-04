@@ -2829,17 +2829,17 @@ ideas:
     date: 2026-12-04
     area: space
     kind: feature
-    status: planned
-    want: "While flying, a long press on the ship opens two white circles round it, like his backpack rings and the bench's building circles: buildings and weapons, each opening into its choices"
+    status: built
+    want: "While flying, a long press on the starter ship spreads the jets and extends the light-gray roof deck without stretching the hull or moving the wings. The deck has six selection circles for buildings and weapons, with a weapon socket on each wing and one on the nose. The camera eases overhead while the choices are open. Hold again to retract the ship and restore the flight angle."
     questions: "answered 2026-12-04: two circles, buildings and weapons, each opening its choices (only the dock and the turret for now); only while flying, so a long press on the parked ship stays as it is"
-    seen_when: "fly the ship and long press it: two white circles open round it, buildings and weapons; on the ground a long press on him still opens the backpack"
+    seen_when: "The retracted light-gray roof fills the top between the pods and frames the raised shoulder. Long press the flying starter ship: the jets widen, the roof deck extends with six slots, and three mount sockets are visible. Hold again to retract the parts and return to the flight angle."
     step: R6
   - id: S294
     said: "You are able to build stuff from your spaceship with the force. you can only use the materials you have on the ship for resources. they wont show just like the other buildings."
     date: 2026-12-04
     area: farm
     kind: feature
-    status: planned
+    status: built
     want: "From the flying ship he builds with the Force from the ship's own list (the dock for now, 50 logs), paid only from what the ship carries (its cargo slots), never from storages on the ground, on planets and at the station"
     questions: "answered 2026-12-04: no UI for now: the materials leave the cargo without being shown (popups and a materials corner come later, S301); a ship list of its own, separate from the workbench's, a list and not a group standard (only the dock is on it); at the station as well as on planets; for now the only building on it is the dock (the metal frame the ship parks at, the scaffold in the code), for testing, so the ship can land at the zombie area; the dock costs 50 logs from the ship's cargo and is grey in its circle when the cargo holds fewer"
     seen_when: "fly over the zombie area with 50 logs in the ship's slots and build a dock from the buildings circle: the dock stands there and the 50 logs are gone from the slots; with fewer, the dock is grey and cannot be dragged"
@@ -2849,7 +2849,7 @@ ideas:
     date: 2026-12-04
     area: assets
     kind: feature
-    status: planned
+    status: built
     want: "The ship's first weapon is a turret on the ship that works like the other weapons: while flying it shoots down by itself at enemies in range, or at what he taps; a new group, ship weapons, whose standard that is"
     questions: "answered 2026-12-04: it is attached to the ship, the ship's weapon, its first (more ship changes later, S299); it shoots down at the zombies; a turret building like the old ones comes later (S300); it shoots anything in the enemy group, never runs out, with the jeep gun's range and rate (380, a shot every 0.65 s); other weapons will have other numbers of their own later"
     seen_when: "fly the ship over the zombie area: its turret turns and shoots down at the zombies under it by itself; tap a zombie: it shoots that one"
@@ -2859,7 +2859,7 @@ ideas:
     date: 2026-12-04
     area: space
     kind: feature
-    status: planned
+    status: built
     want: "Picking a gun works like the tools: tap the gun circle and it opens into the choices of guns; tap one and it becomes the ship's gun in use"
     questions: "answered 2026-12-04: the weapons circle holds only the turret for now; the ship has it from the start; one gun in use at a time"
     seen_when: "long press the flying ship, tap the weapons circle: it opens into the turret; tap the turret: it is the ship's gun in use (the weapons circle shows it)"
@@ -2869,7 +2869,7 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: planned
+    status: built
     want: "Building from the ship works like the fence tool: tap the building circle, it opens into the buildings; drag one out with the Force and let it go where you want; where it lands the building appears, as if spawned there"
     questions: "answered 2026-12-04: like the bench's buildings: while dragged it shows the building with its squares, red where it cannot be built (trees, grass), as building works today; grey in the choices when the cargo holds too little (S294); let go on a red place, nothing is built"
     seen_when: "long press the flying ship, tap the buildings circle, drag the dock out with the Force: it shows red over grass and trees and white over dirt; let go over dirt: the dock appears there"
@@ -2879,7 +2879,7 @@ ideas:
     date: 2026-12-04
     area: assets
     kind: rule
-    status: planned
+    status: built
     want: "Every building can only be built on dirt (the yard, the zombie area, squares painted tan or dark brown), never on grass, in the trees or in the stream; one rule for all buildings, whether built from the bench or from the ship (S297)"
     questions: "answered 2026-12-04: a group change agreed by the owner: buildings get the standard 'built only on dirt', reaching pen, changing room, co-op dock, storage and the dock's scaffold (and every later building); dirt is the yard, the zombie area and squares painted tan or dark brown; it shows as today's red squares while a building is placed or moved, over grass, trees or the stream, and a red place is never built on"
     seen_when: "drag a storage from the bench over grass or trees: its squares turn red and letting go builds nothing; over the yard or a tan square: white, and it is built"
@@ -2902,6 +2902,76 @@ ideas:
     area: whole-game
     kind: feature
     status: raw
+  - id: S302
+    said: "the 3 circles are supposed to be the grey circles and a way to put weapons in each of them. so this ship can have 3 weapons."
+    date: 2026-12-04
+    area: space
+    kind: change
+    status: built
+    want: "The three grey sockets (nose and each wing tip) are the ship's weapon places: a tap on one opens the weapons, and the one picked goes in that socket and shows on it, so the starter ship carries up to 3 weapons (the turret in the nose socket from the start)"
+    questions: "answered 2026-12-04 by the request itself"
+    seen_when: "flying, open the ship's circles, tap a wing socket, pick the turret: a small turret sits on that socket"
+    step: R6
+  - id: S303
+    said: "and the 6 circles is supposed to be how to build. can you reshape the ship so its visually appealing and make sense."
+    date: 2026-12-04
+    area: space
+    kind: change
+    status: built
+    want: "The six deck circles are for building (and the thrusters, S304), weapons move to the sockets; the opened ship is reshaped to look tidy: a framed deck that sits on the hull, the circles in a neat 3 by 2 grid, the nose joined, the jets on clean pylons"
+    questions: "answered 2026-12-04 by the request itself"
+    seen_when: "flying, a long press opens a tidy deck of six circles on the ship's back, with no weapons circle among them"
+    step: R6
+  - id: S304
+    said: "you can adjust the thrusters as well. so a circle there as well.  one of the starter circles is a thrusters. clicking them shows the thruster color. there should be a blue options. this makes the ship go faster."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: built
+    want: "Each jet gets a circle, and one of the six deck circles is the thrusters; a tap on either shows the thruster colours: orange (the start) and blue; blue flames make the ship fly faster"
+    questions: "answered 2026-12-04 by the request itself; blue is 1.35 times as fast (Claude's pick); answered 2026-12-04: nothing costs anything yet on the ship; there will be different colours that do different things"
+    seen_when: "flying, tap the thrusters circle, tap blue: the flames turn blue and the ship flies faster"
+    step: R6
+  - id: S305
+    said: "no nothing costs anything yet on the ship"
+    date: 2026-12-04
+    area: space
+    kind: rule
+    status: built
+    want: "For now nothing on the ship costs anything: thruster colours, weapons and what the ship builds (the dock) are free; the ship's cargo of 6 crates of 5 logs could never pay a 50-log dock anyway"
+    questions: "answered 2026-12-04"
+    seen_when: "flying with an empty cargo, the dock in the buildings circle is coloured, not grey, and can be built"
+    step: R6
+  - id: S306
+    said: "stick enough crates and supplys in the ship so i can test the building the dock."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: built
+    want: "A test switch: opening the game with ?supplies on the address fills every empty ship slot with a full crate of logs, so building can be tried at once"
+    questions: "answered 2026-12-04"
+    seen_when: "open /rebuild/?legacy=1&supplies: the ship's six circles hold crates of logs"
+    step: R6
+  - id: S307
+    said: "i want to build it at the zombie area and have them destroy it by hitting it until it explodes"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: built
+    want: "Zombies that come near a building walk up to it and hit it with their hands, 1 life every 0.9 s each (S289); a built dock has 200, a storage 50; at none it blows up and is gone; this builds S289's 'can be damaged' for buildings (vehicles and the ship's own dock held)"
+    questions: "answered 2026-12-04; open: should zombies also wreck the ship's own dock (where it parks), and the jeep and trailer?"
+    seen_when: "build a dock in the zombie area from the flying ship: zombies walk to it, hit it, and after a while it explodes and is gone"
+    step: R6
+  - id: S308
+    said: "the zombies havent discovered the area that is built on yet. so no zombies should be over there. only in there area for now"
+    date: 2026-12-04
+    area: farm
+    kind: rule
+    status: built
+    want: "Until they discover it, zombies keep to the zombie area and the trees round it: none wander to the yard (where he builds) and following the ship does not draw them there; discovering the yard comes later"
+    questions: "answered 2026-12-04; open: what makes them discover the yard later?"
+    seen_when: "watch the yard a long while, flying over it too: no zombie ever comes; a test runs the horde for minutes and none passes the edge of their range"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

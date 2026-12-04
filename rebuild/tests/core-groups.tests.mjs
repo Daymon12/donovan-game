@@ -23,12 +23,12 @@ run({
     assert.deepEqual(membersOf('building').sort(), ['changing-room', 'dock', 'pen', 'scaffold', 'storage'], 'a workshop is a building');
     for (const kind of membersOf('building')) {
       assert.ok([groupOf(kind), ...parentsOf(groupOf(kind))].includes('building'), kind);
-      assert.ok(can(kind, 'lift') && can(kind, 'rotate'), kind);
+      assert.ok(can(kind, 'lift') && can(kind, 'rotate') && can(kind, 'dirt'), `${kind}: lifted, turned, only on dirt (S298)`);
     }
   },
   'the dock (the scaffold) is a workshop: a building with a workbench, lifted and turned like any building (S271)': () => {
     assert.equal(groupOf('scaffold'), 'workshop');
-    assert.deepEqual(standardsOf('scaffold').sort(), ['lift', 'rotate', 'workbench']);
+    assert.deepEqual(standardsOf('scaffold').sort(), ['damage', 'dirt', 'lift', 'rotate', 'workbench']);
   },
   'enemies hold the zombies, whose four types are the normal, the fast, the medium boss and the big boss (S272, S273, S285)': () => {
     assert.equal(GROUPS.enemy.parent, null);
@@ -38,6 +38,13 @@ run({
       assert.deepEqual(standardsOf(kind).sort(), ['burst', 'chase', 'emerge', 'flash', 'hp', 'keep', 'weapons'], kind);
       assert.ok(!can(kind, 'lift') && !can(kind, 'store'), `${kind}: not a building or an item`);
     }
+  },
+  'vehicles hold the ship, jeep, tractor and trailer, each lifted by the Force; the turret is a ship weapon that shoots (S295)': () => {
+    assert.deepEqual(membersOf('vehicle').sort(), ['jeep', 'ship', 'tractor', 'trailer']);
+    for (const kind of membersOf('vehicle')) assert.deepEqual(standardsOf(kind), ['lift'], kind);
+    assert.deepEqual(membersOf('ship-weapon'), ['turret']);
+    assert.deepEqual(standardsOf('turret'), ['shoots']);
+    assert.ok(!can('ship', 'dirt'), 'a vehicle is not a building');
   },
   'a child group keeps everything its parent can do, and its own (trucks are vehicles)': () => {
     assert.deepEqual(standardsOf('dumper', members, groups).sort(), ['drive', 'lift', 'tow']);

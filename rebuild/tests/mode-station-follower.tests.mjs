@@ -86,6 +86,18 @@ run({
     assert.equal(own(save).at, 'jeep', 'still saved as the jeep\'s chicken');
     assert.equal(kit.gun.auto, false, 'nobody on the gun');
   },
+  'a chicken left behind catches up before it wanders: he stops while it is still far, and it comes on at its follow pace (S186, B52)': () => {
+    const world = outBesideJeep(), { s, place, jeep } = world, to = { x: jeep.position.x - 350, z: jeep.position.z - 200 }, T = TUNING.follow;
+    s.walker.goTo(to);
+    for (let i = 0; i < 600 && far(s.player.position, to) > 2; i++) place.update(16);
+    const blocked = s.blockers.blocked;
+    s.blockers.blocked = (x, z) => far({ x, z }, s.player.position) < T.roamR + 1 || blocked(x, z); // (every wander spot is taken)
+    steps(place, Math.ceil(T.settleMs / 16) + 2); // (he has stood long enough for a chicken beside him to start wandering)
+    const hen = s.followers.nodes()[0];
+    assert.ok(far(hen.position, s.player.position) > T.roamR + T.gap, 'it hopped off late and is still behind');
+    steps(place, 60);
+    assert.ok(far(hen.position, s.player.position) < T.roamR + T.gap, 'it caught up instead of strolling off from back there');
+  },
   'back at the jeep it hops onto the gun again (S186)': () => {
     const world = outBesideJeep(), { s, place, jeep } = world, { x, z } = jeep.position;
     walkTo(world, x - 350, z - 200);

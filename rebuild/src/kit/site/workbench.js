@@ -6,7 +6,8 @@
 // ground (5 logs, S231, refused with a shake when the ground has its RULES.looseAtFirst crates); fences are laid with the fence tool
 // (S248, fences.js). Opened, the tools he does not have lie on the ground beside it in a row (S251; every bench is a spawn point for
 // them, S239); a tap on one and he walks over and it goes straight into his backpack, gone from wherever it was left, or with every
-// ring full it shakes and stays (S252). createWorkbench(scene, s, game) gives its parts.
+// ring full it shakes and stays (S252). A building is built only on dirt (S298): off it, its squares show red and nothing is built.
+// createWorkbench(scene, s, game) gives its parts.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeCrate } from '../crate.js';
@@ -15,6 +16,7 @@ import { benchToBackpack, onBench } from '../../core/tools.js';
 import { buildCrate, buildStorage, canBuild } from '../../core/storage.js';
 import { shovelTip } from '../../core/ground.js';
 import { makeStorage } from './storage.js';
+import { dirtUnder } from './ground.js';
 import { TUNING } from './tuning.js';
 
 const W = TUNING.workbench;
@@ -97,6 +99,8 @@ export function createWorkbench(scene, s, game) {
     node,
     get open() { return open; },
     get floating() { return !!ghost; },
+    // How wide (half) the floating building is on the ground.
+    footR: () => (ghost ? BUILDINGS[ghost.building].r : 0),
     models: () => spots,
     tools: () => tools,
     // Tool id from beside the bench into his backpack (gone from wherever it was left, S239); full, it shakes (S252).
@@ -126,7 +130,8 @@ export function createWorkbench(scene, s, game) {
     placeLifted(pt) {
       const kind = BUILDINGS[ghost.building], r = kind.r;
       const clear = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => !s.blockers.blocked(pt.x + dx, pt.z + dz));
-      if (!clear || far(pt, node.position) < W.out) return false;
+      const ground = { x: pt.x, z: pt.z, w: 2 * r, d: 2 * r };
+      if (!clear || far(pt, node.position) < W.out || !dirtUnder(s, ground)) return false;
       // (refused: the bench shakes, and the ghost goes back)
       if (!kind.build(save, station, { x: pt.x, z: pt.z, turn: ghost.rotation.y })) return s.feel.shake(node), false;
       kind.drawn(s);

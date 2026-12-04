@@ -23,6 +23,9 @@ export const RULES = Object.freeze({
   logsPerTree: 2,
   storageSlots: 10,
   storageLogs: 50,
+  // The ship builds a dock (S294) for this many logs from its own cargo slots: none yet (S305, owner 2026-12-04: nothing on
+  // the ship costs anything yet; its 6 crates of 5 logs could not pay the 50 first asked).
+  dockLogs: 0,
   crateLogs: 5,
   fenceLogs: 1,
   // A gate (S260): always wood, paid in logs; a double gate is two gates wide (owner 2026-12-04: a gate costs 2 logs).

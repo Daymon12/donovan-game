@@ -83,10 +83,11 @@ export function makeHole(scene, x, z, size = 1, scale = 0.77) {
 }
 
 // Knocked out: bits of it fly out and fall, and it is gone (S281). Gives update(dtMs) -> false once it is over.
-export function makeBurst(scene, x, z, kind, { size = 1, ms = 600 } = {}) {
+// colours: the bits' own colours instead of the zombie's (a wrecked building's explosion, S307).
+export function makeBurst(scene, x, z, kind, { size = 1, ms = 600, colours: own = null } = {}) {
   const look = LOOKS[kind] ?? LOOKS['zombie-normal'], root = modelRoot('zombie-burst', scene);
   root.position.set(x, 30 * size, z);
-  const colours = [look.skin, look.shirt, look.pants].map(c => root.material(c));
+  const colours = (own ?? [look.skin, look.shirt, look.pants]).map(c => root.material(c));
   const bits = Array.from({ length: 10 }, (_, n) => {
     const a = n / 10 * Math.PI * 2, bit = BABYLON.MeshBuilder.CreateBox('burst-bit', { size: 6 * size }, scene);
     place(bit, colours[n % 3], root);
