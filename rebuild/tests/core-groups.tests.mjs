@@ -20,11 +20,15 @@ run({
     for (const name of Object.keys(GROUPS)) assert.ok(!parentsOf(name).includes(name), name);
   },
   'buildings hold the storage, the pen, the dock and the changing room, and they can be lifted and turned (S265)': () => {
-    assert.deepEqual(membersOf('building').sort(), ['changing-room', 'dock', 'pen', 'storage']);
+    assert.deepEqual(membersOf('building').sort(), ['changing-room', 'dock', 'pen', 'scaffold', 'storage'], 'a workshop is a building');
     for (const kind of membersOf('building')) {
-      assert.equal(groupOf(kind), 'building');
+      assert.ok([groupOf(kind), ...parentsOf(groupOf(kind))].includes('building'), kind);
       assert.ok(can(kind, 'lift') && can(kind, 'rotate'), kind);
     }
+  },
+  'the dock (the scaffold) is a workshop: a building with a workbench, lifted and turned like any building (S271)': () => {
+    assert.equal(groupOf('scaffold'), 'workshop');
+    assert.deepEqual(standardsOf('scaffold').sort(), ['lift', 'rotate', 'workbench']);
   },
   'a child group keeps everything its parent can do, and its own (trucks are vehicles)': () => {
     assert.deepEqual(standardsOf('dumper', members, groups).sort(), ['drive', 'lift', 'tow']);

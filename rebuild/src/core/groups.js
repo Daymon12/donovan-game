@@ -6,9 +6,10 @@
 
 // Each group: its parent group (or null) and its own standards. lift: the Force lifts it; rotate: the rotate emblem turns it a
 // quarter; both set it down where it is let go and keep it there in the save. store: it goes into a storage, carried there in his
-// hands or let go on it with the Force (S268).
+// hands or let go on it with the Force (S268). workbench: it has a workbench of its own, which goes wherever it goes (S271).
 export const GROUPS = Object.freeze({
   building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate']) }),
+  workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
 });
 
@@ -18,6 +19,7 @@ export const MEMBERS = Object.freeze({
   'changing-room': 'building',
   dock: 'building',
   storage: 'building',
+  scaffold: 'workshop', // (the dock: the metal frame with ladder and catwalk the ship parks against; 'dock' above is the co-op square)
   log: 'item',
   rock: 'item',
 });

@@ -2611,7 +2611,7 @@ ideas:
     kind: fix
     status: shaped
     want: "Parking spots are one group (parking), the same everywhere: on a planet they lift and turn with the Force exactly as on the station"
-    questions: "Is the ship's own parking square behind its ramp a parking spot too (it moves with the ship and does not turn), or part of the ship?; owner 2026-12-04: remove the parking on the planet, replace it with the new parking (seen: on the planet the free parking spots lift and turn; the squares behind the ship's ramp, where the jeep and trailer come out on landing, never turn: are those the ones to remove, so on landing the jeep and trailer drive out to the free spots?)"
+    questions: "Is the ship's own parking square behind its ramp a parking spot too (it moves with the ship and does not turn), or part of the ship?; owner 2026-12-04: remove the parking on the planet, replace it with the new parking (seen: on the planet the free parking spots lift and turn; the squares behind the ship's ramp, where the jeep and trailer come out on landing, never turn: are those the ones to remove, so on landing the jeep and trailer drive out to the free spots?); owner 2026-12-04: leave the parking alone while it works; the owner will check it in play"
   - id: S270
     said: "Also for you to reconize oh this might need to be a rule or feature or part of a parent as a new group or just like help me with organizing the stuff for a reliable consitant scaling project"
     date: 2026-12-04
@@ -2626,9 +2626,11 @@ ideas:
     date: 2026-12-04
     area: assets
     kind: change
-    status: shaped
-    want: "A workbench belongs to a building, not to the ship: a building kind says whether it has one (the dock, the metal pad a ship parks on, has one; the barn will), and its model draws the bench in its own spot as part of the building, so moving or turning the building takes the bench with it"
-    questions: "Is 'has a workbench' a child group of buildings (workshops: dock, barn), so every workshop gets the bench and what the bench can do?; Where does the bench stand on the dock: by a corner, beside where the ship sits?; Does the station's co-op dock (the fenced one with the gate) count as a dock with a bench, or only the metal pad a ship parks on?"
+    status: planned
+    want: "A workbench belongs to a building, not to the ship: buildings with one are a child group of buildings, workshops, whose standard is the workbench; the dock (the metal frame with ladder and catwalk the ship parks against, the scaffold in the code) is the first, the barn will be one; the bench stays where it stands now until the owner designs the asset"
+    questions: "answered 2026-12-04: makes sense, do it; leave the bench where it is for now, the owner designs the asset later; the dock is the metal frame (not the station's fenced co-op square)"
+    seen_when: "groups.js lists workshops under buildings with the dock in it; a test finds every workshop with its bench, and lifting the dock takes the bench along"
+    step: R6
   - id: S272
     said: "the next asset is zombies. They havent been brought over to the new game, i like how they function but my guess the code doesnt have the same standards as the new game (rebuild folder). There are types of zombies so zombies is a parent, and there will be zombie types und the parent. One of the choices is from the ground or from the trees. or both. There were alot of rules and things like hp. Or when they appear. If they destroy buildings. How fast can they destroy a building."
     date: 2026-12-04

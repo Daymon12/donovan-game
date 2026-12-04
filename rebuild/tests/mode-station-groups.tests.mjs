@@ -1,7 +1,8 @@
 // Tests that every asset in a group does what its group can, in the real station (guardrail G29, S265, S266): each member of the
 // buildings group (src/core/groups.js) is lifted by the Force from a long press and shows the rotate emblem, which turns it a
 // quarter; the storage, the first to get this from its group, is moved and turned and stays there (src/kit/site/lift.js,
-// src/kit/site/storage.js, src/core/storage.js's moveStorage).
+// src/kit/site/storage.js, src/core/storage.js's moveStorage). Every workshop (the dock, the metal frame the ship parks against,
+// S271) has its workbench (src/kit/site/workbench.js), which goes along when the dock is moved.
 import { run, assert, enter, fire } from './helpers/station-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 import { storagesOf } from '../src/core/storage.js';
@@ -16,14 +17,18 @@ function withStorage() {
   return world;
 }
 // The node for each kind of building in the station.
-const nodeOf = (s, kind) => (kind === 'storage' ? s.storages.nodes()[0] : s.rooms[kind]);
+const nodeOf = (s, kind) => ({ storage: s.storages.nodes()[0], scaffold: s.scaffold?.root })[kind] ?? s.rooms[kind];
+const benchOf = s => s.workbench?.node;
+// What turns when it is lifted: the dock stands on the ship and turns with it (lifting the dock lifts the ship, S141).
+const turning = (s, node) => (node === s.scaffold?.root ? s.ship : node);
+const flat = p => [Math.round(p.x), Math.round(p.z)];
 
 run({
   'every building in the station is lifted by the Force and turned with the rotate emblem (G29)': () => {
     for (const kind of membersOf('building')) {
       const { s, gesture, emblem } = withStorage(), node = nodeOf(s, kind);
       assert.ok(node, `${kind}: found in the station`);
-      const turn = node.rotation.y;
+      const turns = turning(s, node), turn = turns.rotation.y;
       if (can(kind, 'lift')) {
         gesture('hold', node);
         assert.equal(s.force.active, true, `${kind}: the Force lifts it`);
@@ -31,9 +36,24 @@ run({
       if (can(kind, 'rotate')) {
         assert.ok(emblem('rotate'), `${kind}: the rotate emblem shows`);
         fire(emblem('rotate'), 'click');
-        assert.ok(Math.abs(node.rotation.y - turn - QUARTER) < 1e-6 || Math.abs(node.rotation.y - turn + 3 * QUARTER) < 1e-6,
+        assert.ok(Math.abs(turns.rotation.y - turn - QUARTER) < 1e-6 || Math.abs(turns.rotation.y - turn + 3 * QUARTER) < 1e-6,
           `${kind}: turned a quarter`);
       }
+    }
+  },
+  'every workshop has its workbench, and moving the workshop takes the bench along (S271)': () => {
+    assert.ok(membersOf('workshop').length > 0);
+    for (const kind of membersOf('workshop')) {
+      assert.ok(can(kind, 'workbench') && can(kind, 'lift'), `${kind}: a workshop is a building with a bench`);
+      const { s, gesture, moveTo, emblem, place } = enter(), node = nodeOf(s, kind);
+      assert.ok(node, `${kind}: found in the station`);
+      assert.ok(benchOf(s), `${kind}: has its workbench`);
+      const was = flat(benchOf(s).position);
+      gesture('hold', node);
+      moveTo(s.ship, 450, 190);
+      fire(emblem('confirm'), 'click');
+      for (let i = 0; i < 20; i++) place.update(16);
+      assert.notDeepEqual(flat(benchOf(s).position), was, `${kind}: the bench moved with it`);
     }
   },
   'the storage is lifted, moved, turned and set down with the check mark, and stays there in the save (S265)': () => {

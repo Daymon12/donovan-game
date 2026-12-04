@@ -23,6 +23,13 @@ function withStorage() {
 const stored = (s, item) => storagesOf(s.station)[0].slots[0].item === item ? storagesOf(s.station)[0].slots[0].count : 0;
 
 run({
+  'on the planet every workshop stands with its workbench (S271)': () => {
+    const { s } = visit();
+    for (const kind of membersOf('workshop')) {
+      assert.ok({ scaffold: s.scaffold?.root }[kind], `${kind}: on the planet`);
+      assert.equal(s.workbench?.node?.kind, 'workbench', `${kind}: has its workbench`);
+    }
+  },
   'every item is picked up by a tap and tapped into a storage (S268)': () => {
     for (const item of membersOf('item').filter(k => can(k, 'store'))) {
       const world = withStorage(), { s } = world;

@@ -404,4 +404,5 @@ problems:
     what: "The owner saw the planet's parking spots not turn as the station's do. Both are drawn by the same code (kit/site/parking-pads.js) and lift in the test world on both, but seen in the browser after landing, the planet's free parking spots do lift and turn; what never turns are the squares behind the ship's ramp, where the jeep and trailer come out on landing: two kinds of parking, which the owner asked to make one (S269)."
     caught_by: owner
     sooner: "A parking group in core/groups.js and a test that lifts and turns every parking spot on every place (G29)."
-    status: open
+    status: accepted
+    why: "not a bug: the free parking spots lift and turn on the planet as on the station (seen in the browser); the owner checks it in play and leaves it as it is (2026-12-04)"
