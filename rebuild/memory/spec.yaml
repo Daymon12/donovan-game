@@ -3038,6 +3038,36 @@ ideas:
     area: farm
     kind: change
     status: raw
+  - id: S320
+    said: "so the pen is in charge of the chicken making. It has the chicken coop, the water, and the food trough. The pen can be built with the barn."
+    date: 2026-12-04
+    area: chickens
+    kind: change
+    status: raw
+  - id: S321
+    said: "The baby chicks stay in the pen, you have to pick them up and bring them to the school, this makes it so it can go into the pen to eat through the gate."
+    date: 2026-12-04
+    area: chickens
+    kind: feature
+    status: raw
+  - id: S322
+    said: "It wanders around and stays in fences, if the gate for the pen has no fence around it they will run off."
+    date: 2026-12-04
+    area: chickens
+    kind: rule
+    status: raw
+  - id: S323
+    said: "once they go to school, you can pick them up and bring them to the barn they become farmers that help do chores (feed the chickens by cutting the hay if ready to chop, water the chickens, bring the chickens to the school.)"
+    date: 2026-12-04
+    area: chickens
+    kind: feature
+    status: raw
+  - id: S324
+    said: "Once they are schooled you have to bring them and decide if they are military chickens or farmers."
+    date: 2026-12-04
+    area: chickens
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
