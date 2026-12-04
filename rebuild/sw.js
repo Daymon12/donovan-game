@@ -11,6 +11,7 @@ const FILES = [
   'src/core/engine.js',
   'src/core/force.js',
   'src/core/ground.js',
+  'src/core/groups.js',
   'src/core/home.js',
   'src/core/inventory.js',
   'src/core/legacy.js',

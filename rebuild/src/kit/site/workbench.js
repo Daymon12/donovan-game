@@ -149,7 +149,7 @@ export function createWorkbench(scene, s, game) {
 }
 
 // A tap on the workbench opens or shuts its spots; a long press on a model lifts its building. A tap on a storage with something in
-// his hands walks him over to put it in; with empty hands it opens onto its circles (the inspection's, like a crate).
+// his hands walks him over to put it in; with empty hands it opens onto its circles (the inspection's, like a crate); a long press lifts it.
 export function addBuildTaps({ s, on, go, force }) {
   on('workbench', { tap: () => s.workbench.toggle() });
   const by = ({ x, z }) => { // (where he stands to reach a tool on the ground: short of it, on his side)
@@ -164,5 +164,6 @@ export function addBuildTaps({ s, on, go, force }) {
   };
   on('storage', {
     tap: ({ node }) => (s.save.hands ? go(stand(node), () => s.storages.put(node), node) : s.inspection.toggle(node)),
+    hold: ({ node, gesture }) => force.begin({ kind: 'storage', node }, gesture), // (a building: the Force lifts it, S265)
   });
 }

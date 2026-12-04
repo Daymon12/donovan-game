@@ -25,6 +25,7 @@ import { addChopping } from './chop.js';
 import { addBuildTaps } from './workbench.js';
 import { flyingPilot } from './flight.js';
 import { TUNING } from './tuning.js';
+import { can } from '../../core/groups.js';
 
 const jacketOf = (lists, save) => (lists.has('skins', save.skin) ? lists.get('skins', save.skin) : lists.all('skins')[0]).jacket;
 export const jacketColor = jacketOf;
@@ -144,7 +145,7 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
   const isTool = ({ node }) => !!(lists.has('items', node.item) && lists.get('items', node.item).tool);
   const pack = ({ node }) => go(toward(node.position, s.player.position, TUNING.crate.stand),
     () => heard(groundToBackpack(save, here, node.loose), () => { s.backpack.refresh(); sound.drum?.(true, 0.2); }), node);
-  const tapLoose = target => (isTool(target) ? pack(target) : target.node.item === 'log' && pickUp(target));
+  const tapLoose = target => (isTool(target) ? pack(target) : can(target.node.item, 'store') && pickUp(target)); // (an item: S268)
   on('loose-item', { tap: tapLoose, doubleTap: crate, hold: lift });
   const moveCrateItem = ({ node }) => go(node, () => {
     const source = save.hands ? s.inspection.put(node) : s.inspection.take(node);

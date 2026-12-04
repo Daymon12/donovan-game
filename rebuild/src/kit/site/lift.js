@@ -5,6 +5,7 @@
 // (S238), or goes back to its ring. A colour held in the backpack lifts the shovel to paint a stroke with it (S255, ground.js), and
 // the fence tool lays fences as it floats (S248): those two work only while held, and let go they go back to their ring. A log or
 // rock floating over others of its kind gathers them into a bundle (S262, core/bundle.js), set down scattered or put in a storage.
+// A building placed from a list, like a storage, is lifted and turned because its group says so (core/groups.js, S265).
 // The mechanic itself is in kit/controls/force.js.
 import {
   fromShip, intoShip, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
@@ -15,6 +16,7 @@ import { snapLoose } from './snap.js';
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';
 import { intoStorage } from '../../core/storage.js';
+import { can } from '../../core/groups.js';
 import { intoBackpack, outOfBackpack } from '../../core/tools.js';
 import { chooseTip } from '../../core/ground.js';
 import { bundleIntoStorage, bundleWeight, gather, scatter } from '../../core/bundle.js';
@@ -22,6 +24,9 @@ import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+// Buildings kept in a list on the place, and the keeper in the site that lifts, places and settles them (storage.js).
+const KEEPERS = Object.freeze({ storage: 'storages' });
 
 export function stationLifting({ game, s, scene = null }) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
@@ -88,6 +93,11 @@ export function stationLifting({ game, s, scene = null }) {
   // A building or the ship in the air (S122): { id, node }, with where it stood so it can go back.
   let building = null;
   const quarter = turn => Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
+  const liftPlaced = (kind, node) => { // (whether it lifts is its group's say)
+    if (save.hands || !can(kind, 'lift')) return null;
+    building = { id: kind, node, keeper: s[KEEPERS[kind]] };
+    return building.keeper.lift(node);
+  };
   const liftBuilding = ({ id, node }) => {
     if (save.hands || (id === 'ship' && s.aboard)) return null;
     building = { id, node };
@@ -96,6 +106,7 @@ export function stationLifting({ game, s, scene = null }) {
   };
   // Sets the building down with its middle at pt, turned as it is now, when it fits the room.
   const putBuilding = pt => {
+    if (building.keeper) return building.keeper.place(building.node, pt, quarter(building.node.rotation.y));
     const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn: quarter(building.node.rotation.y) };
     if (!L.fits(building.id, at) || s.inspection.overlaps(L.box(building.id, at)) || !placeBuilding(save, building.id, at, here)) return false;
     L.apply(building.id, building.node);
@@ -194,6 +205,7 @@ export function stationLifting({ game, s, scene = null }) {
   const forceWeight = ({ kind, id, node }) => {
     if (kind === 'building') return id === 'ship' ? 'ship' : 'building';
     if (['jeep', 'trailer', 'tractor'].includes(kind)) return 'building';
+    if (kind === 'storage') return 'storage';
     if (kind === 'blueprint') return node.building === 'storage' ? 'storage' : 'small';
     if (stroke) return 'painting';
     return fencing() ? 'fencing' : 'small';
@@ -215,6 +227,9 @@ export function stationLifting({ game, s, scene = null }) {
     fenceKind = kind;
     return outOfBackpack(save, i, here);
   };
+  function turnable() {
+    return !!building && (!building.keeper || can(building.id, 'rotate'));
+  }
   const working = () => !!stroke || fencing(); // (a tool that works only while held: let go, it goes back to its ring)
   return {
     hover,
@@ -229,6 +244,7 @@ export function stationLifting({ game, s, scene = null }) {
     liftFrom({ kind, node, id }) {
       if (s.loading?.busy || s.aboard || jeepKit().driving || s.tractor.driving) return null;
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
+      if (KEEPERS[kind]) return liftPlaced(kind, node);
       if (kind === 'building') return liftBuilding({ id, node });
       if (kind === 'trailer') return s.trailer.lift();
       if (kind === 'tractor') return s.tractor.lift(); // (S219: onto the trailer, it parks inside)
@@ -297,9 +313,9 @@ export function stationLifting({ game, s, scene = null }) {
     // Turns the building in the air a quarter-turn.
     rotate() {
       if (s.parkingPads.active) return s.parkingPads.rotate();
-      if (building) building.node.rotation.y = L.quarter(building.node.rotation.y);
+      if (turnable()) building.node.rotation.y = L.quarter(building.node.rotation.y);
     },
-    canRotate: () => !!building || s.parkingPads.active,
+    canRotate: () => turnable() || s.parkingPads.active,
     canConfirm: () => !!building || s.parkingPads.active,
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
@@ -327,6 +343,7 @@ export function stationLifting({ game, s, scene = null }) {
         return true;
       }
       if (!building) return settle();
+      if (building.keeper) return building.keeper.settle(building.node);
       L.apply(building.id, building.node); // (back where it stood)
       building.node.rotation.y = L.get(building.id).turn;
       building.node.position.y = building.id === 'ship' ? TUNING.ship.y : 0;

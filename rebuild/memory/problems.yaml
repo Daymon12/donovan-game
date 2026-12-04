@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-04T14:29:04.000Z
+reviewed: 2026-12-04T14:57:57Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -390,3 +390,18 @@ problems:
     sooner: "Watch the S246 seen_when in the browser before calling it built; a test that drives the real ring touch through to a painted square."
     status: guarded
     guard: test: "hold a colour and drag: the shovel floats, the square under it shows the colour, moving on paints the squares on its way; let go, it stops (S255)"
+  - id: B48
+    date: 2026-12-04
+    step: R6
+    what: "The storage could not be lifted or turned with the Force, and a loose rock could not be picked up by a tap to carry into a storage: each kind was wired by hand (lift.js named only layout buildings, taps.js only 'log'), so a new kind missed what its like had."
+    caught_by: owner
+    sooner: "One table of asset groups that the code asks (core/groups.js, G29) and a test that walks every member of a group through its standards."
+    status: guarded
+    guard: G29
+  - id: B49
+    date: 2026-12-04
+    step: R6
+    what: "The owner saw the planet's parking spots not turn as the station's do. Both are drawn by the same code (kit/site/parking-pads.js) and lift in the test world on both, but a long press on one on the planet in the browser lifted nothing; the cause is not found yet."
+    caught_by: owner
+    sooner: "A parking group in core/groups.js and a test that lifts and turns every parking spot on every place (G29)."
+    status: open

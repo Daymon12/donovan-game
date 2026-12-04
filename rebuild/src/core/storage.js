@@ -72,6 +72,13 @@ export function buildStorage(save, station, at) {
   return true;
 }
 
+// Moves storage i to at { x, z, turn } (S265: a building, so the Force lifts and turns it); what it holds stays in it.
+export function moveStorage(save, station, i, at) {
+  if (!canAct(save, station) || !storagesOf(station)[i]) return false;
+  Object.assign(storagesOf(station)[i], { x: at.x, z: at.z, turn: at.turn });
+  return true;
+}
+
 // Sets an empty crate down at { x, z } as a loose crate; false when the ground has no room for another (RULES.looseAtFirst).
 export function buildCrate(save, station, at) {
   if (looseCrates(station) >= RULES.looseAtFirst || !pay(save, station, 'crate')) return false;

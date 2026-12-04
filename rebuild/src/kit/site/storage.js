@@ -1,10 +1,11 @@
 // Storages on a landing site (S230): a wooden building that works like a crate. Tap it with something in his hands and he walks
 // over and puts it in; tap it with empty hands and it opens onto its white circles (inspection.js), double a crate's spots, where
 // a double tap takes a thing back out. A log let go on it with the Force goes in too (lift.js). Built at the dock's workbench
-// (workbench.js); where they stand is the place's own (core/storage.js) and they never travel. makeStorage(scene) is the model,
-// createStorages(scene, s, game) draws the place's storages from the save.
+// (workbench.js); where they stand is the place's own (core/storage.js) and they never travel. A storage is in the buildings group
+// (core/groups.js, S265): the Force lifts it, turns it and sets it down on clear ground (lift(), place(), settle(), asked by lift.js).
+// makeStorage(scene) is the model, createStorages(scene, s, game) draws the place's storages from the save.
 import { modelRoot, place } from '../paint.js';
-import { intoStorage } from '../../core/storage.js';
+import { intoStorage, moveStorage } from '../../core/storage.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.storage;
@@ -29,12 +30,13 @@ export function makeStorage(scene, { grey = false } = {}) {
 
 export function createStorages(scene, s, game) {
   const { save, station } = s, list = () => station.storages ?? [];
-  let shown = [], solids = 0;
+  let shown = [], solids = 0, lifted = null; // (lifted: the storage up in the Force, which is then not in its own way)
   // Each storage is solid: he walks round it (added as they are built; a solid stays for its place in the list).
   const addSolids = () => {
     for (; solids < list().length; solids++) {
       const i = solids;
-      s.blockers.add({ get x() { return list()[i]?.x ?? 0; }, get z() { return list()[i]?.z ?? 0; }, r: T.solid, h: T.h, open: () => !list()[i] });
+      s.blockers.add({ get x() { return list()[i]?.x ?? 0; }, get z() { return list()[i]?.z ?? 0; }, r: T.solid, h: T.h,
+        open: () => !list()[i] || lifted === i });
     }
   };
   const refresh = () => {
@@ -54,6 +56,31 @@ export function createStorages(scene, s, game) {
     // The storage whose middle is within reach of pt, or null.
     near: (pt, reach = T.stand) => shown.filter(n => far(n.position, pt) <= reach)
       .sort((a, b) => far(a.position, pt) - far(b.position, pt))[0] ?? null,
+    // The Force takes storage node up (S265): what the force needs, its weight a storage's.
+    lift(node) {
+      lifted = node.storage;
+      return { node, from: { x: node.position.x, z: node.position.z }, scale: node.scaling.x, reach: T.d / 2 };
+    },
+    // Sets the lifted storage down with its middle at pt, turned as it is, on clear ground inside the floor: true when it did.
+    place(node, pt, turn) {
+      const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn }, r = T.solid, b = s.layout.bounds;
+      const inside = at.x - r >= b.minX && at.x + r <= b.maxX && at.z - r >= b.minZ && at.z + r <= b.maxZ;
+      const clear = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => !s.blockers.blocked(at.x + dx, at.z + dz));
+      if (!inside || !clear || !moveStorage(save, station, node.storage, at)) return false;
+      lifted = null;
+      node.position.set(at.x, 0, at.z);
+      node.rotation.y = at.turn;
+      game.keep();
+      return true;
+    },
+    // Back where it stood, turned as it was.
+    settle(node) {
+      const at = list()[node.storage];
+      lifted = null;
+      node.position.set(at.x, 0, at.z);
+      node.rotation.y = at.turn ?? 0;
+      return true;
+    },
     // What he carries goes into storage node: true when it did.
     put(node) {
       if (!intoStorage(save, station, node.storage)) return s.feel.shake(node), false;

@@ -140,6 +140,14 @@ Before adding, removing or changing a group's standard, or making a new group (o
 to the owner: the group, the standard, and every asset it reaches. Then wait for the owner's yes. The commit message says
 it too ("Group change: ...").
 
+The table is `src/core/groups.js` (groups, their parents and standards; every kind's one group). Code asks `can(kind, standard)`,
+never a list of kinds; `tests/mode-*-groups.tests.mjs` walk every member through its standards.
+
+**Spot the grouping** (owner 2026-12-04, S270): the owner wants help keeping the game consistent as it scales. Whenever an idea,
+bug or new asset is like something already there (two parking spots that behave differently, a rock that cannot do what a log
+does), say so: name the group it should join, or propose a new group or parent group, or say it is really a rule (spec
+guardrail). Code that names kinds one by one (`item === 'log'`) is a sign of a missing group standard.
+
 ## Never
 
 - Change old-game files in a rebuild commit. Fixes to the old game are their own commits, outside the funnel.

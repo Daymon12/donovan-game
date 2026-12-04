@@ -1,0 +1,42 @@
+// Tests the asset groups (src/core/groups.js, S265, S266, guardrail G29): every asset kind is in one group, a group may sit inside
+// a parent group and keeps all its parent's standards, and a standard added to a group reaches every member, child groups' too.
+import fixture from './helpers/fixture.cjs';
+import { GROUPS, MEMBERS, groupOf, standardsOf, can, membersOf, parentsOf } from '../src/core/groups.js';
+
+const { run, assert } = fixture;
+// A made-up table with a child group, so the parent rule is tested before the game has one (trucks inside vehicles).
+const groups = { vehicle: { parent: null, can: ['lift', 'drive'] }, truck: { parent: 'vehicle', can: ['tow'] } };
+const members = { jeep: 'vehicle', dumper: 'truck' };
+
+run({
+  'every member names a group that exists, and every group has a parent that exists or none': () => {
+    for (const [kind, group] of Object.entries(MEMBERS)) assert.ok(GROUPS[group], `${kind}: no group ${group}`);
+    for (const [name, g] of Object.entries(GROUPS)) assert.ok(g.parent === null || GROUPS[g.parent], `${name}: no parent ${g.parent}`);
+  },
+  'a kind is in one group only: the table maps each kind to a single group': () => {
+    for (const group of Object.values(MEMBERS)) assert.equal(typeof group, 'string');
+  },
+  'no group is its own ancestor': () => {
+    for (const name of Object.keys(GROUPS)) assert.ok(!parentsOf(name).includes(name), name);
+  },
+  'buildings hold the storage, the pen, the dock and the changing room, and they can be lifted and turned (S265)': () => {
+    assert.deepEqual(membersOf('building').sort(), ['changing-room', 'dock', 'pen', 'storage']);
+    for (const kind of membersOf('building')) {
+      assert.equal(groupOf(kind), 'building');
+      assert.ok(can(kind, 'lift') && can(kind, 'rotate'), kind);
+    }
+  },
+  'a child group keeps everything its parent can do, and its own (trucks are vehicles)': () => {
+    assert.deepEqual(standardsOf('dumper', members, groups).sort(), ['drive', 'lift', 'tow']);
+    assert.deepEqual(standardsOf('jeep', members, groups).sort(), ['drive', 'lift']);
+    assert.deepEqual(membersOf('vehicle', members, groups).sort(), ['dumper', 'jeep'], 'a truck is a vehicle too');
+  },
+  'a standard added to a group is one line, and every member, child groups included, gets it (S266)': () => {
+    const more = { ...groups, vehicle: { ...groups.vehicle, can: [...groups.vehicle.can, 'paint'] } };
+    for (const kind of ['jeep', 'dumper']) assert.ok(can(kind, 'paint', members, more), kind);
+  },
+  'a kind in no group can do nothing by group': () => {
+    assert.equal(groupOf('pebble'), null);
+    assert.deepEqual(standardsOf('pebble'), []);
+  },
+});

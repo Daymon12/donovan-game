@@ -74,14 +74,14 @@ steps:
     title: "The space station (replaces the old title screens): run around, your ship parked, chicken pen (5, pick up, walk home), floor spots, crates from ship slots, changing room, co-op dock, Launch"
     status: doing
     replaces: src/screens.js, src/sound.js
-    guards: G8, G10
+    guards: G8, G10, G29
     done_when: "the owner and the player play it on the iPad: the game opens straight into the station with no title and no hint text, loading the save (core/save.js) at start-up; Launch stays dark until R7; G8's gate half (no list written in place code) and G10's per-rule tests are built"
   - id: R7
     area: space
     title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
     status: todo
     replaces: src/world.js, src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js, src/hud.js
-    guards: G29
+    guards: none
     done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
   - id: R8
     area: kit
