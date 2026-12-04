@@ -2733,7 +2733,7 @@ ideas:
     kind: feature
     status: agreed
     want: "Chicken planet gets a zombie area of its own: a patch cut out of the trees and brought down to the ground, with zombies already walking around in it from the start (no waves, no night, no switches yet)"
-    questions: "answered 2026-12-04: about 500 ft from the yard, far enough to be out of view so the zombies can be tested; about as big as the dirt yard (tuning.js yard: 17 by 15 squares of 60); feet set by the player's height (about 5.5 ft, as in the old game); open: can zombies leave the area and come after him, or do they stay in it until they see the ship (S286, S288)?"
+    questions: "answered 2026-12-04: about 500 ft from the yard, far enough to be out of view so the zombies can be tested; about as big as the dirt yard (tuning.js yard: 17 by 15 squares of 60); feet set by the player's height (about 5.5 ft, as in the old game); 2026-12-04: they do not stay in it: they wander the whole map (S292)"
     seen_when: "land on chicken planet and walk to the zombie area: a clearing in the trees with zombies already walking about in it"
   - id: S284
     said: "going in and out of the trees or digging up and walking out into the trees. just like what do they do when they dont have anyone to chase."
@@ -2786,7 +2786,7 @@ ideas:
     kind: rule
     status: agreed
     want: "Buildings and vehicles can be damaged: each has a life set by its size (a crate 20, a storage 50, a barn 200; a ship dock is big like a barn) that enemies' weapons take down; at none it blows up and nothing is left after the explosion; it is one group standard (can be damaged), so every building and every vehicle gets it in the same commit, trees later; being damaged in the sky (the ship flying) waits for an enemy that reaches the sky (S287)"
-    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; answered 2026-12-04: damage depends on size: crate 20, storage 50, barn 200; a wrecked building blows up and shows nothing after the explosion; open: a crate is in the items group, so is 'can be damaged' on items too (a group change reaching log, rock and crates)?; how much does one zombie hit take off (the old game: one bar of the jeep's 10 every 0.9 s)?; the life of the others (pen, changing room, co-op dock, jeep, trailer): from their size?; does what is inside a wrecked storage or crate blow up with it?"
+    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; answered 2026-12-04: damage depends on size: crate 20, storage 50, barn 200; a wrecked building blows up and shows nothing after the explosion; answered 2026-12-04: a crate moves to buildings (S291), items are not damaged; a zombie's hands take 1 life every 0.9 s (as the old game's jeep bars); what is inside a wrecked storage or crate blows up with it; open: the life of the others (pen, changing room, co-op dock, jeep, trailer), from their size?"
     seen_when: "a test walks every building and vehicle through 'can be damaged': each loses life when hit and is wrecked at none; nothing in the sky loses life"
   - id: S290
     said: "army chickens can be tought in the military base to shoot. they where army hats. You can teach a chicken to help with chores by bring them to the barn. they get a straw hat. You have to water and feed the hay (all of this is in the code for the old game we will bring it over when it comes to chickens.)"
@@ -2796,6 +2796,24 @@ ideas:
     status: shaped
     want: "Later, when chickens come over: chickens are taught jobs, from the old game: in the military base they learn to shoot and wear army hats (army chickens); brought to the barn they learn chores and wear straw hats; hay has to be watered and fed; chickens have a school and many buildings of their own"
     questions: "Held 2026-12-04: focus is on zombies; ported from the old game when chickens are brought over"
+  - id: S291
+    said: "move a crate to a building, crates can be built items cant."
+    date: 2026-12-04
+    area: assets
+    kind: change
+    status: agreed
+    want: "A crate is a building, not an item: crates are built and items (log, rock) are not; so a crate gets every building standard (lifted by the Force, turned, tapped, saved where it stands, can be damaged with a life of 20) and stops meeting the items' standards (going into a storage)"
+    questions: "answered 2026-12-04: a group change (S267) asked by the owner: crate leaves items and joins buildings (S265 had listed crates under items); open: can a crate still be carried in his hands (double tap, S196), and still go in the ship's cargo slots, now that it is a building?"
+    seen_when: "the groups test lists crate under buildings; a crate turns with the Force and loses life when a zombie hits it"
+  - id: S292
+    said: "they wonder around as you want the particles to flow on the map. when they are in the areas that are out of the trees they become actually shown. they are just coordinates when they are in the trees. so you make them wander around or however you can keep it light, but not artificial so they dont just spawn randomoly. if there is tree and two open areas. the same zombie in the other dirt should go to the next"
+    date: 2026-12-04
+    area: farm
+    kind: rule
+    status: agreed
+    want: "Zombies wander the whole map, flowing like particles: in the trees each is only a position (light, nothing drawn) and walks on; when it reaches an open area it is drawn; the same zombie keeps going from one clearing through the trees to the next, so none just appear at random (its guardrail is added with the step that builds it)"
+    questions: "answered 2026-12-04: as the want says; Claude picks how to keep it light (a list of positions moving along the ground, a model only in the open)"
+    seen_when: "watch a zombie leave the zombie area into the trees: it vanishes, and later the same one walks out into the yard or another clearing"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
