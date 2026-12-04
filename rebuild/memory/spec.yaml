@@ -2269,6 +2269,38 @@ ideas:
     questions: "answered 2026-12-03: only logs in this planet's storages count; every dock, the station's too; storage (50 logs, the first one free), crate (5) and fence section (1)"
     seen_when: "tap the dock's workbench: a storage, a crate and a fence stand on white spots, the storage in colour (the first is free); hold the storage and drag it out: it is built there"
     step: R6
+  - id: S235
+    said: "if the person is holding anything, clicking the person will drop it."
+    date: 2026-12-03
+    area: kit
+    kind: feature
+    status: shaped
+    want: "A tap on the player while he holds something sets it down at his feet"
+    questions: "Is a chicken set down too (it walks off), or only things?"
+  - id: S236
+    said: "new feature your backpack has storage. long press on the person opens 5 white rings that you can put stuff into it."
+    date: 2026-12-03
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "He has a backpack with 5 places: a long press on him opens 5 white rings round him, and what he holds goes into a ring and comes back out"
+    questions: "What can go in a ring: one thing each (a log, a rock, a tool), or a stack like a crate's slot?; Does the backpack go with him to other planets and home?; Today a long press on him does nothing: is that still free for this?"
+  - id: S237
+    said: "the ax, shovel, and pick all occupy a space. You dont have to have all of them."
+    date: 2026-12-03
+    area: inventory
+    kind: change
+    status: shaped
+    want: "The axe, shovel and pickaxe are things he carries, each taking one backpack place; he can leave any of them behind (changes S221: no longer always his)"
+    questions: "Does he need the axe in his backpack (or hands) to chop, the shovel to dig, the pickaxe to break rock?; Where are they at the start: in the backpack, or on the bench?"
+  - id: S238
+    said: "Drop it on the ground it stays where you left it, if you leave the planet it will go back to the bench."
+    date: 2026-12-03
+    area: inventory
+    kind: rule
+    status: shaped
+    want: "A tool set down on the ground stays where it was left; when he leaves the planet without it, it goes back to the workbench at the dock"
+    questions: "Back to this planet's workbench, or the station's?; Is a tool in the backpack taken with him when he leaves?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
