@@ -29,11 +29,13 @@ export function createZombies(scene, s, camera = () => null) {
   const booms = [];
   // A hit on a building: it shakes; wrecked, it explodes and its model goes (the dock's or storage's own refresh).
   const hit = ({ kind, entry }) => () => {
-    const node = [...(s.builtDocks?.nodes() ?? []), ...(s.storages?.nodes?.() ?? [])].find(n => n.position.x === entry.x && n.position.z === entry.z);
+    const node = [...(s.builtDocks?.nodes() ?? []), ...(s.storages?.nodes?.() ?? []), ...(s.placed?.nodes() ?? [])]
+      .find(n => n.position.x === entry.x && n.position.z === entry.z);
     if (!hurt(s.station, kind, entry)) return node && s.feel?.shake(node);
     booms.push(makeBurst(scene, entry.x, entry.z, null, { ...Z.smash.boom, colours: ['#ff9a2e', '#ffd23f', '#5a5f6b'] }));
     s.builtDocks?.refresh();
     s.storages?.refresh();
+    s.placed?.refresh();
     return true;
   };
   const buildings = () => buildingsOf(s.station).map(b => ({ x: b.entry.x, z: b.entry.z, r: Z.smash.r[b.kind] ?? 40, hit: hit(b) }));

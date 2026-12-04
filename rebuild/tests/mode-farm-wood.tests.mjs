@@ -88,15 +88,15 @@ run({
     forceDrag(world, logs(s)[0], { x: -150, z: -250 });
     assert.equal(logsIn(s.station), 2);
   },
-  'the workbench shows the storage and the crate side by side on its spots, the fence no longer (S234, S231, S248)': () => {
+  'the workbench shows the storage, the crate and (on chicken planet) the barn side by side on its spots, the fence no longer (S234, S231, S248, S325)': () => {
     const world = visit(), { s } = world;
     touch(world, 'tap', s.workbench.node);
     const pads = s.workbench.models();
-    assert.deepEqual(pads.map(n => n.building), ['storage', 'crate']);
-    const gaps = [0].map(i => Math.hypot(pads[i + 1].position.x - pads[i].position.x, pads[i + 1].position.z - pads[i].position.z));
+    assert.deepEqual(pads.map(n => n.building), ['storage', 'crate', 'barn']);
+    const gaps = [0, 1].map(i => Math.hypot(pads[i + 1].position.x - pads[i].position.x, pads[i + 1].position.z - pads[i].position.z));
     gaps.forEach(g => assert.ok(Math.abs(g - TUNING.workbench.gap) < 0.01, `a gap apart: ${g}`));
     const bn = s.workbench.node.position, d = pads.map(n => Math.hypot(n.position.x - bn.x, n.position.z - bn.z));
-    assert.ok(Math.abs(d[0] - d[1]) < 0.01, 'in a row in front of the bench');
+    assert.ok(Math.abs(d[0] - d[2]) < 0.01, 'in a row in front of the bench');
   },
   'a crate costs 5 logs: grey without them, in colour with them, and dragged out an empty crate stands there that opens onto 5 empty circles (S231)': () => {
     const world = visit(), { s } = world;

@@ -6,8 +6,12 @@
 import { run, assert, enter, fire } from './helpers/station-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 import { storagesOf } from '../src/core/storage.js';
+import { FARM_KINDS } from '../src/kit/farm-buildings.js';
 
 const QUARTER = Math.PI / 2;
+// Chicken planet's barn, school and military stand only on its land: they are walked through their standards there
+// (tests/mode-farm-groups.tests.mjs). The station's own pen is a room, here.
+const inStation = kind => !FARM_KINDS.includes(kind) || kind === 'pen';
 // The station with a storage standing on the open floor.
 function withStorage() {
   const world = enter(), { s } = world;
@@ -25,7 +29,7 @@ const flat = p => [Math.round(p.x), Math.round(p.z)];
 
 run({
   'every building in the station is lifted by the Force and turned with the rotate emblem (G29)': () => {
-    for (const kind of membersOf('building')) {
+    for (const kind of membersOf('building').filter(inStation)) {
       const { s, gesture, emblem } = withStorage(), node = nodeOf(s, kind);
       assert.ok(node, `${kind}: found in the station`);
       const turns = turning(s, node), turn = turns.rotation.y;
@@ -45,6 +49,7 @@ run({
     assert.ok(membersOf('workshop').length > 0);
     for (const kind of membersOf('workshop')) {
       assert.ok(can(kind, 'workbench') && can(kind, 'lift'), `${kind}: a workshop is a building with a bench`);
+      if (!inStation(kind)) continue;
       const { s, gesture, moveTo, emblem, place } = enter(), node = nodeOf(s, kind);
       assert.ok(node, `${kind}: found in the station`);
       assert.ok(benchOf(s), `${kind}: has its workbench`);

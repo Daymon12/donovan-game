@@ -13,7 +13,9 @@ import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoSh
 import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
-import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
+import {
+  chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild, buildPlaced, placedOf,
+} from '../src/core/storage.js';
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip } from '../src/core/home.js';
 import { backpackOf, benchToBackpack, fromBench, intoBackpack } from '../src/core/tools.js';
 import { breakRock } from '../src/core/ground.js';
@@ -257,6 +259,16 @@ const tests = {
     assert.deepEqual(fencesOf(station), [{ x: 60, z: 0, turn: 1 }]);
     assert.equal(logsIn(station), 0);
   },
+  ...Object.fromEntries([['barn', 'barnLogs', 'S325'], ['pen', 'penLogs', 'S320'], ['school', 'schoolLogs', 'S310'], ['military', 'militaryLogs', 'S311']]
+    .map(([kind, rule, idea]) => [`${rule}: a ${kind} costs this many logs from the place’s storages and stands where it is built (${idea})`, () => {
+      const save = newSave(), station = save.stations[0];
+      storagesOf(station).push({ x: 0, z: 0, slots: [{ item: 'log', count: RULES[rule] - 1 }] });
+      assert.equal(buildPlaced(save, station, kind, { x: 60, z: 0 }), false, 'a log short: nothing built');
+      storagesOf(station)[0].slots[0].count = RULES[rule];
+      assert.ok(buildPlaced(save, station, kind, { x: 60, z: 0, turn: 1 }));
+      assert.deepEqual(placedOf(station), [{ kind, x: 60, z: 0, turn: 1 }]);
+      assert.equal(logsIn(station), 0);
+    }])),
   'rocksPerRock: a rock broken with the pickaxe leaves this many rocks, once (S242)': () => {
     const save = newSave(), station = save.stations[0];
     const spots = [{ x: 1, z: 1 }, { x: 2, z: 2 }, { x: 3, z: 3 }];

@@ -33,12 +33,17 @@ const dirtBound = (s, building) => can(building.id, 'dirt') || (building.id === 
 // The squares a floating storage or a building from the bench or the ship would take at at, or null.
 function floatingFoot(s, building, at) {
   if (s.shipRings?.floating) return s.shipRings.cells(at);
+  const foot = s.workbench.floating && s.workbench.foot();
+  if (foot) return footCells(s, at, foot.w, foot.d); // (a placed building from the bench: its whole footprint)
+  if (building?.keeper?.foot) return building.keeper.foot(building.id, at, quarter(building.node.rotation.y));
   const r = s.workbench.floating ? s.workbench.footR() : building?.keeper ? TUNING.storage.solid : 0;
   return r ? footCells(s, at, 2 * r, 2 * r) : null;
 }
 
 // Buildings kept in a list on the place, and the keeper in the site that lifts, places and settles them (storage.js).
 const KEEPERS = Object.freeze({ storage: 'storages' });
+const keeperOf = (s, kind) => (KEEPERS[kind] ? s[KEEPERS[kind]] : s.placed?.has(kind) ? s.placed : null); // (placed.js: the barn and others)
+const quarter = turn => Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
 
 export function stationLifting({ game, s, scene = null }) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
@@ -104,10 +109,9 @@ export function stationLifting({ game, s, scene = null }) {
   const jeepKit = () => s.jeepKit;
   // A building or the ship in the air (S122): { id, node }, with where it stood so it can go back.
   let building = null;
-  const quarter = turn => Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
   const liftPlaced = (kind, node) => { // (whether it lifts is its group's say)
     if (save.hands || !can(kind, 'lift')) return null;
-    building = { id: kind, node, keeper: s[KEEPERS[kind]] };
+    building = { id: kind, node, keeper: keeperOf(s, kind) };
     return building.keeper.lift(node);
   };
   const liftBuilding = ({ id, node }) => {
@@ -221,7 +225,8 @@ export function stationLifting({ game, s, scene = null }) {
     if (kind === 'building') return id === 'ship' ? 'ship' : 'building';
     if (['jeep', 'trailer', 'tractor'].includes(kind)) return 'building';
     if (kind === 'storage') return 'storage';
-    if (kind === 'blueprint') return node.building === 'storage' ? 'storage' : 'small';
+    if (kind === 'blueprint') return node.building === 'storage' ? 'storage' : s.placed?.has(node.building) ? 'building' : 'small';
+    if (s.placed?.has(kind)) return 'building';
     if (kind === 'ship-blueprint') return 'building';
     if (stroke) return 'painting';
     return fencing() ? 'fencing' : 'small';
@@ -261,7 +266,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (kind === 'ship-blueprint') return s.shipRings.lift(node); // (S297: from the flying ship, he aboard)
       if (s.loading?.busy || s.aboard || jeepKit().driving || s.tractor.driving) return null;
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
-      if (KEEPERS[kind]) return liftPlaced(kind, node);
+      if (keeperOf(s, kind)) return liftPlaced(kind, node);
       if (kind === 'building') return liftBuilding({ id, node });
       if (kind === 'trailer') return s.trailer.lift();
       if (kind === 'tractor') return s.tractor.lift(); // (S219: onto the trailer, it parks inside)

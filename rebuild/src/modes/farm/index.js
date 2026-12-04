@@ -33,7 +33,8 @@ export default {
           site: { ids: ['ship'], bounds: plan.limits }, solids: landSolids(plan),
           targets: [], addOns: () => [land], hensHop: true,
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
-          rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid }));
+          rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid,
+          placed: TUNING.placed, bench: TUNING.bench }));
         Object.assign(s, { plan, land });
         zombies = createZombies(world.scene, s, () => follow?.camera);
         s.zombies = zombies;

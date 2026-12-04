@@ -21,7 +21,10 @@ export const logsIn = station => itemsIn(station, 'log');
 const COSTS = {
   storage: ['log', 'storageLogs'], crate: ['log', 'crateLogs'], fence: ['log', 'fenceLogs'], 'metal-fence': ['rock', 'metalFenceRocks'],
   gate: ['log', 'gateLogs'], 'double-gate': ['log', 'doubleGateLogs'],
+  barn: ['log', 'barnLogs'], pen: ['log', 'penLogs'], school: ['log', 'schoolLogs'], military: ['log', 'militaryLogs'],
 };
+// Buildings placed on a place's land from a list (the barn and what it builds, S309-S325): { kind, x, z, turn, life, ... } each.
+export const placedOf = station => (station.buildings ??= []);
 export const GATES = ['gate', 'double-gate'];
 export const paidIn = kind => COSTS[kind]?.[0] ?? 'log';
 export function buildCost(station, kind) {
@@ -69,6 +72,21 @@ export function buildStorage(save, station, at) {
   if (!pay(save, station, 'storage')) return false;
   storagesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, slots: [{ item: null, count: 0 }] });
   station.freeStorageUsed = true;
+  return true;
+}
+
+// Builds a placed building of this kind at { x, z, turn } (the barn at the dock's workbench, S325; the pen, school and military from
+// the barn, S319, S320), paid in logs from the place's storages. Its own state (a pen's food and water) starts empty.
+export function buildPlaced(save, station, kind, at) {
+  if (!pay(save, station, kind)) return false;
+  placedOf(station).push({ kind, x: at.x, z: at.z, turn: at.turn ?? 0 });
+  return true;
+}
+
+// Moves placed building i to at { x, z, turn } (a building: the Force lifts and turns it, S265); what it holds stays with it.
+export function movePlaced(save, station, i, at) {
+  if (!canAct(save, station) || !placedOf(station)[i]) return false;
+  Object.assign(placedOf(station)[i], { x: at.x, z: at.z, turn: at.turn });
   return true;
 }
 

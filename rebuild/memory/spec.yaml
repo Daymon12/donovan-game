@@ -2977,37 +2977,41 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "The barn: a big red barn of the typical shape (the old farm's size, 170 by 90), bigger than the school; a building and a workshop, built on dirt at the dock's workbench (S325)"
     questions: "answered 2026-12-04"
     seen_when: "the dock's workbench shows a red barn model; build it on dirt and a big red barn stands there"
+    step: R6
   - id: S310
     said: "school blue"
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "The school: a small blue building, built from the barn and standing beside it (S319)"
     questions: "answered 2026-12-04"
     seen_when: "open the barn, build the school: a small blue building stands near it"
+    step: R6
   - id: S311
     said: "military same size as school (a little green building and some targets that look like bow and arrow targets near it)"
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "The military: a small green building the school's size, built from the barn and standing beside it, with bow-and-arrow style round targets near it (S319)"
     questions: "answered 2026-12-04"
     seen_when: "open the barn, build the military: a small green building with round targets beside it"
+    step: R6
   - id: S312
     said: "if you long press the barn you can build a water trough, seed bags there will be other types so you have to click again to choose what one."
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: planned
     want: "Open the barn (like the workbench) and white spots show what it builds: the pen, the school, the military and a seed bag; tapping the seed bag shows the kinds of seed to choose from, chicken hay first (troughs moved to the pen, S317)"
     questions: "answered 2026-12-04"
     seen_when: "open the barn: the pen, school, military and seed bag show; tap the seed bag and chicken hay shows to pick"
+    step: R6
   - id: S313
     said: "the first is chicken hay (chicken hay, you have to put it on dirt - drag it and drop it by painting"
     date: 2026-12-04
@@ -3047,10 +3051,11 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: change
-    status: agreed
+    status: built
     want: "The pen holds the water pail and the food trough, so the barn needs neither"
     questions: "answered 2026-12-04"
     seen_when: "a built pen has a coop, a water pail and a food trough; the barn offers no troughs"
+    step: R6
   - id: S318
     said: "The pen takes care of the chickens as a hole. build and they are ready to make chickens."
     date: 2026-12-04
@@ -3065,19 +3070,21 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: change
-    status: agreed
+    status: built
     want: "The school and the military come from the barn: built from its choices, each standing beside it"
     questions: "answered 2026-12-04"
     seen_when: "open the barn and build the school and the military from it"
+    step: R6
   - id: S320
     said: "so the pen is in charge of the chicken making. It has the chicken coop, the water, and the food trough. The pen can be built with the barn."
     date: 2026-12-04
     area: chickens
     kind: change
-    status: agreed
+    status: planned
     want: "The pen is in charge of making chickens (coop, water, food trough) and is built from the barn, paid in logs (20)"
     questions: "answered 2026-12-04"
     seen_when: "the pen is built from the barn's choices and makes chickens"
+    step: R6
   - id: S321
     said: "The baby chicks stay in the pen, you have to pick them up and bring them to the school, this makes it so it can go into the pen to eat through the gate."
     date: 2026-12-04
@@ -3119,10 +3126,11 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "The barn is built at the dock's workbench, like the storage: a model on a white spot, grey until he has the logs (50), then built on dirt"
     questions: "answered 2026-12-04"
     seen_when: "tap the dock's workbench: a barn model shows; with 50 logs build it on dirt"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

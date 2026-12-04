@@ -34,7 +34,7 @@ const ZOMBIES = Object.freeze({
   flashMs: 150, burstMs: 600, // (a hit flashes, a knock-out bursts)
   // Buildings (S307): a zombie this near one walks up to it, stops this close and hits it every hitMs (core/damage.js HIT_MS). How
   // far round its middle each kind of building is solid to them, and how big its explosion is.
-  smash: { sight: 450, reach: 4, hitMs: HIT_MS, r: { scaffold: 70, storage: 40 }, boom: { size: 5, ms: 2500 } },
+  smash: { sight: 450, reach: 4, hitMs: HIT_MS, r: { scaffold: 70, storage: 40, barn: 90, pen: 110, school: 50, military: 50 }, boom: { size: 5, ms: 2500 } },
 });
 
 export const TUNING = Object.freeze({
@@ -56,4 +56,8 @@ export const TUNING = Object.freeze({
   // off to the right, out of view (feet by the player's height, about 5.5 ft, kit/person.js).
   clearing: { feet: 500, cols: 17, rows: 15, playerFeet: 5.5 },
   zombies: ZOMBIES,
+  // The farm's buildings (S309-S325): the dock's workbench builds the barn here (S325); the barn opens onto what it builds (S312, S319,
+  // S320); the pen, school and military are placed buildings too (kit/site/placed.js).
+  bench: ['barn'],
+  placed: { barn: { bench: ['pen', 'school', 'military'] }, pen: {}, school: {}, military: {} },
 });

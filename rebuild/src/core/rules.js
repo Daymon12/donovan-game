@@ -27,6 +27,13 @@ export const RULES = Object.freeze({
   // the ship costs anything yet; its 6 crates of 5 logs could not pay the 50 first asked).
   dockLogs: 0,
   crateLogs: 5,
+  // Chicken planet's farm buildings (S309-S325): the barn is built at the dock's workbench for this many logs (S325); the pen, the
+  // school and the military are built from the barn, the pen for this many (S320; the school and military the same until the owner
+  // says otherwise).
+  barnLogs: 50,
+  penLogs: 20,
+  schoolLogs: 20,
+  militaryLogs: 20,
   fenceLogs: 1,
   // A gate (S260): always wood, paid in logs; a double gate is two gates wide (owner 2026-12-04: a gate costs 2 logs).
   gateLogs: 2,

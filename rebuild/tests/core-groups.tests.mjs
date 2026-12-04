@@ -19,8 +19,9 @@ run({
   'no group is its own ancestor': () => {
     for (const name of Object.keys(GROUPS)) assert.ok(!parentsOf(name).includes(name), name);
   },
-  'buildings hold the storage, the pen, the dock and the changing room, and they can be lifted and turned (S265)': () => {
-    assert.deepEqual(membersOf('building').sort(), ['changing-room', 'dock', 'pen', 'scaffold', 'storage'], 'a workshop is a building');
+  'buildings hold the storage, pen, dock, changing room, barn, school and military, and they can be lifted and turned (S265, S309-S311)': () => {
+    assert.deepEqual(membersOf('building').sort(), ['barn', 'changing-room', 'dock', 'military', 'pen', 'scaffold', 'school', 'storage'],
+      'a workshop is a building');
     for (const kind of membersOf('building')) {
       assert.ok([groupOf(kind), ...parentsOf(groupOf(kind))].includes('building'), kind);
       assert.ok(can(kind, 'lift') && can(kind, 'rotate') && can(kind, 'dirt'), `${kind}: lifted, turned, only on dirt (S298)`);

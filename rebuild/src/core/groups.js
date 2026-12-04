@@ -32,6 +32,9 @@ export const MEMBERS = Object.freeze({
   dock: 'building',
   storage: 'building',
   scaffold: 'workshop', // (the dock: the metal frame with ladder and catwalk the ship parks against; 'dock' above is the co-op square)
+  barn: 'workshop', // (chicken planet's big red barn: opened, it builds the pen, school and military, S309, S312)
+  school: 'building', // (small and blue, beside the barn: chicks learn the pen's gate there, S310, S321)
+  military: 'building', // (small and green, with round targets, beside the barn, S311)
   ship: 'vehicle',
   jeep: 'vehicle',
   tractor: 'vehicle',

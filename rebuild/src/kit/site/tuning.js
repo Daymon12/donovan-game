@@ -96,6 +96,9 @@ export const TUNING = Object.freeze({
     side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45,
     toolOut: 10, toolSide: 70, toolGap: 48, toolY: 1.5, toolPad: 40, toolSize: 1, reach: 25,
   },
+  // Placed buildings (the barn and what it builds, S309-S325, placed.js): how thick a pen's fence is solid, how tall walls and a pen's
+  // fence are to jet over, how big a building's model is on a white spot (its longest side), and how far he stands from one to use it.
+  placed: { fence: 4, h: 150, fenceH: 30, spot: 58, stand: 30 },
   // A bundle the Force carries (S262): how far apart its pieces lie (heaped, and set down), and how high each layer of five sits.
   bundle: { gap: 14, rise: 6 },
   // His backpack's rings (S236): how far round him they stand, how big a ring, how big a tool on it and a colour's disc (S254).

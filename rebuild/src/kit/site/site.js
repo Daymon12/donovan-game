@@ -7,7 +7,8 @@
 //   targets: where the jeep's practice targets stand; addOns(s): the place's own extras, each with update(dtMs) (the station's doors);
 //   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216);
 //   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks and the
-//   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243).
+//   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243); placed: the buildings placed on its land
+//   (placed.js: chicken planet's barn and what it builds, S309); bench: what else the dock's workbench builds there (the barn, S325).
 // Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
 // a place with enemies sets s.enemies() for the turret to shoot.
 import { makePerson } from '../person.js';
@@ -43,6 +44,7 @@ import { snapLoose } from './snap.js';
 import { createHatch } from './hatch.js';
 import { createStorages } from './storage.js';
 import { createWorkbench } from './workbench.js';
+import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
 import { createGround } from './ground.js';
 import { createBackpack } from './backpack.js';
@@ -74,7 +76,7 @@ function buildGround(scene, game, { ground, site }) {
   return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
 }
 
-function addParts(scene, game, s, walker, { targets, hensHop }) {
+function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   s.walker = walker; // (the landing sends him along the scaffold, loading.js)
   s.targets = createTargets(scene, s.blockers, targets); // (for the jeep's chicken to shoot, S189)
   s.followers = createFollowers(scene, s); // (chickens following him on foot, S186)
@@ -95,6 +97,7 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
   s.ground = s.landGrid ? createGround(scene, s, s.landGrid) : null; // (S243)
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
+  s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
   s.workbench = createWorkbench(scene, s, game); // (every dock's, S234)
   s.builtDocks = createBuiltDocks(scene, s, game); // (docks built from the flying ship, S294)
   s.shipRings = createShipRings(scene, s, game); // (S293)
@@ -105,15 +108,15 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
 
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
-  const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false, trees = null } = options;
+  const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
   const s = buildGround(scene, game, { ground, site });
-  Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null });
+  Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, benchBuilds: options.bench ?? [] });
   const starter = s.ship.parts.length === 0;
   s.blockers = stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids);
   if (starter) addShuttleCollision(s.blockers, s);
   s.scaffold = starter ? buildScaffold(scene, s) : null;
   const walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
-  addParts(scene, game, s, walker, { targets, hensHop });
+  addParts(scene, game, s, walker, { targets, hensHop, placed });
   s.addOns = addOns(s);
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
   // (aboard, the camera rises with the ship as it flies up, S176)

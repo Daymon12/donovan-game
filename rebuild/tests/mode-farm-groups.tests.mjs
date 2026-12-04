@@ -1,10 +1,21 @@
 // Tests the items group on chicken planet (S265, S268, guardrail G29, src/core/groups.js): every kind in it goes into a storage, the
 // same way, carried in his hands and tapped on it or let go on it with the Force (src/core/storage.js, src/kit/site/lift.js).
-import { run, assert, visit, touch, forceDrag, stock } from './helpers/farm-world.mjs';
+import { run, assert, visit, touch, forceDrag, stock, fire, steps } from './helpers/farm-world.mjs';
+import { FARM_KINDS } from '../src/kit/farm-buildings.js';
 import { membersOf, can } from '../src/core/groups.js';
 
 const { looseOf } = await import('../src/core/home.js');
-const { storagesOf } = await import('../src/core/storage.js');
+const { storagesOf, placedOf } = await import('../src/core/storage.js');
+
+// A world with each of the farm's buildings standing on the yard, placed straight into the dock's save.
+const SPOTS = { barn: { x: -250, z: 300 }, pen: { x: -200, z: 20 }, school: { x: -30, z: 330 }, military: { x: 150, z: -150 } };
+function withFarm() {
+  const world = visit();
+  FARM_KINDS.forEach(kind => placedOf(world.s.station).push({ kind, ...SPOTS[kind], turn: 0 }));
+  world.s.placed.refresh();
+  return world;
+}
+const QUARTER = Math.PI / 2;
 
 // One piece of item lying on the yard, and the node that shows it.
 function lay(s, item) {
@@ -23,11 +34,34 @@ function withStorage() {
 const stored = (s, item) => storagesOf(s.station)[0].slots[0].item === item ? storagesOf(s.station)[0].slots[0].count : 0;
 
 run({
-  'on the planet every workshop stands with its workbench (S271)': () => {
-    const { s } = visit();
+  'on the planet every workshop stands with its workbench: the dock its bench, the barn its own spots in front of its door (S271, S312)': () => {
     for (const kind of membersOf('workshop')) {
-      assert.ok({ scaffold: s.scaffold?.root }[kind], `${kind}: on the planet`);
-      assert.equal(s.workbench?.node?.kind, 'workbench', `${kind}: has its workbench`);
+      const world = withFarm(), { s } = world, node = { scaffold: s.scaffold?.root }[kind] ?? s.placed.nodes().find(n => n.kind === kind);
+      assert.ok(node, `${kind}: on the planet`);
+      if (kind === 'scaffold') assert.equal(s.workbench?.node?.kind, 'workbench', `${kind}: has its workbench`);
+      else {
+        touch(world, 'tap', node);
+        assert.ok(s.workbench.open && s.workbench.at === node && s.workbench.models().length > 0, `${kind}: opens onto its spots`);
+      }
+    }
+  },
+  'every building placed on the planet is lifted by the Force, turned a quarter with the rotate emblem and set down where it stays (G29, S265)': () => {
+    for (const kind of FARM_KINDS) {
+      assert.ok(membersOf('building').includes(kind) && can(kind, 'lift') && can(kind, 'rotate'), kind);
+      const world = withFarm(), { s, scene, place, emblem } = world, node = s.placed.nodes().find(n => n.kind === kind);
+      touch(world, 'hold', node, node.position, 30);
+      assert.equal(s.force.active, true, `${kind}: the Force lifts it`);
+      fire(emblem('rotate'), 'click');
+      const to = { x: -300, z: -300 };
+      for (const [dx, dz] of [[40, 30], [0, 0]]) {
+        scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: to.x + dx, y: 0, z: to.z + dz } };
+        s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+        steps(place, 120);
+      }
+      fire(emblem('confirm'), 'click');
+      steps(place, 20);
+      const saved = placedOf(s.station).find(b => b.kind === kind);
+      assert.deepEqual([saved.x, saved.z, Math.abs(saved.turn)], [to.x, to.z, QUARTER], `${kind}: moved and turned in the save`);
     }
   },
   'every item is picked up by a tap and tapped into a storage (S268)': () => {
