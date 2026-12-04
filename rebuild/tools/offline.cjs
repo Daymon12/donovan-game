@@ -24,8 +24,18 @@ function offlineFiles(root = ROOT) {
   const own = ['index.html', ...walk(path.join(root, 'src'), 'src').filter(f => /\.(js|css)$/.test(f))]
     .filter(f => fs.existsSync(path.join(root, f)));
   const code = own.filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(root, f), 'utf8')).join('\n');
-  const assets = [...code.matchAll(/['"`](assets\/[^'"`\s]+\.[a-z0-9]+)['"`]/gi)].map(m => m[1]);
-  return ['./', ...own.sort(), ...LIBRARIES, ...[...new Set(assets)].sort()];
+  const page = own.includes('index.html') ? fs.readFileSync(path.join(root, 'index.html'), 'utf8') : '';
+  const assets = [...(code + '\n' + page).matchAll(/['"`](assets\/[^'"`\s]+\.[a-z0-9]+)['"`]/gi)].map(m => m[1]);
+  const app = installFiles(root);
+  return ['./', ...own.sort(), ...LIBRARIES, ...[...new Set([...assets, ...app.icons])].sort(), ...app.manifest];
+}
+
+// The web app manifest (what lets Chrome install the game as an app) and the icons it names.
+function installFiles(root) {
+  const file = path.join(root, 'manifest.webmanifest');
+  if (!fs.existsSync(file)) return { manifest: [], icons: [] };
+  const icons = (JSON.parse(fs.readFileSync(file, 'utf8')).icons || []).map(i => i.src);
+  return { manifest: ['manifest.webmanifest'], icons };
 }
 
 function version(root = ROOT) {

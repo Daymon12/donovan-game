@@ -3150,6 +3150,14 @@ ideas:
     seen_when: "tap the blue door with the arrows on the left wall beside the farm door: it swings open and the game reloads into the newest pushed version, with the save kept"
     step: R6
     built: "Built 2026-12-04: modes/station/doors.js UPDATE_DOOR on the left wall; main.js visit('update') writes the save, then reloads (sw.js is network first)"
+  - id: S327
+    said: "make it installable on my Pixel"
+    date: 2026-12-04
+    area: shell
+    kind: feature
+    status: raw
+    want: "On Android Chrome the game installs as an app (its own icon, opens full screen), not only as a shortcut that opens in Chrome"
+    built: "Fixed 2026-12-04 (B56): rebuild/manifest.webmanifest with relative start_url ./?legacy=1, scope ./, fullscreen, 192/512 and maskable icons in assets/icons/, linked from index.html and kept offline by sw.js"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

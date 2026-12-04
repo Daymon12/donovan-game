@@ -47,4 +47,26 @@ run({
     assert.equal(offline.write(root), false);
   },
   'offline: the real rebuild sw.js is up to date': () => assert.deepEqual(offline.offlineIssues(REBUILD), []),
+  'installable: the game page links a manifest Chrome installs as an app, with its icons kept offline (S327, B56)': () => {
+    const page = fs.readFileSync(path.join(REBUILD, 'index.html'), 'utf8');
+    assert.match(page, /<link rel="manifest" href="manifest\.webmanifest">/);
+    const app = JSON.parse(fs.readFileSync(path.join(REBUILD, 'manifest.webmanifest'), 'utf8'));
+    assert.ok(app.name && app.short_name, 'a name and a short name');
+    assert.ok(['standalone', 'fullscreen'].includes(app.display), 'opens as an app, not a browser tab');
+    for (const url of [app.start_url, app.scope, ...app.icons.map(i => i.src)]) {
+      assert.ok(!/^(\/|https?:)/.test(url), `${url} is relative, so it works under a GitHub Pages folder`);
+    }
+    assert.equal(app.scope, './');
+    assert.ok(app.start_url.startsWith('./'), 'the start page is inside the scope');
+    const size = file => { const b = fs.readFileSync(path.join(REBUILD, file)); return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`; };
+    for (const want of ['192x192', '512x512']) {
+      const icon = app.icons.find(i => i.sizes === want && i.type === 'image/png' && (i.purpose || 'any') === 'any');
+      assert.ok(icon, `a ${want} png icon`);
+      assert.equal(size(icon.src), want, `${icon.src} really is ${want}`);
+    }
+    assert.ok(app.icons.some(i => i.purpose === 'maskable'), 'a maskable icon for Android');
+    const files = offline.offlineFiles(REBUILD);
+    for (const f of ['manifest.webmanifest', ...app.icons.map(i => i.src)]) assert.ok(files.includes(f), `${f} is kept offline`);
+    assert.match(offline.serviceWorker(REBUILD), /addEventListener\('fetch'/);
+  },
 });

@@ -454,3 +454,11 @@ problems:
     sooner: "A test with the school behind the pen; chickens' routes now go round any pen in the way by its corners (coop.js roundPen)."
     status: guarded
     guard: 'test: "a farmer carries its pen’s chick to the school, where it studies and comes out schooled, behind the pen too (S323, S321)"'
+  - id: B56
+    date: 2026-12-04
+    step: R6
+    what: "On the owner's Pixel, Chrome's install sheet said 'This app cannot be installed' and offered only a shortcut. The deployed root page sends the phone to rebuild/?legacy=1, and the rebuild's index.html linked no web app manifest and had no icons, so Chrome had nothing to install from."
+    caught_by: owner
+    sooner: "A test that the game page links a manifest with a name, relative start_url and scope, standalone or fullscreen display, real 192 and 512 png icons and a maskable one, all kept offline by sw.js."
+    status: guarded
+    guard: 'test: "installable: the game page links a manifest Chrome installs as an app, with its icons kept offline (S327, B56)"'

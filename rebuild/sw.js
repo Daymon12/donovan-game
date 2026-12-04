@@ -124,6 +124,10 @@ const FILES = [
   'lib/babylon.js',
   'lib/babylonjs.loaders.min.js',
   'assets/audio/wave.m4a',
+  'assets/icons/icon-180.png',
+  'assets/icons/icon-192.png',
+  'assets/icons/icon-512.png',
+  'manifest.webmanifest',
 ];
 
 self.addEventListener('install', event => {
