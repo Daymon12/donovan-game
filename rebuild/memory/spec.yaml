@@ -2632,9 +2632,83 @@ ideas:
   - id: S272
     said: "the next asset is zombies. They havent been brought over to the new game, i like how they function but my guess the code doesnt have the same standards as the new game (rebuild folder). There are types of zombies so zombies is a parent, and there will be zombie types und the parent. One of the choices is from the ground or from the trees. or both. There were alot of rules and things like hp. Or when they appear. If they destroy buildings. How fast can they destroy a building."
     date: 2026-12-04
+    area: assets
+    kind: feature
+    status: shaped
+    want: "Zombies come to chicken planet as their own parent group, zombies, with zombie types under it (like trucks under vehicles); they keep the old game's feel, rebuilt to the new standards; every type meets the group's standards with no skips, and the details are S273-S281"
+    questions: "A group change (S267): make a new parent group zombies in core/groups.js, reaching every zombie type (old game: slow, fast, big, boss); proposed standards every type meets: has hp and loses it when hit, flashes when hit and is knocked out with a green burst, rises into the world its type's way, chases the nearest target, is shot by the jeep's gun and the backpack weapon, gives stars when knocked out, saved on the planet where it stands (S169: zombies keep going while you are away): yes, or which to change?; Are zombies a top-level group, or under a new parent (creatures, enemies) for monsters later?"
+  - id: S273
+    said: "There are types of zombies so zombies is a parent, and there will be zombie types und the parent."
+    date: 2026-12-04
+    area: assets
+    kind: feature
+    status: shaped
+    want: "The zombie types on chicken planet, starting from the old game's four: slow (shuffles, gets tougher each wave), fast (thin, orange shirt, 1 hit, quicker each wave), big (1.25 times as big, half a boss's hits, three come at once), boss (2.2 times as big, about jeep-sized, ends a wave)"
+    questions: "Keep all four (slow, fast, big, boss), or start with fewer?; Any new type you already have in mind (one that climbs out of trees, one that goes for buildings)?; Old game share of fast ones: 15% in wave 1, +10% a wave, at most 60%: keep?"
+  - id: S274
+    said: "There were alot of rules and things like hp."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Each zombie type has hp (hits to knock out), from the old game: slow = the wave number (wave 1: 1 hit, wave 2: 2, at most 8); fast = always 1; boss = 20 + 8 a wave; big = half the boss's; a gun bullet takes 1, a rocket 4 (and everything within its blast), a laser 2 and goes through, a mine 5"
+    questions: "Keep these numbers, or a fixed hp per type (no waves on chicken planet)?; Should zombies show a health bar (the old game showed one only for the boss) or just flash when hit?"
+  - id: S275
+    said: "the next asset is zombies. ... i like how they function"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Zombie speeds keep the old feel, in the old game's units (the jeep's top speed is 300, the player walks at 165): slow 40-60, fast 110 in wave 1 +22 a wave up to 240, big 45, boss 32; fast ones catch a walking player from wave 3; zombies push apart so they never pile into one blob"
+    questions: "Keep these speeds (scaled to chicken planet's size)?; Should fast ones still get faster over time on chicken planet?"
+  - id: S276
+    said: "One of the choices is from the ground or from the trees. or both."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Where zombies come from: the old Zombie Jeep digs them out of the ground (a hole opens in 0.9 s, the zombie climbs out in 0.9 s, the hole fills after 1.5 s and its dirt fades over 10 s; never closer than 230 to the jeep, the boss 1.4 times further); the old Mountain pours a swarm out of the forest at dusk and sends them out of caves (one every 5-9 s while you are near)"
+    questions: "From the ground, from the trees (walking out of the forest at chicken planet's edge), or both?; If both, does the type decide (big and boss from the ground, the rest from the trees), or the time of day?; Never within some distance of the player, the ship's safe pad (G18) and the pen: what distance feels fair?"
+  - id: S277
+    said: "Or when they appear."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "When zombies appear on chicken planet. Old Zombie Jeep: 30-second waves, the first zombie after 1.2 s, one every 2 s in wave 1, 0.85 times as long each wave, never quicker than 0.5 s; from wave 2 three big ones halfway through; at 30 s the boss, and the next wave waits until it is knocked out, then a quiet break. Old Mountain: 15 s after arriving the sky goes dusky and the swarm comes, at most 20 chasing at once"
+    questions: "What brings them: night time, waves on a clock, or something he does (chopping trees, digging, a noise)?; Can he play chicken planet with no zombies at all (the old Mountain had an off switch at the start)?; Do they keep coming while he is away, as S169 says for the Zombie Jeep world, and wreck things if he never comes back?; How many at most at once on an iPad?"
+  - id: S278
+    said: "If they destroy buildings. How fast can they destroy a building."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Zombies may wreck buildings. In the old game they never touched buildings: they chased the nearest jeep or player, went for a turret trailer within 240 (10 health bars), walked round a parked jeep and only smashed it when it blocked their way (after 0.8 s stuck, one of its 10 bars every 0.9 s); the ship's safe pad and its fence keep them out (S63, G18)"
+    questions: "Do they wreck buildings at all?; Which ones (pen, storage, changing room, dock, fences, the barn later), and are some safe?; How fast: health bars like the jeep (10 bars, one every 0.9 s per zombie), or a set time?; Do they go for buildings on purpose, or only smash what is in their way, as with the parked jeep?; What happens to a wrecked building and what is in it (gone, a broken pile he repairs, the storage spills its logs)?"
+  - id: S279
+    said: "the next asset is zombies. They havent been brought over to the new game"
+    date: 2026-12-04
     area: chickens
     kind: feature
-    status: raw
+    status: shaped
+    want: "What zombies do to chickens. In the old game they never hurt one: the gunner hen hops out and follows you, and at the Mountain farm the zombies chase loose chickens but cannot catch them; S16 says a chicken can die and S169 says zombies destroy chickens left on a planet"
+    questions: "Can a zombie catch or hurt a chicken on chicken planet?; If so: does it die (blink then poof, as S16), get carried off, or get scared and run to the pen?; Are chickens in the pen safe, and do rank-5 chickens fight back?"
+  - id: S280
+    said: "the next asset is zombies. ... i like how they function"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "How he fights zombies on chicken planet. Old game: the chicken gunner on the jeep's gun swings round by itself (range 380) and shoots the nearest, a shot every 0.65 s; tapping a zombie makes it the target (S185); on foot his gun swings 55 degrees either side; driving into a slow or fast one runs it over for one of the jeep's 10 bars; big ones and the boss are rammed (2 hits every 0.4 s above speed 60, a bar a second); the jetpack (fuel 2.2 s) lifts him over small ones; weapons from a box (machine gun, shotgun, rockets, laser), potions (speed, rapid fire, shield, bulldozer, mines, drum monkey), turret trailers, jeep parts (armor, big jeep, turbo, magnet)"
+    questions: "Which of these come to chicken planet: the jeep gun, the backpack weapon (S240, S256), running over and ramming, mines, the drum monkey, turret trailers, potions?; What happens when a zombie gets him on foot (old game: out of the game; old Mountain: knocked back and loses a coin)?; Does a wrecked jeep stay wrecked or come back?"
+  - id: S281
+    said: "There were alot of rules and things like hp."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "What a knocked-out zombie gives. Old game: points that also go on the shared star pile, slow 10, fast 15, big 40, boss 100, shown as +10 where it fell; the boss also brings a caught jeep back"
+    questions: "Keep stars for zombies on chicken planet, with these numbers?; Do zombies drop anything else (a rock, a bone, something for the workbench)?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
