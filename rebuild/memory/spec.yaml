@@ -2572,7 +2572,7 @@ ideas:
     kind: rule
     status: agreed
     want: "Every kind of asset belongs to exactly one group, and a group can sit inside a parent group (trucks inside vehicles) and gets everything its parent has; each group has a list of standards every member meets (a building: lifted by the Force, rotated, tapped, saved where it stands), with no skipping; a test fails when an asset misses one"
-    questions: "answered 2026-12-04: one group only, never two, but a group can have a parent group (trucks are vehicles); no skipping a standard. Still open: what is on each group's list (a first draft was offered)?"
+    questions: "answered 2026-12-04: one group only, never two, but a group can have a parent group (trucks are vehicles); no skipping a standard; the first draft of the lists is agreed (sure): buildings (storage, workbench, fences, pen) are lifted by the Force, rotated, tapped, glow when touched, saved where they stand; vehicles (jeep, tractor, trailer, ship; trucks a child group) are got into by tap, driven, lifted by the Force, parked, saved; items (logs, rocks, crates) are lifted by the Force, bundled, go in a crate or storage, saved; chickens are picked up by tap, carried, kept safe in the pen and ship, saved; tools are laid by the bench, go in the backpack, used from it"
     seen_when: "a test lists every asset with its group and parent group; take one standard off a building in code and the checks fail naming it"
   - id: S266
     said: "Also a easy way to add something to a group of asset type. like buildings or vehicles. So if you want to add a feature it will automatically add it to its like group?"
@@ -2583,6 +2583,15 @@ ideas:
     want: "Adding a feature to a group (say: vehicles can be painted) is one line in the group's list, and every asset in that group and its child groups gets it in the same commit, today's and those made later; the feature is built so that one line is all it takes, and the checks refuse a commit where any member lacks it"
     questions: "answered 2026-12-04: the change must reach all of them, never left as to-do; the point is to make it as easy as adding the feature once; a commit that changes a vehicle changes everything in the group"
     seen_when: "add one ability to the vehicles list: every vehicle, trucks included, can do it in the game, and a test shows each one doing it"
+  - id: S267
+    said: "in claude say that if a change is changing a rule for a group. it needs to say that. Like this is important. Because making a change can break stuff, and needs to be overviewed. Also potetial of creating new groups."
+    date: 2026-12-04
+    area: whole-game
+    kind: rule
+    status: agreed
+    want: "A change that adds, removes or changes a group's standard, or makes a new group, is never quiet: Claude says so plainly to the owner before making it, naming the group and every asset it touches, and the commit message says it too, so the owner can look it over"
+    questions: "answered 2026-12-04: written into rebuild/CLAUDE.md as a rule; also when a new group might be made"
+    seen_when: "the next group change: Claude's message and the commit name the group, the standard and the assets it reaches"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

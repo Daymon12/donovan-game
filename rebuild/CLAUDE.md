@@ -129,6 +129,17 @@ area map to pass.
 The Stop hook (`harness/stop.cjs`) holds a turn once while `rebuild/` has uncommitted work or a done step has no commit.
 Answer it by shipping, or say in one line what is half done.
 
+## Asset groups (S265-S267, G29)
+
+Every asset is in one group (buildings, vehicles, items, chickens, tools); a group may sit inside a parent group (trucks in
+vehicles) and keeps all its parent's standards. Every member meets every standard, no skips. A feature added to a group
+reaches all its members in the same commit.
+
+**Changing a group's rules is important and is never quiet** (owner 2026-12-04): it can break every asset in the group.
+Before adding, removing or changing a group's standard, or making a new group (or when one might be needed), say so plainly
+to the owner: the group, the standard, and every asset it reaches. Then wait for the owner's yes. The commit message says
+it too ("Group change: ...").
+
 ## Never
 
 - Change old-game files in a rebuild commit. Fixes to the old game are their own commits, outside the funnel.
