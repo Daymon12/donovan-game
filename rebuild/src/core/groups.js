@@ -18,6 +18,8 @@
 // A crop (S313, S314): plant: planted only on dirt, a square at a time, by a seed bag the Force drags over it; water: it grows only
 // once watered (from the pen's pail, or by itself beside the stream); grow: it grows green and turns gold when ripe; cut: ripe, the axe
 // cuts it into what it gives (hay: a hay bundle).
+// A chicken (S321-S324): grow: hatched a chick, it grows up; school: carried to the school it studies and comes out schooled, and only
+// then leaves its pen for the fenced ground; job: schooled, the barn gives it a job (military or farmer) and its hat.
 export const GROUPS = Object.freeze({
   building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage']) }),
   workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
@@ -26,6 +28,7 @@ export const GROUPS = Object.freeze({
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
   enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),
   crop: Object.freeze({ parent: null, can: Object.freeze(['plant', 'water', 'grow', 'cut']) }),
+  chicken: Object.freeze({ parent: null, can: Object.freeze(['grow', 'school', 'job']) }),
   zombie: Object.freeze({ parent: 'enemy', can: Object.freeze(['hp', 'flash', 'burst', 'emerge', 'chase', 'keep']) }),
 });
 
@@ -49,6 +52,7 @@ export const MEMBERS = Object.freeze({
   'seed-bag': 'item', // (chicken hay seeds from the barn: the Force drags it over dirt to plant, S313)
   hay: 'item', // (a bundle of cut hay: into the pen's food trough, S314)
   'chicken-hay': 'crop', // (the first crop, S313, S314)
+  chicken: 'chicken', // (every chicken in the save: on the farm, in the ship, on a planet)
   'zombie-normal': 'zombie', // (the old slow one: shuffles)
   'zombie-fast': 'zombie', // (thin, orange shirt, runs)
   'zombie-medium': 'zombie', // (the medium boss: the old big zombie, 1.25 times as big)

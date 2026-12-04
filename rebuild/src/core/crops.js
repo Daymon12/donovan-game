@@ -40,6 +40,14 @@ export function grow(station, dtMs) {
   return turned;
 }
 
+// Reaps the ripe crop on square key for a farmer chicken, who carries what it gives straight off (S323): that thing, or null.
+export function reap(station, key) {
+  const crop = cropsOf(station)[key];
+  if (!ripe(crop)) return null;
+  delete cropsOf(station)[key];
+  return CROPS[crop.kind].gives;
+}
+
 // Cuts the ripe crop on square key: what it gives lies at { x, z } and the square is bare dirt. False when it is not ripe.
 export function cut(save, station, key, at) {
   const crop = cropsOf(station)[key];

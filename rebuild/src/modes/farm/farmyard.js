@@ -4,6 +4,7 @@
 // createFarmyard(scene, s, game) gives { coop, fields, update(dtMs) } (an add-on: the site runs it each frame).
 import { createCoop } from './coop.js';
 import { createFields } from './fields.js';
+import { createJobs } from './jobs.js';
 import { fillTrough } from '../../core/crops.js';
 import { TUNING } from './tuning.js';
 
@@ -25,10 +26,14 @@ export function createFarmyard(scene, s, game) {
   s.standFor = node => coop.standFor(node); // (a penned chicken is taken from outside its gate)
   s.placed.onTap('pen', ({ node }) => go(coop.gate(node.entry), () => atPen(node.entry), node));
   // A chicken carried to the school goes in to learn the pen's gate (S321).
+  // A schooled chicken carried to the barn is given its job there (S324); with no chicken the barn opens its spots.
+  const jobs = createJobs(scene, s, game, coop);
+  s.placed.onTap('barn', ({ node }) => !!s.save.hands?.who && (go(coop.door(node.entry), () => jobs.offer(node.entry), node), true));
   s.placed.onTap('school', ({ node }) => go(coop.door(node.entry), () => (s.save.hands?.who ? coop.toSchool(node.entry) : !s.save.hands), node));
   return {
     coop,
     fields,
+    jobs,
     update(dtMs) {
       coop.update(dtMs);
       fields.update(dtMs);

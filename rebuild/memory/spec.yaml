@@ -3114,19 +3114,21 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: feature
-    status: agreed
+    status: built
     want: "Carry a schooled chicken to the barn to make it a farmer (straw hat): farmers do the chores, cutting ripe hay into the food trough, filling the water, and carrying chicks to the school"
     questions: "answered 2026-12-04"
     seen_when: "make a farmer at the barn: it cuts ripe hay into the trough, fills the water and carries chicks to school by itself"
+    step: R6
   - id: S324
     said: "Once they are schooled you have to bring them and decide if they are military chickens or farmers."
     date: 2026-12-04
     area: chickens
     kind: feature
-    status: agreed
+    status: built
     want: "A schooled chicken is brought to the barn and the player decides its job: military (army hat, trained at the military) or farmer (straw hat)"
     questions: "answered 2026-12-04"
     seen_when: "carry a schooled chicken to the barn: two choices show, military or farmer, and it gets that hat"
+    step: R6
   - id: S325
     said: "Build the barn with the docks workbench."
     date: 2026-12-04

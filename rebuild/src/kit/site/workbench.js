@@ -205,7 +205,7 @@ export function addBuildTaps({ s, on, go, force }) {
   for (const kind of s.placed?.kinds ?? []) {
     on(kind, {
       hold: ({ node, gesture }) => force.begin({ kind, node }, gesture),
-      tap: target => (can(kind, 'workbench') ? s.workbench.toggle(target.node) : s.placed.tap(target)),
+      tap: target => s.placed.tap(target) || (can(kind, 'workbench') && s.workbench.toggle(target.node)), // (the place first: S324)
     });
   }
   const stand = node => {

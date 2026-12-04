@@ -23,6 +23,27 @@ export const insidePen = (pen, at) => {
   const p = inFrame(pen, at.x, at.z);
   return Math.abs(p.x) < P.w / 2 && Math.abs(p.z) < P.d / 2;
 };
+// The way round a pen from one point outside it to another (each a pen's corner, a little out): [] when the straight way misses it.
+export function roundPen(pen, from, to, out = L.reach) {
+  const a = inFrame(pen, from.x, from.z), b = inFrame(pen, to.x, to.z), w = P.w / 2 + out / 2, d = P.d / 2 + out / 2;
+  const hits = (p, q) => { // (does the straight line p to q cross the pen, a little wider all round?)
+    let t0 = 0, t1 = 1;
+    for (const [o, v, lim] of [[p.x, q.x - p.x, w], [p.z, q.z - p.z, d]]) {
+      if (Math.abs(v) < 1e-9) { if (Math.abs(o) >= lim) return false; continue; }
+      const [u0, u1] = [(-lim - o) / v, (lim - o) / v].sort((m, n) => m - n);
+      t0 = Math.max(t0, u0);
+      t1 = Math.min(t1, u1);
+    }
+    return t0 < t1;
+  };
+  if (Math.abs(a.x) < w && Math.abs(a.z) < d || Math.abs(b.x) < w && Math.abs(b.z) < d || !hits(a, b)) return [];
+  const W = w + out / 2, D = d + out / 2, corners = [[-W, -D], [W, -D], [W, D], [-W, D]].map(([x, z]) => ({ x, z }));
+  const len = path => path.reduce((sum, p, i) => sum + (i ? Math.hypot(p.x - path[i - 1].x, p.z - path[i - 1].z) : 0), 0);
+  const ways = corners.flatMap((c, i) => [[c], [c, corners[(i + 1) % 4]], [c, corners[(i + 3) % 4]]])
+    .filter(mid => [a, ...mid, b].every((p, i, all) => !i || !hits(all[i - 1], p)));
+  const best = ways.sort((m, n) => len([a, ...m, b]) - len([a, ...n, b]))[0] ?? [];
+  return best.map(p => outOfFrame(pen, p.x, p.z));
+}
 const grown = c => (c.age ?? 1) >= 1;
 
 // One step of a chicken's life: hungrier, thirstier, older; grown and fed, readier to lay (twice as fast from rank 2, the old glasses).
@@ -70,7 +91,7 @@ const doorOf = (b, more = 0) => outOfFrame(b, 0, -SHAPES[b.kind].d / 2 - 14 - mo
 
 export function createCoop(s, game, rand = Math.random) {
   const { save, station, followers } = s, until = new Map();
-  let time = 0;
+  let time = 0, chores = null;
   const pens = () => pensOf(station);
   const nodeOf = pen => s.placed.nodes().find(n => n.entry === pen);
   const show = pen => {
@@ -100,7 +121,9 @@ export function createCoop(s, game, rand = Math.random) {
   };
   // Walks c over each point in turn, then().
   const route = (c, points, then) => {
-    const [next, ...rest] = points;
+    const [next, ...rest] = points, from = followers.node(c.id)?.position;
+    const round = from ? pens().flatMap(pen => roundPen(pen, from, next)) : []; // (round any pen in the way, never through it)
+    if (round.length) return route(c, [...round, ...points], then);
     followers.sendTo(c.id, next, () => (rest.length ? route(c, rest, then) : then()));
   };
   const rest = c => until.set(c.id, time + L.rest[0] + rand() * (L.rest[1] - L.rest[0]));
@@ -122,11 +145,12 @@ export function createCoop(s, game, rand = Math.random) {
       const to = outOfFrame(pen, ...Object.values(STAND[doing]()));
       return route(c, [...via(to), to], () => arrive(c, pen, doing));
     }
-    if (!c.schooled) { // (a chick, or any chicken not yet schooled, stays in the pen: S321)
+    if (chores?.(c, pen, { route, via, gate, rest: () => rest(c) })) return; // (a farmer's chores, S323: jobs.js)
+    const ground = c.schooled ? groundOf(pen) : null;
+    if (!c.schooled || (!ground.enclosed && (c.soldier || c.farmer))) { // (a chick stays in the pen, S321; one with a job does not run off)
       const spot = wanderSpot(rand), to = outOfFrame(pen, spot.x, spot.z);
       return route(c, [...via(to), to], () => rest(c));
     }
-    const ground = groundOf(pen);
     if (!ground.enclosed) { // (out of the gate onto open ground: it runs off, free, S322)
       return route(c, [...(home ? [gate.in] : []), gate.out], () => {
         delete c.roam.pen; // (out of the gate it is free: off it runs)
@@ -140,6 +164,7 @@ export function createCoop(s, game, rand = Math.random) {
   };
   // Schooling (S321): a chicken carried to the school studies inside a while, then comes out knowing the pen's gate.
   const study = (c, dtMs) => {
+    if (c.roam.inside.by) return; // (being carried there by a farmer, S323)
     if ((c.roam.inside.ms -= dtMs) > 0) return;
     const school = placedOf(station).find(b => b.id === c.roam.inside.id), door = school ? doorOf(school) : c.roam;
     delete c.roam.inside;
@@ -182,6 +207,9 @@ export function createCoop(s, game, rand = Math.random) {
   pens().forEach(show);
   return {
     pens,
+    // What a chicken with a job does before anything else (jobs.js): chores(c, pen, how) gives true when it set off on one.
+    set chores(f) { chores = f; },
+    route,
     show, // (the pen's trough, pail and eggs drawn as they are)
     // What he carries (a chicken) goes into pen through its gate (true when it did); he must be near enough to it.
     putIn(pen) {

@@ -73,5 +73,8 @@ export const TUNING = Object.freeze({
   // a square he stands to cut it, and how often the growing green is drawn again.
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
     reach: 30, redrawMs: 1000 },
+  // Jobs (S323, S324, jobs.js): the two job spots in front of the barn's door (how far apart, how far out, their size and the hatted
+  // chicken's on them), below what share of full a farmer fills its pen's trough or pail, and how far past the stream it fetches water.
+  jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6 },
   placed: { barn: { bench: ['pen', 'school', 'military', 'seed-bag'] }, pen: {}, school: {}, military: {} },
 });

@@ -109,6 +109,7 @@ const FILES = [
   'src/modes/farm/fenced.js',
   'src/modes/farm/fields.js',
   'src/modes/farm/index.js',
+  'src/modes/farm/jobs.js',
   'src/modes/farm/land.js',
   'src/modes/farm/tuning.js',
   'src/modes/farm/zombies.js',
