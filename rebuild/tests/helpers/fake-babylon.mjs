@@ -65,6 +65,7 @@ class Node {
     if (list) scene[list].push(this);
   }
   setEnabled(v) { this.enabled = v; }
+  isEnabled() { return this.enabled; }
   dispose() {
     if (this.disposed) return;
     this.disposed = true;

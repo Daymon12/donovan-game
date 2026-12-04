@@ -15,7 +15,7 @@ import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
 import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip } from '../src/core/home.js';
-import { backpackOf, fromBench, intoBackpack } from '../src/core/tools.js';
+import { backpackOf, benchToBackpack, fromBench, intoBackpack } from '../src/core/tools.js';
 import { breakRock } from '../src/core/ground.js';
 import { FULL, drainForce, refillForce } from '../src/core/force.js';
 
@@ -125,9 +125,9 @@ const tests = {
     assert.ok(holdsFor('building', RULES.forceSeconds * 1000 - 100) > 0, 'still holding just before');
     assert.equal(holdsFor('building', RULES.forceSeconds * 1000), 0, 'empty at the end');
   },
-  'forceWeights: the ship costs twice a building, a storage or painting half, anything small a quarter (S249, S247)': () => {
+  'forceWeights: the ship twice a building, painting as much as one, a storage or laying fences half, anything small a quarter (S249, S255)': () => {
     const lasts = weight => RULES.forceSeconds * 1000 / RULES.forceWeights[weight];
-    assert.deepEqual(['ship', 'building', 'storage', 'painting', 'small'].map(lasts), [5000, 10000, 20000, 20000, 40000]);
+    assert.deepEqual(['ship', 'building', 'painting', 'storage', 'fencing', 'small'].map(lasts), [5000, 10000, 10000, 20000, 20000, 40000]);
     for (const weight of Object.keys(RULES.forceWeights)) {
       assert.ok(holdsFor(weight, lasts(weight) - 100) > 0, `${weight}: still holding`);
       assert.equal(holdsFor(weight, lasts(weight)), 0, `${weight}: empty`);
@@ -232,6 +232,12 @@ const tests = {
     backpackOf(save).fill('axe');
     save.hands = { item: 'shovel', count: 1, single: true, tool: true };
     assert.equal(intoBackpack(save, station), false, 'full');
+    save.hands = null;
+    assert.equal(benchToBackpack(save, lists, 'pickaxe', station), false, 'full: the bench keeps it (S252)');
+    backpackOf(save).fill(null);
+    assert.equal(benchToBackpack(save, lists, 'pickaxe', station), true);
+    assert.equal(save.hands, null, 'straight into the backpack');
+    assert.deepEqual(backpackOf(save).filter(Boolean), ['pickaxe']);
   },
   'a thing taken out of a ship slot goes back into that same slot, never joining another stack; a taken slot refuses it (S118)': () => {
     const save = newSave();

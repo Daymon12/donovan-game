@@ -1,23 +1,33 @@
 // His backpack (S236): a long press on him opens RULES.backpackRings white rings round him, which go where he goes, each holding one of
-// his tools or nothing. A tap on a ring puts the tool in his hands into it, or takes its tool into his empty hands; a double tap on
-// the shovel turns its tip to the next colour (S243); a long press on a ring's tool lifts it with the Force (lift.js), to set it down
-// on the ground or in the trailer (S238), or to paint and lay fences with it (S246, S248). Another long press on him
-// shuts it. The backpack is the save's (core/tools.js), so it goes with him everywhere. createBackpack(scene, s, game) gives it.
-import { modelRoot } from '../paint.js';
+// his tools or nothing. It has layers (S254): a tap on the shovel's ring swaps the tools for the ground's four colours, each ring
+// filled with one; a tap on him brings the tools back; a tap on a tool with no layer (or a colour) shakes it, no. A long press on a
+// ring's tool lifts it with the Force (lift.js), to set it down on the ground or in the trailer (S238), or to lay fences (S248); a long
+// press on a colour lifts the shovel to paint with that colour (S255). He never holds a tool (S252). Another long press on him shuts
+// it. The backpack is the save's (core/tools.js), so it goes with him everywhere. createBackpack(scene, s, game) gives it.
+import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
-import { makeTool } from '../tools.js';
-import { backpackOf, intoBackpack, outOfBackpack } from '../../core/tools.js';
-import { nextTip, shovelTip } from '../../core/ground.js';
+import { makeTool, PAINT } from '../tools.js';
+import { backpackOf, intoBackpack } from '../../core/tools.js';
+import { shovelTip, TIPS } from '../../core/ground.js';
 import { TUNING } from './tuning.js';
 
 const B = TUNING.backpack;
+const LAYERS = { shovel: TIPS }; // (the tools with a layer, and what it shows)
 
 export function createBackpack(scene, s, game) {
   const { save, station } = s;
-  let rings = [];
+  let rings = [], layer = null;
   const close = () => { rings.forEach(r => r.dispose()); rings = []; };
+  // A ring filled with a colour (the colour layer).
+  const disc = (ring, colour) => {
+    const root = modelRoot('colour', scene), mesh = BABYLON.MeshBuilder.CreateCylinder('colour-disc', { diameter: B.disc, height: 1 }, scene);
+    place(mesh, root.material(PAINT[colour], { shine: 0 }), root, 0, 1, 0);
+    Object.assign(root, { parent: ring, kind: null });
+    return root;
+  };
   // Each ring's tool, drawn again whenever what it holds changes.
   const sync = () => rings.forEach((ring, i) => {
+    if (ring.colour) return;
     const id = backpackOf(save)[i], tip = shovelTip(save);
     if (ring.tool?.item === id && (id !== 'shovel' || ring.tool.tip === tip)) return;
     ring.tool?.dispose();
@@ -30,10 +40,13 @@ export function createBackpack(scene, s, game) {
     ring.position.set(p.x + Math.sin(a) * B.r, 0, p.z + Math.cos(a) * B.r);
   });
   function open() {
-    rings = backpackOf(save).map((_, i) => {
+    close();
+    const shown = layer ? LAYERS[layer] : backpackOf(save);
+    rings = shown.map((colour, i) => {
       const ring = modelRoot('backpack-ring', scene);
       makePad(scene, ring, B.pad);
-      Object.assign(ring, { kind: 'backpack-ring', ring: i });
+      Object.assign(ring, { kind: 'backpack-ring', ring: i, colour: layer ? colour : null });
+      if (layer) disc(ring, colour);
       return ring;
     });
     follow();
@@ -48,24 +61,36 @@ export function createBackpack(scene, s, game) {
   };
   return {
     get open() { return rings.length > 0; },
+    // True while a tool's layer (the colours) shows in place of the tools.
+    get layered() { return rings.length > 0 && !!layer; },
     nodes: () => rings,
+    // The ring the tool id is kept in, or -1.
+    ringOf: id => backpackOf(save).indexOf(id),
     toggle() {
+      layer = null;
       if (rings.length) close();
       else open();
       s.feel.shake(s.player);
       return true;
     },
-    // A tap on ring node: the tool in his hands goes in, or its tool comes out into his empty hands.
+    // A tap on ring node: the shovel opens its colours; a tool he still holds (an old save's) goes in; anything else shakes, no.
     tap(node) {
-      const ok = save.hands ? intoBackpack(save, station, node.ring) : outOfBackpack(save, node.ring, station);
-      if (!moved(ok)) s.feel.shake(node);
+      const id = node.colour ? null : backpackOf(save)[node.ring];
+      if (LAYERS[id]) {
+        layer = id;
+        open();
+        return true;
+      }
+      const ok = !node.colour && !id && !!save.hands?.tool && moved(intoBackpack(save, station, node.ring));
+      if (!ok) s.feel.shake(node);
       return ok;
     },
-    // A double tap on the shovel's ring: its tip turns to the next colour (S243). Anything else is a tap.
-    doubleTap(node) {
-      if (backpackOf(save)[node.ring] !== 'shovel') return this.tap(node);
-      nextTip(save);
-      return moved(true);
+    // Back to the tools from a layer (a tap on him).
+    back() {
+      layer = null;
+      open();
+      s.feel.shake(s.player);
+      return true;
     },
     refresh: sync,
     update() {

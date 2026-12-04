@@ -2,7 +2,8 @@
 // have (in his hands or backpack) is on the bench: every dock's workbench is a spawn point, and taking one there takes it from
 // wherever it was left (the ground or a trailer, on any planet), so there is still only one. His backpack is the save's, not a
 // place's, so it goes everywhere with him: RULES.backpackRings rings, one tool in each. A tool is never cargo (home.js and storage.js
-// refuse it); set down, it lies where it was left like a loose piece.
+// refuse it); set down, it lies where it was left like a loose piece. He never holds one: from the bench or the ground it goes straight
+// into his backpack, and only with a free ring (S252).
 import { RULES } from './rules.js';
 import { letChickenRoam, ontoFloor } from './home.js';
 
@@ -27,6 +28,25 @@ export function fromBench(save, lists, id, station) {
   if (save.hands || !toolIds(lists).includes(id) || hasTool(save, id)) return false;
   forget(save, station, id);
   save.hands = { item: id, count: 1, single: true, tool: true };
+  return true;
+}
+
+// Takes tool id from the bench straight into the first free ring of his backpack (S252): he never holds a tool. False when he has it,
+// or every ring is full (then he cannot have it: he chooses which tools to keep).
+export function benchToBackpack(save, lists, id, station) {
+  const i = backpackOf(save).indexOf(null);
+  if (i < 0 || !toolIds(lists).includes(id) || hasTool(save, id)) return false;
+  forget(save, station, id);
+  backpackOf(save)[i] = id;
+  return true;
+}
+
+// The tool lying on the ground as station's loose piece i goes straight into his backpack (S252). False when it is full.
+export function groundToBackpack(save, station, i) {
+  const pack = backpackOf(save), ring = pack.indexOf(null), loose = station.floor?.loose?.[i];
+  if (ring < 0 || !loose?.tool) return false;
+  station.floor.loose.splice(i, 1);
+  pack[ring] = loose.item;
   return true;
 }
 

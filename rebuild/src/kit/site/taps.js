@@ -9,7 +9,7 @@ import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
 import { fromShip, intoShip, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
 import { inPen, penRoute, standBy } from './solids.js';
 import { leadsFlock } from '../../core/chickens.js';
-import { dropHeld } from '../../core/tools.js';
+import { dropHeld, groundToBackpack } from '../../core/tools.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../controls/force.js';
@@ -138,9 +138,13 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
   on('crate', { tap: toggle, doubleTap: crate, hold: lift });
   const pickUp = ({ node }) => go(toward(node.position, s.player.position, TUNING.crate.stand),
     () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
-  // A log is picked up with one tap (S223); a loose crate opens with a tap and is picked up with a double tap.
-  const single = ({ node }) => node.item === 'log' || !!(lists.has('items', node.item) && lists.get('items', node.item).tool);
-  on('loose-item', { tap: target => single(target) && pickUp(target), doubleTap: crate, hold: lift }); // (a log or a tool: one tap, S223)
+  // A log is picked up with one tap (S223); a tool goes straight into his backpack, or shakes with every ring full (S252); a loose
+  // crate opens with a tap and is picked up with a double tap.
+  const isTool = ({ node }) => !!(lists.has('items', node.item) && lists.get('items', node.item).tool);
+  const pack = ({ node }) => go(toward(node.position, s.player.position, TUNING.crate.stand),
+    () => heard(groundToBackpack(save, here, node.loose), () => { s.backpack.refresh(); sound.drum?.(true, 0.2); }), node);
+  const tapLoose = target => (isTool(target) ? pack(target) : target.node.item === 'log' && pickUp(target));
+  on('loose-item', { tap: tapLoose, doubleTap: crate, hold: lift });
   const moveCrateItem = ({ node }) => go(node, () => {
     const source = save.hands ? s.inspection.put(node) : s.inspection.take(node);
     if (source?.trailer) s.trailer.refresh();
@@ -162,6 +166,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   s.force = force;
   const route = (kind, action) => target => {
       if (s.exiting) return;
+      if (kind === 'person' && s.backpack.layered) return s.backpack.back(); // (the colours shown: a tap on him, the tools again, S254)
       if (s.tractor.driving && kind !== 'tractor') return s.tractor.steer(target.point ?? target.node.position); // (S218)
       if (kind === 'ground' && target.point && !s.aboard) {
         const spot = s.trailer.onSquare(target.point);
@@ -239,8 +244,10 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving }), force);
   // A long press on him opens his backpack (S236: in place of the jetpack's, which a long press on the ground still lights).
   actions.on('person', { hold: () => !s.aboard && !s.jeepKit.driving && s.backpack.toggle() }); // (only the hold: its tap stays)
-  const liftTool = ({ node, gesture }) => node.occupied && force.begin({ kind: node.kind, node }, gesture);
-  on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), doubleTap: ({ node }) => s.backpack.doubleTap(node), hold: liftTool });
+  // A long press on a ring lifts its tool with the Force; on a colour it lifts the shovel to paint with that colour (S255).
+  const liftTool = ({ node, gesture }) => (node.colour ? force.begin({ kind: 'backpack-colour', node }, gesture)
+    : node.occupied && force.begin({ kind: node.kind, node }, gesture));
+  on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), hold: liftTool });
   const handle = actions.handle;
   actions.handle = gesture => (!s.exiting || gesture.type === 'pinch' ? handle(gesture) : null);
   return actions;

@@ -32,10 +32,10 @@ export const RULES = Object.freeze({
   backpackRings: 5,
 
   // The Force (S249, S247, owner 2026-12-03): a full Force bar holds a building up this many seconds; the ship and smaller things cost
-  // their weight times as much (painting with the shovel or laying fences half a building); empty, the Force lets go; the bar fills
+  // their weight times as much (painting with the shovel the same as a building, S255; laying fences half); empty, the Force lets go; the bar fills
   // again this many times slower than a building runs it down (at first: it can get better later).
   forceSeconds: 10,
-  forceWeights: Object.freeze({ ship: 2, building: 1, storage: 0.5, painting: 0.5, small: 0.25 }),
+  forceWeights: Object.freeze({ ship: 2, building: 1, painting: 1, storage: 0.5, fencing: 0.5, small: 0.25 }),
   forceRefillSlower: 5,
 
   // Losing things (S22, S36, S37): the ship exploding empties its slots, chickens included, in any galaxy;

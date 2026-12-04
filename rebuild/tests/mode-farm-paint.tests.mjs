@@ -1,8 +1,9 @@
-// Tests painting the ground and breaking rock on chicken planet (S242-S246): the land is squares (src/modes/farm/land.js gives the
-// grid), each grey, dark brown, tan or green (src/kit/site/ground.js draws the painted ones, src/core/ground.js keeps them); a double
-// tap on the shovel in his backpack changes its tip's colour, and the shovel lifted with the Force paints every square it passes over,
-// never under a tree; the fence tool lifted the same way lays a fence on each edge where two colours meet (src/kit/site/fences.js),
-// metal where it touches grey (5 rocks) and wood otherwise (a log); the pickaxe breaks a rock into 2 rocks, swung like the axe.
+// Tests painting the ground and breaking rock on chicken planet (S242-S255): the land is squares (src/modes/farm/land.js gives the
+// grid), each grey, dark brown, tan or green (src/kit/site/ground.js draws the painted ones, src/core/ground.js keeps them); a tap on
+// the shovel in his backpack shows the four colours in its rings, a tap on him the tools again (S254); a colour held and dragged
+// floats the shovel, the square under it shows the colour, and moving paints it and each next square on its way, until let go (S255);
+// the fence tool held the same way lays a fence on each edge where two colours meet (src/kit/site/fences.js), metal where it touches
+// grey (5 rocks) and wood otherwise (a log); the pickaxe breaks a rock into 2 rocks, swung like the axe.
 import { run, assert, lists, RULES, visit, touch, forceDrag, within, stock, steps } from './helpers/farm-world.mjs';
 
 const { shovelTip, paintOf, TIPS } = await import('../src/core/ground.js');
@@ -19,49 +20,82 @@ function pack(world, id, i = 0) {
   s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
   return rings(world.scene)[i];
 }
-const middle = (s, i, j) => s.ground.middle(i, j);
+// The shovel in ring 0, its colours shown: the ring of colour.
+function colourRing(world, colour) {
+  const ring = pack(world, 'shovel');
+  touch(world, 'tap', ring, ring.position, 30);
+  return rings(world.scene).find(n => n.colour === colour);
+}
+// A finger moves to point (on the yard) while it holds, for frames.
+function slide(world, point, frames = 120) {
+  world.scene.pickResult = { hit: true, pickedMesh: world.scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: point.x, y: 0, z: point.z } };
+  world.s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+  steps(world.place, frames);
+}
+const letGo = world => { world.s.actions.handle({ type: 'holdEnd', x: 5, y: 5 }); steps(world.place, 30); };const middle = (s, i, j) => s.ground.middle(i, j);
 
 run({
-  'the ground is tan on the yard and green round it; a double tap on the shovel in his backpack turns its tip through the four colours (S243)': () => {
-    const world = visit(), { s } = world;
+  'the ground is tan on the yard and green round it; a tap on the shovel in his backpack shows the four colours, a tap on him the tools (S254)': () => {
+    const world = visit(), { s, scene } = world;
     assert.equal(s.ground.colourAt(middle(s, 3, 3)), 'tan');
     assert.equal(s.ground.colourAt(middle(s, -1, 3)), 'green');
+    assert.ok(fromBench(s.save, lists, 'axe', s.station) && intoBackpack(s.save, s.station, 1));
     const ring = pack(world, 'shovel');
-    assert.equal(shovelTip(s.save), 'tan');
-    const seen = [];
-    for (let n = 0; n < TIPS.length; n++) {
-      touch(world, 'doubleTap', ring, ring.position, 30);
-      seen.push(shovelTip(s.save));
-      assert.equal(ring.tool.tip, shovelTip(s.save), 'the tip on the ring shows it');
-    }
-    assert.deepEqual(seen, ['brown', 'grey', 'green', 'tan']);
-    assert.equal(backpackOf(s.save)[0], 'shovel', 'a double tap leaves it in the backpack');
+    touch(world, 'tap', ring, ring.position, 30);
+    assert.deepEqual(rings(scene).map(n => n.colour), TIPS, 'the colours in the rings, the tools gone');
+    assert.ok(scene.meshes.some(m => m.name === 'colour-disc' && within(m, rings(scene)[0])), 'each ring filled with its colour');
+    assert.equal(scene.nodes.some(n => n.name === 'tool-axe' && rings(scene).some(r => within(n, r))), false);
+    touch(world, 'tap', rings(scene)[2], rings(scene)[2].position, 30);
+    assert.equal(rings(scene)[2].colour, TIPS[2], 'a tap on a colour does nothing but shake');
+    touch(world, 'tap', s.player, s.player.position, 30);
+    assert.deepEqual(rings(scene).map(n => n.colour ?? null), Array(RULES.backpackRings).fill(null), 'the tools are back');
+    assert.equal(rings(scene)[1].tool?.item, 'axe');
+    assert.equal(s.save.hands, null);
+    assert.deepEqual(backpackOf(s.save).slice(0, 2), ['shovel', 'axe']);
   },
-  'the shovel lifted out of its ring with the Force paints every square it passes over, like a brush (S246, S242)': () => {
-    const world = visit(), { s, scene } = world, ring = pack(world, 'shovel');
-    touch(world, 'doubleTap', ring, ring.position, 30); // (brown)
-    const to = middle(s, 4, 10);
-    forceDrag(world, ring, to);
-    assert.equal(s.ground.colourAt(to), 'brown');
-    assert.equal(s.ground.colourAt({ x: to.x + 40, z: to.z + 30 }), 'brown', 'and the square it went over first');
-    assert.ok(Object.values(paintOf(s.station)).every(c => c === 'brown'));
+  'hold a colour and drag: the shovel floats, the square under it shows the colour, moving on paints the squares on its way; let go, it stops (S255)': () => {
+    const world = visit(), { s, scene } = world, brown = colourRing(world, 'brown');
+    const from = middle(s, 4, 6), to = middle(s, 4, 10);
+    touch(world, 'hold', brown, brown.position, 30);
+    assert.ok(s.force.active, 'the Force holds the shovel');
+    assert.equal(s.save.hands?.item, 'shovel');
+    slide(world, from, 200);
+    assert.deepEqual(Object.keys(paintOf(s.station)), [], 'held still: nothing painted yet');
+    const preview = scene.meshes.find(m => m.name === 'paint-preview' && m.isEnabled());
+    assert.ok(preview, 'the square it would paint shows the colour');
+    assert.ok(Math.abs(preview.position.x - from.x) < 1 && Math.abs(preview.position.z - from.z) < 1, 'under the shovel');
+    slide(world, to, 300);
+    for (let j = 6; j < 10; j++) assert.equal(s.ground.colourAt(middle(s, 4, j)), 'brown', `square 4,${j} on its way is painted`);
+    assert.equal(s.ground.colourAt(middle(s, 2, 8)), 'tan', 'not off its way');
+    letGo(world);
+    assert.equal(s.force.active, false);
+    assert.equal(s.ground.colourAt(to), 'brown', 'the last square too');
+    assert.equal(shovelTip(s.save), 'brown', 'the shovel tip shows the colour it painted');
+    assert.equal(s.save.hands, null, 'let go, the shovel goes back in its ring');
+    assert.equal(backpackOf(s.save)[0], 'shovel');
+    assert.equal(scene.meshes.some(m => m.name === 'paint-preview' && m.isEnabled()), false);
     assert.ok(scene.meshes.some(m => m.name === 'paint'), 'drawn');
-    assert.ok(s.cargo.nodes().some(n => n.item === 'shovel'), 'let go, the shovel lies on the ground');
   },
-  'painting costs Force: the shovel held up lasts twice a building, then the Force lets go of it (S247, S249)': () => {
-    const world = visit(), { s, place } = world, ring = pack(world, 'shovel');
-    touch(world, 'hold', ring, ring.position, 30);
+  'a colour held still and let go paints nothing (S255)': () => {
+    const world = visit(), { s } = world, grey = colourRing(world, 'grey');
+    touch(world, 'hold', grey, grey.position, 200);
+    letGo(world);
+    assert.deepEqual(paintOf(s.station), {});
+    assert.equal(backpackOf(s.save)[0], 'shovel');
+  },
+  'painting costs Force: a full bar lasts 10 s of painting, like a building, then the Force lets go of the shovel (S255, S249)': () => {
+    const world = visit(), { s, place } = world, tan = colourRing(world, 'green');
+    touch(world, 'hold', tan, tan.position, 30);
     assert.ok(s.force.active);
     const lasts = RULES.forceSeconds * 1000 / RULES.forceWeights.painting;
-    assert.equal(lasts, 2 * RULES.forceSeconds * 1000);
+    assert.equal(lasts, RULES.forceSeconds * 1000 / RULES.forceWeights.building);
     steps(place, Math.ceil((lasts - 30 * 16 - 300) / 16));
     assert.equal(s.force.active, true, 'still painting');
     steps(place, 40);
     assert.equal(s.force.active, false, 'out of Force');
-    assert.ok(s.cargo.nodes().some(n => n.item === 'shovel') || backpackOf(s.save).includes('shovel'), 'set down, not lost');
+    assert.equal(backpackOf(s.save)[0], 'shovel', 'back in its ring, not lost');
     assert.equal(s.save.hands, null);
-  },
-  'it never paints under a standing tree (S243)': () => {
+  },  'it never paints under a standing tree (S243)': () => {
     const world = visit(), { s } = world;
     const tree = s.plan.trees.find(t => !t.down);
     s.save.shovelTip = 'grey';
@@ -104,7 +138,8 @@ run({
     const ring = pack(world, 'fence-tool');
     forceDrag(world, ring, middle(s, 3, 9));
     assert.equal(fencesOf(s.station).length, 0, 'no edge there');
-    const tool = s.cargo.nodes().find(n => n.item === 'fence-tool');
+    assert.equal(backpackOf(s.save)[0], 'fence-tool', 'let go, the fence tool goes back in its ring');
+    const tool = rings(world.scene)[0];
     const edge = { x: middle(s, 6, 9).x, z: middle(s, 6, 9).z + s.ground.size / 2 };
     forceDrag(world, tool, { x: edge.x - 7, z: edge.z + 5 });
     const fence = fencesOf(s.station).find(f => f.x === edge.x && f.z === edge.z);

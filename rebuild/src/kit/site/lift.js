@@ -2,7 +2,8 @@
 // crate, veteran chicken, vehicle or building can be moved on the station floor. Cargo can also go into the ship or trailer.
 // Young chickens on the floor run from the Force. A log or a loose piece let go on a storage goes in (S233); a building from the
 // workbench is set down where it is let go (S234). A tool lifted out of his backpack's ring is set down on the ground or in the trailer
-// (S238), or goes back to its ring; the shovel paints the ground it floats over (S246) and the fence tool lays fences (S248).
+// (S238), or goes back to its ring. A colour held in the backpack lifts the shovel to paint a stroke with it (S255, ground.js), and
+// the fence tool lays fences as it floats (S248): those two work only while held, and let go they go back to their ring.
 // The mechanic itself is in kit/controls/force.js.
 import {
   fromShip, intoShip, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
@@ -14,10 +15,10 @@ import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';
 import { intoStorage } from '../../core/storage.js';
 import { intoBackpack, outOfBackpack } from '../../core/tools.js';
+import { chooseTip } from '../../core/ground.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
-const PAINTERS = ['shovel', 'fence-tool']; // (the tools that work the ground as the Force carries them)
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function stationLifting({ game, s, scene = null }) {
@@ -136,15 +137,16 @@ export function stationLifting({ game, s, scene = null }) {
   // The ring a floating thing would land on turns white (S114): the nearest free ship slot within snap reach.
   let hot = null;
   const grid = scene ? createGrid(scene) : null;
-  // The shovel floating over the ground paints it like a brush (S246), with a dig each square; the fence tool lays fences (S248).
-  let dig = 1;
-  const work = at => {
-    const tool = save.hands?.item, node = heldNode();
-    const done = tool === 'shovel' ? s.ground?.brush(at) : tool === 'fence-tool' && s.fences.lay(at, node);
-    if (done && node) node.rotation.z = (dig = -dig) * T.dig;
+  // The shovel's stroke while a colour holds it up (S255); the fence tool floating lays fences (S248), with a dig each section.
+  let stroke = null, dig = 1;
+  const fencing = () => save.hands?.item === 'fence-tool' && origin?.kind === 'backpack-ring';
+  const work = (at, dtMs) => {
+    if (stroke) return stroke.over(at, dtMs);
+    const node = heldNode();
+    if (fencing() && s.fences.lay(at, node) && node) node.rotation.z = (dig = -dig) * T.dig;
   };
-  const hover = at => {
-    if (at && save.hands?.tool) work(at);
+  const hover = (at, dtMs) => {
+    if (at && save.hands?.tool) work(at, dtMs);
     if (s.parkingPads.active && at) return s.parkingPads.preview(at);
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
@@ -171,16 +173,27 @@ export function stationLifting({ game, s, scene = null }) {
     if (hot) lightPad(hot, 1);
   };
 
-  // How heavy a thing is for the Force (S249, S247): the ship, a building or vehicle, a storage, the shovel or fence tool (they paint
-  // and lay fences as they float), or small.
+  // How heavy a thing is for the Force (S249, S255): the ship, a building or vehicle, painting, a storage, laying fences, or small.
   const forceWeight = ({ kind, id, node }) => {
     if (kind === 'building') return id === 'ship' ? 'ship' : 'building';
     if (['jeep', 'trailer', 'tractor'].includes(kind)) return 'building';
     if (kind === 'blueprint') return node.building === 'storage' ? 'storage' : 'small';
-    return save.hands?.tool && PAINTERS.includes(save.hands.item) ? 'painting' : 'small';
+    if (stroke) return 'painting';
+    return fencing() ? 'fencing' : 'small';
   };
+  // A colour held in the backpack (S255): the shovel comes out of its ring to paint a stroke in that colour.
+  const liftShovel = colour => {
+    const i = s.backpack.ringOf('shovel');
+    if (!s.ground || i < 0 || !chooseTip(save, colour)) return false;
+    origin = { kind: 'backpack-ring', i };
+    if (!outOfBackpack(save, i, here)) return false;
+    stroke = s.ground.stroke(colour);
+    return true;
+  };
+  const working = () => !!stroke || fencing(); // (a tool that works only while held: let go, it goes back to its ring)
   return {
     hover,
+    letGoOnRelease: working,
     // source: { kind: 'slot' | 'crate' | 'chicken', node }. What it gives says too how heavy it is for the Force (S249).
     lift(source) {
       const lifted = this.liftFrom(source);
@@ -218,6 +231,8 @@ export function stationLifting({ game, s, scene = null }) {
       } else if (kind === 'backpack-ring') {
         origin = { kind, i: node.ring };
         ok = outOfBackpack(save, node.ring, here);
+      } else if (kind === 'backpack-colour') {
+        ok = liftShovel(node.colour);
       } else if (kind === 'crate-item') {
         const source = s.inspection.take(node, { force: true });
         if (!source) return null;
@@ -236,6 +251,7 @@ export function stationLifting({ game, s, scene = null }) {
       return { node: heldNode(), from };
     },
     put(pt, thing) {
+      if (working()) return settle(); // (the shovel or fence tool let go: back into its ring)
       if (s.parkingPads.active) return s.parkingPads.put(pt);
       if (s.trailer.floating) return s.trailer.placeLifted(pt);
       if (s.tractor.floating) return s.tractor.placeLifted(pt);
@@ -259,7 +275,7 @@ export function stationLifting({ game, s, scene = null }) {
     canConfirm: () => !!building || s.parkingPads.active,
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
-      if (s.parkingPads.active) return false;
+      if (s.parkingPads.active || working()) return false;
       if (s.trailer.floating) return s.trailer.onSquare(pt, 12);
       if (s.tractor.floating) return s.trailer.acceptsPoint(pt);
       if (s.workbench.floating) return false; // (dragged out and let go: a tap cancels)
@@ -295,6 +311,8 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.trailer.floating) s.trailer.finishLift();
       if (s.tractor.floating) s.tractor.finishLift();
       if (s.workbench.floating) s.workbench.finishLift();
+      stroke?.end();
+      stroke = null;
       jeeping = null;
       if (jeepKit()) jeepKit().floating = false;
       hover(null);

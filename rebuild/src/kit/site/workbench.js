@@ -4,13 +4,14 @@
 // on a coloured model lifts a full-size one with the Force; dragged out and let go on clear ground, it is built there (lift.js asks
 // lift, placeLifted and finishLift, like the tractor's). Its spots, side by side: the storage (S230) and an empty crate set down on the
 // ground (5 logs, S231, refused with a shake when the ground has its RULES.looseAtFirst crates); fences are laid with the fence tool
-// (S248, fences.js). His tools he does not have lie on the bench too (S237, S239: every bench is a spawn point for them); a tap on one and he
-// walks over and takes it, wherever it was left. createWorkbench(scene, s, game) gives its parts.
+// (S248, fences.js). Opened, the tools he does not have lie on the ground beside it in a row (S251; every bench is a spawn point for
+// them, S239); a tap on one and he walks over and it goes straight into his backpack, gone from wherever it was left, or with every
+// ring full it shakes and stays (S252). createWorkbench(scene, s, game) gives its parts.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeCrate } from '../crate.js';
 import { makeTool } from '../tools.js';
-import { fromBench, onBench } from '../../core/tools.js';
+import { benchToBackpack, onBench } from '../../core/tools.js';
 import { buildCrate, buildStorage, canBuild } from '../../core/storage.js';
 import { shovelTip } from '../../core/ground.js';
 import { makeStorage } from './storage.js';
@@ -56,17 +57,18 @@ export function createWorkbench(scene, s, game) {
     node.position.set(p.x, 0, p.z);
     node.rotation.y = p.turn;
   };
-  // The tools on the bench top, lying side by side left of the printer (from W.toolX), drawn again when which ones are there changes.
+  // While it is open, the tools lie on the ground in a row past the bench's end (S251), drawn again when which ones are there changes.
   const showTools = () => {
-    const ids = onBench(save, game.lists), key = `${ids.join()}:${shovelTip(save)}`;
+    const ids = open ? onBench(save, game.lists) : [], key = `${ids.join()}:${shovelTip(save)}`;
     if (key === toolsKey) return;
     toolsKey = key;
     tools.forEach(t => t.dispose());
+    const turn = pose().turn;
     tools = ids.map((id, i) => {
-      const tool = makeTool(scene, id, { tip: shovelTip(save) });
-      Object.assign(tool, { parent: node, kind: 'bench-tool' });
-      tool.rotation.x = Math.PI / 2; // (lying flat, handle toward the back)
-      tool.position.set(W.toolX + i * W.toolGap, 30, -9);
+      const tool = makeTool(scene, id, { tip: shovelTip(save) }), at = out(W.toolOut, W.toolSide + i * W.toolGap);
+      tool.kind = 'bench-tool';
+      tool.rotation.set(Math.PI / 2, turn, 0); // (lying flat on the ground, handle toward the bench)
+      tool.position.set(at.x, W.toolY, at.z);
       return tool;
     });
   };
@@ -93,17 +95,18 @@ export function createWorkbench(scene, s, game) {
     get floating() { return !!ghost; },
     models: () => spots,
     tools: () => tools,
-    // Where he stands to take a tool off the bench, in front of it.
-    stand: () => out(W.solid + W.reach),
-    // Tool id off the bench into his hands (gone from wherever it was left, S239).
+    // Tool id from beside the bench into his backpack (gone from wherever it was left, S239); full, it shakes (S252).
     take(id) {
-      if (!fromBench(save, game.lists, id, station)) return false;
+      if (!benchToBackpack(save, game.lists, id, station)) return s.feel.shake(tools.find(t => t.tool === id) ?? node), false;
       showTools();
+      s.backpack.refresh();
+      game.keep();
       return true;
     },
     toggle() {
       if (open) close();
       else show();
+      showTools();
       s.feel.shake(node);
       return true;
     },
@@ -145,7 +148,11 @@ export function createWorkbench(scene, s, game) {
 // his hands walks him over to put it in; with empty hands it opens onto its circles (the inspection's, like a crate).
 export function addBuildTaps({ s, on, go, force }) {
   on('workbench', { tap: () => s.workbench.toggle() });
-  on('bench-tool', { tap: ({ node }) => go(s.workbench.stand(), () => s.workbench.take(node.tool), s.player) });
+  const by = ({ x, z }) => { // (where he stands to reach a tool on the ground: short of it, on his side)
+    const p = s.player.position, d = Math.hypot(p.x - x, p.z - z) || 1;
+    return { x: x + (p.x - x) / d * W.reach, z: z + (p.z - z) / d * W.reach };
+  };
+  on('bench-tool', { tap: ({ node }) => go(by(node.position), () => s.workbench.take(node.tool), node) });
   on('blueprint', { hold: ({ node, gesture }) => force.begin({ kind: 'blueprint', node }, gesture) });
   const stand = node => {
     const p = s.player.position, d = Math.hypot(p.x - node.position.x, p.z - node.position.z) || 1, r = TUNING.storage.stand;

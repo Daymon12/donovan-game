@@ -1,17 +1,18 @@
 // Painted ground and broken rock on a place (S242, S243, S246): the land is squares, each one of TIPS' colours; what he painted is the
 // place's own, { 'i,j': colour } (a square not in it keeps its land's colour), and stays there. His shovel's tip is one of the colours
-// (the save's, so it goes with him), changed with a double tap in his backpack, and the shovel lifted with the Force paints with it.
+// (the save's, so it goes with him): the colour he last held in his backpack to paint with (S255).
 // A rock broken with the pickaxe stays broken and leaves RULES.rocksPerRock rocks, like a tree's logs.
 import { RULES } from './rules.js';
 import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 
-export const TIPS = ['tan', 'brown', 'grey', 'green']; // (the order a double tap turns the tip through)
+export const TIPS = ['tan', 'brown', 'grey', 'green']; // (the order the colours show in his backpack, S254)
 const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
 export const paintOf = station => (station.paint ??= {});
 export const brokenOf = station => (station.broken ??= []);
 export const shovelTip = save => save.shovelTip ?? TIPS[0];
-export const nextTip = save => (save.shovelTip = TIPS[(TIPS.indexOf(shovelTip(save)) + 1) % TIPS.length]);
+// The shovel's tip turns colour (one of TIPS); false for any other.
+export const chooseTip = (save, colour) => TIPS.includes(colour) && !!(save.shovelTip = colour);
 
 // Square key is painted colour (one of TIPS). False when it already is, or he may not.
 export function paintSquare(save, station, key, colour) {
