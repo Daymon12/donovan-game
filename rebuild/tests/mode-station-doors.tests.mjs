@@ -21,8 +21,17 @@ run({
     for (let i = 0; i < 40; i++) world.place.update(16);
     assert.deepEqual(game.visited, ['farm']);
   },
-  'the standalone station has only the door to the rebuild farm': () => {
+  'the standalone station has only the door to the rebuild farm and the update door': () => {
     const { s } = enter(undefined, { legacyDoors: false });
-    assert.deepEqual(s.doors.nodes().map(d => d.level), ['farm']);
+    assert.deepEqual(s.doors.nodes().map(d => d.level), ['farm', 'update']);
+  },
+  'the update door stands on the left wall beside the farm door, and going through it visits update (S326)': () => {
+    const world = enter();
+    const nodes = world.s.doors.nodes(), farm = nodes.find(d => d.level === 'farm'), door = nodes.find(d => d.level === 'update');
+    assert.ok(door.position.x < -TUNING.room.width / 2 + 20, 'on the left wall');
+    assert.ok(Math.abs(door.position.z - farm.position.z) >= TUNING.doors.gap - 1e-9, 'beside the farm door, not on it');
+    world.s.doors.open(door);
+    for (let i = 0; i < 40; i++) world.place.update(16);
+    assert.deepEqual(world.game.visited, ['update']);
   },
 });

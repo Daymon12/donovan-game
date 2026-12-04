@@ -31,7 +31,9 @@ export function start(win = window, doc = document, { storage } = {}) {
   stage.onPress(() => sound.unlock());
   sound.loadAll();
   // The original game explicitly enables its doors when it launches the rebuild next to it.
+  // The update door (S326): keep the save, then reload; the service worker fetches network first, so the newest pushed version loads.
   const visit = level => {
+    if (level === 'update') return write(save, storage) && win.location?.reload?.();
     if (Object.hasOwn(PLACES, level)) return places.go(level);
     if (legacyDoors) win.location?.assign?.(`../?play=${encodeURIComponent(level)}`);
   };

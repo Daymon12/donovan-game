@@ -3144,9 +3144,12 @@ ideas:
     date: 2026-12-04
     area: station
     kind: feature
-    status: shaped
+    status: built
     want: "An update door in the station: walk through it and the game fetches the newest version the PC has pushed, then reloads into it (saves kept, P2)"
-    questions: "The tablet cannot push, only fetch what the PC pushed to GitHub: is fetch-and-reload what you mean?; Should the door look different (glow) only when a newer version is waiting, and do nothing otherwise?; Where in the station: beside the changing room, or by Launch?"
+    questions: "answered 2026-12-04: yes, fetch and reload. Not asked yet, Claude's default for now: the door always works (no glow only when an update waits), on the left wall beside the farm door"
+    seen_when: "tap the blue door with the arrows on the left wall beside the farm door: it swings open and the game reloads into the newest pushed version, with the save kept"
+    step: R6
+    built: "Built 2026-12-04: modes/station/doors.js UPDATE_DOOR on the left wall; main.js visit('update') writes the save, then reloads (sw.js is network first)"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

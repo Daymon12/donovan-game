@@ -1,6 +1,7 @@
 // Doors on the station's back wall (S208): one for each game on the old game's title screen, so each can be played while the new game
 // has no levels of its own (for testing; the doors are for other things later). The levels already moved into the new game have
-// their doors on the left wall (S210, NEW_LEVELS), with a glowing frame. A tap swings the door open from wherever he stands and he goes
+// their doors on the left wall (S210, NEW_LEVELS), with a glowing frame, and beside them the blue update door (S326).
+// A tap swings the door open from wherever he stands and he goes
 // (game.visit(level), set by main.js). createDoors(scene, game) gives { nodes, open(node), update(dtMs) }.
 import { modelRoot, place, glow } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
@@ -12,6 +13,8 @@ export const LEVELS = Object.freeze([
 ]);
 // The levels moved into the new game: a place of their own (shell/place-list.js), not the old game.
 export const NEW_LEVELS = Object.freeze([['farm', '#3f8f3a', '🐔']]);
+// The update door (S326), beside them: going through it loads the newest version that was pushed (game.visit('update')).
+export const UPDATE_DOOR = Object.freeze(['update', '#2f6fe0', '\u{1F504}']);
 const OPEN_MS = 450;
 
 // The picture on the door (skipped where there is nothing to draw on, as in the tests).
@@ -49,7 +52,7 @@ export function createDoors(scene, game) {
     node.position.set(from + i * gap, 0, z);
     return node;
   });
-  const fresh = NEW_LEVELS.map((level, i) => {
+  const fresh = [...NEW_LEVELS, UPDATE_DOOR].map((level, i) => {
     const node = door(level, true);
     node.position.set(wall, 0, side - i * gap);
     node.rotation.y = -Math.PI / 2; // (facing into the room)

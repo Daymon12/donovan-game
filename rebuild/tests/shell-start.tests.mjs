@@ -42,6 +42,16 @@ run({
       game.engine.stop();
     }
   },
+  'the update door keeps the save, then reloads the page so the newest version loads (S326)': () => {
+    const storage = fakeStorage(), reloads = [];
+    const page = Object.assign(Object.create(win), { location: { search: '', reload: () => reloads.push(1) } });
+    const game = start(page, doc, { storage });
+    game.game.save.wallet.stars = 7;
+    game.game.visit('update');
+    assert.equal(reloads.length, 1, 'reloaded once');
+    assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).wallet.stars, 7, 'saved before the reload');
+    game.engine.stop();
+  },
   '?reset on the address starts over with a fresh save, straight into the station, and puts the address back (S168)': () => {
     const storage = fakeStorage({ 'oldgame-stars': '12' });
     storage.setItem(SAVE_KEY, JSON.stringify({ version: 4, wallet: { stars: 999 } }));
