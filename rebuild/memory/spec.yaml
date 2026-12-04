@@ -2824,6 +2824,46 @@ ideas:
     questions: "answered 2026-12-04: as the want says; Claude picks how to keep it light (a list of positions moving along the ground, a model only in the open)"
     seen_when: "watch a zombie leave the zombie area into the trees: it vanishes, and later the same one walks out into the yard or another clearing"
     step: R6
+  - id: S293
+    said: "if you long press you ship you will have circles like your backpack or buildings. This is only when you are flying."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: shaped
+    want: "While flying, a long press on the ship opens white circles round it, like his backpack rings and the bench's building circles: the ship's own choices (guns, buildings)"
+    questions: "How many circles, and is it one circle for guns and one for buildings, each opening its choices (as the owner described), or a circle per item?; Does a long press on the parked ship do anything (today on the ground a long press on him is the backpack)?"
+  - id: S294
+    said: "You are able to build stuff from your spaceship with the force. you can only use the materials you have on the ship for resources. they wont show just like the other buildings."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "From the flying ship he builds with the Force, paid only from what the ship carries (its cargo slots), never from storages on the ground"
+    questions: "they wont show: does that mean the materials are not shown being used up (they just leave the cargo), or that the buildings are not shown until they land?; Which buildings can be built from the ship: the same as the workbench's (storage, and later the barn), or a ship list of its own?; Is it a planet thing only, or at the station too?"
+  - id: S295
+    said: "I was thinking the first would be a turrent that will work just like any of the other weapons auto shoot or click to shoot."
+    date: 2026-12-04
+    area: assets
+    kind: feature
+    status: shaped
+    want: "The first ship weapon is a turret that works like the other weapons: it shoots by itself at what is in range, or at what he taps"
+    questions: "Is the turret on the ship (shooting down while it flies) or one he drops and sets down on the ground (like the old turret trailers)?; What does it shoot: zombies only, or anything an enemy is?; Does it need ammo from the cargo, or never runs out?; Range and how often it shoots: the old jeep gun (range 380, a shot every 0.65 s)?"
+  - id: S296
+    said: "the selection will work the same as tools. click the gun and the circle changes to show the choices of guns. click one that becomes the available."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: shaped
+    want: "Picking a gun works like the tools: tap the gun circle and it opens into the choices of guns; tap one and it becomes the ship's gun in use"
+    questions: "Is only one gun in use at a time?; Where do guns come from: built at a workbench, bought, or the ship has them all from the start?"
+  - id: S297
+    said: "same with building, click the building and it will show the buildings and works like the fences. drag it out with the force and land it where you want. when it lands it appears like it was spawned there."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Building from the ship works like the fence tool: tap the building circle, it opens into the buildings; drag one out with the Force and let it go where you want; where it lands the building appears, as if spawned there"
+    questions: "While dragging, does it show as a ghost/model so he sees where it goes, or only a marker?; If the ship does not carry enough materials, is the building greyed out in the choices?; Can it be let go anywhere (in the trees, in the zombie area) or only on open ground?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
