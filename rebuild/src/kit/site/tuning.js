@@ -91,5 +91,7 @@ export const TUNING = Object.freeze({
   // The dock's workbench (S234): where it stands beside the ship (in the ship's frame: past its side, along it), how big a solid, how
   // far in front of it its building models stand on their white spots and how far apart, and how big a model is.
   workbench: { side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45 },
+  // A fence section (S229): how long and tall it is, and how big a solid.
+  fence: { w: 60, h: 30, solid: 22 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

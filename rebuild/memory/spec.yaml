@@ -2223,25 +2223,27 @@ ideas:
     kind: feature
     status: shaped
     want: "Logs are spent to build: fences first, more later (changed 2026-12-03, S230: a storage gives its logs back, so they are no longer only spent)"
-    questions: "answered 2026-12-03: one log a fence section, from the workbench (S234); still open: Does he build fences only round the dirt, as in the old farm, or anywhere?"
+    questions: "answered 2026-12-03: one log a fence section, from the workbench (S234); still open: Does he build fences only round the dirt, as in the old farm, or anywhere? (built meanwhile: a section for 1 log goes anywhere clear)"
   - id: S230
     said: "the wood storage works the same as the crates. open it up shows the white circles. i guess it doesnt have to be wood. just storage. sorry to change but it makes more sense. a storage has double the spots of a crate."
     date: 2026-12-03
     area: inventory
     kind: change
-    status: agreed
+    status: built
     want: "A storage (for anything, not only wood) works like a crate: tap it open and its white circles show, with double a crate's spots (10 to a crate's 5), and things come back out. It costs 50 logs, is built anywhere on a planet, and stays there: buildings never go on the ship or to another planet (yet)"
     questions: "answered 2026-12-03: things can be taken out; built anywhere; 50 logs; it stays on its planet, buildings can't be transported yet"
     seen_when: "build a storage on chicken planet with 50 logs, put logs in and take one out; it is not in the ship and still there when he comes back"
+    step: R6
   - id: S231
     said: "You can build crates with the wood."
     date: 2026-12-03
     area: inventory
     kind: feature
-    status: agreed
+    status: built
     want: "He can build an empty crate from 5 logs at the workbench (S234), dragged out and set down anywhere on the planet"
     questions: "answered 2026-12-03: 5 logs, from the workbench"
     seen_when: "with 5 logs in a storage, the workbench's crate is in colour; drag it out: an empty crate stands there and the storage has 5 logs fewer"
+    step: R6
   - id: S232
     said: "we will build a factory after you settle the storage and the tree chopping, rock, and dirt to grass"
     date: 2026-12-03
@@ -2262,10 +2264,11 @@ ideas:
     date: 2026-12-03
     area: kit
     kind: feature
-    status: agreed
+    status: built
     want: "Every dock has a workbench with a little 3D printer on it. Tap it and white spots open with small models of the buildings he can build; a model is grey until he has enough to build it, then in full colour. Hold a coloured model to drag the building out and place it"
     questions: "answered 2026-12-03: only logs in this planet's storages count; every dock, the station's too; storage (50 logs, the first one free), crate (5) and fence section (1)"
     seen_when: "tap the dock's workbench: a storage, a crate and a fence stand on white spots, the storage in colour (the first is free); hold the storage and drag it out: it is built there"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

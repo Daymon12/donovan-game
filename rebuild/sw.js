@@ -52,6 +52,7 @@ const FILES = [
   'src/kit/site/chop.js',
   'src/kit/site/dock.js',
   'src/kit/site/feel.js',
+  'src/kit/site/fences.js',
   'src/kit/site/flight.js',
   'src/kit/site/flock.js',
   'src/kit/site/follower.js',

@@ -24,7 +24,7 @@ export function fromShip(save, i, station = homeOf(save)) {
 // Puts what the player carries into the ship (a chicken becomes crew). False if the ship has no room for it.
 export function intoShip(save, lists, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held) return false;
+  if (!canAct(save, station) || !held?.item) return false; // (an empty crate stays on the planet it was built on, S231)
   if (held.who) {
     if (!putChicken(save.ship, lists, save.chickens, held.who)) return false;
     putChickenAt(chicken(save, held.who), 'ship');
@@ -40,8 +40,9 @@ export function intoShip(save, lists, station = homeOf(save)) {
 
 // Crates left on the open floor, not on a spot (S111): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
 export const looseOf = station => (station.floor.loose ??= []);
-// (A single piece, like a log, lies on the floor without taking a crate's place.)
-const crates = station => looseOf(station).filter(c => !c.single).length;
+// (A single piece, like a log, lies on the floor without taking a crate's place.) A crate built at a workbench (S231) is made: emptied
+// on the floor it stays there as an empty crate, { item: null, count: 0, made: true }, which only moves about on the ground.
+export const looseCrates = station => looseOf(station).filter(c => !c.single).length;
 
 // A box's contents move one unit at a time. The source locates the same box until the gesture finishes.
 export function takeBoxItem(save, source, station = homeOf(save)) {
@@ -49,6 +50,7 @@ export function takeBoxItem(save, source, station = homeOf(save)) {
   if (!canAct(save, station) || save.hands || slots[index] !== box || box.who || box.count < 1) return false;
   save.hands = { item: box.item, count: 1, single: true };
   if (box.count > 1) box.count--;
+  else if (box.made || source.room) Object.assign(box, { item: null, count: 0 }); // (a built crate or a storage stays, empty)
   else if (loose) slots.splice(index, 1);
   else slots[index] = null;
   return true;
@@ -56,13 +58,13 @@ export function takeBoxItem(save, source, station = homeOf(save)) {
 
 export function canPutBoxItem(save, lists, source, station = homeOf(save)) {
   const { box, slots, index, trailer } = source, held = save.hands;
-  if (!canAct(save, station) || !held || slots[index] !== box || box.item !== held.item) return false;
+  if (!canAct(save, station) || !held || slots[index] !== box || (box.item !== held.item && (box.item || box.who || held.who))) return false;
   if (box.who) {
     const hen = held.who && chicken(save, held.who);
     return !!(trailer && !save.ship.trailer && hen && chickenRank(hen) < LEADER_RANK && box.count < RULES.shipChickenPerSlot
       && !chickenIds(box).includes(held.who));
   }
-  return !!held.single && held.count === 1 && box.count < (source.room ?? lists.get('items', box.item).stack); // (room: a storage's, S230)
+  return !!held.single && held.count === 1 && box.count < (source.room ?? lists.get('items', held.item).stack); // (room: a storage's, S230)
 }
 
 export function putBoxItem(save, lists, source, station = homeOf(save)) {
@@ -72,6 +74,7 @@ export function putBoxItem(save, lists, source, station = homeOf(save)) {
     (box.companions ??= []).push(who);
     putChickenAt(chicken(save, who), 'trailer');
   }
+  box.item = save.hands.item; // (an empty box takes the kind of its first)
   box.count++;
   save.hands = null;
   return true;
@@ -79,8 +82,8 @@ export function putBoxItem(save, lists, source, station = homeOf(save)) {
 
 export function returnBoxItem(save, source, station = homeOf(save)) {
   const { box, slots, index, loose } = source, held = save.hands;
-  if (!canAct(save, station) || !held?.single || held.item !== box.item) return false;
-  if (slots.includes(box)) box.count++;
+  if (!canAct(save, station) || !held?.single || (box.item && held.item !== box.item)) return false;
+  if (slots.includes(box)) Object.assign(box, { item: held.item, count: box.count + 1 });
   else if (loose) slots.splice(index, 0, box);
   else if (slots[index] === null) slots[index] = box;
   else return false;
@@ -96,7 +99,7 @@ export function scoopLoose(save, lists, near, station = homeOf(save)) {
   const loose = looseOf(station);
   for (let i = loose.length - 1; i >= 0; i--) {
     const { item, count, x, z, single } = loose[i];
-    if (!near(x, z) || put(structuredClone(save.ship), lists, item, count, { single }) !== 0) continue;
+    if (!item || !near(x, z) || put(structuredClone(save.ship), lists, item, count, { single }) !== 0) continue;
     put(save.ship, lists, item, count, { single });
     loose.splice(i, 1);
     n++;
@@ -107,8 +110,8 @@ export function scoopLoose(save, lists, near, station = homeOf(save)) {
 // Sets what the player carries down on the open floor at { x, z }. False when the floor has no room for another loose crate.
 export function ontoFloor(save, at, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held || held.who || (!held.single && crates(station) >= RULES.looseAtFirst)) return false;
-  looseOf(station).push({ item: held.item, count: held.count, x: at.x, z: at.z, ...(held.single ? { single: true } : {}) });
+  if (!canAct(save, station) || !held || held.who || (!held.single && looseCrates(station) >= RULES.looseAtFirst)) return false;
+  looseOf(station).push({ ...held, x: at.x, z: at.z });
   save.hands = null;
   return true;
 }
@@ -116,8 +119,8 @@ export function ontoFloor(save, at, station = homeOf(save)) {
 // Picks up loose crate i from the open floor.
 export function fromFloor(save, i, station = homeOf(save)) {
   if (!canAct(save, station) || save.hands || !looseOf(station)[i]) return false;
-  const { item, count, single } = looseOf(station).splice(i, 1)[0];
-  save.hands = { item, count, ...(single ? { single: true } : {}) };
+  const { x, z, ...held } = looseOf(station).splice(i, 1)[0];
+  save.hands = held;
   return true;
 }
 
@@ -159,7 +162,7 @@ export function flingAway(save, station = homeOf(save)) {
 // intoShip it never joins another stack. False when the slot is taken or nothing is carried.
 export function backIntoShip(save, i, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held || save.ship.slots[i] !== null) return false;
+  if (!canAct(save, station) || !held?.item || save.ship.slots[i] !== null) return false;
   if (held.who) {
     if (!putChicken(save.ship, null, save.chickens, held.who, { emptySlot: i })) return false;
     putChickenAt(chicken(save, held.who), 'ship');
@@ -171,7 +174,7 @@ export function backIntoShip(save, i, station = homeOf(save)) {
 // Floor spot i (a station slot): set a crate down on an empty spot, or pick one up. Chickens live in the pen, not on spots.
 export function ontoSpot(save, i, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held || held.who || station.floor.slots[i] !== null) return false;
+  if (!canAct(save, station) || !held?.item || held.who || station.floor.slots[i] !== null) return false;
   station.floor.slots[i] = { ...held };
   save.hands = null;
   return true;
@@ -181,7 +184,7 @@ export function ontoSpot(save, i, station = homeOf(save)) {
 // Both return whether it moved (a crate that does not fit stays where it is).
 export function looseOnto(save, i, spot, station = homeOf(save)) {
   const crate = looseOf(station)[i];
-  if (!canAct(save, station) || !crate || station.floor.slots[spot] !== null) return false;
+  if (!canAct(save, station) || !crate?.item || station.floor.slots[spot] !== null) return false;
   station.floor.slots[spot] = { item: crate.item, count: crate.count, ...(crate.single ? { single: true } : {}) };
   looseOf(station).splice(i, 1);
   return true;
@@ -189,7 +192,7 @@ export function looseOnto(save, i, spot, station = homeOf(save)) {
 
 export function looseIntoShip(save, lists, i, station = homeOf(save)) {
   const crate = looseOf(station)[i];
-  if (!canAct(save, station) || !crate || put(structuredClone(save.ship), lists, crate.item, crate.count, { single: crate.single }) !== 0) return false;
+  if (!canAct(save, station) || !crate?.item || put(structuredClone(save.ship), lists, crate.item, crate.count, { single: crate.single }) !== 0) return false;
   put(save.ship, lists, crate.item, crate.count, { single: crate.single });
   looseOf(station).splice(i, 1);
   return true;

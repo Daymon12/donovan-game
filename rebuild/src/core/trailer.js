@@ -13,7 +13,7 @@ const hen = (save, who) => save.chickens.find(c => c.id === who);
 
 export function packTrailer(save, station, preferredSlot = null) {
   const held = save.hands;
-  if (!roomForBoxes(save, station) || !held) return false;
+  if (!roomForBoxes(save, station) || !held?.item) return false; // (an empty crate only moves about on the ground, S231)
   const trailer = trailerOf(save, station), boxes = trailer.slots;
   const empty = boxes[preferredSlot] === null ? preferredSlot : boxes.indexOf(null);
   if (held.who) {

@@ -17,7 +17,8 @@ export function thing(scene, lists, save, slot) {
     hen.who = slot.who;
     return hen;
   }
-  return slot.single ? makeCargoItem(scene, slot.item) : makeCrate(scene, { item: lists.get('items', slot.item), count: slot.count });
+  if (slot.single) return makeCargoItem(scene, slot.item);
+  return makeCrate(scene, { item: slot.item ? lists.get('items', slot.item) : null, count: slot.count }); // (an empty crate, S231)
 }
 
 // A box of chickens (S216): an open crate, the size of every crate, with the chickens standing in it and their heads over its sides;

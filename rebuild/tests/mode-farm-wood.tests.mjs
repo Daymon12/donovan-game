@@ -1,11 +1,13 @@
 // Tests wood on chicken planet (S222, S223, S230, S233, S234): chopping a tree with the axe (src/kit/site/chop.js, the farm's trees in
 // src/modes/farm/land.js), its 2 logs on the ground, carried one at a time or moved with the Force, a storage that opens like a crate
 // with 10 white circles (src/kit/site/storage.js, the rules in src/core/storage.js), and the dock's workbench with its little 3D
-// printer, where the storage is built (src/kit/site/workbench.js): the first one free, then 50 logs from the planet's storages.
+// printer, where the storage is built (src/kit/site/workbench.js): the first one free, then 50 logs from the planet's storages; an
+// empty crate for 5 logs (S231) and a fence section for 1 (S229, src/kit/site/fences.js), side by side on its spots.
 import { run, assert, newSave, lists, RULES, enter } from './helpers/station-world.mjs';
+import { TUNING } from '../src/kit/site/tuning.js';
 
 const farm = (await import('../src/modes/farm/index.js')).default;
-const { storagesOf, choppedOf, logsIn } = await import('../src/core/storage.js');
+const { storagesOf, choppedOf, logsIn, fencesOf } = await import('../src/core/storage.js');
 const { looseOf } = await import('../src/core/home.js');
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
@@ -58,6 +60,16 @@ function chop(world) {
   touch(world, 'tap', 'pine', { x: tree.x, y: 60, z: tree.z }, 900);
   return tree;
 }
+// A storage already built here holding n logs (the free one used up).
+function stock(s, n) {
+  storagesOf(s.station).push({ x: -300, z: -300, turn: 0, slots: [{ item: 'log', count: n }] });
+  s.station.freeStorageUsed = true;
+  s.storages.refresh();
+}
+const bench = (world, building) => {
+  if (!world.s.workbench.open) touch(world, 'tap', world.s.workbench.node);
+  return world.s.workbench.models().find(n => n.building === building);
+};
 const workbenchBuild = (world, at) => {
   touch(world, 'tap', world.s.workbench.node);
   const model = world.s.workbench.models().find(n => n.building === 'storage');
@@ -137,6 +149,79 @@ run({
     chop(world);
     forceDrag(world, logs(s)[0], { x: -150, z: -250 });
     assert.equal(logsIn(s.station), 1);
+  },
+  'the workbench shows the storage, the crate and the fence section side by side on its spots (S234, S231, S229)': () => {
+    const world = visit(), { s } = world;
+    touch(world, 'tap', s.workbench.node);
+    const pads = s.workbench.models();
+    assert.deepEqual(pads.map(n => n.building), ['storage', 'crate', 'fence']);
+    const gaps = [0, 1].map(i => Math.hypot(pads[i + 1].position.x - pads[i].position.x, pads[i + 1].position.z - pads[i].position.z));
+    gaps.forEach(g => assert.ok(Math.abs(g - TUNING.workbench.gap) < 0.01, `a gap apart: ${g}`));
+    const bn = s.workbench.node.position, d = pads.map(n => Math.hypot(n.position.x - bn.x, n.position.z - bn.z));
+    assert.ok(Math.abs(d[0] - d[2]) < 0.01 && d[1] < d[0], 'in a row in front of the bench, the crate in the middle');
+  },
+  'a crate costs 5 logs: grey without them, in colour with them, and dragged out an empty crate stands there that opens onto 5 empty circles (S231)': () => {
+    const world = visit(), { s } = world;
+    stock(s, RULES.crateLogs - 1);
+    assert.equal(bench(world, 'crate').affordable, false, 'grey');
+    forceDrag(world, bench(world, 'crate'), { x: -150, z: -250 });
+    assert.equal(looseOf(s.station).filter(c => !c.single).length, 0, 'grey: nothing is built');
+    storagesOf(s.station)[0].slots[0].count = RULES.crateLogs;
+    touch(world, 'tap', s.workbench.node);
+    if (!s.workbench.open) touch(world, 'tap', s.workbench.node);
+    assert.equal(bench(world, 'crate').affordable, true, 'in colour');
+    forceDrag(world, bench(world, 'crate'), { x: -150, z: -250 });
+    const crate = looseOf(s.station).find(c => !c.single);
+    assert.deepEqual(crate, { item: null, count: 0, made: true, x: -150, z: -250 });
+    assert.equal(logsIn(s.station), 0, 'paid from the storage');
+    const node = s.cargo.nodes().find(n => n.kind === 'crate' && n.loose !== undefined);
+    touch(world, 'tap', node);
+    const circles = world.scene.nodes.filter(n => n.kind === 'crate-item');
+    assert.equal(circles.length, 5);
+    assert.equal(circles.filter(n => n.occupied).length, 0, 'empty');
+  },
+  'a log carried to an empty crate’s circle goes in; taken back out, the crate stays, empty (S231)': () => {
+    const world = visit(), { s } = world;
+    stock(s, RULES.crateLogs);
+    forceDrag(world, bench(world, 'crate'), { x: -150, z: -250 });
+    chop(world);
+    touch(world, 'tap', logs(s)[0]);
+    touch(world, 'tap', s.cargo.nodes().find(n => n.kind === 'crate' && n.loose !== undefined));
+    touch(world, 'tap', world.scene.nodes.find(n => n.kind === 'crate-item'));
+    assert.equal(s.save.hands, null);
+    assert.deepEqual(looseOf(s.station).find(c => c.made), { item: 'log', count: 1, made: true, x: -150, z: -250 });
+    touch(world, 'doubleTap', world.scene.nodes.find(n => n.kind === 'crate-item' && n.occupied));
+    assert.deepEqual(s.save.hands, { item: 'log', count: 1, single: true });
+    assert.deepEqual(looseOf(s.station).find(c => c.made), { item: null, count: 0, made: true, x: -150, z: -250 });
+  },
+  'with the floor full of loose crates a new crate is refused with a shake and costs nothing (S231, S111)': () => {
+    const world = visit(), { s } = world;
+    stock(s, RULES.crateLogs);
+    for (let i = 0; i < RULES.looseAtFirst; i++) looseOf(s.station).push({ item: 'rock', count: 1, x: 200 + i * 40, z: 300 });
+    s.cargo.refresh();
+    forceDrag(world, bench(world, 'crate'), { x: -150, z: -250 });
+    assert.equal(looseOf(s.station).filter(c => !c.single).length, RULES.looseAtFirst);
+    assert.equal(logsIn(s.station), RULES.crateLogs, 'nothing paid');
+  },
+  'a fence section costs 1 log and stands where it is dragged out, anywhere clear (S229)': () => {
+    const world = visit(), { s, scene } = world;
+    stock(s, RULES.fenceLogs);
+    assert.equal(bench(world, 'fence').affordable, true);
+    forceDrag(world, bench(world, 'fence'), { x: -150, z: -250 });
+    assert.equal(fencesOf(s.station).length, 1);
+    assert.deepEqual([fencesOf(s.station)[0].x, fencesOf(s.station)[0].z], [-150, -250]);
+    assert.equal(logsIn(s.station), 0);
+    assert.equal(s.fences.nodes().length, 1);
+    assert.ok(scene.meshes.some(m => m.name === 'fence-rail'));
+    assert.equal(s.blockers.blocked(-150, -250), true, 'he walks round it');
+  },
+  'an empty storage opens onto 10 empty circles (S230)': () => {
+    const world = visit(), { s } = world;
+    workbenchBuild(world, { x: -150, z: -250 });
+    touch(world, 'tap', s.storages.nodes()[0]);
+    const circles = world.scene.nodes.filter(n => n.kind === 'crate-item');
+    assert.equal(circles.length, RULES.storageSlots);
+    assert.equal(circles.filter(n => n.occupied).length, 0);
   },
   'what he chopped and built stays on the planet after he goes home and comes back (S217)': () => {
     const world = visit(), { s, save, place } = world;

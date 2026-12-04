@@ -13,7 +13,8 @@ import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoSh
 import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
-import { chopTree, intoStorage, buildStorage, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
+import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
+import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip, ontoSpot } from '../src/core/home.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -144,6 +145,41 @@ const tests = {
     assert.ok(buildStorage(save, station, { x: 0, z: 50 }));
     assert.equal(logsIn(station), 0);
     assert.equal(storagesOf(station).length, 7);
+  },
+  'crateLogs: a crate costs this many logs from the place’s storages and is set down empty; it fills with one kind and stays when emptied (S231)': () => {
+    const save = newSave(), station = save.stations[0];
+    assert.ok(buildStorage(save, station, { x: 0, z: 0 }));
+    assert.equal(canBuild(station, 'crate'), false, 'no logs: no crate');
+    storagesOf(station)[0].slots[0] = { item: 'log', count: RULES.crateLogs };
+    assert.ok(buildCrate(save, station, { x: 40, z: 0 }));
+    assert.equal(logsIn(station), 0);
+    const crate = looseOf(station)[0];
+    assert.deepEqual(crate, { item: null, count: 0, made: true, x: 40, z: 0 }, 'an empty crate on the ground');
+    const source = { box: crate, slots: looseOf(station), index: 0, loose: true };
+    save.hands = { item: 'log', count: 1, single: true };
+    assert.ok(putBoxItem(save, lists, source));
+    assert.equal(crate.item, 'log');
+    save.hands = { item: 'rock', count: 1, single: true };
+    assert.equal(canPutBoxItem(save, lists, source), false, 'one kind at a time');
+    save.hands = null;
+    assert.ok(takeBoxItem(save, source));
+    assert.deepEqual(looseOf(station)[0], { item: null, count: 0, made: true, x: 40, z: 0 }, 'emptied, it stays');
+    save.hands = null;
+    assert.equal(fromFloor(save, 0), true, 'an empty crate is carried');
+    save.ship.slots[0] = null;
+    assert.equal(backIntoShip(save, 0) || intoShip(save, lists), false, 'but never goes into the ship');
+    assert.equal(ontoSpot(save, 0) || packTrailer(save, station), false, 'nor onto a floor spot or into the trailer');
+    assert.ok(ontoFloor(save, { x: 9, z: 9 }));
+    assert.equal(looseOf(station)[0].made, true);
+  },
+  'fenceLogs: a fence section costs this many logs and stands where it is built (S229)': () => {
+    const save = newSave(), station = save.stations[0];
+    assert.ok(buildStorage(save, station, { x: 0, z: 0 }));
+    assert.equal(buildFence(save, station, { x: 60, z: 0 }), false, 'no logs: no fence');
+    storagesOf(station)[0].slots[0] = { item: 'log', count: RULES.fenceLogs };
+    assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 1 }));
+    assert.deepEqual(fencesOf(station), [{ x: 60, z: 0, turn: 1 }]);
+    assert.equal(logsIn(station), 0);
   },
   'a thing taken out of a ship slot goes back into that same slot, never joining another stack; a taken slot refuses it (S118)': () => {
     const save = newSave();

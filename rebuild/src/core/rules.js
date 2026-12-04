@@ -19,10 +19,13 @@ export const RULES = Object.freeze({
   penAtFirst: 5,              // chickens the station pen holds at first (S6)
   looseAtFirst: 8,            // crates that can sit on the open floor beside the spots at first (S111)
   // Wood (S222, S230, S234): a chopped tree drops this many logs; a storage holds this many things, one kind at a time (double a
-  // crate's 5); building one at the workbench costs this many logs from the planet's storages, the first one at each dock free.
+  // crate's 5); building one at the workbench costs this many logs from the planet's storages, the first one at each dock free; an
+  // empty crate costs this many (S231), a fence section this many (S229).
   logsPerTree: 2,
   storageSlots: 10,
   storageLogs: 50,
+  crateLogs: 5,
+  fenceLogs: 1,
 
   // Losing things (S22, S36, S37): the ship exploding empties its slots, chickens included, in any galaxy;
   // dying on a planet costs nothing; quitting while away throws away that trip's gains. Each one is one of LOSSES.

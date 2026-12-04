@@ -40,6 +40,7 @@ import { snapLoose } from './snap.js';
 import { createHatch } from './hatch.js';
 import { createStorages } from './storage.js';
 import { createWorkbench } from './workbench.js';
+import { createFences } from './fences.js';
 import { TUNING } from './tuning.js';
 
 function buildGround(scene, game, { ground, site }) {
@@ -82,6 +83,7 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
   s.parkingPads = createStationParkingPads(scene, s);
   s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
   s.storages = createStorages(scene, s, game); // (S230)
+  s.fences = createFences(scene, s); // (S229)
   s.workbench = createWorkbench(scene, s, game); // (every dock's, S234)
 }
 

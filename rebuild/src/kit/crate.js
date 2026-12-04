@@ -24,9 +24,10 @@ export function makeCargoItem(scene, item = 'rock') {
   return node;
 }
 
-export function makeCrate(scene, { item, count = 1 } = {}) {
+// grey: the workbench's model before it can be afforded (S231).
+export function makeCrate(scene, { item, count = 1, grey = false } = {}) {
   const node = modelRoot('crate', scene), M = BABYLON.MeshBuilder;
-  const wood = node.material('#a8743a'), band = node.material('#6b4520');
+  const wood = node.material(grey ? '#8a8a8a' : '#a8743a'), band = node.material(grey ? '#5e5e5e' : '#6b4520');
   const closed = modelRoot('closed-crate', scene);
   closed.parent = node;
   place(M.CreateBox('crate', { size: SIZE }, scene), wood, closed, 0, SIZE / 2, 0);

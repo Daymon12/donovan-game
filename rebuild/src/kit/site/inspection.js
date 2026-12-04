@@ -9,6 +9,7 @@ import { makePad } from '../pad.js';
 import { lightPad } from '../controls/touch.js';
 import { modelRoot } from '../paint.js';
 import { RULES } from '../../core/rules.js';
+import { storageBox } from '../../core/storage.js';
 import { TUNING } from './tuning.js';
 
 const { pad, gap, offset } = TUNING.inspection;
@@ -26,7 +27,7 @@ export function createInspection(scene, s, lists) {
   ghost.setEnabled(false);
   let previewPads = [], previousPreview = null, footprint = CRATE;
   const makeCircles = () => footprint.map(() => {
-    const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene, opened.who ? 'rock' : opened.item);
+    const node = modelRoot('inspection-circle', scene), item = makeCargoItem(scene, opened.who ? 'rock' : opened.item ?? 'rock');
     node.parent = root;
     makePad(scene, node, pad);
     item.parent = node;
@@ -36,6 +37,7 @@ export function createInspection(scene, s, lists) {
   function lookup(node) {
     if (node.kind === 'slot') return null;
     if (node.kind === 'storage') {
+      storageBox(station, node.storage); // (an empty one opens onto empty circles)
       return { slots: station.storages[node.storage].slots, index: 0, model: node, at: node.position, room: RULES.storageSlots };
     }
     if (node.kind === 'trailer-box' && !save.ship.trailer) {
@@ -133,7 +135,7 @@ export function createInspection(scene, s, lists) {
       node.kind = free ? 'crate-item' : null;
       node.occupied = !!entry;
       node.ring.isPickable = free;
-      if (entry === true && circle.item.item !== opened.item) {
+      if (entry === true && circle.item.item !== opened.item) { // (an empty crate's circles take the kind of its first)
         circle.item.dispose();
         circle.item = makeCargoItem(scene, opened.item);
         circle.item.parent = node;

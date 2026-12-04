@@ -2,14 +2,25 @@
 // opens white spots in front of it with small models of the buildings he can build there, grey until the logs in this place's
 // storages are enough (the first storage at each dock is free), then in full colour: that is the only place he finds out. A long press
 // on a coloured model lifts a full-size one with the Force; dragged out and let go on clear ground, it is built there (lift.js asks
-// lift, placeLifted and finishLift, like the tractor's). createWorkbench(scene, s, game) gives its parts.
+// lift, placeLifted and finishLift, like the tractor's). Its spots, side by side: the storage (S230), an empty crate set down on the
+// ground (5 logs, S231, refused with a shake when the ground has its RULES.looseAtFirst crates) and a fence section (1 log, S229, anywhere
+// clear). createWorkbench(scene, s, game) gives its parts.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
-import { buildStorage, canBuild } from '../../core/storage.js';
+import { makeCrate } from '../crate.js';
+import { buildCrate, buildFence, buildStorage, canBuild } from '../../core/storage.js';
 import { makeStorage } from './storage.js';
+import { makeFence } from './fences.js';
 import { TUNING } from './tuning.js';
 
-const W = TUNING.workbench, BUILDINGS = ['storage'];
+const W = TUNING.workbench;
+// What each spot builds: its model, how wide it is to keep clear, how to build it and what then redraws.
+const BUILDINGS = {
+  storage: { model: makeStorage, r: TUNING.storage.solid, build: buildStorage, drawn: s => s.storages.refresh() },
+  crate: { model: (scene, o) => makeCrate(scene, { count: 0, ...o }), r: TUNING.spots.crateR, build: buildCrate, drawn: s => s.cargo.refresh() },
+  fence: { model: makeFence, r: TUNING.fence.solid, build: buildFence, drawn: s => s.fences.refresh() },
+};
+const KINDS = Object.keys(BUILDINGS);
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 function makeBench(scene) {
@@ -48,11 +59,11 @@ export function createWorkbench(scene, s, game) {
   function show() {
     close();
     open = true;
-    spots = BUILDINGS.map((building, i) => {
-      const pad = modelRoot('workbench-spot', scene), at = out(W.out, (i - (BUILDINGS.length - 1) / 2) * W.gap);
+    spots = KINDS.map((building, i) => {
+      const pad = modelRoot('workbench-spot', scene), at = out(W.out, (i - (KINDS.length - 1) / 2) * W.gap);
       makePad(scene, pad, W.pad);
       pad.position.set(at.x, 0, at.z);
-      const affordable = canBuild(station, building), model = makeStorage(scene, { grey: !affordable });
+      const affordable = canBuild(station, building), model = BUILDINGS[building].model(scene, { grey: !affordable });
       model.kind = null; // (a touch on it is a touch on its spot)
       model.parent = pad;
       model.scaling.setAll(W.model);
@@ -74,17 +85,18 @@ export function createWorkbench(scene, s, game) {
     // The Force lifts a full-size building from a coloured model; a grey one cannot be built yet.
     lift(pad) {
       if (!pad?.affordable || save.hands) return null;
-      ghost = makeStorage(scene);
+      ghost = BUILDINGS[pad.building].model(scene);
       ghost.kind = null;
       ghost.building = pad.building;
       return { node: ghost, from: { x: pad.position.x, z: pad.position.z }, scale: 1, reach: TUNING.storage.w / 2 };
     },
-    // Let go on clear ground away from the dock: it is built there.
+    // Let go on clear ground away from the dock: it is built there. Refused (the ground full of crates), it shakes.
     placeLifted(pt) {
-      const r = TUNING.storage.solid;
+      const kind = BUILDINGS[ghost.building], r = kind.r;
       const clear = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => !s.blockers.blocked(pt.x + dx, pt.z + dz));
-      if (!clear || far(pt, node.position) < W.out || !buildStorage(save, station, { x: pt.x, z: pt.z, turn: ghost.rotation.y })) return false;
-      s.storages.refresh();
+      if (!clear || far(pt, node.position) < W.out) return false;
+      if (!kind.build(save, station, { x: pt.x, z: pt.z, turn: ghost.rotation.y })) return s.feel.shake(node), false; // (the bench shakes: the ghost goes back)
+      kind.drawn(s);
       close();
       game.keep();
       return true;
