@@ -2,11 +2,11 @@
 // src/modes/farm/land.js), its 2 logs on the ground, carried one at a time or moved with the Force, a storage that opens like a crate
 // with 10 white circles (src/kit/site/storage.js, the rules in src/core/storage.js), and the dock's workbench with its little 3D
 // printer, where the storage is built (src/kit/site/workbench.js): the first one free, then 50 logs from the planet's storages; an
-// empty crate for 5 logs (S231) and a fence section for 1 (S229, src/kit/site/fences.js), side by side on its spots.
+// empty crate for 5 logs (S231), side by side on its spots (fences are laid with the fence tool, tests/mode-farm-paint.tests.mjs).
 import { run, assert, RULES, enter, visit, touch, forceDrag, chop, logs, stock, bench } from './helpers/farm-world.mjs';
 import { TUNING } from '../src/kit/site/tuning.js';
 
-const { storagesOf, choppedOf, logsIn, fencesOf } = await import('../src/core/storage.js');
+const { storagesOf, choppedOf, logsIn } = await import('../src/core/storage.js');
 const { looseOf } = await import('../src/core/home.js');
 const workbenchBuild = (world, at) => {
   touch(world, 'tap', world.s.workbench.node);
@@ -88,15 +88,15 @@ run({
     forceDrag(world, logs(s)[0], { x: -150, z: -250 });
     assert.equal(logsIn(s.station), 1);
   },
-  'the workbench shows the storage, the crate and the fence section side by side on its spots (S234, S231, S229)': () => {
+  'the workbench shows the storage and the crate side by side on its spots, the fence no longer (S234, S231, S248)': () => {
     const world = visit(), { s } = world;
     touch(world, 'tap', s.workbench.node);
     const pads = s.workbench.models();
-    assert.deepEqual(pads.map(n => n.building), ['storage', 'crate', 'fence']);
-    const gaps = [0, 1].map(i => Math.hypot(pads[i + 1].position.x - pads[i].position.x, pads[i + 1].position.z - pads[i].position.z));
+    assert.deepEqual(pads.map(n => n.building), ['storage', 'crate']);
+    const gaps = [0].map(i => Math.hypot(pads[i + 1].position.x - pads[i].position.x, pads[i + 1].position.z - pads[i].position.z));
     gaps.forEach(g => assert.ok(Math.abs(g - TUNING.workbench.gap) < 0.01, `a gap apart: ${g}`));
     const bn = s.workbench.node.position, d = pads.map(n => Math.hypot(n.position.x - bn.x, n.position.z - bn.z));
-    assert.ok(Math.abs(d[0] - d[2]) < 0.01 && d[1] < d[0], 'in a row in front of the bench, the crate in the middle');
+    assert.ok(Math.abs(d[0] - d[1]) < 0.01, 'in a row in front of the bench');
   },
   'a crate costs 5 logs: grey without them, in colour with them, and dragged out an empty crate stands there that opens onto 5 empty circles (S231)': () => {
     const world = visit(), { s } = world;
@@ -140,18 +140,6 @@ run({
     forceDrag(world, bench(world, 'crate'), { x: -150, z: -250 });
     assert.equal(looseOf(s.station).filter(c => !c.single).length, RULES.looseAtFirst);
     assert.equal(logsIn(s.station), RULES.crateLogs, 'nothing paid');
-  },
-  'a fence section costs 1 log and stands where it is dragged out, anywhere clear (S229)': () => {
-    const world = visit(), { s, scene } = world;
-    stock(s, RULES.fenceLogs);
-    assert.equal(bench(world, 'fence').affordable, true);
-    forceDrag(world, bench(world, 'fence'), { x: -150, z: -250 });
-    assert.equal(fencesOf(s.station).length, 1);
-    assert.deepEqual([fencesOf(s.station)[0].x, fencesOf(s.station)[0].z], [-150, -250]);
-    assert.equal(logsIn(s.station), 0);
-    assert.equal(s.fences.nodes().length, 1);
-    assert.ok(scene.meshes.some(m => m.name === 'fence-rail'));
-    assert.equal(s.blockers.blocked(-150, -250), true, 'he walks round it');
   },
   'an empty storage opens onto 10 empty circles (S230)': () => {
     const world = visit(), { s } = world;

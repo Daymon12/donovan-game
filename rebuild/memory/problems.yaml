@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-04T02:06:10.000Z
+reviewed: 2026-12-04T02:17:07.000Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -374,3 +374,11 @@ problems:
     sooner: "A hold-only registration goes through actions.on, which merges; the test taps him after the backpack's hold is registered."
     status: guarded
     guard: test: "tap the axe on the bench: he walks over and holds it; tap him: it goes into his backpack, and the bench no longer shows it (S237, S235)"
+  - id: B46
+    date: 2026-12-03
+    step: R6
+    what: "On chicken planet the jeep's and trailer's white squares flickered when zoomed out while he walked: their lines lie just above the dirt, whose depth bias (overGrass, -2) pulls it in front of them from far off."
+    caught_by: owner
+    sooner: "Whatever lies flat just above a biased surface gets a stronger bias of its own; the grid test checks it."
+    status: guarded
+    guard: test: "the placement grid: white lines round the squares, red on the edges of a bad square, one line per edge, gone when hidden (S130)"

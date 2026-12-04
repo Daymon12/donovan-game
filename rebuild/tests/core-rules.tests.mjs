@@ -16,6 +16,7 @@ import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
 import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip, ontoSpot } from '../src/core/home.js';
 import { backpackOf, fromBench, intoBackpack } from '../src/core/tools.js';
+import { breakRock } from '../src/core/ground.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -181,6 +182,22 @@ const tests = {
     assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 1 }));
     assert.deepEqual(fencesOf(station), [{ x: 60, z: 0, turn: 1 }]);
     assert.equal(logsIn(station), 0);
+  },
+  'rocksPerRock: a rock broken with the pickaxe leaves this many rocks, once (S242)': () => {
+    const save = newSave(), station = save.stations[0];
+    const spots = [{ x: 1, z: 1 }, { x: 2, z: 2 }, { x: 3, z: 3 }];
+    assert.equal(breakRock(save, station, '-2,4', spots), true);
+    assert.equal(breakRock(save, station, '-2,4', spots), false, 'a rock breaks once');
+    assert.equal(looseOf(station).filter(c => c.item === 'rock' && c.single).length, RULES.rocksPerRock);
+  },
+  'metalFenceRocks: a metal fence section costs this many rocks from the place’s storages (S245)': () => {
+    const save = newSave(), station = save.stations[0];
+    assert.ok(buildStorage(save, station, { x: 0, z: 0 }));
+    assert.equal(buildFence(save, station, { x: 60, z: 0, metal: true }), false, 'no rocks: no metal fence');
+    storagesOf(station)[0].slots[0] = { item: 'rock', count: RULES.metalFenceRocks };
+    assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 0, metal: true }));
+    assert.deepEqual(fencesOf(station), [{ x: 60, z: 0, turn: 0, metal: true }]);
+    assert.equal(storagesOf(station)[0].slots[0].count, 0);
   },
   'backpackRings: his backpack has this many rings, one tool in each, and takes no more (S236)': () => {
     const save = newSave(), station = save.stations[0];

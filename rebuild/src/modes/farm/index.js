@@ -10,8 +10,8 @@ import { landPlan, buildLand, landSolids } from './land.js';
 import { arrive } from './arrival.js';
 import { TUNING } from './tuning.js';
 
-// The standing tree nearest point, within a square of it, or null.
-const treeAt = (plan, point) => plan.trees.filter(t => !t.down && Math.hypot(t.x - point.x, t.z - point.z) <= TUNING.tile)
+// The standing tree (or rock) nearest point, within a square of it, or null.
+const nearest = (list, point) => list.filter(t => !t.down && Math.hypot(t.x - point.x, t.z - point.z) <= TUNING.tile)
   .sort((a, b) => Math.hypot(a.x - point.x, a.z - point.z) - Math.hypot(b.x - point.x, b.z - point.z))[0] ?? null;
 
 export default {
@@ -21,8 +21,9 @@ export default {
       enter(world) {
         const plan = landPlan();
         trip = arrive(world.game);
-        const { game } = trip, chopped = game.save.stations[0].chopped ?? [];
+        const { game } = trip, { chopped = [], broken = [] } = game.save.stations[0];
         plan.trees.forEach(tree => { tree.down = chopped.includes(tree.key); }); // (what he chopped stays down, S222)
+        plan.rocks.forEach(rock => { rock.down = broken.includes(rock.key); }); // (and what he broke, S242)
         const ground = layout => {
           land = buildLand(world.scene, plan);
           return { rooms: { floor: buildSpots(world.scene, game.save.stations[0], layout) } };
@@ -30,7 +31,8 @@ export default {
         ({ s, follow } = createSite({ ...world, game }, { ground,
           site: { ids: ['ship'], bounds: plan.limits, spotsAt: TUNING.spots }, solids: landSolids(plan),
           targets: [], addOns: () => [land], hensHop: true,
-          trees: { at: point => treeAt(plan, point), fell: tree => land.fell(tree) } }));
+          trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
+          rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid }));
         Object.assign(s, { plan, land });
         s.flight.arrive(TUNING.dock.arrive);
       },

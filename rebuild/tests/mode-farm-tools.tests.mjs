@@ -14,10 +14,10 @@ const rings = scene => scene.nodes.filter(n => n.kind === 'backpack-ring');
 const AXE = { item: 'axe', count: 1, single: true, tool: true };
 
 run({
-  'a new save: the axe, shovel and pickaxe lie on the workbench and his backpack is empty (S237)': () => {
+  'a new save: the axe, shovel, pickaxe and fence tool lie on the workbench and his backpack is empty (S237, S248)': () => {
     const { s, save } = enter();
-    assert.deepEqual(onBench(save, lists), ['axe', 'shovel', 'pickaxe']);
-    assert.deepEqual(s.workbench.tools().map(n => n.tool), ['axe', 'shovel', 'pickaxe']);
+    assert.deepEqual(onBench(save, lists), ['axe', 'shovel', 'pickaxe', 'fence-tool']);
+    assert.deepEqual(s.workbench.tools().map(n => n.tool), ['axe', 'shovel', 'pickaxe', 'fence-tool']);
     assert.deepEqual(backpackOf(save), Array(RULES.backpackRings).fill(null));
   },
   'without the axe a tap on a tree shakes him and nothing is chopped (S237)': () => {
@@ -32,7 +32,7 @@ run({
     touch(world, 'tap', s.player);
     assert.equal(s.save.hands, null);
     assert.equal(backpackOf(s.save)[0], 'axe');
-    assert.deepEqual(s.workbench.tools().map(n => n.tool), ['shovel', 'pickaxe']);
+    assert.deepEqual(s.workbench.tools().map(n => n.tool), ['shovel', 'pickaxe', 'fence-tool']);
   },
   'long press on him: 5 white rings round him; a tool goes into a ring and comes back out; a log does not (S236)': () => {
     const world = visit(), { s, scene } = world;
@@ -102,7 +102,7 @@ run({
     const again = visit(save);
     assert.ok(looseOf(again.s.station).some(c => c.item === 'axe'), 'it stays where he left it');
     again.place.exit();
-    assert.deepEqual(onBench(save, lists), ['axe', 'shovel', 'pickaxe'], 'every bench still shows it');
+    assert.deepEqual(onBench(save, lists), ['axe', 'shovel', 'pickaxe', 'fence-tool'], 'every bench still shows it');
     const home = enter(save);
     touch({ ...home, place: home.place }, 'tap', benchTool(home.s, 'axe'));
     assert.deepEqual(home.save.hands, AXE);

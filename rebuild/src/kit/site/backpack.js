@@ -1,11 +1,13 @@
 // His backpack (S236): a long press on him opens RULES.backpackRings white rings round him, which go where he goes, each holding one of
-// his tools or nothing. A tap on a ring puts the tool in his hands into it, or takes its tool into his empty hands; a long press on a
-// ring's tool lifts it with the Force (lift.js), to set it down on the ground or in the trailer (S238). Another long press on him
+// his tools or nothing. A tap on a ring puts the tool in his hands into it, or takes its tool into his empty hands; a double tap on
+// the shovel turns its tip to the next colour (S243); a long press on a ring's tool lifts it with the Force (lift.js), to set it down
+// on the ground or in the trailer (S238), or to paint and lay fences with it (S246, S248). Another long press on him
 // shuts it. The backpack is the save's (core/tools.js), so it goes with him everywhere. createBackpack(scene, s, game) gives it.
 import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeTool } from '../tools.js';
 import { backpackOf, intoBackpack, outOfBackpack } from '../../core/tools.js';
+import { nextTip, shovelTip } from '../../core/ground.js';
 import { TUNING } from './tuning.js';
 
 const B = TUNING.backpack;
@@ -16,10 +18,10 @@ export function createBackpack(scene, s, game) {
   const close = () => { rings.forEach(r => r.dispose()); rings = []; };
   // Each ring's tool, drawn again whenever what it holds changes.
   const sync = () => rings.forEach((ring, i) => {
-    const id = backpackOf(save)[i];
-    if (ring.tool?.item === id) return;
+    const id = backpackOf(save)[i], tip = shovelTip(save);
+    if (ring.tool?.item === id && (id !== 'shovel' || ring.tool.tip === tip)) return;
     ring.tool?.dispose();
-    ring.tool = id ? Object.assign(makeTool(scene, id), { parent: ring, kind: null }) : null;
+    ring.tool = id ? Object.assign(makeTool(scene, id, { tip }), { parent: ring, kind: null }) : null;
     ring.tool?.scaling.setAll(B.model);
     ring.occupied = !!id;
   });
@@ -58,6 +60,12 @@ export function createBackpack(scene, s, game) {
       const ok = save.hands ? intoBackpack(save, station, node.ring) : outOfBackpack(save, node.ring, station);
       if (!moved(ok)) s.feel.shake(node);
       return ok;
+    },
+    // A double tap on the shovel's ring: its tip turns to the next colour (S243). Anything else is a tap.
+    doubleTap(node) {
+      if (backpackOf(save)[node.ring] !== 'shovel') return this.tap(node);
+      nextTip(save);
+      return moved(true);
     },
     refresh: sync,
     update() {

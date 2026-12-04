@@ -1,14 +1,24 @@
 // The placement grid (S130), the same in every place: while something is being moved, white grid lines mark exactly the
 // squares it would take up, and the lines of any square where it cannot be set down turn red, like the placement ghost in
 // building games. show(cells) takes squares { x, z, w, d, bad } (their middles on the floor and their size) and draws their
-// edges; an edge shared with a red square is red. hide() takes it away. It only redraws when the squares change.
+// edges; an edge shared with a red square is red. hide() takes it away. It only redraws when the squares change. The lines have
+// their own materials, drawn over a planet's ground (whose dirt has a depth bias of its own), so from far off they never flicker (B46).
 import { glow } from './paint.js';
 
-const THICK = 2.5, HIGH = 1.8;
+const THICK = 2.5, HIGH = 1.8, OVER = -4; // (OVER: depth bias, past the farm's overGrass of -2)
 
 export function createGrid(scene, name = 'grid') {
   const pool = [];
   let key = '', used = 0;
+  const lines = new Map(); // (a line material for each colour, a glow with its own depth bias)
+  const line = color => {
+    if (!lines.has(color)) {
+      const m = new BABYLON.StandardMaterial(`${name}-${color}`, scene), lit = glow(scene, color);
+      Object.assign(m, { emissiveColor: lit.emissiveColor, diffuseColor: lit.diffuseColor, disableLighting: true, isGlow: true, zOffset: OVER });
+      lines.set(color, m);
+    }
+    return lines.get(color);
+  };
   const edge = i => {
     if (!pool[i]) {
       pool[i] = BABYLON.MeshBuilder.CreateBox(name, { width: 1, height: 0.5, depth: 1 }, scene);
@@ -39,7 +49,7 @@ export function createGrid(scene, name = 'grid') {
       for (const e of edges.values()) {
         const mesh = edge(used++);
         mesh.setEnabled(true);
-        mesh.material = glow(scene, e.bad ? '#ff3b3b' : '#ffffff');
+        mesh.material = line(e.bad ? '#ff3b3b' : '#ffffff');
         mesh.position.set(e.x, e.bad ? HIGH + 0.4 : HIGH, e.z);
         mesh.scaling.set(e.along === 'x' ? e.len : THICK, 1, e.along === 'x' ? THICK : e.len);
       }

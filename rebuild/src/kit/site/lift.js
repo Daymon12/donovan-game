@@ -2,7 +2,8 @@
 // crate, veteran chicken, vehicle or building can be moved on the station floor. Cargo can also go into the ship or trailer.
 // Young chickens on the floor run from the Force. A log or a loose piece let go on a storage goes in (S233); a building from the
 // workbench is set down where it is let go (S234). A tool lifted out of his backpack's ring is set down on the ground or in the trailer
-// (S238), or goes back to its ring. The mechanic itself is in kit/controls/force.js.
+// (S238), or goes back to its ring; the shovel paints the ground it floats over (S246) and the fence tool lays fences (S248).
+// The mechanic itself is in kit/controls/force.js.
 import {
   fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
 } from '../../core/home.js';
@@ -138,7 +139,15 @@ export function stationLifting({ game, s, scene = null }) {
   // The ring a floating thing would land on turns white (S114): the nearest free spot or ship slot within snap reach.
   let hot = null;
   const grid = scene ? createGrid(scene) : null;
+  // The shovel floating over the ground paints it like a brush (S246), with a dig each square; the fence tool lays fences (S248).
+  let dig = 1;
+  const work = at => {
+    const tool = save.hands?.item, node = heldNode();
+    const done = tool === 'shovel' ? s.ground?.brush(at) : tool === 'fence-tool' && s.fences.lay(at, node);
+    if (done && node) node.rotation.z = (dig = -dig) * T.dig;
+  };
   const hover = at => {
+    if (at && save.hands?.tool) work(at);
     if (s.parkingPads.active && at) return s.parkingPads.preview(at);
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);

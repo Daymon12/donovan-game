@@ -68,7 +68,7 @@ export const TUNING = Object.freeze({
   feel: { shake: 0.12, shakeMs: 400 },
   // What the station adds to the kit's force (S111): how near a spot a crate snaps, how near the ship counts as over it,
   // and how big a floating thing looks. (How it floats and follows is the kit's: kit/controls/force.js.)
-  force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14 },
+  force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14, dig: 0.35 }, // (dig: the shovel's tilt as it paints, S242)
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
   // Practice targets for the jeep's chicken gunner (S189): where the three stand (x, z), how wide and tall, how many hits break one,
   // how long it stays broken before it comes back, and how long it jumps when hit.
@@ -94,6 +94,9 @@ export const TUNING = Object.freeze({
   workbench: { side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45, toolX: -26, toolGap: 8, reach: 25 },
   // His backpack's rings (S236): how far round him they stand, how big a ring, and how big a tool on it.
   backpack: { r: 50, pad: 34, model: 1 },
+  // Painted ground (S243): how high the painted squares lie and their depth bias (over the land's own, -2), and how near an edge a
+  // fence let go has to be to snap onto it (S244).
+  ground: { y: 0.8, over: -3, snap: 26 },
   // A fence section (S229): how long and tall it is, and how big a solid.
   fence: { w: 60, h: 30, solid: 22 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },

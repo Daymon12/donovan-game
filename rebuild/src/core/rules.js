@@ -26,6 +26,9 @@ export const RULES = Object.freeze({
   storageLogs: 50,
   crateLogs: 5,
   fenceLogs: 1,
+  // Rock (S242, S245): a broken rock leaves this many rocks; a metal fence section (one touching grey ground) costs this many.
+  rocksPerRock: 2,
+  metalFenceRocks: 5,
   // His backpack (S236): this many rings, one tool in each; it is his, so it goes everywhere with him.
   backpackRings: 5,
 

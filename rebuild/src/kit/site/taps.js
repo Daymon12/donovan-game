@@ -226,7 +226,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addJeepTaps({ s, walker, on, force });
   addTractorTaps({ s, walker, on, force });
   addTargetTaps({ s, on, walk });
-  s.chop = addChopping({ scene, s, game, walker, on, trees: s.trees });
+  s.chop = addChopping({ scene, s, game, walker, on, trees: s.trees, rocks: s.rocks });
   addBuildTaps({ s, on, go, force });
   on('door', { tap: ({ node }) => !s.jeepKit.driving && s.doors.open(node) }); // (it opens from anywhere: testing, S208)
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
@@ -242,7 +242,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   // A long press on him opens his backpack (S236: in place of the jetpack's, which a long press on the ground still lights).
   actions.on('person', { hold: () => !s.aboard && !s.jeepKit.driving && s.backpack.toggle() }); // (only the hold: its tap stays)
   const liftTool = ({ node, gesture }) => node.occupied && force.begin({ kind: node.kind, node }, gesture);
-  on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), hold: liftTool });
+  on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), doubleTap: ({ node }) => s.backpack.doubleTap(node), hold: liftTool });
   const handle = actions.handle;
   actions.handle = gesture => (!s.exiting || gesture.type === 'pinch' ? handle(gesture) : null);
   return actions;

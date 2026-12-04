@@ -1,7 +1,7 @@
 // A crate: what a slot becomes when you take it out of your ship and carry it (S52).
 import { modelRoot, place } from './paint.js';
 import { CRATE_SIZE as SIZE } from '../core/shuttle.js';
-import { makeTool } from './tools.js';
+import { makeTool, TOOL_IDS } from './tools.js';
 
 // A log (S222): a short brown trunk lying on its side, with paler cut ends.
 function makeLog(scene, node) {
@@ -16,11 +16,10 @@ function makeLog(scene, node) {
   return node;
 }
 
-const TOOLS = ['axe', 'shovel', 'pickaxe']; // (kit/tools.js draws them; a tool lies on its side on the ground)
-
-export function makeCargoItem(scene, item = 'rock') {
-  if (TOOLS.includes(item)) {
-    const node = modelRoot('cargo-item', scene), tool = makeTool(scene, item);
+// opts.tip: a shovel's tip colour (kit/tools.js draws the tools; one lies on its side on the ground).
+export function makeCargoItem(scene, item = 'rock', opts = {}) {
+  if (TOOL_IDS.includes(item)) {
+    const node = modelRoot('cargo-item', scene), tool = makeTool(scene, item, opts);
     Object.assign(tool, { parent: node });
     tool.rotation.z = Math.PI / 2;
     tool.position.set(13, 3, 0);

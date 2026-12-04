@@ -40,6 +40,7 @@ run({
     assert.equal(lines().filter(m => color(m) === '#ff3b3b').length, 4, 'the bad square has red edges (the shared one too)');
     assert.equal(lines().filter(m => color(m) === '#ffffff').length, 3, 'and the good square keeps white on its other three');
     assert.ok(lines().every(m => m.isPickable === false), 'a tap goes through the lines');
+    assert.ok(lines().every(m => m.material.zOffset <= -4), 'drawn over a planet’s ground, whose own depth bias is -2, so they never flicker (B46)');
     grid.show([{ x: 25, z: 25, w: 50, d: 50, bad: false }]);
     assert.equal(lines().length, 4, 'a new set redraws');
     grid.hide();

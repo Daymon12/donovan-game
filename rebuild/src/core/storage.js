@@ -14,16 +14,18 @@ export const choppedOf = station => (station.chopped ??= []);
 export const fencesOf = station => (station.fences ??= []);
 // Storage i's box, made an empty one when it holds nothing (older saves kept null there).
 export const storageBox = (station, i) => (storagesOf(station)[i].slots[0] ??= { item: null, count: 0 });
-export const logsIn = station => (station.storages ?? []).reduce((n, s) => n + (s.slots[0]?.item === 'log' ? s.slots[0].count : 0), 0);
+export const itemsIn = (station, item) => (station.storages ?? []).reduce((n, s) => n + (s.slots[0]?.item === item ? s.slots[0].count : 0), 0);
+export const logsIn = station => itemsIn(station, 'log');
 
-// What a building costs at the workbench here, in logs.
-const COSTS = { storage: 'storageLogs', crate: 'crateLogs', fence: 'fenceLogs' };
+// What a building costs at the workbench here: what it is paid in, and how many. A metal fence (one touching grey ground) is rock.
+const COSTS = { storage: ['log', 'storageLogs'], crate: ['log', 'crateLogs'], fence: ['log', 'fenceLogs'], 'metal-fence': ['rock', 'metalFenceRocks'] };
+export const paidIn = kind => COSTS[kind]?.[0] ?? 'log';
 export function buildCost(station, kind) {
   if (!COSTS[kind]) return Infinity;
   if (kind === 'storage' && !station.freeStorageUsed) return 0; // (the first storage at each dock is free)
-  return RULES[COSTS[kind]];
+  return RULES[COSTS[kind][1]];
 }
-export const canBuild = (station, kind) => logsIn(station) >= buildCost(station, kind);
+export const canBuild = (station, kind) => itemsIn(station, paidIn(kind)) >= buildCost(station, kind);
 
 // Tree key is chopped down: its logs drop at the given spots ({ x, z } each). False when it was down already.
 export function chopTree(save, station, key, spots) {
@@ -50,7 +52,7 @@ function pay(save, station, kind) {
   let owed = buildCost(station, kind);
   for (const storage of storagesOf(station)) {
     const box = storage.slots[0];
-    if (!owed || box?.item !== 'log') continue;
+    if (!owed || box?.item !== paidIn(kind)) continue;
     const paid = Math.min(owed, box.count);
     owed -= paid;
     Object.assign(box, box.count > paid ? { count: box.count - paid } : { item: null, count: 0 });
@@ -73,9 +75,10 @@ export function buildCrate(save, station, at) {
   return true;
 }
 
-// Builds a fence section at { x, z, turn }: anywhere clear (only round the dirt is the owner's open question, S229).
+// Builds a fence section at { x, z, turn } (where it may stand is the place's rule: on an edge of painted ground, S244); a metal one
+// (at.metal: it touches grey ground, S245) is paid in rock.
 export function buildFence(save, station, at) {
-  if (!pay(save, station, 'fence')) return false;
-  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0 });
+  if (!pay(save, station, at.metal ? 'metal-fence' : 'fence')) return false;
+  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...(at.metal ? { metal: true } : {}) });
   return true;
 }

@@ -2,18 +2,18 @@
 // opens white spots in front of it with small models of the buildings he can build there, grey until the logs in this place's
 // storages are enough (the first storage at each dock is free), then in full colour: that is the only place he finds out. A long press
 // on a coloured model lifts a full-size one with the Force; dragged out and let go on clear ground, it is built there (lift.js asks
-// lift, placeLifted and finishLift, like the tractor's). Its spots, side by side: the storage (S230), an empty crate set down on the
-// ground (5 logs, S231, refused with a shake when the ground has its RULES.looseAtFirst crates) and a fence section (1 log, S229, anywhere
-// clear). His tools he does not have lie on the bench too (S237, S239: every bench is a spawn point for them); a tap on one and he
+// lift, placeLifted and finishLift, like the tractor's). Its spots, side by side: the storage (S230) and an empty crate set down on the
+// ground (5 logs, S231, refused with a shake when the ground has its RULES.looseAtFirst crates); fences are laid with the fence tool
+// (S248, fences.js). His tools he does not have lie on the bench too (S237, S239: every bench is a spawn point for them); a tap on one and he
 // walks over and takes it, wherever it was left. createWorkbench(scene, s, game) gives its parts.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeCrate } from '../crate.js';
 import { makeTool } from '../tools.js';
 import { fromBench, onBench } from '../../core/tools.js';
-import { buildCrate, buildFence, buildStorage, canBuild } from '../../core/storage.js';
+import { buildCrate, buildStorage, canBuild } from '../../core/storage.js';
+import { shovelTip } from '../../core/ground.js';
 import { makeStorage } from './storage.js';
-import { makeFence } from './fences.js';
 import { TUNING } from './tuning.js';
 
 const W = TUNING.workbench;
@@ -21,7 +21,6 @@ const W = TUNING.workbench;
 const BUILDINGS = {
   storage: { model: makeStorage, r: TUNING.storage.solid, build: buildStorage, drawn: s => s.storages.refresh() },
   crate: { model: (scene, o) => makeCrate(scene, { count: 0, ...o }), r: TUNING.spots.crateR, build: buildCrate, drawn: s => s.cargo.refresh() },
-  fence: { model: makeFence, r: TUNING.fence.solid, build: buildFence, drawn: s => s.fences.refresh() },
 };
 const KINDS = Object.keys(BUILDINGS);
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -59,12 +58,12 @@ export function createWorkbench(scene, s, game) {
   };
   // The tools on the bench top, lying side by side left of the printer (from W.toolX), drawn again when which ones are there changes.
   const showTools = () => {
-    const ids = onBench(save, game.lists), key = ids.join();
+    const ids = onBench(save, game.lists), key = `${ids.join()}:${shovelTip(save)}`;
     if (key === toolsKey) return;
     toolsKey = key;
     tools.forEach(t => t.dispose());
     tools = ids.map((id, i) => {
-      const tool = makeTool(scene, id);
+      const tool = makeTool(scene, id, { tip: shovelTip(save) });
       Object.assign(tool, { parent: node, kind: 'bench-tool' });
       tool.rotation.x = Math.PI / 2; // (lying flat, handle toward the back)
       tool.position.set(W.toolX + i * W.toolGap, 30, -9);

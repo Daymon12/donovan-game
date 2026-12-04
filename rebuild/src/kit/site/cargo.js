@@ -4,6 +4,7 @@
 // hands (S103). refresh() redraws them all from the save after every move.
 import { makeCargoItem, makeCrate } from '../crate.js';
 import { looseOf } from '../../core/home.js';
+import { shovelTip } from '../../core/ground.js';
 import { makeHen } from '../hen.js';
 import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
@@ -17,7 +18,7 @@ export function thing(scene, lists, save, slot) {
     hen.who = slot.who;
     return hen;
   }
-  if (slot.single) return makeCargoItem(scene, slot.item);
+  if (slot.single) return makeCargoItem(scene, slot.item, { tip: shovelTip(save) });
   return makeCrate(scene, { item: slot.item ? lists.get('items', slot.item) : null, count: slot.count }); // (an empty crate, S231)
 }
 

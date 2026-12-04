@@ -6,7 +6,8 @@
 //   site: { ids, bounds } for the layout (layout.js); solids: what else blocks the way (a planet's trees and rocks);
 //   targets: where the jeep's practice targets stand; addOns(s): the place's own extras, each with update(dtMs) (the station's doors);
 //   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216);
-//   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222).
+//   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks and the
+//   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243).
 import { makePerson } from '../person.js';
 import { buildShip } from '../ship/model.js';
 import { BAY, buildHangarShip } from '../ship/hangar.js';
@@ -41,6 +42,7 @@ import { createHatch } from './hatch.js';
 import { createStorages } from './storage.js';
 import { createWorkbench } from './workbench.js';
 import { createFences } from './fences.js';
+import { createGround } from './ground.js';
 import { createBackpack } from './backpack.js';
 import { TUNING } from './tuning.js';
 
@@ -84,7 +86,8 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
   s.parkingPads = createStationParkingPads(scene, s);
   s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
   s.storages = createStorages(scene, s, game); // (S230)
-  s.fences = createFences(scene, s); // (S229)
+  s.ground = s.landGrid ? createGround(scene, s, s.landGrid) : null; // (S243)
+  s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.workbench = createWorkbench(scene, s, game); // (every dock's, S234)
 }
@@ -93,7 +96,7 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false, trees = null } = options;
   const s = buildGround(scene, game, { ground, site });
-  s.trees = trees;
+  Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null });
   const starter = s.ship.parts.length === 0;
   s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout, starter, solids);
   if (starter) addShuttleCollision(s.blockers, s);

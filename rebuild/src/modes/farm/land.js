@@ -4,7 +4,9 @@
 // it, the trees and rocks as instances of a few shared shapes so a thousand of them draw fast; landBlockers(plan) is what he
 // cannot walk through: the forest (or fly over), the rocks and the stream (he can jet over those); landSolids(plan) is the same
 // as a list, for a landing site's own blockers (S212). A tree can be chopped down (S222): plan tree.down, and the land's fell(tree)
-// hides it; the forest's trees are pickable as kind 'tree'.
+// hides it; the forest's trees are pickable as kind 'tree'. A rock can be broken (S242): plan rock.down, and the land's smash(rock)
+// hides it (its rocks are kind 'rock'). The plan's grid (size, square, middle, base, paintable) is what painting asks (S243): the yard
+// is tan, the rest green, and a square under a standing tree or rock, or in the stream, cannot be painted.
 import { createBlockers } from '../../kit/collide.js';
 import { modelRoot, place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
@@ -22,14 +24,18 @@ export function landPlan() {
   const middle = (i, j) => ({ x: left + (i + 0.5) * S, z: back - (j + 0.5) * S });
   const yard = { left, right: -left, back, front: -back };
   const stream = { right: left - T.stream.gap, left: left - T.stream.gap - T.stream.width };
-  const F = T.forest, trees = [], rocks = [], wood = new Map();
+  const F = T.forest, trees = [], rocks = [], wood = new Map(), stone = new Map();
   const wet = x => x > stream.left - 16 && x < left; // (the stream and its bank: the way down to the water)
   for (let i = -F.left; i < cols + F.right; i++) {
     for (let j = -F.back; j < rows + F.front; j++) {
       const at = middle(i, j), r = n => tileRandom(i, j, n);
       if ((i >= 0 && i < cols && j >= 0 && j < rows) || wet(at.x)) continue;
       const nudge = n => (r(n) - 0.5) * T.trees.nudge;
-      if (r(7) < T.trees.rock) rocks.push({ x: at.x + nudge(2) * 0.8, z: at.z + nudge(3) * 0.8, size: 1.5 + r(4) * 0.9, turn: r(4) * 6.28 });
+      if (r(7) < T.trees.rock) {
+        const rock = { key: `${i},${j}`, x: at.x + nudge(2) * 0.8, z: at.z + nudge(3) * 0.8, size: 1.5 + r(4) * 0.9, turn: r(4) * 6.28, down: false };
+        rocks.push(rock);
+        stone.set(rock.key, rock);
+      }
       else if (r(1) <= 1 - T.trees.bare) {
         const tree = { key: `${i},${j}`, x: at.x + nudge(2), z: at.z + nudge(3), size: T.trees.size + r(4) * T.trees.grow,
           shade: Math.floor(r(5) * 6), turn: r(6), down: false };
@@ -40,7 +46,18 @@ export function landPlan() {
   }
   const square = (x, z) => `${Math.floor((x - left) / S)},${Math.floor((back - z) / S)}`;
   const limits = { minX: left - F.left * S, maxX: -left + F.right * S, minZ: -back - F.front * S, maxZ: back + F.back * S };
-  return { yard, stream, trees, rocks, limits, treeAt: (x, z) => wood.get(square(x, z)) ?? null };
+  const grid = {
+    size: S,
+    square: (x, z) => ({ i: Math.floor((x - left) / S), j: Math.floor((back - z) / S) }),
+    middle,
+    base: (i, j) => (i >= 0 && i < cols && j >= 0 && j < rows ? 'tan' : 'green'),
+    paintable(i, j) {
+      const at = middle(i, j), key = `${i},${j}`, standing = thing => thing && !thing.down;
+      return i >= -F.left && i < cols + F.right && j >= -F.back && j < rows + F.front && !wet(at.x)
+        && !standing(wood.get(key)) && !standing(stone.get(key));
+    },
+  };
+  return { yard, stream, trees, rocks, limits, grid, treeAt: (x, z) => wood.get(square(x, z)) ?? null };
 }
 
 export function landSolids(plan) {
@@ -49,7 +66,7 @@ export function landSolids(plan) {
     const tree = plan.treeAt(x, z);
     return !!tree && !tree.down && Math.hypot(x - tree.x, z - tree.z) < T.trees.solid;
   } };
-  const rocks = plan.rocks.map(rock => ({ x: rock.x, z: rock.z, r: T.rocks.solid * rock.size, h: 14 * rock.size }));
+  const rocks = plan.rocks.map(rock => ({ x: rock.x, z: rock.z, r: T.rocks.solid * rock.size, h: 14 * rock.size, open: () => rock.down }));
   return [forest, ...rocks, { x: (stream.left + stream.right) / 2, z: (minZ + maxZ) / 2, w: stream.right - stream.left, d: maxZ - minZ, h: 12 }];
 }
 
@@ -113,7 +130,7 @@ function makeStream(scene, root, plan) {
   });
 }
 
-// Draws the land. Gives { root, ground, fell(tree), update(dtMs) } (the ripples drift down the stream).
+// Draws the land. Gives { root, ground, fell(tree), smash(rock), update(dtMs) } (the ripples drift down the stream).
 export function buildLand(scene, plan) {
   const root = modelRoot('farm-land', scene), M = BABYLON.MeshBuilder, { yard, limits } = plan;
   const light = new BABYLON.HemisphericLight('sun', new BABYLON.Vector3(0.3, 1, 0.2), scene);
@@ -126,14 +143,20 @@ export function buildLand(scene, plan) {
   const ripples = makeStream(scene, root, plan);
   const fell = plantForest(scene, root, plan.trees);
   plan.trees.filter(tree => tree.down).forEach(fell);
+  let rockMesh = null;
   if (plan.rocks.length) {
-    const rock = M.CreatePolyhedron('rock', { type: 2, size: T.rocks.size }, scene);
-    rock.convertToFlatShadedMesh?.();
-    many(place(rock, root.material(T.look.rock), root), plan.rocks.map(r => ({ x: r.x, y: 9 * r.size * 0.75, z: r.z,
-      sx: r.size, sy: r.size * 0.75, sz: r.size * (0.9 + (r.size - 1.5) / 3), turn: r.turn })));
+    rockMesh = M.CreatePolyhedron('rock', { type: 2, size: T.rocks.size }, scene);
+    rockMesh.convertToFlatShadedMesh?.();
+    many(place(rockMesh, root.material(T.look.rock), root), plan.rocks.map(r => ({ x: r.x, y: 9 * r.size * 0.75, z: r.z,
+      sx: r.size, sy: r.size * 0.75, sz: r.size * (0.9 + (r.size - 1.5) / 3), turn: r.turn })), 'rock');
   }
+  const smash = rock => { // (broken: it goes from the rocks drawn)
+    rock.down = true;
+    rockMesh?.thinInstanceSetMatrixAt(plan.rocks.indexOf(rock), BABYLON.Matrix.Scaling(0, 0, 0));
+  };
+  plan.rocks.filter(rock => rock.down).forEach(smash);
   return {
-    root, ground, light, fell,
+    root, ground, light, fell, smash,
     update(dtMs) {
       for (const ripple of ripples) {
         ripple.position.z -= T.stream.flow * dtMs;

@@ -47,6 +47,7 @@ export function stockLists() {
     .add('items', 'axe', { icon: '🪓', stack: 1, deletable: false, tool: true }) // (his tools: one of each, S237)
     .add('items', 'shovel', { icon: '🪏', stack: 1, deletable: false, tool: true })
     .add('items', 'pickaxe', { icon: '⛏️', stack: 1, deletable: false, tool: true })
+    .add('items', 'fence-tool', { icon: '🚧', stack: 1, deletable: false, tool: true }) // (lays fences, S248)
     .add('items', 'chicken', { icon: '🐔', stack: 1, deletable: false })
     .add('vehicles', 'ship', { icon: '🚀', kind: 'space' })
     .add('vehicles', 'jeep', { icon: '🚙', kind: 'ground' })
