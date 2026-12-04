@@ -2636,17 +2636,19 @@ ideas:
     date: 2026-12-04
     area: assets
     kind: feature
-    status: shaped
-    want: "Zombies come to chicken planet as their own parent group, zombies, with zombie types under it (like trucks under vehicles); they keep the old game's feel, rebuilt to the new standards; every type meets the group's standards with no skips, and the details are S273-S281"
-    questions: "A group change (S267): make a new parent group zombies in core/groups.js, reaching every zombie type (old game: slow, fast, big, boss); proposed standards every type meets: has hp and loses it when hit, flashes when hit and is knocked out with a green burst, rises into the world its type's way, chases the nearest target, is shot by the jeep's gun and the backpack weapon, gives stars when knocked out, saved on the planet where it stands (S169: zombies keep going while you are away): yes, or which to change?; Are zombies a top-level group, or under a new parent (creatures, enemies) for monsters later?"
+    status: agreed
+    want: "Zombies come to chicken planet as a group, zombies, inside a new top parent group, enemies (for other monsters later), with the zombie types as its members; they keep the old game's feel, rebuilt to the new standards; every type meets the group's standards with no skips, and the details are S273-S284"
+    questions: "answered 2026-12-04 (a group change, S267): enemies is the parent group and zombies sit inside it; the standards every zombie type meets: has hp and loses it when hit, flashes when hit, bursts and disappears when knocked out (no stars, no drop), comes into the world its type's way (S276), chases the nearest target and wanders when there is none (S284), saved on the planet where it stands; open: is being shot by the jeep's gun and the backpack weapon a standard now, or when fighting is built (S280)?"
+    seen_when: "a test lists enemies > zombies and its four types, and walks every type through every standard; take one off a type and the checks fail naming it"
   - id: S273
     said: "There are types of zombies so zombies is a parent, and there will be zombie types und the parent."
     date: 2026-12-04
     area: assets
     kind: feature
-    status: shaped
-    want: "The zombie types on chicken planet, starting from the old game's four: slow (shuffles, gets tougher each wave), fast (thin, orange shirt, 1 hit, quicker each wave), big (1.25 times as big, half a boss's hits, three come at once), boss (2.2 times as big, about jeep-sized, ends a wave)"
-    questions: "Keep all four (slow, fast, big, boss), or start with fewer?; Any new type you already have in mind (one that climbs out of trees, one that goes for buildings)?; Old game share of fast ones: 15% in wave 1, +10% a wave, at most 60%: keep?"
+    status: agreed
+    want: "The four zombie types from the old game: the normal one (slow, shuffles), the fast one (thin, orange shirt), the medium boss (old big zombie, 1.25 times as big) and the big boss (2.2 times as big, about jeep-sized)"
+    questions: "answered 2026-12-04: keep the normal, the one that goes faster, the medium size boss and the big boss; open: how many of each roam the zombie area (old waves: fast ones 15% at first, up to 60%; three medium bosses; one big boss)?"
+    seen_when: "in the zombie area all four can be seen: normal, fast, medium boss, big boss"
   - id: S274
     said: "There were alot of rules and things like hp."
     date: 2026-12-04
@@ -2668,15 +2670,17 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: shaped
-    want: "Where zombies come from: the old Zombie Jeep digs them out of the ground (a hole opens in 0.9 s, the zombie climbs out in 0.9 s, the hole fills after 1.5 s and its dirt fades over 10 s; never closer than 230 to the jeep, the boss 1.4 times further); the old Mountain pours a swarm out of the forest at dusk and sends them out of caves (one every 5-9 s while you are near)"
-    questions: "From the ground, from the trees (walking out of the forest at chicken planet's edge), or both?; If both, does the type decide (big and boss from the ground, the rest from the trees), or the time of day?; Never within some distance of the player, the ship's safe pad (G18) and the pen: what distance feels fair?"
+    status: agreed
+    want: "Zombies come from the ground and from the trees, and from caves once caves are made. From the ground as in the old Zombie Jeep: a hole opens in 0.9 s, the zombie climbs out in 0.9 s, the hole fills after 1.5 s and its dirt fades over 10 s, never closer than 230 to the jeep (the big boss 1.4 times further). From the trees: walking out of the forest edge"
+    questions: "answered 2026-12-04: ground and trees, and caves when we make them; open: does each type come both ways, or do the bosses only dig up?; how far from the player, the safe pad (G18) and the pen must a hole open?"
+    seen_when: "in the zombie area a hole opens and a zombie climbs out, and another walks out of the trees"
   - id: S277
     said: "Or when they appear."
     date: 2026-12-04
     area: farm
     kind: feature
     status: shaped
+    answered: "2026-12-04: no options for when and why yet; for now the zombies are simply there from the start, in their own area (S283). The rest below waits for later"
     want: "When zombies appear on chicken planet. Old Zombie Jeep: 30-second waves, the first zombie after 1.2 s, one every 2 s in wave 1, 0.85 times as long each wave, never quicker than 0.5 s; from wave 2 three big ones halfway through; at 30 s the boss, and the next wave waits until it is knocked out, then a quiet break. Old Mountain: 15 s after arriving the sky goes dusky and the swarm comes, at most 20 chasing at once"
     questions: "What brings them: night time, waves on a clock, or something he does (chopping trees, digging, a noise)?; Can he play chicken planet with no zombies at all (the old Mountain had an off switch at the start)?; Do they keep coming while he is away, as S169 says for the Zombie Jeep world, and wreck things if he never comes back?; How many at most at once on an iPad?"
   - id: S278
@@ -2708,9 +2712,36 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
+    status: agreed
+    want: "A knocked-out zombie gives nothing: no stars (the old game gave 10-100), no drop; it bursts and disappears"
+    questions: "answered 2026-12-04: no stars, the zombies burst and disappear"
+    seen_when: "knock out a zombie: a burst, it is gone, the star count does not change"
+  - id: S282
+    said: "4 planets should have variables you can add to them, like can they have a dock, do they have zombies."
+    date: 2026-12-04
+    area: planets
+    kind: feature
     status: shaped
-    want: "What a knocked-out zombie gives. Old game: points that also go on the shared star pile, slow 10, fast 15, big 40, boss 100, shown as +10 where it fell; the boss also brings a caught jeep back"
-    questions: "Keep stars for zombies on chicken planet, with these numbers?; Do zombies drop anything else (a rock, a bone, something for the workbench)?"
+    want: "Each planet has settings you can add to it, like the asset groups' standards: can it have a dock, does it have zombies; a new planet is made by ticking what it has, and the code asks the planet (has zombies?) instead of naming planets"
+    questions: "Is this a planets group in core/groups.js with per-planet switches (a group change, S267), or a list in each planet's own file?; Which switches first: dock, zombies, what else (trees, caves, a pen, a stream)?; Is 4 planets a number (four planets) or for planets (every planet)?"
+  - id: S283
+    said: "for now dont do any options for when and why just have them start and have it on chicken planet in its own area. so cut out the trees and bring it to earth and have zombies walking around."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: agreed
+    want: "Chicken planet gets a zombie area of its own: a patch cut out of the trees and brought down to the ground, with zombies already walking around in it from the start (no waves, no night, no switches yet)"
+    questions: "open: where on chicken planet does it go (which side, how far from the ship and pen) and how big?; can zombies leave the area and come after him, or do they stay in it?"
+    seen_when: "land on chicken planet and walk to the zombie area: a clearing in the trees with zombies already walking about in it"
+  - id: S284
+    said: "going in and out of the trees or digging up and walking out into the trees. just like what do they do when they dont have anyone to chase."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: agreed
+    want: "With nobody to chase, zombies wander: they walk into the trees and back out, and some dig up out of the ground and walk off into the trees, so the area always looks alive"
+    questions: "answered 2026-12-04: this is what they do when they have no one to chase; open: when he comes close, do they come after him (old game: they chase the nearest one)?"
+    seen_when: "stand at the edge of the zombie area and watch: zombies walk in and out of the trees and new ones dig up and walk off"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
