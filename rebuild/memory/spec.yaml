@@ -2770,6 +2770,14 @@ ideas:
     status: shaped
     want: "Later: a new zombie type that throws rocks, so it can hit the ship in the air (its weapon reaches the air, S285)"
     questions: "Later, not now: does it throw rocks at other things too (the player, chickens, buildings)?; does it pick rocks up off the ground or always have them?"
+  - id: S288
+    said: "you cant see the zombies in the trees."
+    date: 2026-12-04
+    area: farm
+    kind: rule
+    status: shaped
+    want: "A zombie in the trees is hidden: the player cannot see it there, only when it walks out into the open (so ones wandering in and out of the trees, S284, appear and disappear at the tree line)"
+    questions: "Is that the rule you want (hidden among the trees), or a problem you saw?; Hidden from the zombies' side too: a zombie in the trees cannot see the ship (S286) until it steps out?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
