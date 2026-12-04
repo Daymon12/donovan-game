@@ -2750,6 +2750,14 @@ ideas:
     status: shaped
     want: "Every enemy has a setting for what it can hurt, ticked from a list (chickens, buildings, and more later); the enemies group's standard is that each member says what it can hurt, and the code asks it (can it hurt chickens?) instead of naming zombie types; S278 (wrecking buildings) and S279 (chickens) then decide how"
     questions: "A group change (S267): add 'says what it can hurt' as a standard of enemies, reaching zombies and all four types: yes?; Is the player (and the jeep) on the list too, or are they always hurtable?; Which zombie types tick which: say normal and fast hurt chickens, the two bosses hurt buildings, or all of them both?"
+  - id: S286
+    said: "when you drive the ship near they will reconize it. like try to go towards it and like gather under it to destroy it. so fly over the area that the zombies are in and they can see the ship"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: shaped
+    want: "Zombies notice the ship: fly it over or near the zombie area and they stop wandering, head toward it and crowd together underneath it, trying to wreck it"
+    questions: "Can they actually hurt the ship while it is in the air, or only crowd under it (and hurt it if it lands or hovers low)?; If they can hurt it, is the ship on the S285 'can hurt' list, and what happens when it is wrecked (S36: a ship explosion loses its cargo)?; How near or how low must the ship be before they see it?; When the ship flies off, do they go back to wandering (S284) or follow it out of the area?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
