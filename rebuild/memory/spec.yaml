@@ -2349,9 +2349,10 @@ ideas:
     date: 2026-12-03
     area: farm
     kind: feature
-    status: shaped
-    want: "The shovel paints the ground square by square in one of four colours: grey, dark brown, tan or green, anywhere but under a standing tree (changes S226: digging is painting). A tap on the shovel in his backpack changes the colour of its tip, and that is the colour it paints (S246)"
-    questions: "answered 2026-12-03: the colour is chosen by tapping the shovel in the backpack, its tip shows it; he can paint anywhere but under trees; still open: A tap on a ring takes its tool out today: does a double tap take the shovel out instead (like a crate, S196)?"
+    status: agreed
+    want: "The shovel paints the ground square by square in one of four colours: grey, dark brown, tan or green, anywhere but under a standing tree (changes S226: digging is painting). A double tap on the shovel in his backpack changes the colour of its tip, and that is the colour it paints (S246); a tap still takes it out"
+    questions: "answered 2026-12-03: the colour is chosen by double tapping the shovel in the backpack, its tip shows it; he can paint anywhere but under trees"
+    seen_when: "double tap the shovel in the backpack: its tip turns tan; lift it with the Force over green squares: they turn tan, the squares under trees do not"
   - id: S244
     said: "the fences snap to the edges of the painted ground. for example the fences would snap to the green and tan currently."
     date: 2026-12-03
@@ -2374,9 +2375,10 @@ ideas:
     date: 2026-12-03
     area: farm
     kind: feature
-    status: shaped
-    want: "He paints with the Force: the shovel lifted with the Force paints every square it is dragged over in its tip's colour"
-    questions: "Does it paint every square it passes over while it floats, or only the square where it is let go?; Is a shovel lifted straight out of a backpack ring with the Force painting too, or only one picked up off the ground?"
+    status: agreed
+    want: "He paints with the Force: the shovel lifted with the Force, off the ground or straight out of a backpack ring, paints every square it is dragged over in its tip's colour, like a brush"
+    questions: "answered 2026-12-03: like a brush, every square it passes over; lifted out of a ring it paints too"
+    seen_when: "hold the shovel's ring and drag across the yard: a strip of squares turns the tip's colour"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
