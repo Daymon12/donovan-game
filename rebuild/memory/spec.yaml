@@ -2611,7 +2611,7 @@ ideas:
     kind: fix
     status: shaped
     want: "Parking spots are one group (parking), the same everywhere: on a planet they lift and turn with the Force exactly as on the station"
-    questions: "Is the ship's own parking square behind its ramp a parking spot too (it moves with the ship and does not turn), or part of the ship?"
+    questions: "Is the ship's own parking square behind its ramp a parking spot too (it moves with the ship and does not turn), or part of the ship?; owner 2026-12-04: remove the parking on the planet, replace it with the new parking (seen: on the planet the free parking spots lift and turn; the squares behind the ship's ramp, where the jeep and trailer come out on landing, never turn: are those the ones to remove, so on landing the jeep and trailer drive out to the free spots?)"
   - id: S270
     said: "Also for you to reconize oh this might need to be a rule or feature or part of a parent as a new group or just like help me with organizing the stuff for a reliable consitant scaling project"
     date: 2026-12-04
@@ -2621,6 +2621,14 @@ ideas:
     want: "Claude watches for things that should be grouped: when an idea, bug or new asset looks like it belongs in a group, needs a new group or parent group, or is really a rule, Claude says so to the owner and proposes it, so the game stays consistent as it grows"
     questions: "answered 2026-12-04: written into rebuild/CLAUDE.md beside the group-change rule"
     seen_when: "the next time something new is like something already there, Claude names the group it should join (or a new one) before building it"
+  - id: S271
+    said: "a workbench should be a variable a building can have, so the metal that a ship can park at i am calling it a dock. The dock should have a workbench to work at. The barn when made should have a workbench as well. So my guess is a building should have a variable that says yes this type of building has a workbench with it. the way that building is drawn with the workbench is built into the asset."
+    date: 2026-12-04
+    area: assets
+    kind: change
+    status: shaped
+    want: "A workbench belongs to a building, not to the ship: a building kind says whether it has one (the dock, the metal pad a ship parks on, has one; the barn will), and its model draws the bench in its own spot as part of the building, so moving or turning the building takes the bench with it"
+    questions: "Is 'has a workbench' a child group of buildings (workshops: dock, barn), so every workshop gets the bench and what the bench can do?; Where does the bench stand on the dock: by a corner, beside where the ship sits?; Does the station's co-op dock (the fenced one with the gate) count as a dock with a bench, or only the metal pad a ship parks on?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
