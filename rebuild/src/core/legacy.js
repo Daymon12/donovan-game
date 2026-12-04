@@ -57,7 +57,7 @@ export function fromLegacy(keys, lists, { player = 'me', now = new Date().toISOS
   for (const c of chickens.filter(c => c.at === 'ship')) {
     if (!putChicken(ship, lists, chickens, c.id, { emptySlot: ship.slots.indexOf(null) })) c.at = 'farm';
   }
-  const home = { ...makeStation('home', player), floor: makeContainer(RULES.stationSpotsAtFirst), pen: [] };
+  const home = { ...makeStation('home', player), floor: { loose: [] }, pen: [] }; // (no floor spots, S250)
   return {
     version: 1,
     player,

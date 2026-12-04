@@ -44,10 +44,6 @@ export function createInspection(scene, s, lists) {
       const at = node.getAbsolutePosition?.() ?? s.trailer.position();
       return { slots: trailerOf(save, station).slots, index: node.boxIndex, model: node, at, trailer: true };
     }
-    if (node.spot !== undefined) {
-      const model = s.cargo.nodes().find(n => n.kind === 'crate' && n.spot === node.spot);
-      return { slots: station.floor.slots, index: node.spot, model, at: s.rooms.floor[node.spot].position };
-    }
     return { slots: looseOf(station), index: node.loose, model: node, at: node.position, loose: true };
   }
 
@@ -61,9 +57,7 @@ export function createInspection(scene, s, lists) {
   }
 
   function fixedPads() {
-    const ship = save.ship.slots.map((_, i) => ({ ...s.layout.slot(i, save.ship.slots.length), radius: TUNING.slots.pad / 2 + 2 }));
-    const floor = s.rooms.floor.map(n => ({ x: n.position.x, z: n.position.z, radius: TUNING.spots.pad / 2 + 2 }));
-    return [...ship, ...floor];
+    return save.ship.slots.map((_, i) => ({ ...s.layout.slot(i, save.ship.slots.length), radius: TUNING.slots.pad / 2 + 2 }));
   }
 
   function layout(at, reserveOpen = false, shape = footprint) {
@@ -172,7 +166,7 @@ export function createInspection(scene, s, lists) {
     preview,
     clearance,
     overlaps,
-    canPlace: point => clearance(point, TUNING.spots.crateR) && layout(point, true, CRATE).every(p => p.free),
+    canPlace: point => clearance(point, TUNING.crate.r) && layout(point, true, CRATE).every(p => p.free),
     at(point) {
       return nodes().filter(node => distance(node.position, point) <= pad / 2 + 8)
         .sort((a, b) => distance(a.position, point) - distance(b.position, point))[0] ?? null;

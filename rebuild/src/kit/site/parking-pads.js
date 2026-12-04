@@ -20,7 +20,7 @@ export function createStationParkingPads(scene, s) {
   }
   function fits(node, at) {
     const box = layout.parkingBox(node.parkingId, at);
-    const r = TUNING.spots.crateR;
+    const r = TUNING.crate.r;
     return layout.parkingFits(node.parkingId, at) && !s.inspection.overlaps(box)
       && !looseOf(station).some(c => Math.abs(c.x - box.x) < box.w / 2 + r && Math.abs(c.z - box.z) < box.d / 2 + r);
   }

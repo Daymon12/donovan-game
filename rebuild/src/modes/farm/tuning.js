@@ -7,8 +7,6 @@ export const TUNING = Object.freeze({
   // own white squares stand, and where the ship is flying when he arrives (high over the yard's front). He brings his own ship (S217).
   dock: { ship: { x: 310, z: 150, turn: 0 }, jeep: { x: -40, z: -150, turn: 0 }, trailer: { x: 80, z: -300, turn: 0 }, arrive: { x: -200, z: -250 } },
   dockId: 'chicken-planet-dock', // (the dock's name in the save, S217)
-  // Its floor spots, where crates are stored and stay (S217): where the first one is, left of the ship on the yard.
-  spots: { x: -330, z: 160 },
   stream: { gap: 30, width: 80, bank: 12, ripples: 14, flow: 0.04 }, // (down the yard's left side, flowing towards you)
   // How many squares of forest stand round the yard each way (the old farm's land went on past the right and below the screen),
   // and how many of those you can walk into (none: the forest is thick; edge: squares past the last tree that are still land).

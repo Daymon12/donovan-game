@@ -15,9 +15,8 @@ export const RULES = Object.freeze({
   trailerChickenBoxes: 2,
   // A new ship comes with a little cargo, so there is something to carry around the station from the start (S94).
   startingCargo: Object.freeze([{ item: 'rock', count: 5 }, { item: 'rock', count: 3 }]),
-  stationSpotsAtFirst: 8,     // floor spots in a new station (S52)
   penAtFirst: 5,              // chickens the station pen holds at first (S6)
-  looseAtFirst: 8,            // crates that can sit on the open floor beside the spots at first (S111)
+  looseAtFirst: 8,            // crates that can sit on the open floor at first (S111)
   // Wood (S222, S230, S234): a chopped tree drops this many logs; a storage holds this many things, one kind at a time (double a
   // crate's 5); building one at the workbench costs this many logs from the planet's storages, the first one at each dock free; an
   // empty crate costs this many (S231), a fence section this many (S229).

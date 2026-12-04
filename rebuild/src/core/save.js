@@ -9,7 +9,7 @@ import { chickenIds } from './inventory.js';
 import { withTractor } from './tractor.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 10;
+export const VERSION = 11;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -33,7 +33,17 @@ export const UPGRADES = {
   8: s => ({ ...s, sites: s.sites ?? {} }),
   // 10 (S218): the tractor, the old farm's riding mower, stands in his station (core/tractor.js).
   9: withTractor,
+  // 11 (S250): no floor spots, on the station or a planet's dock: storages keep things now. What sat on them goes with them (the
+  // owner's call, 2026-12-03); loose crates on the floor stay.
+  10: withoutFloorSpots,
 };
+
+const noSpots = place => (place?.floor ? { ...place, floor: { loose: place.floor.loose ?? [] } } : place);
+function withoutFloorSpots(s) {
+  const sites = s.sites && Object.fromEntries(Object.entries(s.sites).map(([id, site]) => [id, noSpots(site)]));
+  const trip = s.trip?.site ? { trip: { ...s.trip, site: noSpots(s.trip.site) } } : {};
+  return { ...s, stations: s.stations?.map(noSpots), ...(sites ? { sites } : {}), ...trip };
+}
 
 // The chicken that comes with the jeep (a veteran soldier: it rides the gun, and can drive, S183).
 export const JEEP_CHICKEN = Object.freeze({ id: 'jeep', color: 0, xp: RANK_XP[LEADER_RANK - 1], age: 1, soldier: true, farmer: false, at: 'jeep' });
@@ -73,7 +83,7 @@ function upgradeSixSlots(save) {
   const station = save.stations?.find(s => s.members?.includes(save.player));
   if (!station || save.shipParts?.length || !(save.ship?.slots?.length > RULES.shipSlotsDefault)) return save;
   const slots = save.ship.slots.slice(0, RULES.shipSlotsDefault), over = save.ship.slots.slice(RULES.shipSlotsDefault).filter(Boolean);
-  const floor = { ...station.floor, slots: [...station.floor.slots], loose: [...(station.floor.loose ?? [])] };
+  const floor = { ...station.floor, slots: [...(station.floor.slots ?? [])], loose: [...(station.floor.loose ?? [])] }; // (spots: S250)
   const ashore = new Set();
   for (const box of over) {
     const free = slots.indexOf(null), spot = floor.slots.indexOf(null);
@@ -89,7 +99,7 @@ function upgradeSixSlots(save) {
 
 function withStartingCargo(s) {
   if (!s.ship || !s.stations) return s; // (not a whole save: nothing to give it)
-  const crates = [s.ship, ...s.stations.map(st => st.floor)].some(box => box.slots.some(slot => slot && !slot.who));
+  const crates = [s.ship, ...s.stations.map(st => st.floor)].some(box => box.slots?.some(slot => slot && !slot.who));
   if (crates || s.hands || s.trip) return s;
   const slots = [...s.ship.slots];
   for (const cargo of RULES.startingCargo) {

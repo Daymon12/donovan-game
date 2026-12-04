@@ -6,7 +6,7 @@
 // backpack (S236).
 import { addTouch } from '../controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
-import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
+import { fromShip, intoShip, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
 import { inPen, penRoute, standBy } from './solids.js';
 import { leadsFlock } from '../../core/chickens.js';
 import { dropHeld } from '../../core/tools.js';
@@ -91,7 +91,7 @@ function nearThings(s, point) {
   const parking = !s.jeepKit.driving && s.parkingPads.at(point);
   if (parking) return [parking];
   const cargo = s.cargo.nodes().filter(n => n.kind && n.kind !== 'held');
-  return [...s.pen.nodes(), ...s.followers.nodes(), ...s.targets.nodes(), ...cargo, ...s.rooms.floor];
+  return [...s.pen.nodes(), ...s.followers.nodes(), ...s.targets.nodes(), ...cargo];
 }
 
 const floorPoint = (scene, x, y) => {
@@ -133,13 +133,10 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
     doubleTap: slot,
     hold: target => save.ship.slots[target.node.slot] && lift(target),
   });
-  const spot = ({ node }) => go(standBy(s.rooms.floor[node.spot].position, TUNING.spots.stand),
-    () => heard(save.hands ? ontoSpot(save, node.spot, here) : fromSpot(save, node.spot, here), () => sound.drum?.(true, 0.2)), s.rooms.floor[node.spot]);
-  const crate = ({ node }) => node.spot !== undefined ? spot({ node }) : go(standBy(node.position, TUNING.spots.stand),
+  const crate = ({ node }) => go(standBy(node.position, TUNING.crate.stand),
     () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
-  on('spot', { tap: target => here.floor.slots[target.node.spot] && !save.hands ? toggle(target) : spot(target), doubleTap: spot });
   on('crate', { tap: toggle, doubleTap: crate, hold: lift });
-  const pickUp = ({ node }) => go(toward(node.position, s.player.position, TUNING.spots.stand),
+  const pickUp = ({ node }) => go(toward(node.position, s.player.position, TUNING.crate.stand),
     () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
   // A log is picked up with one tap (S223); a loose crate opens with a tap and is picked up with a double tap.
   const single = ({ node }) => node.item === 'log' || !!(lists.has('items', node.item) && lists.get('items', node.item).tool);

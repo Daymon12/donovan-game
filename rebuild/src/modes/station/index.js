@@ -1,6 +1,6 @@
 // The space station (R6): the place the game opens into, with no title screen (S2, S49). It is the first landing site
 // (kit/site/site.js, S213): the player runs around it with the same taps as everywhere: their ship is parked here with its slots
-// in view in front of it (tap a slot to take out a crate, S52; crates go on the floor spots, the pen keeps
+// in view in front of it (tap a slot to take out a crate, S52; crates are set down on the floor or kept in storages, S250; the pen keeps
 // up to five chickens (pick one up, put it down and it walks home, S6, S35), the changing room changes their look
 // (S55), the co-op dock waits empty with its gate sliding open as you come up (S50, S95) and Launch stays dark
 // until space exists (S9, R7). Three practice targets stand on the floor for the jeep's chicken to shoot

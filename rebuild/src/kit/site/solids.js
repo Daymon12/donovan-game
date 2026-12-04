@@ -1,6 +1,6 @@
 // What is solid in the station (S104) and the way through it, using the kit's collision (kit/collide.js): the room's
 // edge, the ship, the changing booth (open front), the pen fence (a gap on the side facing the room), the dock fence (its
-// gate is solid until it slides open), and a crate on a floor spot or lying loose (S110). Fences are low, so a player on
+// gate is solid until it slides open), and a crate lying loose on the floor (S110). Fences are low, so a player on
 // the jetpack flies over them. Everything follows where each building stands and how it is turned (layout.js, S122): a solid
 // reads the layout each time it is asked. The pen has no way in but its gap, so penRoute gives the waypoints that take a
 // walker through it. Numbers are in tuning.js.
@@ -47,21 +47,19 @@ function boothSides(add, L) {
   for (const box of [[0, 40, 100, 8], [-50, 0, 8, 80], [50, 0, 8, 80]]) add(inBuilding(L, 'changing-room', box, { h: T.boothH }));
 }
 
-// A crate on each floor spot is solid while the spot holds one, and so is each loose crate on the open floor: he cannot
-// walk into one, only round it (or jet over).
-function crateSolids(add, getSlots, getLoose, L) {
-  const { crateR } = TUNING.spots;
-  getSlots().forEach((_, i) => add({ ...L.spotAt(i), r: crateR, h: T.crateH, open: () => !getSlots()[i] }));
+// Each loose crate on the open floor is solid: he cannot walk into one, only round it (or jet over).
+function crateSolids(add, getLoose) {
+  const crateR = TUNING.crate.r;
   const crates = () => getLoose().filter(c => !c.single); // (a log or a loose piece lies flat: he steps over it)
   for (let i = 0; i < RULES.looseAtFirst; i++) {
     add({ get x() { return crates()[i]?.x ?? 0; }, get z() { return crates()[i]?.z ?? 0; }, r: crateR, h: T.crateH, open: () => !crates()[i] });
   }
 }
 
-// getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getSlots() and
-// getLoose(): what is on each floor spot and on the open floor, asked each step too. L: where each building stands.
+// getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getLoose(): what is on the
+// open floor, asked each step too. L: where each building stands.
 // solids: what else stands on this site's floor (a planet's trees, rocks and water, S213), each as kit/collide.js takes it.
-export function stationBlockers(getGate = () => null, getSlots = () => [], getLoose = () => [], L = createLayout(), starter = false, solids = []) {
+export function stationBlockers(getGate = () => null, getLoose = () => [], L = createLayout(), starter = false, solids = []) {
   const { minX, maxX, minZ, maxZ } = L.bounds, m = T.margin;
   const blockers = createBlockers({ minX: minX + m, maxX: maxX - m, minZ: minZ + m, maxZ: maxZ - m });
   const add = solid => blockers.add(solid);
@@ -70,7 +68,7 @@ export function stationBlockers(getGate = () => null, getSlots = () => [], getLo
   if (L.has('pen')) penSides(add, L);
   if (L.has('dock')) dockSides(add, getGate, L);
   solids.forEach(add);
-  crateSolids(add, getSlots, getLoose, L);
+  crateSolids(add, getLoose);
   return blockers;
 }
 

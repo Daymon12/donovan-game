@@ -1,5 +1,5 @@
 // The station's touch signals (S108, guardrail G26): one table from every kind of thing that can be touched to how it
-// shows it was touched. Pads (the ship's slots and the floor spots) are rings that rest dim and go bright; the other
+// shows it was touched. Pads (the ship's slots) are rings that rest dim and go bright; the other
 // things glow a little. The ground has nothing to light. A kind added to the action map must be added here: a test
 // fails when one is missing.
 import { lightPad, lightModel } from '../controls/touch.js';
@@ -37,6 +37,5 @@ export function stationSignals(scene) {
     ladder: model,
     pen: (node, level) => lightModel(scene, node, level, { skip: node.pad }), // (the pen's floor keeps its own colour)
     slot: lightPad,
-    spot: lightPad,
   };
 }

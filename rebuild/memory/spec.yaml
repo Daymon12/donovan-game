@@ -2392,7 +2392,7 @@ ideas:
     date: 2026-12-03
     area: farm
     kind: rule
-    status: planned
+    status: built
     want: "Painting the ground with the shovel costs Force (S249): a full bar lasts 20 s of painting, half a building's cost; no logs or rocks"
     questions: "answered 2026-12-03 (with S249): painting costs Force, half of what moving a building costs; no logs or rocks"
     seen_when: "lift the shovel and paint: the Force bar by him runs down twice as slowly as when he lifts a building, and empty, the shovel drops"
@@ -2412,7 +2412,7 @@ ideas:
     date: 2026-12-03
     area: kit
     kind: rule
-    status: planned
+    status: built
     want: "The Force is measured: a Force bar by him runs down while he holds anything up with it (still or moving) and, empty, the Force lets go; bigger things cost more (the ship most, then a building, a storage less), painting with the shovel half a building; it refills on its own, 5 times slower (to get better later), so carrying by hand is worth it. Not stamina: the Force's own measure"
     questions: "answered 2026-12-03: a full bar lasts 10 s, it runs down whenever something is lifted, still or moving; the cost grows with size ('everything has a force multiplier'), digging is half of moving a building, a storage less than a building, and 'the force is not stamina, there is no stamina'; a full bar lasts the ship 5 s; a building, the jeep, tractor or trailer 10 s; a storage, the shovel or the fence tool 20 s; a crate, chicken, log or tool 40 s; empty to full in 50 s (agreed 2026-12-03)"
     seen_when: "lift a building with the Force: a bar by him runs down and in 10 s the building drops; let go and it fills again over 50 s; a crate lasts four times as long"
@@ -2422,7 +2422,7 @@ ideas:
     date: 2026-12-03
     area: planets
     kind: remove
-    status: planned
+    status: built
     want: "No floor circles for storing things, on a planet's dock or on the station: things are kept in the storages (the bin the wood goes in) built at the workbench, at the station too; the crates on the circles now go with them (the owner's call, 2026-12-03, an exception to P2)"
     questions: "answered 2026-12-03: 'the circle on the planet, and the circles on the space station that you used to store items those are just being removed', 'the bin where the wood goes on chicken planet. there will be that at the space station as well'; the crates on them now: 'dont care about the crates that are there. just remove them as well.'"
     seen_when: "the station and chicken planet show no grey circles left of the ship; a save that had crates on them opens without them; crates still sit loose on the ground and storages take things"

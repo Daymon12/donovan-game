@@ -14,7 +14,7 @@ import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventor
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
 import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
-import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip, ontoSpot } from '../src/core/home.js';
+import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip } from '../src/core/home.js';
 import { backpackOf, fromBench, intoBackpack } from '../src/core/tools.js';
 import { breakRock } from '../src/core/ground.js';
 import { FULL, drainForce, refillForce } from '../src/core/force.js';
@@ -99,11 +99,8 @@ const tests = {
     const cargo = newSave().ship.slots.filter(Boolean);
     assert.deepEqual(cargo, RULES.startingCargo.map(c => ({ ...c })));
     const busy = fromLegacy({}, lists);
-    busy.stations[0].floor.slots[0] = { item: 'rock', count: 1 };
-    assert.deepEqual(upgrade(busy).ship.slots.filter(Boolean), []);
-  },
-  'stationSpotsAtFirst: a new station has this many floor spots': () => {
-    assert.equal(newSave().stations[0].floor.slots.length, RULES.stationSpotsAtFirst);
+    busy.ship.slots[3] = { item: 'rock', count: 1 };
+    assert.deepEqual(upgrade(busy).ship.slots.filter(Boolean), [{ item: 'rock', count: 1 }]);
   },
   'looseAtFirst: the open floor takes this many loose crates and no more; a loose crate comes back whole; a chicken never goes there (S111)': () => {
     const save = newSave(), home = save.stations[0];
@@ -198,7 +195,7 @@ const tests = {
     assert.equal(fromFloor(save, 0), true, 'an empty crate is carried');
     save.ship.slots[0] = null;
     assert.equal(backIntoShip(save, 0) || intoShip(save, lists), false, 'but never goes into the ship');
-    assert.equal(ontoSpot(save, 0) || packTrailer(save, station), false, 'nor onto a floor spot or into the trailer');
+    assert.equal(packTrailer(save, station), false, 'nor into the trailer');
     assert.ok(ontoFloor(save, { x: 9, z: 9 }));
     assert.equal(looseOf(station)[0].made, true);
   },

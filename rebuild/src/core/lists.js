@@ -56,6 +56,5 @@ export function stockLists() {
     .add('skins', 'orange', { icon: '🧑', jacket: '#ff7a45' })   // player two's jacket in the old game
     .add('rooms', 'pen', { icon: '🐔' })
     .add('rooms', 'changing-room', { icon: '👕' })
-    .add('rooms', 'dock', { icon: '🛸' })
-    .add('rooms', 'floor', { icon: '📦' });
+    .add('rooms', 'dock', { icon: '🛸' }); // (no floor spots: things are kept in storages, S250)
 }

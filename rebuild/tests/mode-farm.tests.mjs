@@ -3,7 +3,7 @@
 // and docks it on the yard's dock, a landing site like the station's (src/kit/site/site.js, S213); Back from it goes home to the
 // station (src/shell/place-list.js names it). It arrives out of light speed (src/kit/site/warp.js, S214). Its chickens ride in open
 // crates and hop out one at a time once it lands, and back into their own boxes to leave (src/kit/site/hatch.js, S216). It is his own
-// ship on a trip, and the planet's dock keeps what he leaves on its floor spots (src/kit/site/spots.js), its ground or wandering by
+// ship on a trip, and the planet's dock keeps what he leaves on its ground (no floor spots, S250) or wandering by
 // it for the next visit (S217).
 import { run, assert, newSave, lists, home } from './helpers/station-world.mjs';
 
@@ -116,15 +116,17 @@ run({
     const save = loadedSave(), world = visit(save), { s, place } = world;
     dock(world);
     for (let i = 0; i < 400 && s.hatch.busy; i++) place.update(16);
-    const spot = s.rooms.floor[0];
-    assert.ok(spot, 'the dock has floor spots');
-    forceDrag(world, s.trailer.boxes()[0], spot.position, s.trailer.position());
-    assert.deepEqual(s.station.floor.slots[0], { item: 'rock', count: 5 }, 'a crate stored on its first floor spot');
+    assert.equal(s.station.floor.slots, undefined, 'the dock has no floor spots (S250)');
+    assert.equal(world.scene.nodes.filter(n => n.kind === 'spot').length, 0, 'and no circles on its ground');
+    const at = { x: -330, z: 160 };
+    forceDrag(world, s.trailer.boxes()[0], at, s.trailer.position());
+    const left = () => home.looseOf(s.station).find(c => c.item === 'rock' && c.count === 5);
+    assert.ok(left(), 'a crate set down on its ground');
     place.exit();
     assert.equal(save.trip, null, 'home again');
     assert.equal(world.kept.length, 1, 'and saved');
     const kept = save.sites[TUNING.dockId];
-    assert.deepEqual(kept.floor.slots[0], { item: 'rock', count: 5 }, 'the crate stays on the planet');
+    assert.ok(home.looseOf(kept).some(c => c.item === 'rock' && c.count === 5), 'the crate stays on the planet');
     assert.equal(kept.open, true, 'a dock nobody owns');
     assert.equal(home.homeOf(save).trailer, undefined);
     assert.equal(save.ship.trailer.slots.filter(Boolean).length, 3, 'the trailer came home in the hold with its other 3 crates');
@@ -133,7 +135,7 @@ run({
     assert.ok(out.every(c => c.at === 'station' && c.roam.station === kept.id), 'the chickens he left out wander by the dock');
     assert.deepEqual(save.ship.slots.filter(Boolean), [], 'their boxes are empty');
     const again = visit(save);
-    assert.deepEqual(again.s.station.floor.slots[0], { item: 'rock', count: 5 }, 'next time the crate is still there');
+    assert.ok(home.looseOf(again.s.station).some(c => c.item === 'rock' && c.count === 5), 'next time the crate is still there');
     assert.equal(again.s.followers.ids().length, 10, 'and so are the chickens');
   },
   'quitting away throws the trip away: the save on the device is as it was before he left (S22)': () => {

@@ -5,7 +5,6 @@
 // taps as at the station and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home. Replaces the
 // land of the old src/chickenfarm.js; the rest of the farm comes in later pieces.
 import { createSite, updateSite } from '../../kit/site/site.js';
-import { buildSpots } from '../../kit/site/spots.js';
 import { landPlan, buildLand, landSolids } from './land.js';
 import { arrive } from './arrival.js';
 import { TUNING } from './tuning.js';
@@ -26,10 +25,10 @@ export default {
         plan.rocks.forEach(rock => { rock.down = broken.includes(rock.key); }); // (and what he broke, S242)
         const ground = layout => {
           land = buildLand(world.scene, plan);
-          return { rooms: { floor: buildSpots(world.scene, game.save.stations[0], layout) } };
+          return { rooms: {} }; // (no floor spots: things are kept in storages, S250)
         };
         ({ s, follow } = createSite({ ...world, game }, { ground,
-          site: { ids: ['ship'], bounds: plan.limits, spotsAt: TUNING.spots }, solids: landSolids(plan),
+          site: { ids: ['ship'], bounds: plan.limits }, solids: landSolids(plan),
           targets: [], addOns: () => [land], hensHop: true,
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid }));

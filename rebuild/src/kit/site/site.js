@@ -64,7 +64,7 @@ function buildGround(scene, game, { ground, site }) {
   const pen = createPen(scene, save.chickens, { layout });
   pen.sync(station.pen, layout.shipFront()); // they walk home from the ship (S6)
   ship.bay.set(true, true); // (the bin starts open: a new player sees the circles)
-  const cargo = createCargo(scene, { lists, save, station, player, spots: room.rooms.floor || [], layout, binOpen: () => ship.bay.open });
+  const cargo = createCargo(scene, { lists, save, station, player, layout, binOpen: () => ship.bay.open });
   return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
 }
 
@@ -98,7 +98,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const s = buildGround(scene, game, { ground, site });
   Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null });
   const starter = s.ship.parts.length === 0;
-  s.blockers = stationBlockers(() => s?.dockGate, () => s.station.floor.slots, () => looseOf(s.station), s.layout, starter, solids);
+  s.blockers = stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids);
   if (starter) addShuttleCollision(s.blockers, s);
   s.scaffold = starter ? buildScaffold(scene, s) : null;
   const walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });

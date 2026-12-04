@@ -5,7 +5,7 @@
 // src/kit/site/ladders.js) and the moves it makes in the save
 // (src/core/home.js) with a fake Babylon and page: every
 // room in the rooms list is built (G8), the ship is parked, Launch is dark, taps move crates between the ship's slots
-// and the floor spots, chickens go from the ship to the pen and back, the pen holds five, the changing room changes
+// and the open floor (no floor spots, S250), chickens go from the ship to the pen and back, the pen holds five, the changing room changes
 // the look, the jetpack flies to a held spot, and nothing moves for a non-member.
 import {
   run, assert, fire, station, TUNING, spotInPen, gatewayAt, stationBlockers, penRoute, standBy, stationSignals, createLayout, IDS,
@@ -16,7 +16,7 @@ run({
   'the station builds every room in the rooms list, parks the ship and shows Launch dark': () => {
     const { s, ui, byKind } = enter();
     for (const room of lists.all('rooms')) assert.ok(ROOM_BUILDERS[room.id], `a builder for room ${room.id}`);
-    assert.equal(byKind('spot').length, RULES.stationSpotsAtFirst);
+    assert.equal(byKind('spot').length, 0, 'no floor spots: things are kept in storages (S250)');
     assert.equal(byKind('pen').length, 1);
     assert.equal(byKind('changing-room').length, 1);
     assert.equal(byKind('dock').length, 1);
@@ -24,27 +24,19 @@ run({
     const launch = ui.children.find(c => c.className.includes('launch'));
     assert.ok(launch.className.includes('dark') && launch.getAttribute('disabled') !== null, 'Launch is dark until space exists');
   },
-  'a brand-new save: crates wait in view by the ship, and one taps across to a white square': () => {
-    const { save, tap, doubleTap, byKind } = enter(upgrade(fromLegacy({}, lists)));
+  'a brand-new save: crates wait in view by the ship, and one picked up is set down on the floor with a tap on him (S250)': () => {
+    const { s, save, tap, doubleTap, byKind } = enter(upgrade(fromLegacy({}, lists)));
     const slots = byKind('slot');
     assert.equal(slots.length, save.ship.slots.length, 'the slots are in view without tapping the ship first');
     const full = slots.find(n => save.ship.slots[n.slot]);
     assert.ok(full, 'a new ship has something in it to carry');
     doubleTap(full);
     assert.ok(save.hands, 'the player picked the crate up');
-    const free = byKind('spot').find(n => !home.homeOf(save).floor.slots[n.spot]);
-    tap(free);
+    tap(s.player);
     assert.equal(save.hands, null);
-    assert.ok(home.homeOf(save).floor.slots[free.spot], 'the crate sits on the white square');
+    assert.equal(home.looseOf(home.homeOf(save)).length, 1, 'the crate sits on the floor');
   },
-  'a tap on the floor in the gap beside a white square still puts the crate there': () => {
-    const { save, tap, doubleTap, byKind } = enter(upgrade(fromLegacy({}, lists)));
-    doubleTap(byKind('slot').find(n => save.ship.slots[n.slot]));
-    const spot = byKind('spot')[0], near = { x: spot.position.x - TUNING.spots.pad / 2 - 10, z: spot.position.z }; // (the gap on its free side)
-    tap({ position: near }, near);
-    assert.ok(home.homeOf(save).floor.slots[0], 'the crate went on the nearest square');
-  },
-  'take the crate out of a ship slot, set it on a floor spot, pick it up and tap the ship to put it back': () => {
+  'take the crate out of a ship slot, set it down on the floor, pick it up and tap the ship to put it back': () => {
     const { s, save, kept, tap, doubleTap, byKind } = enter();
     const back = s.layout.local('ship', [0, -40]);
     assert.equal(byKind('slot').length, save.ship.slots.length, 'the bin starts open: the circles are in view');
@@ -60,10 +52,10 @@ run({
     const held = byKind('held')[0];
     assert.ok(held.position.z > 10 && held.position.y < 40, 'the crate is held out in front of his chest, not over his head');
     assert.ok(s.player.carrying, 'both arms are out to hold it');
-    tap(byKind('spot')[2]);
+    tap(s.player);
     assert.equal(save.hands, null);
-    assert.deepEqual(home.homeOf(save).floor.slots[2], { item: 'rock', count: 4 });
-    assert.equal(kept.at(-1).stations[0].floor.slots[2].count, 4, 'every move is saved');
+    assert.deepEqual(home.looseOf(home.homeOf(save)).map(({ item, count }) => ({ item, count })), [{ item: 'rock', count: 4 }]);
+    assert.equal(kept.at(-1).stations[0].floor.loose[0].count, 4, 'every move is saved');
     doubleTap(byKind('crate')[0]);
     assert.equal(save.hands.item, 'rock');
     tap(s.ship);
@@ -86,16 +78,16 @@ run({
     tap({ position: { x: 0, z: 0 } }, { x: 0, z: 0 });
     assert.deepEqual(home.homeOf(save).pen, [who], 'put down on the floor, it goes home to the pen');
   },
-  'the pen holds five chickens; a crate never goes in the pen and a chicken never sits on a spot': () => {
+  'the pen holds five chickens; a crate never goes in the pen and a chicken is never set down as a crate': () => {
     const save = newSave(), here = home.homeOf(save);
     for (let i = 0; i < 7; i++) save.chickens.push({ id: `p${i}`, color: 0, at: 'pen' });
     here.pen = save.chickens.filter(c => c.at === 'pen').slice(0, RULES.penAtFirst).map(c => c.id);
     save.hands = { item: 'chicken', count: 1, who: 'p6' };
     assert.equal(home.intoPen(save), false);
-    assert.equal(home.ontoSpot(save, 0), false);
+    assert.equal(home.ontoFloor(save, { x: 0, z: 0 }), false);
     save.hands = { item: 'rock', count: 1 };
     assert.equal(home.intoPen(save), false);
-    assert.equal(home.ontoSpot(save, 0), true);
+    assert.equal(home.ontoFloor(save, { x: 0, z: 0 }), true);
   },
   'a crate too big for the ship stays in the arms, and nothing moves for a non-member or while away': () => {
     const save = newSave();
@@ -105,9 +97,9 @@ run({
     assert.deepEqual(save.hands, { item: 'rock', count: 3 });
     assert.ok(save.ship.slots.every(x => x.count === 5), 'nothing half went in');
     const stranger = { ...home.homeOf(save), members: ['someone-else'] };
-    assert.equal(home.ontoSpot(save, 0, stranger), false);
+    assert.equal(home.ontoFloor(save, { x: 0, z: 0 }, stranger), false);
     save.trip = { ship: save.ship };
-    assert.equal(home.ontoSpot(save, 0), false);
+    assert.equal(home.ontoFloor(save, { x: 0, z: 0 }), false);
   },
   'tap the ship with empty hands to climb in; tapping the ship again climbs back out': () => {
     const { s, tap } = enter(upgrade(fromLegacy({}, lists)));
@@ -147,22 +139,23 @@ run({
     for (let k = 0; k < 120; k++) place.update(16);
     gesture('tap', byKind('held')[0]);
     assert.equal(s.force.active, false);
-    const crates = home.looseOf(home.homeOf(save)).length + home.homeOf(save).floor.slots.filter(Boolean).length;
+    const crates = home.looseOf(home.homeOf(save)).length;
     assert.ok(crates + save.ship.slots.filter(x => x && !x.who).length >= 2, 'the crate is still there');
   },
-  'hold a crate on a white square, then tap another square: it moves there without him walking (S111)': () => {
+  'hold a crate on the floor, then tap an empty circle of the ship: it goes in without him walking (S111)': () => {
     const { s, save, scene, place, tap, doubleTap, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
-    doubleTap(byKind('slot').find(n => save.ship.slots[n.slot]));
-    tap(byKind('spot')[0]);
+    const i = save.ship.slots.findIndex(x => x && !x.who);
+    doubleTap(byKind('slot').find(n => n.slot === i));
+    tap(s.player);
     const start = [s.player.position.x, s.player.position.z];
     gesture('hold', byKind('crate')[0]);
-    assert.ok(s.force.active && save.hands, 'lifted off the spot');
-    const target = byKind('spot')[3], floor = scene.meshes.find(m => m.name === 'floor');
+    assert.ok(s.force.active && save.hands, 'lifted off the floor');
+    const target = byKind('slot').find(n => n.slot === i), floor = scene.meshes.find(m => m.name === 'floor');
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: target.position.x + 10, y: 0, z: target.position.z } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
     for (let k = 0; k < 50; k++) place.update(16);
     assert.equal(s.force.active, false);
-    assert.ok(home.homeOf(save).floor.slots[3], 'it snapped onto the spot near the tap');
+    assert.ok(save.ship.slots[i], 'it went into the circle near the tap');
     assert.deepEqual([s.player.position.x, s.player.position.z], start, 'he never walked there');
   },
   'the jetpack: a press and hold while he stands still only walks him after the finger; one while he is already moving lights the jetpack (B22)': () => {
@@ -227,22 +220,21 @@ run({
     assert.equal(first, 0, 'the first press and hold does not turn the jetpack on');
     assert.ok(second > 0, 'the second one does');
   },
-  'a lifted crate starts floating exactly where it was, whether it sat on a circle, in a slot or loose: no jump to a default place first (S115)': () => {
-    const { s, save, scene, tap, doubleTap, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
-    doubleTap(byKind('slot').find(n => save.ship.slots[n.slot]));
-    tap(byKind('spot')[2]);
-    const spot = byKind('spot')[2], world = { x: spot.position.x, z: spot.position.z };
-    gesture('hold', byKind('crate').find(n => n.spot === 2));
+  'a lifted crate starts floating exactly where it was, whether it sat in a slot or loose: no jump to a default place first (S115)': () => {
+    const { s, save, scene, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const slot = byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who);
+    const world = { x: slot.position.x, z: slot.position.z }, i = slot.slot;
+    gesture('hold', slot);
     const floating = byKind('held')[0];
     const gap = Math.hypot(floating.position.x - world.x, floating.position.z - world.z);
-    assert.ok(gap < 5, 'it floats up from the circle it sat on, not from the middle of the room');
+    assert.ok(gap < 5, 'it floats up from the circle it sat in, not from the middle of the room');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     const floor = scene.meshes.find(m => m.name === 'floor');
     const at = (x, z) => { scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } }; };
     at(world.x, world.z);
-    s.actions.handle({ type: 'tap', x: 5, y: 5 }); // (a tap on the circle itself: it goes back onto it)
+    s.actions.handle({ type: 'tap', x: 5, y: 5 }); // (a tap on the circle itself: it goes back into it)
     assert.equal(s.force.active, false);
-    gesture('hold', byKind('crate').find(n => n.spot !== undefined || n.loose !== undefined));
+    gesture('hold', byKind('slot').find(n => n.slot === i));
     at(-100, 100);
     s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
     at(-150, 100);
@@ -329,18 +321,20 @@ run({
     assert.deepEqual(save.ship.slots, before, 'a tap on bare floor: back in the same slot, nothing changed');
     assert.equal(home.looseOf(home.homeOf(save)).length, 0, 'and not left on the floor');
     doubleTap(byKind('slot').find(n => n.slot === slotIndex));
-    tap(byKind('spot')[2]);
-    gesture('hold', byKind('crate').find(n => n.spot === 2));
+    s.player.position.set(-100, 0, -250); // (out on the open floor, away from the ship's circles)
+    tap(s.player);
+    const lay = { ...home.looseOf(home.homeOf(save))[0] };
+    gesture('hold', byKind('crate').find(n => n.loose === 0));
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -150, y: 0, z: -400 } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
-    assert.ok(home.homeOf(save).floor.slots[2], 'a crate from a circle settles back on that circle');
-    gesture('hold', byKind('crate').find(n => n.spot === 2));
+    assert.deepEqual(home.looseOf(home.homeOf(save))[0], lay, 'a crate from the floor settles back exactly where it lay');
+    gesture('hold', byKind('crate').find(n => n.loose === 0));
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    const target = byKind('spot')[4];
+    const target = byKind('slot').find(n => n.slot === slotIndex);
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: target.position.x, y: 0, z: target.position.z } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
-    assert.ok(home.homeOf(save).floor.slots[4] && !home.homeOf(save).floor.slots[2], 'a tap on another circle sends it there');
+    assert.ok(save.ship.slots[slotIndex] && !home.looseOf(home.homeOf(save)).length, 'a tap on a circle of the ship sends it there');
   },
   'a move that cannot happen shakes what refused it: a full ship': () => {
     const save = upgrade(fromLegacy({}, lists));
@@ -446,7 +440,7 @@ run({
     const hen = byKind('chicken').find(n => n.who === who);
     tap(hen);
     assert.equal(save.hands.who, who, 'walked round to the gap, in, and picked the chicken up');
-    tap(byKind('spot')[0]);
+    tap(byKind('slot')[0]);
     assert.ok(s.player.position.x > TUNING.pen.x + TUNING.pen.width / 2 - 100, 'and out through the gap again');
   },
   'every kind in the station\'s action map has a touch signal (G26), and pressing a pad brightens its ring (S108)': () => {
@@ -462,24 +456,26 @@ run({
   },
   'a lifted crate over a circle turns its ring white, and only that one; letting go puts it back (S114)': () => {
     const { s, save, scene, place, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
-    const spot = byKind('spot')[3], other = byKind('spot')[5], rest = spot.ring.material.emissiveColor.r;
-    gesture('hold', byKind('slot').find(n => save.ship.slots[n.slot]));
+    const i = save.ship.slots.findIndex(x => x && !x.who);
+    gesture('hold', byKind('slot').find(n => n.slot === i));
+    const circle = () => byKind('slot').find(n => n.slot === i), other = () => byKind('slot').find(n => n.slot !== i);
+    const spot = circle(), rest = other().ring.material.emissiveColor.r;
     const floor = scene.meshes.find(m => m.name === 'floor');
     const at = (x, z) => { scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } }; };
     at(-300, -200);
     s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
     for (let i = 0; i < 20; i++) place.update(16);
-    assert.equal(spot.ring.material.emissiveColor.r, rest, 'far from every circle: all at rest');
+    assert.equal(circle().ring.material.emissiveColor.r, rest, 'far from every circle: all at rest');
     at(spot.position.x + 10, spot.position.z);
     s.actions.handle({ type: 'holdMove', x: 6, y: 6 });
     for (let i = 0; i < 600; i++) place.update(16);
-    assert.equal(spot.ring.material.emissiveColor.r, 1, 'over a circle: its ring is bright white');
-    assert.equal(other.ring.material.emissiveColor.r, rest, 'the others stay at rest');
+    assert.equal(circle().ring.material.emissiveColor.r, 1, 'over a circle: its ring is bright white');
+    assert.equal(other().ring.material.emissiveColor.r, rest, 'the others stay at rest');
     s.actions.handle({ type: 'holdEnd', x: 6, y: 6 });
     place.update(16);
-    assert.equal(byKind('spot')[3].ring.material.emissiveColor.r, rest, 'back to resting once it is put down');
+    assert.equal(circle().ring.material.emissiveColor.r, rest, 'back to resting once it is put down');
   },
-  'a floor crate opens and closes with one tap and repacks on a station or ship circle': () => {
+  'a floor crate opens and closes with one tap and repacks on a ship circle': () => {
     const { s, save, scene, tap, gesture, moveTo, byKind } = enter();
     const source = byKind('slot').find(n => save.ship.slots[n.slot]?.item === 'rock');
     const ground = scene.meshes.find(n => n.name === 'floor');
@@ -508,11 +504,7 @@ run({
     gesture('tap', crate);
     assert.equal(inspection().enabled, false);
     gesture('hold', crate);
-    gesture('tap', byKind('spot')[0]);
     assert.equal(inspection().enabled, false);
-    assert.deepEqual(s.station.floor.slots[0], { item: 'rock', count: 4 });
-
-    gesture('hold', byKind('crate').find(n => n.spot === 0));
     const other = byKind('slot').find(n => n.slot !== source.slot && save.ship.slots[n.slot] === null);
     gesture('tap', other);
     assert.deepEqual(save.ship.slots[other.slot], { item: 'rock', count: 4 });
@@ -533,9 +525,11 @@ run({
     assert.deepEqual(save.hands, { item: 'rock', count: 1, single: true });
     assert.equal(box.count, 2);
     assert.equal(byKind('held')[0].name, 'cargo-item');
-    gesture('tap', byKind('spot')[0]);
+    const shipRocks = () => save.ship.slots.filter(x => x?.item === 'rock').reduce((n, x) => n + x.count, 0), before = shipRocks();
+    gesture('tap', s.ship);
     for (let i = 0; i < 400; i++) place.update(16);
     assert.equal(save.hands, null);
+    assert.equal(shipRocks(), before + 1, 'carried into the ship');
     gesture('hold', items()[0]);
     assert.ok(s.force.active);
     assert.equal(box.count, 1);
@@ -543,10 +537,10 @@ run({
     gesture('tap', byKind('held')[0]);
     assert.equal(box.count, 2, 'cancelling returns the exact unit to the box');
     gesture('hold', items()[0]);
-    gesture('tap', byKind('spot')[1]);
+    gesture('tap', byKind('slot').find(n => save.ship.slots[n.slot] === null));
     assert.equal(s.force.active, false);
     assert.equal(box.count, 1);
-    assert.equal(here.floor.slots[1]?.count, 1, 'Force moved one unit');
+    assert.equal(shipRocks(), before + 2, 'Force moved one unit');
     gesture('hold', items()[0]);
     assert.equal(home.looseOf(here).length, 0);
     gesture('tap', byKind('held')[0]);
@@ -599,7 +593,7 @@ run({
     gesture('tap', byKind('crate').find(n => n.loose === 0));
     const pads = byKind('crate-item');
     const empty = pads.find(p => !p.occupied), filled = pads.find(p => p.occupied);
-    const gray = byKind('spot')[0].ring.material.emissiveColor;
+    const gray = byKind('slot')[0].ring.material.emissiveColor;
     const color = node => node.ring.material.emissiveColor;
     assert.equal(pads.length, 5);
     assert.deepEqual(color(empty), gray);
@@ -630,20 +624,16 @@ run({
   },
   'crate circles reserve floor space and the box shakes when its rings cannot all fit': () => {
     const { s, gesture, byKind } = enter();
-    // Babylon's vectors expose x and z as getters rather than own fields.
-    for (const pad of s.rooms.floor) {
-      const at = pad.position;
-      pad.position = Object.create({ get x() { return at.x; }, get z() { return at.z; } });
-    }
-    s.station.floor.slots[2] = { item: 'rock', count: 4 };
+    const near = s.layout.slot(0, s.save?.ship.slots.length ?? 6);
+    home.looseOf(s.station).push({ item: 'rock', count: 4, x: near.x - 70, z: near.z - 20 }); // (beside the ship's circles)
     s.cargo.refresh();
-    const crate = byKind('crate').find(n => n.spot === 2);
+    const crate = byKind('crate').find(n => n.loose === home.looseOf(s.station).length - 1);
     assert.equal(s.inspection.toggle(crate), true);
     const pads = byKind('crate-item');
     assert.equal(pads.length, 5);
-    const fixed = [...byKind('spot'), ...byKind('slot')];
+    const fixed = byKind('slot');
     const gap = (a, b) => Math.hypot(a.position.x - b.position.x, a.position.z - b.position.z);
-    const clearance = (TUNING.inspection.pad + TUNING.spots.pad) / 2 + 4;
+    const clearance = (TUNING.inspection.pad + TUNING.slots.pad) / 2 + 4;
     assert.ok(pads.every(pad => fixed.every(slot => gap(pad, slot) >= clearance)));
     assert.ok(s.feel.shaking(crate), 'opening uses the box’s brief shake');
     gesture('tap', crate);
@@ -698,22 +688,19 @@ run({
     assert.equal(home.looseOf(s.station).length, 0);
     assert.ok(s.feel.shaking(crate));
   },
-  'the player stops in front of a spot to put a crate down, never inside it, and cannot walk into a crate on a spot (S110)': () => {
-    const { s, save, tap, doubleTap, byKind } = enter(upgrade(fromLegacy({}, lists)));
-    doubleTap(byKind('slot').find(n => save.ship.slots[n.slot]));
-    const spot = byKind('spot')[0];
-    tap(spot);
-    assert.ok(home.homeOf(save).floor.slots[0], 'the crate went on the spot');
-    const stand = standBy(spot.position, TUNING.spots.stand);
-    assert.ok(Math.hypot(s.player.position.x - stand.x, s.player.position.z - stand.z) < 10, 'he stands in front of it');
-    assert.ok(Math.hypot(s.player.position.x - spot.position.x, s.player.position.z - spot.position.z) > TUNING.spots.crateR, 'not inside the crate');
-    const blockers = stationBlockers(() => null, () => home.homeOf(save).floor.slots);
-    assert.equal(blockers.blocked(spot.position.x, spot.position.z), true, 'a crate on a spot is solid');
-    assert.equal(blockers.blocked(spot.position.x, spot.position.z, 90), false, 'but he can jet over it');
-    assert.equal(blockers.blocked(byKind('spot')[1].position.x, byKind('spot')[1].position.z), false, 'an empty spot is not solid');
-    doubleTap(spot);
-    assert.ok(save.hands, 'double-tapping the crate picks it up again');
+  'the player stops in front of a crate on the floor to pick it up, never inside it, and cannot walk into it (S110)': () => {
+    const save = newSave(), at = { x: -100, z: -250 };
+    home.looseOf(home.homeOf(save)).push({ item: 'rock', count: 3, ...at });
+    const { s, doubleTap, byKind } = enter(save);
+    const blockers = stationBlockers(() => null, () => home.looseOf(home.homeOf(save)));
+    assert.equal(blockers.blocked(at.x, at.z), true, 'a crate on the floor is solid');
+    assert.equal(blockers.blocked(at.x, at.z, 90), false, 'but he can jet over it');
+    assert.equal(blockers.blocked(at.x - 150, at.z), false, 'the floor beside it is not');
+    const stand = standBy(at, TUNING.crate.stand);
+    doubleTap(byKind('crate').find(n => n.loose === 0));
+    assert.ok(save.hands, 'double-tapping the crate picks it up');
     assert.ok(Math.hypot(s.player.position.x - stand.x, s.player.position.z - stand.z) < 10, 'from in front of it');
+    assert.ok(Math.hypot(s.player.position.x - at.x, s.player.position.z - at.z) > TUNING.crate.r, 'not inside the crate');
   },
   'the back and side walls stand tall, the front is a low lip, and a pinch pulls the camera back (S113)': () => {
     const { s, place } = enter();
@@ -735,7 +722,7 @@ run({
     const front = moved.local('pen', [10, 0]), spot = L.local('ship', [0, 0]);
     assert.ok(Math.abs(front.x - 100) < 1e-9 && Math.abs(front.z - 90) < 1e-9, 'a spot in its own frame is turned with it');
     assert.deepEqual([spot.x, spot.z], [L.get('ship').x, L.get('ship').z]);
-    assert.equal(L.fits('pen', { x: 0, z: 0, turn: 0 }), false, 'not on top of the floor spots');
+    assert.equal(L.fits('pen', { x: 0, z: 0, turn: 0 }), false, 'not on top of the jeep’s square');
     assert.equal(L.fits('pen', { x: 700, z: 0, turn: 0 }), false, 'not out through the wall');
     const d = L.get('dock');
     assert.equal(L.fits('pen', { x: d.x, z: d.z, turn: 0 }), false, 'not on top of another building');
@@ -755,7 +742,7 @@ run({
     for (let k = 0; k < 60; k++) place.update(16);
     moveTo(s.rooms.pen, 0, 0);
     fire(emblem('confirm'), 'click');
-    assert.equal(s.force.active, true, 'it does not fit on the floor spots: the check mark does not set it down');
+    assert.equal(s.force.active, true, 'it does not fit over the jeep’s square: the check mark does not set it down');
     s.force.power = 1; // (a fresh Force bar: the frames so far add up to nearly a building's 10 s, S249)
     moveTo(s.rooms.pen, -500, 160);
     fire(emblem('confirm'), 'click');

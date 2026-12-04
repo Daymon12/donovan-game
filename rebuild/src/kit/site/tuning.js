@@ -28,9 +28,8 @@ export const TUNING = Object.freeze({
   scaffold: { inner: 42, outer: 103, aft: 69, bow: 157 + reach, front: 207 + reach, height: 72, rail: 30, ladderZ: 174 + reach, gap: 38,
     gangwayZ: 106 + reach, sill: 31 },
   pen: { x: -440, z: 160, width: 380, depth: 300 },
-  // Floor spots (the station's slots, S52): a grid of pads.
-  // Beside the ship, so the carry from a slot to a spot is all in one view (S94).
-  spots: { x: 60, z: -70, cols: 4, gap: 60, pad: 44, stand: 50, crateR: 20, fit: CARGO_SCALE },
+  // A crate on the floor (S111): how far off he stands to pick one up, and how wide a solid it is.
+  crate: { stand: 50, r: 20 },
   inspection: { pad: 36, gap: 44, offset: 52 },
   changing: { x: -20, z: 420 },
   // The jeep (S139): how big a solid it is, how far from it he climbs out, its chicken's rank (a veteran: it can drive, S183),

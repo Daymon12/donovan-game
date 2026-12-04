@@ -59,6 +59,6 @@ export function createTargets(scene, blockers = null, spots = TUNING.targets.at)
 export function addTargetTaps({ s, on, walk }) {
   on('target', { tap: ({ node }) => {
     s.jeepKit.gun.focus(node.target);
-    if (!s.jeepKit.driving) walk(standBy(node.position, TUNING.targets.r + TUNING.spots.stand));
+    if (!s.jeepKit.driving) walk(standBy(node.position, TUNING.targets.r + TUNING.crate.stand));
   } });
 }

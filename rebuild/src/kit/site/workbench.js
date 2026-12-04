@@ -20,7 +20,7 @@ const W = TUNING.workbench;
 // What each spot builds: its model, how wide it is to keep clear, how to build it and what then redraws.
 const BUILDINGS = {
   storage: { model: makeStorage, r: TUNING.storage.solid, build: buildStorage, drawn: s => s.storages.refresh() },
-  crate: { model: (scene, o) => makeCrate(scene, { count: 0, ...o }), r: TUNING.spots.crateR, build: buildCrate, drawn: s => s.cargo.refresh() },
+  crate: { model: (scene, o) => makeCrate(scene, { count: 0, ...o }), r: TUNING.crate.r, build: buildCrate, drawn: s => s.cargo.refresh() },
 };
 const KINDS = Object.keys(BUILDINGS);
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

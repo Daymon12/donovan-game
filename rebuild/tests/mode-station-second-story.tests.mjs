@@ -520,17 +520,16 @@ run({
     assert.equal(s.loading.nodes().length, s.save.ship.slots.filter(Boolean).length, 'and was stacked with the rest');
     assert.equal(byKind('slot').length, 0);
   },
-  'a crate lying close to a white circle is in that circle: a floor spot or a circle of the ship takes it; one far from any stays loose (S148)': () => {
-    const probe = enter().s, spot = probe.rooms.floor[2].position, ring = probe.layout.slot(0, probe.save.ship.slots.length);
+  'a crate lying close to a white circle of the ship is in the ship; one far from it stays loose, as on the old floor spots (S148, S250)': () => {
+    const probe = enter().s, spot = { x: 60, z: -70 }, ring = probe.layout.slot(0, probe.save.ship.slots.length);
     const save = newSave(), station = home.homeOf(save);
     const shipRocks = () => save.ship.slots.filter(x => x?.item === 'rock').reduce((n, x) => n + x.count, 0), before = shipRocks();
     home.looseOf(station).push({ item: 'rock', count: 1, x: spot.x + 20, z: spot.z + 10 }, { item: 'rock', count: 2, x: ring.x - 15, z: ring.z + 10 },
       { item: 'rock', count: 3, x: -600, z: -300 });
     const { s } = enter(save);
-    assert.equal(station.floor.slots[2]?.item, 'rock', 'the crate by the floor spot is on it');
     assert.equal(shipRocks(), before + 2, 'the one by the circle of the ship is in the ship');
-    assert.deepEqual(home.looseOf(station).map(c => c.x), [-600], 'only the one far from every circle is still loose');
-    assert.ok(s.rooms.floor.length > 0);
+    assert.deepEqual(home.looseOf(station).map(c => c.x), [spot.x + 20, -600], 'the others are still loose, where the floor spots were too');
+    assert.equal(s.scene?.nodes.filter(n => n.kind === 'spot').length ?? 0, 0);
   },
   'departing on foot parks an unattended jeep by the station circles and saves that spot (S152)': () => {
     const { s, save, scene, place, tap } = enter();

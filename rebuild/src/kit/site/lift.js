@@ -5,7 +5,7 @@
 // (S238), or goes back to its ring; the shovel paints the ground it floats over (S246) and the fence tool lays fences (S248).
 // The mechanic itself is in kit/controls/force.js.
 import {
-  fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
+  fromShip, intoShip, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
 } from '../../core/home.js';
 import { lightPad } from '../controls/touch.js';
 import { createGrid } from '../grid.js';
@@ -40,26 +40,23 @@ export function stationLifting({ game, s, scene = null }) {
     penDrop = at;
     return true;
   };
-  const freeSpots = () => s.rooms.floor.filter(n => here.floor.slots[n.spot] === null);
   const freeSlots = () => s.cargo.nodes().filter(n => n.kind === 'slot' && save.ship.slots[n.slot] === null);
   const L = s.layout;
   // On the ship: on it, or on (or close to) one of its circles while the bin is open: that is the circle it goes into.
   const nearCircle = pt => s.cargo.nodes().some(n => n.kind === 'slot' && far(pt, n.position) <= T.snap);
   const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || nearCircle(pt)
     || far(pt, L.get('ship')) <= TUNING.solid.ship.r + T.shipReach;
-  const floorClear = pt => !s.blockers.blocked(pt.x, pt.z) && !['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.spots.crateR, id))
-    && !['ship', 'station'].some(id => L.inTrailerSquare(pt, TUNING.spots.crateR, id));
+  const floorClear = pt => !s.blockers.blocked(pt.x, pt.z) && !['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.crate.r, id))
+    && !['ship', 'station'].some(id => L.inTrailerSquare(pt, TUNING.crate.r, id));
   const fitsCrate = pt => save.hands?.single || s.inspection.canPlace(pt);
 
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
   // floor is a place for a drag that lets go there, not for a tap (a tap there cancels).
   function crateWhere(pt, thing) {
-    const near = [...freeSpots(), ...freeSlots()].filter(n => far(pt, n.position) <= T.snap)
-      .sort((a, b) => far(pt, a.position) - far(pt, b.position))[0];
-    if (near?.kind === 'slot') return { kind: 'ship', move: () => backIntoShip(save, near.slot, here) };
-    if (near) return { kind: 'spot', move: () => fitsCrate(near.position) && ontoSpot(save, near.spot, here) };
+    const near = freeSlots().filter(n => far(pt, n.position) <= T.snap).sort((a, b) => far(pt, a.position) - far(pt, b.position))[0];
+    if (near) return { kind: 'ship', move: () => backIntoShip(save, near.slot, here) };
     if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
-    if (!floorClear(pt) || !s.inspection.clearance(pt, TUNING.spots.crateR)) return null;
+    if (!floorClear(pt) || !s.inspection.clearance(pt, TUNING.crate.r)) return null;
     return { kind: 'floor', move: () => fitsCrate(pt) && ontoFloor(save, pt, here) };
   }
 
@@ -111,7 +108,6 @@ export function stationLifting({ game, s, scene = null }) {
     const o = origin;
     if (!o) return false;
     if (o.kind === 'slot') return backIntoShip(save, o.i, here) || intoShip(save, lists, here);
-    if (o.kind === 'spot') return ontoSpot(save, o.i, here);
     if (o.kind === 'loose') return ontoFloor(save, o.at, here);
     if (o.kind === 'trailer-box') return loadTrailer(o.i);
     if (o.kind === 'backpack-ring') return intoBackpack(save, here, o.i);
@@ -137,7 +133,7 @@ export function stationLifting({ game, s, scene = null }) {
     return at;
   }
 
-  // The ring a floating thing would land on turns white (S114): the nearest free spot or ship slot within snap reach.
+  // The ring a floating thing would land on turns white (S114): the nearest free ship slot within snap reach.
   let hot = null;
   const grid = scene ? createGrid(scene) : null;
   // The shovel floating over the ground paints it like a brush (S246), with a dig each square; the fence tool lays fences (S248).
@@ -160,13 +156,12 @@ export function stationLifting({ game, s, scene = null }) {
     grid?.hide();
     if (building || jeeping || s.trailer.floating || s.tractor.floating || s.workbench.floating) return;
     const box = at && save.hands && !save.hands.who && !save.hands.single;
-    const spot = box && freeSpots().filter(n => far(at, n.position) <= T.snap).sort((a, b) => far(at, a.position) - far(at, b.position))[0];
     const show = box && !overTrailer(at) && !onShip(at);
-    const clear = !!spot || (show && floorClear(at) && s.inspection.clearance(at, TUNING.spots.crateR));
-    const opens = s.inspection.preview(show ? spot?.position ?? at : null, clear);
+    const clear = show && floorClear(at) && s.inspection.clearance(at, TUNING.crate.r);
+    const opens = s.inspection.preview(show ? at : null, clear);
     if (box) heldNode()?.setOpen(opens);
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
-    const places = save.hands?.who ? slots : [...freeSpots(), ...freeSlots()]; // (a chicken is never put on a spot)
+    const places = save.hands?.who ? slots : freeSlots();
     const pads = at ? places.filter(n => far(at, n.position) <= T.snap) : [];
     const cratePad = at && s.inspection.at(at);
     const target = cratePad ? (s.inspection.canPut(cratePad) ? cratePad : null)
@@ -211,10 +206,6 @@ export function stationLifting({ game, s, scene = null }) {
         from = L.slot(node.slot, save.ship.slots.length);
         origin = { kind: 'slot', i: node.slot };
         ok = fromShip(save, node.slot, here);
-      } else if ((kind === 'crate' || kind === 'loose-item') && node.spot !== undefined) {
-        from = s.rooms.floor[node.spot].position; // (a crate on a circle is placed relative to it: its own position is not the floor's)
-        origin = { kind: 'spot', i: node.spot };
-        ok = fromSpot(save, node.spot, here);
       } else if (kind === 'crate' || kind === 'loose-item') {
         origin = { kind: 'loose', at: { x: node.position.x, z: node.position.z } };
         ok = fromFloor(save, node.loose, here);

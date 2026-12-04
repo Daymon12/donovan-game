@@ -1,5 +1,5 @@
 // Home: moving things around in your station by hand (S52, S38, S6, S35). The player carries one thing at a time
-// (save.hands): a crate taken out of a ship slot or off a floor spot, or off the open floor, or a chicken picked up from the pen. Carried
+// (save.hands): a crate taken out of a ship slot or off the open floor, or a chicken picked up from the pen. Carried
 // things are kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
 // first (guardrail G19): in a station you are not a member of, you can do nothing. The pen's room is a rule (G10).
 import { RULES } from './rules.js';
@@ -38,7 +38,7 @@ export function intoShip(save, lists, station = homeOf(save)) {
   return true;
 }
 
-// Crates left on the open floor, not on a spot (S111): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
+// Crates left on the open floor (S111; there are no floor spots, S250): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
 export const looseOf = station => (station.floor.loose ??= []);
 // (A single piece, like a log, lies on the floor without taking a crate's place.) A crate built at a workbench (S231) is made: emptied
 // on the floor it stays there as an empty crate, { item: null, count: 0, made: true }, which only moves about on the ground.
@@ -171,37 +171,14 @@ export function backIntoShip(save, i, station = homeOf(save)) {
   return true;
 }
 
-// Floor spot i (a station slot): set a crate down on an empty spot, or pick one up. Chickens live in the pen, not on spots.
-export function ontoSpot(save, i, station = homeOf(save)) {
-  const held = save.hands;
-  if (!canAct(save, station) || !held?.item || held.who || held.tool || station.floor.slots[i] !== null) return false;
-  station.floor.slots[i] = { ...held };
-  save.hands = null;
-  return true;
-}
-
-// A loose crate lying near a circle goes into it (S148): onto floor spot i when it is empty, or into the ship when it has room.
-// Both return whether it moved (a crate that does not fit stays where it is).
-export function looseOnto(save, i, spot, station = homeOf(save)) {
-  const crate = looseOf(station)[i];
-  if (!canAct(save, station) || !crate?.item || crate.tool || station.floor.slots[spot] !== null) return false;
-  station.floor.slots[spot] = { item: crate.item, count: crate.count, ...(crate.single ? { single: true } : {}) };
-  looseOf(station).splice(i, 1);
-  return true;
-}
-
+// A loose crate lying near one of the ship's circles goes into the ship when it has room (S148). Returns whether it moved (a crate
+// that does not fit stays where it is).
 export function looseIntoShip(save, lists, i, station = homeOf(save)) {
   const crate = looseOf(station)[i];
   if (!canAct(save, station) || !crate?.item || crate.tool) return false;
   if (put(structuredClone(save.ship), lists, crate.item, crate.count, { single: crate.single }) !== 0) return false;
   put(save.ship, lists, crate.item, crate.count, { single: crate.single });
   looseOf(station).splice(i, 1);
-  return true;
-}
-
-export function fromSpot(save, i, station = homeOf(save)) {
-  if (!canAct(save, station) || save.hands || !station.floor.slots[i]) return false;
-  save.hands = take(station.floor, i);
   return true;
 }
 
@@ -297,12 +274,11 @@ export function intoPen(save, station = homeOf(save)) {
   return true;
 }
 
-// Throwing away (S79, S28): empties ship slot i or floor spot i for good. Never a chicken: each one is someone (G9).
+// Throwing away (S79, S28): empties ship slot i or loose crate i on the floor for good. Never a chicken: each one is someone (G9).
 export function throwAway(save, lists, where, i, station = homeOf(save)) {
   if (!canAct(save, station)) return false;
   if (where === 'floor') return !!looseOf(station).splice(i, 1).length;
-  const box = where === 'ship' ? save.ship : where === 'spot' ? station.floor : null;
-  return !!box && drop(box, lists, i);
+  return where === 'ship' && drop(save.ship, lists, i);
 }
 
 // The changing room (S55): the next look in the skins list.

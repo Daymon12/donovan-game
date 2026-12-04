@@ -43,7 +43,7 @@ export const padCargo = (scene, lists, save, slot) => (slot.who ? henCrate(scene
 
 // layout: where the ship stands (its row of slots is in front of it, layout.js).
 // binOpen(): whether the ship's cargo bin is open: its circles show only then (S129).
-export function createCargo(scene, { lists, save, station, player, spots, layout, binOpen = () => true }) {
+export function createCargo(scene, { lists, save, station, player, layout, binOpen = () => true }) {
   let shown = [];
   // Its chickens are out on the planet (S216): the empty box waits on its circle for them.
   const out = i => save.chickens.some(c => c.at === 'station' && c.roam?.station === station.id && c.roam.box === i);
@@ -64,16 +64,6 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     item.kind = null; // (a tap on it is a tap on its slot)
     pad.item = item;
   });
-  const crates = () => station.floor.slots.forEach((slot, i) => {
-    if (!slot) return;
-    const crate = thing(scene, lists, save, slot);
-    crate.parent = spots[i];
-    crate.scaling.setAll(TUNING.spots.fit); // (inside its circle)
-    crate.position.set(0, 2, 0);
-    crate.spot = i;
-    if (slot.single) crate.kind = 'loose-item';
-    shown.push(crate);
-  });
   // Crates left on the open floor, each where it was set down (S111). node.loose is its place in the station's list.
   const loose = () => looseOf(station).forEach((c, i) => {
     const crate = thing(scene, lists, save, c);
@@ -92,7 +82,7 @@ export function createCargo(scene, { lists, save, station, player, spots, layout
     item.kind = 'held';
     shown.push(item);
   };
-  const refresh = () => { clear(); pads(); crates(); loose(); held(); };
+  const refresh = () => { clear(); pads(); loose(); held(); };
   // A slot's thing leaves its circle (the loading animation carries it off from there), or comes back.
   const showItem = (i, on) => shown.find(n => n.kind === 'slot' && n.slot === i)?.item?.setEnabled(on);
   // The ship is held in the air at pose ({ x, z, turn }): its circles, and what is in them, move with it.

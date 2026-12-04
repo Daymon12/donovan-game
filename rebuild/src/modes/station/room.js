@@ -1,12 +1,11 @@
 // The station's room: the floor, low walls, space outside, and one builder per station room in the rooms list
 // (guardrail G8: the station builds what the list holds; adding a room is a list entry plus its builder here).
-// Each room is a node with a kind, so the action map knows what a tap on it means: the pen, the floor spots, the
+// Each room is a node with a kind, so the action map knows what a tap on it means: the pen, the
 // changing room and the co-op dock (the farm's Ship Dock, empty until co-op, S50, S95).
 import { modelRoot, place, glow } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 import { IDS } from '../../kit/site/layout.js';
 import { GATE } from '../../kit/site/dock.js';
-import { buildSpots } from '../../kit/site/spots.js';
 
 const M = () => BABYLON.MeshBuilder;
 
@@ -60,8 +59,6 @@ function buildPen(scene) {
   root.kind = 'pen';
   return root;
 }
-
-// The floor spots: one pad per slot of the station's floor container. spot.spot is its slot number.
 
 // The changing room (S55): a booth you run into to change your look.
 function buildChanging(scene) {
@@ -126,7 +123,7 @@ function buildDock(scene) {
 }
 
 // Builders by room id. The station builds a room for every entry in the rooms list that has a builder.
-export const ROOM_BUILDERS = { pen: buildPen, floor: buildSpots, 'changing-room': buildChanging, dock: buildDock };
+export const ROOM_BUILDERS = { pen: buildPen, 'changing-room': buildChanging, dock: buildDock };
 
 // layout: where each building stands (layout.js); the builders make each one around its own origin and it is put there.
 export function buildRoom(scene, lists, station, layout) {

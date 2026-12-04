@@ -5,7 +5,7 @@
 import { run, assert, newSave, lists, RULES, enter, visit, touch, chop, edgeTree, logs, steps, within, forceDrag } from './helpers/farm-world.mjs';
 
 const { backpackOf, hasTool, onBench, fromBench, intoBackpack, outOfBackpack, dropHeld } = await import('../src/core/tools.js');
-const { looseOf, ontoSpot, intoShip, putBoxItem, canPutBoxItem } = await import('../src/core/home.js');
+const { looseOf, intoShip, putBoxItem, canPutBoxItem } = await import('../src/core/home.js');
 const { buildStorage, intoStorage, choppedOf } = await import('../src/core/storage.js');
 const { packTrailer, trailerOf } = await import('../src/core/trailer.js');
 
@@ -116,11 +116,11 @@ run({
     assert.ok(fromBench(save, lists, 'shovel', home));
     assert.equal(trailerOf(save, home).slots.some(b => b?.item === 'shovel'), false);
   },
-  'a tool is never cargo: not into the ship, a floor spot, a storage or a crate; dropped with room in the backpack it goes there (S236, S235)': () => {
+  'a tool is never cargo: not into the ship, a storage or a crate; dropped with room in the backpack it goes there (S236, S235)': () => {
     const save = newSave(), home = save.stations[0];
     assert.ok(fromBench(save, lists, 'axe', home));
     save.ship.slots[0] = null;
-    assert.equal(intoShip(save, lists, home) || ontoSpot(save, 0, home), false);
+    assert.equal(intoShip(save, lists, home), false);
     buildStorage(save, home, { x: 0, z: 0 });
     assert.equal(intoStorage(save, home, 0), false);
     const crate = { item: null, count: 0, made: true, x: 9, z: 9 };

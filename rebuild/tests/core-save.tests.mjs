@@ -149,7 +149,7 @@ run({
     const save = fromLegacy({}, lists);
     assert.equal(save.wallet.stars, RULES.startingStars);
     assert.equal(save.ship.slots.length, RULES.shipSlotsDefault);
-    assert.equal(save.stations[0].floor.slots.length, RULES.stationSpotsAtFirst);
+    assert.deepEqual(save.stations[0].floor, { loose: [] }, 'no floor spots (S250)');
     assert.deepEqual(save.chickens, []);
   },
   'every save key in the old game is imported': () => {
@@ -217,7 +217,7 @@ run({
     const save = upgrade(old), floor = save.stations[0].floor;
     const total = list => list.filter(Boolean).reduce((n, c) => n + c.count, 0);
     assert.equal(save.ship.slots.length, 6);
-    assert.equal(total(save.ship.slots) + total(floor.slots) + total(floor.loose), total(old.ship.slots) + total(old.stations[0].floor.slots));
+    assert.equal(total(save.ship.slots) + total(floor.loose), total(old.ship.slots));
   },
   'version 9 keeps the planets’ docks, none at first (S217)': () => {
     const old = load(lists, fakeStorage());
@@ -226,6 +226,17 @@ run({
     assert.deepEqual(upgrade(old).sites, {});
     const kept = upgrade({ ...old, sites: { dock: { id: 'dock' } } });
     assert.deepEqual(kept.sites, { dock: { id: 'dock' } });
+  },
+  'version 11 takes the floor spots away, with the crates on them, on the station and the planets’ docks; loose crates stay (S250)': () => {
+    const old = load(lists, fakeStorage());
+    old.version = 10;
+    const spotted = () => ({ slots: [{ item: 'rock', count: 2 }, null], loose: [{ item: 'log', count: 1, x: 5, z: 6, single: true }] });
+    old.stations[0].floor = spotted();
+    old.sites = { dock: { id: 'dock', floor: spotted() } };
+    const save = upgrade(old), loose = [{ item: 'log', count: 1, x: 5, z: 6, single: true }];
+    assert.deepEqual(save.stations[0].floor, { loose });
+    assert.deepEqual(save.sites.dock.floor, { loose });
+    assert.equal(save.version, VERSION);
   },
   'version 10 parks the tractor in the station once, and never makes a second one (S218)': () => {
     const old = load(lists, fakeStorage());
