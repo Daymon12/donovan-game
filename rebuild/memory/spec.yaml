@@ -2742,6 +2742,14 @@ ideas:
     want: "With nobody to chase, zombies wander: they walk into the trees and back out, and some dig up out of the ground and walk off into the trees, so the area always looks alive"
     questions: "answered 2026-12-04: this is what they do when they have no one to chase; open: when he comes close, do they come after him (old game: they chase the nearest one)?"
     seen_when: "stand at the edge of the zombie area and watch: zombies walk in and out of the trees and new ones dig up and walk off"
+  - id: S285
+    said: "also enemies should have a variable what can they hurt. chickens is one of the options, buildings is another."
+    date: 2026-12-04
+    area: assets
+    kind: feature
+    status: shaped
+    want: "Every enemy has a setting for what it can hurt, ticked from a list (chickens, buildings, and more later); the enemies group's standard is that each member says what it can hurt, and the code asks it (can it hurt chickens?) instead of naming zombie types; S278 (wrecking buildings) and S279 (chickens) then decide how"
+    questions: "A group change (S267): add 'says what it can hurt' as a standard of enemies, reaching zombies and all four types: yes?; Is the player (and the jeep) on the list too, or are they always hurtable?; Which zombie types tick which: say normal and fast hurt chickens, the two bosses hurt buildings, or all of them both?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
