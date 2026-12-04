@@ -2283,9 +2283,10 @@ ideas:
     date: 2026-12-03
     area: inventory
     kind: feature
-    status: shaped
-    want: "He has a backpack with 5 places, only for tools (the axe, shovel, pickaxe, and a gun), one tool a place: a long press on him opens 5 white rings round him, and a tool goes into a ring and comes back out"
-    questions: "answered 2026-12-03: only tools (a gun too), one a ring; still open: Does the backpack go with him everywhere (home and other planets)?; Is the gun the jeep's gun or a new one he carries?"
+    status: agreed
+    want: "He has a backpack with 5 places, only for tools (the axe, shovel, pickaxe, and a gun he carries, S240), one tool a place: a long press on him opens 5 white rings round him, and a tool goes into a ring and comes back out. He always has it, and what is in it, everywhere"
+    questions: "answered 2026-12-03: only tools (a gun too), one a ring; he always has his backpack and what is in it; the gun is a new one he carries"
+    seen_when: "long press on him: 5 white rings; put the axe in one, go home and come back: it is still in his backpack"
   - id: S237
     said: "the ax, shovel, and pick all occupy a space. You dont have to have all of them."
     date: 2026-12-03
@@ -2300,17 +2301,27 @@ ideas:
     date: 2026-12-03
     area: inventory
     kind: rule
-    status: shaped
-    want: "A tool set down stays where it was left, on the ground while he works or in the trailer"
-    questions: "answered 2026-12-03: the point is to keep it near while working, or set it in the trailer; still open: When he leaves the planet without it, does it go back to the bench by itself, or stay there until he calls it back at a bench (S239)?"
+    status: agreed
+    want: "A tool set down stays where it was left, on the ground while he works or in the trailer, even after he leaves the planet (changed 2026-12-03: it does not go back to the bench by itself; he calls it back at a bench, S239)"
+    questions: "answered 2026-12-03: keep it near while working, or set it in the trailer; it stays where it was"
+    seen_when: "set the shovel down on chicken planet, fly home and back: it lies where he left it"
   - id: S239
     said: "if you loose it you can always spawn it to the tool bench. Meaning any tool bench you can spawn your weapons."
     date: 2026-12-03
     area: inventory
     kind: feature
+    status: agreed
+    want: "Every dock's workbench is a spawn point for his tools and weapons: one he does not have shows there, free; when he takes it from the bench it vanishes from wherever it was left (the ground, the trailer, another planet), so there is still only one"
+    questions: "answered 2026-12-03: the bench is a spawn point; free; it vanishes from where it was when he grabs it at the bench"
+    seen_when: "leave the axe on chicken planet, go home and take the axe at the station's bench: it is in his hands, and on chicken planet it is gone"
+  - id: S240
+    said: "the gun is a new one he can carry"
+    date: 2026-12-03
+    area: inventory
+    kind: feature
     status: shaped
-    want: "At any dock's workbench he can call back a tool or weapon he has lost: it appears at that bench (there is still only one of it)"
-    questions: "Does calling it back take it from wherever it was left (the ground, the trailer, another planet)?; Does it cost anything?"
+    want: "A gun he carries himself (not the jeep's), kept in a backpack place like a tool"
+    questions: "What does it shoot, and at what (the targets, zombies on their planet)?; Does he have it from the start (on the bench), or get it later?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
