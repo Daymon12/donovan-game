@@ -3020,6 +3020,24 @@ ideas:
     area: chickens
     kind: change
     status: raw
+  - id: S317
+    said: "the chicken pen should have the watering pale and chicken food trough in there. So you dont need to put those things in the barn. trying to simplify it."
+    date: 2026-12-04
+    area: chickens
+    kind: change
+    status: raw
+  - id: S318
+    said: "The pen takes care of the chickens as a hole. build and they are ready to make chickens."
+    date: 2026-12-04
+    area: chickens
+    kind: rule
+    status: raw
+  - id: S319
+    said: "The military and the school are in the barn."
+    date: 2026-12-04
+    area: farm
+    kind: change
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
