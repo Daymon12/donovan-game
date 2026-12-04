@@ -2647,7 +2647,7 @@ ideas:
     kind: feature
     status: agreed
     want: "The four zombie types from the old game: the normal one (slow, shuffles), the fast one (thin, orange shirt), the medium boss (old big zombie, 1.25 times as big) and the big boss (2.2 times as big, about jeep-sized)"
-    questions: "answered 2026-12-04: keep the normal, the one that goes faster, the medium size boss and the big boss; open: how many of each roam the zombie area (old waves: fast ones 15% at first, up to 60%; three medium bosses; one big boss)?"
+    questions: "answered 2026-12-04: keep the normal, the one that goes faster, the medium size boss and the big boss; how many: the owner left it to Claude, 'what a game would do' (2026-12-04): Claude's pick, from the old waves (fast ones 15-60%, three medium bosses, one boss): about 12 in the open at once, mostly normal (about 8), a few fast (about 3), one medium boss, and one big boss that is rarer (out every few minutes, not always); one that bursts is replaced from the ground or the trees after a while; numbers go in tuning.js so they are easy to change"
     seen_when: "in the zombie area all four can be seen: normal, fast, medium boss, big boss"
   - id: S274
     said: "There were alot of rules and things like hp."
@@ -2733,7 +2733,7 @@ ideas:
     kind: feature
     status: agreed
     want: "Chicken planet gets a zombie area of its own: a patch cut out of the trees and brought down to the ground, with zombies already walking around in it from the start (no waves, no night, no switches yet)"
-    questions: "open: where on chicken planet does it go (which side, how far from the ship and pen) and how big?; can zombies leave the area and come after him, or do they stay in it?"
+    questions: "answered 2026-12-04: about 500 ft from the yard, far enough to be out of view so the zombies can be tested; about as big as the dirt yard (tuning.js yard: 17 by 15 squares of 60); feet set by the player's height (about 5.5 ft, as in the old game); open: can zombies leave the area and come after him, or do they stay in it until they see the ship (S286, S288)?"
     seen_when: "land on chicken planet and walk to the zombie area: a clearing in the trees with zombies already walking about in it"
   - id: S284
     said: "going in and out of the trees or digging up and walking out into the trees. just like what do they do when they dont have anyone to chase."
@@ -2785,8 +2785,8 @@ ideas:
     area: assets
     kind: rule
     status: agreed
-    want: "Buildings and vehicles can be damaged: each has a life that enemies' weapons take down, and at none it is wrecked; it is one group standard (can be damaged), so every building and every vehicle gets it in the same commit, trees later; being damaged in the sky (the ship flying) waits for an enemy that reaches the sky (S287)"
-    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; open: how many hits does each take (old jeep and turret trailer: 10 bars), and what does a wrecked building leave (gone, a broken pile to repair, the storage spills what it holds)?"
+    want: "Buildings and vehicles can be damaged: each has a life set by its size (a crate 20, a storage 50, a barn 200; a ship dock is big like a barn) that enemies' weapons take down; at none it blows up and nothing is left after the explosion; it is one group standard (can be damaged), so every building and every vehicle gets it in the same commit, trees later; being damaged in the sky (the ship flying) waits for an enemy that reaches the sky (S287)"
+    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; answered 2026-12-04: damage depends on size: crate 20, storage 50, barn 200; a wrecked building blows up and shows nothing after the explosion; open: a crate is in the items group, so is 'can be damaged' on items too (a group change reaching log, rock and crates)?; how much does one zombie hit take off (the old game: one bar of the jeep's 10 every 0.9 s)?; the life of the others (pen, changing room, co-op dock, jeep, trailer): from their size?; does what is inside a wrecked storage or crate blow up with it?"
     seen_when: "a test walks every building and vehicle through 'can be damaged': each loses life when hit and is wrecked at none; nothing in the sky loses life"
   - id: S290
     said: "army chickens can be tought in the military base to shoot. they where army hats. You can teach a chicken to help with chores by bring them to the barn. they get a straw hat. You have to water and feed the hay (all of this is in the code for the old game we will bring it over when it comes to chickens.)"
