@@ -2972,6 +2972,42 @@ ideas:
     questions: "answered 2026-12-04; open: what makes them discover the yard later?"
     seen_when: "watch the yard a long while, flying over it too: no zombie ever comes; a test runs the horde for minutes and none passes the edge of their range"
     step: R6
+  - id: S309
+    said: "lets build the building that the chickens use. barn (red typical barn shape bigger than the school)"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: raw
+  - id: S310
+    said: "school blue"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: raw
+  - id: S311
+    said: "military same size as school (a little green building and some targets that look like bow and arrow targets near it)"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: raw
+  - id: S312
+    said: "if you long press the barn you can build a water trough, seed bags there will be other types so you have to click again to choose what one."
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: raw
+  - id: S313
+    said: "the first is chicken hay (chicken hay, you have to put it on dirt - drag it and drop it by painting"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: raw
+  - id: S314
+    said: "water using a stream or watering trough, let it grow cut it and put it in there food trough"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
