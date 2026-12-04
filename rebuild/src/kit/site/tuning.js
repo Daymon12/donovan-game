@@ -47,7 +47,7 @@ export const TUNING = Object.freeze({
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.
   solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, boothH: 110, penGap: 100, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
-  hands: { y: 18, z: 28, scale: 0.7 },
+  hands: { y: 18, z: 28, scale: 0.7, drop: 22 }, // (drop: how far in front of his feet a tap on him sets a thing down, S235)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
   henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },
   // Hopping out of their boxes and back in on a planet (S216): ms between one chicken and the next, how long a hop takes and how high
@@ -89,8 +89,11 @@ export const TUNING = Object.freeze({
   // A storage (S230): how big it is (double a crate), how big a solid, and how far from it he stands to use it.
   storage: { w: 78, d: 42, h: 36, solid: 30, stand: 55 },
   // The dock's workbench (S234): where it stands beside the ship (in the ship's frame: past its side, along it), how big a solid, how
-  // far in front of it its building models stand on their white spots and how far apart, and how big a model is.
-  workbench: { side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45 },
+  // far in front of it its building models stand on their white spots and how far apart, and how big a model is; where his tools lie
+  // on its top (S237) and how far apart, and how far in front of it he stands to take one.
+  workbench: { side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45, toolX: -26, toolGap: 8, reach: 25 },
+  // His backpack's rings (S236): how far round him they stand, how big a ring, and how big a tool on it.
+  backpack: { r: 50, pad: 34, model: 1 },
   // A fence section (S229): how long and tall it is, and how big a solid.
   fence: { w: 60, h: 30, solid: 22 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },

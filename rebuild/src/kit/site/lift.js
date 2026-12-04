@@ -1,7 +1,8 @@
 // What the station lets the force lift and where things may land (S111, S112, S122): the rules the kit's force asks for. A
 // crate, veteran chicken, vehicle or building can be moved on the station floor. Cargo can also go into the ship or trailer.
 // Young chickens on the floor run from the Force. A log or a loose piece let go on a storage goes in (S233); a building from the
-// workbench is set down where it is let go (S234). The mechanic itself is in kit/controls/force.js.
+// workbench is set down where it is let go (S234). A tool lifted out of his backpack's ring is set down on the ground or in the trailer
+// (S238), or goes back to its ring. The mechanic itself is in kit/controls/force.js.
 import {
   fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
 } from '../../core/home.js';
@@ -11,6 +12,7 @@ import { snapLoose } from './snap.js';
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';
 import { intoStorage } from '../../core/storage.js';
+import { intoBackpack, outOfBackpack } from '../../core/tools.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
@@ -110,6 +112,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (o.kind === 'spot') return ontoSpot(save, o.i, here);
     if (o.kind === 'loose') return ontoFloor(save, o.at, here);
     if (o.kind === 'trailer-box') return loadTrailer(o.i);
+    if (o.kind === 'backpack-ring') return intoBackpack(save, here, o.i);
     if (o.kind === 'crate-item') {
       const ok = returnBoxItem(save, o.source, here);
       return o.source.trailer ? updateTrailer(ok) : ok;
@@ -198,6 +201,9 @@ export function stationLifting({ game, s, scene = null }) {
         from = node.getAbsolutePosition?.() ?? s.trailer.position();
         origin = { kind, i };
         ok = updateTrailer(unpackTrailer(save, here, i));
+      } else if (kind === 'backpack-ring') {
+        origin = { kind, i: node.ring };
+        ok = outOfBackpack(save, node.ring, here);
       } else if (kind === 'crate-item') {
         const source = s.inspection.take(node, { force: true });
         if (!source) return null;

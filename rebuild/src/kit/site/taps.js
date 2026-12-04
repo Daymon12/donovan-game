@@ -2,12 +2,14 @@
 // through core/home.js and is saved at once. Tap the ship with empty hands to climb in, tap anywhere to climb out
 // (S51). Hold a crate or a chicken and the force lifts it to drag or place. A move that
 // cannot happen shakes the thing that refused it (feel.js). Press and hold the floor and the jetpack follows the finger
-// (S101, the kit's one way, the same in every place).
+// (S101, the kit's one way, the same in every place). A tap on him sets down what he holds (S235); a long press on him opens his
+// backpack (S236).
 import { addTouch } from '../controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
 import { fromShip, intoShip, ontoSpot, fromSpot, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
 import { inPen, penRoute, standBy } from './solids.js';
 import { leadsFlock } from '../../core/chickens.js';
+import { dropHeld } from '../../core/tools.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../controls/force.js';
@@ -69,8 +71,17 @@ function addCarryTaps({ on, save, s, walker, done, walk, toPen, sound }) {
     done(ok, s.rooms.pen);
     return true;
   };
-  on('held', { tap: putLeaderDown });
-  return { putLeaderDown, floorTap: point => save.hands?.who && (!leaderHeld() || inPen(point, s.layout)) ? toPen(point) : walk(point) };
+  // Whatever else he holds is set down at his feet, a tool into his backpack while it has room (S235).
+  const putDown = () => {
+    if (putLeaderDown()) return true;
+    if (!save.hands || s.force.active || walker.climbing) return false;
+    walker.stop();
+    const p = s.player.position, turn = s.player.rotation.y, d = TUNING.hands.drop;
+    done(!!dropHeld(save, { x: p.x + Math.sin(turn) * d, z: p.z + Math.cos(turn) * d }, s.station), s.player);
+    return true;
+  };
+  on('held', { tap: putDown });
+  return { putLeaderDown: putDown, floorTap: point => save.hands?.who && (!leaderHeld() || inPen(point, s.layout)) ? toPen(point) : walk(point) };
 }
 
 function nearThings(s, point) {
@@ -130,7 +141,8 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
   const pickUp = ({ node }) => go(toward(node.position, s.player.position, TUNING.spots.stand),
     () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
   // A log is picked up with one tap (S223); a loose crate opens with a tap and is picked up with a double tap.
-  on('loose-item', { tap: target => target.node.item === 'log' && pickUp(target), doubleTap: crate, hold: lift }); // (a log: one tap, S223)
+  const single = ({ node }) => node.item === 'log' || !!(lists.has('items', node.item) && lists.get('items', node.item).tool);
+  on('loose-item', { tap: target => single(target) && pickUp(target), doubleTap: crate, hold: lift }); // (a log or a tool: one tap, S223)
   const moveCrateItem = ({ node }) => go(node, () => {
     const source = save.hands ? s.inspection.put(node) : s.inspection.take(node);
     if (source?.trailer) s.trailer.refresh();
@@ -214,7 +226,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addJeepTaps({ s, walker, on, force });
   addTractorTaps({ s, walker, on, force });
   addTargetTaps({ s, on, walk });
-  s.chop = addChopping({ s, game, walker, on, trees: s.trees });
+  s.chop = addChopping({ scene, s, game, walker, on, trees: s.trees });
   addBuildTaps({ s, on, go, force });
   on('door', { tap: ({ node }) => !s.jeepKit.driving && s.doors.open(node) }); // (it opens from anywhere: testing, S208)
   on('dock', { hold: ({ gesture }) => lifting('dock')({ gesture }) });
@@ -227,6 +239,10 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     }),
   });
   addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving }), force);
+  // A long press on him opens his backpack (S236: in place of the jetpack's, which a long press on the ground still lights).
+  actions.on('person', { hold: () => !s.aboard && !s.jeepKit.driving && s.backpack.toggle() }); // (only the hold: its tap stays)
+  const liftTool = ({ node, gesture }) => node.occupied && force.begin({ kind: node.kind, node }, gesture);
+  on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), hold: liftTool });
   const handle = actions.handle;
   actions.handle = gesture => (!s.exiting || gesture.type === 'pinch' ? handle(gesture) : null);
   return actions;

@@ -1,0 +1,72 @@
+// The farm test world shared by the farm's wood and tools tests: visit() lands him at chicken planet's dock and walks him onto the
+// yard; touch() puts a finger on a thing; forceDrag() moves one with the Force; chop() fells the tree at the yard's edge, his axe
+// taken into his backpack first (he must have it, S237).
+import { run, assert, newSave, lists, RULES, enter } from './station-world.mjs';
+
+export { run, assert, newSave, lists, RULES, enter };
+const { storagesOf } = await import('../../src/core/storage.js');
+const { intoBackpack, hasTool, fromBench } = await import('../../src/core/tools.js');
+const farm = (await import('../../src/modes/farm/index.js')).default;
+
+export const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
+export function visit(save = newSave()) {
+  const scene = new BABYLON.Scene({}), place = farm.make(), kept = [];
+  const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
+  place.enter({ scene, canvas: {}, game, cleanup: () => {} });
+  steps(place, 3000); // (out of light speed and flying: he lands at the dock to walk about)
+  const s = place.parts;
+  for (let i = 0; i < 3000 && s.flight.state !== 'docked'; i++) {
+    if (i % 30 === 0) s.flight.goTo(s.layout.get('ship'));
+    place.update(16);
+  }
+  steps(place, 1500);
+  if (s.aboard) s.climbInto(false);
+  steps(place, 600);
+  s.walker.stop();
+  s.player.position.set(s.plan.yard.right - 120, 0, 0); // (down off the scaffold, on the yard near its right edge)
+  steps(place, 10);
+  return { scene, place, s, save, kept };
+}
+export const within = (m, n) => { for (let p = m; p; p = p.parent) if (p === n) return true; return false; };
+// A finger on node (or a mesh named mesh) at point: type is tap, doubleTap or hold.
+export function touch({ scene, place, s }, type, node, point = node.position, frames = 500) {
+  const mesh = typeof node === 'string' ? scene.meshes.find(m => m.name === node) : scene.meshes.find(m => within(m, node));
+  scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: { x: point.x, y: point.y ?? 0, z: point.z } };
+  s.actions.handle({ type, x: 5, y: 5 });
+  steps(place, frames);
+}
+export function forceDrag(world, node, point) {
+  const { scene, place, s } = world;
+  touch(world, 'hold', node, node.getAbsolutePosition?.() ?? node.position, 30);
+  for (const [dx, dz] of [[40, 30], [0, 0]]) {
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: point.x + dx, y: 0, z: point.z + dz } };
+    s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
+    steps(place, 120);
+  }
+  s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+  steps(place, 60);
+}
+// The tree nearest the middle of the yard's right edge: he can walk up to it from the yard.
+export function edgeTree(s) {
+  const { yard } = s.plan;
+  return s.plan.trees.filter(t => t.x > yard.right && t.z < yard.back && t.z > yard.front)
+    .sort((a, b) => Math.hypot(a.x - yard.right, a.z) - Math.hypot(b.x - yard.right, b.z))[0];
+}
+export const logs = s => s.cargo.nodes().filter(n => n.kind === 'loose-item' && n.item === 'log');
+export function chop(world) {
+  const { save, station } = world.s;
+  if (!hasTool(save, 'axe')) assert.ok(fromBench(save, lists, 'axe', station) && intoBackpack(save, station), 'his axe');
+  const tree = edgeTree(world.s);
+  touch(world, 'tap', 'pine', { x: tree.x, y: 60, z: tree.z }, 900);
+  return tree;
+}
+// A storage already built here holding n logs (the free one used up).
+export function stock(s, n) {
+  storagesOf(s.station).push({ x: -300, z: -300, turn: 0, slots: [{ item: 'log', count: n }] });
+  s.station.freeStorageUsed = true;
+  s.storages.refresh();
+}
+export const bench = (world, building) => {
+  if (!world.s.workbench.open) touch(world, 'tap', world.s.workbench.node);
+  return world.s.workbench.models().find(n => n.building === building);
+};

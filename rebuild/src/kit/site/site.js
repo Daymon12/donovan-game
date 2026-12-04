@@ -41,6 +41,7 @@ import { createHatch } from './hatch.js';
 import { createStorages } from './storage.js';
 import { createWorkbench } from './workbench.js';
 import { createFences } from './fences.js';
+import { createBackpack } from './backpack.js';
 import { TUNING } from './tuning.js';
 
 function buildGround(scene, game, { ground, site }) {
@@ -84,6 +85,7 @@ function addParts(scene, game, s, walker, { targets, hensHop }) {
   s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
   s.storages = createStorages(scene, s, game); // (S230)
   s.fences = createFences(scene, s); // (S229)
+  s.backpack = createBackpack(scene, s, game); // (S236)
   s.workbench = createWorkbench(scene, s, game); // (every dock's, S234)
 }
 
@@ -119,6 +121,7 @@ export function updateSite(s, follow, dtMs) {
   s.tractor.update(dtMs);
   s.chop?.update(dtMs);
   s.workbench.update();
+  s.backpack.update();
   s.parkingPads.update();
   for (const part of [s.flight, s.loading, s.hatch, s.pen, s.targets, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
   s.jeepHen.update();

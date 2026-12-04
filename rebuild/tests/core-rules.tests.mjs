@@ -15,6 +15,7 @@ import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
 import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild } from '../src/core/storage.js';
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip, ontoSpot } from '../src/core/home.js';
+import { backpackOf, fromBench, intoBackpack } from '../src/core/tools.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -180,6 +181,15 @@ const tests = {
     assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 1 }));
     assert.deepEqual(fencesOf(station), [{ x: 60, z: 0, turn: 1 }]);
     assert.equal(logsIn(station), 0);
+  },
+  'backpackRings: his backpack has this many rings, one tool in each, and takes no more (S236)': () => {
+    const save = newSave(), station = save.stations[0];
+    assert.equal(backpackOf(save).length, RULES.backpackRings);
+    for (const id of ['axe', 'shovel', 'pickaxe']) assert.ok(fromBench(save, lists, id, station) && intoBackpack(save, station));
+    assert.deepEqual(backpackOf(save).filter(Boolean), ['axe', 'shovel', 'pickaxe']);
+    backpackOf(save).fill('axe');
+    save.hands = { item: 'shovel', count: 1, single: true, tool: true };
+    assert.equal(intoBackpack(save, station), false, 'full');
   },
   'a thing taken out of a ship slot goes back into that same slot, never joining another stack; a taken slot refuses it (S118)': () => {
     const save = newSave();

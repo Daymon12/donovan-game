@@ -4,10 +4,13 @@
 // on a coloured model lifts a full-size one with the Force; dragged out and let go on clear ground, it is built there (lift.js asks
 // lift, placeLifted and finishLift, like the tractor's). Its spots, side by side: the storage (S230), an empty crate set down on the
 // ground (5 logs, S231, refused with a shake when the ground has its RULES.looseAtFirst crates) and a fence section (1 log, S229, anywhere
-// clear). createWorkbench(scene, s, game) gives its parts.
+// clear). His tools he does not have lie on the bench too (S237, S239: every bench is a spawn point for them); a tap on one and he
+// walks over and takes it, wherever it was left. createWorkbench(scene, s, game) gives its parts.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeCrate } from '../crate.js';
+import { makeTool } from '../tools.js';
+import { fromBench, onBench } from '../../core/tools.js';
 import { buildCrate, buildFence, buildStorage, canBuild } from '../../core/storage.js';
 import { makeStorage } from './storage.js';
 import { makeFence } from './fences.js';
@@ -39,7 +42,7 @@ function makeBench(scene) {
 
 export function createWorkbench(scene, s, game) {
   const { save, station } = s, node = makeBench(scene);
-  let open = false, spots = [], ghost = null;
+  let open = false, spots = [], ghost = null, tools = [], toolsKey = '';
   // Beside the ship's left side, near its back, turned to face out.
   const pose = () => {
     const ship = s.layout.get('ship'), at = s.layout.local('ship', [-(s.ship.size.w / 2 + W.side), -W.along]);
@@ -53,6 +56,20 @@ export function createWorkbench(scene, s, game) {
     const p = pose();
     node.position.set(p.x, 0, p.z);
     node.rotation.y = p.turn;
+  };
+  // The tools on the bench top, lying side by side left of the printer (from W.toolX), drawn again when which ones are there changes.
+  const showTools = () => {
+    const ids = onBench(save, game.lists), key = ids.join();
+    if (key === toolsKey) return;
+    toolsKey = key;
+    tools.forEach(t => t.dispose());
+    tools = ids.map((id, i) => {
+      const tool = makeTool(scene, id);
+      Object.assign(tool, { parent: node, kind: 'bench-tool' });
+      tool.rotation.x = Math.PI / 2; // (lying flat, handle toward the back)
+      tool.position.set(W.toolX + i * W.toolGap, 30, -9);
+      return tool;
+    });
   };
   s.blockers.add({ get x() { return node.position.x; }, get z() { return node.position.z; }, r: W.solid, h: 30 });
   const close = () => { spots.forEach(n => n.dispose()); spots = []; open = false; };
@@ -76,6 +93,15 @@ export function createWorkbench(scene, s, game) {
     get open() { return open; },
     get floating() { return !!ghost; },
     models: () => spots,
+    tools: () => tools,
+    // Where he stands to take a tool off the bench, in front of it.
+    stand: () => out(W.solid + W.reach),
+    // Tool id off the bench into his hands (gone from wherever it was left, S239).
+    take(id) {
+      if (!fromBench(save, game.lists, id, station)) return false;
+      showTools();
+      return true;
+    },
     toggle() {
       if (open) close();
       else show();
@@ -95,7 +121,8 @@ export function createWorkbench(scene, s, game) {
       const kind = BUILDINGS[ghost.building], r = kind.r;
       const clear = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => !s.blockers.blocked(pt.x + dx, pt.z + dz));
       if (!clear || far(pt, node.position) < W.out) return false;
-      if (!kind.build(save, station, { x: pt.x, z: pt.z, turn: ghost.rotation.y })) return s.feel.shake(node), false; // (the bench shakes: the ghost goes back)
+      // (refused: the bench shakes, and the ghost goes back)
+      if (!kind.build(save, station, { x: pt.x, z: pt.z, turn: ghost.rotation.y })) return s.feel.shake(node), false;
       kind.drawn(s);
       close();
       game.keep();
@@ -107,9 +134,11 @@ export function createWorkbench(scene, s, game) {
     },
     update() {
       placeBench();
+      showTools();
     },
   };
   placeBench();
+  showTools();
   return api;
 }
 
@@ -117,6 +146,7 @@ export function createWorkbench(scene, s, game) {
 // his hands walks him over to put it in; with empty hands it opens onto its circles (the inspection's, like a crate).
 export function addBuildTaps({ s, on, go, force }) {
   on('workbench', { tap: () => s.workbench.toggle() });
+  on('bench-tool', { tap: ({ node }) => go(s.workbench.stand(), () => s.workbench.take(node.tool), s.player) });
   on('blueprint', { hold: ({ node, gesture }) => force.begin({ kind: 'blueprint', node }, gesture) });
   const stand = node => {
     const p = s.player.position, d = Math.hypot(p.x - node.position.x, p.z - node.position.z) || 1, r = TUNING.storage.stand;

@@ -1,6 +1,7 @@
 // A crate: what a slot becomes when you take it out of your ship and carry it (S52).
 import { modelRoot, place } from './paint.js';
 import { CRATE_SIZE as SIZE } from '../core/shuttle.js';
+import { makeTool } from './tools.js';
 
 // A log (S222): a short brown trunk lying on its side, with paler cut ends.
 function makeLog(scene, node) {
@@ -15,7 +16,17 @@ function makeLog(scene, node) {
   return node;
 }
 
+const TOOLS = ['axe', 'shovel', 'pickaxe']; // (kit/tools.js draws them; a tool lies on its side on the ground)
+
 export function makeCargoItem(scene, item = 'rock') {
+  if (TOOLS.includes(item)) {
+    const node = modelRoot('cargo-item', scene), tool = makeTool(scene, item);
+    Object.assign(tool, { parent: node });
+    tool.rotation.z = Math.PI / 2;
+    tool.position.set(13, 3, 0);
+    node.item = item;
+    return node;
+  }
   const node = modelRoot('cargo-item', scene);
   if (item === 'log') return makeLog(scene, node);
   const egg = item === 'egg', sphere = BABYLON.MeshBuilder.CreateSphere(`unpacked-${item}`, { diameter: egg ? 17 : 23, segments: egg ? 10 : 3 }, scene);

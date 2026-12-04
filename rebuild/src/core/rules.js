@@ -26,6 +26,8 @@ export const RULES = Object.freeze({
   storageLogs: 50,
   crateLogs: 5,
   fenceLogs: 1,
+  // His backpack (S236): this many rings, one tool in each; it is his, so it goes everywhere with him.
+  backpackRings: 5,
 
   // Losing things (S22, S36, S37): the ship exploding empties its slots, chickens included, in any galaxy;
   // dying on a planet costs nothing; quitting while away throws away that trip's gains. Each one is one of LOSSES.

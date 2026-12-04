@@ -26,6 +26,8 @@ export function stationSignals(scene) {
     storage: model,
     workbench: model,
     blueprint: lightPad,
+    'bench-tool': model,
+    'backpack-ring': lightPad,
     'trailer-box': model,
     'parking-pad': model,
     target: model,

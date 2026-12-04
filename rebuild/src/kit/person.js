@@ -45,7 +45,7 @@ export function swing(person, walked) {
   person.legs[0].rotation.x = a;
   person.legs[1].rotation.x = -a;
   person.arms[0].rotation.x = person.carrying ? CARRY : -a * 0.8;
-  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : a * 0.8;
+  person.arms[1].rotation.x = person.pointing ? POINT : person.using ?? (person.carrying ? CARRY : a * 0.8); // (using: a tool's swing, S241)
 }
 
 // In the air (S100): legs hang a little bent and kick gently, arms lift out a bit, and the flame flickers. t: time in ms.
@@ -55,6 +55,6 @@ export function dangle(person, t) {
   person.legs[0].rotation.x = 0.3 + kick;
   person.legs[1].rotation.x = 0.15 - kick;
   person.arms[0].rotation.x = person.carrying ? CARRY : -0.25;
-  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : -0.25;
+  person.arms[1].rotation.x = person.pointing ? POINT : person.using ?? (person.carrying ? CARRY : -0.25);
   if (person.flame) person.flame.scaling.y = 0.85 + Math.abs(Math.sin(t * 0.031)) * 0.4;
 }

@@ -3,73 +3,11 @@
 // with 10 white circles (src/kit/site/storage.js, the rules in src/core/storage.js), and the dock's workbench with its little 3D
 // printer, where the storage is built (src/kit/site/workbench.js): the first one free, then 50 logs from the planet's storages; an
 // empty crate for 5 logs (S231) and a fence section for 1 (S229, src/kit/site/fences.js), side by side on its spots.
-import { run, assert, newSave, lists, RULES, enter } from './helpers/station-world.mjs';
+import { run, assert, RULES, enter, visit, touch, forceDrag, chop, logs, stock, bench } from './helpers/farm-world.mjs';
 import { TUNING } from '../src/kit/site/tuning.js';
 
-const farm = (await import('../src/modes/farm/index.js')).default;
 const { storagesOf, choppedOf, logsIn, fencesOf } = await import('../src/core/storage.js');
 const { looseOf } = await import('../src/core/home.js');
-
-const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
-function visit(save = newSave()) {
-  const scene = new BABYLON.Scene({}), place = farm.make(), kept = [];
-  const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
-  place.enter({ scene, canvas: {}, game, cleanup: () => {} });
-  steps(place, 3000); // (out of light speed and flying: he lands at the dock to walk about)
-  const s = place.parts;
-  for (let i = 0; i < 3000 && s.flight.state !== 'docked'; i++) {
-    if (i % 30 === 0) s.flight.goTo(s.layout.get('ship'));
-    place.update(16);
-  }
-  steps(place, 1500);
-  if (s.aboard) s.climbInto(false);
-  steps(place, 600);
-  s.walker.stop();
-  s.player.position.set(s.plan.yard.right - 120, 0, 0); // (down off the scaffold, on the yard near its right edge)
-  steps(place, 10);
-  return { scene, place, s, save, kept };
-}
-const within = (m, n) => { for (let p = m; p; p = p.parent) if (p === n) return true; return false; };
-// A finger on node (or a mesh named mesh) at point: type is tap, doubleTap or hold.
-function touch({ scene, place, s }, type, node, point = node.position, frames = 500) {
-  const mesh = typeof node === 'string' ? scene.meshes.find(m => m.name === node) : scene.meshes.find(m => within(m, node));
-  scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: { x: point.x, y: point.y ?? 0, z: point.z } };
-  s.actions.handle({ type, x: 5, y: 5 });
-  steps(place, frames);
-}
-function forceDrag(world, node, point) {
-  const { scene, place, s } = world;
-  touch(world, 'hold', node, node.getAbsolutePosition?.() ?? node.position, 30);
-  for (const [dx, dz] of [[40, 30], [0, 0]]) {
-    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: point.x + dx, y: 0, z: point.z + dz } };
-    s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
-    steps(place, 120);
-  }
-  s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-  steps(place, 60);
-}
-// The tree nearest the middle of the yard's right edge: he can walk up to it from the yard.
-function edgeTree(s) {
-  const { yard } = s.plan;
-  return s.plan.trees.filter(t => t.x > yard.right && t.z < yard.back && t.z > yard.front)
-    .sort((a, b) => Math.hypot(a.x - yard.right, a.z) - Math.hypot(b.x - yard.right, b.z))[0];
-}
-const logs = s => s.cargo.nodes().filter(n => n.kind === 'loose-item' && n.item === 'log');
-function chop(world) {
-  const tree = edgeTree(world.s);
-  touch(world, 'tap', 'pine', { x: tree.x, y: 60, z: tree.z }, 900);
-  return tree;
-}
-// A storage already built here holding n logs (the free one used up).
-function stock(s, n) {
-  storagesOf(s.station).push({ x: -300, z: -300, turn: 0, slots: [{ item: 'log', count: n }] });
-  s.station.freeStorageUsed = true;
-  s.storages.refresh();
-}
-const bench = (world, building) => {
-  if (!world.s.workbench.open) touch(world, 'tap', world.s.workbench.node);
-  return world.s.workbench.models().find(n => n.building === building);
-};
 const workbenchBuild = (world, at) => {
   touch(world, 'tap', world.s.workbench.node);
   const model = world.s.workbench.models().find(n => n.building === 'storage');
