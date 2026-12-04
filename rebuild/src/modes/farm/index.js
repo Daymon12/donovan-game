@@ -3,10 +3,12 @@
 // station's (kit/site/site.js, S213): he arrives flying his own ship over the land (arrival.js: the trip there and home, and the
 // dock kept in the save with what he leaves on it, S217), flies it with the same
 // taps as at the station and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home. Replaces the
-// land of the old src/chickenfarm.js; the rest of the farm comes in later pieces.
+// land of the old src/chickenfarm.js; the rest of the farm comes in later pieces. Zombies live here (zombies.js, S272-S292): kept
+// in the dock's save where they stand when he leaves.
 import { createSite, updateSite } from '../../kit/site/site.js';
 import { landPlan, buildLand, landSolids } from './land.js';
 import { arrive } from './arrival.js';
+import { createZombies } from './zombies.js';
 import { TUNING } from './tuning.js';
 
 // The standing tree (or rock) nearest point, within a square of it, or null.
@@ -15,7 +17,7 @@ const nearest = (list, point) => list.filter(t => !t.down && Math.hypot(t.x - po
 
 export default {
   make() {
-    let s = null, follow = null, land = null, trip = null;
+    let s = null, follow = null, land = null, trip = null, zombies = null;
     return {
       enter(world) {
         const plan = landPlan();
@@ -33,14 +35,18 @@ export default {
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid }));
         Object.assign(s, { plan, land });
+        zombies = createZombies(world.scene, s, () => follow?.camera);
+        s.zombies = zombies;
+        s.addOns.push(zombies);
         s.flight.arrive(TUNING.dock.arrive);
       },
       update(dtMs) {
         if (s) updateSite(s, follow, dtMs);
       },
       exit() {
+        zombies?.keep(); // (where they stand, in the dock's save)
         trip?.leave(); // (home: what he left here stays, the rest comes with him, S217)
-        s = follow = land = trip = null;
+        s = follow = land = trip = zombies = null;
       },
       get camera() {
         return follow;

@@ -1,5 +1,35 @@
 // Chicken planet's numbers (S211): the land, ported from the old src/chickenfarm.js (TILE, the yard, the stream, the thick forest
 // with rocks in it, tileRandom). Change the land here, never in the code. Sizes are the old farm's, in ground units.
+// The zombies (S272-S292), from the old src/zombie.js in its units (x scale: the old zombie stood as tall as the old player, 80;
+// here the player is about 61), with the first wave's numbers (no waves here, S277): speed and turn (per second), hits to knock
+// out, size (normal 1), and how many live on the planet. About 12 are in the open at once (S273): they pick spots in the open
+// this share of the time, else in the trees near it; the big boss rests deep in the trees and comes out every few minutes.
+const ZOMBIES = Object.freeze({
+  scale: 0.77,
+  types: {
+    'zombie-normal': { speed: [40, 60], turn: 1.6, hp: 1, size: 1, count: 10 },
+    'zombie-fast': { speed: [110, 110], turn: 2.4, hp: 1, size: 1, count: 4 },
+    'zombie-medium': { speed: [45, 45], turn: 1.3, hp: 10, size: 1.25, count: 1 }, // (the old big zombie: half the boss's hits)
+    'zombie-boss': { speed: [32, 32], turn: 1.0, hp: 20, size: 2.2, count: 1 },
+  },
+  radius: 24, // (how much room one takes, times its size: they push apart, never one blob)
+  yardDraw: 0.05, // (now and then one heads off through the trees to the yard, S292; the zombie area draws them 1)
+  openShare: 0.8, // (how often a wandering zombie heads for a spot in the open, else into the trees round it)
+  roam: 900, // (how far into the trees round an open area they wander)
+  wanderPace: 0.7, // (wandering is slower than chasing)
+  flow: 0.0011, // (how much the ground's flow bends their walk, like particles drifting: a slow wobble)
+  // Coming up out of the ground (old timings): the hole opens, it climbs out, the hole stays, then its dirt fades; never this close
+  // to him or the ship (the big boss 1.4 times further). burrow: how often one in the trees heading for the open goes underground
+  // and digs up there instead of walking out.
+  dig: { holeMs: 900, climbMs: 900, staysMs: 1500, fadeMs: 10000, away: 230, bossAway: 1.4, burrow: 0.25 },
+  startDigging: 3, // (at the start, this many in the open are still coming up, one after another)
+  replaceMs: 20000, // (one that bursts is replaced after this long, from the ground or the trees)
+  boss: { firstMs: 60000, everyMs: 180000, outMs: 60000 }, // (the big boss first comes out after a minute, then every few minutes, and stays out a while)
+  view: 0.8, // (what the camera sees: this much of its distance round the middle of the view)
+  crowd: 70, // (under the ship they bunch this close to the spot below it)
+  flashMs: 150, burstMs: 600, // (a hit flashes, a knock-out bursts)
+});
+
 export const TUNING = Object.freeze({
   tile: 60, // (the land is squares this big: the yard is dirt squares, the forest one tree a square)
   yard: { cols: 17, rows: 15 }, // (the open dirt yard you start with, its middle at 0, 0: deep enough for the dock, S212)
@@ -10,7 +40,7 @@ export const TUNING = Object.freeze({
   stream: { gap: 30, width: 80, bank: 12, ripples: 14, flow: 0.04 }, // (down the yard's left side, flowing towards you)
   // How many squares of forest stand round the yard each way (the old farm's land went on past the right and below the screen),
   // and how many of those you can walk into (none: the forest is thick; edge: squares past the last tree that are still land).
-  forest: { left: 7, right: 22, back: 6, front: 16 },
+  forest: { left: 7, right: 98, back: 6, front: 16 }, // (right: far enough past the zombie area for trees on its far side)
   trees: { bare: 0.07, rock: 0.07, size: 95, grow: 55, nudge: 20, solid: 24, tall: 400 },
   rocks: { size: 14, solid: 11 },
   look: { sky: '#bfe3f5', grass: '#7cb850', dirt: '#c9a46b', water: '#3b8fd4', ripple: '#d8f1ff', bank: '#7a6a52', trunk: '#6b4a2b',
@@ -18,4 +48,8 @@ export const TUNING = Object.freeze({
   // (Depth bias for the flat things lying just above the grass, the dirt and the stream: a unit apart, the depth buffer can't
   // tell which is in front from far off, so they flickered. Negative is drawn over.)
   overGrass: -2,
+  // The zombie area (S283): a clearing cut out of the forest, as big as the yard, this many feet from the yard's middle to its own,
+  // off to the right, out of view (feet by the player's height, about 5.5 ft, kit/person.js).
+  clearing: { feet: 500, cols: 17, rows: 15, playerFeet: 5.5 },
+  zombies: ZOMBIES,
 });

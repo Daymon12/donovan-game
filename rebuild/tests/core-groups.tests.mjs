@@ -30,6 +30,15 @@ run({
     assert.equal(groupOf('scaffold'), 'workshop');
     assert.deepEqual(standardsOf('scaffold').sort(), ['lift', 'rotate', 'workbench']);
   },
+  'enemies hold the zombies, whose four types are the normal, the fast, the medium boss and the big boss (S272, S273, S285)': () => {
+    assert.equal(GROUPS.enemy.parent, null);
+    assert.equal(GROUPS.zombie.parent, 'enemy');
+    assert.deepEqual(membersOf('enemy').sort(), ['zombie-boss', 'zombie-fast', 'zombie-medium', 'zombie-normal']);
+    for (const kind of membersOf('zombie')) {
+      assert.deepEqual(standardsOf(kind).sort(), ['burst', 'chase', 'emerge', 'flash', 'hp', 'keep', 'weapons'], kind);
+      assert.ok(!can(kind, 'lift') && !can(kind, 'store'), `${kind}: not a building or an item`);
+    }
+  },
   'a child group keeps everything its parent can do, and its own (trucks are vehicles)': () => {
     assert.deepEqual(standardsOf('dumper', members, groups).sort(), ['drive', 'lift', 'tow']);
     assert.deepEqual(standardsOf('jeep', members, groups).sort(), ['drive', 'lift']);

@@ -2636,19 +2636,21 @@ ideas:
     date: 2026-12-04
     area: assets
     kind: feature
-    status: agreed
+    status: built
     want: "Zombies come to chicken planet as a group, zombies, inside a new top parent group, enemies (for other monsters later), with the zombie types as its members; they keep the old game's feel, rebuilt to the new standards; every type meets the group's standards with no skips, and the details are S273-S284"
     questions: "answered 2026-12-04 (a group change, S267): enemies is the parent group and zombies sit inside it; the standards every zombie type meets: has hp and loses it when hit, flashes when hit, bursts and disappears when knocked out (no stars, no drop), comes into the world its type's way (S276), chases the nearest target and wanders when there is none (S284), saved on the planet where it stands; open: is being shot by the jeep's gun and the backpack weapon a standard now, or when fighting is built (S280)?"
     seen_when: "a test lists enemies > zombies and its four types, and walks every type through every standard; take one off a type and the checks fail naming it"
+    step: R6
   - id: S273
     said: "There are types of zombies so zombies is a parent, and there will be zombie types und the parent."
     date: 2026-12-04
     area: assets
     kind: feature
-    status: agreed
+    status: built
     want: "The four zombie types from the old game: the normal one (slow, shuffles), the fast one (thin, orange shirt), the medium boss (old big zombie, 1.25 times as big) and the big boss (2.2 times as big, about jeep-sized)"
     questions: "answered 2026-12-04: keep the normal, the one that goes faster, the medium size boss and the big boss; how many: the owner left it to Claude, 'what a game would do' (2026-12-04): Claude's pick, from the old waves (fast ones 15-60%, three medium bosses, one boss): about 12 in the open at once, mostly normal (about 8), a few fast (about 3), one medium boss, and one big boss that is rarer (out every few minutes, not always); one that bursts is replaced from the ground or the trees after a while; numbers go in tuning.js so they are easy to change"
     seen_when: "in the zombie area all four can be seen: normal, fast, medium boss, big boss"
+    step: R6
   - id: S274
     said: "There were alot of rules and things like hp."
     date: 2026-12-04
@@ -2670,10 +2672,11 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "Zombies come from the ground and from the trees, and from caves once caves are made. From the ground as in the old Zombie Jeep: a hole opens in 0.9 s, the zombie climbs out in 0.9 s, the hole fills after 1.5 s and its dirt fades over 10 s, never closer than 230 to the jeep (the big boss 1.4 times further). From the trees: walking out of the forest edge"
     questions: "answered 2026-12-04: ground and trees, and caves when we make them; open: does each type come both ways, or do the bosses only dig up?; how far from the player, the safe pad (G18) and the pen must a hole open?"
     seen_when: "in the zombie area a hole opens and a zombie climbs out, and another walks out of the trees"
+    step: R6
   - id: S277
     said: "Or when they appear."
     date: 2026-12-04
@@ -2714,10 +2717,11 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "A knocked-out zombie gives nothing: no stars (the old game gave 10-100), no drop; it bursts and disappears"
     questions: "answered 2026-12-04: no stars, the zombies burst and disappear"
     seen_when: "knock out a zombie: a burst, it is gone, the star count does not change"
+    step: R6
   - id: S282
     said: "4 planets should have variables you can add to them, like can they have a dock, do they have zombies."
     date: 2026-12-04
@@ -2731,37 +2735,41 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "Chicken planet gets a zombie area of its own: a patch cut out of the trees and brought down to the ground, with zombies already walking around in it from the start (no waves, no night, no switches yet)"
     questions: "answered 2026-12-04: about 500 ft from the yard, far enough to be out of view so the zombies can be tested; about as big as the dirt yard (tuning.js yard: 17 by 15 squares of 60); feet set by the player's height (about 5.5 ft, as in the old game); 2026-12-04: they do not stay in it: they wander the whole map (S292)"
     seen_when: "land on chicken planet and walk to the zombie area: a clearing in the trees with zombies already walking about in it"
+    step: R6
   - id: S284
     said: "going in and out of the trees or digging up and walking out into the trees. just like what do they do when they dont have anyone to chase."
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "With nobody to chase, zombies wander: they walk into the trees and back out, and some dig up out of the ground and walk off into the trees, so the area always looks alive"
     questions: "answered 2026-12-04: this is what they do when they have no one to chase; open: when he comes close, do they come after him (old game: they chase the nearest one)?"
     seen_when: "stand at the edge of the zombie area and watch: zombies walk in and out of the trees and new ones dig up and walk off"
+    step: R6
   - id: S285
     said: "also enemies should have a variable what can they hurt. chickens is one of the options, buildings is another."
     date: 2026-12-04
     area: assets
     kind: feature
-    status: agreed
+    status: planned
     want: "Enemies hurt everything (the player, the jeep, chickens, buildings, the ship), limited only by the weapons they have: an enemy with hands hurts what it can reach on the ground, a rock thrower (S287) can hit the ship in the air; so each enemy type says which weapons it has, and its weapons say what they reach"
     questions: "answered 2026-12-04: just have enemies hurt everything, but limited to the weapons they have; a group change (S267): the enemies group's standard becomes 'has weapons' (not a can-hurt list), reaching zombies and all four types, whose weapon is their hands for now: owner said yes 2026-12-04; open: do the two bosses hit harder than the normal and fast ones?"
     seen_when: "a test walks every enemy type through its weapons: each hurts what its weapons reach and nothing else (no zombie with hands hurts a ship in the air)"
+    step: R6
   - id: S286
     said: "when you drive the ship near they will reconize it. like try to go towards it and like gather under it to destroy it. so fly over the area that the zombies are in and they can see the ship"
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: planned
     want: "Zombies see the ship as soon as they come into the camera's view: they stop wandering, follow it and crowd underneath it; they cannot hurt it in the air for now (a rock thrower comes later, S287); the ship has a life and, on the ground, zombies wreck it like a building; a wrecked ship explodes: all its cargo is lost and he wakes at his space station with no cargo (S36); the ship is faster, so a zombie that drops out of view loses it and goes back to wandering (S284)"
     questions: "answered 2026-12-04: no hurting the ship in the air for now; the ship has a life and is destroyed like a building; you lose everything when it explodes, spawn at your space station with no cargo; they see it once they are in the camera's view; they follow it, but out of view they lose it; 2026-12-04: the ship is a vehicle, so it is damaged under S289, but hold off on damaging the ship and anything in the sky until the zombie that can do it (S287) is built; for now they only follow it and crowd under it"
     seen_when: "fly the ship over the zombie area: the zombies in view turn, follow it and bunch under it; fly on and they fall behind, drop out of view and wander again; nothing in the air is hurt"
+    step: R6
   - id: S287
     said: "there will be a zombie later that can throw rocks at the ship."
     date: 2026-12-04
@@ -2775,10 +2783,11 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: rule
-    status: agreed
+    status: built
     want: "Zombies in the trees cannot be seen by the player, but they can see the ship and chase it: in the trees a zombie is only a position (a dot, no model drawn); fly the ship to an empty spot and zombies come out of the trees toward it, drawn as they step into the open"
     questions: "answered 2026-12-04: the person can't see the zombies in the trees, but the zombie will chase the ship; you can just make it a dot (a small xyz position) and not draw them in the trees; flying to an empty spot brings zombies out of the trees to it"
     seen_when: "fly the ship over an empty clearing: no zombies at first, then zombies walk out of the tree line toward it; no zombie model is ever seen inside the trees"
+    step: R6
   - id: S289
     said: "vehicle and buildings can be damaged. ship falls under vehicles, so the damage variable is for all items (in the future zombies/enemies will be able to destroy trees) we dont need to worry about the ship yet the zombie that does it isnt built yet, so just hold off on that varaible (things in the sky can be damaged is a later feature)"
     date: 2026-12-04
@@ -2810,10 +2819,11 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: rule
-    status: agreed
+    status: built
     want: "Zombies wander the whole map, flowing like particles: in the trees each is only a position (light, nothing drawn) and walks on; when it reaches an open area it is drawn; the same zombie keeps going from one clearing through the trees to the next, so none just appear at random (its guardrail is added with the step that builds it)"
     questions: "answered 2026-12-04: as the want says; Claude picks how to keep it light (a list of positions moving along the ground, a model only in the open)"
     seen_when: "watch a zombie leave the zombie area into the trees: it vanishes, and later the same one walks out into the yard or another clearing"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -3021,3 +3031,9 @@ guardrails:
     why: "the owner's rule (2026-12-04): a new asset must do what its group does, and a feature added to a group reaches all of it without remembering each one"
     from: S265, S266, P7, G25
     status: agreed
+  - id: G30
+    rule: "Zombies are never made at random: each one lives on the planet and travels; in the trees it is only a position with no model, it is drawn only in the open, and the same zombie that leaves one clearing comes out in the next; a test follows one zombie from the zombie area through the trees into another open area and finds no zombie that appeared from nowhere"
+    why: "the owner's rule (2026-12-04, S292): they wander like particles flowing on the map, not spawning randomly"
+    from: S292, S288, S276
+    status: built
+    built_by: "src/kit/horde.js and horde-view.js; tests: they are never made at random; the same zombie that leaves one open area walks through the trees and comes out in the next; a zombie gets a model only while it is out in the open (tests/kit-horde.tests.mjs)"

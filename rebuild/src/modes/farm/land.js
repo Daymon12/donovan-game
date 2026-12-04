@@ -6,7 +6,10 @@
 // as a list, for a landing site's own blockers (S212). A tree can be chopped down (S222): plan tree.down, and the land's fell(tree)
 // hides it; the forest's trees are pickable as kind 'tree'. A rock can be broken (S242): plan rock.down, and the land's smash(rock)
 // hides it (its rocks are kind 'rock'). The plan's grid (size, square, middle, base, paintable) is what painting asks (S243): the yard
-// is tan, the rest green, and a square under a standing tree or rock, or in the stream, cannot be painted.
+// is tan, the rest green, and a square under a standing tree or rock, or in the stream, cannot be painted. The zombie area (S283)
+// is a clearing as big as the yard cut out of the forest off to the right, about 500 ft away: plan.clearings, and plan.open(x, z)
+// says whether a spot is out of the trees (the yard or a clearing: where zombies are drawn, S288).
+import { HEIGHT } from '../../kit/person.js';
 import { createBlockers } from '../../kit/collide.js';
 import { modelRoot, place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
@@ -18,18 +21,27 @@ export const tileRandom = (i, j, n) => {
   return v - Math.floor(v);
 };
 
+// The zombie area's squares: as many as the yard's, starting this many squares to the right of the yard's first (500 ft between
+// their middles, feet by the player's height).
+export function clearingSquares() {
+  const C = T.clearing;
+  return { i: Math.round(C.feet * HEIGHT / C.playerFeet / S), j: 0, cols: C.cols, rows: C.rows };
+}
+const inSquares = (sq, i, j) => i >= sq.i && i < sq.i + sq.cols && j >= sq.j && j < sq.j + sq.rows;
+
 // Squares count from the yard's back-left corner: i to the right, j towards you (the front). A square's middle on the ground.
 export function landPlan() {
   const { cols, rows } = T.yard, left = -cols * S / 2, back = rows * S / 2;
   const middle = (i, j) => ({ x: left + (i + 0.5) * S, z: back - (j + 0.5) * S });
   const yard = { left, right: -left, back, front: -back };
   const stream = { right: left - T.stream.gap, left: left - T.stream.gap - T.stream.width };
-  const F = T.forest, trees = [], rocks = [], wood = new Map(), stone = new Map();
+  const F = T.forest, trees = [], rocks = [], wood = new Map(), stone = new Map(), cut = clearingSquares();
+  const clearing = { left: left + cut.i * S, right: left + (cut.i + cut.cols) * S, back: back - cut.j * S, front: back - (cut.j + cut.rows) * S };
   const wet = x => x > stream.left - 16 && x < left; // (the stream and its bank: the way down to the water)
   for (let i = -F.left; i < cols + F.right; i++) {
     for (let j = -F.back; j < rows + F.front; j++) {
       const at = middle(i, j), r = n => tileRandom(i, j, n);
-      if ((i >= 0 && i < cols && j >= 0 && j < rows) || wet(at.x)) continue;
+      if ((i >= 0 && i < cols && j >= 0 && j < rows) || inSquares(cut, i, j) || wet(at.x)) continue;
       const nudge = n => (r(n) - 0.5) * T.trees.nudge;
       if (r(7) < T.trees.rock) {
         const rock = { key: `${i},${j}`, x: at.x + nudge(2) * 0.8, z: at.z + nudge(3) * 0.8, size: 1.5 + r(4) * 0.9, turn: r(4) * 6.28, down: false };
@@ -50,14 +62,15 @@ export function landPlan() {
     size: S,
     square: (x, z) => ({ i: Math.floor((x - left) / S), j: Math.floor((back - z) / S) }),
     middle,
-    base: (i, j) => (i >= 0 && i < cols && j >= 0 && j < rows ? 'tan' : 'green'),
+    base: (i, j) => ((i >= 0 && i < cols && j >= 0 && j < rows) || inSquares(cut, i, j) ? 'tan' : 'green'),
     paintable(i, j) {
       const at = middle(i, j), key = `${i},${j}`, standing = thing => thing && !thing.down;
       return i >= -F.left && i < cols + F.right && j >= -F.back && j < rows + F.front && !wet(at.x)
         && !standing(wood.get(key)) && !standing(stone.get(key));
     },
   };
-  return { yard, stream, trees, rocks, limits, grid, treeAt: (x, z) => wood.get(square(x, z)) ?? null };
+  const open = (x, z) => [yard, clearing].some(a => x > a.left && x < a.right && z > a.front && z < a.back);
+  return { yard, stream, trees, rocks, limits, grid, clearings: [clearing], open, treeAt: (x, z) => wood.get(square(x, z)) ?? null };
 }
 
 export function landSolids(plan) {
@@ -136,9 +149,15 @@ export function buildLand(scene, plan) {
   const light = new BABYLON.HemisphericLight('sun', new BABYLON.Vector3(0.3, 1, 0.2), scene);
   light.intensity = 1.05;
   scene.clearColor = BABYLON.Color4.FromHexString(`${T.look.sky}ff`);
-  const ground = place(M.CreateGround('grass', { width: 12000, height: 12000 }, scene), root.material(T.look.grass, { shine: 0 }), root);
+  const wide = (limits.maxX - limits.minX) + 8000, deep = (limits.maxZ - limits.minZ) + 8000; // (the grass reaches past all the forest)
+  const ground = place(M.CreateGround('grass', { width: wide, height: deep }, scene), root.material(T.look.grass, { shine: 0 }), root,
+    (limits.minX + limits.maxX) / 2, 0, (limits.minZ + limits.maxZ) / 2);
   const dirt = M.CreateGround('yard', { width: yard.right - yard.left, height: yard.back - yard.front }, scene);
   place(dirt, root.material(T.look.dirt, { shine: 0 }), root, 0, 0.5, 0).material.zOffset = T.overGrass;
+  for (const [n, c] of plan.clearings.entries()) { // (the zombie area's dirt, S283)
+    const patch = M.CreateGround(`clearing-${n}`, { width: c.right - c.left, height: c.back - c.front }, scene);
+    place(patch, dirt.material, root, (c.left + c.right) / 2, 0.5, (c.back + c.front) / 2).isGround = true;
+  }
   ground.isGround = dirt.isGround = true; // (the ground a landing site sets things down on: the Force lets go over it, B41)
   const ripples = makeStream(scene, root, plan);
   const fell = plantForest(scene, root, plan.trees);

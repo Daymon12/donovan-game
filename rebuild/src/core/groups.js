@@ -7,10 +7,16 @@
 // Each group: its parent group (or null) and its own standards. lift: the Force lifts it; rotate: the rotate emblem turns it a
 // quarter; both set it down where it is let go and keep it there in the save. store: it goes into a storage, carried there in his
 // hands or let go on it with the Force (S268). workbench: it has a workbench of its own, which goes wherever it goes (S271).
+// weapons: an enemy has weapons, and they say what it can reach and hurt (S285; a zombie's are its hands, kit/zombie.js).
+// A zombie (S272): hp: it has hits and loses one when hit; flash: it flashes when hit; burst: knocked out, it bursts and is gone,
+// with no stars and no drop (S281); emerge: it comes up out of the ground or walks out of the trees (S276); chase: it follows
+// what it sees and wanders when there is nothing (S284, S286); keep: it is saved on the planet where it stands.
 export const GROUPS = Object.freeze({
   building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate']) }),
   workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
+  enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),
+  zombie: Object.freeze({ parent: 'enemy', can: Object.freeze(['hp', 'flash', 'burst', 'emerge', 'chase', 'keep']) }),
 });
 
 // Each kind of asset and its one group.
@@ -22,6 +28,10 @@ export const MEMBERS = Object.freeze({
   scaffold: 'workshop', // (the dock: the metal frame with ladder and catwalk the ship parks against; 'dock' above is the co-op square)
   log: 'item',
   rock: 'item',
+  'zombie-normal': 'zombie', // (the old slow one: shuffles)
+  'zombie-fast': 'zombie', // (thin, orange shirt, runs)
+  'zombie-medium': 'zombie', // (the medium boss: the old big zombie, 1.25 times as big)
+  'zombie-boss': 'zombie', // (the big boss: 2.2 times as big, about jeep-sized)
 });
 
 export const groupOf = (kind, members = MEMBERS) => members[kind] ?? null;

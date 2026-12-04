@@ -406,3 +406,11 @@ problems:
     sooner: "A parking group in core/groups.js and a test that lifts and turns every parking spot on every place (G29)."
     status: accepted
     why: "not a bug: the free parking spots lift and turn on the planet as on the station (seen in the browser); the owner checks it in play and leaves it as it is (2026-12-04)"
+  - id: B50
+    date: 2026-12-04
+    step: R6
+    what: "Seen in the preview: past the zombie area the grass ended and the sky showed under the far forest, because the grass was a fixed 12000 square while the forest now reaches past it (S283 moved the forest's right edge out)."
+    caught_by: claude
+    sooner: "A test that the grass covers the land's limits on every side, so a bigger forest can never outgrow it."
+    status: guarded
+    guard: test: "the grass reaches past the forest on every side, the far side of the zombie area too"
