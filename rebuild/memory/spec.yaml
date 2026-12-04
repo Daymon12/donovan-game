@@ -2349,8 +2349,8 @@ ideas:
     area: farm
     kind: feature
     status: shaped
-    want: "The shovel paints the ground square by square in one of four colours: grey, dark brown, tan or green (changes S226: digging is painting)"
-    questions: "How is the colour chosen (see the suggestion given 2026-12-03)?; Can he paint anywhere on the land, or only the yard and where trees were chopped?"
+    want: "The shovel paints the ground square by square in one of four colours: grey, dark brown, tan or green (changes S226: digging is painting). A tap on the shovel in his backpack changes the colour of its tip, and that is the colour it paints (S246)"
+    questions: "answered 2026-12-03: the colour is chosen by tapping the shovel in the backpack, its tip shows it; still open: A tap on a ring takes its tool out today: does a double tap take the shovel out instead (like a crate, S196)?; Can he paint anywhere on the land, or only the yard and where trees were chopped?"
   - id: S244
     said: "the fences snap to the edges of the painted ground. for example the fences would snap to the green and tan currently."
     date: 2026-12-03
@@ -2367,6 +2367,14 @@ ideas:
     status: shaped
     want: "A fence on the edge of grey ground is metal; on dark brown or tan it is wood"
     questions: "On an edge between grey and tan, which wins?; Does a metal fence cost logs too, or something from the rocks?"
+  - id: S246
+    said: "i think it would look cool to use the force to paint. drop the shovel on the ground pick it up with the force. clicking it when its in the backpack changes its color of the tip of the shovel?"
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: shaped
+    want: "He paints with the Force: the shovel lifted with the Force paints every square it is dragged over in its tip's colour"
+    questions: "Does it paint every square it passes over while it floats, or only the square where it is let go?; Is a shovel lifted straight out of a backpack ring with the Force painting too, or only one picked up off the ground?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
