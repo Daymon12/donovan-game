@@ -33,10 +33,11 @@ run({
     touch(world, 'tap', s.workbench.node);
     const tools = s.workbench.tools(), bench = s.workbench.node.position;
     assert.deepEqual(tools.map(n => n.tool), ['axe', 'shovel', 'pickaxe', 'fence-tool']);
-    assert.ok(tools.every(n => !n.parent && n.position.y < 5), 'lying on the ground, not on the bench');
-    assert.ok(tools.every(n => Math.hypot(n.position.x - bench.x, n.position.z - bench.z) < 160), 'beside the bench');
-    const gaps = tools.slice(1).map((n, i) => Math.hypot(n.position.x - tools[i].position.x, n.position.z - tools[i].position.z));
-    assert.ok(gaps.every(g => g > 10), 'side by side');
+    assert.ok(tools.every(n => n.parent?.ring && n.parent.position.y < 5), 'each lying on the ground in its own white circle (S256)');
+    const at = tools.map(n => n.parent.position);
+    assert.ok(at.every(p => Math.hypot(p.x - bench.x, p.z - bench.z) < 260), 'beside the bench');
+    const gaps = at.slice(1).map((p, i) => Math.hypot(p.x - at[i].x, p.z - at[i].z));
+    assert.ok(gaps.every(g => g > 30), 'side by side, the circles apart');
     touch(world, 'tap', s.workbench.node);
     assert.equal(s.workbench.tools().length, 0);
   },
@@ -51,6 +52,16 @@ run({
     assert.equal(s.save.hands, null);
     assert.equal(backpackOf(s.save)[0], 'axe');
     assert.deepEqual(s.workbench.tools().map(n => n.tool), ['shovel', 'pickaxe', 'fence-tool']);
+  },
+  'the backpack shuts when he gets into the jeep, and a long press on him while he drives does not open it (S257)': () => {
+    const world = visit(), { s, scene } = world;
+    openPack(world);
+    assert.equal(rings(scene).length, RULES.backpackRings);
+    touch(world, 'tap', s.jeepKit.jeep);
+    assert.equal(s.jeepKit.driving, true, 'he is in');
+    assert.equal(rings(scene).length, 0, 'shut');
+    openPack(world);
+    assert.equal(rings(scene).length, 0, 'it stays shut while he drives');
   },
   'with every ring full a tool beside the bench shakes and stays there; he cannot use it (S252)': () => {
     const world = visit(), { s } = world;

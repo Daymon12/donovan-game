@@ -26,7 +26,8 @@ run({
     s.force.power = 0;
     assert.equal(s.force.begin({ kind: 'building', id: 'pen', node: s.rooms.pen }), false, 'with no Force left nothing lifts');
     steps(place, frames(RULES.forceSeconds * RULES.forceRefillSlower - 1));
-    assert.ok(s.force.power < 1 && bar(scene).enabled, 'not full a second early');
+    assert.ok(s.force.power < 1, 'not full a second early');
+    assert.equal(bar(scene).enabled, false, 'holding nothing: the bar is hidden while it fills (S259)');
     steps(place, frames(1.2));
     assert.equal(s.force.power, 1);
     assert.equal(bar(scene).enabled, false, 'full again: the bar is gone');

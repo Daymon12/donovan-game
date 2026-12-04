@@ -62,13 +62,17 @@ export function createWorkbench(scene, s, game) {
     const ids = open ? onBench(save, game.lists) : [], key = `${ids.join()}:${shovelTip(save)}`;
     if (key === toolsKey) return;
     toolsKey = key;
-    tools.forEach(t => t.dispose());
+    tools.forEach(t => t.parent.dispose()); // (its circle, and the tool with it)
     const turn = pose().turn;
-    tools = ids.map((id, i) => {
-      const tool = makeTool(scene, id, { tip: shovelTip(save) }), at = out(W.toolOut, W.toolSide + i * W.toolGap);
-      tool.kind = 'bench-tool';
+    tools = ids.map((id, i) => { // (each in a white circle like the building models, S256)
+      const pad = modelRoot('workbench-spot', scene), at = out(W.toolOut, W.toolSide + i * W.toolGap);
+      makePad(scene, pad, W.toolPad);
+      Object.assign(pad, { kind: 'bench-tool', tool: id });
+      pad.position.set(at.x, 0, at.z);
+      const tool = Object.assign(makeTool(scene, id, { tip: shovelTip(save) }), { parent: pad, kind: null });
       tool.rotation.set(Math.PI / 2, turn, 0); // (lying flat on the ground, handle toward the bench)
-      tool.position.set(at.x, W.toolY, at.z);
+      tool.position.set(0, W.toolY, -W.toolPad * 0.35);
+      tool.scaling.setAll(W.toolSize);
       return tool;
     });
   };
@@ -97,7 +101,7 @@ export function createWorkbench(scene, s, game) {
     tools: () => tools,
     // Tool id from beside the bench into his backpack (gone from wherever it was left, S239); full, it shakes (S252).
     take(id) {
-      if (!benchToBackpack(save, game.lists, id, station)) return s.feel.shake(tools.find(t => t.tool === id) ?? node), false;
+      if (!benchToBackpack(save, game.lists, id, station)) return s.feel.shake(tools.find(t => t.tool === id)?.parent ?? node), false;
       showTools();
       s.backpack.refresh();
       game.keep();

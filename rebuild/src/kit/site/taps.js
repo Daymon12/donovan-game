@@ -243,7 +243,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   });
   addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving }), force);
   // A long press on him opens his backpack (S236: in place of the jetpack's, which a long press on the ground still lights).
-  actions.on('person', { hold: () => !s.aboard && !s.jeepKit.driving && s.backpack.toggle() }); // (only the hold: its tap stays)
+  actions.on('person', { hold: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving && s.backpack.toggle() }); // (only the hold: its tap stays)
   // A long press on a ring lifts its tool with the Force; on a colour it lifts the shovel to paint with that colour (S255).
   const liftTool = ({ node, gesture }) => (node.colour ? force.begin({ kind: 'backpack-colour', node }, gesture)
     : node.occupied && force.begin({ kind: node.kind, node }, gesture));

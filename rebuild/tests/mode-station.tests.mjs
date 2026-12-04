@@ -708,8 +708,10 @@ run({
     assert.equal(place.camera.distance, TUNING.camera.farthest, 'zoomed out to see the whole room');
     for (let i = 0; i < 200; i++) place.update(16);
     assert.ok(Math.abs(place.camera.camera.radius - TUNING.camera.farthest) < 5);
-    s.actions.handle({ type: 'pinch', scale: 4, x: 1, y: 1 });
+    s.actions.handle({ type: 'pinch', scale: TUNING.camera.farthest / TUNING.camera.distance, x: 1, y: 1 });
     assert.equal(place.camera.distance, TUNING.camera.distance, 'and back in');
+    s.actions.handle({ type: 'pinch', scale: 10, x: 1, y: 1 });
+    assert.equal(place.camera.distance, TUNING.camera.closest, 'and on in, close to him (S258)');
     assert.ok(TUNING.room.tall > TUNING.room.wall * 3, 'the back and side walls are much taller than the front lip');
   },
   'the layout: every building stands clear of the others and inside the room, turns are quarter-turns, and what was moved is what is read (S122)': () => {

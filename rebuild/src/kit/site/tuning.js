@@ -14,7 +14,7 @@ export const TUNING = Object.freeze({
   // The room, and its walls: the back and side walls stand tall so it feels like looking into a room of the station; the
   // front is a low lip so you can see in (S113). Pinch zooms out to the farthest distance to see the whole room.
   room: { width: 1500, depth: 1100, wall: 70, tall: 420 },
-  camera: { distance: 900, farthest: 1900, flying: 4200 }, // (flying: how far a pinch pulls back while he flies the ship, S174)
+  camera: { distance: 900, closest: 220, farthest: 1900, flying: 4200 }, // (flying: how far a pinch pulls back while he flies the ship, S174)
   start: { x: 0, z: -120 },
   // (nose: how far in front of the ship's middle he stands to climb in at its front, S129)
   // (cell: a grid square of the ship, 88 so a jeep fits inside its cargo bay, S137; lift: how far it rises when he is aboard, as if
@@ -89,9 +89,11 @@ export const TUNING = Object.freeze({
   storage: { w: 78, d: 42, h: 36, solid: 30, stand: 55 },
   // The dock's workbench (S234): where it stands beside the ship (in the ship's frame: past its side, along it), how big a solid, how
   // far in front of it its building models stand on their white spots and how far apart, and how big a model is; where his tools lie
-  // on the ground while it is open (S251: out in front, along from its end, how far apart, how high) and how far short he stops to take one.
+  // on the ground while it is open (S251: out in front, along from its end, how far apart, how high, the size of their white circles
+  // and of a tool, S256) and how far short he stops to take one.
   workbench: {
-    side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45, toolOut: 10, toolSide: 60, toolGap: 24, toolY: 1.5, reach: 25,
+    side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45,
+    toolOut: 10, toolSide: 70, toolGap: 48, toolY: 1.5, toolPad: 40, toolSize: 1, reach: 25,
   },
   // His backpack's rings (S236): how far round him they stand, how big a ring, how big a tool on it and a colour's disc (S254).
   backpack: { r: 50, pad: 34, model: 1, disc: 26 },

@@ -1,9 +1,9 @@
 // The follow camera: one camera every place uses, looking down at an angle and gliding after what it follows (the
 // player), with the distance and angle each place picks from its tuning. update(dtMs) moves it a little each frame.
-// zoom(scale) takes a pinch (S113): fingers apart zooms in and together zooms out, between distance (closest) and
-// farthest, easing there; the same in every place.
+// zoom(scale) takes a pinch (S113): fingers apart zooms in and together zooms out, between closest (near enough to see the
+// player's face, S258) and farthest, easing there; the view starts at distance. The same in every place.
 
-export const TUNING = Object.freeze({ distance: 900, farthest: 1500, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006, ease: 0.012 });
+export const TUNING = Object.freeze({ distance: 900, closest: 250, farthest: 1500, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006, ease: 0.012 });
 
 // height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given.
 export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0 } = {}) {
@@ -18,7 +18,7 @@ export function makeFollowCamera(scene, target, { tuning = TUNING, height = () =
     camera,
     // Fingers apart (scale above 1) zoom in; together, out.
     zoom(scale) {
-      want = Math.min(farthest, Math.max(tuning.distance, want / scale));
+      want = Math.min(farthest, Math.max(tuning.closest ?? tuning.distance, want / scale));
     },
     // How far a pinch may pull back (more while flying a ship, S174); closer than the view is now, it eases in to it.
     reach(far) {

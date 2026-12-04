@@ -561,14 +561,14 @@ run({
     assert.deepEqual(seen.slice(3), ['press', 'tap', 'release'], 'a single finger works again after a pinch');
     stop();
   },
-  'camera zoom: fingers together pull back, apart come in, limited between the closest and farthest, and eased (S113)': () => {
-    const target = new BABYLON.TransformNode('t', scene), cam = makeFollowCamera(scene, target, { tuning: { distance: 900, farthest: 1500 } });
+  'camera zoom: fingers together pull back, apart come in past the usual distance, between the closest and farthest, eased (S113, S258)': () => {
+    const target = new BABYLON.TransformNode('t', scene), cam = makeFollowCamera(scene, target, { tuning: { distance: 900, closest: 250, farthest: 1500 } });
     cam.zoom(0.5);
     assert.equal(cam.distance, 1500, 'pulled back, no further than the farthest');
     for (let i = 0; i < 200; i++) cam.update(16);
     assert.ok(Math.abs(cam.camera.radius - 1500) < 5, 'eased out to it');
     cam.zoom(10);
-    assert.equal(cam.distance, 900, 'and not closer than the usual distance');
+    assert.equal(cam.distance, 250, 'in close enough to see him, no closer than the closest');
     const actions = createActions(() => null), zooms = [];
     actions.pinch(g => zooms.push(g.scale));
     assert.equal(actions.handle({ type: 'pinch', scale: 0.8, x: 1, y: 1 }), 'pinch');

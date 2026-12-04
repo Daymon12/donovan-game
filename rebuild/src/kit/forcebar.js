@@ -1,6 +1,6 @@
 // The Force bar (S249): a short bar over the player's head, always facing the camera, that shows how much Force he has left. It runs
-// down while the Force holds something and fills again when it holds nothing (core/force.js keeps the measure); it shows only while it
-// is not full. makeForceBar(scene, player) gives { set(fraction), node }, set each frame by the Force (kit/controls/force.js).
+// down while the Force holds something and fills again when it holds nothing (core/force.js keeps the measure); it shows only while the
+// Force holds something (S259). makeForceBar(scene, player) gives { set(fraction, holding), node }, set each frame by the Force (kit/controls/force.js).
 import { modelRoot, place } from './paint.js';
 
 const W = 40, H = 5, ABOVE = 82; // (its width and height, and how high over his feet it floats, in world units)
@@ -22,10 +22,10 @@ export function makeForceBar(scene, player) {
     get fraction() {
       return fill.scaling.x;
     },
-    // fraction: 0 (empty) to 1 (full); hidden when full. The fill shrinks toward its left end.
-    set(fraction) {
+    // fraction: 0 (empty) to 1 (full); shown only while holding. The fill shrinks toward its left end.
+    set(fraction, holding = true) {
       const f = Math.max(0, Math.min(1, fraction));
-      node.setEnabled(f < 1);
+      node.setEnabled(!!holding);
       fill.scaling.x = Math.max(0.001, f);
       fill.position.x = -(W * (1 - f)) / 2;
       node.position.set(player.position.x, player.position.y + ABOVE, player.position.z);

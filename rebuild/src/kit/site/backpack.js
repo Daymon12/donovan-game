@@ -3,7 +3,8 @@
 // filled with one; a tap on him brings the tools back; a tap on a tool with no layer (or a colour) shakes it, no. A long press on a
 // ring's tool lifts it with the Force (lift.js), to set it down on the ground or in the trailer (S238), or to lay fences (S248); a long
 // press on a colour lifts the shovel to paint with that colour (S255). He never holds a tool (S252). Another long press on him shuts
-// it. The backpack is the save's (core/tools.js), so it goes with him everywhere. createBackpack(scene, s, game) gives it.
+// it, and it shuts while he drives or flies (S257). The backpack is the save's (core/tools.js), so it goes with him everywhere.
+// createBackpack(scene, s, game) gives it.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeTool, PAINT } from '../tools.js';
@@ -94,6 +95,7 @@ export function createBackpack(scene, s, game) {
     },
     refresh: sync,
     update() {
+      if (rings.length && (s.jeepKit?.driving || s.tractor?.driving || s.aboard)) close();
       follow();
       sync();
     },

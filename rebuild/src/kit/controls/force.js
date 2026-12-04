@@ -139,7 +139,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
     update(dtMs) {
       power = state ? drainForce(power, state.weight, dtMs) : refillForce(power, dtMs);
-      bar?.set(power);
+      bar?.set(power, !!state);
       if (!state) return;
       const { node, at } = state, k = Math.min(1, dtMs * (tuning.follow ?? TUNING.follow));
       state.clock += dtMs;

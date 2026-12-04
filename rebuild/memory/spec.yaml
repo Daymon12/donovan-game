@@ -2477,6 +2477,70 @@ ideas:
     questions: "answered 2026-12-04: you see the shovel; the Force bar gets used up quicker when painting; the fence works the same way. a full bar lasts 10 s of painting (agreed 2026-12-04)"
     seen_when: "open the backpack, tap the shovel, hold the tan ring and drag onto grass: the shovel floats under the finger and the square under it shows tan; move: a row of squares turns tan behind it, the Force bar empties in 10 s; let go: painting stops"
     step: R6
+  - id: S256
+    said: "circles around the tools like the other workbench items."
+    date: 2026-12-04
+    area: inventory
+    kind: feel
+    status: built
+    want: "Each tool lying beside the open bench sits on a white circle like the building models"
+    questions: "answered 2026-12-04: none needed"
+    seen_when: "tap the bench: each tool beside it lies in its own white circle, like the storage and crate"
+    step: R6
+  - id: S257
+    said: "the backpack needs to be turned off when driving a vehicle."
+    date: 2026-12-04
+    area: inventory
+    kind: rule
+    status: built
+    want: "While he drives the jeep or tractor (or flies the ship) the backpack is shut and a long press cannot open it"
+    questions: "answered 2026-12-04: none needed"
+    seen_when: "open the backpack, get in the jeep: the rings are gone; a long press on him while driving opens nothing"
+    step: R6
+  - id: S258
+    said: "i want to be able to zoom in further, so the person can get a look at there character."
+    date: 2026-12-04
+    area: kit
+    kind: feel
+    status: built
+    want: "Pinching in goes much closer than now, near enough to see his face and jacket"
+    questions: "answered 2026-12-04: none needed"
+    seen_when: "pinch in on chicken planet or the station: he fills a good part of the screen"
+    step: R6
+  - id: S259
+    said: "The force bar should only show when they are using the force."
+    date: 2026-12-04
+    area: kit
+    kind: change
+    status: built
+    want: "The Force bar shows only while the Force holds something; refilling, it is hidden (changes S249: it showed whenever not full)"
+    questions: "answered 2026-12-04: none needed"
+    seen_when: "lift a crate: the bar shows; let go: it is gone, even though it is not full"
+    step: R6
+  - id: S260
+    said: "clicking the fence should work like the ground, one of the choices is a gate."
+    date: 2026-12-04
+    area: farm
+    kind: change
+    status: shaped
+    want: "A tap on the fence tool in the backpack opens its layer like the shovel: the kinds of fence to lay, one of them a gate; held and dragged along a colour edge, the one chosen is laid"
+    questions: "What are the choices: a fence and a gate (two rings), or more kinds?; Does a gate open when he or a chicken walks up to it?; What does a gate cost (a log like a fence, more)?"
+  - id: S261
+    said: "a gate cant be right next to another gate."
+    date: 2026-12-04
+    area: farm
+    kind: rule
+    status: shaped
+    want: "A gate is never laid on an edge next to another gate (it is skipped, a shake)"
+    questions: "Does next to mean touching end to end along the fence, or also across a corner?"
+  - id: S262
+    said: "when using the force you can gather 15 pieces of wood and stone. You drag over the pieces of would and it collects them. the more you have the more force is drained. if you run out of forces where it happened everything drops. if you drag it to a storage and all of it doesnt fit it just stays in the force and shakes like you cant put anymore in."
+    date: 2026-12-04
+    area: kit
+    kind: feature
+    status: shaped
+    want: "The Force carries a bundle: lift a log or rock and drag it over other logs and rocks and they join it, up to 15; the more it holds the faster the bar runs down; empty, the whole bundle drops where it is; let go on a storage it puts in what fits, and the rest stays held and shakes"
+    questions: "Can logs and rocks mix in one bundle?; How fast with 15: does a full bar last about 3 s (15 small things) or something gentler?; Besides a storage, can the bundle go into the ship or a crate?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
