@@ -2335,6 +2335,38 @@ ideas:
     status: shaped
     want: "Each tool moves when it is used: he swings the axe at a tree; the shovel and pickaxe get theirs when digging (S226) and breaking rock come"
     questions: "Anything else to animate: a tool going into the backpack or appearing on the bench?"
+  - id: S242
+    said: "the pick ax doesnt break the rock currently, the shovel doesnt work on the grass currently. Im not sure if these two things have animations because of that."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: shaped
+    want: "The pickaxe breaks a rock and the shovel works the ground, each with its own swing like the axe's (S241)"
+    questions: "What does a broken rock leave: pieces he carries, like a tree's logs?"
+  - id: S243
+    said: "i want to be able to paint the ground thats what the shovel does. there is grey, dark brown,tan, or green that is currently on the ground."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: shaped
+    want: "The shovel paints the ground square by square in one of four colours: grey, dark brown, tan or green (changes S226: digging is painting)"
+    questions: "How is the colour chosen (see the suggestion given 2026-12-03)?; Can he paint anywhere on the land, or only the yard and where trees were chopped?"
+  - id: S244
+    said: "the fences snap to the edges of the painted ground. for example the fences would snap to the green and tan currently."
+    date: 2026-12-03
+    area: farm
+    kind: change
+    status: shaped
+    want: "A fence section let go near the edge between two colours snaps onto that edge (one section a square's side) (answers S229: fences go on the edges of painted ground)"
+    questions: "Can a fence still stand anywhere else, or only on an edge?"
+  - id: S245
+    said: "grey makes metal fences, dark brown has the same fence color as tan."
+    date: 2026-12-03
+    area: farm
+    kind: feature
+    status: shaped
+    want: "A fence on the edge of grey ground is metal; on dark brown or tan it is wood"
+    questions: "On an edge between grey and tan, which wins?; Does a metal fence cost logs too, or something from the rocks?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
