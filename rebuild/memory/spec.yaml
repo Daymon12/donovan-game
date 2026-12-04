@@ -2570,17 +2570,19 @@ ideas:
     date: 2026-12-04
     area: assets
     kind: rule
-    status: shaped
-    want: "Every kind of asset belongs to a group (buildings, vehicles, items, chickens, ...), and each group has a list of standards every member must meet (a building: lifted by the Force, rotated, tapped, saved where it stands); a test fails when a new asset misses one"
-    questions: "Which groups, and what is on each group's list (a first draft is offered)?; Can one asset be in two groups (a storage is a building and holds things)?; Does an asset ever skip a standard on purpose (the ship can't be painted), and is that allowed with a reason written beside it?"
+    status: agreed
+    want: "Every kind of asset belongs to exactly one group, and a group can sit inside a parent group (trucks inside vehicles) and gets everything its parent has; each group has a list of standards every member meets (a building: lifted by the Force, rotated, tapped, saved where it stands), with no skipping; a test fails when an asset misses one"
+    questions: "answered 2026-12-04: one group only, never two, but a group can have a parent group (trucks are vehicles); no skipping a standard. Still open: what is on each group's list (a first draft was offered)?"
+    seen_when: "a test lists every asset with its group and parent group; take one standard off a building in code and the checks fail naming it"
   - id: S266
     said: "Also a easy way to add something to a group of asset type. like buildings or vehicles. So if you want to add a feature it will automatically add it to its like group?"
     date: 2026-12-04
     area: kit
     kind: feature
-    status: shaped
-    want: "Adding a feature to a group (say: vehicles can be painted) is one line in the group's list, and every asset in that group gets it at once, today's and those made later"
-    questions: "When a group gains a feature some members can't do yet, should the checks stop the next commit until each is done, or list them as to-do?"
+    status: agreed
+    want: "Adding a feature to a group (say: vehicles can be painted) is one line in the group's list, and every asset in that group and its child groups gets it in the same commit, today's and those made later; the feature is built so that one line is all it takes, and the checks refuse a commit where any member lacks it"
+    questions: "answered 2026-12-04: the change must reach all of them, never left as to-do; the point is to make it as easy as adding the feature once; a commit that changes a vehicle changes everything in the group"
+    seen_when: "add one ability to the vehicles list: every vehicle, trucks included, can do it in the game, and a test shows each one doing it"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -2784,7 +2786,7 @@ guardrails:
     from: S228
     status: proposed
   - id: G29
-    rule: "Every asset kind is listed once in one table with its group; each group lists the standards its members meet (abilities like lift, rotate, tap, save); a test fails when a kind is missing from the table or a member lacks one of its group's abilities. Adding an ability to a group is one line there"
+    rule: "Every asset kind is listed once in one table with its one group; a group may have a parent group and gets all its parent's standards; each group lists the standards its members meet (lift, rotate, tap, save); a test fails when a kind is missing from the table or a member lacks any standard of its group or a parent, with no skips. Adding an ability to a group is one line there"
     why: "the owner's rule (2026-12-04): a new asset must do what its group does, and a feature added to a group reaches all of it without remembering each one"
     from: S265, S266, P7, G25
-    status: proposed
+    status: agreed
