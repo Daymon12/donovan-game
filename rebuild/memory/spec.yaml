@@ -2427,6 +2427,46 @@ ideas:
     questions: "answered 2026-12-03: 'the circle on the planet, and the circles on the space station that you used to store items those are just being removed', 'the bin where the wood goes on chicken planet. there will be that at the space station as well'; the crates on them now: 'dont care about the crates that are there. just remove them as well.'"
     seen_when: "the station and chicken planet show no grey circles left of the ship; a save that had crates on them opens without them; crates still sit loose on the ground and storages take things"
     step: R6
+  - id: S251
+    said: "I want the pick, ax, and shovel to be laying on the ground when you tap the box (like the pink circle)."
+    date: 2026-12-04
+    area: inventory
+    kind: change
+    status: shaped
+    want: "Tapping the workbench's box lays the pickaxe, axe and shovel on the ground beside the bench in a row, instead of them sitting on the bench (changes S237, S239)"
+    questions: "Does the fence tool come out with them too?; If he walks off without taking one, does it stay on the ground there, or go back into the box?"
+  - id: S252
+    said: "tapping one puts it directly into your backpack (curretnly you hold it)."
+    date: 2026-12-04
+    area: inventory
+    kind: change
+    status: shaped
+    want: "Tapping a tool on the ground puts it straight into a backpack ring; he never holds it in his hands (changes S235, S236)"
+    questions: "If all 5 rings are full, does the tool shake and stay on the ground?"
+  - id: S253
+    said: "you dont ever have the tool out to  use it, it just automatically works when you click the stuff (rock, wood, when a zombie gets near your weapoon shoots them automatically or you can click them like you are on a turrent)."
+    date: 2026-12-04
+    area: inventory
+    kind: change
+    status: shaped
+    want: "Tools work straight from the backpack: tap a tree and the axe chops it, tap a rock and the pickaxe breaks it; a weapon in the backpack shoots a zombie that comes near by itself, or at the one you tap, like a turret (changes S237, S240)"
+    questions: "When he chops, does the axe still show in his hands for the swing and then go back (S241)?; Does the gun shoot on its own only on zombie planets, or at anything hostile anywhere?"
+  - id: S254
+    said: "To select a color i will be adding a new feature, instead of double clicking. click the shovel the other tools go away and the colors show instead. click the guy and it will go back to the first layer. click something that doesnt have a layer it just shakes like nope you dont have a option."
+    date: 2026-12-04
+    area: inventory
+    kind: change
+    status: shaped
+    want: "The backpack has layers: tapping the shovel's ring swaps the other tools for the four colours (grey, dark brown, tan, green) in the rings; tapping him goes back to the tools; tapping a tool with no layer shakes it, no (replaces S243's double tap)"
+    questions: "Does a tap on a colour ring choose it and close the layer, or does the colour stay chosen until another tap?"
+  - id: S255
+    said: "click hold the color, drag where you want to paint and hold still, the piece of ground that is going to change turns the different color. move in a direction and it paints it that color, keep moving the next one in the direction you moved gets painted. let go and it stops the painting"
+    date: 2026-12-04
+    area: farm
+    kind: change
+    status: shaped
+    want: "Painting: press and hold a colour ring and drag it out over the ground; held still, the square under the finger shows that colour as a preview; moving paints it, and each next square in the direction he moves gets painted; letting go stops (replaces S246's dragging the shovel)"
+    questions: "Is something shown under the finger while dragging (the shovel floating, a coloured blob), or only the square?; Does it still cost Force (S247, S249)?; Does the fence tool work the same way, held from its ring and dragged along an edge?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

@@ -382,3 +382,10 @@ problems:
     sooner: "Whatever lies flat just above a biased surface gets a stronger bias of its own; the grid test checks it."
     status: guarded
     guard: test: "the placement grid: white lines round the squares, red on the edges of a bad square, one line per edge, gone when hidden (S130)"
+  - id: B47
+    date: 2026-12-04
+    step: R6
+    what: "The owner could not paint: the shovel's colour change does not show, and dragging the shovel with the Force gives no colour change they can see; the S243/S246 tests passed while it did not work in the game."
+    caught_by: owner
+    sooner: "Watch the S246 seen_when in the browser before calling it built; a test that drives the real ring touch through to a painted square."
+    status: open
