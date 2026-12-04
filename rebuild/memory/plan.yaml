@@ -6,6 +6,7 @@ goal: "Space Chickens, for children 6 to 14. A friends release: the stock game r
 status: active
 legacy_base: d16f267
 decisions:
+  - "The Force is measured by a Force bar, not stamina: bigger things cost more, it refills 5 times slower; the floor circles go on the station and planets, and the crates on them are dropped, an owner's exception to P2 (owner 2026-12-03, S249, S250)"
   - "The old levels move into the new game through station doors before space is built, chicken planet first, a piece at a time (land first); each gets its own place and a door on the left wall, the old levels keep theirs on the back wall (owner 2026-12-03, S210, S211)"
   - "The rebuild can move out of the old game and run, check, and ship from its own folder (owner 2026-12-03)"
   - "No debt baseline: every gate rule is hard from the first commit (setup 2026-12-02)"
