@@ -131,6 +131,7 @@ export function createCoop(s, game, rand = Math.random) {
   pens().forEach(show);
   return {
     pens,
+    show, // (the pen's trough, pail and eggs drawn as they are)
     // What he carries (a chicken) goes into pen through its gate (true when it did); he must be near enough to it.
     putIn(pen) {
       const c = save.chickens.find(h => h.id === save.hands?.who), inside = outOfFrame(pen, 0, -P.d / 2 + 30);

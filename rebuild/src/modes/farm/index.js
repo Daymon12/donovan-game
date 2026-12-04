@@ -41,7 +41,7 @@ export default {
         s.zombies = zombies;
         s.enemies = () => zombies.targets(); // (for the ship's turret, S295)
         s.addOns.push(zombies);
-        s.farmyard = createFarmyard(s, game); // (the barn's buildings and the chickens' life, S309-S325)
+        s.farmyard = createFarmyard(world.scene, s, game); // (the barn's buildings and the chickens' life, S309-S325)
         s.addOns.push(s.farmyard);
         s.flight.arrive(TUNING.dock.arrive);
       },

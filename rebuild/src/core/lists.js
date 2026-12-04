@@ -44,6 +44,8 @@ export function stockLists() {
     .add('items', 'rock', { icon: '🪨', stack: 5, deletable: true })
     .add('items', 'egg', { icon: '🥚', stack: 5, deletable: true })
     .add('items', 'log', { icon: '🪵', stack: 5, deletable: true }) // (a chopped tree's, S222)
+    .add('items', 'seed-bag', { icon: '🌱', stack: 5, deletable: true }) // (chicken hay seeds, free from the barn, S312, S313)
+    .add('items', 'hay', { icon: '🌾', stack: 5, deletable: true }) // (a bundle of cut hay, for the pen's trough, S314)
     .add('items', 'axe', { icon: '🪓', stack: 1, deletable: false, tool: true }) // (his tools: one of each, S237)
     .add('items', 'shovel', { icon: '🪏', stack: 1, deletable: false, tool: true })
     .add('items', 'pickaxe', { icon: '⛏️', stack: 1, deletable: false, tool: true })

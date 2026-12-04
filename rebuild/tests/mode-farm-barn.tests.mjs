@@ -54,14 +54,15 @@ run({
     assert.equal(placedOf(s.station).length, 0);
     assert.equal(logsIn(s.station), RULES.barnLogs);
   },
-  'a tap on the barn opens its white spots in front of its door: the pen, the school and the military; tapped again they shut (S312, S319)': () => {
+  'a tap on the barn opens its white spots in front of its door: the pen, school, military and a seed bag; tapped again they shut (S312, S319)': () => {
     const world = withBarn(), { s } = world, barn = s.placed.nodes()[0];
     touch(world, 'tap', barn);
     assert.equal(s.workbench.at, barn);
     const spots = s.workbench.models();
-    assert.deepEqual(spots.map(n => n.building), ['pen', 'school', 'military']);
+    assert.deepEqual(spots.map(n => n.building), ['pen', 'school', 'military', 'seed-bag']);
     assert.ok(spots.every(n => n.position.z < BARN_AT.z - SHAPES.barn.d / 2), 'in front of the door');
-    assert.ok(spots.every(n => !n.affordable), 'no logs left: grey');
+    assert.ok(spots.slice(0, 3).every(n => !n.affordable), 'no logs left: grey');
+    assert.ok(spots[3].affordable, 'seed bags are free');
     assert.equal(s.workbench.tools().length, 0, 'the tools stay at the dock’s bench');
     touch(world, 'tap', barn);
     assert.equal(s.workbench.open, false);

@@ -66,5 +66,9 @@ export const TUNING = Object.freeze({
   // long each thing takes, and how long a chicken stands about between walks.
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
     perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22 },
-  placed: { barn: { bench: ['pen', 'school', 'military'] }, pen: {}, school: {}, military: {} },
+  // The fields (S313, S314, fields.js): each stage of a crop's colour and height (sown, young and tall green, ripe gold), how far from
+  // a square he stands to cut it, and how often the growing green is drawn again.
+  fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
+    reach: 30, redrawMs: 1000 },
+  placed: { barn: { bench: ['pen', 'school', 'military', 'seed-bag'] }, pen: {}, school: {}, military: {} },
 });

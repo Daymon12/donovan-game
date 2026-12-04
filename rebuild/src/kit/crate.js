@@ -16,6 +16,20 @@ function makeLog(scene, node) {
   return node;
 }
 
+// A bag of seeds (a green label) or a bundle of hay (golden, ears sticking out), the old farm's makeSack (S312, S314).
+function makeSack(scene, node, item) {
+  const M = BABYLON.MeshBuilder, hay = item === 'hay';
+  place(M.CreateSphere('sack', { diameter: 28, segments: 8 }, scene), node.material(hay ? '#e3c159' : '#d8c08a'), node, 0, 13, 0).scaling.set(0.9, 1.1, 0.7);
+  place(M.CreateCylinder('sack-top', { diameter: 10, height: 8, tessellation: 8 }, scene), node.material(hay ? '#c79a2e' : '#b89a5e'), node, 0, 28, 0);
+  if (!hay) place(M.CreateBox('sack-label', { width: 12, height: 9, depth: 1 }, scene), node.material('#5fae3e'), node, 0, 14, -9.5);
+  for (let i = 0; hay && i < 5; i++) {
+    const ear = M.CreateCylinder('ear', { diameterTop: 0, diameterBottom: 4, height: 12, tessellation: 5 }, scene);
+    place(ear, node.material('#f0c64a'), node, (i - 2) * 2.5, 36, 0).rotation.z = (i - 2) * 0.2;
+  }
+  node.item = item;
+  return node;
+}
+
 // opts.tip: a shovel's tip colour (kit/tools.js draws the tools; one lies on its side on the ground).
 export function makeCargoItem(scene, item = 'rock', opts = {}) {
   if (TOOL_IDS.includes(item)) {
@@ -28,6 +42,7 @@ export function makeCargoItem(scene, item = 'rock', opts = {}) {
   }
   const node = modelRoot('cargo-item', scene);
   if (item === 'log') return makeLog(scene, node);
+  if (item === 'hay' || item === 'seed-bag') return makeSack(scene, node, item);
   const egg = item === 'egg', sphere = BABYLON.MeshBuilder.CreateSphere(`unpacked-${item}`, { diameter: egg ? 17 : 23, segments: egg ? 10 : 3 }, scene);
   place(sphere, node.material(egg ? '#fff1d9' : '#9094a1'), node, 0, egg ? 12 : 10, 0).scaling.set(...(egg ? [0.83, 1.25, 0.83] : [1.15, 0.8, 1]));
   node.item = item;

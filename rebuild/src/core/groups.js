@@ -15,6 +15,9 @@
 // (a place with no land, the station's floor, is all floor). A vehicle (the ship, jeep, tractor, trailer) is lifted by the Force.
 // damage: it has a life by its size that enemies' weapons take down, and at none it blows up and is gone (S289, S307, core/damage.js).
 // shoots: a ship weapon rides on the flying ship and shoots by itself at every enemy in range, or at the one tapped (S295, S296).
+// A crop (S313, S314): plant: planted only on dirt, a square at a time, by a seed bag the Force drags over it; water: it grows only
+// once watered (from the pen's pail, or by itself beside the stream); grow: it grows green and turns gold when ripe; cut: ripe, the axe
+// cuts it into what it gives (hay: a hay bundle).
 export const GROUPS = Object.freeze({
   building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage']) }),
   workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
@@ -22,6 +25,7 @@ export const GROUPS = Object.freeze({
   'ship-weapon': Object.freeze({ parent: null, can: Object.freeze(['shoots']) }),
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
   enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),
+  crop: Object.freeze({ parent: null, can: Object.freeze(['plant', 'water', 'grow', 'cut']) }),
   zombie: Object.freeze({ parent: 'enemy', can: Object.freeze(['hp', 'flash', 'burst', 'emerge', 'chase', 'keep']) }),
 });
 
@@ -42,6 +46,9 @@ export const MEMBERS = Object.freeze({
   turret: 'ship-weapon', // (the ship's first weapon, under its nose)
   log: 'item',
   rock: 'item',
+  'seed-bag': 'item', // (chicken hay seeds from the barn: the Force drags it over dirt to plant, S313)
+  hay: 'item', // (a bundle of cut hay: into the pen's food trough, S314)
+  'chicken-hay': 'crop', // (the first crop, S313, S314)
   'zombie-normal': 'zombie', // (the old slow one: shuffles)
   'zombie-fast': 'zombie', // (thin, orange shirt, runs)
   'zombie-medium': 'zombie', // (the medium boss: the old big zombie, 1.25 times as big)

@@ -23,6 +23,7 @@ import { intoBackpack, outOfBackpack } from '../../core/tools.js';
 import { chooseTip } from '../../core/ground.js';
 import { dirtUnder, footCells } from './ground.js';
 import { bundleIntoStorage, bundleWeight, gather, scatter } from '../../core/bundle.js';
+import { fromBarn } from '../../core/crops.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
@@ -133,6 +134,8 @@ export function stationLifting({ game, s, scene = null }) {
 
   const overTrailer = (pt, thing) => ['trailer', 'trailer-box'].includes(thing?.kind) || s.trailer.acceptsPoint(pt);
   const where = (pt, thing) => {
+    const own = s.dropAt?.(pt, thing); // (a place's own: hay into a pen's trough, a chicken into a pen, S314, S316)
+    if (own) return own;
     const circle = thing?.kind === 'crate-item' ? thing.node : s.inspection.at(pt);
     if (circle && bundle()) return null; // (a crate's circle takes one at a time)
     if (circle) return { kind: 'crate', move: () => {
@@ -149,6 +152,7 @@ export function stationLifting({ game, s, scene = null }) {
   const settle = () => {
     const o = origin;
     if (!o) return false;
+    if (o.kind === 'free') return !(save.hands = null); // (a free thing from the barn: it goes back)
     if (o.kind === 'slot') return backIntoShip(save, o.i, here) || intoShip(save, lists, here);
     if (o.kind === 'loose') return setDown(o.at);
     if (o.kind === 'trailer-box') return loadTrailer(o.i);
@@ -176,7 +180,7 @@ export function stationLifting({ game, s, scene = null }) {
   }
 
   // The ring a floating thing would land on turns white (S114): the nearest free ship slot within snap reach.
-  let hot = null;
+  let hot = null, floater = null; // (floater: a place's own floating thing, s.floaters: a pen's pail)
   const grid = scene ? createGrid(scene) : null;
   // The shovel's stroke while a colour holds it up (S255); the fence tool floating lays fences (S248), with a dig each section.
   let stroke = null, dig = 1, fenceKind = 'fence';
@@ -187,6 +191,8 @@ export function stationLifting({ game, s, scene = null }) {
     if (fencing() && s.fences.lay(at, node, fenceKind) && node) node.rotation.z = (dig = -dig) * T.dig;
   };
   const hover = (at, dtMs) => {
+    if (floater) return at && floater.over(at, dtMs); // (a place's own floating thing: a pen's pail, S314)
+    s.floatOver?.(at, dtMs); // (what floats works the land under it: a seed bag plants, S313; null: let go)
     if (at && save.hands?.tool) work(at, dtMs);
     if (at && gather(save, here, at, T.gather)) { // (S262: it took in the logs or rocks it passed over)
       s.cargo.ground();
@@ -266,11 +272,12 @@ export function stationLifting({ game, s, scene = null }) {
       if (kind === 'ship-blueprint') return s.shipRings.lift(node); // (S297: from the flying ship, he aboard)
       if (s.loading?.busy || s.aboard || jeepKit().driving || s.tractor.driving) return null;
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
+      if (s.floaters?.[kind]) return (floater = s.floaters[kind]).lift(node);
       if (keeperOf(s, kind)) return liftPlaced(kind, node);
       if (kind === 'building') return liftBuilding({ id, node });
       if (kind === 'trailer') return s.trailer.lift();
       if (kind === 'tractor') return s.tractor.lift(); // (S219: onto the trailer, it parks inside)
-      if (kind === 'blueprint') return s.workbench.lift(node); // (S234: a grey model cannot be lifted)
+      if (kind === 'blueprint' && !node.seed) return s.workbench.lift(node); // (S234: a grey model cannot be lifted)
       if (kind === 'jeep') {
         const { jeep, park } = jeepKit(), p = jeep.position;
         jeeping = { x: p.x, z: p.z, turn: jeep.rotation.y, parked: park.parked, facingOut: park.facingOut };
@@ -295,6 +302,9 @@ export function stationLifting({ game, s, scene = null }) {
       } else if (kind === 'backpack-ring') {
         origin = { kind, i: node.ring };
         ok = outOfBackpack(save, node.ring, here);
+      } else if (kind === 'blueprint' && node.seed) { // (a seed bag, free from the barn's spot, S312)
+        origin = { kind: 'free' };
+        ok = fromBarn(save, here, node.seed);
       } else if (kind === 'backpack-colour') {
         ok = liftShovel(node.colour);
       } else if (kind === 'backpack-fence') {
@@ -317,6 +327,7 @@ export function stationLifting({ game, s, scene = null }) {
       return { node: heldNode(), from };
     },
     put(pt, thing) {
+      if (floater) return floater.put(pt);
       if (working()) return settle(); // (the shovel or fence tool let go: back into its ring)
       if (s.parkingPads.active) return s.parkingPads.put(pt);
       if (s.trailer.floating) return s.trailer.placeLifted(pt);
@@ -342,7 +353,7 @@ export function stationLifting({ game, s, scene = null }) {
     canConfirm: () => !!building || s.parkingPads.active,
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
-      if (s.parkingPads.active || working()) return false;
+      if (s.parkingPads.active || working() || floater) return false;
       if (s.trailer.floating) return s.trailer.onSquare(pt, 12);
       if (s.tractor.floating) return s.trailer.acceptsPoint(pt);
       if (s.workbench.floating || s.shipRings.floating) return false; // (dragged out and let go: a tap cancels)
@@ -354,6 +365,7 @@ export function stationLifting({ game, s, scene = null }) {
     },
     settle() {
       if (s.parkingPads.active) return true;
+      if (floater) return floater.settle();
       if (s.trailer.floating || s.tractor.floating || s.workbench.floating || s.shipRings.floating) return true;
       if (jeeping) {
         const { drive, park } = jeepKit();
@@ -376,6 +388,8 @@ export function stationLifting({ game, s, scene = null }) {
     refuse: node => s.feel.shake(node),
     done() {
       if (s.parkingPads.active) s.parkingPads.finish();
+      floater?.done();
+      floater = null;
       if (s.trailer.floating) s.trailer.finishLift();
       if (s.tractor.floating) s.tractor.finishLift();
       if (s.workbench.floating) s.workbench.finishLift();

@@ -3007,7 +3007,7 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: planned
+    status: built
     want: "Open the barn (like the workbench) and white spots show what it builds: the pen, the school, the military and a seed bag; tapping the seed bag shows the kinds of seed to choose from, chicken hay first (troughs moved to the pen, S317)"
     questions: "answered 2026-12-04"
     seen_when: "open the barn: the pen, school, military and seed bag show; tap the seed bag and chicken hay shows to pick"
@@ -3017,19 +3017,21 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "Chicken hay is planted only on dirt by dragging the seed bag with the Force over the squares, painting them like the shovel; seed bags are free from the barn"
     questions: "answered 2026-12-04"
     seen_when: "drag a hay seed bag over dirt: each square it passes gets hay; over grass nothing is planted"
+    step: R6
   - id: S314
     said: "water using a stream or watering trough, let it grow cut it and put it in there food trough"
     date: 2026-12-04
     area: farm
     kind: feature
-    status: agreed
+    status: built
     want: "Planted hay is watered (the pen's pail filled at the stream and poured over it; hay beside the stream waters itself), grows green, turns gold when ripe, is cut with the axe into a hay bundle, and goes into the pen's food trough"
     questions: "answered 2026-12-04"
     seen_when: "water hay, wait: it turns gold; cut it with the axe, carry the bundle to the pen's food trough and the trough fills"
+    step: R6
   - id: S315
     said: "in the barn have a chicken coop and well. this is where chickens make there eggs. little chickens come out."
     date: 2026-12-04

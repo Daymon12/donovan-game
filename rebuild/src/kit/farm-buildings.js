@@ -109,12 +109,13 @@ function makePen(scene, grey) {
   place(M.CreateBox('coop-door', { width: 20, height: 24, depth: 2 }, scene), mat('#4a2e1c'), house, 0, 12, -coop.d / 2 - 1);
   const eggs = [0, 1, 2].map(i => place(M.CreateSphere('coop-egg', { diameter: 7, segments: 6 }, scene), mat('#fff4dc'), house,
     -10 + i * 10, 3.5, -coop.d / 2 - 8));
-  const water = place(M.CreateCylinder('pail', { diameterTop: 22, diameterBottom: 16, height: 18, tessellation: 14 }, scene),
-    mat('#9aa3b2'), node, pail.x, 9, pail.z);
-  const wet = place(M.CreateCylinder('pail-water', { diameter: 19, height: 1, tessellation: 14 }, scene), mat('#4fb3ff'), node, pail.x, 17, pail.z);
+  const bucket = makePail(scene, mat); // (its own thing in the pen: the Force lifts it to fetch water, S314)
+  Object.assign(bucket, { parent: node, kind: 'pail' });
+  bucket.position.set(pail.x, 0, pail.z);
+  const wet = bucket.water;
   box('trough', 56, 12, 26, '#8a5a32', trough.x, 6, trough.z);
   const food = box('trough-hay', 50, 6, 20, '#f0c64a', trough.x, 9, trough.z);
-  node.pail = water;
+  node.pail = bucket;
   node.trough = food;
   // (filled a little or a lot, the hay and water show just over the trough's and pail's rims)
   node.setFood = level => { food.setEnabled(level > 0.01); food.position.y = 9.5 + 3 * level; };
@@ -123,6 +124,16 @@ function makePen(scene, grey) {
   node.setFood(0);
   node.setWater(0);
   node.setEggs(0);
+  return node;
+}
+
+// The pen's water pail (the old makePail): a grey bucket, its water inside (water.setEnabled: whether it holds any).
+export function makePail(scene, mat = null) {
+  const node = modelRoot('pen-pail', scene), M = BABYLON.MeshBuilder, own = mat ?? (c => node.material(c));
+  place(M.CreateCylinder('pail', { diameterTop: 22, diameterBottom: 16, height: 18, tessellation: 14 }, scene), own('#9aa3b2'), node, 0, 9, 0);
+  node.water = place(M.CreateCylinder('pail-water', { diameter: 19, height: 1, tessellation: 14 }, scene), own('#4fb3ff'), node, 0, 17, 0);
+  const handle = place(M.CreateTorus('pail-handle', { diameter: 22, thickness: 1.2, tessellation: 16 }, scene), own('#5d6470'), node, 0, 19, 0);
+  handle.rotation.x = Math.PI / 2;
   return node;
 }
 

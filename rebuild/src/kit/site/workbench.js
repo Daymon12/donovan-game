@@ -12,7 +12,8 @@
 // createWorkbench(scene, s, game) gives its parts.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
-import { makeCrate } from '../crate.js';
+import { makeCrate, makeCargoItem } from '../crate.js';
+import { CROPS, SEEDS } from '../../core/crops.js';
 import { makeTool } from '../tools.js';
 import { benchToBackpack, onBench } from '../../core/tools.js';
 import { buildCrate, buildStorage, buildPlaced, canBuild } from '../../core/storage.js';
@@ -30,8 +31,10 @@ const BUILDINGS = {
 };
 const KINDS = Object.keys(BUILDINGS);
 // What a spot builds: one of the bench's own, or a placed building (the barn and what it builds), its model sized to the spot.
+// A seed bag (S312) is free and builds nothing: tapped, its spot shows the kinds of seed, each a crop's (S313).
 function buildingOf(s, kind) {
   if (BUILDINGS[kind]) return { ...BUILDINGS[kind], spot: W.model };
+  if (kind === 'seed-bag' || CROPS[kind]) return { model: scene => makeCargoItem(scene, CROPS[kind] ? CROPS[kind].gives : kind), free: true, spot: 1.3 };
   const shape = s.placed.shape(kind);
   return { model: (scene, o) => s.placed.model(kind, o), r: Math.max(shape.w, shape.d) / 2, shape, spot: TUNING.placed.spot / Math.max(shape.w, shape.d),
     build: (save, station, at) => buildPlaced(save, station, kind, at), drawn: site => site.placed.refresh() };
@@ -97,21 +100,23 @@ export function createWorkbench(scene, s, game) {
   };
   s.blockers.add({ get x() { return node.position.x; }, get z() { return node.position.z; }, r: W.solid, h: 30 });
   const close = () => { spots.forEach(n => n.dispose()); spots = []; open = false; from = null; };
-  function show(workshop = null) {
+  function show(workshop = null, list = null) {
     close();
     open = true;
     from = workshop;
-    const list = kinds(), turn = pose().turn;
+    list ??= kinds();
+    const turn = pose().turn;
     spots = list.map((building, i) => {
       const pad = modelRoot('workbench-spot', scene), at = out(W.out, (i - (list.length - 1) / 2) * W.gap);
       makePad(scene, pad, W.pad);
       pad.position.set(at.x, 0, at.z);
-      const affordable = canBuild(station, building), def = buildingOf(s, building), model = def.model(scene, { grey: !affordable });
+      const def = buildingOf(s, building), affordable = !!def.free || canBuild(station, building), model = def.model(scene, { grey: !affordable });
       model.kind = null; // (a touch on it is a touch on its spot)
       model.parent = pad;
       model.scaling.setAll(def.spot);
       if (from) model.rotation.y = turn + Math.PI; // (facing the way the workshop does)
-      Object.assign(pad, { kind: 'blueprint', building, affordable });
+      const seed = Object.keys(SEEDS).find(bag => SEEDS[bag] === building) ?? null; // (a crop's spot gives its seed bag)
+      Object.assign(pad, { kind: 'blueprint', building, affordable, seed });
       return pad;
     });
   }
@@ -143,9 +148,15 @@ export function createWorkbench(scene, s, game) {
       s.feel.shake(workshop ?? node);
       return true;
     },
+    // The workshop's seed bag spot shows the kinds of seed instead, chicken hay first (S312).
+    seeds() {
+      if (!from) return false;
+      show(from, Object.values(SEEDS));
+      return true;
+    },
     // The Force lifts a full-size building from a coloured model; a grey one cannot be built yet.
     lift(pad) {
-      if (!pad?.affordable || save.hands) return null;
+      if (!pad?.affordable || save.hands || buildingOf(s, pad.building).free) return null;
       ghost = buildingOf(s, pad.building).model(scene);
       ghost.kind = null;
       ghost.building = pad.building;
@@ -185,7 +196,10 @@ export function addBuildTaps({ s, on, go, force }) {
     return { x: x + (p.x - x) / d * W.reach, z: z + (p.z - z) / d * W.reach };
   };
   on('bench-tool', { tap: ({ node }) => go(by(node.position), () => s.workbench.take(node.tool), node) });
-  on('blueprint', { hold: ({ node, gesture }) => force.begin({ kind: 'blueprint', node }, gesture) });
+  on('blueprint', {
+    hold: ({ node, gesture }) => force.begin({ kind: 'blueprint', node }, gesture), // (a seed kind's spot: a seed bag, lift.js)
+    tap: ({ node }) => node.building === 'seed-bag' && s.workbench.seeds(),
+  });
   // A building placed on the land (the barn and what it builds): a long press lifts it with the Force (S265); a tap on a workshop
   // opens its spots like the bench (S312), on another does what the place says (placed.js tap).
   for (const kind of s.placed?.kinds ?? []) {
