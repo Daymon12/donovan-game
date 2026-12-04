@@ -3094,7 +3094,7 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: feature
-    status: planned
+    status: built
     want: "Chicks stay in the pen; carried to the school, a chick learns to go in and out of the pen's gate to eat and drink"
     questions: "answered 2026-12-04"
     seen_when: "a chick never leaves the pen alone; after school it walks out through the gate and back in to eat"
@@ -3104,10 +3104,11 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: rule
-    status: agreed
+    status: built
     want: "A schooled chicken wanders but stays inside fences; where the pen's gate opens onto ground with no fence round it, chickens run off"
     questions: "answered 2026-12-04"
     seen_when: "a schooled chicken walks about inside the fenced yard and never crosses a fence; open a gate to unfenced ground and they run off"
+    step: R6
   - id: S323
     said: "once they go to school, you can pick them up and bring them to the barn they become farmers that help do chores (feed the chickens by cutting the hay if ready to chop, water the chickens, bring the chickens to the school.)"
     date: 2026-12-04

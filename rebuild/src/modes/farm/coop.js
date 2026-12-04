@@ -9,7 +9,8 @@
 import { inFrame, outOfFrame } from '../../kit/site/placed.js';
 import { SHAPES } from '../../kit/farm-buildings.js';
 import { HEN_COLORS } from '../../kit/hen.js';
-import { placedOf } from '../../core/storage.js';
+import { placedOf, fencesOf } from '../../core/storage.js';
+import { fencedGround } from './fenced.js';
 import { letChickenRoam } from '../../core/home.js';
 import { chickenRank } from '../../core/chickens.js';
 import { TUNING } from './tuning.js';
@@ -63,6 +64,10 @@ function wanderSpot(rand) {
   return { x: 0, z: -P.d / 4 };
 }
 
+// Just inside and just outside a pen's gate; before a building's door (its front, -z).
+const gateOf = pen => ({ in: outOfFrame(pen, 0, -P.d / 2 + 24), out: outOfFrame(pen, 0, -P.d / 2 - 24) });
+const doorOf = (b, more = 0) => outOfFrame(b, 0, -SHAPES[b.kind].d / 2 - 14 - more);
+
 export function createCoop(s, game, rand = Math.random) {
   const { save, station, followers } = s, until = new Map();
   let time = 0;
@@ -93,17 +98,62 @@ export function createCoop(s, game, rand = Math.random) {
     show(pen);
     game.keep();
   };
+  // Walks c over each point in turn, then().
+  const route = (c, points, then) => {
+    const [next, ...rest] = points;
+    followers.sendTo(c.id, next, () => (rest.length ? route(c, rest, then) : then()));
+  };
+  const rest = c => until.set(c.id, time + L.rest[0] + rand() * (L.rest[1] - L.rest[0]));
+  // The ground a schooled chicken may wander from pen's gate (S322), worked out again now and then (fences come and go).
+  const grounds = new Map();
+  const groundOf = pen => {
+    const known = grounds.get(pen.id);
+    if (known && time - known.at < L.groundMs) return known;
+    const out = s.plan.grid.square(gateOf(pen).out.x, gateOf(pen).out.z);
+    const found = { ...fencedGround(s.plan.grid, fencesOf(station), out, L.fenced), at: time };
+    grounds.set(pen.id, found);
+    return found;
+  };
   const think = (c, pen) => {
+    const at = followers.node(c.id).position, home = insidePen(pen, at), gate = gateOf(pen);
+    const via = to => (insidePen(pen, to) === home ? [] : home ? [gate.in, gate.out] : [gate.out, gate.in]); // (through the gate)
     const doing = wants(c, pen);
-    if (doing) return followers.sendTo(c.id, outOfFrame(pen, ...Object.values(STAND[doing]())), () => arrive(c, pen, doing));
-    const spot = wanderSpot(rand);
-    followers.sendTo(c.id, outOfFrame(pen, spot.x, spot.z), () => until.set(c.id, time + L.rest[0] + rand() * (L.rest[1] - L.rest[0])));
+    if (doing) {
+      const to = outOfFrame(pen, ...Object.values(STAND[doing]()));
+      return route(c, [...via(to), to], () => arrive(c, pen, doing));
+    }
+    if (!c.schooled) { // (a chick, or any chicken not yet schooled, stays in the pen: S321)
+      const spot = wanderSpot(rand), to = outOfFrame(pen, spot.x, spot.z);
+      return route(c, [...via(to), to], () => rest(c));
+    }
+    const ground = groundOf(pen);
+    if (!ground.enclosed) { // (out of the gate onto open ground: it runs off, free, S322)
+      return route(c, [...(home ? [gate.in] : []), gate.out], () => {
+        delete c.roam.pen; // (out of the gate it is free: off it runs)
+        followers.sendTo(c.id, outOfFrame(pen, (rand() - 0.5) * L.runOff, -P.d / 2 - L.runOff), null, { pace: TUNING.life.runPace });
+        game.keep();
+      });
+    }
+    const sq = ground.squares[Math.floor(rand() * ground.squares.length)], mid = s.plan.grid.middle(sq.i, sq.j), size = s.plan.grid.size;
+    const to = { x: mid.x + (rand() - 0.5) * size * 0.6, z: mid.z + (rand() - 0.5) * size * 0.6 };
+    route(c, [...via(to), to], () => rest(c));
+  };
+  // Schooling (S321): a chicken carried to the school studies inside a while, then comes out knowing the pen's gate.
+  const study = (c, dtMs) => {
+    if ((c.roam.inside.ms -= dtMs) > 0) return;
+    const school = placedOf(station).find(b => b.id === c.roam.inside.id), door = school ? doorOf(school) : c.roam;
+    delete c.roam.inside;
+    c.schooled = true;
+    followers.add(c.id, door);
+    until.set(c.id, 0);
+    game.sound?.cluck?.();
+    game.keep();
   };
   // A chick hatches at the coop door, stays in the pen and grows up there.
   const hatch = pen => {
     station.hatched = (station.hatched ?? 0) + 1;
     const id = `${station.id}-chick-${station.hatched}`, door = STAND.coop(), at = outOfFrame(pen, door.x, door.z - 10);
-    save.chickens.push({ id, color: Math.floor(rand() * HEN_COLORS.length), xp: 0, age: 0, soldier: false, farmer: false,
+    save.chickens.push({ id, color: Math.floor(rand() * HEN_COLORS.length), xp: 0, age: 0, soldier: false, farmer: false, home: pen.id,
       at: 'station', roam: { station: station.id, x: at.x, z: at.z, pen: pen.id } });
     followers.add(id, at);
     game.sound?.cluck?.();
@@ -119,6 +169,7 @@ export function createCoop(s, game, rand = Math.random) {
     game.keep();
   };
   const live = (c, pen, dtMs) => {
+    if (c.roam.inside) return; // (at school)
     if (!followers.has(c.id)) followers.add(c.id, c.roam);
     if (lifeStep(c, dtMs) === 'grown') { // (drawn again as a grown hen where it stands)
       const at = { x: followers.node(c.id).position.x, z: followers.node(c.id).position.z };
@@ -137,7 +188,7 @@ export function createCoop(s, game, rand = Math.random) {
       const c = save.chickens.find(h => h.id === save.hands?.who), inside = outOfFrame(pen, 0, -P.d / 2 + 30);
       if (!c || pennedIn(save, pen).length >= L.perPen || !letChickenRoam(save, inside, { station })) return false;
       Object.assign(c, { hunger: c.hunger ?? 0, thirst: c.thirst ?? 0, eggy: c.eggy ?? 0 });
-      c.roam.pen = pen.id;
+      c.roam.pen = c.home = pen.id;
       followers.add(c.id, inside);
       until.set(c.id, 0);
       game.keep();
@@ -145,10 +196,28 @@ export function createCoop(s, game, rand = Math.random) {
     },
     // Where he stands to put a chicken in: just outside its gate.
     gate: pen => outOfFrame(pen, 0, -P.d / 2 - L.reach),
+    // Where he stands to take a chicken into a building (the school, the barn): before its door.
+    door: building => doorOf(building, L.reach),
+    // The chicken he carries goes into the school to learn the pen's gate (S321): true when it did. One schooled already is refused.
+    // Where he stands to take chicken c (a node) out of a pen while he is outside it: just outside its gate (null: walk to it).
+    standFor(node) {
+      const c = save.chickens.find(h => h.id === node.who), pen = c?.roam?.pen && pens().find(p => p.id === c.roam.pen);
+      return pen && insidePen(pen, node.position) && !insidePen(pen, s.player.position) ? gateOf(pen).out : null;
+    },
+    toSchool(school) {
+      const c = save.chickens.find(h => h.id === save.hands?.who);
+      if (!c || c.schooled || !letChickenRoam(save, doorOf(school), { station })) return false;
+      c.roam.inside = { id: school.id, ms: L.schoolMs };
+      if (c.home && pens().some(p => p.id === c.home)) c.roam.pen = c.home;
+      game.keep();
+      return true;
+    },
+    ground: groundOf,
     update(dtMs) {
       time += dtMs;
       const ids = pens().map(p => p.id); // (a pen that is gone, wrecked: its chickens are free)
       save.chickens.filter(c => c.roam?.pen && c.roam.station === station.id && !ids.includes(c.roam.pen)).forEach(c => delete c.roam.pen);
+      save.chickens.filter(c => c.roam?.inside && c.roam.station === station.id).forEach(c => study(c, dtMs));
       for (const pen of pens()) {
         eggs(pen, dtMs);
         for (const c of pennedIn(save, pen)) live(c, pen, dtMs);

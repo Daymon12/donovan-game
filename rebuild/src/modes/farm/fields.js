@@ -89,6 +89,7 @@ export function createFields(scene, s, game, coop) {
   s.actions.on('pail', { hold: ({ node, gesture }) => s.force.begin({ kind: 'pail', node }, gesture) });
   // Hay let go on a pen fills its trough; a chicken let go on one goes in (S314, S316).
   s.dropAt = (pt, thing) => {
+    if (thing?.kind === 'school' && save.hands?.who) return { kind: 'school', move: () => coop.toSchool(thing.node.entry) }; // (S321)
     const pen = thing?.kind === 'pen' ? thing.node.entry : coop.pens().find(p => insidePen(p, pt));
     if (!pen) return null;
     if (save.hands?.item === 'hay') return { kind: 'pen', move: () => fillTrough(save, station, pen, TUNING.life.sips) && !coop.show(pen) };

@@ -1,6 +1,7 @@
 // Chicken planet's farmyard (S309-S325): the life round the barn's buildings, set up on the landing site once it stands. The pens make
 // chickens (coop.js); a tap on a pen with a chicken in his arms walks him to its gate and the chicken goes in (S316), with empty arms
-// he walks to the gate. createFarmyard(scene, s, game) gives { coop, fields, update(dtMs) } (an add-on: the site runs it each frame).
+// he walks to the gate; a chicken carried to the school learns the gate there (S321); the fields grow hay (fields.js).
+// createFarmyard(scene, s, game) gives { coop, fields, update(dtMs) } (an add-on: the site runs it each frame).
 import { createCoop } from './coop.js';
 import { createFields } from './fields.js';
 import { fillTrough } from '../../core/crops.js';
@@ -21,7 +22,10 @@ export function createFarmyard(scene, s, game) {
     if (s.save.hands?.item === 'hay') return fillTrough(s.save, s.station, pen, TUNING.life.sips) && !coop.show(pen);
     return !s.save.hands;
   };
+  s.standFor = node => coop.standFor(node); // (a penned chicken is taken from outside its gate)
   s.placed.onTap('pen', ({ node }) => go(coop.gate(node.entry), () => atPen(node.entry), node));
+  // A chicken carried to the school goes in to learn the pen's gate (S321).
+  s.placed.onTap('school', ({ node }) => go(coop.door(node.entry), () => (s.save.hands?.who ? coop.toSchool(node.entry) : !s.save.hands), node));
   return {
     coop,
     fields,

@@ -106,6 +106,7 @@ const FILES = [
   'src/modes/farm/arrival.js',
   'src/modes/farm/coop.js',
   'src/modes/farm/farmyard.js',
+  'src/modes/farm/fenced.js',
   'src/modes/farm/fields.js',
   'src/modes/farm/index.js',
   'src/modes/farm/land.js',

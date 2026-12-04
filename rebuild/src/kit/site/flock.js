@@ -20,7 +20,7 @@ export function createFlock(s, game, rand = Math.random) {
   let previous = point(player.position), standing = T.settleMs, walking = 0, time = 0;
   const hen = who => save.chickens.find(c => c.id === who);
   const loose = () => save.chickens.filter(c => c.at === 'station' && c.roam?.station === station.id);
-  for (const c of loose()) followers.add(c.id, c.roam);
+  for (const c of loose()) if (!c.roam.inside) followers.add(c.id, c.roam); // (one inside a building, at school, is not seen)
 
   const wander = (who, from, anchor = from) => {
     if ((rests.get(who) ?? 0) > time) return;

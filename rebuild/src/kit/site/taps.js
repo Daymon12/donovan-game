@@ -104,7 +104,7 @@ const floorPoint = (scene, x, y) => {
 
 function addChickenTaps({ on, s, go, save, sound, force }) {
   on('chicken', {
-    tap: ({ node }) => go(node === s.jeepKit.jeep.hen ? s.jeepKit.jeep : node,
+    tap: ({ node }) => go(node === s.jeepKit.jeep.hen ? s.jeepKit.jeep : s.standFor?.(node) ?? node, // (a place's pen: from its gate)
       () => heard(s.flock.take(node.who) || fromPen(save, node.who, s.station), () => sound.bawk?.(0.25, 1.2)), node),
     hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
   });

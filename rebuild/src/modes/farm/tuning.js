@@ -65,7 +65,10 @@ export const TUNING = Object.freeze({
   // growMs; a full trough or pail lasts `sips` meals or drinks; the coop warms `eggs` at once and a pen holds `perPen` chickens. How
   // long each thing takes, and how long a chicken stands about between walks.
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
-    perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22 },
+    perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
+    // School (S321, the old SCHOOL_MS): how long a chicken studies. Fences (S322, fenced.js): how often the fenced ground is worked out
+    // again, how many squares it may hold before it counts as open, and how far a chicken runs off out of an open gate.
+    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 140 },
   // The fields (S313, S314, fields.js): each stage of a crop's colour and height (sown, young and tall green, ripe gold), how far from
   // a square he stands to cut it, and how often the growing green is drawn again.
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
