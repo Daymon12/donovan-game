@@ -3139,6 +3139,14 @@ ideas:
     questions: "answered 2026-12-04"
     seen_when: "tap the dock's workbench: a barn model shows; with 50 logs build it on dirt"
     step: R6
+  - id: S326
+    said: "have a door in the spacestation. you go through it, and it pushes the newest update and loads it."
+    date: 2026-12-04
+    area: station
+    kind: feature
+    status: shaped
+    want: "An update door in the station: walk through it and the game fetches the newest version the PC has pushed, then reloads into it (saves kept, P2)"
+    questions: "The tablet cannot push, only fetch what the PC pushed to GitHub: is fetch-and-reload what you mean?; Should the door look different (glow) only when a newer version is waiting, and do nothing otherwise?; Where in the station: beside the changing room, or by Launch?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
