@@ -2340,33 +2340,35 @@ ideas:
     date: 2026-12-03
     area: farm
     kind: feature
-    status: shaped
-    want: "The pickaxe breaks a rock and the shovel works the ground, each with its own swing like the axe's (S241)"
-    questions: "What does a broken rock leave: pieces he carries, like a tree's logs?"
+    status: agreed
+    want: "The pickaxe breaks a rock and the shovel works the ground, each with its own swing like the axe's (S241); a broken rock leaves 2 rocks on the ground, like a tree's 2 logs"
+    questions: "answered 2026-12-03: the pickaxe breaks a rock into two rocks, like the wood"
+    seen_when: "with the pickaxe, tap a rock in the forest: he swings it, the rock is gone and 2 rocks lie there"
   - id: S243
     said: "i want to be able to paint the ground thats what the shovel does. there is grey, dark brown,tan, or green that is currently on the ground."
     date: 2026-12-03
     area: farm
     kind: feature
     status: shaped
-    want: "The shovel paints the ground square by square in one of four colours: grey, dark brown, tan or green (changes S226: digging is painting). A tap on the shovel in his backpack changes the colour of its tip, and that is the colour it paints (S246)"
-    questions: "answered 2026-12-03: the colour is chosen by tapping the shovel in the backpack, its tip shows it; still open: A tap on a ring takes its tool out today: does a double tap take the shovel out instead (like a crate, S196)?; Can he paint anywhere on the land, or only the yard and where trees were chopped?"
+    want: "The shovel paints the ground square by square in one of four colours: grey, dark brown, tan or green, anywhere but under a standing tree (changes S226: digging is painting). A tap on the shovel in his backpack changes the colour of its tip, and that is the colour it paints (S246)"
+    questions: "answered 2026-12-03: the colour is chosen by tapping the shovel in the backpack, its tip shows it; he can paint anywhere but under trees; still open: A tap on a ring takes its tool out today: does a double tap take the shovel out instead (like a crate, S196)?"
   - id: S244
     said: "the fences snap to the edges of the painted ground. for example the fences would snap to the green and tan currently."
     date: 2026-12-03
     area: farm
     kind: change
-    status: shaped
-    want: "A fence section let go near the edge between two colours snaps onto that edge (one section a square's side) (answers S229: fences go on the edges of painted ground)"
-    questions: "Can a fence still stand anywhere else, or only on an edge?"
+    status: agreed
+    want: "A fence section snaps only onto the edge of a colour, where two colours meet (one section a square's side); nowhere else (answers S229)"
+    questions: "answered 2026-12-03: the fence only snaps to the edge (the owner's word: corner) of a colour"
+    seen_when: "paint a tan square on green, drag a fence from the bench near its side: it snaps onto that side; let go in the middle of one colour: it goes back"
   - id: S245
     said: "grey makes metal fences, dark brown has the same fence color as tan."
     date: 2026-12-03
     area: farm
     kind: feature
     status: shaped
-    want: "A fence on the edge of grey ground is metal; on dark brown or tan it is wood"
-    questions: "On an edge between grey and tan, which wins?; Does a metal fence cost logs too, or something from the rocks?"
+    want: "A fence on an edge that touches grey is metal and costs rocks; otherwise (tan, dark brown, green) it is wood and costs a log"
+    questions: "answered 2026-12-03: if it touches grey it is metal; metal costs rock; still open: How many rocks a metal section, 1 like a wooden one's log?"
   - id: S246
     said: "i think it would look cool to use the force to paint. drop the shovel on the ground pick it up with the force. clicking it when its in the backpack changes its color of the tip of the shovel?"
     date: 2026-12-03
