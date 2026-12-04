@@ -2629,6 +2629,12 @@ ideas:
     status: shaped
     want: "A workbench belongs to a building, not to the ship: a building kind says whether it has one (the dock, the metal pad a ship parks on, has one; the barn will), and its model draws the bench in its own spot as part of the building, so moving or turning the building takes the bench with it"
     questions: "Is 'has a workbench' a child group of buildings (workshops: dock, barn), so every workshop gets the bench and what the bench can do?; Where does the bench stand on the dock: by a corner, beside where the ship sits?; Does the station's co-op dock (the fenced one with the gate) count as a dock with a bench, or only the metal pad a ship parks on?"
+  - id: S272
+    said: "the next asset is zombies. They havent been brought over to the new game, i like how they function but my guess the code doesnt have the same standards as the new game (rebuild folder). There are types of zombies so zombies is a parent, and there will be zombie types und the parent. One of the choices is from the ground or from the trees. or both. There were alot of rules and things like hp. Or when they appear. If they destroy buildings. How fast can they destroy a building."
+    date: 2026-12-04
+    area: chickens
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
