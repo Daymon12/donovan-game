@@ -2274,33 +2274,43 @@ ideas:
     date: 2026-12-03
     area: kit
     kind: feature
-    status: shaped
-    want: "A tap on the player while he holds something sets it down at his feet"
-    questions: "Is a chicken set down too (it walks off), or only things?"
+    status: agreed
+    want: "A tap on the player while he holds something sets it down at his feet, a chicken too; a tool goes into his backpack instead when it has room (S236)"
+    questions: "answered 2026-12-03: yes, whatever he holds; a tool is not dropped on the ground while his backpack has room"
+    seen_when: "carry a log and tap him: it lies at his feet; carry the axe and tap him with a free backpack ring: it goes in the backpack"
   - id: S236
     said: "new feature your backpack has storage. long press on the person opens 5 white rings that you can put stuff into it."
     date: 2026-12-03
     area: inventory
     kind: feature
     status: shaped
-    want: "He has a backpack with 5 places: a long press on him opens 5 white rings round him, and what he holds goes into a ring and comes back out"
-    questions: "What can go in a ring: one thing each (a log, a rock, a tool), or a stack like a crate's slot?; Does the backpack go with him to other planets and home?; Today a long press on him does nothing: is that still free for this?"
+    want: "He has a backpack with 5 places, only for tools (the axe, shovel, pickaxe, and a gun), one tool a place: a long press on him opens 5 white rings round him, and a tool goes into a ring and comes back out"
+    questions: "answered 2026-12-03: only tools (a gun too), one a ring; still open: Does the backpack go with him everywhere (home and other planets)?; Is the gun the jeep's gun or a new one he carries?"
   - id: S237
     said: "the ax, shovel, and pick all occupy a space. You dont have to have all of them."
     date: 2026-12-03
     area: inventory
     kind: change
-    status: shaped
-    want: "The axe, shovel and pickaxe are things he carries, each taking one backpack place; he can leave any of them behind (changes S221: no longer always his)"
-    questions: "Does he need the axe in his backpack (or hands) to chop, the shovel to dig, the pickaxe to break rock?; Where are they at the start: in the backpack, or on the bench?"
+    status: agreed
+    want: "The axe, shovel and pickaxe are things he carries, each taking one backpack place; he can use a tool only when he has it (in his backpack or hands); there is one of each, and at the start they are on the bench (changes S221: no longer always his)"
+    questions: "answered 2026-12-03: he must have the tool to use it; they start on the bench unless in the backpack; only one of each, he cannot build another axe"
+    seen_when: "on a new save he cannot chop until he takes the axe from the bench; with the axe in his backpack he chops"
   - id: S238
     said: "Drop it on the ground it stays where you left it, if you leave the planet it will go back to the bench."
     date: 2026-12-03
     area: inventory
     kind: rule
     status: shaped
-    want: "A tool set down on the ground stays where it was left; when he leaves the planet without it, it goes back to the workbench at the dock"
-    questions: "Back to this planet's workbench, or the station's?; Is a tool in the backpack taken with him when he leaves?"
+    want: "A tool set down stays where it was left, on the ground while he works or in the trailer"
+    questions: "answered 2026-12-03: the point is to keep it near while working, or set it in the trailer; still open: When he leaves the planet without it, does it go back to the bench by itself, or stay there until he calls it back at a bench (S239)?"
+  - id: S239
+    said: "if you loose it you can always spawn it to the tool bench. Meaning any tool bench you can spawn your weapons."
+    date: 2026-12-03
+    area: inventory
+    kind: feature
+    status: shaped
+    want: "At any dock's workbench he can call back a tool or weapon he has lost: it appears at that bench (there is still only one of it)"
+    questions: "Does calling it back take it from wherever it was left (the ground, the trailer, another planet)?; Does it cost anything?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
