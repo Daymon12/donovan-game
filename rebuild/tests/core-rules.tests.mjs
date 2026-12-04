@@ -1,6 +1,6 @@
 // Tests the universe rules (src/core/rules.js, guardrail G10): every rule has a test here named after it, each test
 // shows the game doing what the rule says (and, for the loss rules, doing something else when the rule says so), and no
-// game file outside rules.js sets a rule itself. Uses core/legacy.js, core/save.js, core/home.js, core/trip.js and core/trailer.js.
+// game file outside rules.js sets a rule itself. Uses core/legacy.js, core/save.js, core/home.js, core/trip.js, core/trailer.js and core/force.js.
 import fs from 'node:fs';
 import path from 'node:path';
 import fixture from './helpers/fixture.cjs';
@@ -17,10 +17,17 @@ import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, 
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip, ontoSpot } from '../src/core/home.js';
 import { backpackOf, fromBench, intoBackpack } from '../src/core/tools.js';
 import { breakRock } from '../src/core/ground.js';
+import { FULL, drainForce, refillForce } from '../src/core/force.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
 const newSave = () => upgrade(fromLegacy({}, lists));
+// What is left of a full Force bar after holding a thing of this weight for ms, a frame at a time.
+function holdsFor(weight, ms) {
+  let bar = FULL;
+  for (let t = 0; t < ms; t += 16) bar = drainForce(bar, weight, Math.min(16, ms - t));
+  return bar;
+}
 // A save away on a trip, with a chicken and some rocks aboard and stars earned.
 function away() {
   const save = newSave();
@@ -116,6 +123,27 @@ const tests = {
     save.hands = { item: 'rock', count: 1 };
     assert.equal(flingAway(save), true);
     assert.equal(save.hands, null);
+  },
+  'forceSeconds: a full Force bar holds a building up this many seconds and no longer (S249)': () => {
+    assert.ok(holdsFor('building', RULES.forceSeconds * 1000 - 100) > 0, 'still holding just before');
+    assert.equal(holdsFor('building', RULES.forceSeconds * 1000), 0, 'empty at the end');
+  },
+  'forceWeights: the ship costs twice a building, a storage or painting half, anything small a quarter (S249, S247)': () => {
+    const lasts = weight => RULES.forceSeconds * 1000 / RULES.forceWeights[weight];
+    assert.deepEqual(['ship', 'building', 'storage', 'painting', 'small'].map(lasts), [5000, 10000, 20000, 20000, 40000]);
+    for (const weight of Object.keys(RULES.forceWeights)) {
+      assert.ok(holdsFor(weight, lasts(weight) - 100) > 0, `${weight}: still holding`);
+      assert.equal(holdsFor(weight, lasts(weight)), 0, `${weight}: empty`);
+    }
+    assert.equal(holdsFor('unknown', 39900) > 0 && holdsFor('unknown', 40000), 0, 'anything else counts as small');
+  },
+  'forceRefillSlower: an empty bar fills again this many times slower than a building runs it down (S249)': () => {
+    let bar = 0;
+    const full = RULES.forceSeconds * 1000 * RULES.forceRefillSlower;
+    for (let t = 0; t < full - 1000; t += 16) bar = refillForce(bar, 16);
+    assert.ok(bar < FULL, 'not full a second early');
+    for (let t = 0; t < 1100; t += 16) bar = refillForce(bar, 16);
+    assert.equal(bar, FULL, 'full, and never past it');
   },
   'logsPerTree: a chopped tree drops this many logs, once; logs lie loose without using a crate’s place on the floor (S222)': () => {
     const save = newSave(), station = save.stations[0];

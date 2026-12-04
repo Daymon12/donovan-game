@@ -16,6 +16,11 @@
 //   rules.canConfirm()      optional: true when a check mark shows beside it that sets it down where it floats (a building or the
 //                           ship); a tap anywhere else then cancels.
 //   rules.hover(at)         optional: called each frame with where it floats, so the mode can mark where it would land.
+// The Force is measured (S249, core/force.js): its bar runs down while it holds something, by the weight rules.lift gives
+// (weight: 'ship', 'building', 'storage', 'painting' or 'small', the default), and fills again while it holds nothing; empty, it lets go:
+// the thing is put down where it floats, or settles back when it cannot be. With the bar empty nothing lifts (a shake).
+
+import { FULL, drainForce, refillForce } from '../../core/force.js';
 
 export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9 });
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
@@ -37,9 +42,9 @@ export function addForce(actions, force) {
 
 // player: the person who points (kit/person.js); walker: stopped while it floats; find(g): the thing under a gesture
 // ({ kind, node } or null); pickFloor(x, y): the point on the floor under a finger, or null off the floor.
-// choices: kit/controls/choices.js, the emblems beside the player (optional).
-export function createForce({ player, walker, find, pickFloor, rules, choices = null, tuning = TUNING }) {
-  let state = null;
+// choices: kit/controls/choices.js, the emblems beside the player (optional). bar: kit/forcebar.js, the Force bar over him (optional).
+export function createForce({ player, walker, find, pickFloor, rules, choices = null, bar = null, tuning = TUNING }) {
+  let state = null, power = FULL;
   const over = how => {
     choices?.hide();
     state = null;
@@ -63,18 +68,33 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
   const put = (pt, thing) => (rules.put(pt, thing) ? (over('put'), true) : refuse());
   const settle = () => (rules.settle?.() ? (over('put'), true) : refuse()); // (cancel: back where it came from, S118)
   const discard = () => (rules.discard() ? (over('discard'), true) : refuse()); // (a chicken is never thrown away)
+  // The bar is empty: it is put down where it floats, or else settles back where it came from.
+  const letGo = () => {
+    const { x, z } = state.node.position;
+    if (rules.put({ x, z }, null)) over('put');
+    else settle();
+  };
   return {
     get active() {
       return !!state;
+    },
+    // How much Force is left, 0 (empty) to 1 (full).
+    get power() {
+      return power;
+    },
+    set power(v) {
+      power = Math.max(0, Math.min(FULL, v));
     },
     // Lifts what is under the finger (source is the mode's own description of it; g is the gesture that grabbed it). It
     // keeps the spot it was grabbed by, so it follows the finger from where it is and never jumps to one place first.
     begin(source, g = null) {
       if (state) return false;
+      if (power <= 0) return rules.refuse(source.node), false; // (no Force left: it fills again first)
       const lifted = rules.lift(source);
       if (!lifted) return rules.refuse(source.node), false;
       const { node, from } = lifted;
-      state = { node, reach: lifted.reach ?? 30, at: { x: from.x, z: from.z }, grab: true, first: null, moved: false, clock: 0, offset: { x: 0, z: 0 } };
+      state = { node, weight: lifted.weight ?? 'small', reach: lifted.reach ?? 30, at: { x: from.x, z: from.z }, grab: true, first: null };
+      Object.assign(state, { moved: false, clock: 0, offset: { x: 0, z: 0 } });
       keepGrip(from, g);
       player.pointing = true;
       walker.stop();
@@ -116,6 +136,8 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
     update(dtMs) {
+      power = state ? drainForce(power, state.weight, dtMs) : refillForce(power, dtMs);
+      bar?.set(power);
       if (!state) return;
       const { node, at } = state, k = Math.min(1, dtMs * (tuning.follow ?? TUNING.follow));
       state.clock += dtMs;
@@ -125,6 +147,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       player.rotation.y = Math.atan2(node.position.x - player.position.x, node.position.z - player.position.z);
       rules.hover?.({ x: node.position.x, z: node.position.z });
       choices?.update();
+      if (power <= 0) letGo();
     },
   };
 }

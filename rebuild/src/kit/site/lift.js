@@ -17,6 +17,7 @@ import { intoBackpack, outOfBackpack } from '../../core/tools.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
+const PAINTERS = ['shovel', 'fence-tool']; // (the tools that work the ground as the Force carries them)
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function stationLifting({ game, s, scene = null }) {
@@ -175,10 +176,23 @@ export function stationLifting({ game, s, scene = null }) {
     if (hot) lightPad(hot, 1);
   };
 
+  // How heavy a thing is for the Force (S249, S247): the ship, a building or vehicle, a storage, the shovel or fence tool (they paint
+  // and lay fences as they float), or small.
+  const forceWeight = ({ kind, id, node }) => {
+    if (kind === 'building') return id === 'ship' ? 'ship' : 'building';
+    if (['jeep', 'trailer', 'tractor'].includes(kind)) return 'building';
+    if (kind === 'blueprint') return node.building === 'storage' ? 'storage' : 'small';
+    return save.hands?.tool && PAINTERS.includes(save.hands.item) ? 'painting' : 'small';
+  };
   return {
     hover,
-    // source: { kind: 'slot' | 'crate' | 'chicken', node }.
-    lift({ kind, node, id }) {
+    // source: { kind: 'slot' | 'crate' | 'chicken', node }. What it gives says too how heavy it is for the Force (S249).
+    lift(source) {
+      const lifted = this.liftFrom(source);
+      return lifted && { ...lifted, weight: forceWeight(source) };
+    },
+    // The thing itself taken up from where it was.
+    liftFrom({ kind, node, id }) {
       if (s.loading?.busy || s.aboard || jeepKit().driving || s.tractor.driving) return null;
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
       if (kind === 'building') return liftBuilding({ id, node });

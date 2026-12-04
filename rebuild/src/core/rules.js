@@ -32,6 +32,13 @@ export const RULES = Object.freeze({
   // His backpack (S236): this many rings, one tool in each; it is his, so it goes everywhere with him.
   backpackRings: 5,
 
+  // The Force (S249, S247, owner 2026-12-03): a full Force bar holds a building up this many seconds; the ship and smaller things cost
+  // their weight times as much (painting with the shovel or laying fences half a building); empty, the Force lets go; the bar fills
+  // again this many times slower than a building runs it down (at first: it can get better later).
+  forceSeconds: 10,
+  forceWeights: Object.freeze({ ship: 2, building: 1, storage: 0.5, painting: 0.5, small: 0.25 }),
+  forceRefillSlower: 5,
+
   // Losing things (S22, S36, S37): the ship exploding empties its slots, chickens included, in any galaxy;
   // dying on a planet costs nothing; quitting while away throws away that trip's gains. Each one is one of LOSSES.
   explodeLoses: 'ship slots',

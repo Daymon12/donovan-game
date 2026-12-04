@@ -756,6 +756,7 @@ run({
     moveTo(s.rooms.pen, 0, 0);
     fire(emblem('confirm'), 'click');
     assert.equal(s.force.active, true, 'it does not fit on the floor spots: the check mark does not set it down');
+    s.force.power = 1; // (a fresh Force bar: the frames so far add up to nearly a building's 10 s, S249)
     moveTo(s.rooms.pen, -500, 160);
     fire(emblem('confirm'), 'click');
     assert.equal(s.force.active, false, 'the check mark sets it down on clear floor');

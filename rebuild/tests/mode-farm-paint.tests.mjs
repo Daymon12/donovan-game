@@ -48,6 +48,19 @@ run({
     assert.ok(scene.meshes.some(m => m.name === 'paint'), 'drawn');
     assert.ok(s.cargo.nodes().some(n => n.item === 'shovel'), 'let go, the shovel lies on the ground');
   },
+  'painting costs Force: the shovel held up lasts twice a building, then the Force lets go of it (S247, S249)': () => {
+    const world = visit(), { s, place } = world, ring = pack(world, 'shovel');
+    touch(world, 'hold', ring, ring.position, 30);
+    assert.ok(s.force.active);
+    const lasts = RULES.forceSeconds * 1000 / RULES.forceWeights.painting;
+    assert.equal(lasts, 2 * RULES.forceSeconds * 1000);
+    steps(place, Math.ceil((lasts - 30 * 16 - 300) / 16));
+    assert.equal(s.force.active, true, 'still painting');
+    steps(place, 40);
+    assert.equal(s.force.active, false, 'out of Force');
+    assert.ok(s.cargo.nodes().some(n => n.item === 'shovel') || backpackOf(s.save).includes('shovel'), 'set down, not lost');
+    assert.equal(s.save.hands, null);
+  },
   'it never paints under a standing tree (S243)': () => {
     const world = visit(), { s } = world;
     const tree = s.plan.trees.find(t => !t.down);

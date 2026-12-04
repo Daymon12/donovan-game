@@ -1,0 +1,51 @@
+// Tests the Force bar (S249, S247): the measure in src/core/force.js, the bar over the player in src/kit/forcebar.js and the Force
+// letting go when it is empty (src/kit/controls/force.js), with the weights the station gives (src/kit/site/lift.js): a building
+// lasts RULES.forceSeconds, the ship half that, anything small four times as long; the bar fills again RULES.forceRefillSlower times
+// slower, shows only while it is not full, and with it empty nothing lifts.
+import { run, assert, enter, RULES } from './helpers/station-world.mjs';
+
+const frames = s => Math.ceil(s * 1000 / 16);
+const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
+const bar = scene => scene.nodes.find(n => n.name === 'force-bar');
+const held = 30 * 16 / 1000; // (the hold gesture itself runs 30 frames)
+
+run({
+  'a lifted building drops when the Force bar runs out after forceSeconds; the bar shows over him, then fills in 5 times that (S249)': () => {
+    const { s, scene, place, gesture } = enter(), before = { ...s.layout.get('pen') };
+    assert.equal(bar(scene).enabled, false, 'full: no bar');
+    gesture('hold', s.rooms.pen);
+    assert.equal(s.force.active, true);
+    assert.equal(bar(scene).enabled, true, 'the bar shows while he holds it');
+    assert.ok(Math.abs(bar(scene).position.x - s.player.position.x) < 1 && bar(scene).position.y > s.player.position.y + 50, 'over his head');
+    steps(place, frames(RULES.forceSeconds - held - 0.3));
+    assert.equal(s.force.active, true, 'still floating just before the bar is empty');
+    assert.ok(s.force.power > 0 && s.force.power < 0.1);
+    steps(place, frames(0.5));
+    assert.equal(s.force.active, false, 'empty: the Force lets go');
+    assert.deepEqual({ x: s.layout.get('pen').x, z: s.layout.get('pen').z }, { x: before.x, z: before.z }, 'set down where it floated');
+    s.force.power = 0;
+    assert.equal(s.force.begin({ kind: 'building', id: 'pen', node: s.rooms.pen }), false, 'with no Force left nothing lifts');
+    steps(place, frames(RULES.forceSeconds * RULES.forceRefillSlower - 1));
+    assert.ok(s.force.power < 1 && bar(scene).enabled, 'not full a second early');
+    steps(place, frames(1.2));
+    assert.equal(s.force.power, 1);
+    assert.equal(bar(scene).enabled, false, 'full again: the bar is gone');
+  },
+  'the ship lasts half a building; a crate four times as long, and is put down where it floats (S249)': () => {
+    const { s, save, place, gesture, byKind } = enter();
+    gesture('hold', s.ship);
+    steps(place, frames(RULES.forceSeconds / 2 - held - 0.3));
+    assert.equal(s.force.active, true);
+    steps(place, frames(0.5));
+    assert.equal(s.force.active, false, 'the ship drops at half a building’s time');
+    s.force.power = 1;
+    const i = save.ship.slots.findIndex(x => x && !x.who);
+    gesture('hold', byKind('slot').find(n => n.slot === i));
+    assert.ok(s.force.active && save.hands);
+    steps(place, frames(RULES.forceSeconds * 4 - held - 0.3));
+    assert.equal(s.force.active, true, 'a crate is still up after a building would have dropped');
+    steps(place, frames(0.5));
+    assert.equal(s.force.active, false);
+    assert.equal(save.hands, null, 'put down, not lost');
+  },
+});
