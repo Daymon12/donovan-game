@@ -103,6 +103,8 @@ const FILES = [
   'src/kit/zombie.js',
   'src/main.js',
   'src/modes/farm/arrival.js',
+  'src/modes/farm/coop.js',
+  'src/modes/farm/farmyard.js',
   'src/modes/farm/index.js',
   'src/modes/farm/land.js',
   'src/modes/farm/tuning.js',

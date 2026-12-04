@@ -9,6 +9,7 @@ import { createSite, updateSite } from '../../kit/site/site.js';
 import { landPlan, buildLand, landSolids } from './land.js';
 import { arrive } from './arrival.js';
 import { createZombies } from './zombies.js';
+import { createFarmyard } from './farmyard.js';
 import { TUNING } from './tuning.js';
 
 // The standing tree (or rock) nearest point, within a square of it, or null.
@@ -40,6 +41,8 @@ export default {
         s.zombies = zombies;
         s.enemies = () => zombies.targets(); // (for the ship's turret, S295)
         s.addOns.push(zombies);
+        s.farmyard = createFarmyard(s, game); // (the barn's buildings and the chickens' life, S309-S325)
+        s.addOns.push(s.farmyard);
         s.flight.arrive(TUNING.dock.arrive);
       },
       update(dtMs) {

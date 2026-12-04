@@ -79,7 +79,8 @@ export function buildStorage(save, station, at) {
 // the barn, S319, S320), paid in logs from the place's storages. Its own state (a pen's food and water) starts empty.
 export function buildPlaced(save, station, kind, at) {
   if (!pay(save, station, kind)) return false;
-  placedOf(station).push({ kind, x: at.x, z: at.z, turn: at.turn ?? 0 });
+  station.placedCount = (station.placedCount ?? 0) + 1; // (each gets its own name: a pen's chickens know their pen by it)
+  placedOf(station).push({ id: `${kind}-${station.placedCount}`, kind, x: at.x, z: at.z, turn: at.turn ?? 0 });
   return true;
 }
 

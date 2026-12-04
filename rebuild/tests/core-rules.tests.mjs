@@ -266,7 +266,7 @@ const tests = {
       assert.equal(buildPlaced(save, station, kind, { x: 60, z: 0 }), false, 'a log short: nothing built');
       storagesOf(station)[0].slots[0].count = RULES[rule];
       assert.ok(buildPlaced(save, station, kind, { x: 60, z: 0, turn: 1 }));
-      assert.deepEqual(placedOf(station), [{ kind, x: 60, z: 0, turn: 1 }]);
+      assert.deepEqual(placedOf(station), [{ id: `${kind}-1`, kind, x: 60, z: 0, turn: 1 }]);
       assert.equal(logsIn(station), 0);
     }])),
   'rocksPerRock: a rock broken with the pickaxe leaves this many rocks, once (S242)': () => {

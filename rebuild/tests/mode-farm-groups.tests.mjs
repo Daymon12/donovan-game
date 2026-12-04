@@ -11,7 +11,7 @@ const { storagesOf, placedOf } = await import('../src/core/storage.js');
 const SPOTS = { barn: { x: -250, z: 300 }, pen: { x: -200, z: 20 }, school: { x: -30, z: 330 }, military: { x: 150, z: -150 } };
 function withFarm() {
   const world = visit();
-  FARM_KINDS.forEach(kind => placedOf(world.s.station).push({ kind, ...SPOTS[kind], turn: 0 }));
+  FARM_KINDS.forEach(kind => placedOf(world.s.station).push({ id: kind, kind, ...SPOTS[kind], turn: 0 }));
   world.s.placed.refresh();
   return world;
 }

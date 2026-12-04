@@ -95,7 +95,7 @@ export function createFlock(s, game, rand = Math.random) {
     else if ((standing += dt) >= T.settleMs) walking = 0;
 
     const active = new Map();
-    for (const c of save.chickens.filter(leadsFlock)) {
+    for (const c of save.chickens.filter(c => leadsFlock(c) && !c.roam?.pen)) {
       const carries = c.id === save.hands?.who && !s.aboard && !s.jeepKit.driving;
       const floating = carries && s.cargo.forcing ? s.cargo.nodes().find(n => n.kind === 'held') : null;
       const held = carries && !floating;
@@ -113,7 +113,7 @@ export function createFlock(s, game, rand = Math.random) {
     for (const c of loose()) {
       const at = followers.node(c.id)?.position;
       if (!at) continue;
-      if (!active.has(c.id) && !active.has(c.roam.leader)) wander(c.id, at);
+      if (!c.roam.pen && !active.has(c.id) && !active.has(c.roam.leader)) wander(c.id, at); // (a planet's pen guides its own, S316)
       Object.assign(c.roam, point(at));
     }
     if (stopped && roaming.length) game.keep();

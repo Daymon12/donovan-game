@@ -116,8 +116,9 @@ function makePen(scene, grey) {
   const food = box('trough-hay', 50, 6, 20, '#f0c64a', trough.x, 9, trough.z);
   node.pail = water;
   node.trough = food;
-  node.setFood = level => { food.setEnabled(level > 0.01); food.position.y = 3 + 8 * level; };
-  node.setWater = level => { wet.setEnabled(level > 0.01); wet.position.y = 3 + 14 * level; };
+  // (filled a little or a lot, the hay and water show just over the trough's and pail's rims)
+  node.setFood = level => { food.setEnabled(level > 0.01); food.position.y = 9.5 + 3 * level; };
+  node.setWater = level => { wet.setEnabled(level > 0.01); wet.position.y = 17.5 + 1.5 * level; };
   node.setEggs = n => eggs.forEach((egg, i) => egg.setEnabled(i < n));
   node.setFood(0);
   node.setWater(0);

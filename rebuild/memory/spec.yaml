@@ -3042,10 +3042,11 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: change
-    status: agreed
+    status: built
     want: "The pen has its own little coop as part of it; chickens in the pen go into the coop and lay eggs, and chicks hatch"
     questions: "answered 2026-12-04"
     seen_when: "leave grown chickens in a pen with food and water: they go into the coop, eggs come and chicks walk out"
+    step: R6
   - id: S317
     said: "the chicken pen should have the watering pale and chicken food trough in there. So you dont need to put those things in the barn. trying to simplify it."
     date: 2026-12-04
@@ -3061,10 +3062,11 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: rule
-    status: agreed
+    status: built
     want: "The pen takes care of the chickens as a whole: build it and it is ready to make chickens, with nothing else to build"
     questions: "answered 2026-12-04"
     seen_when: "build a pen, put two grown chickens in, give food and water: chicks come without building anything more"
+    step: R6
   - id: S319
     said: "The military and the school are in the barn."
     date: 2026-12-04
@@ -3080,7 +3082,7 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: change
-    status: planned
+    status: built
     want: "The pen is in charge of making chickens (coop, water, food trough) and is built from the barn, paid in logs (20)"
     questions: "answered 2026-12-04"
     seen_when: "the pen is built from the barn's choices and makes chickens"
@@ -3090,10 +3092,11 @@ ideas:
     date: 2026-12-04
     area: chickens
     kind: feature
-    status: agreed
+    status: planned
     want: "Chicks stay in the pen; carried to the school, a chick learns to go in and out of the pen's gate to eat and drink"
     questions: "answered 2026-12-04"
     seen_when: "a chick never leaves the pen alone; after school it walks out through the gate and back in to eat"
+    step: R6
   - id: S322
     said: "It wanders around and stays in fences, if the gate for the pen has no fence around it they will run off."
     date: 2026-12-04

@@ -59,5 +59,12 @@ export const TUNING = Object.freeze({
   // The farm's buildings (S309-S325): the dock's workbench builds the barn here (S325); the barn opens onto what it builds (S312, S319,
   // S320); the pen, school and military are placed buildings too (kit/site/placed.js).
   bench: ['barn'],
+  // The chickens' life in a pen (S316-S318), the old farm's rules (src/chickenfarm.js updateHen, think, finish): how fast a chicken
+  // gets hungry and thirsty and (grown and fed) ready to lay, a share a second; hungry or thirsty past `wants` it goes to the trough
+  // or pail, past `sad` it lays no eggs; ready past `lay` it goes into the coop; an egg hatches after eggMs and a chick grows up in
+  // growMs; a full trough or pail lasts `sips` meals or drinks; the coop warms `eggs` at once and a pen holds `perPen` chickens. How
+  // long each thing takes, and how long a chicken stands about between walks.
+  life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
+    perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22 },
   placed: { barn: { bench: ['pen', 'school', 'military'] }, pen: {}, school: {}, military: {} },
 });
