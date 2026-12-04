@@ -74,7 +74,7 @@ steps:
     title: "The space station (replaces the old title screens): run around, your ship parked, chicken pen (5, pick up, walk home), floor spots, crates from ship slots, changing room, co-op dock, Launch"
     status: doing
     replaces: src/screens.js, src/sound.js
-    guards: G8, G10, G29, G30
+    guards: G8, G10, G29, G30, G31
     done_when: "the owner and the player play it on the iPad: the game opens straight into the station with no title and no hint text, loading the save (core/save.js) at start-up; Launch stays dark until R7; G8's gate half (no list written in place code) and G10's per-rule tests are built"
   - id: R7
     area: space

@@ -2829,49 +2829,61 @@ ideas:
     date: 2026-12-04
     area: space
     kind: feature
-    status: shaped
-    want: "While flying, a long press on the ship opens white circles round it, like his backpack rings and the bench's building circles: the ship's own choices (guns, buildings)"
-    questions: "answered 2026-12-04: two circles, buildings and weapons, each opening its choices (only the dock and the turret for now); open: does a long press on the parked ship do anything (today on the ground a long press on him is the backpack)?"
+    status: planned
+    want: "While flying, a long press on the ship opens two white circles round it, like his backpack rings and the bench's building circles: buildings and weapons, each opening into its choices"
+    questions: "answered 2026-12-04: two circles, buildings and weapons, each opening its choices (only the dock and the turret for now); only while flying, so a long press on the parked ship stays as it is"
+    seen_when: "fly the ship and long press it: two white circles open round it, buildings and weapons; on the ground a long press on him still opens the backpack"
+    step: R6
   - id: S294
     said: "You are able to build stuff from your spaceship with the force. you can only use the materials you have on the ship for resources. they wont show just like the other buildings."
     date: 2026-12-04
     area: farm
     kind: feature
-    status: shaped
-    want: "From the flying ship he builds with the Force, paid only from what the ship carries (its cargo slots), never from storages on the ground"
-    questions: "answered 2026-12-04: no UI for now: the materials leave the cargo without being shown (popups and a materials corner come later, S301); a ship list of its own, separate from the workbench's; at the station as well as on planets; for now the only building on it is the dock (the metal frame the ship parks at), for testing, so the ship can land at the zombie area; open: what does a dock cost from the cargo?"
+    status: planned
+    want: "From the flying ship he builds with the Force from the ship's own list (the dock for now, 50 logs), paid only from what the ship carries (its cargo slots), never from storages on the ground, on planets and at the station"
+    questions: "answered 2026-12-04: no UI for now: the materials leave the cargo without being shown (popups and a materials corner come later, S301); a ship list of its own, separate from the workbench's, a list and not a group standard (only the dock is on it); at the station as well as on planets; for now the only building on it is the dock (the metal frame the ship parks at, the scaffold in the code), for testing, so the ship can land at the zombie area; the dock costs 50 logs from the ship's cargo and is grey in its circle when the cargo holds fewer"
+    seen_when: "fly over the zombie area with 50 logs in the ship's slots and build a dock from the buildings circle: the dock stands there and the 50 logs are gone from the slots; with fewer, the dock is grey and cannot be dragged"
+    step: R6
   - id: S295
     said: "I was thinking the first would be a turrent that will work just like any of the other weapons auto shoot or click to shoot."
     date: 2026-12-04
     area: assets
     kind: feature
-    status: shaped
-    want: "The first ship weapon is a turret that works like the other weapons: it shoots by itself at what is in range, or at what he taps"
-    questions: "answered 2026-12-04: it is attached to the ship, the ship's weapon, its first (more ship changes later, S299); it shoots down at the zombies; a turret building like the old ones comes later (S300); open: anything an enemy is, or zombies only?; ammo from the cargo, or never runs out?; range and rate of the jeep gun (380, a shot every 0.65 s)?"
+    status: planned
+    want: "The ship's first weapon is a turret on the ship that works like the other weapons: while flying it shoots down by itself at enemies in range, or at what he taps; a new group, ship weapons, whose standard that is"
+    questions: "answered 2026-12-04: it is attached to the ship, the ship's weapon, its first (more ship changes later, S299); it shoots down at the zombies; a turret building like the old ones comes later (S300); it shoots anything in the enemy group, never runs out, with the jeep gun's range and rate (380, a shot every 0.65 s); other weapons will have other numbers of their own later"
+    seen_when: "fly the ship over the zombie area: its turret turns and shoots down at the zombies under it by itself; tap a zombie: it shoots that one"
+    step: R6
   - id: S296
     said: "the selection will work the same as tools. click the gun and the circle changes to show the choices of guns. click one that becomes the available."
     date: 2026-12-04
     area: space
     kind: feature
-    status: shaped
+    status: planned
     want: "Picking a gun works like the tools: tap the gun circle and it opens into the choices of guns; tap one and it becomes the ship's gun in use"
-    questions: "answered 2026-12-04: the weapons circle holds only the turret for now; open: one gun in use at a time?; does the ship have the turret from the start?"
+    questions: "answered 2026-12-04: the weapons circle holds only the turret for now; the ship has it from the start; one gun in use at a time"
+    seen_when: "long press the flying ship, tap the weapons circle: it opens into the turret; tap the turret: it is the ship's gun in use (the weapons circle shows it)"
+    step: R6
   - id: S297
     said: "same with building, click the building and it will show the buildings and works like the fences. drag it out with the force and land it where you want. when it lands it appears like it was spawned there."
     date: 2026-12-04
     area: farm
     kind: feature
-    status: shaped
+    status: planned
     want: "Building from the ship works like the fence tool: tap the building circle, it opens into the buildings; drag one out with the Force and let it go where you want; where it lands the building appears, as if spawned there"
-    questions: "While dragging, does it show as a ghost/model so he sees where it goes, or only a marker?; If the ship does not carry enough materials, is the building greyed out in the choices?; Can it be let go anywhere (in the trees, in the zombie area) or only on open ground?"
+    questions: "answered 2026-12-04: like the bench's buildings: while dragged it shows the building with its squares, red where it cannot be built (trees, grass), as building works today; grey in the choices when the cargo holds too little (S294); let go on a red place, nothing is built"
+    seen_when: "long press the flying ship, tap the buildings circle, drag the dock out with the Force: it shows red over grass and trees and white over dirt; let go over dirt: the dock appears there"
+    step: R6
   - id: S298
     said: "you cant build on anything but dirt. This is for all buildings."
     date: 2026-12-04
     area: assets
     kind: rule
-    status: shaped
-    want: "Every building can only be built on dirt (the yard, the zombie area, squares painted dirt), never on grass, in the trees or in the stream; one rule for all buildings, whether built from the bench or from the ship (S297)"
-    questions: "Open: a group change (S267): a buildings standard 'built only on dirt', reaching pen, changing room, co-op dock, storage and the dock's scaffold (and the crate if it joins buildings, S291): yes?; Does it also hold when a building is lifted and moved with the Force (let go on grass, it goes back), or only when it is first built?; Do painted dirt squares count as dirt?"
+    status: planned
+    want: "Every building can only be built on dirt (the yard, the zombie area, squares painted tan or dark brown), never on grass, in the trees or in the stream; one rule for all buildings, whether built from the bench or from the ship (S297)"
+    questions: "answered 2026-12-04: a group change agreed by the owner: buildings get the standard 'built only on dirt', reaching pen, changing room, co-op dock, storage and the dock's scaffold (and every later building); dirt is the yard, the zombie area and squares painted tan or dark brown; it shows as today's red squares while a building is placed or moved, over grass, trees or the stream, and a red place is never built on"
+    seen_when: "drag a storage from the bench over grass or trees: its squares turn red and letting go builds nothing; over the yard or a tan square: white, and it is built"
+    step: R6
   - id: S299
     said: "you can make modifications to the ship in the future. this is its first weapon."
     date: 2026-12-04
@@ -3103,3 +3115,8 @@ guardrails:
     from: S292, S288, S276
     status: built
     built_by: "src/kit/horde.js and horde-view.js; tests: they are never made at random; the same zombie that leaves one open area walks through the trees and comes out in the next; a zombie gets a model only while it is out in the open (tests/kit-horde.tests.mjs)"
+  - id: G31
+    rule: "No building is ever built or set down anywhere but dirt (the yard, the zombie area, squares painted tan or dark brown): its squares show red over grass, trees or the stream, and letting go there builds or moves nothing; the check is the buildings group's standard 'dirt', so every building, today's and later ones, meets it; a test walks every building through it, from the bench, from the ship and moved with the Force"
+    why: "the owner's rule (2026-12-04, S298): you can't build on anything but dirt, for all buildings"
+    from: S298, S297
+    status: agreed
