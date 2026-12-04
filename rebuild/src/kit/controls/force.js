@@ -45,7 +45,8 @@ export function addForce(actions, force) {
 // player: the person who points (kit/person.js); walker: stopped while it floats; find(g): the thing under a gesture
 // ({ kind, node } or null); pickFloor(x, y): the point on the floor under a finger, or null off the floor.
 // choices: kit/controls/choices.js, the emblems beside the player (optional). bar: kit/forcebar.js, the Force bar over him (optional).
-export function createForce({ player, walker, find, pickFloor, rules, choices = null, bar = null, tuning = TUNING }) {
+// level(): his Force level (S264), scaling what holding costs; rules.weight(): optional, what the thing weighs now (a bundle, S262).
+export function createForce({ player, walker, find, pickFloor, rules, choices = null, bar = null, tuning = TUNING, level = () => 1 }) {
   let state = null, power = FULL;
   const over = how => {
     choices?.hide();
@@ -138,7 +139,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
     update(dtMs) {
-      power = state ? drainForce(power, state.weight, dtMs) : refillForce(power, dtMs);
+      power = state ? drainForce(power, rules.weight?.() ?? state.weight, dtMs, level()) : refillForce(power, dtMs);
       bar?.set(power, !!state);
       if (!state) return;
       const { node, at } = state, k = Math.min(1, dtMs * (tuning.follow ?? TUNING.follow));

@@ -25,6 +25,9 @@ export const RULES = Object.freeze({
   storageLogs: 50,
   crateLogs: 5,
   fenceLogs: 1,
+  // A gate (S260): always wood, paid in logs; a double gate is two gates wide (owner 2026-12-04: a gate costs 2 logs).
+  gateLogs: 2,
+  doubleGateLogs: 4,
   // Rock (S242, S245): a broken rock leaves this many rocks; a metal fence section (one touching grey ground) costs this many.
   rocksPerRock: 2,
   metalFenceRocks: 5,
@@ -37,6 +40,12 @@ export const RULES = Object.freeze({
   forceSeconds: 10,
   forceWeights: Object.freeze({ ship: 2, building: 1, painting: 1, storage: 0.5, fencing: 0.5, small: 0.25 }),
   forceRefillSlower: 5,
+  // The Force's levels (S264): each scales what holding costs (the top one, max, costs nothing: lift anything as long as he likes).
+  // He gets better by working it (later); every player starts at forceLevel, the top one (owner 2026-12-04).
+  forceLevels: Object.freeze({ 1: 1, max: 0 }),
+  forceLevel: 'max',
+  // The Force carries a bundle of logs or rocks (S262): at most this many, one kind, each costing its weight.
+  bundleMax: 15,
 
   // Losing things (S22, S36, S37): the ship exploding empties its slots, chickens included, in any galaxy;
   // dying on a planet costs nothing; quitting while away throws away that trip's gains. Each one is one of LOSSES.

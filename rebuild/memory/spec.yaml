@@ -2522,25 +2522,65 @@ ideas:
     date: 2026-12-04
     area: farm
     kind: change
-    status: shaped
-    want: "A tap on the fence tool in the backpack opens its layer like the shovel: the kinds of fence to lay, one of them a gate; held and dragged along a colour edge, the one chosen is laid"
-    questions: "What are the choices: a fence and a gate (two rings), or more kinds?; Does a gate open when he or a chicken walks up to it?; What does a gate cost (a log like a fence, more)?"
+    status: built
+    want: "A tap on the fence tool in the backpack opens its layer like the shovel: a fence, a gate and a double gate (two squares wide); held and dragged along a colour edge, the one held is laid. A gate is wood and costs 2 logs (a double gate 4); it opens for him (people) as he walks up and shuts behind him, never for chickens yet (S263)"
+    questions: "answered 2026-12-04: a double gate is one of the choices; gates only work for people for now (chickens that open gates come later, S263); a gate costs 2 logs"
+    seen_when: "tap the fence tool in the backpack: three rings show a fence, a gate and a double gate; hold the gate and drag along a painted edge: a gate stands there and 2 logs are gone; walk up to it: it opens, and a chicken stays out"
+    step: R6
   - id: S261
     said: "a gate cant be right next to another gate."
     date: 2026-12-04
     area: farm
     kind: rule
-    status: shaped
-    want: "A gate is never laid on an edge next to another gate (it is skipped, a shake)"
-    questions: "Does next to mean touching end to end along the fence, or also across a corner?"
+    status: built
+    want: "A gate is never laid on an edge touching another gate, end to end or across a corner (it is skipped, a shake)"
+    questions: "answered 2026-12-04: corners count too"
+    seen_when: "lay a gate, then drag the gate along the next edge or round the corner: nothing is laid there, the tool shakes"
+    step: R6
   - id: S262
     said: "when using the force you can gather 15 pieces of wood and stone. You drag over the pieces of would and it collects them. the more you have the more force is drained. if you run out of forces where it happened everything drops. if you drag it to a storage and all of it doesnt fit it just stays in the force and shakes like you cant put anymore in."
     date: 2026-12-04
     area: kit
     kind: feature
+    status: built
+    want: "The Force carries a bundle: lift a log or rock and drag it over other logs or rocks of the same kind and they join it, up to RULES.bundleMax (15), never mixed; each piece adds its weight to the Force it costs (a weight-based rule); out of Force, the whole bundle drops where it is; let go on a storage it puts in what fits and the rest stays held and shakes; anything that can go in a crate can go in the ship as a bundle"
+    questions: "answered 2026-12-04: no mixing; the cost is a rule from the weights (S264); into the ship or a crate too, if the thing can go in a crate"
+    seen_when: "lift a log and drag it over four others: five float together; let go over a nearly full storage: it fills, the rest float on and shake; let go on the ground: they lie there"
+    step: R6
+  - id: S263
+    said: "gates only work for people and chickens we still havent created (a level 5 chicken can become a farmer chicken, or a army chicken or more not developed quite yet. these will have the abilities to do things like open the gate, but for now only people)"
+    date: 2026-12-04
+    area: chickens
+    kind: feature
     status: shaped
-    want: "The Force carries a bundle: lift a log or rock and drag it over other logs and rocks and they join it, up to 15; the more it holds the faster the bar runs down; empty, the whole bundle drops where it is; let go on a storage it puts in what fits, and the rest stays held and shakes"
-    questions: "Can logs and rocks mix in one bundle?; How fast with 15: does a full bar last about 3 s (15 small things) or something gentler?; Besides a storage, can the bundle go into the ship or a crate?"
+    want: "A level 5 chicken can take a job: a farmer chicken, an army chicken, more later; jobs give abilities such as opening gates"
+    questions: "Later: which jobs, and what each can do?"
+  - id: S264
+    said: "lets make a setting for this we have the variables that are weight based. the force can be upgraded by working it the max is lift anything for as long as you want. for right now, just have the max level on for now."
+    date: 2026-12-04
+    area: kit
+    kind: rule
+    status: built
+    want: "The Force has a level, his own, that gets better as he works it (later); each level scales the weight-based cost, and the top level lifts anything for as long as he likes (no drain); for now every player is at the top level (a rule)"
+    questions: "answered 2026-12-04: a setting from the weight variables; max = lift anything as long as you want; max on for now; upgrading by working it comes later"
+    seen_when: "lift the ship and hold it: the Force never lets go and no bar runs down; a test at level 1 still sees it drain as before"
+    step: R6
+  - id: S265
+    said: "can we create a list of standards that when a asset is created it needs to be able to do these things. like buildings need to be able to be used the force and rotated."
+    date: 2026-12-04
+    area: assets
+    kind: rule
+    status: shaped
+    want: "Every kind of asset belongs to a group (buildings, vehicles, items, chickens, ...), and each group has a list of standards every member must meet (a building: lifted by the Force, rotated, tapped, saved where it stands); a test fails when a new asset misses one"
+    questions: "Which groups, and what is on each group's list (a first draft is offered)?; Can one asset be in two groups (a storage is a building and holds things)?; Does an asset ever skip a standard on purpose (the ship can't be painted), and is that allowed with a reason written beside it?"
+  - id: S266
+    said: "Also a easy way to add something to a group of asset type. like buildings or vehicles. So if you want to add a feature it will automatically add it to its like group?"
+    date: 2026-12-04
+    area: kit
+    kind: feature
+    status: shaped
+    want: "Adding a feature to a group (say: vehicles can be painted) is one line in the group's list, and every asset in that group gets it at once, today's and those made later"
+    questions: "When a group gains a feature some members can't do yet, should the checks stop the next commit until each is done, or list them as to-do?"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -2742,4 +2782,9 @@ guardrails:
     rule: "Nothing goes on the ship loose: every item travels in a crate (vehicles may be the exception, S228 asks); a test loads the ship and finds no uncrated item aboard"
     why: "the owner's rule (2026-12-03): everything must be crated to be transported"
     from: S228
+    status: proposed
+  - id: G29
+    rule: "Every asset kind is listed once in one table with its group; each group lists the standards its members meet (abilities like lift, rotate, tap, save); a test fails when a kind is missing from the table or a member lacks one of its group's abilities. Adding an ability to a group is one line there"
+    why: "the owner's rule (2026-12-04): a new asset must do what its group does, and a feature added to a group reaches all of it without remembering each one"
+    from: S265, S266, P7, G25
     status: proposed

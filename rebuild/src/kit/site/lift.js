@@ -3,7 +3,8 @@
 // Young chickens on the floor run from the Force. A log or a loose piece let go on a storage goes in (S233); a building from the
 // workbench is set down where it is let go (S234). A tool lifted out of his backpack's ring is set down on the ground or in the trailer
 // (S238), or goes back to its ring. A colour held in the backpack lifts the shovel to paint a stroke with it (S255, ground.js), and
-// the fence tool lays fences as it floats (S248): those two work only while held, and let go they go back to their ring.
+// the fence tool lays fences as it floats (S248): those two work only while held, and let go they go back to their ring. A log or
+// rock floating over others of its kind gathers them into a bundle (S262, core/bundle.js), set down scattered or put in a storage.
 // The mechanic itself is in kit/controls/force.js.
 import {
   fromShip, intoShip, fromPen, intoPen, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
@@ -16,6 +17,7 @@ import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';
 import { intoStorage } from '../../core/storage.js';
 import { intoBackpack, outOfBackpack } from '../../core/tools.js';
 import { chooseTip } from '../../core/ground.js';
+import { bundleIntoStorage, bundleWeight, gather, scatter } from '../../core/bundle.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
@@ -50,6 +52,16 @@ export function stationLifting({ game, s, scene = null }) {
   const floorClear = pt => !s.blockers.blocked(pt.x, pt.z) && !['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.crate.r, id))
     && !['ship', 'station'].some(id => L.inTrailerSquare(pt, TUNING.crate.r, id));
   const fitsCrate = pt => save.hands?.single || s.inspection.canPlace(pt);
+  const bundle = () => save.hands?.single && (save.hands.count ?? 1) > 1; // (S262)
+  const setDown = pt => (bundle() ? scatter(save, here, pt, TUNING.bundle.gap) : ontoFloor(save, pt, here));
+  // A bundle into a storage: what fits goes in; the rest stays up (false: it shakes).
+  const storeBundle = storage => {
+    if (!bundleIntoStorage(save, here, storage.storage)) return false;
+    s.storages.refresh();
+    game.keep();
+    if (save.hands) s.cargo.pile(heldNode());
+    return !save.hands;
+  };
 
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
   // floor is a place for a drag that lets go there, not for a tap (a tap there cancels).
@@ -58,7 +70,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (near) return { kind: 'ship', move: () => backIntoShip(save, near.slot, here) };
     if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
     if (!floorClear(pt) || !s.inspection.clearance(pt, TUNING.crate.r)) return null;
-    return { kind: 'floor', move: () => fitsCrate(pt) && ontoFloor(save, pt, here) };
+    return { kind: 'floor', move: () => fitsCrate(pt) && setDown(pt) };
   }
 
   function henWhere(pt, thing) {
@@ -94,13 +106,14 @@ export function stationLifting({ game, s, scene = null }) {
   const overTrailer = (pt, thing) => ['trailer', 'trailer-box'].includes(thing?.kind) || s.trailer.acceptsPoint(pt);
   const where = (pt, thing) => {
     const circle = thing?.kind === 'crate-item' ? thing.node : s.inspection.at(pt);
+    if (circle && bundle()) return null; // (a crate's circle takes one at a time)
     if (circle) return { kind: 'crate', move: () => {
       const source = s.inspection.put(circle);
       return source?.trailer ? updateTrailer(true) : !!source;
     } };
     if (overTrailer(pt, thing)) return { kind: 'trailer', move: () => loadTrailer() };
     const storage = save.hands?.single && !save.hands.who && (thing?.kind === 'storage' ? thing.node : s.storages.near(pt));
-    if (storage) return { kind: 'storage', move: () => intoStorage(save, here, storage.storage) };
+    if (storage) return { kind: 'storage', move: () => (bundle() ? storeBundle(storage) : intoStorage(save, here, storage.storage)) };
     return save.hands?.who ? henWhere(pt, thing) : crateWhere(pt, thing);
   };
   // Where the thing in the air came from, to put it back exactly there.
@@ -109,7 +122,7 @@ export function stationLifting({ game, s, scene = null }) {
     const o = origin;
     if (!o) return false;
     if (o.kind === 'slot') return backIntoShip(save, o.i, here) || intoShip(save, lists, here);
-    if (o.kind === 'loose') return ontoFloor(save, o.at, here);
+    if (o.kind === 'loose') return setDown(o.at);
     if (o.kind === 'trailer-box') return loadTrailer(o.i);
     if (o.kind === 'backpack-ring') return intoBackpack(save, here, o.i);
     if (o.kind === 'crate-item') {
@@ -138,15 +151,19 @@ export function stationLifting({ game, s, scene = null }) {
   let hot = null;
   const grid = scene ? createGrid(scene) : null;
   // The shovel's stroke while a colour holds it up (S255); the fence tool floating lays fences (S248), with a dig each section.
-  let stroke = null, dig = 1;
+  let stroke = null, dig = 1, fenceKind = 'fence';
   const fencing = () => save.hands?.item === 'fence-tool' && origin?.kind === 'backpack-ring';
   const work = (at, dtMs) => {
     if (stroke) return stroke.over(at, dtMs);
     const node = heldNode();
-    if (fencing() && s.fences.lay(at, node) && node) node.rotation.z = (dig = -dig) * T.dig;
+    if (fencing() && s.fences.lay(at, node, fenceKind) && node) node.rotation.z = (dig = -dig) * T.dig;
   };
   const hover = (at, dtMs) => {
     if (at && save.hands?.tool) work(at, dtMs);
+    if (at && gather(save, here, at, T.gather)) { // (S262: it took in the logs or rocks it passed over)
+      s.cargo.ground();
+      s.cargo.pile(heldNode());
+    }
     if (s.parkingPads.active && at) return s.parkingPads.preview(at);
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
@@ -190,10 +207,19 @@ export function stationLifting({ game, s, scene = null }) {
     stroke = s.ground.stroke(colour);
     return true;
   };
+  // A fence choice held in the backpack (S260): the fence tool comes out of its ring to lay that kind.
+  const liftFenceTool = kind => {
+    const i = s.backpack.ringOf('fence-tool');
+    if (!s.fences || i < 0) return false;
+    origin = { kind: 'backpack-ring', i };
+    fenceKind = kind;
+    return outOfBackpack(save, i, here);
+  };
   const working = () => !!stroke || fencing(); // (a tool that works only while held: let go, it goes back to its ring)
   return {
     hover,
     letGoOnRelease: working,
+    weight: () => bundleWeight(save) ?? undefined, // (a bundle weighs what its pieces do, S262)
     // source: { kind: 'slot' | 'crate' | 'chicken', node }. What it gives says too how heavy it is for the Force (S249).
     lift(source) {
       const lifted = this.liftFrom(source);
@@ -233,6 +259,8 @@ export function stationLifting({ game, s, scene = null }) {
         ok = outOfBackpack(save, node.ring, here);
       } else if (kind === 'backpack-colour') {
         ok = liftShovel(node.colour);
+      } else if (kind === 'backpack-fence') {
+        ok = liftFenceTool(node.fence);
       } else if (kind === 'crate-item') {
         const source = s.inspection.take(node, { force: true });
         if (!source) return null;
@@ -313,6 +341,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.workbench.floating) s.workbench.finishLift();
       stroke?.end();
       stroke = null;
+      fenceKind = 'fence';
       jeeping = null;
       if (jeepKit()) jeepKit().floating = false;
       hover(null);

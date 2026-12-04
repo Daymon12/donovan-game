@@ -134,6 +134,7 @@ export function updateSite(s, follow, dtMs) {
   s.feel.update(dtMs);
   s.force?.update(dtMs);
   s.scaffold?.update();
+  s.fences?.update(dtMs); // (gates swing open for him, S260)
   follow.reach(s.aboard ? TUNING.camera.flying : TUNING.camera.farthest);
   if (s.ship.pilot) { // (he sits in the cockpit while he is aboard, in his own jacket, S174)
     s.ship.pilot.setEnabled(!!s.aboard);

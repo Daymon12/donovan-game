@@ -6,6 +6,7 @@ const FILES = [
   './',
   'index.html',
   'src/core/assets.js',
+  'src/core/bundle.js',
   'src/core/chickens.js',
   'src/core/engine.js',
   'src/core/force.js',

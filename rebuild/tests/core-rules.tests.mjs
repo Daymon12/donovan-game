@@ -17,7 +17,8 @@ import { chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, 
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip } from '../src/core/home.js';
 import { backpackOf, benchToBackpack, fromBench, intoBackpack } from '../src/core/tools.js';
 import { breakRock } from '../src/core/ground.js';
-import { FULL, drainForce, refillForce } from '../src/core/force.js';
+import { FULL, drainForce, refillForce, forceLevelOf } from '../src/core/force.js';
+import { gather } from '../src/core/bundle.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -133,6 +134,37 @@ const tests = {
       assert.equal(holdsFor(weight, lasts(weight)), 0, `${weight}: empty`);
     }
     assert.equal(holdsFor('unknown', 39900) > 0 && holdsFor('unknown', 40000), 0, 'anything else counts as small');
+  },
+  'forceLevels: each level scales what holding costs; at max nothing runs down (S264)': () => {
+    assert.equal(drainForce(1, 'building', 5000, 1), 0.5, 'level 1: as the weights say');
+    assert.equal(drainForce(1, 'ship', 60000, 'max'), 1, 'the top level: the ship held a minute costs nothing');
+    assert.equal(drainForce(1, 3, 1000, 1), 0.7, 'a number is its own weight, in buildings (a bundle, S262)');
+  },
+  'doubleGateLogs: a double gate, two gates wide, costs twice a gate (S260)': () => {
+    assert.equal(RULES.doubleGateLogs, 2 * RULES.gateLogs);
+  },
+  'gateLogs: a gate is paid in logs, a double gate in doubleGateLogs; never on an edge touching a gate (S260, S261)': () => {
+    const save = newSave(), station = save.stations[0];
+    station.storages = [{ x: 0, z: 0, turn: 0, slots: [{ item: 'log', count: 10 }] }];
+    assert.ok(buildFence(save, station, { x: 0, z: 0, turn: 0, kind: 'gate', len: 60 }));
+    assert.equal(logsIn(station), 10 - RULES.gateLogs);
+    assert.equal(buildFence(save, station, { x: 60, z: 0, turn: 0, kind: 'gate', len: 60 }), false, 'end to end');
+    assert.equal(buildFence(save, station, { x: 30, z: 30, turn: Math.PI / 2, kind: 'gate', len: 60 }), false, 'round a corner');
+    assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 0, kind: 'fence' }), 'a fence may');
+    assert.ok(buildFence(save, station, { x: 150, z: 0, turn: 0, kind: 'double-gate', len: 120 }));
+    assert.equal(logsIn(station), 10 - RULES.gateLogs - RULES.fenceLogs - RULES.doubleGateLogs);
+  },
+  'bundleMax: a bundle the Force carries takes no more than this many pieces (S262)': () => {
+    const save = newSave(), station = save.stations[0];
+    save.hands = { item: 'log', count: RULES.bundleMax - 1, single: true };
+    looseOf(station).push(...[1, 2, 3].map(x => ({ item: 'log', count: 1, single: true, x, z: 0 })));
+    assert.equal(gather(save, station, { x: 0, z: 0 }, 10), 1);
+    assert.equal(save.hands.count, RULES.bundleMax);
+  },
+  'forceLevel: every player starts at the top level for now (S264)': () => {
+    assert.equal(RULES.forceLevel, 'max');
+    assert.equal(forceLevelOf(newSave()), 'max');
+    assert.equal(forceLevelOf({ forceLevel: 1 }), 1);
   },
   'forceRefillSlower: an empty bar fills again this many times slower than a building runs it down (S249)': () => {
     let bar = 0;

@@ -67,7 +67,8 @@ export const TUNING = Object.freeze({
   feel: { shake: 0.12, shakeMs: 400 },
   // What the station adds to the kit's force (S111): how near a spot a crate snaps, how near the ship counts as over it,
   // and how big a floating thing looks. (How it floats and follows is the kit's: kit/controls/force.js.)
-  force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14, dig: 0.35 }, // (dig: the shovel's tilt as it paints, S242)
+  // dig: the fence tool's tilt as it lays one (S248); gather: how near a log or rock the bundle passes to take it in (S262).
+  force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14, dig: 0.35, gather: 34 },
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
   // Practice targets for the jeep's chicken gunner (S189): where the three stand (x, z), how wide and tall, how many hits break one,
   // how long it stays broken before it comes back, and how long it jumps when hit.
@@ -95,13 +96,16 @@ export const TUNING = Object.freeze({
     side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45,
     toolOut: 10, toolSide: 70, toolGap: 48, toolY: 1.5, toolPad: 40, toolSize: 1, reach: 25,
   },
+  // A bundle the Force carries (S262): how far apart its pieces lie (heaped, and set down), and how high each layer of five sits.
+  bundle: { gap: 14, rise: 6 },
   // His backpack's rings (S236): how far round him they stand, how big a ring, how big a tool on it and a colour's disc (S254).
-  backpack: { r: 50, pad: 34, model: 1, disc: 26 },
+  backpack: { r: 50, pad: 34, model: 1, disc: 26, fence: 26, fenceScale: 0.9 }, // (fence: a fence choice's length on its ring, S260)
   // Painted ground (S243): how high the painted squares lie (and the square a stroke shows next, S255), their depth bias (over the
   // land's own, -2), how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke holds still on a
   // square before moving paints (S255).
   ground: { y: 0.8, preview: 1.2, over: -3, snap: 26, still: 300 },
-  // A fence section (S229): how long and tall it is, and how big a solid.
-  fence: { w: 60, h: 30, solid: 22 },
+  // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
+  // leaves swing (radians) and how fast.
+  fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008 },
   targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

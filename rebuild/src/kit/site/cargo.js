@@ -1,7 +1,8 @@
 // The station's things, drawn from the save (S52, S38: inventory is real things in the world): the ship's slots as a
 // row of pads always in view in front of it (S94: hidden slots left nothing to find), a crate on every filled floor
 // spot, the loose crates on the open floor (S111), and whatever the player carries, held out in front of them in both
-// hands (S103). refresh() redraws them all from the save after every move.
+// hands (S103). refresh() redraws them all from the save after every move; ground() only the loose things, and pile(node) the pieces
+// of a bundle the Force carries (S262), so what floats is never drawn again under the Force.
 import { makeCargoItem, makeCrate } from '../crate.js';
 import { looseOf } from '../../core/home.js';
 import { shovelTip } from '../../core/ground.js';
@@ -80,9 +81,27 @@ export function createCargo(scene, { lists, save, station, player, layout, binOp
     item.scaling.setAll(TUNING.hands.scale);
     item.position.set(0, TUNING.hands.y, TUNING.hands.z);
     item.kind = 'held';
+    pile(item);
     shown.push(item);
   };
   const refresh = () => { clear(); pads(); loose(); held(); };
+  // A bundle's pieces (S262): one model on node, the rest heaped round it, as many as save.hands.count.
+  const pile = node => {
+    const want = Math.max(0, (save.hands?.single ? save.hands.count ?? 1 : 1) - 1), P = TUNING.bundle;
+    node.pile ??= [];
+    while (node.pile.length > want) node.pile.pop().dispose();
+    while (node.pile.length < want) {
+      const k = node.pile.length + 1, piece = makeCargoItem(scene, save.hands.item);
+      Object.assign(piece, { parent: node, kind: null });
+      piece.position.set(Math.sin(k * 2.4) * P.gap * Math.sqrt(k) * 0.5, P.rise * Math.floor(k / 5), Math.cos(k * 2.4) * P.gap * Math.sqrt(k) * 0.5);
+      piece.rotation.y = k * 0.9;
+      node.pile.push(piece);
+    }
+  };
+  const ground = () => {
+    shown = shown.filter(n => (n.loose === undefined ? true : (n.dispose(), false)));
+    loose();
+  };
   // A slot's thing leaves its circle (the loading animation carries it off from there), or comes back.
   const showItem = (i, on) => shown.find(n => n.kind === 'slot' && n.slot === i)?.item?.setEnabled(on);
   // The ship is held in the air at pose ({ x, z, turn }): its circles, and what is in them, move with it.
@@ -92,6 +111,8 @@ export function createCargo(scene, { lists, save, station, player, layout, binOp
   });
   const api = {
     refresh,
+    ground,
+    pile,
     showItem,
     follow,
     nodes: () => shown,

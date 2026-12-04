@@ -1,7 +1,8 @@
 // Tests the Force bar (S249, S247): the measure in src/core/force.js, the bar over the player in src/kit/forcebar.js and the Force
 // letting go when it is empty (src/kit/controls/force.js), with the weights the station gives (src/kit/site/lift.js): a building
 // lasts RULES.forceSeconds, the ship half that, anything small four times as long; the bar fills again RULES.forceRefillSlower times
-// slower, shows only while it is not full, and with it empty nothing lifts.
+// slower, shows only while the Force holds something, and with it empty nothing lifts. Those are at level 1; at the top level, where
+// every player starts (S264, RULES.forceLevel), holding costs nothing.
 import { run, assert, enter, RULES } from './helpers/station-world.mjs';
 
 const frames = s => Math.ceil(s * 1000 / 16);
@@ -11,7 +12,8 @@ const held = 30 * 16 / 1000; // (the hold gesture itself runs 30 frames)
 
 run({
   'a lifted building drops when the Force bar runs out after forceSeconds; the bar shows over him, then fills in 5 times that (S249)': () => {
-    const { s, scene, place, gesture } = enter(), before = { ...s.layout.get('pen') };
+    const { s, save, scene, place, gesture } = enter(), before = { ...s.layout.get('pen') };
+    save.forceLevel = 1;
     assert.equal(bar(scene).enabled, false, 'full: no bar');
     gesture('hold', s.rooms.pen);
     assert.equal(s.force.active, true);
@@ -34,6 +36,7 @@ run({
   },
   'the ship lasts half a building; a crate four times as long, and is put down where it floats (S249)': () => {
     const { s, save, place, gesture, byKind } = enter();
+    save.forceLevel = 1;
     gesture('hold', s.ship);
     steps(place, frames(RULES.forceSeconds / 2 - held - 0.3));
     assert.equal(s.force.active, true);
@@ -48,5 +51,14 @@ run({
     steps(place, frames(0.5));
     assert.equal(s.force.active, false);
     assert.equal(save.hands, null, 'put down, not lost');
+  },
+  'at the top Force level, where he starts, he holds the ship as long as he likes and the bar never runs down (S264)': () => {
+    const { s, save, place, gesture } = enter();
+    assert.equal(save.forceLevel, undefined, 'a new save has no level of its own');
+    assert.equal(RULES.forceLevel, 'max');
+    gesture('hold', s.ship);
+    steps(place, frames(RULES.forceSeconds * 3));
+    assert.equal(s.force.active, true, 'still holding it');
+    assert.equal(s.force.power, 1);
   },
 });

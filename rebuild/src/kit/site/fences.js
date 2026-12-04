@@ -1,51 +1,92 @@
-// Fence sections on a landing site (S229, S244, S245, S248): the fence tool lifted with the Force lays one on every edge between two
-// colours of painted ground it passes over (ground.js says where), a log each, or 5 rocks for a metal one, where the edge touches grey.
-// They stand there and he walks round them; where they stand is the place's own (core/storage.js) and they never travel.
-// makeFence(scene, { metal }) is the model, createFences(scene, s, game) draws the place's fences from the save and lays new ones.
+// Fence sections and gates on a landing site (S229, S244, S245, S248, S260, S261): the fence tool lifted with the Force lays what was
+// chosen in its backpack layer (a fence, a gate or a double gate, two squares wide) on every edge between two colours of painted ground
+// it passes over (ground.js says where): a fence a log, or 5 rocks for a metal one where the edge touches grey; a gate 2 logs, never
+// touching another gate. They stand there and he walks round them; a gate swings open as he walks up to it and shuts behind him (only
+// for people: chickens that open gates come later, S263). Where they stand is the place's own (core/storage.js).
+// makeFence(scene, { metal, kind, len }) is the model; createFences(scene, s, game) draws the place's fences and lays new ones.
 import { modelRoot, place } from '../paint.js';
-import { buildFence, fencesOf } from '../../core/storage.js';
+import { buildFence, fencesOf, GATES } from '../../core/storage.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.fence;
+export const FENCES = ['fence', ...GATES]; // (the fence tool's choices, S260)
 
-// Two posts and two rails, wooden or metal.
-export function makeFence(scene, { metal = false } = {}) {
+// A fence's posts and rails, or a gate: posts at its ends and a leaf (two for a double gate) hinged on them that swings open.
+export function makeFence(scene, { metal = false, kind = 'fence', len = T.w } = {}) {
   const node = modelRoot('fence', scene), M = BABYLON.MeshBuilder;
   const look = metal ? node.material('#aab1bb', { shine: 0.6 }) : node.material('#a8743a');
-  const box = (name, w, h, d, x, y) => place(M.CreateBox(name, { width: w, height: h, depth: d }, scene), look, node, x, y, 0);
-  for (const x of [-T.w / 2 + 2, T.w / 2 - 2]) box('fence-post', metal ? 3 : 5, T.h, metal ? 3 : 5, x, T.h / 2);
-  for (const y of [T.h * 0.4, T.h * 0.8]) box('fence-rail', T.w, metal ? 2 : 4, metal ? 2 : 3, 0, y);
-  node.kind = 'fence';
+  const box = (name, w, h, d, x, y, parent = node) => place(M.CreateBox(name, { width: w, height: h, depth: d }, scene), look, parent, x, y, 0);
+  const post = metal ? 3 : 5;
+  for (const x of [-len / 2 + 2, len / 2 - 2]) box('fence-post', post, T.h, post, x, T.h / 2);
+  node.leaves = [];
+  if (kind === 'fence') for (const y of [T.h * 0.4, T.h * 0.8]) box('fence-rail', len, metal ? 2 : 4, metal ? 2 : 3, 0, y);
+  else {
+    const n = kind === 'double-gate' ? 2 : 1, w = (len - 2 * post) / n;
+    for (let k = 0; k < n; k++) {
+      const side = k ? 1 : -1, leaf = modelRoot('gate-leaf', scene); // (hinged on its post: at the left end, or the right for the second)
+      leaf.parent = node;
+      leaf.position.set(side * (len / 2 - post), 0, 0);
+      leaf.hinge = side;
+      for (const y of [T.h * 0.35, T.h * 0.75]) box('gate-rail', w, 4, 3, -side * w / 2, y, leaf);
+      box('gate-brace', 3, T.h * 0.7, 3, -side * (w - 3), T.h * 0.55, leaf);
+      node.leaves.push(leaf);
+    }
+  }
+  Object.assign(node, { kind: 'fence', gate: kind !== 'fence' });
   return node;
 }
 
 export function createFences(scene, s, game) {
-  const { station } = s, list = () => fencesOf(station);
+  const { station } = s, list = () => fencesOf(station), S = () => s.ground?.size ?? T.w;
   let shown = [], solids = 0, refused = null;
+  const near = f => Math.hypot(s.player.position.x - f.x, s.player.position.z - f.z) < T.open; // (a gate opens for him, S260)
   const refresh = () => {
     shown.forEach(n => n.dispose());
     shown = list().map(fence => {
-      const node = makeFence(scene, { metal: !!fence.metal });
+      const node = makeFence(scene, { metal: !!fence.metal, kind: fence.kind, len: fence.len ?? T.w });
       node.position.set(fence.x, 0, fence.z);
       node.rotation.y = fence.turn ?? 0;
       return node;
     });
-    for (; solids < list().length; solids++) { // (each is solid; he walks round it)
-      const i = solids;
-      s.blockers.add({ get x() { return list()[i]?.x ?? 0; }, get z() { return list()[i]?.z ?? 0; }, r: T.solid, h: T.h });
+    for (; solids < list().length; solids++) { // (each is solid; he walks round it, or through a gate as it opens)
+      const i = solids, f = () => list()[i];
+      s.blockers.add({ get x() { return f()?.x ?? 0; }, get z() { return f()?.z ?? 0; }, get r() { return T.solid * ((f()?.len ?? T.w) / T.w); },
+        h: T.h, open: () => !!f() && GATES.includes(f().kind) && near(f()) });
     }
+  };
+  // The edges a fence covers: one for a fence or gate, two side by side for a double gate.
+  const covers = ({ x, z, turn = 0, len = T.w }) => {
+    if (len <= S() * 1.5) return [{ x, z }];
+    const dx = Math.cos(turn) * S() / 2, dz = -Math.sin(turn) * S() / 2;
+    return [{ x: x + dx, z: z + dz }, { x: x - dx, z: z - dz }];
+  };
+  const taken = at => list().some(f => covers(f).some(a => covers(at).some(b => Math.hypot(a.x - b.x, a.z - b.z) < 1)));
+  // Where a fence of kind goes for point: on the colour edge there; a double gate on it and the next edge along the same line.
+  const spot = (point, kind) => {
+    const edge = s.ground?.edgeNear(point);
+    if (!edge) return null;
+    const at = { ...edge, kind, len: S() };
+    if (kind !== 'double-gate') return at;
+    const dx = Math.cos(edge.turn) * S(), dz = -Math.sin(edge.turn) * S();
+    for (const k of [1, -1]) {
+      const next = s.ground.edgeNear({ x: edge.x + k * dx, z: edge.z + k * dz });
+      if (next && next.turn === edge.turn && Math.hypot(next.x - edge.x - k * dx, next.z - edge.z - k * dz) < 1) {
+        return { ...at, x: edge.x + k * dx / 2, z: edge.z + k * dz / 2, len: 2 * S(), metal: false };
+      }
+    }
+    return null;
   };
   refresh();
   return {
     refresh,
     nodes: () => shown,
-    // The fence tool floats over point: a section goes on the colour edge there, if none stands on it. One it cannot pay for shakes
-    // the tool (held), once for each edge.
-    lay(point, held) {
-      const edge = s.ground?.edgeNear(point);
-      if (!edge || list().some(f => Math.hypot(f.x - edge.x, f.z - edge.z) < 1)) return false;
-      if (!buildFence(game.save, station, edge)) {
-        const key = `${edge.x},${edge.z}`;
+    // The fence tool floats over point, laying kind: it goes on the colour edge there, if nothing stands on it. One it cannot pay
+    // for, or a gate touching a gate, shakes the tool (held), once for each edge.
+    lay(point, held, kind = 'fence') {
+      const at = spot(point, kind);
+      if (!at || taken(at)) return false;
+      if (!buildFence(game.save, station, at)) {
+        const key = `${at.x},${at.z}`;
         if (refused !== key) s.feel.shake(held);
         refused = key;
         return false;
@@ -53,6 +94,13 @@ export function createFences(scene, s, game) {
       refresh();
       game.keep();
       return true;
+    },
+    // Each frame: a gate's leaves swing toward open while he is near it, and shut again behind him.
+    update(dtMs = 16) {
+      shown.forEach((node, i) => {
+        const f = list()[i], want = f && GATES.includes(f.kind) && near(f) ? T.swing : 0;
+        for (const leaf of node.leaves) leaf.rotation.y += (leaf.hinge * want - leaf.rotation.y) * Math.min(1, dtMs * T.ease);
+      });
     },
   };
 }

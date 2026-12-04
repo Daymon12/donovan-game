@@ -81,7 +81,7 @@ steps:
     title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
     status: todo
     replaces: src/world.js, src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js, src/hud.js
-    guards: none
+    guards: G29
     done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
   - id: R8
     area: kit

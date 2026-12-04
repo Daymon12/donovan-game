@@ -81,12 +81,12 @@ run({
     assert.deepEqual(s.save.hands, { item: 'log', count: 1, single: true });
     assert.equal(logsIn(s.station), 0);
   },
-  'a log dropped on the storage with the Force goes in (S233)': () => {
+  'a log dropped on the storage with the Force goes in, and the one beside it it passed over with it (S233, S262)': () => {
     const world = visit(), { s } = world;
     workbenchBuild(world, { x: -150, z: -250 });
     chop(world);
     forceDrag(world, logs(s)[0], { x: -150, z: -250 });
-    assert.equal(logsIn(s.station), 1);
+    assert.equal(logsIn(s.station), 2);
   },
   'the workbench shows the storage and the crate side by side on its spots, the fence no longer (S234, S231, S248)': () => {
     const world = visit(), { s } = world;

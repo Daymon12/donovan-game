@@ -85,6 +85,7 @@ run({
   },
   'painting costs Force: a full bar lasts 10 s of painting, like a building, then the Force lets go of the shovel (S255, S249)': () => {
     const world = visit(), { s, place } = world, tan = colourRing(world, 'green');
+    s.save.forceLevel = 1; // (at the top level, where every player starts, it costs nothing: S264)
     touch(world, 'hold', tan, tan.position, 30);
     assert.ok(s.force.active);
     const lasts = RULES.forceSeconds * 1000 / RULES.forceWeights.painting;
@@ -145,6 +146,57 @@ run({
     const fence = fencesOf(s.station).find(f => f.x === edge.x && f.z === edge.z);
     assert.equal(fence?.metal, undefined, 'wood');
     assert.equal(logsIn(s.station), 2 - fencesOf(s.station).length, 'a log each');
+  },
+  'a tap on the fence tool in the backpack shows a fence, a gate and a double gate; the gate held and dragged lays gates, 2 logs each (S260)': () => {
+    const world = visit(), { s, scene } = world;
+    stock(s, 20);
+    s.save.shovelTip = 'brown';
+    s.ground.brush(middle(s, 6, 9));
+    const ring = pack(world, 'fence-tool');
+    touch(world, 'tap', ring, ring.position, 30);
+    assert.deepEqual(rings(scene).map(n => n.fence), ['fence', 'gate', 'double-gate']);
+    assert.ok(scene.meshes.some(m => m.name === 'gate-rail' && within(m, rings(scene)[1])), 'a little gate on its ring');
+    const gate = rings(scene).find(n => n.fence === 'gate'), edge = { x: middle(s, 6, 9).x - s.ground.size / 2, z: middle(s, 6, 9).z };
+    forceDrag(world, gate, { x: edge.x + 9, z: edge.z - 6 });
+    const gates = fencesOf(s.station);
+    assert.ok(gates.length > 0 && gates.every(g => g.kind === 'gate'), 'gates, no plain fences');
+    assert.equal(logsIn(s.station), 20 - RULES.gateLogs * gates.length, '2 logs each');
+    assert.equal(backpackOf(s.save)[0], 'fence-tool', 'let go, back in its ring');
+  },
+  'a double gate covers two edges side by side and costs doubleGateLogs; a gate never touches another, end to end or round a corner (S260, S261)': () => {
+    const world = visit(), { s } = world, S = s.ground.size;
+    stock(s, 20);
+    s.save.shovelTip = 'grey';
+    for (const j of [8, 9]) s.ground.brush(middle(s, 6, j));
+    const left = j => ({ x: middle(s, 6, j).x - S / 2, z: middle(s, 6, j).z });
+    assert.ok(s.fences.lay(left(9), null, 'double-gate'));
+    const [double] = fencesOf(s.station);
+    assert.equal(double.kind, 'double-gate');
+    assert.equal(double.len, 2 * S);
+    assert.equal(logsIn(s.station), 20 - RULES.doubleGateLogs, 'wood, even on grey');
+    assert.equal(double.metal, undefined);
+    assert.equal(s.fences.lay(left(8), null, 'gate'), false, 'that edge is taken');
+    const corner = { x: middle(s, 6, 9).x, z: middle(s, 6, 9).z - S / 2 }; // (the square's edge toward 6,10, round the corner from the gate)
+    assert.equal(s.fences.lay(corner, null, 'gate'), false, 'no gate round the corner from a gate');
+    storagesOf(s.station).push({ x: -320, z: -300, turn: 0, slots: [{ item: 'rock', count: RULES.metalFenceRocks }] });
+    assert.equal(s.fences.lay(corner, null, 'fence'), true, 'a fence may stand there (metal, on grey)');
+  },
+  'a gate is shut until he walks up to it: then it swings open and lets him through, and shuts behind him (S260)': () => {
+    const world = visit(), { s, place } = world, S = s.ground.size;
+    stock(s, 4);
+    s.save.shovelTip = 'grey';
+    s.ground.brush(middle(s, 6, 9));
+    const at = { x: middle(s, 6, 9).x - S / 2, z: middle(s, 6, 9).z };
+    assert.ok(s.fences.lay(at, null, 'gate'));
+    assert.equal(s.blockers.blocked(at.x, at.z), true, 'shut, it stands in the way');
+    s.player.position.set(at.x - 40, 0, at.z);
+    steps(place, 60);
+    assert.equal(s.blockers.blocked(at.x, at.z), false, 'he is near: open');
+    assert.ok(Math.abs(s.fences.nodes()[0].leaves[0].rotation.y) > 1, 'its leaf has swung open');
+    s.player.position.set(at.x - 400, 0, at.z);
+    steps(place, 200);
+    assert.equal(s.blockers.blocked(at.x, at.z), true, 'shut behind him');
+    assert.ok(Math.abs(s.fences.nodes()[0].leaves[0].rotation.y) < 0.1);
   },
   'with the pickaxe he breaks a rock: he swings it, the rock is gone and 2 rocks lie there; without it he cannot (S242, S241)': () => {
     const world = visit(), { s, scene } = world;

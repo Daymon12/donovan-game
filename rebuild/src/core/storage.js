@@ -18,7 +18,11 @@ export const itemsIn = (station, item) => (station.storages ?? []).reduce((n, s)
 export const logsIn = station => itemsIn(station, 'log');
 
 // What a building costs at the workbench here: what it is paid in, and how many. A metal fence (one touching grey ground) is rock.
-const COSTS = { storage: ['log', 'storageLogs'], crate: ['log', 'crateLogs'], fence: ['log', 'fenceLogs'], 'metal-fence': ['rock', 'metalFenceRocks'] };
+const COSTS = {
+  storage: ['log', 'storageLogs'], crate: ['log', 'crateLogs'], fence: ['log', 'fenceLogs'], 'metal-fence': ['rock', 'metalFenceRocks'],
+  gate: ['log', 'gateLogs'], 'double-gate': ['log', 'doubleGateLogs'],
+};
+export const GATES = ['gate', 'double-gate'];
 export const paidIn = kind => COSTS[kind]?.[0] ?? 'log';
 export function buildCost(station, kind) {
   if (!COSTS[kind]) return Infinity;
@@ -75,10 +79,20 @@ export function buildCrate(save, station, at) {
   return true;
 }
 
-// Builds a fence section at { x, z, turn } (where it may stand is the place's rule: on an edge of painted ground, S244); a metal one
-// (at.metal: it touches grey ground, S245) is paid in rock.
+// The two ends of a fence or gate { x, z, turn, len }: it runs along x turned by turn.
+const ends = ({ x, z, turn = 0, len }) => [1, -1].map(k => ({ x: x + k * Math.cos(turn) * len / 2, z: z - k * Math.sin(turn) * len / 2 }));
+// A gate at at would touch another gate, end to end or across a corner (S261): it may not stand there.
+export const gateTouches = (station, at) => fencesOf(station).some(f => GATES.includes(f.kind)
+  && ends(f).some(a => ends(at).some(b => Math.hypot(a.x - b.x, a.z - b.z) < 1)));
+
+// Builds a fence section at { x, z, turn, kind, len } (where it may stand is the place's rule: on an edge of painted ground, S244); a
+// metal one (at.metal: it touches grey ground, S245) is paid in rock. A gate or double gate (at.kind, S260) is wood, paid in logs, and
+// never touches another gate (S261); len is how long it is, for that.
 export function buildFence(save, station, at) {
-  if (!pay(save, station, at.metal ? 'metal-fence' : 'fence')) return false;
-  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...(at.metal ? { metal: true } : {}) });
+  const gate = GATES.includes(at.kind);
+  if (gate && gateTouches(station, at)) return false;
+  if (!pay(save, station, gate ? at.kind : at.metal ? 'metal-fence' : 'fence')) return false;
+  const extra = gate ? { kind: at.kind, len: at.len } : at.metal ? { metal: true } : {};
+  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...extra });
   return true;
 }

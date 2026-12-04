@@ -13,6 +13,7 @@ import { dropHeld, groundToBackpack } from '../../core/tools.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../controls/force.js';
+import { forceLevelOf } from '../../core/force.js';
 import { createChoices } from '../controls/choices.js';
 import { makeForceBar } from '../forcebar.js';
 import { stationLifting } from './lift.js';
@@ -162,6 +163,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const find = g => { const thing = actions.find(g); return thing && { node: thing, kind: thing.kind }; };
   const force = createForce({ player: s.player, walker, find, pickFloor: (x, y) => floorPoint(scene, x, y),
     rules: stationLifting({ game, s, scene }), tuning: TUNING.force, bar: makeForceBar(scene, s.player), // (S249)
+    level: () => forceLevelOf(save), // (S264)
     choices: ui ? createChoices({ ui, scene, canvas, target: s.player }) : null });
   s.force = force;
   const route = (kind, action) => target => {
@@ -244,9 +246,11 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving }), force);
   // A long press on him opens his backpack (S236: in place of the jetpack's, which a long press on the ground still lights).
   actions.on('person', { hold: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving && s.backpack.toggle() }); // (only the hold: its tap stays)
-  // A long press on a ring lifts its tool with the Force; on a colour it lifts the shovel to paint with that colour (S255).
+  // A long press on a ring lifts its tool with the Force; on a colour it lifts the shovel to paint with that colour (S255), on a fence
+  // choice the fence tool to lay that kind (S260).
   const liftTool = ({ node, gesture }) => (node.colour ? force.begin({ kind: 'backpack-colour', node }, gesture)
-    : node.occupied && force.begin({ kind: node.kind, node }, gesture));
+    : node.fence ? force.begin({ kind: 'backpack-fence', node }, gesture) // (a fence choice: the fence tool lays it, S260)
+      : node.occupied && force.begin({ kind: node.kind, node }, gesture));
   on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), hold: liftTool });
   const handle = actions.handle;
   actions.handle = gesture => (!s.exiting || gesture.type === 'pinch' ? handle(gesture) : null);
