@@ -15,6 +15,7 @@ const { DOCK_ID } = await import('../src/modes/farm/arrival.js');
 
 const Z = TUNING.zombies, S = TUNING.tile;
 const inside = (a, p) => p.x > a.left && p.x < a.right && p.z > a.front && p.z < a.back;
+const s0 = plan => plan.strip.front - 2 * S; // (beside the strip to the yard)
 const middle = a => ({ x: (a.left + a.right) / 2, z: (a.front + a.back) / 2 });
 // He lands flying his ship over the yard (out of light speed), and nothing else.
 function arriveFlying(save = newSave()) {
@@ -42,6 +43,7 @@ run({
     assert.ok(!plan.trees.some(t => inside(c, t)) && !plan.rocks.some(r => inside(c, r)), 'nothing stands in it');
     for (const side of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const at = { x: middle(c).x + side[0] * (c.right - c.left) * 0.6, z: middle(c).z + side[1] * (c.back - c.front) * 0.6 };
+      if (side[0] < 0) at.z = s0(plan); // (on its yard side the strip from the yard comes in, S333: the forest beside it)
       assert.ok(plan.trees.some(t => Math.hypot(t.x - at.x, t.z - at.z) < 2 * S), `forest round it ${side}`);
     }
     const sq = clearingSquares();

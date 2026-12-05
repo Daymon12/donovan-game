@@ -195,7 +195,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
         if (parked() && p.z < -BED.half - RUN / 2) {
           outOfTrailer(save, station, { x: node.position.x, z: node.position.z, turn: node.rotation.y });
           game.keep();
-        } else if (!parked() && Math.abs(p.x) <= T.lane && p.z > -6 && s.trailer.takesTractor()) {
+        } else if (!parked() && Math.abs(p.x) <= T.lane && p.z > -6 && p.z <= BED.half && s.trailer.takesTractor()) { // (on its bed, S335)
           getOff();
           parkInTrailer(save, station, facing >= 0 ? 0 : Math.PI);
           game.keep();

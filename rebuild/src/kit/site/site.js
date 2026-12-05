@@ -8,7 +8,8 @@
 //   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216);
 //   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks and the
 //   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243); placed: the buildings placed on its land
-//   (placed.js: chicken planet's barn and what it builds, S309); bench: what else the dock's workbench builds there (the barn, S325).
+//   (placed.js: chicken planet's barn and what it builds, S309); bench: what else the dock's workbench builds there (the barn, S325);
+//   vehicleRoom(x, z, heading, box): whether the jeep's body has room there among a planet's trees (S337).
 // Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
 // a place with enemies sets s.enemies() for the turret to shoot.
 import { makePerson } from '../person.js';
@@ -111,6 +112,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
   const s = buildGround(scene, game, { ground, site });
   Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, benchBuilds: options.bench ?? [] });
+  s.vehicleRoom = options.vehicleRoom ?? null;
   const starter = s.ship.parts.length === 0;
   s.blockers = stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids);
   if (starter) addShuttleCollision(s.blockers, s);

@@ -97,6 +97,18 @@ export function createParking({ scene, s, game, kit }) {
     get inside() {
       return inside;
     },
+    get phase() {
+      return phase;
+    },
+    // How high the ground is at (x, z) while the jeep climbs into the ship or out, or stands in it: the floor, then the ramp
+    // up to its hinge, then the bay's floor (a towed trailer's wheels roll on it, S339). Otherwise the floor.
+    groundAt(x, z) {
+      if (phase !== 'in' && phase !== 'out' && !inside) return 0;
+      const foot = at('foot'), hinge = at('hinge'), dx = hinge.x - foot.x, dz = hinge.z - foot.z;
+      const t = ((x - foot.x) * dx + (z - foot.z) * dz) / (dx * dx + dz * dz || 1);
+      if (t <= 0) return 0;
+      return t < 1 ? bayY(BAY.hinge) * t : bayY(BAY.floor) + (inside ? s.ship.position.y - TUNING.ship.y : 0);
+    },
     // Sets the jeep on its square, facing the ship, whatever way it was turned.
     toSquare(where = 'square', out = false) {
       parked = where;

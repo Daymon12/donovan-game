@@ -8,11 +8,15 @@
 // hides it (its rocks are kind 'rock'). The plan's grid (size, square, middle, base, paintable) is what painting asks (S243): the yard
 // is tan, the rest green, and a square under a standing tree or rock, or in the stream, cannot be painted. The zombie area (S283)
 // is a clearing as big as the yard cut out of the forest off to the right, about 500 ft away: plan.clearings, and plan.open(x, z)
-// says whether a spot is out of the trees (the yard or a clearing: where zombies are drawn, S288).
+// says whether a spot is out of the trees (the yard or a clearing: where zombies are drawn, S288). A strip of
+// squares between them is cleared of trees (S333): plan.strip, grass with a log to jump on it (logjump.js). The woods are a wall
+// (woods.js, S338): plan.woods keeps each square's tree, rock or bareness, and landSolids makes them solid square by square.
 import { HEIGHT } from '../../kit/person.js';
 import { createBlockers } from '../../kit/collide.js';
 import { modelRoot, place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
+import { drawLog } from './logjump.js';
+import { woodsSolids, CANOPY } from './woods.js';
 
 const T = TUNING, S = T.tile;
 // The same "random" number every time for a square (the old farm's tileRandom).
@@ -27,6 +31,11 @@ export function clearingSquares() {
   const C = T.clearing;
   return { i: Math.round(C.feet * HEIGHT / C.playerFeet / S), j: 0, cols: C.cols, rows: C.rows };
 }
+// The cleared strip's squares (S333): from the yard's right edge to the zombie area, in the middle rows.
+export function stripSquares() {
+  const cut = clearingSquares(), n = T.strip.squares;
+  return { i: T.yard.cols, j: Math.floor((T.yard.rows - n) / 2), cols: cut.i - T.yard.cols, rows: n };
+}
 const inSquares = (sq, i, j) => i >= sq.i && i < sq.i + sq.cols && j >= sq.j && j < sq.j + sq.rows;
 
 // Squares count from the yard's back-left corner: i to the right, j towards you (the front). A square's middle on the ground.
@@ -35,13 +44,14 @@ export function landPlan() {
   const middle = (i, j) => ({ x: left + (i + 0.5) * S, z: back - (j + 0.5) * S });
   const yard = { left, right: -left, back, front: -back };
   const stream = { right: left - T.stream.gap, left: left - T.stream.gap - T.stream.width };
-  const F = T.forest, trees = [], rocks = [], wood = new Map(), stone = new Map(), cut = clearingSquares();
+  const F = T.forest, trees = [], rocks = [], wood = new Map(), stone = new Map(), bare = new Set(), cut = clearingSquares(), way = stripSquares();
   const clearing = { left: left + cut.i * S, right: left + (cut.i + cut.cols) * S, back: back - cut.j * S, front: back - (cut.j + cut.rows) * S };
+  const strip = { left: left + way.i * S, right: left + (way.i + way.cols) * S, back: back - way.j * S, front: back - (way.j + way.rows) * S };
   const wet = x => x > stream.left - 16 && x < left; // (the stream and its bank: the way down to the water)
   for (let i = -F.left; i < cols + F.right; i++) {
     for (let j = -F.back; j < rows + F.front; j++) {
       const at = middle(i, j), r = n => tileRandom(i, j, n);
-      if ((i >= 0 && i < cols && j >= 0 && j < rows) || inSquares(cut, i, j) || wet(at.x)) continue;
+      if ((i >= 0 && i < cols && j >= 0 && j < rows) || inSquares(cut, i, j) || inSquares(way, i, j) || wet(at.x)) continue;
       const nudge = n => (r(n) - 0.5) * T.trees.nudge;
       if (r(7) < T.trees.rock) {
         const rock = { key: `${i},${j}`, x: at.x + nudge(2) * 0.8, z: at.z + nudge(3) * 0.8, size: 1.5 + r(4) * 0.9, turn: r(4) * 6.28, down: false };
@@ -54,6 +64,7 @@ export function landPlan() {
         trees.push(tree);
         wood.set(`${i},${j}`, tree);
       }
+      else bare.add(`${i},${j}`); // (no tree grew here: solid all the same until a chopped one leads to it, woods.js)
     }
   }
   const square = (x, z) => `${Math.floor((x - left) / S)},${Math.floor((back - z) / S)}`;
@@ -70,17 +81,13 @@ export function landPlan() {
     },
   };
   const open = (x, z) => [yard, clearing].some(a => x > a.left && x < a.right && z > a.front && z < a.back);
-  return { yard, stream, trees, rocks, limits, grid, clearings: [clearing], open, treeAt: (x, z) => wood.get(square(x, z)) ?? null };
+  return { yard, strip, stream, trees, rocks, limits, grid, clearings: [clearing], open, treeAt: (x, z) => wood.get(square(x, z)) ?? null,
+    woods: { wood, stone, bare }, bareSquares: () => [...bare].map(k => k.split(',').map(Number)) };
 }
 
 export function landSolids(plan) {
   const { stream } = plan, { minZ, maxZ } = plan.limits;
-  const forest = { x: 0, z: 0, r: 1, h: T.trees.tall, contains: (x, z) => {
-    const tree = plan.treeAt(x, z);
-    return !!tree && !tree.down && Math.hypot(x - tree.x, z - tree.z) < T.trees.solid;
-  } };
-  const rocks = plan.rocks.map(rock => ({ x: rock.x, z: rock.z, r: T.rocks.solid * rock.size, h: 14 * rock.size, open: () => rock.down }));
-  return [forest, ...rocks, { x: (stream.left + stream.right) / 2, z: (minZ + maxZ) / 2, w: stream.right - stream.left, d: maxZ - minZ, h: 12 }];
+  return [...woodsSolids(plan), { x: (stream.left + stream.right) / 2, z: (minZ + maxZ) / 2, w: stream.right - stream.left, d: maxZ - minZ, h: 12 }];
 }
 
 export function landBlockers(plan) {
@@ -105,7 +112,7 @@ function plantForest(scene, root, trees) {
   const trunk = M.CreateCylinder('trunk', { diameter: 0.08, height: 0.2, tessellation: 6 }, scene);
   trunk.bakeTransformIntoVertices?.(BABYLON.Matrix.Translation(0, 0.1, 0));
   shapes.push({ mesh: many(place(trunk, root.material(T.look.trunk), root), trees.map(at)), trees });
-  const tiers = [[0.62, 0.42, 0.15], [0.48, 0.36, 0.38], [0.32, 0.32, 0.6]];
+  const tiers = [[CANOPY * 2, 0.42, 0.15], [0.48, 0.36, 0.38], [0.32, 0.32, 0.6]];
   T.look.greens.forEach((green, shade) => {
     const mine = trees.filter(t => t.shade === shade);
     if (!mine.length) return;
@@ -172,6 +179,7 @@ export function buildLand(scene, plan) {
   const [ground] = lawns.map(lawn => patch('grass', lawn, grass));
   patch('yard', yard, dirt);
   plan.clearings.forEach((clearing, i) => patch(`clearing-${i}`, clearing, dirt));
+  drawLog(scene, root, plan.strip);
   const ripples = makeStream(scene, root, plan, water);
   const fell = plantForest(scene, root, plan.trees);
   plan.trees.filter(tree => tree.down).forEach(fell);

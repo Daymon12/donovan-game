@@ -4,12 +4,14 @@
 // dock kept in the save with what he leaves on it, S217), flies it with the same
 // taps as at the station and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home. Replaces the
 // land of the old src/chickenfarm.js; the rest of the farm comes in later pieces. Zombies live here (zombies.js, S272-S292): kept
-// in the dock's save where they stand when he leaves.
+// in the dock's save where they stand when he leaves. A strip cleared of trees runs from the yard to the zombie area, with a log to jump (logjump.js, S333).
 import { createSite, updateSite } from '../../kit/site/site.js';
 import { landPlan, buildLand, landSolids } from './land.js';
+import { vehicleRoom } from './woods.js';
 import { arrive } from './arrival.js';
 import { createZombies } from './zombies.js';
 import { createFarmyard } from './farmyard.js';
+import { createJump } from './logjump.js';
 import { TUNING } from './tuning.js';
 
 // The standing tree (or rock) nearest point, within a square of it, or null.
@@ -31,7 +33,7 @@ export default {
           return { rooms: {} }; // (no floor spots: things are kept in storages, S250)
         };
         ({ s, follow } = createSite({ ...world, game }, { ground,
-          site: { ids: ['ship'], bounds: plan.limits }, solids: landSolids(plan),
+          site: { ids: ['ship'], bounds: plan.limits }, solids: landSolids(plan), vehicleRoom: vehicleRoom(plan), // (the woods, S337, S338)
           targets: [], addOns: () => [land], hensHop: true,
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid,
@@ -43,6 +45,8 @@ export default {
         s.addOns.push(zombies);
         s.farmyard = createFarmyard(world.scene, s, game); // (the barn's buildings and the chickens' life, S309-S325)
         s.addOns.push(s.farmyard);
+        s.logJump = createJump(s); // (the log on the strip: the jeep jumps it, S333)
+        s.addOns.push(s.logJump);
         s.flight.arrive(TUNING.dock.arrive);
       },
       update(dtMs) {

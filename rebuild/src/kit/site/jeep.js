@@ -22,10 +22,12 @@ export function createStationJeep(scene, s, walker, jacket) {
   jeep.hen.who = JEEP_CHICKEN.id;
   const half = SIZE.w / 2;
   const corners = [[-half, -SIZE.rear], [half, -SIZE.rear], [-half, SIZE.front], [half, SIZE.front]];
+  const body = { half, front: SIZE.front, rear: SIZE.rear }; // (seen from above: kept off a planet's trees, S337)
   const canDrive = (x, z, heading) => {
     if (s.blockers.blocked(x, z)) return false;
     const c = Math.cos(heading), t = Math.sin(heading);
     return corners.every(([u, v]) => !s.blockers.blocked(x + c * u + t * v, z - t * u + c * v))
+      && (s.vehicleRoom?.(x, z, heading, body) ?? true)
       && (s.trailer?.canTowAt(x, z, heading) ?? true);
   };
   const drive = createDrive(jeep, { canDrive }), steering = createSteering(jeep, drive, SIZE);

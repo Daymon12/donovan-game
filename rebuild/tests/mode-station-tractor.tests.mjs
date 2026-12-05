@@ -75,6 +75,14 @@ run({
     assert.notEqual(s.player.enabled, false, 'he is on foot again');
     assert.equal(s.station.tractor, undefined);
   },
+  'driving across in front of the trailer does not snap the tractor into it: only the ramp takes it in (S335)': () => {
+    const world = enter(), { s, save } = world;
+    driveTractor(world, [-120, 70, Math.PI / 2], [120, 70]);
+    assert.equal(tractorIn(trailerOf(save, s.station)), null, 'it is not in the trailer');
+    assert.equal(s.tractor.driving, true, 'he is still driving');
+    const p = s.tractor.node.position, end = onTrailer(s, 120, 70);
+    assert.ok(Math.hypot(p.x - end.x, p.z - end.z) < 20, 'it drove on past');
+  },
   'backing it up the ramp parks it too, facing out (S219)': () => {
     const world = enter(), { s, save } = world;
     driveTractor(world, [0, -110, Math.PI], [0, 10]);

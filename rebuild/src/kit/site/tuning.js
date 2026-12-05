@@ -77,7 +77,9 @@ export const TUNING = Object.freeze({
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
   follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, hop: 50, touch: 50, retarget: 10,
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
-  trailer: { snapOn: 14, offset: 41, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
+  // The trailer: offset, how far its middle hangs behind the jeep's back on its long drawbar (S336); stowed, how far once the drawbar
+  // has slid short in the ship's hold, so the crates fit behind it (S339); slide, how fast the drawbar slides (per second).
+  trailer: { snapOn: 14, offset: 55, stowed: 41, slide: 40, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
     trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: CARGO_SCALE },
   // The tractor (S218, the old farm's riding mower): where it stands in a new station, how big a solid it is, how fast it drives
   // (slower than the jeep; it turns as the jeep does, S331), and how near the middle of the trailer's ramp lane it has to be, and

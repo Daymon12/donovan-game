@@ -48,13 +48,19 @@ export const TUNING = Object.freeze({
   // How many squares of forest stand round the yard each way (the old farm's land went on past the right and below the screen),
   // and how many of those you can walk into (none: the forest is thick; edge: squares past the last tree that are still land).
   forest: { left: 7, right: 98, back: 6, front: 16 }, // (right: far enough past the zombie area for trees on its far side)
-  trees: { bare: 0.07, rock: 0.07, size: 95, grow: 55, nudge: 20, solid: 24, tall: 400 },
+  // keepOff: how far the jeep keeps off a tree's branches (S337); the woods are solid square by square (woods.js, S338).
+  trees: { bare: 0.07, rock: 0.07, size: 95, grow: 55, nudge: 20, tall: 400, keepOff: 6 },
   rocks: { size: 14, solid: 11 },
   look: { sky: '#bfe3f5', grass: '#7cb850', dirt: '#c9a46b', water: '#3b8fd4', ripple: '#d8f1ff', bank: '#7a6a52', trunk: '#6b4a2b',
     rock: '#8d939c', greens: ['#3f7d3a', '#2f6a35', '#4f9045', '#26592e', '#5a9440', '#3a7a55'] },
   // The zombie area (S283): a clearing cut out of the forest, as big as the yard, this many feet from the yard's middle to its own,
   // off to the right, out of view (feet by the player's height, about 5.5 ft, kit/person.js).
   clearing: { feet: 500, cols: 17, rows: 15, playerFeet: 5.5 },
+  // The strip (S333): this many squares wide, cleared of trees from the yard's right edge to the zombie area. On it one log lies
+  // across (this far along, this thick and long) with a ramp on its yard side: drive up it fast and the jeep jumps the log (up,
+  // pulled down by gravity, a full jump at the jeep's top speed); anywhere else the log stops it, and the jeep can drive round it.
+  strip: { squares: 5 }, log: { along: 1500, d: 46, long: 170 }, ramp: { long: 145, width: 110 }, jump: { up: 430, gravity: 1400, full: 300, min: 60 },
+  logLook: { bark: '#6e4a2a', wood: '#d9b27a', ramp: '#c99a5e' },
   zombies: ZOMBIES,
   // The farm's buildings (S309-S325): the dock's workbench builds the barn here (S325); the barn opens onto what it builds (S312, S319,
   // S320); the pen, school and military are placed buildings too (kit/site/placed.js).

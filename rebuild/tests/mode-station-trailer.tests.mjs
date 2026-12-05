@@ -13,7 +13,7 @@ function checkCrateBerths(s) {
   assert.equal(loaded.length, 6);
   assert.equal(new Set(loaded.map(box => Math.round(box.position.x))).size, 2, 'two wide');
   assert.equal(new Set(loaded.map(box => Math.round(box.position.y))).size, 3, 'three high');
-  const trailerEnd = s.layout.inFrame('ship', jeep.position).z - SIZE.rear - (TUNING.trailer.offset + 31.5) * jeep.scaling.z;
+  const trailerEnd = s.layout.inFrame('ship', jeep.position).z - SIZE.rear - (TUNING.trailer.stowed + 31.5) * jeep.scaling.z;
   for (const box of loaded) {
     assert.equal(box.parent, s.ship);
     assert.ok(box.position.z - size / 2 >= tail, 'inside the door');
@@ -28,7 +28,73 @@ function driveUpToTrailer(s) {
   s.jeepKit.drive.place(spot.x, spot.z + 90, spot.turn);
 }
 
+// Where a towed trailer's own point (u, v, w: across, up, along, in its units) is on the floor and how high, from the jeep's pose
+// and the trailer's pose on it (it is parented to the jeep while towed).
+function towedPoint(s, [u, v, w]) {
+  const jeep = s.jeepKit.jeep, n = s.trailer.node, k = jeep.scaling.z;
+  const turn = (a, b, x, y, z) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a), b];
+  const yaw = ([x, y, z, b]) => [x * Math.cos(b) + z * Math.sin(b), y, -x * Math.sin(b) + z * Math.cos(b)];
+  const [lx, ly, lz] = yaw(turn(n.rotation.x, n.rotation.y, u, v, w));
+  const [x, y, z] = yaw(turn(jeep.rotation.x, jeep.rotation.y, (n.position.x + lx) * k, (n.position.y + ly) * k, (n.position.z + lz) * k));
+  return { x: jeep.position.x + x, y: jeep.position.y + y, z: jeep.position.z + z };
+}
+
+// The jeep's back and the trailer as boxes on the floor, in the jeep's own units (kit/jeep.js buildBody, trailer.js makeTrailer):
+// the spare wheel, the back bumper and bed, the back wheels and fenders, the rest; the trailer's bed and its wheels.
+const box = (x0, x1, z0, z1) => [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+const JEEP_BOXES = [box(-10, 10, -56.3, -51), box(-26, 26, -53, -17), box(-30.5, 30.5, -43, -17), box(-30.5, 30.5, -17, 53.5)];
+const TRAILER_BOXES = [box(-29.5, 29.5, -31, 31.5), box(-35, 35, -11, 11)];
+const apart = (a, b) => [a, b].some(p => [0, 1].some(i => {
+  const ax = p[i + 1][1] - p[i][1], az = p[i][0] - p[i + 1][0], along = q => q.map(([x, z]) => x * ax + z * az);
+  return Math.max(...along(a)) < Math.min(...along(b)) || Math.max(...along(b)) < Math.min(...along(a));
+}));
+// The towed trailer's boxes where it is drawn now, in the jeep's frame (it is parented to the jeep while towed).
+function trailerBoxes(s) {
+  const { x, z } = s.trailer.node.position, turn = s.trailer.node.rotation.y, c = Math.cos(turn), t = Math.sin(turn);
+  return TRAILER_BOXES.map(b => b.map(([u, v]) => [x + u * c + v * t, z - u * t + v * c]));
+}
+
 run({
+  'the towed trailer rolls up the ramp behind the jeep and never sinks through the floor, and is long again out on the floor (S339)': () => {
+    const { s, place, save } = enter(), k = s.jeepKit.jeep.scaling.z, gaps = [];
+    assert.ok(s.trailer.park('ship'));
+    step(place, 3);
+    assert.equal(s.trailer.towing(), true);
+    const hitchToMiddle = () => Math.hypot(s.trailer.node.position.x, s.trailer.node.position.z + SIZE.rear / k);
+    assert.ok(Math.abs(hitchToMiddle() - TUNING.trailer.offset) < 0.5, 'on the floor it hangs on its long drawbar');
+    s.loading.door();
+    for (let i = 0; i < 620; i++) {
+      place.update(16);
+      for (const p of [[0, 10, -31], [0, 0, 0], [0, 10, 31]]) gaps.push(towedPoint(s, p).y); // (under its bed's ends, and its wheels)
+    }
+    assert.ok(s.jeepKit.park.inside && save.ship.trailer?.hitched);
+    assert.ok(Math.min(...gaps) > -2, 'it went into the floor: ' + Math.min(...gaps).toFixed(1));
+    assert.ok(Math.abs(hitchToMiddle() - TUNING.trailer.stowed) < 0.5, 'in the hold its drawbar is slid short');
+    s.loading.door();
+    step(place, 620);
+    assert.ok(s.trailer.towing() || s.trailer.hitch(), 'out again, hitched');
+    step(place, 2);
+    assert.ok(Math.abs(hitchToMiddle() - TUNING.trailer.offset) < 0.5, 'out again, long');
+  },
+  'the towed trailer swings as far as it can either way and never goes into the jeep (S334)': () => {
+    const { s, place } = enter(), kit = s.jeepKit;
+    driveUpToTrailer(s);
+    assert.ok(s.trailer.hitch());
+    for (const side of [1, -1]) {
+      kit.drive.place(0, -150, 0);
+      step(place, 2);
+      for (let i = 1; i <= 60; i++) { // (a turn far tighter than the jeep can drive, to swing it all the way)
+        const turn = side * i * 0.08;
+        kit.jeep.position.x += Math.sin(turn) * 2;
+        kit.jeep.position.z += Math.cos(turn) * 2;
+        kit.jeep.rotation.y = turn;
+        s.trailer.update();
+      }
+      assert.ok(Math.abs(s.trailer.bend) > 0.3, 'it swung: ' + s.trailer.bend);
+      const boxes = trailerBoxes(s);
+      assert.ok(JEEP_BOXES.every(j => boxes.every(b => apart(j, b))), 'the trailer is inside the jeep at bend ' + s.trailer.bend);
+    }
+  },
   'backing up with the trailer on, the jeep stops when the trailer jackknifes, and does not back on (S332)': () => {
     const { s, place } = enter(), kit = s.jeepKit;
     driveUpToTrailer(s);
@@ -36,8 +102,8 @@ run({
     kit.drive.place(0, -150, 0);
     step(place, 2);
     const back = () => kit.steer({ x: kit.jeep.position.x + 150, z: kit.jeep.position.z - 40 }); // (behind it and to the side)
-    for (let i = 0; i < 40 && Math.abs(s.trailer.bend) < 1.05; i++) { back(); step(place, 10); }
-    assert.ok(Math.abs(s.trailer.bend) >= 1.05, 'it jackknifed: ' + s.trailer.bend);
+    for (let i = 0; i < 40 && !s.trailer.jackknifed; i++) { back(); step(place, 10); }
+    assert.ok(s.trailer.jackknifed, 'it jackknifed: ' + s.trailer.bend);
     step(place, 5);
     const at = { x: kit.jeep.position.x, z: kit.jeep.position.z };
     assert.equal(kit.drive.moving, false, 'the jeep stopped');

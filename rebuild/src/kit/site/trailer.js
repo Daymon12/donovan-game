@@ -11,10 +11,13 @@ import { PARKING_IDS } from './layout.js';
 
 const T = TUNING.trailer, PARK = TUNING.trailerParking;
 const gap = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-const BEND = 1.1, JUMP = 40; // (how far the trailer swings from straight; a move this long is a jump, not driving)
+// How far the trailer swings from straight, on its long drawbar (TUNING.trailer.offset, S336) still clear of the jeep's back bumper
+// and wheels (S334). A move this long is a jump, not driving.
+const BEND = 1.1, JUMP = 40;
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 // Its bed, in its own units: how high the top is, half its length, where the inside of its front end is, and how wide it is.
 export const BED = Object.freeze({ top: 14, half: 31, front: 28.5, width: 59 });
+const UNDER = 10; // (how high the underside of its bed is, in its own units: its tail scrapes there)
 const RAMP = TUNING.ramp, DOWN = -Math.asin(BED.top / RAMP.length), UP = Math.PI / 2;
 
 function makeTrailer(scene) {
@@ -23,7 +26,7 @@ function makeTrailer(scene) {
   const box = (name, w, h, d, mat, x, y, z) => place(M.CreateBox(name, { width: w, height: h, depth: d }, scene), mat, node, x, y, z);
   const wood = node.material('#a98354'), metal = node.material('#626e58'), tyre = node.material('#292b27');
   box('trailer-bed', 57, 4, 62, wood, 0, 12, 0);
-  box('drawbar', 7, 4, 27, metal, 0, 10, 40);
+  box('drawbar', 7, 4, 30, metal, 0, 10, 42); // (long enough to swing round a turn clear of the jeep, S336)
   for (const x of [-28, 28]) box('trailer-side', 3, 16, 62, metal, x, 20, 0);
   box('trailer-end', 56, 12, 3, metal, 0, 18, 30);
   const ramp = new BABYLON.TransformNode('trailer-hinge', scene); // (its back: a ramp hinged at the end of the bed, S219)
@@ -50,7 +53,10 @@ export function createStationTrailer(scene, s, game) {
   const towing = () => state().hitched;
   // The trailer swings on its hitch (S206): bend is its angle from the jeep, and it is dragged round after the hitch as the jeep goes.
   let bend = 0, axle = null;
-  const reach = offset - SIZE.rear; // (from the hitch at the back of the jeep to the trailer's middle)
+  // From the hitch at the back of the jeep to the trailer's middle: its long drawbar, slid short in the ship's hold (S339).
+  const longReach = offset - SIZE.rear, shortReach = T.stowed * jeep.scaling.z;
+  const stowing = () => !!save.ship.trailer || s.jeepKit.park.inside || s.jeepKit.park.phase === 'in';
+  let reach = stowing() ? shortReach : longReach;
   const hitchPoint = () => {
     const { x, z } = jeep.position, yaw = jeep.rotation.y;
     return { x: x - Math.sin(yaw) * SIZE.rear, z: z - Math.cos(yaw) * SIZE.rear };
@@ -72,14 +78,29 @@ export function createStationTrailer(scene, s, game) {
     axle = towPoint();
   }
 
+  // How it tips on the jeep (S339): it pivots at the hitch so its wheels stay on what is under them (the floor, the ship's ramp, the
+  // bay), whatever way the jeep tips climbing the ramp. Its own angle on the jeep, nose up negative.
+  function towedPitch() {
+    const tip = jeep.rotation.x, yaw = jeep.rotation.y, back = Math.cos(tip) * SIZE.rear;
+    const hitch = { x: jeep.position.x - Math.sin(yaw) * back, y: jeep.position.y + Math.sin(tip) * SIZE.rear,
+      z: jeep.position.z - Math.cos(yaw) * back };
+    const groundAt = d => s.jeepKit.park.groundAt?.(hitch.x - Math.sin(yaw + bend) * d, hitch.z - Math.cos(yaw + bend) * d) ?? 0;
+    const k = jeep.scaling.z, tail = reach + BED.half * k, under = UNDER * k, slope = Math.hypot(tail, under);
+    const sine = x => Math.asin(Math.max(-1, Math.min(1, x)));
+    const onWheels = sine((hitch.y - groundAt(reach)) / reach); // (tipped down till its wheels touch, or till its tail does)
+    const onTail = sine((hitch.y - groundAt(tail)) / slope) + Math.atan2(under, tail);
+    return -Math.min(onWheels, onTail) - tip;
+  }
+
   function pose() {
     if (towing()) {
       node.parent = jeep;
-      const k = jeep.scaling.z;
-      node.position.set(-Math.sin(bend) * reach / k, 0, -(SIZE.rear + Math.cos(bend) * reach) / k);
-      node.rotation.y = bend;
+      const k = jeep.scaling.z, pitch = towedPitch(), c = Math.cos(pitch);
+      node.position.set(-Math.sin(bend) * c * reach / k, Math.sin(pitch) * reach / k, -(SIZE.rear + Math.cos(bend) * c * reach) / k);
+      node.rotation.set(pitch, bend, 0);
       node.scaling.setAll(1);
     } else {
+      node.rotation.x = 0;
       const at = state().parking === 'ship' ? s.layout.trailerSpot() : state().at ?? s.layout.trailerSpot('station');
       node.parent = null;
       node.position.set(at.x, 0, at.z);
@@ -202,6 +223,8 @@ export function createStationTrailer(scene, s, game) {
     get jackknifed() { return towing() && !floating && Math.abs(bend) >= BEND - 0.01; },
     update() {
       autoHitch();
+      const want = stowing() ? shortReach : longReach, slide = T.slide * jeep.scaling.z / 60; // (it slides while the jeep climbs)
+      reach = s.jeepKit.park.busy ? reach + Math.max(-slide, Math.min(slide, want - reach)) : want;
       drag(gap(previous, jeep.position));
       if (!floating) pose();
       if (s.parkingPads?.moving(PARKING_IDS[1])) grid.hide();

@@ -47,10 +47,11 @@ export function forceDrag(world, node, point) {
   s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
   steps(place, 60);
 }
-// The tree nearest the middle of the yard's right edge: he can walk up to it from the yard.
+// The tree nearest the middle of the yard's right edge, on the near side of the strip to the zombie area (S333): he can walk up to it
+// from the yard, and back to the storages without the docked ship in his way (B59).
 export function edgeTree(s) {
   const { yard } = s.plan;
-  return s.plan.trees.filter(t => t.x > yard.right && t.z < yard.back && t.z > yard.front)
+  return s.plan.trees.filter(t => t.x > yard.right && t.z < s.plan.strip.front && t.z > yard.front)
     .sort((a, b) => Math.hypot(a.x - yard.right, a.z) - Math.hypot(b.x - yard.right, b.z))[0];
 }
 export const logs = s => s.cargo.nodes().filter(n => n.kind === 'loose-item' && n.item === 'log');

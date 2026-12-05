@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-05T01:11:15Z
+reviewed: 2026-12-05T02:44:48Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -478,3 +478,18 @@ problems:
     sooner: "A test that walks every pair of the dock frame's boxes and refuses faces on the same side at the same place in different colours."
     status: guarded
     guard: 'test: "no two parts of the dock frame share a face in different colours, so its corners never flicker (S329, B58)"'
+  - id: B59
+    date: 2026-12-04
+    step: R6
+    what: "Clearing the strip to the zombie area (S333) moved the tree the wood tests chop to the strip's upper side; carrying its log back to the storage, he walked straight at the docked ship and stuck against it (351, 150). The walker only steps a little round what is in its way; it never finds a way round something as big as the ship."
+    caught_by: check
+    sooner: "A test that walks him from each side of the yard to a spot past the docked ship and checks he gets there."
+    status: open
+  - id: B60
+    date: 2026-12-04
+    step: R6
+    what: "Two sessions working in rebuild/ at once each filed the owner's newest idea as S333 (the farm's log jump and the trailer clipping); the spec gate refused the second as listed twice, and it was renumbered S334."
+    caught_by: check
+    sooner: "The spec check that refuses an id listed twice, run before the edit is left in place."
+    status: accepted
+    why: "the spec gate already refuses a repeated id on every check and commit, so it cannot be shipped; the fix is taking the next free id after re-reading the file"

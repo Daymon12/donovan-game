@@ -3198,6 +3198,65 @@ ideas:
     status: raw
     want: "Backing up with the trailer hitched, the jeep stops when the trailer jackknifes (swings as far as its hitch lets it), instead of backing on"
     built: "Built 2026-12-04: kit/site/trailer.js jackknifed (towing and swung to its hitch's limit); kit/site/jeep.js halts the drive (kit/jeep.js halt) while it backs up jackknifed; driving forwards pulls it straight again"
+  - id: S333
+    said: "something like the log road in the new game in chicken planet. up up a strip between the trees that goes from the chicken area to the zombie area. make it about the same size. and have logs going across with jumps. We will incorporate the zombies afterwards. / dont port anything thats why i said something like the log raod. i just wanted you to make a log with a jump on it and the jeep be able to jump it. clear out a strip of the trees from the chicken place to the zombie place"
+    date: 2026-12-04
+    area: farm
+    kind: feature
+    status: raw
+    want: "A strip cleared of trees runs from the yard to the zombie area; on it lies one log with a ramp, and the jeep driven up the ramp jumps the log. Nothing ported from the old log road; zombies on it come later"
+    built: "Built 2026-12-04: land.js plan.strip (5 squares wide, no trees, grass); logjump.js one log across it with a ramp on the yard side, the jeep jumps it (tests/mode-farm-logjump.tests.mjs)"
+  - id: S334
+    said: "it also turns to sharp so its clipping"
+    date: 2026-12-04
+    area: station
+    kind: fix
+    status: raw
+    want: "The towed trailer never swings so far that it goes into the jeep (the owner's picture: its front corner inside the jeep's back wheel)"
+  - id: S336
+    said: "give the hitch some distance so it can turn correctly."
+    date: 2026-12-04
+    area: station
+    kind: change
+    status: raw
+    want: "The trailer hangs further behind the jeep on a longer drawbar, so it can swing round a turn without going into the jeep"
+  - id: S335
+    said: "the tractor snaps into the back of the trailer when you get close to it. specifically when you drive in front of it."
+    date: 2026-12-04
+    area: station
+    kind: fix
+    status: raw
+    want: "The tractor goes into the trailer only when it is driven up the ramp, never by snapping in when it drives close by, in front of the trailer"
+  - id: S337
+    said: "make it so the jeep cant get close to the trees like a slight invisible block so it doesnt clip the trees"
+    date: 2026-12-04
+    area: farm
+    kind: fix
+    status: raw
+    want: "On chicken planet the jeep stops a little short of every tree, so no part of it ever goes into a tree's trunk or branches"
+    built: "Built 2026-12-04: farm/woods.js vehicleRoom keeps the jeep's whole body 6 off every standing tree's lowest branches (kit/site/jeep.js canDrive asks s.vehicleRoom); tests/mode-farm-woods.tests.mjs"
+  - id: S338
+    said: "also i dont want the person to be able to go into the woods. they have to cut a tree to get further into the woods"
+    date: 2026-12-04
+    area: farm
+    kind: rule
+    status: raw
+    want: "He cannot walk into the woods between the trees; a chopped tree (or broken rock) opens its square, so chopping is the only way further in"
+    built: "Built 2026-12-04: farm/woods.js makes each woods square with a standing tree solid all over (a rock's square up to its height; a bare square until a chopped or broken one leads to it); tests/mode-farm-woods.tests.mjs"
+  - id: S339
+    said: "its fine being long or however you got it into the hull. But it clips like this. why"
+    date: 2026-12-04
+    area: station
+    kind: fix
+    status: raw
+    want: "As the jeep drives up the ship's ramp, the towed trailer stays on the floor and then the ramp behind it, never sinking through the floor; the long hitch stays, and in the hold the drawbar slides short so the crates still fit"
+  - id: S340
+    said: "also there needs to be group rule. vehicles. if they travel to a location. there has to be a place to store it at all locations you can ship it too. specifically the tractor is a vehicle, but it doesnt have a parking space. so it cant be stored currently"
+    date: 2026-12-04
+    area: assets
+    kind: rule
+    status: raw
+    want: "Every vehicle that travels (jeep, trailer, tractor) has its own parking space at every place the ship can take it (the station and each planet's landing site); the tractor gets one"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
