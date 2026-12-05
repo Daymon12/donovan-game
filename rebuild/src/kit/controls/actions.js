@@ -51,6 +51,11 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
   };
 }
 
+// Moving before the hold timer starts a drag. Both gesture paths steer through the same handlers.
+export function addSteeringGestures(actions, start, follow = start) {
+  actions.on('ground', { hold: start, dragStart: start, holdMove: follow, drag: follow });
+}
+
 // The jetpack (S101, S121, S123), the same in every place. Press and hold (or press and slide) anywhere, on the floor or on
 // the player: while he stands still that only walks him after your finger, like the old farm, so a touch never forces
 // the jetpack on you. Your finger is faster than he is, so he is still going when you lift it; press and hold again
@@ -86,12 +91,7 @@ export function addJetpack(actions, walker, { canFly = () => true, ladderKind = 
   actions.on(ladderKind, { hold: grip });
   const follow = ({ point }) => { if (steering && point) walker.goTo(point); };
   actions.on('person', { hold: ({ node, gesture }) => start(node.position, gesture) });
-  actions.on('ground', {
-    hold: ({ point, gesture }) => start(point, gesture),
-    dragStart: ({ point, gesture }) => start(point, gesture),
-    holdMove: follow,
-    drag: follow,
-  });
+  addSteeringGestures(actions, ({ point, gesture }) => start(point, gesture), follow);
   const handle = actions.handle;
   actions.handle = gesture => {
     if ((gesture.type === 'holdEnd' || gesture.type === 'dragEnd') && steering) {

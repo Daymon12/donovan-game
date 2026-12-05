@@ -17,7 +17,7 @@ export function boardSize(w, h) {
 
 // Touches the game handles itself; scrolling lists, links and text boxes are left alone.
 function leaveAlone(target) {
-  return typeof target?.closest === 'function' && !!target.closest('input, textarea, select, a, [contenteditable]');
+  return typeof target?.closest === 'function' && !!target.closest('input, textarea, select, a, button, [contenteditable]');
 }
 
 function stopIpadGestures(doc) {

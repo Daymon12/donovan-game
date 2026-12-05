@@ -12,6 +12,7 @@ export function hinge(pivot, shut, opened) {
   const apply = () => { pivot.rotation.x = shut + (opened - shut) * amount; };
   apply();
   return {
+    pivot,
     get open() {
       return want;
     },
@@ -66,6 +67,7 @@ export function addBay(scene, root, { cell, m, tail, core, drop = 22 }) {
   box(root, m.metal, [c * 0.5, c * 0.1, c * 0.14], [cx, top + c * 0.03, cz + c * 0.28]);
   for (const x of [-0.16, 0, 0.16]) box(root, m.glowPaint, [c * 0.07, c * 0.025, c * 0.05], [cx + x * c, top + c * 0.1, cz + c * 0.28]);
   const canopy = new BABYLON.TransformNode('canopy', scene);
+  canopy.kind = 'cockpit';
   canopy.parent = root;
   canopy.position.set(cx, top + c * 0.2, cz - c * 0.42);
   const glassW = c * 0.7, glassL = c * 1.0;

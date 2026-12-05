@@ -52,6 +52,9 @@ export function comeHome(save) {
   const trip = save.trip;
   if (!trip) return null;
   save.ship = trip.ship;
+  if (trip.site) save.sites = { ...save.sites, [trip.site.id]: trip.site };
+  if (trip.chickens) save.chickens = trip.chickens;
+  if (Object.hasOwn(trip, 'hands')) save.hands = trip.hands;
   earn(save, trip.stars);
   save.trip = null;
   return trip;

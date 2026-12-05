@@ -101,6 +101,10 @@ export function createShipRings(scene, s, game) {
     get floating() { return !!ghost; },
     nodes: () => rings,
     worn: () => worn, // (the weapons shown on their sockets)
+    retract() {
+      layer = null;
+      close();
+    },
     // A long press on the flying ship: open (the two circles) or shut. Not flying, nothing.
     toggle() {
       if (!flying()) return false;

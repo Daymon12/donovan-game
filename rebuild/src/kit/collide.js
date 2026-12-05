@@ -10,6 +10,16 @@
 
 export const STEP = 18; // (how much higher than their feet they can step up)
 
+// Try the door by the occupied seat first, then the same spot on the other side.
+export function clearExit(blockers, origin, yaw, side, along) {
+  const c = Math.cos(yaw), s = Math.sin(yaw);
+  for (const u of [side, -side]) {
+    const x = origin.x + c * u + s * along, z = origin.z - s * u + c * along;
+    if (!blockers.blocked(x, z)) return { x, z };
+  }
+  return null;
+}
+
 export function createBlockers(limits = null) {
   const solids = [], surfaces = [];
   const at = (value, x, z) => (typeof value === 'function' ? value(x, z) : value);

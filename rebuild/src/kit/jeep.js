@@ -196,7 +196,7 @@ export function createSteering(node, drive, size) {
 export function createDrive(jeep, { blockers = null, canDrive = null, tuning = TUNING } = {}) {
   let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1, coasting = false;
   const num = key => tuning[key] ?? TUNING[key];
-  const free = (x, z) => (canDrive ? canDrive(x, z, heading) : !blockers?.blocked(x, z, 0));
+  const free = (x, z, turn) => (canDrive ? canDrive(x, z, turn) : !blockers?.blocked(x, z, 0));
   return {
     goTo(point, { reverse = false } = {}) {
       const next = reverse ? -1 : 1;
@@ -242,12 +242,13 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
     },
     update(dtMs) {
       const s = dtMs / 1000, p = jeep.position;
+      let turn = heading;
       if (goal) {
         const dx = goal.x - p.x, dz = goal.z - p.z, dist = Math.hypot(dx, dz);
         if (dist > num('near')) {
           const error = Math.atan2(gear * dx, gear * dz) - heading;
           const diff = Math.atan2(Math.sin(error), Math.cos(error));
-          heading += Math.max(-num('turn') * s, Math.min(num('turn') * s, diff));
+          turn += Math.max(-num('turn') * s, Math.min(num('turn') * s, diff));
           const want = Math.min(num('speed') * (gear < 0 ? 0.64 : 1), dist * num('slowBy'));
           speed += Math.max(-num('brake') * s, Math.min(num('accel') * s, want - speed));
         } else {
@@ -255,11 +256,14 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
         }
       }
       if (!goal) speed = Math.max(0, speed - num(coasting ? 'coast' : 'brake') * s);
-      const nx = p.x + Math.sin(heading) * speed * s * gear, nz = p.z + Math.cos(heading) * speed * s * gear;
-      if (free(nx, nz)) [p.x, p.z] = [nx, nz];
-      else if (free(nx, p.z)) p.x = nx;
-      else if (free(p.x, nz)) p.z = nz;
-      else speed = 0;
+      const nx = p.x + Math.sin(turn) * speed * s * gear, nz = p.z + Math.cos(turn) * speed * s * gear;
+      if (free(nx, nz, turn)) [p.x, p.z, heading] = [nx, nz, turn];
+      else if (nx !== p.x && free(nx, p.z, turn)) [p.x, heading] = [nx, turn];
+      else if (nz !== p.z && free(p.x, nz, turn)) [p.z, heading] = [nz, turn];
+      else {
+        if (turn !== heading && free(p.x, p.z, turn)) heading = turn;
+        speed = 0;
+      }
       jeep.rotation.y = heading;
       spun += speed * s * gear / 12;
       for (const w of jeep.wheels) w.rotation.x = spun; // (the wheels spin with speed)

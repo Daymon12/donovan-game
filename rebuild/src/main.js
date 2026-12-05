@@ -11,6 +11,7 @@ import { put } from './core/inventory.js';
 import { createSound } from './core/sound.js';
 import { addAll, FIRST, PLACES } from './shell/place-list.js';
 import { oldGameBeside } from './core/assets.js';
+import { routeSpace } from './shell/travel.js';
 
 // storage: where the save lives (the browser's own storage when not given; tests pass a fake one). oldGame: the old game was found
 // beside the rebuild (S330), so its doors show even when the address has no ?legacy=1.
@@ -35,14 +36,15 @@ export function start(win = window, doc = document, { storage, oldGame = false }
   // The original game's doors: it asks for them (?legacy=1) when it launches the rebuild, or it was found beside it (S330).
   // The update door (S326): keep the save, then reload; the service worker fetches network first, so the newest pushed version loads.
   const visit = level => {
-    if (level === 'update') return write(save, storage) && win.location?.reload?.();
+    if (level === 'update') return game.keep() && win.location?.reload?.();
     if (Object.hasOwn(PLACES, level)) return places.go(level);
     if (legacyDoors) win.location?.assign?.(`../?play=${encodeURIComponent(level)}`);
   };
-  const game = { lists, save, sound, keep: () => write(save, storage), visit, legacyDoors };
+  const travel = routeSpace(save, () => places);
+  const game = { lists, save, sound, keep: () => travel.canSave && write(save, storage), visit, legacyDoors, travel };
   const places = createPlaces({ engine, stage, game });
   addAll(places);
-  stage.onBack(() => places.back());
+  stage.onBack(() => travel.back() || places.back());
   win.addEventListener('resize', () => engine.resize());
   places.go(FIRST);
   engine.start(dt => places.frame(dt));

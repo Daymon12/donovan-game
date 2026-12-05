@@ -6,7 +6,8 @@ import { run, assert, visit, steps, chop } from './helpers/farm-world.mjs';
 const { landPlan, landBlockers } = await import('../src/modes/farm/land.js');
 const { CANOPY } = await import('../src/modes/farm/woods.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
-const { SIZE } = await import('../src/kit/jeep.js');
+const { createDrive, DOORS, SIZE } = await import('../src/kit/jeep.js');
+const { TUNING: SITE } = await import('../src/kit/site/tuning.js');
 
 const S = TUNING.tile;
 // How far a tree's middle is from the jeep's body (its box, seen from above), less the tree's branches: below 0 it is in the tree.
@@ -68,6 +69,51 @@ run({
       assert.ok(out(s.player.position), `stopped at the trees heading for ${to.x},${to.z}: at ${s.player.position.x},${s.player.position.z}`);
     }
   },
+  'branches that overhang the yard are solid until their tree is chopped': () => {
+    const plan = landPlan(), blocked = landBlockers(plan), { yard } = plan;
+    const tree = plan.trees.find(t => t.z > yard.back && t.z - t.size * CANOPY < yard.back && Math.abs(t.x) < yard.right - S);
+    assert.ok(tree, 'a tree overhangs the back of the yard');
+    const z = (yard.back + tree.z - tree.size * CANOPY) / 2;
+    assert.equal(blocked.blocked(tree.x, z), true);
+    tree.down = true;
+    assert.equal(blocked.blocked(tree.x, z), false);
+  },
+  'a blocked turn keeps the jeep clear so the driver can back away': () => {
+    const jeep = { position: { x: 0, z: 0 }, rotation: { y: 0 }, wheels: [] };
+    const drive = createDrive(jeep, { canDrive: (x, z, heading) => x + Math.sin(heading) * SIZE.front <= 1 });
+    drive.goTo({ x: 100, z: 0 });
+    drive.update(16);
+    assert.equal(jeep.rotation.y, 0, 'a blocked turn cannot rotate into the obstacle');
+    drive.goTo({ x: 0, z: -100 }, { reverse: true });
+    drive.update(16);
+    assert.ok(jeep.position.z < 0, 'the jeep can back straight away');
+  },
+  'the driver gets out on the clear side when his jeep door faces the woods': () => {
+    const { s } = visit(), kit = s.jeepKit, { yard } = s.plan;
+    const yaw = Math.PI, body = { half: SIZE.w / 2, front: SIZE.front, rear: SIZE.rear };
+    const spots = s.plan.trees.filter(t => t.x > yard.right && t.x < yard.right + S && t.z < s.plan.strip.front && t.z > yard.front);
+    const at = spots.flatMap(({ z }) => Array.from({ length: SITE.jeep.exit }, (_, i) => ({ x: yard.right - i, z })))
+      .find(({ x, z }) => s.vehicleRoom(x, z, yaw, body) && s.blockers.blocked(x + SITE.jeep.exit, z - DOORS.driver.along)
+        && !s.blockers.blocked(x - SITE.jeep.exit, z - DOORS.driver.along));
+    assert.ok(at, 'the jeep fits by the woods, but its driver door is blocked');
+    kit.board();
+    kit.drive.place(at.x, at.z, yaw);
+    kit.leave();
+    assert.equal(kit.driving, false);
+    assert.equal(s.blockers.blocked(s.player.position.x, s.player.position.z), false);
+  },
+  'the tractor and towed trailer need room for their bodies around standing trees': () => {
+    const { s } = visit(), { x, z } = s.plan.trees[0], scale = s.jeepKit.jeep.scaling.x;
+    // Isolate the whole-body tree check from the point samples used for other ground obstacles.
+    s.blockers.blocked = () => false;
+    const tractor = s.tractor.drive;
+    tractor.place(x - 1, z, Math.PI / 2);
+    tractor.goTo({ x: x + 100, z });
+    tractor.update(16);
+    assert.equal(s.tractor.node.position.x, x - 1, 'the tractor cannot advance into the tree');
+    assert.ok(s.trailer.hitchForLoad());
+    assert.equal(s.trailer.canTowAt(x, z + SIZE.rear + SITE.trailer.offset * scale, 0), false, 'the trailer cannot fit through it');
+  },
   'chopping the tree at the edge lets him into its square, and no further (S338)': () => {
     const world = visit(), { s } = world, tree = chop(world), { i, j } = s.plan.grid.square(tree.x, tree.z);
     assert.ok(tree.down, 'chopped');
@@ -87,6 +133,14 @@ run({
       assert.ok(near >= 0, `the jeep went ${-near} into a tree driving to ${to.x},${to.z}`);
       if (to.x !== -900) assert.ok(end < 40, `it stopped ${end} short of the trees driving to ${to.x},${to.z}: only a little`);
     }
+  },
+  'the jeep can back away after driving up to the woods': () => {
+    const from = { x: 250, z: -380 }, { world, s } = driveTo({ x: 900, z: from.z }, from);
+    const { drive, jeep } = s.jeepKit, edge = jeep.position.x;
+    drive.goTo(from, { reverse: true });
+    steps(world.place, 120);
+    assert.ok(jeep.position.x < edge - 100, 'it backs toward the yard');
+    assert.ok(closest(s, jeep) >= 0, 'it still clears the trees');
   },
   'driving along the edge of the woods the jeep never goes into a tree (S337)': () => {
     const { world, s } = driveTo({ x: 0, z: 0 });

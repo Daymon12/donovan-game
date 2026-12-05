@@ -18,12 +18,12 @@ export function createPlaces({ engine, stage, game = null }) {
   const kinds = new Map(), history = [];
   let current = null, busy = false;
 
-  const leave = () => {
+  const leave = next => {
     if (!current) return null;
     const { name, args, place, scene, layer, cleanups } = current;
     current = null;
     try {
-      place.exit();
+      place.exit(next);
     } finally {
       for (const fn of cleanups.splice(0)) fn();
       layer.remove();
@@ -47,11 +47,12 @@ export function createPlaces({ engine, stage, game = null }) {
     add(name, kind) {
       kinds.set(name, kind);
     },
-    go(name, args = {}, { remember = true } = {}) {
+    go(name, args = {}, { remember = true, resetHistory = false } = {}) {
       if (busy) return;
       busy = true;
       try {
-        const from = leave();
+        const from = leave(name);
+        if (resetHistory) history.length = 0;
         if (from && remember) history.push(from);
         open(name, args);
       } finally {

@@ -1,0 +1,38 @@
+// Top-down navigation uses the shared vehicle drive. A chosen approach locks its destination and dock until arrival.
+import { createDrive, createSteering } from '../../kit/jeep.js';
+import { TUNING } from './tuning.js';
+
+export function createSpaceFlight({ ship, origin, towards, heading, land }) {
+  const yaw = Number.isFinite(heading) ? heading : Math.atan2(towards.x - origin.x, towards.z - origin.z);
+  const ahead = distance => ({ x: origin.x + Math.sin(yaw) * distance, z: origin.z + Math.cos(yaw) * distance });
+  const start = ahead(TUNING.departure);
+  ship.wheels ??= [];
+  const drive = createDrive(ship, { tuning: TUNING.drive });
+  const steering = createSteering(ship, drive, { rear: ship.size.h / 2 });
+  drive.place(start.x, start.z, yaw);
+  drive.goTo(ahead(TUNING.coast));
+  drive.update(145);
+  let approach = null;
+  return {
+    get approaching() { return approach !== null; },
+    steer(point) {
+      if (approach) return;
+      const bound = n => Math.max(-TUNING.bounds, Math.min(TUNING.bounds, n));
+      steering.steer({ x: bound(point.x), z: bound(point.z) });
+    },
+    approach(destination, dock) {
+      if (approach || !dock) return false;
+      approach = { destination, dock };
+      drive.goTo(destination);
+      return true;
+    },
+    update(dtMs) {
+      drive.update(dtMs);
+      if (!approach) return;
+      const { destination, dock } = approach;
+      const { x, z } = ship.position;
+      if (Math.hypot(x - destination.x, z - destination.z) > TUNING.arrival) return;
+      if (!land(destination.id, dock.id)) approach = null;
+    },
+  };
+}

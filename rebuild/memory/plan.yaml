@@ -85,6 +85,7 @@ steps:
     replaces: src/world.js, src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js, src/hud.js
     guards: none
     done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
+    first_slice: "S344–S346: overhead flight between the station and Chicken Planet, cockpit Launch, a destination readout and Land, built dock pins, and one inventory trip until touchdown at home."
   - id: R8
     area: kit
     title: "Planet kit: safe pad with a drop box, joining and reviving, crew and cargo in and out, co-op declared, the inventory bar"

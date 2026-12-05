@@ -1,4 +1,4 @@
-// Tests flying the ship round the station (src/kit/site/flight.js, S172) with the station test world: aboard, a finger flies
+// Tests flying the ship round the station (src/kit/site/flight.js, src/kit/site/departure.js) with the station test world: a finger flies
 // the ship up and out over the walls, its scaffold stays at the dock, a tap on the ship in mid-flight does not climb out, and
 // flying back to its docking spot lines it up, lands it on its spot and runs the landing (the bay opens, the cargo comes out).
 // Walking up the ramp into the hold on foot gets him in: the cargo packs in and he takes his seat, the jeep stays out (S173,
@@ -6,9 +6,54 @@
 // At the dock he always gets out by the cockpit and walks to the ladder; walking to the cockpit gets him in (S178).
 // A tap on the scaffold takes him all the way in; he sits down while the hold loads, and it lifts off only once both are done;
 // lifted off at the dock, a tap on the dock lands it again (S179).
-import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
+import { run, assert, TUNING, enter, newSave, fire } from './helpers/station-world.mjs';
 
 run({
+  'the occupied cockpit offers Launch, retracts the deck, and cuts to space after the black fade': () => {
+    const launches = [], heading = Math.PI / 6;
+    const travel = { departureHeading: () => heading, launch: (...args) => launches.push(args) };
+    const { s, ui, place, byKind, tap } = enter(newSave(), { travel });
+    const button = ui.children.find(node => node.className.includes('space-launch'));
+    assert.equal(button.textContent, '🚀');
+    assert.equal(button.getAttribute('aria-label'), 'Launch');
+    assert.equal(button.hidden, true);
+    tap(byKind('cockpit')[0]);
+    assert.equal(s.aboard, true);
+    for (let i = 0; i < 400 && s.loading.busy; i++) place.update(16);
+    s.flight.goTo({ x: s.ship.position.x + 1800, z: s.ship.position.z + 400 });
+    tap(byKind('cockpit')[0]);
+    assert.equal(s.aboard, true, 'tapping the cockpit in angled flight keeps flying');
+    assert.equal(button.hidden, true, 'angled flight does not offer Launch');
+    fire(button, 'click');
+    assert.equal(s.departure.active, false);
+    assert.ok(s.shipRings.toggle(), 'open the overhead deck');
+    s.departure.offer();
+    assert.equal(button.hidden, true, 'the camera is still tilting');
+    for (let i = 0; i < 32; i++) place.update(16);
+    tap(byKind('cockpit')[0]);
+    assert.equal(button.hidden, false);
+    assert.ok(s.shipRings.toggle(), 'close the overhead deck');
+    fire(button, 'click');
+    assert.equal(s.departure.active, false, 'a stale button cannot launch after closing the deck');
+    place.update(16);
+    assert.equal(button.hidden, true);
+    assert.ok(s.shipRings.toggle(), 'open the overhead deck again');
+    for (let i = 0; i < 32; i++) place.update(16);
+    tap(byKind('cockpit')[0]);
+    assert.equal(button.hidden, false);
+    const start = { x: s.ship.position.x, z: s.ship.position.z };
+    assert.ok(Math.abs(s.ship.rotation.y - heading) > 0.1);
+    fire(button, 'click');
+    assert.equal(s.departure.active, true);
+    assert.equal(s.shipRings.open, false);
+    for (let i = 0; i < 80; i++) place.update(16);
+    assert.ok(s.ship.position.z > start.z);
+    assert.ok(Math.abs(Math.atan2(s.ship.position.x - start.x, s.ship.position.z - start.z) - heading) < 0.001);
+    assert.equal(ui.children.find(node => node.className === 'space-fade').hidden, false);
+    assert.deepEqual(launches, []);
+    for (let i = 0; i < 20 && !launches.length; i++) place.update(16);
+    assert.deepEqual(launches, [['station', heading]]);
+  },
   'aboard, a finger flies the ship up and out over the walls; flown back to its dock it lines up, lands and unloads (S172)': () => {
     const { s, scene, place, tap } = enter();
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };

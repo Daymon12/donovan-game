@@ -60,14 +60,18 @@ export function createStationTrailer(scene, s, game) {
   const longReach = offset - SIZE.rear, shortReach = T.stowed * jeep.scaling.z;
   const stowing = () => !!save.ship.trailer || s.jeepKit.park.inside || s.jeepKit.park.phase === 'in';
   let reach = stowing() ? shortReach : longReach;
-  const hitchPoint = () => {
-    const { x, z } = jeep.position, yaw = jeep.rotation.y;
-    return { x: x - Math.sin(yaw) * SIZE.rear, z: z - Math.cos(yaw) * SIZE.rear };
-  };
+  const hitchPoint = ({ x, z } = jeep.position, yaw = jeep.rotation.y) =>
+    ({ x: x - Math.sin(yaw) * SIZE.rear, z: z - Math.cos(yaw) * SIZE.rear });
   const towPoint = (extra = 0) => {
     const at = hitchPoint(), yaw = jeep.rotation.y + bend, d = reach + extra;
     return { x: at.x - Math.sin(yaw) * d, z: at.z - Math.cos(yaw) * d };
   };
+  const swingTo = (at, yaw) => {
+    if (!axle) return 0;
+    return Math.max(-BEND, Math.min(BEND, wrap(Math.atan2(at.x - axle.x, at.z - axle.z) - yaw)));
+  };
+  const scale = jeep.scaling.x;
+  const body = { half: 35 * scale, front: BED.half * scale, rear: BED.half * scale };
   function drag(travel) {
     const park = s.jeepKit.park;
     if (!towing() || save.ship.trailer || park.inside || park.busy || travel > JUMP) {
@@ -76,8 +80,7 @@ export function createStationTrailer(scene, s, game) {
       return;
     }
     if (!travel) return;
-    const at = hitchPoint(), from = axle ?? towPoint();
-    bend = Math.max(-BEND, Math.min(BEND, wrap(Math.atan2(at.x - from.x, at.z - from.z) - jeep.rotation.y)));
+    bend = swingTo(hitchPoint(), jeep.rotation.y);
     axle = towPoint();
   }
 
@@ -192,7 +195,7 @@ export function createStationTrailer(scene, s, game) {
       const snap = onSquare(pt, 12), turn = node.rotation.y;
       const d = PARK.w / 2 - 6;
       const clear = [[0, 0], [-d, -d], [-d, d], [d, -d], [d, d]].every(([x, z]) => !s.blockers.blocked(pt.x + x, pt.z + z));
-      if (!snap && !clear) return false;
+      if (!snap && (!clear || s.vehicleRoom?.(pt.x, pt.z, turn, body) === false)) return false;
       return placeTrailer(save, station, { hitched: false, parking: snap, at: snap ? null : { x: pt.x, z: pt.z, turn } });
     },
     finishLift() {
@@ -201,11 +204,15 @@ export function createStationTrailer(scene, s, game) {
     },
     canTowAt(x, z, yaw) {
       if (!towing() || floating) return true;
-      const c = Math.cos(yaw), sin = Math.sin(yaw), scale = jeep.scaling.x;
-      const corners = [[-32, -30], [32, -30], [-32, 30], [32, 30]];
-      return corners.every(([a, b]) => {
-        const u = a * scale, v = b * scale - offset;
-        return !s.blockers.blocked(x + c * u + sin * v, z - sin * u + c * v);
+      const at = hitchPoint({ x, z }, yaw), travel = gap(previous, { x, z });
+      const park = s.jeepKit.park, swings = s.vehicleRoom && !stowing() && !park.busy && travel <= JUMP;
+      const turn = yaw + (swings ? (travel ? swingTo(at, yaw) : bend) : 0);
+      const c = Math.cos(turn), sin = Math.sin(turn), length = s.vehicleRoom ? reach : longReach;
+      const tx = at.x - sin * length, tz = at.z - c * length;
+      if (s.vehicleRoom?.(tx, tz, turn, body) === false) return false;
+      return [[-32, -30], [32, -30], [-32, 30], [32, 30]].every(([a, b]) => {
+        const u = a * scale, v = b * scale;
+        return !s.blockers.blocked(tx + c * u + sin * v, tz - sin * u + c * v);
       });
     },
     hasChicken: who => state().slots.some(box => chickenIds(box).includes(who)),

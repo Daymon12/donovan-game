@@ -335,8 +335,8 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.workbench.floating) return s.workbench.placeLifted(pt);
       if (s.shipRings.floating) return s.shipRings.placeLifted(pt);
       if (jeeping) {
-        const { park } = jeepKit();
-        if (!park.snapTarget(pt) && s.blockers.blocked(pt.x, pt.z)) return false; // (not into a wall or a building)
+        const { jeep, park, roomAt } = jeepKit();
+        if (!park.snapTarget(pt) && (s.blockers.blocked(pt.x, pt.z) || !roomAt(pt.x, pt.z, jeep.rotation.y))) return false;
         park.put(pt);
         return true;
       }

@@ -3234,7 +3234,7 @@ ideas:
     kind: fix
     status: raw
     want: "On chicken planet the jeep stops a little short of every tree, so no part of it ever goes into a tree's trunk or branches"
-    built: "Built 2026-12-04: farm/woods.js vehicleRoom keeps the jeep's whole body 6 off every standing tree's lowest branches (kit/site/jeep.js canDrive asks s.vehicleRoom); tests/mode-farm-woods.tests.mjs"
+    built: "Built 2026-12-04: farm/woods.js keeps the jeep, tractor and trailer clear of standing trees. A blocked turn keeps the last clear heading, so the driver can back away. See tests/mode-farm-woods.tests.mjs."
   - id: S338
     said: "also i dont want the person to be able to go into the woods. they have to cut a tree to get further into the woods"
     date: 2026-12-04
@@ -3242,7 +3242,7 @@ ideas:
     kind: rule
     status: raw
     want: "He cannot walk into the woods between the trees; a chopped tree (or broken rock) opens its square, so chopping is the only way further in"
-    built: "Built 2026-12-04: farm/woods.js makes each woods square with a standing tree solid all over (a rock's square up to its height; a bare square until a chopped or broken one leads to it); tests/mode-farm-woods.tests.mjs"
+    built: "Built 2026-12-04: farm/woods.js blocks standing tree squares and overhanging branches. Getting out of a ground vehicle checks both sides for a clear spot. See tests/mode-farm-woods.tests.mjs."
   - id: S339
     said: "its fine being long or however you got it into the hull. But it clips like this. why"
     date: 2026-12-04
@@ -3281,6 +3281,86 @@ ideas:
     status: raw
     want: "A vehicle stays where it was left: go to chicken planet by its door without the jeep, and when you later fly there the jeep is not in the ship (it is wherever it really is)"
     built: "Built 2026-12-04: only what is in the ship travels (modes/farm/arrival.js no longer packs the jeep and trailer into the hold); a vehicle at another place is absent, hidden and out of reach (core/home.js jeepHere, core/trailer.js trailerOf, kit/site/jeep-park.js, kit/site/trailer.js); left on the dock it stays there"
+  - id: S344
+    said: "clicking the cockpit will show a button that says launch. Pressing it will get you to space where you have to fly to it. or just click it and it goes to it."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: built
+    want: "Tap the occupied cockpit in the overhead ship view to reveal Launch (S347). Hide the rings and tuck in the rockets and extended cockpit. Accelerate overhead, fade quickly to black, then cut to overhead flight moving away from the departure site, with My Space Station and Chicken Planet."
+    questions: none
+    seen_when: "Launch fades the exterior view to black and the top-down ship flies away from the place it launched from."
+    step: R7
+  - id: S345
+    said: "I want to click a planet or space station. it gives details and notifications about the planet. with a button that says land."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: built
+    want: "Tap a destination in space to see its details and notifications. Land confirms the approach to that destination."
+    questions: none
+    seen_when: "Tapping either space landmark shows its name, dock count and visit status. Land starts the approach."
+    step: R7
+  - id: S346
+    said: "there also would be little pins like droped waypoints on the planet. these are places with docks built. so you spawn at the correct dock as well. if there is two docks."
+    date: 2026-12-04
+    area: space
+    kind: feature
+    status: built
+    want: "Show a waypoint pin for each available landing dock on the planet. Select a pin and press Land to arrive at that dock, even when the planet has several docks."
+    questions: none
+    seen_when: "With two docks, pick the second pin, land there, launch again and use the first pin to land at the first dock."
+    step: R7
+  - id: S347
+    said: "you can only launch to space if you click the cockpit in the top down view. not in the other view."
+    date: 2026-12-04
+    area: space
+    kind: change
+    status: built
+    want: "The rocket emblem (S349) is available from the cockpit after the ship's overhead view settles. Closing the overhead view hides it and disables an earlier offer."
+    questions: none
+    seen_when: "Tap the cockpit during angled flight and Launch stays hidden. Hold the ship to open the overhead view, then tap the cockpit to reveal Launch."
+    step: R7
+  - id: S348
+    said: "the angle that the ship goes into space should be the way that the launch goes from. so it looks like the launch continues the same direction."
+    date: 2026-12-04
+    area: space
+    kind: change
+    status: built
+    want: "Carry the departure heading into space so the ship appears beyond its origin, facing and moving the same way it did before the fade."
+    questions: none
+    seen_when: "The ship appears in space facing and moving in the same direction as the takeoff immediately before the fade."
+    step: R7
+  - id: S349
+    said: "something like this. not on the bottom. with a rocket lauch emblem not words."
+    date: 2026-12-04
+    area: space
+    kind: change
+    status: built
+    want: "Show a circular rocket emblem beside the cockpit in the overhead view. It follows the cockpit as the ship moves and turns."
+    questions: none
+    seen_when: "Tap the cockpit in the overhead view and the green rocket emblem appears alongside it."
+    step: R7
+  - id: S350
+    said: "the pointing direction should be towards the center of space or like the closest direction towards the most planets. Just trying to point them in the right direciton. for now directly towards the other planet makes more sense."
+    date: 2026-12-04
+    area: space
+    kind: change
+    status: built
+    want: "For the two-destination sector, turn the ship toward the other destination as it closes up for launch. Keep that heading through the fade."
+    questions: none
+    seen_when: "Launch turns the ship toward Chicken Planet from the station and toward the station from Chicken Planet."
+    step: R7
+  - id: S351
+    said: "this should control like all the rest of the vehicles. its currently tap go."
+    date: 2026-12-04
+    area: space
+    kind: fix
+    status: built
+    want: "Use the shared vehicle steering for every ship in space. A tap sets a course, a hold or drag steers as the finger moves, and a tap behind backs the ship up. Ship designs inherit these controls from the space mode."
+    questions: none
+    seen_when: "The starter ship and a custom ship follow a quick drag or held finger and back toward a point behind them."
+    step: R7
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

@@ -15,6 +15,7 @@ const { createEngine } = await import('../src/core/engine.js');
 const { createPlaces } = await import('../src/core/places.js');
 const { stockLists } = await import('../src/core/lists.js');
 const { load } = await import('../src/core/save.js');
+const { routeSpace } = await import('../src/shell/travel.js');
 
 const stage = createStage(win, doc), engine = createEngine(stage);
 const calm = { make: () => ({ enter() {}, update() {}, exit() {} }) };
@@ -23,7 +24,8 @@ const throws = { make: () => ({ enter() {}, update() { throw Error('boom in upda
 const leaks = { make: () => ({ enter({ ui }) { ui.parent.append(doc.createElement('div')); }, update() {}, exit() {} }) };
 const lists = stockLists(), save = load(lists, fakeStorage());
 const smoke = kinds => {
-  const places = createPlaces({ engine, stage, game: { lists, save, keep: () => true } });
+  const travel = routeSpace(save, () => places);
+  const places = createPlaces({ engine, stage, game: { lists, save, keep: () => true, travel } });
   places.add(FIRST, PLACES[FIRST]);
   for (const [name, kind] of Object.entries(kinds)) places.add(name, kind);
   return smokeAll({ places, count: () => ({ scenes: live.scenes, ui: stage.ui.children.length }), names: Object.keys(kinds), frames: 5 });

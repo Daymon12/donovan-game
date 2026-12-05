@@ -9,7 +9,7 @@
 import { createDrive } from '../jeep.js';
 import { createWarp } from './warp.js';
 import { TUNING } from './tuning.js';
-import { THRUSTERS, thrusterOf } from '../../core/docks.js';
+import { THRUSTERS, dockWaypoint, thrusterOf } from '../../core/docks.js';
 
 const ease = t => t * t * (3 - 2 * t);
 const turnTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
@@ -21,6 +21,7 @@ export function createFlight({ s, scene = null }) {
     get speed() { return F.speed * THRUSTERS[thrusterOf(s.save)].speed; }, // (blue thrusters fly faster, S304)
     turn: F.turn, accel: F.accel, brake: F.brake, coast: F.coast, near: 10, slowBy: 2 } });
   let state = 'docked', out = false, t = 0, from = null, warp = null, goal = -1;
+  let arrival = null;
   const dock = () => s.layout.get('ship');
   const far = at => Math.hypot(ship.position.x - at.x, ship.position.z - at.z);
   // The nearest dock: -1 its own spot, else a built dock's index; and how far it is.
@@ -67,6 +68,9 @@ export function createFlight({ s, scene = null }) {
     scaffold(true);
     ride(true);
     s.loading.exitShip(); // (landed: the bay opens and the cargo and the jeep come out)
+    const landed = arrival?.onLanded;
+    arrival = null;
+    landed?.();
   };
   const api = {
     // Flying or docking: the ship is not on its spot.
@@ -78,6 +82,30 @@ export function createFlight({ s, scene = null }) {
     },
     get moving() {
       return state === 'flying' && drive.moving;
+    },
+    get approaching() { return arrival !== null; },
+    beginDeparture(heading = ship.rotation.y) {
+      launch();
+      state = 'departing';
+      const from = ship.rotation.y;
+      return progress => { ship.rotation.y = progress === 1 ? heading : turnTo(from, heading, ease(progress)); };
+    },
+    advanceDeparture(distance, dtMs) {
+      ship.position.x += Math.sin(ship.rotation.y) * distance;
+      ship.position.z += Math.cos(ship.rotation.y) * distance;
+      ship.position.y += (F.cruise - ship.position.y) * Math.min(1, dtMs * 0.006);
+      s.player.position.set(ship.position.x, 0, ship.position.z);
+    },
+    arriveAtDock(id, onLanded) {
+      const index = s.builtDocks.spots().findIndex(at => dockWaypoint(at) === id);
+      if (index < 0 && dockWaypoint(dock()) !== id) return false;
+      const pad = index < 0 ? dock() : s.builtDocks.spots()[index];
+      const yaw = pad.turn ?? 0;
+      ship.rotation.y = yaw;
+      api.arrive({ x: pad.x - 580 * Math.sin(yaw), z: pad.z - 580 * Math.cos(yaw) });
+      arrival = { index, onLanded };
+      if (state !== 'arriving') land(index);
+      return true;
     },
     // Coming in from space (S212): he is aboard, high over at ({ x, z }) and flying, with the bay shut, until he flies it to its dock.
     // It drops out of light speed first (S214): it shoots in and stops over at, and only then does it take a tap.
@@ -104,8 +132,12 @@ export function createFlight({ s, scene = null }) {
       if (state === 'arriving') { // (the camera waits where it will stop, and watches it shoot in)
         warp.update(dtMs);
         s.player.position.set(warp.to.x, 0, warp.to.z);
-        if (warp.done) [state, warp] = ['flying', null];
-        return drive.place(ship.position.x, ship.position.z, ship.rotation.y);
+        drive.place(ship.position.x, ship.position.z, ship.rotation.y);
+        if (warp.done) {
+          [state, warp] = ['flying', null];
+          if (arrival) land(arrival.index);
+        }
+        return;
       }
       if (state === 'flying') {
         drive.update(dtMs);

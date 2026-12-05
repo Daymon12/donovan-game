@@ -10,6 +10,8 @@ import { layoutOf } from './home.js';
 
 const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
 export const docksOf = station => (station.docks ??= []);
+// A waypoint names the physical pad. Promoting a built pad to the active dock swaps records, not pad positions.
+export const dockWaypoint = ({ x, z }) => `${x},${z}`;
 // What the ship builds, and what each costs from its cargo: [item, rule].
 export const SHIP_BUILDS = Object.freeze({ scaffold: Object.freeze(['log', 'dockLogs']) });
 export const SHIP_WEAPONS = Object.freeze(['turret']);

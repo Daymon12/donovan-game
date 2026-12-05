@@ -13,6 +13,7 @@ import { createZombies } from './zombies.js';
 import { createFarmyard } from './farmyard.js';
 import { createJump } from './logjump.js';
 import { TUNING } from './tuning.js';
+export { newDock, DOCK_ID } from './arrival.js';
 
 // The standing tree (or rock) nearest point, within a square of it, or null.
 const nearest = (list, point) => list.filter(t => !t.down && Math.hypot(t.x - point.x, t.z - point.z) <= TUNING.tile)
@@ -32,7 +33,7 @@ export default {
           land = buildLand(world.scene, plan);
           return { rooms: {} }; // (no floor spots: things are kept in storages, S250)
         };
-        ({ s, follow } = createSite({ ...world, game }, { ground,
+        ({ s, follow } = createSite({ ...world, game }, { ground, origin: 'farm',
           site: { ids: ['ship'], bounds: plan.limits }, solids: landSolids(plan), vehicleRoom: vehicleRoom(plan), // (the woods, S337, S338)
           targets: [], addOns: () => [land], hensHop: true,
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
@@ -47,14 +48,14 @@ export default {
         s.addOns.push(s.farmyard);
         s.logJump = createJump(s); // (the log on the strip: the jeep jumps it, S333)
         s.addOns.push(s.logJump);
-        s.flight.arrive(TUNING.dock.arrive);
+        if (!world.args?.dock || !s.flight.arriveAtDock(world.args.dock)) s.flight.arrive(TUNING.dock.arrive);
       },
       update(dtMs) {
         if (s) updateSite(s, follow, dtMs);
       },
-      exit() {
+      exit(next) {
         zombies?.keep(); // (where they stand, in the dock's save)
-        trip?.leave(); // (home: what he left here stays, the rest comes with him, S217)
+        trip?.leave({ home: next !== 'space' });
         s = follow = land = trip = zombies = null;
       },
       get camera() {

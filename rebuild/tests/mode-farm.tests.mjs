@@ -8,6 +8,7 @@
 import { run, assert, newSave, lists, home, rigAboard } from './helpers/station-world.mjs';
 
 const { landPlan, landBlockers } = await import('../src/modes/farm/land.js');
+const { CANOPY } = await import('../src/modes/farm/woods.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
 const farm = (await import('../src/modes/farm/index.js')).default;
 const { PLACES } = await import('../src/shell/place-list.js');
@@ -90,9 +91,14 @@ run({
     assert.deepEqual(landPlan().trees, landPlan().trees);
     assert.deepEqual(landPlan().rocks, landPlan().rocks);
   },
-  'he can stand anywhere in the yard, not in a tree; rocks and the stream can be jetted over, the forest cannot': () => {
+  'the open yard is walkable; rocks and the stream can be jetted over, and the woods stop him': () => {
     const plan = landPlan(), blocked = landBlockers(plan), { yard, stream } = plan;
-    for (let x = yard.left + 10; x < yard.right; x += 37) for (let z = yard.front + 10; z < yard.back; z += 37) assert.equal(blocked.blocked(x, z), false);
+    for (let x = yard.left + 10; x < yard.right; x += 37) {
+      for (let z = yard.front + 10; z < yard.back; z += 37) {
+        const underBranches = plan.trees.some(t => Math.hypot(t.x - x, t.z - z) < t.size * CANOPY);
+        assert.equal(blocked.blocked(x, z), underBranches, `yard at ${x},${z}`);
+      }
+    }
     const tree = plan.trees[0], rock = plan.rocks[0], water = { x: (stream.left + stream.right) / 2, z: 0 };
     assert.equal(blocked.blocked(tree.x, tree.z), true);
     assert.equal(blocked.blocked(tree.x, tree.z, 300), true, 'too tall to fly over');

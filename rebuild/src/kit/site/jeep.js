@@ -10,6 +10,7 @@
 // (targets.js): the nearest, or the one he tapped (gun.focus(target), S185). Out of the jeep, the chicken follows him once he walks
 // off (follower.js, S186), and hops back in when he comes back or gets in.
 import { makeJeep, createDrive, createSteering, SIZE, DOORS } from '../jeep.js';
+import { clearExit } from '../collide.js';
 import { createSeats } from '../jeep-seats.js';
 import { createJeepGun } from '../jeep-gun.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
@@ -23,11 +24,12 @@ export function createStationJeep(scene, s, walker, jacket) {
   const half = SIZE.w / 2;
   const corners = [[-half, -SIZE.rear], [half, -SIZE.rear], [-half, SIZE.front], [half, SIZE.front]];
   const body = { half, front: SIZE.front, rear: SIZE.rear }; // (seen from above: kept off a planet's trees, S337)
+  const roomAt = (x, z, heading) => s.vehicleRoom?.(x, z, heading, body) ?? true;
   const canDrive = (x, z, heading) => {
     if (s.blockers.blocked(x, z)) return false;
     const c = Math.cos(heading), t = Math.sin(heading);
     return corners.every(([u, v]) => !s.blockers.blocked(x + c * u + t * v, z - t * u + c * v))
-      && (s.vehicleRoom?.(x, z, heading, body) ?? true)
+      && roomAt(x, z, heading)
       && (s.trailer?.canTowAt(x, z, heading) ?? true);
   };
   const drive = createDrive(jeep, { canDrive }), steering = createSteering(jeep, drive, SIZE);
@@ -51,6 +53,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   const api = {
     jeep,
     drive,
+    roomAt,
     floating: false, // (held up by the force)
     gotOut: false, // (he has climbed out of it: from then on its chicken follows him when he walks off, S186)
     get driving() {
@@ -102,7 +105,8 @@ export function createStationJeep(scene, s, walker, jacket) {
     // ({ x, z }) when the jeep is going into the ship. The jeep's chicken goes back on the gun.
     leave(spot = null) {
       const door = DOORS[seat] ?? DOORS.driver, yaw = jeep.rotation.y;
-      const lx = door.side * at.exit, lz = door.along; // (in the jeep's own frame: x to its right, z ahead)
+      const exit = spot ?? clearExit(s.blockers, jeep.position, yaw, door.side * at.exit, door.along);
+      if (!exit) return;
       seats.leave('me');
       settle();
       api.gotOut = true;
@@ -110,8 +114,7 @@ export function createStationJeep(scene, s, walker, jacket) {
       drive.stop();
       gun.release();
       jeep.setDriver(null);
-      const x = jeep.position.x + Math.cos(yaw) * lx + Math.sin(yaw) * lz, z = jeep.position.z - Math.sin(yaw) * lx + Math.cos(yaw) * lz;
-      s.player.position.set(spot ? spot.x : x, 0, spot ? spot.z : z);
+      s.player.position.set(exit.x, 0, exit.z);
       s.player.setEnabled(true);
     },
     update(dtMs) {

@@ -1,10 +1,10 @@
 // Tests the space station (src/modes/station/index.js, src/modes/station/room.js, src/kit/site/pen.js,
-// src/kit/site/cargo.js, src/modes/station/launch.js, src/kit/site/tuning.js, src/kit/site/taps.js,
+// src/kit/site/cargo.js, src/kit/site/tuning.js, src/kit/site/taps.js,
 // src/kit/site/feel.js, src/kit/site/dock.js, src/kit/site/solids.js, src/kit/site/touch.js,
 // src/kit/site/lift.js, src/kit/site/inspection.js, src/kit/site/layout.js, src/kit/site/scaffold.js,
 // src/kit/site/ladders.js) and the moves it makes in the save
 // (src/core/home.js) with a fake Babylon and page: every
-// room in the rooms list is built (G8), the ship is parked, Launch is dark, taps move crates between the ship's slots
+// room in the rooms list is built (G8), the ship is parked, taps move crates between the ship's slots
 // and the open floor (no floor spots, S250), chickens go from the ship to the pen and back, the pen holds five, the changing room changes
 // the look, the jetpack flies to a held spot, and nothing moves for a non-member.
 import {
@@ -13,7 +13,7 @@ import {
 } from './helpers/station-world.mjs';
 
 run({
-  'the station builds every room in the rooms list, parks the ship and shows Launch dark': () => {
+  'the station builds every room and parks the ship, with no Launch button on foot': () => {
     const { s, ui, byKind } = enter();
     for (const room of lists.all('rooms')) assert.ok(ROOM_BUILDERS[room.id], `a builder for room ${room.id}`);
     assert.equal(byKind('spot').length, 0, 'no floor spots: things are kept in storages (S250)');
@@ -21,8 +21,7 @@ run({
     assert.equal(byKind('changing-room').length, 1);
     assert.equal(byKind('dock').length, 1);
     assert.equal(s.ship.position.x, TUNING.ship.x);
-    const launch = ui.children.find(c => c.className.includes('launch'));
-    assert.ok(launch.className.includes('dark') && launch.getAttribute('disabled') !== null, 'Launch is dark until space exists');
+    assert.equal(ui.children.some(c => c.className.includes('launch') && !c.hidden), false);
   },
   'a brand-new save: crates wait in view by the ship, and one picked up is set down on the floor with a tap on him (S250)': () => {
     const { s, save, tap, doubleTap, byKind } = enter(upgrade(fromLegacy({}, lists)));

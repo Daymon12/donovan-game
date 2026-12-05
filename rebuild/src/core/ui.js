@@ -13,8 +13,7 @@ export function el(tag, { class: className, style = {}, on = {}, attrs = {} } = 
   return node;
 }
 
-// A button shows an icon (an emoji or a picture), never words. Allowed only where the owner approved a button
-// (so far: Launch). onPress runs on a tap or click.
+// Buttons normally show icons. Land has its approved action label. onPress runs on a tap or click.
 export function button(icon, onPress, { class: className = '' } = {}) {
   const node = el('button', { class: `btn ${className}`.trim(), attrs: { type: 'button', 'aria-label': icon } });
   node.textContent = icon;
@@ -22,5 +21,11 @@ export function button(icon, onPress, { class: className = '' } = {}) {
     e.stopPropagation();
     onPress();
   });
+  return node;
+}
+
+// Owner-approved labels and status readouts are kept with the UI helpers.
+export function setText(node, value) {
+  node.textContent = value;
   return node;
 }

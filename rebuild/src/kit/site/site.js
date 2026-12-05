@@ -40,6 +40,7 @@ import { createStationParkingPads } from './parking-pads.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
 import { createFlight } from './flight.js';
+import { createDeparture } from './departure.js';
 import { createInspection } from './inspection.js';
 import { snapLoose } from './snap.js';
 import { createHatch } from './hatch.js';
@@ -124,8 +125,11 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // (aboard, the camera rises with the ship as it flies up, S176)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
   const tuning = { ...CAMERA, ...TUNING.camera };
-  const tilt = () => (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
+  const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
   const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt });
+  if (ui && options.origin && game.travel) {
+    s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
+  }
   const actions = stationTaps(scene, game, s, walker, { ui, canvas });
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
   s.actions = actions;
@@ -162,4 +166,5 @@ export function updateSite(s, follow, dtMs) {
   }
   follow.update(dtMs);
   s.inspection.update();
+  s.departure?.update(dtMs);
 }

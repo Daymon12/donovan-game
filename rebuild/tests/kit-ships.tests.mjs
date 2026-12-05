@@ -220,7 +220,7 @@ run({
   },
   'the hangar canopy lifts its front on a rear hinge, and opened, its back stays well clear of the hold wall behind it (S181)': () => {
     const ship = buildHangarShip(scene, { cell: 40 });
-    const glass = scene.meshes.filter(m => m.parent?.kind === 'cockpit'), pivot = glass[0].parent;
+    const glass = scene.meshes.filter(m => m.parent?.kind === 'cockpit' && m.parent.parent?.parent === ship), pivot = glass[0].parent;
     assert.ok(glass.length > 5, 'the glass and its frame hang off the hinge');
     assert.ok(glass.every(m => m.position.z >= -0.01), 'all of it lies ahead of the hinge: the hinge is at the back edge');
     ship.canopy.set(true, true);

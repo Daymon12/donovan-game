@@ -8,6 +8,7 @@
 import { modelRoot, place } from '../paint.js';
 import { makePerson } from '../person.js';
 import { createDrive, createSteering } from '../jeep.js';
+import { clearExit } from '../collide.js';
 import { parkInTrailer, outOfTrailer, placeTractor, tractorIn } from '../../core/tractor.js';
 import { trailerOf } from '../../core/trailer.js';
 import { BED } from './trailer.js';
@@ -77,9 +78,10 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     return open && square && Math.abs(p.x) <= T.lane && p.z <= BED.front - HALF.l ? 'lane' : 'side';
   }
   const corners = [[-HALF.w, -HALF.l], [HALF.w, -HALF.l], [-HALF.w, HALF.l], [HALF.w, HALF.l]];
+  const body = { half: HALF.w * k, front: HALF.l * k, rear: HALF.l * k };
   function fits(x, z, heading) {
     const where = lane(x, z, heading);
-    if (where === 'side') return false;
+    if (where === 'side' || s.vehicleRoom?.(x, z, heading, body) === false) return false;
     const c = Math.cos(heading), t = Math.sin(heading);
     checking = true; // (its own solid, and in the lane the trailer's, let it through)
     api.entering = where === 'lane';
@@ -132,12 +134,14 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     return p;
   }
   function getOff() {
+    const exit = clearExit(s.blockers, node.position, node.rotation.y, -T.solid * 1.6, 0);
+    if (!exit) return false;
     driving = false;
     drive.stop();
     driver.setEnabled(false);
-    const p = node.position, yaw = node.rotation.y; // (he climbs off on its left)
-    s.player.position.set(p.x - Math.cos(yaw) * T.solid * 1.6, 0, p.z + Math.sin(yaw) * T.solid * 1.6);
+    s.player.position.set(exit.x, 0, exit.z);
     s.player.setEnabled(true);
+    return true;
   }
   // Driving itself to its space: once there, or when its time is up, it stands square on it.
   function home(dtMs) {
@@ -174,8 +178,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     reverseFromTail: point => driving && steering.reverseFromTail(point), // (a tap on its back backs it up, as on the jeep)
     // He gets off where it stands: still on the bed, it stays in the trailer.
     leave() {
-      if (!driving) return;
-      getOff();
+      if (!driving || !getOff()) return;
       const { x, z } = node.position, onPad = nearPad(x, z, Math.max(pad().w, pad().d) / 2); // (on its space: square onto it, S342)
       if (!parked()) placeTractor(save, station, onPad ? null : { x, z, turn: node.rotation.y });
       game.keep();
@@ -223,8 +226,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
         if (parked() && p.z < -BED.half - RUN / 2) {
           outOfTrailer(save, station, { x: node.position.x, z: node.position.z, turn: node.rotation.y });
           game.keep();
-        } else if (!parked() && Math.abs(p.x) <= T.lane && p.z > -6 && p.z <= BED.half && s.trailer.takesTractor()) { // (on its bed, S335)
-          getOff();
+        } else if (!parked() && Math.abs(p.x) <= T.lane && p.z > -6 && p.z <= BED.half && s.trailer.takesTractor() && getOff()) {
           parkInTrailer(save, station, facing >= 0 ? 0 : Math.PI);
           game.keep();
         }

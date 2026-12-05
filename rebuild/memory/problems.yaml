@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-05T03:11:44Z
+reviewed: 2026-12-05T04:46:24Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -509,3 +509,59 @@ problems:
     sooner: "A test from a brand-new save that walks the owner's steps (door there, home, there again) and asks where each vehicle is, instead of a save set up with the rig already loaded."
     status: guarded
     guard: 'test: "through the farm door without the jeep, it stays in the station: not in the ship there, nor when he flies there again (S343)"'
+  - id: B63
+    date: 2026-12-04
+    step: R7
+    what: "Tapping the cockpit after sitting down but before the hold finished loading silently ignored the tap. Launch now appears on that tap and becomes available once loading finishes."
+    caught_by: check
+    sooner: "Board with cargo and tap the cockpit while the hold is still loading, then follow the launch through the fade."
+    status: accepted
+    why: "S347 superseded the earlier behavior. The overhead view is available after the hold finishes loading and the ship starts flying."
+  - id: B64
+    date: 2026-12-04
+    step: R7
+    what: "The cockpit offered Launch during ordinary angled flight. It now requires the overhead view, including when the player presses an earlier Launch button after closing the deck."
+    caught_by: owner
+    sooner: "Tap the cockpit in both flight views, then try the earlier Launch button after closing the deck."
+    status: guarded
+    guard: 'test: "the occupied cockpit offers Launch, retracts the deck, and cuts to space after the black fade"'
+  - id: B65
+    date: 2026-12-04
+    step: R7
+    what: "Space flight always started facing the other landmark, so the ship could turn during the cut. The space mode now uses the heading passed from the launch."
+    caught_by: owner
+    sooner: "Launch away from the other landmark and check the ship's position, heading and movement after the fade."
+    status: guarded
+    guard: 'test: "the ship enters space on the same heading it had before the fade"'
+  - id: B66
+    date: 2026-12-04
+    step: R7
+    what: "Space steering ignored drags that started before the hold timer, and manual steering always turned the ship forward. It now uses the same input mapping and steering as the jeep and tractor."
+    caught_by: owner
+    sooner: "Run a quick drag and a held drag on both stock and custom ships, then tap behind and check that they back up."
+    status: guarded
+    guard: 'test: "the stock and custom ships follow a drag before the hold threshold and back toward a tap behind them"'
+  - id: B67
+    date: 2026-12-04
+    step: R7
+    what: "The woods blocked tree squares, but branches extending into the yard let the player walk through them."
+    caught_by: owner
+    sooner: "Check a spot in the yard under a standing tree's branches, then check that it opens when the tree is chopped."
+    status: guarded
+    guard: 'test: "branches that overhang the yard are solid until their tree is chopped"'
+  - id: B68
+    date: 2026-12-04
+    step: R7
+    what: "The jeep changed heading even when the collision check rejected the move, leaving its body angled into the trees and making it hard to reverse."
+    caught_by: owner
+    sooner: "Keep the jeep against an obstacle, try to turn into it, then reverse away."
+    status: guarded
+    guard: 'test: "a blocked turn keeps the jeep clear so the driver can back away"'
+  - id: B69
+    date: 2026-12-04
+    step: R7
+    what: "Getting out of a jeep stopped beside the woods could place the driver inside a blocked spot at its door."
+    caught_by: check
+    sooner: "Get out of a clear jeep pose where the driver's door faces the woods."
+    status: guarded
+    guard: 'test: "the driver gets out on the clear side when his jeep door faces the woods"'

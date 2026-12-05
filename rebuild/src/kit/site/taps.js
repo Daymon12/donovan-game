@@ -186,7 +186,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
         const spot = s.trailer.onSquare(target.point);
         if (spot) return s.trailer.park(spot);
       }
-      if (!['jeep', 'ship', 'held', 'person', 'chicken'].includes(kind) && target.point) {
+      if (!['jeep', 'ship', 'cockpit', 'held', 'person', 'chicken'].includes(kind) && target.point) {
         const where = ['square', 'station'].find(id => s.layout.inJeepSquare(target.point, 0, id));
         if (where) return s.jeepKit.park.parkJeep(where);
       }
@@ -234,10 +234,13 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('parking-pad', { tap: ({ node }) => s.parkingPads.tap(node), hold: ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture) });
   const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift: lifting('ship', s.ship) });
   if (!scaffoldControls) on('person', { tap: ({ point }) => putLeaderDown() || walk(point) });
-  if (scaffoldControls) on('cockpit', {
+  on('cockpit', {
     tap: () => {
-      if (s.aboard) return s.flight.active ? void s.shipRings.back() : climb(false);
-      if (s.jeepKit.driving) return s.loading.launch();
+      if (s.aboard) {
+        if (s.departure?.offer()) return;
+        return s.flight.active ? void s.shipRings.back() : climb(false);
+      }
+      if (s.jeepKit.driving || !scaffoldControls) return s.loading.launch();
       if (!save.hands) return scaffoldControls.reachCockpit(() => s.loading.launch());
     },
     hold: target => (s.aboard ? s.shipRings.toggle() : lifting('ship', s.ship)(target)),
@@ -268,6 +271,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       : node.occupied && force.begin({ kind: node.kind, node }, gesture));
   on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), hold: liftTool });
   const handle = actions.handle;
-  actions.handle = gesture => (!s.exiting || gesture.type === 'pinch' ? handle(gesture) : null);
+  actions.handle = gesture => {
+    if (s.flight.approaching || s.departure?.active) return null;
+    return !s.exiting || gesture.type === 'pinch' ? handle(gesture) : null;
+  };
   return actions;
 }

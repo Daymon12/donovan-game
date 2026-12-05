@@ -1,12 +1,25 @@
 // Chicken planet's woods as a wall (S337, S338). He cannot walk in between the trees: a square of the woods with a standing tree
 // is solid all over (a rock's square up to the rock's height, so he can still jet over it), and a bare square in the woods is
 // solid too unless a chopped tree or broken rock leads to it, through other bare squares. So chopping is the only way further in.
-// The jeep keeps a little way off every standing tree's branches (vehicleRoom), so no part of it goes into a tree.
+// Branches overhanging a square are solid too. Ground vehicles keep a little way off the standing trees (vehicleRoom).
 import { TUNING } from './tuning.js';
 
 const T = TUNING, S = T.tile;
 export const CANOPY = 0.31; // (how far a pine's lowest branches spread from its trunk, for each 1 of its size: land.js draws them so)
+const WIDEST = CANOPY * (T.trees.size + T.trees.grow), NUDGE = T.trees.nudge / 2;
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+
+function touchesTree(plan, x, z, reach, touches) {
+  const { wood } = plan.woods, span = reach + WIDEST + NUDGE;
+  const a = plan.grid.square(x - span, z + span), b = plan.grid.square(x + span, z - span);
+  for (let i = a.i; i <= b.i; i++) {
+    for (let j = a.j; j <= b.j; j++) {
+      const tree = wood.get(`${i},${j}`);
+      if (tree && !tree.down && touches(tree.x - x, tree.z - z, CANOPY * tree.size)) return true;
+    }
+  }
+  return false;
+}
 
 // The woods' solids for a land plan (land.js landPlan: wood, stone, bare by square key, its grid).
 export function woodsSolids(plan) {
@@ -29,8 +42,8 @@ export function woodsSolids(plan) {
   };
   const wooded = (x, z) => {
     const { i, j } = plan.grid.square(x, z), k = key(i, j), tree = wood.get(k);
-    if (tree) return !tree.down;
-    return bare.has(k) && !reached(i, j);
+    return (tree && !tree.down) || (bare.has(k) && !reached(i, j))
+      || touchesTree(plan, x, z, 0, (dx, dz, r) => dx * dx + dz * dz < r * r);
   };
   const trees = { x: 0, z: 0, r: 1, h: T.trees.tall, contains: wooded };
   const rocks = plan.rocks.map(rock => {
@@ -43,20 +56,13 @@ export function woodsSolids(plan) {
 // Whether a vehicle at x, z facing heading has room there among the trees: box { half, front, rear } is its body seen from above
 // (half its width; how far it reaches ahead of and behind x, z). No standing tree's branches come within keepOff of it.
 export function vehicleRoom(plan) {
-  const { wood } = plan.woods, keep = T.trees.keepOff, widest = CANOPY * (T.trees.size + T.trees.grow);
   return (x, z, heading, box) => {
-    const reach = Math.hypot(Math.max(box.front, box.rear), box.half) + widest + keep;
-    const a = plan.grid.square(x - reach, z + reach), b = plan.grid.square(x + reach, z - reach);
+    const keep = T.trees.keepOff, reach = Math.hypot(Math.max(box.front, box.rear), box.half) + keep;
     const c = Math.cos(heading), t = Math.sin(heading);
-    for (let i = a.i; i <= b.i; i++) {
-      for (let j = a.j; j <= b.j; j++) {
-        const tree = wood.get(`${i},${j}`);
-        if (!tree || tree.down) continue;
-        const dx = tree.x - x, dz = tree.z - z, u = c * dx - t * dz, v = t * dx + c * dz; // (the tree in its own frame)
-        const ou = Math.max(Math.abs(u) - box.half, 0), ov = Math.max(v - box.front, -box.rear - v, 0);
-        if (Math.hypot(ou, ov) < CANOPY * tree.size + keep) return false;
-      }
-    }
-    return true;
+    return !touchesTree(plan, x, z, reach, (dx, dz, r) => {
+      const u = c * dx - t * dz, v = t * dx + c * dz;
+      const ou = Math.max(Math.abs(u) - box.half, 0), ov = Math.max(v - box.front, -box.rear - v, 0);
+      return Math.hypot(ou, ov) < r + keep;
+    });
   };
 }
