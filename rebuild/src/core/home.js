@@ -134,6 +134,14 @@ export const layoutOf = station => (station.layout ??= {});
 export const jeepOf = station => station.jeep ?? null;
 // Travel carries the ship's own cargo record to other worlds, including the jeep's stowed direction.
 export const jeepOnShip = ship => ship.jeep ?? null;
+// Is the jeep at this place (S343)? It is in one place only: the ship's hold (wherever the ship is), or on a station's or a planet
+// dock's ground. A place's record 'ship' while the ship has none means it left in the ship and was left somewhere else; a dock it never
+// came to has no record; the home station's missing record is its square (a new save), and so is any jeep no dock holds (never lost).
+const onGround = place => !!place?.jeep && place.jeep.at !== 'ship';
+export function jeepHere(save, station) {
+  if (save.ship.jeep || onGround(station)) return true;
+  return !station.open && !Object.values(save.sites ?? {}).some(onGround);
+}
 
 export function placeJeep(save, where, station = homeOf(save)) {
   if (!canAct(save, station)) return false;

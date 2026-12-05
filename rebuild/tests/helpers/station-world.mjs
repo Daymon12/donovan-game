@@ -21,6 +21,7 @@ const { upgrade } = await import('../../src/core/save.js');
 const { RULES } = await import('../../src/core/rules.js');
 const { put } = await import('../../src/core/inventory.js');
 const home = await import('../../src/core/home.js');
+const { trailerOf } = await import('../../src/core/trailer.js');
 
 export const lists = stockLists();
 // A save with three chickens aboard the ship and a crate of rocks in it.
@@ -28,6 +29,17 @@ export function newSave() {
   const save = upgrade(fromLegacy({ 'g-chicken-passengers': '[{"color":1},{"color":2},{"color":3}]' }, lists));
   save.ship = { slots: save.ship.slots.map(x => (x?.who ? x : null)) };
   put(save.ship, lists, 'rock', 4);
+  return save;
+}
+
+// The jeep and the hitched trailer driven into the ship's hold at his station, as he packs them to take them away (S343: only what is
+// in the ship travels).
+export function rigAboard(save) {
+  const station = home.homeOf(save);
+  save.ship.trailer = { ...trailerOf(save, station), hitched: true };
+  delete save.ship.trailer.parking;
+  delete station.trailer;
+  home.placeJeep(save, { at: 'ship' });
   return save;
 }
 

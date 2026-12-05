@@ -46,7 +46,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   const chickenDrives = () => driving && seats.rider('driver')?.kind === 'chicken';
   const shooting = () => driving && seat === 'gunner' && seats.shoots(); // (he is on the gun and someone drives: a hold fires)
   // He cannot walk through the jeep, and the jeep does not stop itself while he drives it.
-  const away = () => driving || api.floating || !!api.park?.busy; // (it is not in the way of itself while it moves)
+  const away = () => driving || api.floating || !!api.park?.busy || !!api.park?.absent; // (not in the way of itself while it moves; S343)
   s.blockers.add({ get x() { return jeep.position.x; }, get z() { return jeep.position.z; }, r: at.solid, h: 60, open: away });
   const api = {
     jeep,
@@ -150,7 +150,7 @@ export function addJeepTaps({ s, walker, on, force }) {
   const kit = s.jeepKit;
   on('jeep', {
     tap: ({ point }) => {
-      if (kit.park.busy || s.exiting) return;
+      if (kit.park.busy || kit.park.absent || s.exiting) return;
       if (!kit.driving) return walker.goTo(kit.jeep.position, () => kit.board());
       if (kit.seat === 'driver' && kit.reverseFromTail(point)) return undefined; // (the back of the jeep backs it up, S161)
       return kit.switchSeat();

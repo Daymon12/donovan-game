@@ -2,9 +2,9 @@
 // (core/trip.js, G11), so away, the ship, the chickens and the planet's dock are the trip's copies, and nothing is saved until he is
 // home (S21); quitting away throws the trip away (S22). The dock is kept in the save (save.sites) and belongs to nobody (open): what
 // he leaves in its storages, on its ground or wandering by it stays there for the next one who lands, and anyone may take it.
-// The jeep and the trailer always travel with the ship, packed in its hold. arrive(game) gives { game, leave(at) }: game is what the
+// Only what is in the ship travels (S343): the jeep, the trailer and the tractor stay where he left them, his station or this dock,
+// until he drives them into the hold. arrive(game) gives { game, leave(at) }: game is what the
 // landing site runs on, and leave(at) brings him home (at: where he stands, for nothing to be dropped there).
-import { homeOf } from '../../core/home.js';
 import { startTrip, comeHome } from '../../core/trip.js';
 import { PARKING_IDS } from '../../kit/site/layout.js';
 import { TUNING } from './tuning.js';
@@ -18,21 +18,9 @@ export function newDock(id = DOCK_ID) {
     layout: { ship: { ...D.ship }, [PARKING_IDS[0]]: { ...D.jeep }, [PARKING_IDS[1]]: { ...D.trailer } } };
 }
 
-// The jeep and the trailer go into the ship's hold to travel (from wherever they stand at the place he leaves).
-function packRig(save, place) {
-  if (!save.ship.jeep) save.ship.jeep = { facingOut: false };
-  place.jeep = { at: 'ship' };
-  if (place.trailer && !save.ship.trailer) {
-    save.ship.trailer = { ...place.trailer, hitched: true };
-    delete save.ship.trailer.parking;
-  }
-  delete place.trailer;
-}
-
 export function arrive(game) {
   const { save } = game;
   if (save.trip) comeHome(save); // (a trip left open: it ends at home first)
-  packRig(save, homeOf(save));
   const trip = startTrip(save);
   trip.site = structuredClone(save.sites?.[DOCK_ID] ?? newDock());
   trip.chickens = structuredClone(save.chickens);
@@ -41,7 +29,6 @@ export function arrive(game) {
   save.hands = null;
   const leave = () => {
     const site = away.stations[0];
-    packRig(away, site);
     trip.ship = away.ship;
     save.chickens = away.chickens;
     save.hands = away.hands; // (whatever he holds comes home in his arms)

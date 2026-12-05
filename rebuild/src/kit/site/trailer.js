@@ -1,9 +1,10 @@
 // A towable trailer, its parking square, and four separately accessible cargo boxes, or the tractor (S220): a ramp at its back
-// swings down while it stands still, for the tractor to drive up (S219, tractor.js), and up while it is towed or in the ship.
+// swings down while it stands still, for the tractor to drive up (S219, tractor.js), and up while it is towed or in the ship. A
+// trailer left at some other place is absent here (S343): hidden and out of reach, an empty stand-in that is never saved.
 import { modelRoot, place } from '../paint.js';
 import { SIZE } from '../jeep.js';
 import { createGrid } from '../grid.js';
-import { boxFollowingChicken, packTrailer, placeTrailer, trailerOf, unpackTrailer } from '../../core/trailer.js';
+import { boxFollowingChicken, newTrailer, packTrailer, placeTrailer, trailerOf, unpackTrailer } from '../../core/trailer.js';
 import { chickenIds } from '../../core/inventory.js';
 import { makeCrate } from '../crate.js';
 import { TUNING } from './tuning.js';
@@ -49,7 +50,9 @@ export function createStationTrailer(scene, s, game) {
   const shipGrid = createGrid(scene, 'shipTrailerSquare');
   const offset = SIZE.rear + T.offset * jeep.scaling.z;
   let boxes = [], previous = { x: jeep.position.x, z: jeep.position.z }, floating = false;
-  const state = () => trailerOf(save, station);
+  const none = newTrailer(); // (the stand-in while it is somewhere else)
+  const absent = () => !trailerOf(save, station);
+  const state = () => trailerOf(save, station) ?? none;
   const towing = () => state().hitched;
   // The trailer swings on its hitch (S206): bend is its angle from the jeep, and it is dragged round after the hitch as the jeep goes.
   let bend = 0, axle = null;
@@ -93,6 +96,7 @@ export function createStationTrailer(scene, s, game) {
   }
 
   function pose() {
+    node.setEnabled(!absent());
     if (towing()) {
       node.parent = jeep;
       const k = jeep.scaling.z, pitch = towedPitch(), c = Math.cos(pitch);
@@ -141,7 +145,7 @@ export function createStationTrailer(scene, s, game) {
   let together = false;
   function autoHitch() {
     const park = s.jeepKit.park;
-    if (save.hands || save.ship.trailer || floating || s.jeepKit.floating || park.busy || park.inside) return;
+    if (absent() || save.hands || save.ship.trailer || floating || s.jeepKit.floating || park.busy || park.inside) return;
     const squares = park.onSquare && (towing() || state().parking === 'ship');
     const snapped = squares && !together;
     together = squares;
@@ -161,7 +165,7 @@ export function createStationTrailer(scene, s, game) {
   pose();
   refresh();
   s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40,
-    open: () => floating || towing() || !!s.tractor?.entering }); // (the tractor drives up its ramp lane, S219)
+    open: () => absent() || floating || towing() || !!s.tractor?.entering }); // (the tractor drives up its ramp lane, S219)
 
   // The ramp is down while it stands still out of the ship: towed along or packed, it is up.
   const rampDown = () => !save.ship.trailer && !(towing() && s.jeepKit.drive.moving);
@@ -174,11 +178,11 @@ export function createStationTrailer(scene, s, game) {
       return { x: at.x, z: at.z, turn, k: jeep.scaling.x };
     },
     // The tractor can go in (S219, S220): the ramp is down, nothing is in it, and it is on the floor.
-    takesTractor: () => rampDown() && !floating && !state().tractor && state().slots.every(box => !box),
+    takesTractor: () => !absent() && rampDown() && !floating && !state().tractor && state().slots.every(box => !box),
     get floating() { return floating; },
-    acceptsPoint: point => !floating && gap(position(), point) <= PARK.w / 2 + 8,
+    acceptsPoint: point => !absent() && !floating && gap(position(), point) <= PARK.w / 2 + 8,
     lift() {
-      if (save.hands || save.ship.trailer || s.jeepKit.park.busy || s.jeepKit.driving) return null;
+      if (absent() || save.hands || save.ship.trailer || s.jeepKit.park.busy || s.jeepKit.driving) return null;
       const point = position(), from = { x: point.x, z: point.z };
       if (towing()) node.rotation.y = jeep.rotation.y + bend;
       floating = true;
@@ -210,7 +214,7 @@ export function createStationTrailer(scene, s, game) {
     onShipSquare: () => !towing() && state().parking === 'ship',
     hitchForLoad: () => set(true, null, 'ship'),
     hitch() {
-      if (s.jeepKit.park.busy) return false;
+      if (s.jeepKit.park.busy || absent()) return false;
       if (towing()) return set(false, { ...towPoint(), turn: jeep.rotation.y + bend });
       return gap(position(), jeep.position) <= T.hitchReach && set(true);
     },

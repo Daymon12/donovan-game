@@ -1,10 +1,11 @@
 // The jeep and the ship (S139): the parking square behind the ship's cargo ramp (drawn as a white outline, it moves with the ship),
 // the jeep driving itself into the bay (it drives to the foot of the ramp, climbs it and goes in; the bay shuts and it is
 // inside) and out again (the bay opens, it backs down the ramp onto the square), and where the jeep is kept in the save
-// (core/home.js placeJeep): on either parking rectangle, on the floor, or in the ship.
+// (core/home.js placeJeep): on either parking rectangle, on the floor, or in the ship. A jeep at some other place is absent here:
+// hidden, and nothing can reach it (S343).
 import { createGrid } from '../grid.js';
 import { SIZE } from '../jeep.js';
-import { jeepOf, jeepOnShip, placeJeep } from '../../core/home.js';
+import { jeepOf, jeepOnShip, jeepHere, placeJeep } from '../../core/home.js';
 import { BAY } from '../ship/hangar.js';
 import { TUNING } from './tuning.js';
 import { PARKING_IDS } from './layout.js';
@@ -48,7 +49,7 @@ export function createParking({ scene, s, game, kit }) {
   let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
   let pulse = 0, pulsing = null, parking = null, parkMs = 0;
   let finish = null, holdOpen = false; // (what to do once the jeep is in the ship; whether it leaves the bay open)
-  let parked = 'square', facingOut = false;
+  let parked = 'square', facingOut = false, absent = false;
   const keep = () => game.keep?.();
   const bayY = local => TUNING.ship.y + local * TUNING.ship.cell / 40;
   const at = (which, y = 0) => ({ ...L.rampPoint(which), y });
@@ -97,6 +98,10 @@ export function createParking({ scene, s, game, kit }) {
     get inside() {
       return inside;
     },
+    // The jeep is at some other place (S343): left on another dock or in his station, not in this ship.
+    get absent() {
+      return absent;
+    },
     get phase() {
       return phase;
     },
@@ -121,7 +126,10 @@ export function createParking({ scene, s, game, kit }) {
     restore() {
       const saved = jeepOf(here);
       const aboard = jeepOnShip(save.ship);
-      if (aboard || saved?.at === 'ship') {
+      absent = !jeepHere(save, here);
+      jeep.setEnabled(!absent);
+      if (absent) parked = null;
+      else if (aboard) {
         parked = null;
         inside = true;
         facingOut = aboard?.facingOut === true;
@@ -130,7 +138,7 @@ export function createParking({ scene, s, game, kit }) {
       } else if (saved?.at === 'floor') {
         parked = null;
         drive.place(saved.x, saved.z, saved.turn);
-      } else api.toSquare(saved?.at === 'station' ? 'station' : 'square', saved?.facingOut === true);
+      } else api.toSquare(saved?.at === 'station' ? 'station' : 'square', saved?.facingOut === true && saved?.at === 'square');
     },
     // The jeep goes to the ship: to the foot of the ramp, up it and in; the bay shuts behind it.
     // Parked in the hold: it stands on the floor of the bay, wherever the ship is, facing the opening's way.
@@ -146,7 +154,7 @@ export function createParking({ scene, s, game, kit }) {
     get facingOut() { return facingOut; },
     snapTarget,
     tryRamp(before) {
-      if (inside || phase || s.shipFloating || s.ship.parts.length || !s.ship.bay.open || s.ship.bay.amount < 0.96) return;
+      if (absent || inside || phase || s.shipFloating || s.ship.parts.length || !s.ship.bay.open || s.ship.bay.amount < 0.96) return;
       const frame = point => L.inFrame('ship', point);
       const p = frame(jeep.position), foot = frame(at('foot')).z;
       const linedUp = Math.abs(p.x) <= (BAY.w * TUNING.ship.cell / 40 - SIZE.w) / 2;
@@ -156,7 +164,7 @@ export function createParking({ scene, s, game, kit }) {
       if (linedUp && entering && p.z >= foot - 3 && p.z <= foot + 20) s.loading.rampEntry(alignment < 0);
     },
     leaveAtStation() {
-      if (inside || parked) return;
+      if (absent || inside || parked) return;
       finishParking('station');
     },
     get parkingAtStation() { return phase === 'park' && parking === 'station'; },
@@ -170,7 +178,7 @@ export function createParking({ scene, s, game, kit }) {
     parkJeep(where = 'square') {
       pulse = PULSE_MS;
       pulsing = where;
-      if (phase || inside) return;
+      if (phase || inside || absent) return;
       parked = null;
       parking = where;
       phase = 'park';
@@ -180,7 +188,7 @@ export function createParking({ scene, s, game, kit }) {
     },
     // keepOpen: leave the bay open when it is in (the cargo still has to go in after it).
     driveIn({ quiet = false, keepOpen = false, then = null, fromRamp = false, backIn } = {}) {
-      if (phase || inside) return;
+      if (phase || inside || absent) return;
       facingOut = !s.trailer?.towing() && (backIn ?? (api.onSquare ? facingOut : alignedOut() && dist(jeep.position, L.jeepSpot()) < 60));
       s.jeepFlock?.prepareRig();
       parked = null;
@@ -232,6 +240,7 @@ export function createParking({ scene, s, game, kit }) {
       else outline('square', grid);
       if (parked && !phase && !inside && !kit.driving && !kit.floating) api.toSquare(parked, facingOut);
       if (inside && !phase) api.followShip(); // (and in the hold it goes with the ship)
+      if (absent) return path.update(dtMs);
       if (phase === 'approach' && dist(jeep.position, at('approach')) < 30) startRamp(at('foot'));
       if (phase === 'park') {
         parkMs -= dtMs;

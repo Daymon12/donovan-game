@@ -5,8 +5,14 @@ import { chickenRank, LEADER_RANK } from './chickens.js';
 import { RULES } from './rules.js';
 
 export const newTrailer = () => ({ ...makeContainer(RULES.trailerBoxes), hitched: false });
-export const trailerOf = (save, station) => save.ship.trailer ?? station.trailer ?? (station.trailer = newTrailer());
-const mayLoad = (save, station) => mayAct(station, save.player) && !save.trip && !save.ship.trailer;
+// The trailer at this place: in the ship, or standing here, or null when it is somewhere else (S343: it stays where it was left, a
+// planet's dock too). His own station makes the first one, unless a dock holds it.
+export function trailerOf(save, station) {
+  if (save.ship.trailer || station.trailer) return save.ship.trailer ?? station.trailer;
+  if (station.open || Object.values(save.sites ?? {}).some(site => site.trailer)) return null;
+  return (station.trailer = newTrailer());
+}
+const mayLoad = (save, station) => mayAct(station, save.player) && !save.trip && !save.ship.trailer && !!trailerOf(save, station);
 // Boxes go in only while the tractor is not in it: four boxes or the tractor (S220).
 const roomForBoxes = (save, station) => mayLoad(save, station) && !trailerOf(save, station).tractor;
 const hen = (save, who) => save.chickens.find(c => c.id === who);

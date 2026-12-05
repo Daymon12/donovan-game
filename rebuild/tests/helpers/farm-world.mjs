@@ -1,15 +1,15 @@
 // The farm test world shared by the farm's wood and tools tests: visit() lands him at chicken planet's dock and walks him onto the
 // yard; touch() puts a finger on a thing; forceDrag() moves one with the Force; chop() fells the tree at the yard's edge, his axe
 // taken into his backpack first (he must have it, S237).
-import { run, assert, newSave, lists, RULES, enter, fire } from './station-world.mjs';
+import { run, assert, newSave, lists, RULES, enter, fire, rigAboard } from './station-world.mjs';
 
-export { run, assert, newSave, lists, RULES, enter, fire };
+export { run, assert, newSave, lists, RULES, enter, fire, rigAboard };
 const { storagesOf } = await import('../../src/core/storage.js');
 const { intoBackpack, hasTool, fromBench } = await import('../../src/core/tools.js');
 const farm = (await import('../../src/modes/farm/index.js')).default;
 
 export const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
-export function visit(save = newSave()) {
+export function visit(save = rigAboard(newSave())) { // (he brings the jeep and the trailer in the hold)
   const scene = new BABYLON.Scene({}), place = farm.make(), kept = [], ui = document.createElement('div');
   const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
   place.enter({ scene, canvas: {}, ui, game, cleanup: () => {} });

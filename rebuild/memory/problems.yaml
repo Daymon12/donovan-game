@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-05T02:54:19Z
+reviewed: 2026-12-05T03:11:44Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -501,3 +501,11 @@ problems:
     sooner: "Placing a new pad by asking the layout where it fits (L.clear against every building's spots) instead of reusing an old stand spot."
     status: guarded
     guard: 'test: "long press the ship: it lifts like a crate, its row of slots follows where it is set down, and the ship cannot be deleted (S122)"'
+  - id: B62
+    date: 2026-12-04
+    step: R6
+    what: "Going to chicken planet by its door without the jeep, it was in the ship when he got there (S343): the farm's arrival packed the jeep and trailer into the hold on every trip, door or not, and again on the way home, so a vehicle was never where he left it. The farm tests built saves with the rig at the station and relied on the packing: with the packing gone, the backpack test (S257) and the dock test (S217) found no jeep or trailer on the farm until the test helpers loaded them into the hold (rigAboard)."
+    caught_by: owner
+    sooner: "A test from a brand-new save that walks the owner's steps (door there, home, there again) and asks where each vehicle is, instead of a save set up with the rig already loaded."
+    status: guarded
+    guard: 'test: "through the farm door without the jeep, it stays in the station: not in the ship there, nor when he flies there again (S343)"'

@@ -5,7 +5,7 @@
 // crates and hop out one at a time once it lands, and back into their own boxes to leave (src/kit/site/hatch.js, S216). It is his own
 // ship on a trip, and the planet's dock keeps what he leaves on its ground (no floor spots, S250) or wandering by
 // it for the next visit (S217).
-import { run, assert, newSave, lists, home } from './helpers/station-world.mjs';
+import { run, assert, newSave, lists, home, rigAboard } from './helpers/station-world.mjs';
 
 const { landPlan, landBlockers } = await import('../src/modes/farm/land.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
@@ -13,8 +13,8 @@ const farm = (await import('../src/modes/farm/index.js')).default;
 const { PLACES } = await import('../src/shell/place-list.js');
 
 const inYard = (p, y) => p.x > y.left && p.x < y.right && p.z < y.back && p.z > y.front;
-// His save with the load he takes there: 2 boxes of 5 young chickens in the ship (4 berths empty), the jeep in its hold, and at the
-// station the hitched trailer with 4 crates (they travel in the ship).
+// His save with the load he takes there: 2 boxes of 5 young chickens in the ship (4 berths empty), the jeep in its hold, and
+// its hitched trailer with 4 crates in the hold too (he drove them in at the station: only what is in the ship travels, S343).
 function loadedSave() {
   const save = newSave(), station = home.homeOf(save);
   const hens = Array.from({ length: 10 }, (_, i) => ({ id: `hen-${i + 1}`, color: i % 4, xp: 0, age: 1, soldier: false, farmer: false, at: 'ship' }));
@@ -22,7 +22,7 @@ function loadedSave() {
   const box = b => ({ item: 'chicken', count: 5, who: hens[b * 5].id, companions: hens.slice(b * 5 + 1, b * 5 + 5).map(h => h.id) });
   save.ship.slots = [box(0), box(1), null, null, null, null];
   station.trailer = { slots: [['rock', 5], ['rock', 5], ['rock', 3], ['rock', 3]].map(([item, count]) => ({ item, count })), hitched: true };
-  return save;
+  return rigAboard(save);
 }
 function visit(save = loadedSave()) {
   const scene = new BABYLON.Scene({}), place = farm.make(), kept = [];
@@ -118,7 +118,7 @@ run({
     assert.ok(save.trip, 'he is on a trip');
     assert.equal(kept.length, 0, 'nothing is saved away from home (S21)');
   },
-  'what he leaves on the planet’s dock stays there; the rest comes home with him, and is saved there (S217)': () => {
+  'what he leaves on the planet’s dock stays there, the jeep and trailer too; the rest comes home with him, and is saved there (S217, S343)': () => {
     const save = loadedSave(), world = visit(save), { s, place } = world;
     dock(world);
     for (let i = 0; i < 400 && s.hatch.busy; i++) place.update(16);
@@ -134,9 +134,10 @@ run({
     const kept = save.sites[TUNING.dockId];
     assert.ok(home.looseOf(kept).some(c => c.item === 'rock' && c.count === 5), 'the crate stays on the planet');
     assert.equal(kept.open, true, 'a dock nobody owns');
-    assert.equal(home.homeOf(save).trailer, undefined);
-    assert.equal(save.ship.trailer.slots.filter(Boolean).length, 3, 'the trailer came home in the hold with its other 3 crates');
-    assert.ok(save.ship.jeep, 'and the jeep');
+    assert.equal(save.ship.trailer, undefined, 'the trailer came out onto the dock, and stays there (S343)');
+    assert.equal(kept.trailer.slots.filter(Boolean).length, 3, 'with its other 3 crates');
+    assert.equal(save.ship.jeep, undefined, 'and so does the jeep');
+    assert.equal(kept.jeep.at, 'square', 'on its square');
     const out = save.chickens.filter(c => c.id.startsWith('hen-'));
     assert.ok(out.every(c => c.at === 'station' && c.roam.station === kept.id), 'the chickens he left out wander by the dock');
     assert.deepEqual(save.ship.slots.filter(Boolean), [], 'their boxes are empty');
