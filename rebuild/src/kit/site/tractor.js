@@ -59,6 +59,8 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
   const { save, station } = s, node = makeTractor(scene), k = s.jeepKit.jeep.scaling.x, driver = seatDriver(scene, node, k);
   let driving = false, floating = false, checking = false, homing = 0; // (homing: ms left driving itself to its space, S340)
   const pad = () => s.layout.parkingOf('tractor'), outline = createGrid(scene, 'tractorSquare');
+  // Is (x, z) within reach of its parking space's middle? There it snaps square onto it, like the jeep (S342).
+  const nearPad = (x, z, reach) => { const to = pad(); return Math.hypot(x - to.x, z - to.z) <= reach; };
   const trailer = () => trailerOf(save, station), parked = () => tractorIn(trailer());
   const here = () => !!station.tractor || !!parked();
   // A point on the floor in the trailer's own frame (trailer units, z towards its drawbar), with the trailer's turn.
@@ -174,7 +176,8 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     leave() {
       if (!driving) return;
       getOff();
-      if (!parked()) placeTractor(save, station, { x: node.position.x, z: node.position.z, turn: node.rotation.y });
+      const { x, z } = node.position, onPad = nearPad(x, z, Math.max(pad().w, pad().d) / 2); // (on its space: square onto it, S342)
+      if (!parked()) placeTractor(save, station, onPad ? null : { x, z, turn: node.rotation.y });
       game.keep();
       pose();
     },
@@ -190,6 +193,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
       if (s.trailer.acceptsPoint(pt)) {
         return !!parked() || parkInTrailer(save, station, Math.cos(turn - s.trailer.frame().turn) >= 0 ? 0 : Math.PI);
       }
+      if (nearPad(pt.x, pt.z, T.snap)) return parked() ? outOfTrailer(save, station, null) : placeTractor(save, station, null); // (S342)
       floating = false;
       const ok = lane(pt.x, pt.z, turn) === 'clear' && fits(pt.x, pt.z, turn);
       floating = true;

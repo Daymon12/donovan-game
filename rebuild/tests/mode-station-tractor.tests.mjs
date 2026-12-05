@@ -96,6 +96,30 @@ run({
     assert.ok(Math.hypot(s.tractor.node.position.x - pad.x, s.tractor.node.position.z - pad.z) < 2, 'back on its space');
     assert.deepEqual(home.homeOf(save).tractor, { at: null }, 'saved as on its own space');
   },
+  'let go with the Force near its parking space, the tractor snaps square onto it, like the jeep (S342)': () => {
+    const { s, save, scene, place, gesture, moveTo } = enter(), pad = s.layout.parkingOf('tractor');
+    s.station.tractor.at = { x: pad.x - 200, z: pad.z + 150, turn: 1 }; // (standing away from it)
+    step(place, 1);
+    gesture('hold', s.tractor.node);
+    assert.ok(s.tractor.floating);
+    const near = { x: pad.x + 40, z: pad.z - 30 };
+    moveTo(s.tractor.node, near.x, near.z);
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'floor'), pickedPoint: { ...near, y: 0 } };
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    const p = s.tractor.node.position;
+    assert.deepEqual([p.x, p.z, s.tractor.node.rotation.y], [pad.x, pad.z, pad.turn], 'square on its space');
+    assert.deepEqual(home.homeOf(save).tractor, { at: null });
+  },
+  'driven onto its parking space, the tractor snaps square onto it when he gets off (S342)': () => {
+    const { s, save, place } = enter(), pad = s.layout.parkingOf('tractor');
+    s.tractor.board();
+    s.tractor.drive.place(pad.x + 12, pad.z - 10, 0.4);
+    step(place, 2);
+    s.tractor.leave();
+    const p = s.tractor.node.position;
+    assert.deepEqual([p.x, p.z, s.tractor.node.rotation.y], [pad.x, pad.z, pad.turn], 'square on its space');
+    assert.deepEqual(home.homeOf(save).tractor, { at: null });
+  },
   'backing it up the ramp parks it too, facing out (S219)': () => {
     const world = enter(), { s, save } = world;
     driveTractor(world, [0, -110, Math.PI], [0, 10]);

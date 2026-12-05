@@ -82,10 +82,11 @@ export const TUNING = Object.freeze({
   // has slid short in the ship's hold, so the crates fit behind it (S339); slide, how fast the drawbar slides (per second).
   trailer: { snapOn: 14, offset: 55, stowed: 41, slide: 40, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
     trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: CARGO_SCALE },
-  // The tractor (S218, the old farm's riding mower): where it stands in a new station, how big a solid it is, how fast it drives
+  // The tractor (S218, the old farm's riding mower): how big a solid it is, how near its parking space it snaps onto it when let go
+  // with the Force (S342), how fast it drives
   // (slower than the jeep; it turns as the jeep does, S331), and how near the middle of the trailer's ramp lane it has to be, and
   // how straight, to go up it (S219).
-  tractor: { solid: 30, speed: 170, lane: 12, square: 0.8 },
+  tractor: { solid: 30, snap: 110, speed: 170, lane: 12, square: 0.8 },
   // The trailer's ramp (S219): how long it is, and how fast it swings down or up (per second).
   ramp: { length: 30, swing: 3 },
   // Chopping a tree (S222): how far from it he stands to chop, how long a chop takes (the old farm's), and how far apart its logs fall.
