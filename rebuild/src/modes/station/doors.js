@@ -1,6 +1,7 @@
 // Doors on the station's back wall (S208): one for each game on the old game's title screen, so each can be played while the new game
 // has no levels of its own (for testing; the doors are for other things later). The levels already moved into the new game have
-// their doors on the left wall (S210, NEW_LEVELS), with a glowing frame, and beside them the blue update door (S326).
+// their doors on the back wall too, right of the changing booth (S210, S328, NEW_LEVELS), with a glowing frame, and beside them the blue
+// update door (S326).
 // A tap swings the door open from wherever he stands and he goes
 // (game.visit(level), set by main.js). createDoors(scene, game) gives { nodes, open(node), update(dtMs) }.
 import { modelRoot, place, glow } from '../../kit/paint.js';
@@ -31,7 +32,7 @@ function sign(scene, door, level, mark) {
 }
 
 export function createDoors(scene, game) {
-  const { from, gap, w, h, side } = TUNING.doors, z = TUNING.room.depth / 2 - 12, wall = -TUNING.room.width / 2 + 12;
+  const { from, gap, w, h, fresh: right } = TUNING.doors, z = TUNING.room.depth / 2 - 12;
   let opening = null;
   const door = ([level, color, mark], fresh) => {
     const node = modelRoot('door', scene), M = BABYLON.MeshBuilder;
@@ -54,8 +55,7 @@ export function createDoors(scene, game) {
   });
   const fresh = [...NEW_LEVELS, UPDATE_DOOR].map((level, i) => {
     const node = door(level, true);
-    node.position.set(wall, 0, side - i * gap);
-    node.rotation.y = -Math.PI / 2; // (facing into the room)
+    node.position.set(right + i * gap, 0, z);
     return node;
   });
   const nodes = [...fresh, ...old];

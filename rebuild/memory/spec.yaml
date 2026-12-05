@@ -3158,6 +3158,14 @@ ideas:
     status: raw
     want: "On Android Chrome the game installs as an app (its own icon, opens full screen), not only as a shortcut that opens in Chrome"
     built: "Fixed 2026-12-04 (B56): rebuild/manifest.webmanifest with relative start_url ./?legacy=1, scope ./, fullscreen, 192/512 and maskable icons in assets/icons/, linked from index.html and kept offline by sw.js"
+  - id: S328
+    said: "can you move the two doors on the left to the back wall."
+    date: 2026-12-04
+    area: station
+    kind: change
+    status: raw
+    want: "The farm door and the update door stand on the back wall (right of the changing booth), not the left wall"
+    built: "Moved 2026-12-04: modes/station/doors.js puts NEW_LEVELS and UPDATE_DOOR on the back wall from x = TUNING.doors.fresh (140)"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

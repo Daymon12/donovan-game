@@ -462,3 +462,10 @@ problems:
     sooner: "A test that the game page links a manifest with a name, relative start_url and scope, standalone or fullscreen display, real 192 and 512 png icons and a maskable one, all kept offline by sw.js."
     status: guarded
     guard: 'test: "installable: the game page links a manifest Chrome installs as an app, with its icons kept offline (S327, B56)"'
+  - id: B57
+    date: 2026-12-04
+    step: R6
+    what: "The owner saw the old game's doors gone from the station's back wall on the live site: the page was open at rebuild/ with no ?legacy=1 (the old game's doors only show with it), so the station thought the old game was not beside it."
+    caught_by: owner
+    sooner: "Owner to decide: the rebuild could find the old game beside it by itself instead of trusting the address."
+    status: open
