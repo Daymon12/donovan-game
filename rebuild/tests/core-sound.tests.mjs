@@ -4,7 +4,7 @@
 // and a page with no audio at all never throws.
 import fixture from './helpers/fixture.cjs';
 import { createSound, FILES } from '../src/core/sound.js';
-import { loadBytes, loadBlob } from '../src/core/assets.js';
+import { loadBytes, loadBlob, oldGameBeside } from '../src/core/assets.js';
 
 const { run, assert } = fixture;
 
@@ -80,5 +80,18 @@ run({
     const m = sound.music('assets/audio/music.mp3');
     m.volume(0.1);
     m.stop();
+  },
+  'assets: the old game is found beside the rebuild by its page title, and a missing, broken or slow one is not there (S330)': async () => {
+    const page = (status, text, wait = 0) => async url => {
+      page.asked = url;
+      await new Promise(r => setTimeout(r, wait));
+      return { ok: status === 200, text: async () => text };
+    };
+    assert.equal(await oldGameBeside(page(200, "<title>Donovan's Games</title>")), true);
+    assert.equal(page.asked, '../index.html', 'it looks one folder up');
+    assert.equal(await oldGameBeside(page(200, '<title>Something else</title>')), false, 'another page up there');
+    assert.equal(await oldGameBeside(page(404, '')), false, 'nothing there (the rebuild moved on its own)');
+    assert.equal(await oldGameBeside(async () => { throw Error('offline'); }), false, 'no internet');
+    assert.equal(await oldGameBeside(page(200, "<title>Donovan's Games</title>", 200), 20), false, 'too slow: the game starts anyway');
   },
 });

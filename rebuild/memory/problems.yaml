@@ -467,8 +467,9 @@ problems:
     step: R6
     what: "The owner saw the old game's doors gone from the station's back wall on the live site: the page was open at rebuild/ with no ?legacy=1 (the old game's doors only show with it), so the station thought the old game was not beside it."
     caught_by: owner
-    sooner: "Owner to decide: the rebuild could find the old game beside it by itself instead of trusting the address."
-    status: open
+    sooner: "A start-up test with no ?legacy=1 and the old game beside it; the owner chose (S330) that the station finds the old game itself."
+    status: guarded
+    guard: 'test: "the doors to the old levels show with ?legacy=1 or when the old game was found beside it, and not otherwise (S330)"'
   - id: B58
     date: 2026-12-04
     step: R6

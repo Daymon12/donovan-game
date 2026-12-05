@@ -29,14 +29,14 @@ run({
     assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).wallet.stars, 5);
     game.engine.stop();
   },
-  'only the old game entry point enables doors to the old levels': () => {
-    for (const search of ['', '?legacy=1']) {
+  'the doors to the old levels show with ?legacy=1 or when the old game was found beside it, and not otherwise (S330)': () => {
+    for (const [search, beside] of [['', false], ['?legacy=1', false], ['', true]]) {
       const visited = [];
       const page = Object.assign(Object.create(win), { location: { search, assign: url => visited.push(url) } });
-      const game = start(page, doc, { storage: fakeStorage() });
-      assert.equal(game.game.legacyDoors, !!search);
+      const game = start(page, doc, { storage: fakeStorage(), oldGame: beside }), shown = !!search || beside;
+      assert.equal(game.game.legacyDoors, shown);
       game.game.visit('mountain');
-      assert.deepEqual(visited, search ? ['../?play=mountain'] : []);
+      assert.deepEqual(visited, shown ? ['../?play=mountain'] : []);
       game.game.visit('farm');
       assert.equal(game.places.current, 'farm');
       game.engine.stop();

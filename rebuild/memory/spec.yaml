@@ -3174,6 +3174,14 @@ ideas:
     status: raw
     want: "The dock's frame shows steady, with no flickering at its corners"
     built: "Fixed 2026-12-04 (B58): kit/site/scaffold.js legs end inside the deck, rail posts stand in from the rail ends and over the top"
+  - id: S330
+    said: "the doors went away in the back from the old game." Asked whether the station should find the old game by itself so its doors always show: "Yes, always show"
+    date: 2026-12-04
+    area: station
+    kind: fix
+    status: raw
+    want: "The old game's doors always show on the back wall when the old game is beside the rebuild, however the page was opened"
+    built: "Built 2026-12-04 (B57): core/assets.js oldGameBeside looks for ../index.html titled Donovan's Games at start-up (2.5 s at most); main.js shows the doors when found or with ?legacy=1"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

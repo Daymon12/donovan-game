@@ -10,15 +10,17 @@ import { load, write, forget } from './core/save.js';
 import { put } from './core/inventory.js';
 import { createSound } from './core/sound.js';
 import { addAll, FIRST, PLACES } from './shell/place-list.js';
+import { oldGameBeside } from './core/assets.js';
 
-// storage: where the save lives (the browser's own storage when not given; tests pass a fake one).
-export function start(win = window, doc = document, { storage } = {}) {
+// storage: where the save lives (the browser's own storage when not given; tests pass a fake one). oldGame: the old game was found
+// beside the rebuild (S330), so its doors show even when the address has no ?legacy=1.
+export function start(win = window, doc = document, { storage, oldGame = false } = {}) {
   const stage = createStage(win, doc);
   const engine = createEngine(stage);
   // ?reset on the address starts over with a fresh save, straight into the space station (for working on the station's mechanics,
   // S168); the address is put back so a reload does not reset again.
   const query = new URLSearchParams(win.location?.search ?? '');
-  const legacyDoors = query.get('legacy') === '1';
+  const legacyDoors = query.get('legacy') === '1' || oldGame;
   if (query.has('reset')) {
     forget(storage);
     const suffix = legacyDoors ? '?legacy=1' : '';
@@ -30,7 +32,7 @@ export function start(win = window, doc = document, { storage } = {}) {
   const sound = createSound({ win });
   stage.onPress(() => sound.unlock());
   sound.loadAll();
-  // The original game explicitly enables its doors when it launches the rebuild next to it.
+  // The original game's doors: it asks for them (?legacy=1) when it launches the rebuild, or it was found beside it (S330).
   // The update door (S326): keep the save, then reload; the service worker fetches network first, so the newest pushed version loads.
   const visit = level => {
     if (level === 'update') return write(save, storage) && win.location?.reload?.();
@@ -47,8 +49,10 @@ export function start(win = window, doc = document, { storage } = {}) {
   return { stage, engine, places, game };
 }
 
-// The game page only (not the smoke page or tests): start, and register the offline copy.
+// The game page only (not the smoke page or tests): start, and register the offline copy. Without ?legacy=1 it first looks for the
+// old game beside it (S330), so the old game's doors show however the page was opened.
 if (globalThis.document?.getElementById('stage') && !globalThis.document.getElementById('smoke')) {
-  globalThis.rebuild = start();
+  const asked = new URLSearchParams(globalThis.location?.search ?? '').get('legacy') === '1';
+  (asked ? Promise.resolve(false) : oldGameBeside()).then(oldGame => { globalThis.rebuild = start(window, document, { oldGame }); });
   if (globalThis.navigator?.serviceWorker) globalThis.navigator.serviceWorker.register('sw.js');
 }
