@@ -1,12 +1,13 @@
 // The tractor (S218): the old farm's riding mower (src/chickenfarm.js makeAtv, without its little trailer), a vehicle of its own on
-// every landing site. Tap it and he walks over, gets on and drives it like the jeep (tap a spot and it drives there, tap behind it
-// and it backs up); a long press gets off, and on foot a long press lifts it with the Force. It goes into the trailer up the
-// trailer's ramp, driven in from behind (forwards, or backing in), or set on the trailer with the Force (S219), and only into an
-// empty trailer: the trailer carries its four boxes or the tractor (S220). The trailer's side stops it. Driven back down the ramp
-// it is out. Where it is, is the save's (core/tractor.js). createSiteTractor(scene, s, game, walker, jacket) gives its parts.
+// every landing site. Tap it and he walks over, gets on and drives it like the jeep (S331, kit/jeep.js createSteering: tap a spot
+// and it drives there, press and hold and it follows the finger, tap behind it or on its back and it backs up); a long press gets
+// off, and on foot a long press lifts it with the Force. It goes into the trailer up the trailer's ramp, driven in from behind
+// (forwards, or backing in), or set on the trailer with the Force (S219), and only into an empty trailer: the trailer carries its
+// four boxes or the tractor (S220). The trailer's side stops it. Driven back down the ramp it is out. Where it is, is the save's
+// (core/tractor.js). createSiteTractor(scene, s, game, walker, jacket) gives its parts.
 import { modelRoot, place } from '../paint.js';
 import { makePerson } from '../person.js';
-import { createDrive } from '../jeep.js';
+import { createDrive, createSteering } from '../jeep.js';
 import { parkInTrailer, outOfTrailer, placeTractor, tractorIn } from '../../core/tractor.js';
 import { trailerOf } from '../../core/trailer.js';
 import { BED } from './trailer.js';
@@ -82,7 +83,9 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     checking = api.entering = false;
     return ok;
   }
-  const drive = createDrive(node, { canDrive: fits, tuning: { speed: T.speed, turn: T.turnRate } });
+  // It drives and steers the jeep's way (S331): the jeep's turning, at its own slower top speed.
+  const drive = createDrive(node, { canDrive: fits, tuning: { speed: T.speed } });
+  const steering = createSteering(node, drive, { rear: HALF.l * k, l: 2 * HALF.l * k });
   // Where it is on the floor, in the trailer or not.
   function position() {
     const turn = parked();
@@ -151,10 +154,9 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
       return true;
     },
     steer(point) {
-      if (!driving) return;
-      const ahead = (point.x - node.position.x) * Math.sin(node.rotation.y) + (point.z - node.position.z) * Math.cos(node.rotation.y);
-      drive.goTo(point, { reverse: ahead < -8 });
+      if (driving) steering.steer(point);
     },
+    reverseFromTail: point => driving && steering.reverseFromTail(point), // (a tap on its back backs it up, as on the jeep)
     // He gets off where it stands: still on the bed, it stays in the trailer.
     leave() {
       if (!driving) return;
@@ -207,12 +209,14 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
   return api;
 }
 
-// A tap on the tractor walks him over and he gets on; a long press gets off, or on foot lifts it with the Force.
+// A tap on the tractor walks him over and he gets on; driving it, a tap on its back backs it up (S331); a long press gets off,
+// or on foot lifts it with the Force.
 export function addTractorTaps({ s, walker, on, force }) {
   const kit = s.tractor;
   on('tractor', {
-    tap: () => {
-      if (kit.driving || s.jeepKit.driving) return undefined;
+    tap: ({ point }) => {
+      if (kit.driving) return kit.reverseFromTail(point) || undefined;
+      if (s.jeepKit.driving) return undefined;
       return walker.goTo(kit.position(), () => kit.board());
     },
     hold: ({ gesture }) => (kit.driving ? kit.leave() : force.begin({ kind: 'tractor', node: kit.node }, gesture)),

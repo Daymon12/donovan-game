@@ -170,6 +170,26 @@ export function makeJeep(scene, { paint = 'green', gunner = true, chicken } = {}
   return jeep;
 }
 
+// How the driver steers a vehicle (S331: the jeep's way, which the tractor shares): steer(point) drives there, backing up to a
+// point behind it; reverseFromTail(point) backs it up when the point is on its back (S161) and says whether it did. node faces +z;
+// size: { rear, l }, how far its back is behind its middle and its length, in world units.
+export function createSteering(node, drive, size) {
+  const forward = point => {
+    const { x, z } = node.position, heading = node.rotation.y;
+    return (point.x - x) * Math.sin(heading) + (point.z - z) * Math.cos(heading);
+  };
+  const steer = point => drive.goTo(point, { reverse: forward(point) < -8 });
+  return {
+    steer,
+    reverseFromTail(point) {
+      if (!point || forward(point) > -size.rear * 0.4) return false;
+      const { x, z } = node.position, yaw = node.rotation.y, distance = size.l * 0.6;
+      steer({ x: x - Math.sin(yaw) * distance, z: z - Math.cos(yaw) * distance });
+      return true;
+    },
+  };
+}
+
 // Drives a jeep node over the floor. blockers: kit/collide.js (optional). Returns goTo(point), stop(), update(dtMs) and what it
 // is doing (moving, speed, heading). It turns toward the point (the shortest way round) and speeds up, slowing as it gets near;
 // at the point, or when it hits something, it brakes to a stop. A new goTo replaces the last. Faces +z at heading 0.

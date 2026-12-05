@@ -9,7 +9,7 @@
 // is the walker as the controls should see it, steering the jeep while he drives. The chicken shoots the station's targets
 // (targets.js): the nearest, or the one he tapped (gun.focus(target), S185). Out of the jeep, the chicken follows him once he walks
 // off (follower.js, S186), and hops back in when he comes back or gets in.
-import { makeJeep, createDrive, SIZE, DOORS } from '../jeep.js';
+import { makeJeep, createDrive, createSteering, SIZE, DOORS } from '../jeep.js';
 import { createSeats } from '../jeep-seats.js';
 import { createJeepGun } from '../jeep-gun.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
@@ -28,7 +28,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     return corners.every(([u, v]) => !s.blockers.blocked(x + c * u + t * v, z - t * u + c * v))
       && (s.trailer?.canTowAt(x, z, heading) ?? true);
   };
-  const drive = createDrive(jeep, { canDrive });
+  const drive = createDrive(jeep, { canDrive }), steering = createSteering(jeep, drive, SIZE);
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)
   const seats = createSeats({ overflow: rider => s.jeepFlock?.overflow(rider) });
   const HEN = { kind: 'chicken', trained: own().soldier, rank: chickenRank(own()) };
@@ -43,10 +43,6 @@ export function createStationJeep(scene, s, walker, jacket) {
   const gun = createJeepGun(scene, jeep, { targets: () => s.targets?.list() ?? [] });
   const chickenDrives = () => driving && seats.rider('driver')?.kind === 'chicken';
   const shooting = () => driving && seat === 'gunner' && seats.shoots(); // (he is on the gun and someone drives: a hold fires)
-  const forward = point => {
-    const { x, z } = jeep.position, heading = jeep.rotation.y;
-    return (point.x - x) * Math.sin(heading) + (point.z - z) * Math.cos(heading);
-  };
   // He cannot walk through the jeep, and the jeep does not stop itself while he drives it.
   const away = () => driving || api.floating || !!api.park?.busy; // (it is not in the way of itself while it moves)
   s.blockers.add({ get x() { return jeep.position.x; }, get z() { return jeep.position.z; }, r: at.solid, h: 60, open: away });
@@ -80,13 +76,10 @@ export function createStationJeep(scene, s, walker, jacket) {
     },
     steer(point) {
       if (api.park.busy || s.exiting || (seat !== 'driver' && !chickenDrives())) return;
-      drive.goTo(point, { reverse: forward(point) < -8 });
+      steering.steer(point);
     },
     reverseFromTail(point) {
-      if (!point || forward(point) > -SIZE.rear * 0.4) return false;
-      const { x, z } = jeep.position, yaw = jeep.rotation.y, distance = SIZE.l * 0.6;
-      api.steer({ x: x - Math.sin(yaw) * distance, z: z - Math.cos(yaw) * distance });
-      return true;
+      return !api.park.busy && !s.exiting && seat === 'driver' && steering.reverseFromTail(point);
     },
     board() {
       api.park?.leaveSquare();
@@ -130,18 +123,20 @@ export function createStationJeep(scene, s, walker, jacket) {
       }
     },
   };
-  // The walker as the controls see it: while he drives, a place to go and a finger held both steer the jeep; on the gun with
+  // The walker as the controls see it: while he drives, a place to go and a finger held both steer the jeep (or the tractor, S331); on the gun with
   // the chicken driving, a finger held fires the gun at it instead (S183), until it lets go.
   const pilot = Object.create(walker);
   Object.assign(pilot, {
     goTo: (point, arrive, via) => {
       if (shooting()) return gun.hold(point);
+      if (s.tractor?.driving) return s.tractor.steer(point); // (the tractor steers the jeep's way, S331)
       return driving ? api.steer(point) : walker.goTo(point, arrive, via);
     },
     jetpack: on => (driving ? null : walker.jetpack(on)),
     release: () => gun.release(),
   });
-  Object.defineProperty(pilot, 'walking', { get: () => (driving ? drive.moving : walker.walking) });
+  const tractorMoving = () => (s.tractor?.driving ? s.tractor.drive.moving : walker.walking);
+  Object.defineProperty(pilot, 'walking', { get: () => (driving ? drive.moving : tractorMoving()) });
   api.pilot = pilot;
   return api;
 }

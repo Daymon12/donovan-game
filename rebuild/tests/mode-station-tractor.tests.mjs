@@ -3,6 +3,7 @@
 import { run, assert, enter, newSave, home, TUNING } from './helpers/station-world.mjs';
 import { trailerOf, packTrailer } from '../src/core/trailer.js';
 import { parkInTrailer, tractorIn } from '../src/core/tractor.js';
+import { TUNING as JEEP } from '../src/kit/jeep.js';
 
 const step = (place, count = 420) => { for (let i = 0; i < count; i++) place.update(16); };
 
@@ -21,7 +22,41 @@ function driveTractor({ s, place }, [lx, lz, turn], [tx, tz], frames = 420) {
   step(place, frames);
 }
 
+// A finger held on the floor at (x, z), then slid to each next spot (S331: the controls see it like the jeep's).
+function holdFloor({ s, scene, place }, spots) {
+  const floor = scene.meshes.find(m => m.name === 'floor');
+  spots.forEach(([x, z], i) => {
+    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } };
+    s.actions.handle({ type: i ? 'holdMove' : 'hold', x: 5, y: 5 });
+    step(place, 90);
+  });
+  s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+}
+
 run({
+  'he steers the tractor like the jeep: a press and hold on the floor drives it to the finger and it follows the finger (S331)': () => {
+    const world = enter(), { s } = world, { x, z } = s.tractor.node.position;
+    s.tractor.board();
+    holdFloor(world, [[x, z + 160], [x + 160, z + 160]]);
+    assert.equal(s.tractor.driving, true, 'a hold on the floor does not get him off');
+    assert.ok(s.tractor.node.position.z > z + 60, 'it drove towards the finger');
+    assert.ok(s.tractor.node.position.x > x + 20, 'and turned after it as it slid');
+  },
+  'a tap on the back of the tractor backs it up, as on the jeep (S331, S161)': () => {
+    const { s, tap } = enter(), { x, z } = s.tractor.node.position;
+    s.tractor.board();
+    tap(s.tractor.node, { x, y: 10, z: z - 20 });
+    assert.equal(s.tractor.driving, true);
+    assert.ok(s.tractor.node.position.z < z - 15, 'it backed up');
+    assert.ok(Math.abs(s.tractor.node.rotation.y) < 0.01, 'still facing the same way');
+  },
+  'the tractor turns as quickly as the jeep (S331)': () => {
+    const { s, place } = enter(), { x, z } = s.tractor.node.position;
+    s.tractor.board();
+    s.tractor.steer({ x: x + 200, z });
+    step(place, 10);
+    assert.ok(Math.abs(s.tractor.node.rotation.y - JEEP.turn * 0.16) < 1e-6, `turned ${s.tractor.node.rotation.y}`);
+  },
   'a new player finds the tractor parked in the station, and the trailer has a ramp down at its back (S218, S219)': () => {
     const { s, save, scene } = enter();
     assert.equal(s.tractor.node.kind, 'tractor');
