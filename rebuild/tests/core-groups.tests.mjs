@@ -42,7 +42,7 @@ run({
   },
   'vehicles hold the ship, jeep, tractor and trailer, each lifted by the Force; the turret is a ship weapon that shoots (S295)': () => {
     assert.deepEqual(membersOf('vehicle').sort(), ['jeep', 'ship', 'tractor', 'trailer']);
-    for (const kind of membersOf('vehicle')) assert.deepEqual(standardsOf(kind), ['lift'], kind);
+    for (const kind of membersOf('vehicle')) assert.deepEqual(standardsOf(kind), ['lift', 'parks'], kind); // (S340)
     assert.deepEqual(membersOf('ship-weapon'), ['turret']);
     assert.deepEqual(standardsOf('turret'), ['shoots']);
     assert.ok(!can('ship', 'dirt'), 'a vehicle is not a building');

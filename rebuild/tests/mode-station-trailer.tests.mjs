@@ -190,17 +190,19 @@ run({
     const reopened = enter(structuredClone(save));
     assert.deepEqual(reopened.s.trailer.position(), s.trailer.position());
   },
-  'the two station parking pads rotate independently and the ship ramp pads stay fixed': () => {
+  'the station parking pads rotate independently and the ship ramp pads stay fixed': () => {
     const { s, save, place, gesture, moveTo, emblem, byKind } = enter();
     const shipPads = [s.layout.jeepSpot(), s.layout.trailerSpot()];
     assert.ok(s.trailer.park('station'));
     s.jeepKit.park.put(s.layout.jeepSpot('station'));
-    const destinations = [{ x: 420, z: -385 }, { x: 300, z: -360 }];
-    for (const [i, pad] of byKind('parking-pad').entries()) {
+    const destinations = { 'station-tractor-parking': { x: 180, z: -380 }, 'station-jeep-parking': { x: 420, z: -385 },
+      'station-trailer-parking': { x: 300, z: -360 } }; // (the tractor's first, out of the jeep's way, S340)
+    const pads = Object.keys(destinations).map(id => byKind('parking-pad').find(pad => pad.parkingId === id));
+    for (const pad of pads) {
       gesture('hold', pad);
       assert.ok(s.force.active && emblem('rotate') && emblem('confirm'));
       fire(emblem('rotate'), 'click');
-      const { x, z } = destinations[i];
+      const { x, z } = destinations[pad.parkingId];
       moveTo(pad, x, z);
       fire(emblem('confirm'), 'click');
       step(place, 3);

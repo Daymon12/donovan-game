@@ -28,6 +28,19 @@ const turning = (s, node) => (node === s.scaffold?.root ? s.ship : node);
 const flat = p => [Math.round(p.x), Math.round(p.z)];
 
 run({
+  'every vehicle has its own parking space in the station, on the floor and clear of the rest (S340)': () => {
+    const { s } = enter();
+    assert.ok(membersOf('vehicle').every(kind => can(kind, 'parks')));
+    const spots = membersOf('vehicle').map(kind => [kind, s.layout.parkingOf(kind)]);
+    for (const [kind, spot] of spots) {
+      assert.ok(spot && spot.w > 0 && spot.d > 0, `${kind}: has a parking space`);
+      for (const [other, there] of spots) {
+        if (other === kind) continue;
+        const apart = Math.abs(spot.x - there.x) >= (spot.w + there.w) / 2 || Math.abs(spot.z - there.z) >= (spot.d + there.d) / 2;
+        assert.ok(apart, `${kind}'s space is clear of the ${other}'s`);
+      }
+    }
+  },
   'every building in the station is lifted by the Force and turned with the rotate emblem (G29)': () => {
     for (const kind of membersOf('building').filter(inStation)) {
       const { s, gesture, emblem } = withStorage(), node = nodeOf(s, kind);

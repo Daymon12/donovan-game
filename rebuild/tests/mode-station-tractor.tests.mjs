@@ -60,7 +60,8 @@ run({
   'a new player finds the tractor parked in the station, and the trailer has a ramp down at its back (S218, S219)': () => {
     const { s, save, scene } = enter();
     assert.equal(s.tractor.node.kind, 'tractor');
-    assert.deepEqual([s.tractor.node.position.x, s.tractor.node.position.z], [TUNING.tractor.x, TUNING.tractor.z]);
+    const pad = s.layout.parkingOf('tractor');
+    assert.deepEqual([s.tractor.node.position.x, s.tractor.node.position.z], [pad.x, pad.z], 'on its own parking space (S340)');
     assert.deepEqual(home.homeOf(save).tractor, { at: null });
     assert.ok(scene.meshes.some(m => m.name === 'mower-seat'), 'it is the old farm\'s riding mower');
     assert.ok(scene.meshes.some(m => m.name === 'trailer-ramp'));
@@ -82,6 +83,18 @@ run({
     assert.equal(s.tractor.driving, true, 'he is still driving');
     const p = s.tractor.node.position, end = onTrailer(s, 120, 70);
     assert.ok(Math.hypot(p.x - end.x, p.z - end.z) < 20, 'it drove on past');
+  },
+  "a tap on the tractor's parking space drives it back there and parks it, and the save keeps it there (S340)": () => {
+    const { s, save, place, tap } = enter(), pad = s.layout.parkingOf('tractor');
+    s.tractor.board();
+    s.tractor.steer({ x: pad.x - 200, z: pad.z + 150 });
+    step(place, 300);
+    s.tractor.leave();
+    assert.ok(Math.hypot(s.tractor.node.position.x - pad.x, s.tractor.node.position.z - pad.z) > 100, 'driven off it');
+    tap(s.parkingPads.nodeOf('tractor'), { x: pad.x, y: 0, z: pad.z });
+    step(place, 600);
+    assert.ok(Math.hypot(s.tractor.node.position.x - pad.x, s.tractor.node.position.z - pad.z) < 2, 'back on its space');
+    assert.deepEqual(home.homeOf(save).tractor, { at: null }, 'saved as on its own space');
   },
   'backing it up the ramp parks it too, facing out (S219)': () => {
     const world = enter(), { s, save } = world;

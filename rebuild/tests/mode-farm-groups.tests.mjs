@@ -34,6 +34,16 @@ function withStorage() {
 const stored = (s, item) => storagesOf(s.station)[0].slots[0].item === item ? storagesOf(s.station)[0].slots[0].count : 0;
 
 run({
+  'every vehicle has its own parking space on chicken planet too, clear of the trees (S340)': () => {
+    const { s } = visit();
+    for (const kind of membersOf('vehicle')) {
+      assert.ok(can(kind, 'parks'), `${kind}: vehicles park`);
+      const spot = s.layout.parkingOf(kind);
+      assert.ok(spot && spot.w > 0 && spot.d > 0, `${kind}: has a parking space`);
+      const room = s.vehicleRoom(spot.x, spot.z, 0, { half: spot.w / 2, front: spot.d / 2, rear: spot.d / 2 }); // (w, d: as it lies)
+      assert.ok(room, `${kind}: its space is clear of the woods`);
+    }
+  },
   'on the planet every workshop stands with its workbench: the dock its bench, the barn its own spots in front of its door (S271, S312)': () => {
     for (const kind of membersOf('workshop')) {
       const world = withFarm(), { s } = world, node = { scaffold: s.scaffold?.root }[kind] ?? s.placed.nodes().find(n => n.kind === kind);

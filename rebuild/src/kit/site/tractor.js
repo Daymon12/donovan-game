@@ -11,6 +11,7 @@ import { createDrive, createSteering } from '../jeep.js';
 import { parkInTrailer, outOfTrailer, placeTractor, tractorIn } from '../../core/tractor.js';
 import { trailerOf } from '../../core/trailer.js';
 import { BED } from './trailer.js';
+import { createGrid } from '../grid.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.tractor, RAMP = TUNING.ramp.length;
@@ -56,7 +57,8 @@ function seatDriver(scene, node, k) {
 
 export function createSiteTractor(scene, s, game, walker, jacket) {
   const { save, station } = s, node = makeTractor(scene), k = s.jeepKit.jeep.scaling.x, driver = seatDriver(scene, node, k);
-  let driving = false, floating = false, checking = false;
+  let driving = false, floating = false, checking = false, homing = 0; // (homing: ms left driving itself to its space, S340)
+  const pad = () => s.layout.parkingOf('tractor'), outline = createGrid(scene, 'tractorSquare');
   const trailer = () => trailerOf(save, station), parked = () => tractorIn(trailer());
   const here = () => !!station.tractor || !!parked();
   // A point on the floor in the trailer's own frame (trailer units, z towards its drawbar), with the trailer's turn.
@@ -95,7 +97,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
   }
   function pose() {
     node.setEnabled(here());
-    if (!here() || driving || floating) return;
+    if (!here() || driving || floating || homing) return;
     const inside = parked();
     if (inside) {
       node.parent = s.trailer.node;
@@ -104,7 +106,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
       node.scaling.setAll(1);
       return;
     }
-    const at = station.tractor.at ?? T;
+    const at = station.tractor.at ?? pad(); // (at null: on its own parking space, S340)
     node.parent = null;
     node.scaling.setAll(k);
     node.rotation.x = 0;
@@ -134,6 +136,17 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     const p = node.position, yaw = node.rotation.y; // (he climbs off on its left)
     s.player.position.set(p.x - Math.cos(yaw) * T.solid * 1.6, 0, p.z + Math.sin(yaw) * T.solid * 1.6);
     s.player.setEnabled(true);
+  }
+  // Driving itself to its space: once there, or when its time is up, it stands square on it.
+  function home(dtMs) {
+    if (!driving) drive.update(dtMs);
+    homing = Math.max(0, homing - dtMs);
+    if (drive.moving && homing) return;
+    homing = 0;
+    const to = pad();
+    drive.place(to.x, to.z, to.turn);
+    placeTractor(save, station, null);
+    game.keep();
   }
   s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: T.solid, h: 40,
     open: () => checking || floating || !here() || !!parked() });
@@ -188,7 +201,18 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
       floating = false;
       pose();
     },
+    // A tap on its parking space (S340): it drives itself there (with him in it, if he is) and parks, its place saved as its own space.
+    toPad() {
+      if (floating || !station.tractor || parked()) return false;
+      const to = pad();
+      homing = 2000 + (1000 * Math.hypot(to.x - node.position.x, to.z - node.position.z)) / T.speed;
+      drive.goTo(to);
+      return true;
+    },
     update(dtMs) {
+      if (homing) home(dtMs);
+      if (s.parkingPads?.moving(`station-tractor-parking`)) outline.hide();
+      else outline.show([{ ...pad(), bad: false }]);
       if (driving) {
         drive.update(dtMs);
         const p = ride(), facing = Math.cos(node.rotation.y - p.turn);

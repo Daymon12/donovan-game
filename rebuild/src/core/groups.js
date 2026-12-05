@@ -13,6 +13,7 @@
 // what it sees and wanders when there is nothing (S284, S286); keep: it is saved on the planet where it stands.
 // dirt: it is built and set down only on dirt (S298, G31): over grass, trees or the stream its squares show red and nothing is built
 // (a place with no land, the station's floor, is all floor). A vehicle (the ship, jeep, tractor, trailer) is lifted by the Force.
+// parks: a vehicle has its own parking space at every place the ship takes it, the station and each planet's site (S340).
 // damage: it has a life by its size that enemies' weapons take down, and at none it blows up and is gone (S289, S307, core/damage.js).
 // shoots: a ship weapon rides on the flying ship and shoots by itself at every enemy in range, or at the one tapped (S295, S296).
 // A crop (S313, S314): plant: planted only on dirt, a square at a time, by a seed bag the Force drags over it; water: it grows only
@@ -23,7 +24,7 @@
 export const GROUPS = Object.freeze({
   building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage']) }),
   workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
-  vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift']) }),
+  vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift', 'parks']) }),
   'ship-weapon': Object.freeze({ parent: null, can: Object.freeze(['shoots']) }),
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
   enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),

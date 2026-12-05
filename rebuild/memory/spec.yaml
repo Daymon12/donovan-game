@@ -3257,6 +3257,14 @@ ideas:
     kind: rule
     status: raw
     want: "Every vehicle that travels (jeep, trailer, tractor) has its own parking space at every place the ship can take it (the station and each planet's landing site); the tractor gets one"
+    built: "Built 2026-12-04 (owner said yes to the group change): core/groups.js vehicle standard parks; kit/site/layout.js parkingOf(kind) and a third pad station-tractor-parking on every site; a tap on it drives the tractor home (kit/site/tractor.js toPad); tests walk every vehicle in the station and on chicken planet"
+  - id: S341
+    said: "also you should be able to use the force if you are in a vehicle. like the jeep or tractor."
+    date: 2026-12-04
+    area: station
+    kind: feature
+    status: raw
+    want: "While he drives the jeep or the tractor he can still use the Force: a long press on something else lifts it, from the seat"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

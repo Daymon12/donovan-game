@@ -38,6 +38,7 @@ export const TUNING = Object.freeze({
   jeep: { solid: 40, exit: 60, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
   stationParking: { x: -52, z: -100, turn: 0 },
   trailerParking: { x: 72, z: -260, turn: 0, w: 84, d: 84 },
+  tractorParking: { x: 300, z: -380, turn: 0, w: 70, d: 72 }, // (the tractor's own space, S340)
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
   hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 1, henColumns: 5, henGap: 14, henScale: 0.48 },
@@ -84,7 +85,7 @@ export const TUNING = Object.freeze({
   // The tractor (S218, the old farm's riding mower): where it stands in a new station, how big a solid it is, how fast it drives
   // (slower than the jeep; it turns as the jeep does, S331), and how near the middle of the trailer's ramp lane it has to be, and
   // how straight, to go up it (S219).
-  tractor: { x: 330, z: -380, turn: 0, solid: 30, speed: 170, lane: 12, square: 0.8 },
+  tractor: { solid: 30, speed: 170, lane: 12, square: 0.8 },
   // The trailer's ramp (S219): how long it is, and how fast it swings down or up (per second).
   ramp: { length: 30, swing: 3 },
   // Chopping a tree (S222): how far from it he stands to chop, how long a chop takes (the old farm's), and how far apart its logs fall.

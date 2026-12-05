@@ -11,10 +11,12 @@ import { BAY } from '../ship/hangar.js';
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;
 const cos = t => Math.round(Math.cos(t)), sin = t => Math.round(Math.sin(t)); // (exact for quarter-turns)
-export const PARKING_IDS = ['station-jeep-parking', 'station-trailer-parking'];
-const { jeep: JEEP, trailerParking: TRAILER } = TUNING;
+// The vehicles' parking spaces (S340): the jeep's, the trailer's and the tractor's, in that order. A vehicle's is `station-<kind>-parking`.
+export const PARKING_IDS = ['station-jeep-parking', 'station-trailer-parking', 'station-tractor-parking'];
+const { jeep: JEEP, trailerParking: TRAILER, tractorParking: TRACTOR } = TUNING;
+const PARKING = { [PARKING_IDS[0]]: { ...TUNING.stationParking, w: JEEP.spotW, d: JEEP.spotD }, [PARKING_IDS[1]]: TRAILER, [PARKING_IDS[2]]: TRACTOR };
 const jeepMid = h => -(h / 2 + TUNING.slots.ramp + JEEP.spotGap + JEEP.spotD / 2);
-const parkingDims = id => id === PARKING_IDS[0] ? { w: JEEP.spotW, d: JEEP.spotD } : { w: TRAILER.w, d: TRAILER.d };
+const parkingDims = id => ({ w: PARKING[id].w, d: PARKING[id].d });
 const parkingDefault = (id, h) => ({ x: 0, z: jeepMid(h) - (id === PARKING_IDS[0] ? 0 : JEEP.spotD / 2 + JEEP.spotGap + TRAILER.d / 2), turn: 0 });
 const contains = (box, point, margin) => Math.abs(point.x - box.x) <= box.w / 2 + margin && Math.abs(point.z - box.z) <= box.d / 2 + margin;
 const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.z - b.z) < (a.d + b.d) / 2;
@@ -106,19 +108,21 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
       return where === 'station' ? L.parkingSpot(PARKING_IDS[0]) : shipParking(PARKING_IDS[0]);
     },
     trailerSpot: (where = 'ship') => where === 'station' ? L.parkingSpot(PARKING_IDS[1]) : shipParking(PARKING_IDS[1]),
-    parkingSpot: id => parkingBox(id, station.layout?.[id] ?? (id === PARKING_IDS[0] ? TUNING.stationParking : TRAILER)),
+    parkingSpot: id => parkingBox(id, station.layout?.[id] ?? PARKING[id]),
+    // Where a vehicle kind parks here (S340): its own parking space, or the spot it stands on in the layout (the ship).
+    parkingOf: kind => (PARKING[`station-${kind}-parking`] ? L.parkingSpot(`station-${kind}-parking`) : L.has(kind) ? L.box(kind) : null),
     parkingBox,
     parkingFits(id, at) {
       const mine = parkingBox(id, at);
       if (!within(mine)) return false;
-      const other = PARKING_IDS.find(key => key !== id), { w, h } = shipSize();
+      const others = PARKING_IDS.filter(key => key !== id).map(L.parkingSpot), { w, h } = shipSize();
       const ship = L.get('ship'), odd = sin(ship.turn) !== 0;
       const body = { ...ship, w: odd ? h : w, d: odd ? w : h };
       const ramp = L.local('ship', [0, -(h + TUNING.slots.ramp) / 2]);
       const rampW = BAY.w * TUNING.ship.cell / 40, rampD = TUNING.slots.ramp;
       const cargo = (p, size) => ({ ...p, w: size, d: size });
       const slots = Array.from({ length: slotCount() }, (_, i) => cargo(L.slot(i), TUNING.slots.pad));
-      const occupied = [L.parkingSpot(other), L.jeepSpot(), L.trailerSpot(), body,
+      const occupied = [...others, L.jeepSpot(), L.trailerSpot(), body,
         { ...ramp, w: odd ? rampD : rampW, d: odd ? rampW : rampD }, ...slots, ...ids.filter(id => id !== 'ship').map(id => L.box(id))];
       return occupied.every(box => !overlaps(mine, box));
     },
@@ -156,7 +160,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     clear(id, mine) {
       const apart = (a, b) => Math.abs(a.x - b.x) >= (a.w + b.w) / 2 + 16 || Math.abs(a.z - b.z) >= (a.d + b.d) / 2 + 16;
       if (!within(mine)) return false;
-      const others = [L.jeepSpot('station'), L.trailerSpot('station'), ...ids.filter(other => other !== id).map(other => L.box(other))];
+      const others = [...PARKING_IDS.map(L.parkingSpot), ...ids.filter(other => other !== id).map(other => L.box(other))];
       return others.every(other => apart(mine, other));
     },
     // The squares of the placement grid for building id if it stood at `at` (S130): exactly the floor it would take up, cut into
