@@ -114,6 +114,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     },
     update(dtMs) {
       const before = { x: jeep.position.x, z: jeep.position.z };
+      if (drive.reversing && s.trailer?.jackknifed) drive.halt(); // (the trailer jackknifed: it stops backing up, S332)
       drive.update(dtMs);
       gun.auto = seats.rider('gunner')?.kind === 'chicken' && seats.shoots(); // (the chicken on the gun shoots by itself)
       gun.update(dtMs);

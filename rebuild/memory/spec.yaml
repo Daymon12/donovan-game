@@ -3190,6 +3190,14 @@ ideas:
     status: raw
     want: "The tractor drives and steers the way the jeep does: tap a spot and it drives there, press and hold and it follows the finger, tap its back to back up, turning as quickly as the jeep"
     built: "Built 2026-12-04: kit/jeep.js createSteering is the jeep's steering, shared by the jeep (kit/site/jeep.js) and the tractor (kit/site/tractor.js); the jeep's pilot steers the tractor with a held finger; the tractor turns at the jeep's rate, at its own slower top speed"
+  - id: S332
+    said: "when backing up with the jeep and the trailer is on. if it gets jacked knife it should stop the jeep. right now the jeep just backs up."
+    date: 2026-12-04
+    area: station
+    kind: fix
+    status: raw
+    want: "Backing up with the trailer hitched, the jeep stops when the trailer jackknifes (swings as far as its hitch lets it), instead of backing on"
+    built: "Built 2026-12-04: kit/site/trailer.js jackknifed (towing and swung to its hitch's limit); kit/site/jeep.js halts the drive (kit/jeep.js halt) while it backs up jackknifed; driving forwards pulls it straight again"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

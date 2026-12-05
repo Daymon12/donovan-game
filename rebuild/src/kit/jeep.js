@@ -213,8 +213,16 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
       goal = null;
       coasting = true;
     },
+    // Stops it at once, where it is (a trailer jackknifed behind it, S332).
+    halt() {
+      goal = null;
+      speed = 0;
+    },
     get moving() {
       return !!goal || speed > 1;
+    },
+    get reversing() {
+      return gear < 0 && (!!goal || speed > 1);
     },
     get speed() {
       return speed;

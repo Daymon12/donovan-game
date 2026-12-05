@@ -198,6 +198,8 @@ export function createStationTrailer(scene, s, game) {
       return changed(save.hands ? packTrailer(save, station) : unpackTrailer(save, station, i));
     },
     get bend() { return bend; },
+    // Swung round as far as its hitch lets it (S332): backing on would push it sideways, so the jeep stops.
+    get jackknifed() { return towing() && !floating && Math.abs(bend) >= BEND - 0.01; },
     update() {
       autoHitch();
       drag(gap(previous, jeep.position));

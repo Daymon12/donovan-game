@@ -29,6 +29,25 @@ function driveUpToTrailer(s) {
 }
 
 run({
+  'backing up with the trailer on, the jeep stops when the trailer jackknifes, and does not back on (S332)': () => {
+    const { s, place } = enter(), kit = s.jeepKit;
+    driveUpToTrailer(s);
+    assert.ok(s.trailer.hitch());
+    kit.drive.place(0, -150, 0);
+    step(place, 2);
+    const back = () => kit.steer({ x: kit.jeep.position.x + 150, z: kit.jeep.position.z - 40 }); // (behind it and to the side)
+    for (let i = 0; i < 40 && Math.abs(s.trailer.bend) < 1.05; i++) { back(); step(place, 10); }
+    assert.ok(Math.abs(s.trailer.bend) >= 1.05, 'it jackknifed: ' + s.trailer.bend);
+    step(place, 5);
+    const at = { x: kit.jeep.position.x, z: kit.jeep.position.z };
+    assert.equal(kit.drive.moving, false, 'the jeep stopped');
+    back();
+    step(place, 60);
+    assert.ok(Math.hypot(kit.jeep.position.x - at.x, kit.jeep.position.z - at.z) < 3, 'backing again, it stays stopped');
+    kit.steer({ x: kit.jeep.position.x, z: kit.jeep.position.z + 200 });
+    step(place, 60);
+    assert.ok(kit.jeep.position.z > at.z + 20, 'it drives forwards out of it');
+  },
   'a jeep and trailer put on the ship squares snap together, and stay apart if unhitched there (S209)': () => {
     const { s, place } = enter();
     s.trailer.park('ship');
