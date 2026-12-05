@@ -3166,6 +3166,14 @@ ideas:
     status: raw
     want: "The farm door and the update door stand on the back wall (right of the changing booth), not the left wall"
     built: "Moved 2026-12-04: modes/station/doors.js puts NEW_LEVELS and UPDATE_DOOR on the back wall from x = TUNING.doors.fresh (140)"
+  - id: S329
+    said: "the corners of the dock are flickering."
+    date: 2026-12-04
+    area: station
+    kind: fix
+    status: raw
+    want: "The dock's frame shows steady, with no flickering at its corners"
+    built: "Fixed 2026-12-04 (B58): kit/site/scaffold.js legs end inside the deck, rail posts stand in from the rail ends and over the top"
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"

@@ -8,6 +8,7 @@ import { run, assert, TUNING, enter, newSave, home, createLayout, fire } from '.
 import { SIZE } from '../src/kit/jeep.js';
 import { BAY } from '../src/kit/ship/hangar.js';
 import { HEIGHT } from '../src/kit/person.js';
+import { makeDockFrame } from '../src/kit/site/built-docks.js';
 
 run({
   'the scaffold replaces the wall deck and its railings and catwalk share the ship pose (S141)': () => {
@@ -736,5 +737,24 @@ run({
     assert.deepEqual([jeep.position.x, jeep.position.z], at, 'on the gun a tap on the floor does not drive it');
     gesture('hold', jeep);
     assert.equal(kit.driving, false, 'a long press jumps out, from either seat');
+  },
+  'no two parts of the dock frame share a face in different colours, so its corners never flicker (S329, B58)': () => {
+    const scene = new BABYLON.Scene(new BABYLON.Engine()), root = makeDockFrame(scene);
+    const boxes = scene.meshes.filter(m => m.parent === root && m.opts?.width).map(m => {
+      const { x, y, z } = m.position, { width: w, height: h, depth: d } = m.opts;
+      return { m: m.material, lo: [x - w / 2, y - h / 2, z - d / 2], hi: [x + w / 2, y + h / 2, z + d / 2] };
+    });
+    const near = (a, b) => Math.abs(a - b) < 1e-6, clash = [];
+    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
+      if (a.m === b.m) continue;
+      for (let ax = 0; ax < 3; ax++) {
+        const others = [0, 1, 2].filter(k => k !== ax);
+        const overlap = others.every(k => Math.min(a.hi[k], b.hi[k]) - Math.max(a.lo[k], b.lo[k]) > 1e-6);
+        const flush = near(a.lo[ax], b.lo[ax]) || near(a.hi[ax], b.hi[ax]); // (faces on the same side: touching boxes are fine)
+        if (overlap && flush) clash.push(`${a.lo.map(Math.round)} / ${b.lo.map(Math.round)} on axis ${ax}`);
+      }
+    }
+    root.dispose();
+    assert.deepEqual(clash.slice(0, 5), [], `${clash.length} flush faces in different colours`);
   },
 });

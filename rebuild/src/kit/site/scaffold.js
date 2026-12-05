@@ -59,15 +59,15 @@ export function drawScaffold(scene, root, { grey = false } = {}) {
     part(root, mat.edge, box(area.x, area.z, 3, area.d - 2), D.height - 0.1, 0.6);
   }
   for (const area of legs) {
-    part(root, mat.dark, area, D.height / 2, D.height);
+    part(root, mat.dark, area, D.height / 2, D.height - 2); // (its ends inside the deck and the foot, never flush with them: S329)
     part(root, mat.metal, box(area.x, area.z, 16, 16), 2, 4);
   }
   for (const area of rails) {
     const alongX = area.w > area.d, half = (alongX ? area.w : area.d) / 2;
     for (const height of [12, D.rail]) part(root, mat.trim, area, D.height + height, 3);
-    for (const offset of [-half + 2, half - 2]) {
+    for (const offset of [-half + 2.5, half - 2.5]) { // (posts stand a little in from the ends and over the top: flush faces flicker, S329)
       const post = box(area.x + (alongX ? offset : 0), area.z + (alongX ? 0 : offset), 4, 4);
-      part(root, mat.metal, post, D.height + D.rail / 2, D.rail + 3);
+      part(root, mat.metal, post, D.height + D.rail / 2 + 0.5, D.rail + 4);
     }
   }
   return { mat, part };
