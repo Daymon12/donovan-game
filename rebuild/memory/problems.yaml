@@ -604,3 +604,11 @@ problems:
     sooner: "Double tap a driven vehicle where a player would, on the driver in its middle, not only on its body"
     status: guarded
     guard: 'test: "a double tap on the driver sitting in a vehicle boosts the vehicle, as on its body (S362, B74)"'
+  - id: B75
+    date: 2026-12-05
+    step: R6
+    what: "Still no jeep boost after B74 (owner): a real double click is a tap then a double tap, and the first tap undid it. On the driver it drove the jeep to the spot under itself, so the boost kept that short goal and the jeep lurched and stopped; on its back it started backing up and the boost kept reversing. The B74 test sent only the double tap, never the tap before it."
+    caught_by: owner
+    sooner: "Send real pointer events for a double tap (tap, then double tap) and measure how far and fast it goes after, standing and moving, on each part of the vehicle"
+    status: guarded
+    guard: 'test: "a real double click on a driven jeep, its driver or its back boosts it on ahead, moving or standing (S362, B75)"'

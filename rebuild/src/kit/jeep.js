@@ -156,6 +156,7 @@ export function makeJeep(scene, { paint = 'green', gunner = true, chicken } = {}
   driver.legs.forEach(leg => { leg.rotation.x = -1.3; }); // (sitting, knees up)
   driver.arms.forEach(arm => { arm.rotation.x = -1.0; });
   driver.setEnabled(false);
+  driver.rider = true; // (a tap on him is a tap on the jeep, kit/controls/actions.js, B75)
   jeep.driver = driver;
   jeep.setDriver = jacket => {
     driver.setEnabled(!!jacket);
@@ -256,6 +257,7 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
     boost() {
       boosted = 0;
       if (goal) return;
+      gear = 1;
       const far = num('speed') * num('boost') * (num('boostHold') + num('boostEase')) / 2000;
       goal = { x: jeep.position.x + Math.sin(heading) * far * gear, z: jeep.position.z + Math.cos(heading) * far * gear };
       coasting = false;

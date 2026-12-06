@@ -53,6 +53,7 @@ function seatDriver(scene, node, k) {
   driver.legs.forEach(leg => { leg.rotation.x = -1.3; });
   driver.arms.forEach(arm => { arm.rotation.x = -1.0; });
   driver.setEnabled(false);
+  driver.rider = true; // (a tap on him is a tap on the tractor, B75)
   return driver;
 }
 

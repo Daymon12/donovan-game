@@ -36,6 +36,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   const drive = createDrive(jeep, { canDrive }), steering = createSteering(jeep, drive, SIZE);
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)
   let leaving = null; // (a tap asked him out: in this many ms, unless a double tap boosts instead, S362)
+  let tailTap = 0; // (a tap on its back just backed it up: a double tap's first tap, if the boost comes within this many ms, B75)
   let backGoal = null, backDone = null; // (backing up with the trailer on: where the trailer is going, S360, and where it got to)
   // Backing with the trailer on, the trailer steers and the jeep follows it (S360) until it is there, or it is getting further
   // from it (pushed along a wall past it, S361), or something else drives.
@@ -105,6 +106,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     reverseFromTail(point) {
       if (api.park.busy || s.exiting || seat !== 'driver' || !steering.reverseFromTail(point)) return false;
       backGoal = s.trailer?.towing() ? s.trailer.behind(SIZE.l * 0.6) : null; // (towing: the trailer backs straight, S360)
+      tailTap = GESTURES.doubleMs + 20;
       return true;
     },
     // Gets out once a double tap can no longer come (S362, S363); a boost in time keeps him in.
@@ -114,6 +116,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     // A boost (S362): whoever drives, it goes faster for a while.
     boost() {
       leaving = null;
+      if (tailTap > 0) [tailTap, backGoal] = [0, null, drive.halt()]; // (its first tap backed it up: the boost goes on ahead instead)
       if (seat === 'driver' || chickenDrives()) drive.boost();
       return true;
     },
@@ -150,6 +153,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     },
     update(dtMs) {
       const before = { x: jeep.position.x, z: jeep.position.z };
+      tailTap = Math.max(0, tailTap - dtMs);
       if (leaving !== null && (leaving -= dtMs) <= 0) [leaving] = [null, driving && !api.park.busy && !s.exiting && api.leave()];
       if (drive.reversing && s.trailer?.jackknifed) drive.halt(); // (the trailer jackknifed: it stops backing up, S332)
       backUp(dtMs);

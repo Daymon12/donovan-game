@@ -34,6 +34,7 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
       const hit = pick(gesture.x, gesture.y);
       let thing = hit && kindOf(hit.node);
       if (hit?.point && !thing) thing = nearest(nearby(hit.point), hit.point, reach);
+      if (thing?.rider) thing = kindOf(thing.parent) ?? thing; // (the driver sitting in it is the vehicle, B75)
       // A double tap on something riding in a thing that has one (the driver in his jeep) is the carrier's (B74).
       if (gesture.type === 'doubleTap') thing = carrierOf(thing, kind => kinds.get(kind)?.doubleTap) ?? thing;
       const forThing = thing && kinds.get(thing.kind);

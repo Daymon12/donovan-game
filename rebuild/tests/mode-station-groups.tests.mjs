@@ -59,6 +59,28 @@ run({
       assert.ok(kit.driving, `${kind}: still driven`);
     }
   },
+  'a real double click on a driven jeep, its driver or its back boosts it on ahead, moving or standing (S362, B75)': () => {
+    const ahead = node => ({ x: node.position.x + Math.sin(node.rotation.y) * 300, z: node.position.z + Math.cos(node.rotation.y) * 300 });
+    for (const [where, moving] of [['driver', true], ['driver', false], ['back', false], ['body', false]]) {
+      const { s, scene, place, listeners } = enter(), kit = s.jeepKit, jeep = kit.jeep;
+      kit.board();
+      kit.drive.place(0, -380, 0);
+      if (moving) for (let i = 0; i < 60; i++) { kit.steer(ahead(jeep)); place.update(16); }
+      const start = jeep.position.z, before = kit.drive.speed;
+      const node = where === 'driver' ? jeep.driver : jeep, back = { x: jeep.position.x, y: 10, z: jeep.position.z - 40 };
+      const mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === node) return true; return false; });
+      scene.pickResult = { hit: true, pickedMesh: mesh,
+        pickedPoint: where === 'back' ? back : { x: jeep.position.x, y: 20, z: jeep.position.z } };
+      const finger = { pointerId: 1, clientX: 5, clientY: 5 };
+      for (let i = 0; i < 2; i++) [listeners.pointerdown(finger), listeners.pointerup(finger)]; // (a real double click: a tap, then a double tap)
+      let top = 0;
+      for (let i = 0; i < 90; i++) { place.update(16); top = Math.max(top, kit.drive.speed); }
+      const label = `${where}, ${moving ? 'moving' : 'standing'}`;
+      assert.ok(kit.driving, `${label}: still driving`);
+      assert.ok(top > Math.max(before, 300) * 1.15, `${label}: boosted to ${top.toFixed(0)} (from ${before.toFixed(0)})`);
+      assert.ok(jeep.position.z - start > 250, `${label}: went on ahead (${(jeep.position.z - start).toFixed(0)})`);
+    }
+  },
   'every vehicle boosts on a double tap while it is driven or flown, and eases back after (S362)': () => {
     const ahead = node => ({ x: node.position.x + Math.sin(node.rotation.y) * 300, z: node.position.z + Math.cos(node.rotation.y) * 300 });
     const run = (place, node, steer, frames) => { for (let i = 0; i < frames; i++) { steer(ahead(node)); place.update(16); } };
