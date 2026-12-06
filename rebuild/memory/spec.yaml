@@ -3487,6 +3487,12 @@ ideas:
     area: assets
     kind: feature
     status: raw
+  - id: S369
+    said: "would the spec sheet go into the harness as well. How it organises itself to be able to manage the app. The zones of the game where should something be saved, the hot files that get edited alot to know what most likely will break,"
+    date: 2026-12-06
+    area: whole-game
+    kind: feature
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
