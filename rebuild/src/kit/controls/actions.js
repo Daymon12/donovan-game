@@ -34,6 +34,8 @@ export function createActions(pick, { nearby = () => [], reach = TAP_REACH } = {
       const hit = pick(gesture.x, gesture.y);
       let thing = hit && kindOf(hit.node);
       if (hit?.point && !thing) thing = nearest(nearby(hit.point), hit.point, reach);
+      // A double tap on something riding in a thing that has one (the driver in his jeep) is the carrier's (B74).
+      if (gesture.type === 'doubleTap') thing = carrierOf(thing, kind => kinds.get(kind)?.doubleTap) ?? thing;
       const forThing = thing && kinds.get(thing.kind);
       if (gesture.type === 'doubleTap' && forThing && !forThing.doubleTap) gesture = { ...gesture, type: 'tap' };
       const own = forThing?.[gesture.type];
@@ -107,6 +109,12 @@ export function addJetpack(actions, walker, { canFly = () => true, ladderKind = 
 }
 
 // The closest node to a point on the ground, if it is within reach.
+// The thing itself if it has the action (has(kind)), else the nearest thing it rides in that has it; null if none.
+function carrierOf(thing, has) {
+  for (let n = thing; n; n = n.parent) if (n.kind && has(n.kind)) return n;
+  return null;
+}
+
 function nearest(nodes, point, reach) {
   let best = null, bestD = reach;
   for (const n of nodes) {

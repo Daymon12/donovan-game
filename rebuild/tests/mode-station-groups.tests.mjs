@@ -44,6 +44,21 @@ run({
       }
     }
   },
+  'a double tap on the driver sitting in a vehicle boosts the vehicle, as on its body (S362, B74)': () => {
+    const ahead = node => ({ x: node.position.x + Math.sin(node.rotation.y) * 300, z: node.position.z + Math.cos(node.rotation.y) * 300 });
+    const rider = (scene, node) => scene.nodes.find(n => n.kind === 'person' && n.parent === node);
+    for (const [kind, pick] of [['jeep', s => [s.jeepKit, s.jeepKit.jeep]], ['tractor', s => [s.tractor, s.tractor.node]]]) {
+      const { s, scene, gesture, place } = enter(), [kit, node] = pick(s);
+      kit.board();
+      kit.drive.place(kind === 'jeep' ? 0 : -150, -380, 0);
+      for (let i = 0; i < 60; i++) { kit.steer(ahead(node)); place.update(16); }
+      const before = kit.drive.speed, driver = rider(scene, node);
+      assert.ok(driver?.isEnabled(), `${kind}: someone sits at the wheel`);
+      gesture('doubleTap', driver);
+      assert.ok(kit.drive.speed > before * 1.15, `${kind}: boosted from ${before.toFixed(0)} to ${kit.drive.speed.toFixed(0)}`);
+      assert.ok(kit.driving, `${kind}: still driven`);
+    }
+  },
   'every vehicle boosts on a double tap while it is driven or flown, and eases back after (S362)': () => {
     const ahead = node => ({ x: node.position.x + Math.sin(node.rotation.y) * 300, z: node.position.z + Math.cos(node.rotation.y) * 300 });
     const run = (place, node, steer, frames) => { for (let i = 0; i < frames; i++) { steer(ahead(node)); place.update(16); } };
