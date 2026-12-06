@@ -7,6 +7,9 @@ import { run, assert, enter, fire } from './helpers/station-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 import { storagesOf } from '../src/core/storage.js';
 import { FARM_KINDS } from '../src/kit/farm-buildings.js';
+import { newSave, TUNING } from './helpers/station-world.mjs';
+import { destinations } from '../src/shell/destinations.js';
+import space from '../src/modes/space/index.js';
 
 const QUARTER = Math.PI / 2;
 // Chicken planet's barn, school and military stand only on its land: they are walked through their standards there
@@ -39,6 +42,118 @@ run({
         const apart = Math.abs(spot.x - there.x) >= (spot.w + there.w) / 2 || Math.abs(spot.z - there.z) >= (spot.d + there.d) / 2;
         assert.ok(apart, `${kind}'s space is clear of the ${other}'s`);
       }
+    }
+  },
+  'every vehicle boosts on a double tap while it is driven or flown, and eases back after (S362)': () => {
+    const ahead = node => ({ x: node.position.x + Math.sin(node.rotation.y) * 300, z: node.position.z + Math.cos(node.rotation.y) * 300 });
+    const run = (place, node, steer, frames) => { for (let i = 0; i < frames; i++) { steer(ahead(node)); place.update(16); } };
+    // Each vehicle, driven at its top speed and double tapped: how fast it went before, how fast after, and still driven (one each).
+    const BOOSTS = {
+      jeep: () => {
+        const { s, tap, doubleTap, gesture, place } = enter(), kit = s.jeepKit;
+        tap(kit.jeep);
+        kit.drive.place(0, -380, 0);
+        run(place, kit.jeep, p => kit.steer(p), 60);
+        const before = kit.drive.speed, boosted = (gesture('doubleTap', kit.jeep), kit.drive.speed);
+        doubleTap(kit.jeep); // (a real double tap: its first tap asks him out, the second keeps him in, S363)
+        return [before, boosted, kit.driving];
+      },
+      tractor: () => {
+        const { s, gesture, place } = enter(), kit = s.tractor;
+        kit.board();
+        kit.drive.place(-150, -380, 0);
+        run(place, kit.node, p => kit.steer(p), 60);
+        const before = kit.drive.speed;
+        gesture('doubleTap', kit.node);
+        return [before, kit.drive.speed, kit.driving];
+      },
+      trailer: () => {
+        const { s, gesture, place } = enter(), kit = s.jeepKit, spot = TUNING.trailerParking;
+        kit.board();
+        kit.drive.place(spot.x, spot.z + 90, spot.turn);
+        assert.ok(s.trailer.hitch());
+        kit.drive.place(0, -250, 0);
+        run(place, kit.jeep, p => kit.steer(p), 60);
+        const before = kit.drive.speed;
+        gesture('doubleTap', s.trailer.node);
+        return [before, kit.drive.speed, s.trailer.towing()];
+      },
+      ship: () => {
+        const save = newSave(), scene = new BABYLON.Scene({}), mode = space.make();
+        const travel = { destinations: () => destinations(save), land: () => true };
+        mode.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save, travel }, args: { origin: 'station' } });
+        const { flight, ship, actions } = mode.parts, yaw = ship.rotation.y;
+        flight.steer({ x: ship.position.x + Math.sin(yaw) * 4000, z: ship.position.z + Math.cos(yaw) * 4000 });
+        for (let i = 0; i < 90; i++) mode.update(16);
+        const before = flight.speed;
+        scene.pickResult = { hit: true, pickedMesh: ship, pickedPoint: ship.position };
+        actions.handle({ type: 'doubleTap', x: 5, y: 5 });
+        for (let i = 0; i < 30; i++) mode.update(16);
+        return [before, flight.speed, true];
+      },
+    };
+    for (const kind of membersOf('vehicle')) {
+      assert.ok(can(kind, 'boosts') && BOOSTS[kind], `${kind}: boosts, and is walked through it here`);
+      const [before, after, still] = BOOSTS[kind]();
+      assert.ok(after > before * 1.15, `${kind}: boosted from ${before.toFixed(0)} to ${after.toFixed(0)}`);
+      assert.ok(still, `${kind}: still driven (and towed)`);
+    }
+  },
+  'every vehicle brushes past a post it clips instead of stopping dead (S361)': () => {
+    // Each vehicle, driven (or towed) past a post that clips its side: how far it got and how many frames it stood still.
+    const past = (place, kit, node, post, to, frames = 70) => {
+      kit.blockers.add(post);
+      let stalled = 0;
+      const from = node.position.z;
+      for (let i = 0; i < frames; i++) {
+        kit.steer(to);
+        place.update(16);
+        if (i > 15 && kit.drive.speed < 1) stalled++;
+      }
+      return [Math.abs(node.position.z - from), stalled];
+    };
+    const SLIDES = {
+      jeep: () => {
+        const { s, place } = enter(), kit = s.jeepKit;
+        kit.board();
+        kit.drive.place(0, -380, 0);
+        return past(place, { ...kit, steer: p => kit.steer(p), blockers: s.blockers, drive: kit.drive }, kit.jeep,
+          { x: 28, z: -200, r: 10, h: 100 }, { x: 0, z: 400 });
+      },
+      tractor: () => {
+        const { s, place } = enter(), kit = s.tractor;
+        kit.board();
+        kit.drive.place(-150, -380, 0);
+        return past(place, { steer: p => kit.steer(p), blockers: s.blockers, drive: kit.drive }, kit.node,
+          { x: -150 + TUNING.tractor.solid, z: -280, r: 8, h: 100 }, { x: -150, z: 400 }, 120);
+      },
+      trailer: () => {
+        const { s, place } = enter(), kit = s.jeepKit, spot = TUNING.trailerParking;
+        kit.board();
+        kit.drive.place(spot.x, spot.z + 90, spot.turn);
+        assert.ok(s.trailer.hitch());
+        kit.drive.place(0, -150, 0);
+        place.update(16);
+        return past(place, { steer: p => kit.steer(p), blockers: s.blockers, drive: kit.drive }, kit.jeep,
+          { x: 44, z: s.trailer.middle.z - 80, r: 11, h: 100 }, { x: 0, z: -440 }); // (backing: the trailer clips it, the jeep does not)
+      },
+      ship: () => { // (space has nothing solid to run into: it is never stopped by anything)
+        const save = newSave(), mode = space.make(), travel = { destinations: () => destinations(save), land: () => false };
+        mode.enter({ scene: new BABYLON.Scene({}), ui: document.createElement('div'), W: 1200, H: 834, game: { save, travel }, args: { origin: 'station' } });
+        const { flight, ship } = mode.parts, from = { ...ship.position };
+        let stalled = 0;
+        for (let i = 0; i < 70; i++) {
+          flight.steer({ x: ship.position.x + Math.sin(ship.rotation.y) * 600, z: ship.position.z + Math.cos(ship.rotation.y) * 600 });
+          mode.update(16);
+          if (i > 15 && flight.speed < 1) stalled++;
+        }
+        return [Math.hypot(ship.position.x - from.x, ship.position.z - from.z), stalled];
+      },
+    };
+    for (const kind of membersOf('vehicle')) {
+      assert.ok(can(kind, 'slides') && SLIDES[kind], `${kind}: slides, and is walked through it here`);
+      const [moved, stalled] = SLIDES[kind]();
+      assert.ok(moved > 100 && stalled < 3, `${kind}: got ${moved.toFixed(0)} on, stood still ${stalled} frames`);
     }
   },
   'every building in the station is lifted by the Force and turned with the rotate emblem (G29)': () => {

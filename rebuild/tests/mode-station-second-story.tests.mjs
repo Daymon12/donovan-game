@@ -196,7 +196,7 @@ run({
     assert.equal(s.force.active, false, 'the check mark sets it down');
     assert.deepEqual(s.layout.get('pen'), { x: -500, z: 160, turn: s.layout.quarter(before.turn) }, 'turned, and there');
   },
-  'the jeep: tap it and he walks over and climbs in, taps and holds steer it, a long press jumps out (S139, S164)': () => {
+  'the jeep: tap it and he walks over and climbs in, taps and holds steer it, a tap on it gets him out (S139, S164, S363)': () => {
     const { s, scene, place, tap, byKind , gesture } = enter();
     const kit = s.jeepKit, jeep = kit.jeep, at = s.layout.jeepSpot();
     assert.equal(byKind('jeep').length, 1, 'the jeep is in the station');
@@ -218,8 +218,8 @@ run({
     assert.ok(Math.hypot(jeep.position.x - stopped[0], jeep.position.z - stopped[1]) > 5, 'a press and hold steers it too');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     for (let i = 0; i < 300; i++) place.update(16);
-    gesture('hold', jeep);
-    assert.equal(kit.driving, false, 'a long press on it and he jumps out');
+    gesture('tap', jeep); // (one tap: two quick ones boost it, S362)
+    assert.equal(kit.driving, false, 'a tap on it and he gets out');
     assert.equal(s.player.enabled, true);
     assert.ok(Math.hypot(s.player.position.x - jeep.position.x, s.player.position.z - jeep.position.z) > TUNING.jeep.solid, 'beside it, not inside it');
   },
@@ -702,7 +702,7 @@ run({
     assert.equal(s.station.jeep.facingOut, true);
     assert.equal(save.ship.jeep, undefined);
   },
-  'two seats in the jeep: a tap switches wheel and gun; off the wheel it coasts to a stop; on the gun taps do not steer (S164)': () => {
+  'two seats in the jeep: a long press switches wheel and gun; off the wheel it coasts to a stop; on the gun taps do not steer (S164, S363)': () => {
     const { s, scene, place, tap, gesture } = enter();
     const kit = s.jeepKit, jeep = kit.jeep, floor = scene.meshes.find(m => m.name === 'floor');
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };
@@ -715,8 +715,8 @@ run({
     step(60);
     const fast = kit.drive.speed;
     assert.ok(fast > 100, 'driving along');
-    tap(jeep); // (the tap helper steps a while after: check the coast with a fresh drive instead)
-    assert.equal(kit.seat, 'gunner', 'a tap on the jeep moves him to the gun');
+    gesture('hold', jeep); // (the helper steps a while after: check the coast with a fresh drive instead)
+    assert.equal(kit.seat, 'gunner', 'a long press on the jeep moves him to the gun');
     assert.ok(jeep.driver.position.z < -20, 'standing back on the bed at the gun');
     kit.switchSeat();
     assert.equal(kit.seat, 'driver', 'and another back to the wheel');

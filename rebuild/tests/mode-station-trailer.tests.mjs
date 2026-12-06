@@ -101,9 +101,16 @@ run({
     assert.ok(s.trailer.hitch());
     kit.drive.place(0, -150, 0);
     step(place, 2);
-    const back = () => kit.steer({ x: kit.jeep.position.x + 150, z: kit.jeep.position.z - 40 }); // (behind it and to the side)
-    for (let i = 0; i < 40 && !s.trailer.jackknifed; i++) { back(); step(place, 10); }
+    for (let i = 1; i <= 60; i++) { // (swung all the way round by a turn far tighter than the jeep can drive, as in S334)
+      kit.jeep.position.x += Math.sin(i * 0.08) * 2;
+      kit.jeep.position.z += Math.cos(i * 0.08) * 2;
+      kit.jeep.rotation.y = i * 0.08;
+      s.trailer.update();
+    }
+    kit.drive.place(kit.jeep.position.x, kit.jeep.position.z, kit.jeep.rotation.y);
     assert.ok(s.trailer.jackknifed, 'it jackknifed: ' + s.trailer.bend);
+    const yaw = kit.jeep.rotation.y;
+    const back = () => kit.steer({ x: kit.jeep.position.x - Math.sin(yaw) * 300, z: kit.jeep.position.z - Math.cos(yaw) * 300 }); // (behind it)
     step(place, 5);
     const at = { x: kit.jeep.position.x, z: kit.jeep.position.z };
     assert.equal(kit.drive.moving, false, 'the jeep stopped');
@@ -113,6 +120,92 @@ run({
     kit.steer({ x: kit.jeep.position.x, z: kit.jeep.position.z + 200 });
     step(place, 60);
     assert.ok(kit.jeep.position.z > at.z + 20, 'it drives forwards out of it');
+  },
+  'backing up with the trailer on, the trailer goes where he points and never jackknifes (S360)': () => {
+    for (const side of [1, -1]) {
+      const { s, place } = enter(), kit = s.jeepKit;
+      driveUpToTrailer(s);
+      assert.ok(s.trailer.hitch());
+      kit.drive.place(0, -150, 0);
+      step(place, 2);
+      const goal = { x: side * 150, z: -430 }; // (well behind it and off to one side)
+      let most = 0;
+      for (let i = 0; i < 90; i++) { // (a finger held there: steered again every few frames)
+        kit.steer(goal);
+        step(place, 8);
+        most = Math.max(most, Math.abs(s.trailer.bend));
+        assert.equal(s.trailer.jackknifed, false, `side ${side}: it jackknifed at frame ${i * 8}`);
+      }
+      const at = s.trailer.middle;
+      assert.ok(most <= TUNING.trailer.backBend + 0.05, `side ${side}: it swung too far: ${most.toFixed(2)}`);
+      assert.ok(Math.hypot(at.x - goal.x, at.z - goal.z) < 40, `side ${side}: the trailer is at ${at.x.toFixed(0)}, ${at.z.toFixed(0)}`);
+    }
+  },
+  'backing with the trailer toward a held finger that keeps moving back, it rolls smoothly and never stops and starts (S360)': () => {
+    const { s, place } = enter(), kit = s.jeepKit;
+    driveUpToTrailer(s);
+    assert.ok(s.trailer.hitch());
+    kit.drive.place(0, -150, 0);
+    step(place, 2);
+    const goal = { x: 10, z: s.trailer.middle.z - 30 }, speeds = [];
+    for (let i = 0; i < 90; i++) { // (the camera follows the jeep, so a still finger points ever further back)
+      goal.z -= 1.6;
+      kit.steer(goal);
+      place.update(16);
+      speeds.push(kit.drive.speed);
+    }
+    const jumps = speeds.slice(1).map((v, i) => v - speeds[i]);
+    assert.ok(Math.min(...jumps) > -8, 'it braked hard: ' + Math.min(...jumps).toFixed(0));
+    assert.ok(Math.min(...speeds.slice(20)) > 5, 'it stopped: ' + Math.min(...speeds.slice(20)).toFixed(0));
+  },
+  'a finger held beside the trailer keeps the rig rolling till it gets there, never stopping and starting (S360)': () => {
+    for (const [x, z] of [[150, -250], [-150, -250], [150, -200]]) {
+      const { s, place } = enter(), kit = s.jeepKit;
+      driveUpToTrailer(s);
+      assert.ok(s.trailer.hitch());
+      kit.drive.place(0, -150, 0);
+      step(place, 2);
+      const near = () => Math.min(Math.hypot(kit.jeep.position.x - x, kit.jeep.position.z - z),
+        Math.hypot(s.trailer.middle.x - x, s.trailer.middle.z - z));
+      let stalled = 0;
+      for (let i = 0; i < 200; i++) {
+        kit.steer({ x, z });
+        place.update(16);
+        if (kit.drive.speed < 1 && near() > 40) stalled++;
+        assert.ok(!(kit.drive.reversing && s.trailer.jackknifed), `${x}, ${z}: it jackknifed backing`);
+      }
+      assert.ok(stalled <= 2, `${x}, ${z}: it stood still ${stalled} frames, ${near().toFixed(0)} away`);
+      assert.ok(near() <= 40, `${x}, ${z}: it never got there: ${near().toFixed(0)} away`);
+    }
+  },
+  'a post that the trailer clips, backing past it, does not stop the jeep: the trailer swings aside past it (S361)': () => {
+    const { s, place } = enter(), kit = s.jeepKit;
+    driveUpToTrailer(s);
+    assert.ok(s.trailer.hitch());
+    kit.drive.place(0, -150, 0);
+    step(place, 2);
+    s.blockers.add({ x: 44, z: s.trailer.middle.z - 80, r: 11, h: 100 }); // (clear of the jeep's side, in the wider trailer's way)
+    let stalled = 0;
+    for (let i = 0; i < 70; i++) {
+      kit.steer({ x: 0, z: -440 });
+      place.update(16);
+      if (i > 15 && kit.drive.speed < 1) stalled++;
+    }
+    assert.ok(kit.jeep.position.z < -260, 'it got past: ' + kit.jeep.position.z.toFixed(0));
+    assert.ok(stalled < 3, `it stood still ${stalled} frames`);
+  },
+  'backing from the jeep\'s tail with the trailer on backs the trailer straight (S161, S360)': () => {
+    const { s, place } = enter(), kit = s.jeepKit;
+    driveUpToTrailer(s);
+    assert.ok(s.trailer.hitch());
+    kit.drive.place(0, -150, 0);
+    step(place, 2);
+    const before = s.trailer.middle;
+    assert.ok(kit.reverseFromTail({ x: 0, z: -150 - SIZE.rear }));
+    step(place, 120);
+    const after = s.trailer.middle;
+    assert.ok(before.z - after.z > 20, 'it backed up: ' + (before.z - after.z).toFixed(1));
+    assert.ok(Math.abs(after.x - before.x) < 5 && Math.abs(s.trailer.bend) < 0.05, 'straight back');
   },
   'a jeep and trailer put on the ship squares snap together, and stay apart if unhitched there (S209)': () => {
     const { s, place } = enter();

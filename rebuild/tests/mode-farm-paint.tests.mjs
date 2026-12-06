@@ -16,7 +16,7 @@ const rings = scene => scene.nodes.filter(n => n.kind === 'backpack-ring');
 function pack(world, id, i = 0) {
   const { s } = world;
   assert.ok(fromBench(s.save, lists, id, s.station) && intoBackpack(s.save, s.station, i));
-  touch(world, 'hold', s.player, s.player.position, 30);
+  touch(world, 'tap', s.player, s.player.position, 30); // (a tap on him opens his backpack, S364)
   s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
   return rings(world.scene)[i];
 }

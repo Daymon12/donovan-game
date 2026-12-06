@@ -58,7 +58,7 @@ export const TUNING = Object.freeze({
   grid: { size: 50 },
   // Flying the ship round the station (S172): its speed, how fast it turns and speeds up or slows, how high it flies out in space
   // (over the walls), how far from its dock it gets there, how near its dock it docks, and how long docking and landing take.
-  flight: { speed: 480, turn: 2.4, accel: 420, brake: 500, coast: 160, cruise: 520, rise: 500, reach: 110, dockMs: 1800 },
+  flight: { speed: 480, turn: 2.4, accel: 420, brake: 500, coast: 160, cruise: 520, rise: 500, reach: 110, dockMs: 1800, approach: 990 },
   // Dropping out of light speed on arriving at a planet (S214): how long it takes, how far behind it starts, how long it is stretched
   // at full speed, and its streaks of light: how many, how thick and long, how far round the ship (inner to outer), how far ahead of
   // it and behind it they run, how fast they rush past, and their colours.
@@ -81,12 +81,16 @@ export const TUNING = Object.freeze({
   // The trailer: offset, how far its middle hangs behind the jeep's back on its long drawbar (S336); stowed, how far once the drawbar
   // has slid short in the ship's hold, so the crates fit behind it (S339); slide, how fast the drawbar slides (per second).
   trailer: { snapOn: 14, offset: 55, stowed: 41, slide: 40, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
-    trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: CARGO_SCALE },
+    trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: CARGO_SCALE,
+    // Backing up with it on (S360): the trailer steers and the jeep follows. backBend, the most it may swing (well short of a
+    // jackknife); backAim, how hard it turns toward where he points; backHold, how fast the jeep corrects its swing (per second);
+    // backArrive, how near its middle stops; backLead, how far ahead the jeep aims (it slows when near, or swung far).
+    backBend: 0.8, backAim: 1.4, backHold: 5, backArrive: 12, backLead: 90 },
   // The tractor (S218, the old farm's riding mower): how big a solid it is, how near its parking space it snaps onto it when let go
   // with the Force (S342), how fast it drives
   // (slower than the jeep; it turns as the jeep does, S331), and how near the middle of the trailer's ramp lane it has to be, and
   // how straight, to go up it (S219).
-  tractor: { solid: 30, snap: 110, speed: 170, lane: 12, square: 0.8 },
+  tractor: { solid: 30, snap: 110, speed: 170, lane: 12, square: 0.8, boost: 1.25 }, // (boost: a little, S362)
   // The trailer's ramp (S219): how long it is, and how fast it swings down or up (per second).
   ramp: { length: 30, swing: 3 },
   // Chopping a tree (S222): how far from it he stands to chop, how long a chop takes (the old farm's), and how far apart its logs fall.

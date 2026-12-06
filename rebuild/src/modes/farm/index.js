@@ -48,7 +48,8 @@ export default {
         s.addOns.push(s.farmyard);
         s.logJump = createJump(s); // (the log on the strip: the jeep jumps it, S333)
         s.addOns.push(s.logJump);
-        if (!world.args?.dock || !s.flight.arriveAtDock(world.args.dock)) s.flight.arrive(TUNING.dock.arrive);
+        if (world.args?.dock && s.flight.arriveAtDock(world.args.dock, null, { manual: true })) follow.update(200);
+        else s.flight.arrive(TUNING.dock.arrive);
       },
       update(dtMs) {
         if (s) updateSite(s, follow, dtMs);

@@ -16,6 +16,7 @@ import { createJeepGun } from '../jeep-gun.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { chickenRank } from '../../core/chickens.js';
 import { TUNING } from './tuning.js';
+import { TUNING as GESTURES } from '../controls/gestures.js';
 
 export function createStationJeep(scene, s, walker, jacket) {
   const own = () => s.save?.chickens?.find(c => c.id === JEEP_CHICKEN.id) ?? JEEP_CHICKEN;
@@ -34,6 +35,19 @@ export function createStationJeep(scene, s, walker, jacket) {
   };
   const drive = createDrive(jeep, { canDrive }), steering = createSteering(jeep, drive, SIZE);
   let driving = false, seat = 'driver'; // (driving: he is in the jeep; seat: at the wheel or on the gun)
+  let leaving = null; // (a tap asked him out: in this many ms, unless a double tap boosts instead, S362)
+  let backGoal = null, backDone = null; // (backing up with the trailer on: where the trailer is going, S360, and where it got to)
+  // Backing with the trailer on, the trailer steers and the jeep follows it (S360) until it is there, or it is getting further
+  // from it (pushed along a wall past it, S361), or something else drives.
+  const backUp = dtMs => {
+    const steady = backGoal && drive.reversing && !api.park.busy && !s.exiting && s.trailer?.towing();
+    const mid = steady && s.trailer.middle, away = mid ? Math.hypot(mid.x - backGoal.x, mid.z - backGoal.z) : Infinity;
+    backGoal && (backGoal.best = Math.min(backGoal.best ?? Infinity, away));
+    const aim = steady && away < backGoal.best + 10 && (seat === 'driver' || chickenDrives()) ? s.trailer.backAim(backGoal, dtMs) : null;
+    if (aim) return drive.goTo(aim, { reverse: true });
+    if (backGoal && steady) [backDone] = [backGoal, drive.stop()];
+    backGoal = null;
+  };
   const seats = createSeats({ overflow: rider => s.jeepFlock?.overflow(rider) });
   const HEN = { kind: 'chicken', trained: own().soldier, rank: chickenRank(own()) };
   // It rides in the jeep unless it is following him on foot (follower.js, S186) or saved somewhere else (the pen, S187).
@@ -82,9 +96,26 @@ export function createStationJeep(scene, s, walker, jacket) {
     steer(point) {
       if (api.park.busy || s.exiting || (seat !== 'driver' && !chickenDrives())) return;
       steering.steer(point);
+      const near = q => q && Math.hypot(point.x - q.x, point.z - q.z) < 20; // (a held finger, still: S361)
+      const towing = drive.reversing && s.trailer?.towing();
+      if (towing && near(backDone)) return drive.stop(); // (it got as near as it could: it stays, it does not try again)
+      backGoal = towing ? { x: point.x, z: point.z, best: near(backGoal) ? backGoal.best : Infinity } : null;
+      backDone = null;
     },
     reverseFromTail(point) {
-      return !api.park.busy && !s.exiting && seat === 'driver' && steering.reverseFromTail(point);
+      if (api.park.busy || s.exiting || seat !== 'driver' || !steering.reverseFromTail(point)) return false;
+      backGoal = s.trailer?.towing() ? s.trailer.behind(SIZE.l * 0.6) : null; // (towing: the trailer backs straight, S360)
+      return true;
+    },
+    // Gets out once a double tap can no longer come (S362, S363); a boost in time keeps him in.
+    leaveSoon() {
+      leaving = GESTURES.doubleMs + 20;
+    },
+    // A boost (S362): whoever drives, it goes faster for a while.
+    boost() {
+      leaving = null;
+      if (seat === 'driver' || chickenDrives()) drive.boost();
+      return true;
     },
     board() {
       api.park?.leaveSquare();
@@ -119,7 +150,9 @@ export function createStationJeep(scene, s, walker, jacket) {
     },
     update(dtMs) {
       const before = { x: jeep.position.x, z: jeep.position.z };
+      if (leaving !== null && (leaving -= dtMs) <= 0) [leaving] = [null, driving && !api.park.busy && !s.exiting && api.leave()];
       if (drive.reversing && s.trailer?.jackknifed) drive.halt(); // (the trailer jackknifed: it stops backing up, S332)
+      backUp(dtMs);
       drive.update(dtMs);
       gun.auto = seats.rider('gunner')?.kind === 'chicken' && seats.shoots(); // (the chicken on the gun shoots by itself)
       gun.update(dtMs);
@@ -147,20 +180,22 @@ export function createStationJeep(scene, s, walker, jacket) {
   return api;
 }
 
-// What a tap on the jeep does: walk to it and climb in; tap it again while he is in it and he switches seats. A press and hold
-// jumps out while he is in it, and otherwise lifts it with the force (never while it is going into the ship).
+// What a tap on the jeep does: walk to it and climb in; tap it while he is in it and he gets out (S363), a moment later so a double
+// tap can boost it instead (S362); a tap on its back backs it up (S161). A press and hold switches seats while he is in it (S363),
+// and otherwise lifts it with the force (never while it is going into the ship).
 export function addJeepTaps({ s, walker, on, force }) {
   const kit = s.jeepKit;
+  const tap = ({ point }) => {
+    if (kit.park.busy || kit.park.absent || s.exiting) return;
+    if (!kit.driving) return walker.goTo(kit.jeep.position, () => kit.board());
+    if (kit.seat === 'driver' && kit.reverseFromTail(point)) return undefined; // (the back of the jeep backs it up, S161)
+    return kit.leaveSoon();
+  };
   on('jeep', {
-    tap: ({ point }) => {
-      if (kit.park.busy || kit.park.absent || s.exiting) return;
-      if (!kit.driving) return walker.goTo(kit.jeep.position, () => kit.board());
-      if (kit.seat === 'driver' && kit.reverseFromTail(point)) return undefined; // (the back of the jeep backs it up, S161)
-      return kit.switchSeat();
-    },
-    // In the jeep a long press jumps out; on foot it lifts the jeep with the force.
+    tap,
+    doubleTap: target => (kit.driving && !kit.park.busy && !s.exiting ? kit.boost() : tap(target)),
     hold: ({ gesture }) => {
-      if (kit.driving) return kit.park.busy || s.exiting ? undefined : kit.leave();
+      if (kit.driving) return kit.park.busy || s.exiting ? undefined : kit.switchSeat();
       return !kit.park.busy && !kit.park.inside && force.begin({ kind: 'jeep', node: kit.jeep }, gesture);
     },
   });

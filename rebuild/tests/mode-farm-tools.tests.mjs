@@ -17,7 +17,7 @@ const benchTool = (world, id) => {
 const rings = scene => scene.nodes.filter(n => n.kind === 'backpack-ring');
 const AXE = { item: 'axe', count: 1, single: true, tool: true };
 const openPack = world => {
-  touch(world, 'hold', world.s.player, world.s.player.position, 30);
+  touch(world, 'tap', world.s.player, world.s.player.position, 30); // (a tap on him opens it, S364)
   world.s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
 };
 
@@ -53,7 +53,7 @@ run({
     assert.equal(backpackOf(s.save)[0], 'axe');
     assert.deepEqual(s.workbench.tools().map(n => n.tool), ['shovel', 'pickaxe', 'fence-tool']);
   },
-  'the backpack shuts when he gets into the jeep, and a long press on him while he drives does not open it (S257)': () => {
+  'the backpack shuts when he gets into the jeep, and a tap on him while he drives does not open it (S257, S364)': () => {
     const world = visit(), { s, scene } = world;
     openPack(world);
     assert.equal(rings(scene).length, RULES.backpackRings);
@@ -62,6 +62,15 @@ run({
     assert.equal(rings(scene).length, 0, 'shut');
     openPack(world);
     assert.equal(rings(scene).length, 0, 'it stays shut while he drives');
+  },
+  'holding something, a tap on him sets it down and the backpack stays shut; empty-handed, the next tap opens it (S364)': () => {
+    const world = visit(), { s, scene } = world;
+    s.save.hands = { item: 'rock', count: 1 };
+    touch(world, 'tap', s.player, s.player.position, 30);
+    assert.equal(s.save.hands, null, 'he set the rock down');
+    assert.equal(rings(scene).length, 0, 'the backpack did not open');
+    touch(world, 'tap', s.player, s.player.position, 30);
+    assert.equal(rings(scene).length, RULES.backpackRings, 'with empty hands it opens');
   },
   'with every ring full a tool beside the bench shakes and stays there; he cannot use it (S252)': () => {
     const world = visit(), { s } = world;
@@ -75,7 +84,7 @@ run({
     touch(world, 'tap', 'pine', { x: tree.x, y: 60, z: tree.z }, 900);
     assert.equal(choppedOf(s.station).length, 0, 'no axe, no chopping');
   },
-  'long press on him: 5 white rings round him with his tools; a tap on the axe shakes it, it has no layer (S236, S254)': () => {
+  'a tap on him: 5 white rings round him with his tools; a tap on the axe shakes it, it has no layer (S236, S254, S364)': () => {
     const world = visit(), { s, scene } = world;
     touch(world, 'tap', benchTool(world, 'axe'));
     openPack(world);
@@ -121,7 +130,7 @@ run({
   'a tool lifted out of a ring with the Force lies on the ground where it was let go, and a tap puts it back in his backpack (S238, S252)': () => {
     const world = visit(), { s, scene } = world;
     assert.ok(fromBench(s.save, lists, 'pickaxe', s.station) && intoBackpack(s.save, s.station, 1));
-    touch(world, 'hold', s.player, s.player.position, 30);
+    touch(world, 'tap', s.player, s.player.position, 30); // (a tap on him opens his backpack, S364)
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     const ring = rings(scene)[1], to = { x: -250, z: -100 };
     forceDrag(world, ring, to);

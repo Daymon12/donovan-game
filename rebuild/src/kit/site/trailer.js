@@ -80,7 +80,8 @@ export function createStationTrailer(scene, s, game) {
       return;
     }
     if (!travel) return;
-    bend = swingTo(hitchPoint(), jeep.rotation.y);
+    const yaw = jeep.rotation.y, aside = giveWay((x, z, t) => trailerFits(s, body, x, z, t), hitchPoint(), yaw, yaw + swingTo(hitchPoint(), yaw), reach);
+    bend = aside === null ? swingTo(hitchPoint(), yaw) : wrap(aside - yaw); // (it swings aside past what it hits, S361)
     axle = towPoint();
   }
 
@@ -202,18 +203,13 @@ export function createStationTrailer(scene, s, game) {
       floating = false;
       pose();
     },
+    // Whether the jeep can go there towing it: the trailer fits behind, swung as it would be or swung aside past what it hits (S361).
     canTowAt(x, z, yaw) {
       if (!towing() || floating) return true;
       const at = hitchPoint({ x, z }, yaw), travel = gap(previous, { x, z });
-      const park = s.jeepKit.park, swings = s.vehicleRoom && !stowing() && !park.busy && travel <= JUMP;
+      const park = s.jeepKit.park, swings = !stowing() && !park.busy && travel <= JUMP;
       const turn = yaw + (swings ? (travel ? swingTo(at, yaw) : bend) : 0);
-      const c = Math.cos(turn), sin = Math.sin(turn), length = s.vehicleRoom ? reach : longReach;
-      const tx = at.x - sin * length, tz = at.z - c * length;
-      if (s.vehicleRoom?.(tx, tz, turn, body) === false) return false;
-      return [[-32, -30], [32, -30], [-32, 30], [32, 30]].every(([a, b]) => {
-        const u = a * scale, v = b * scale;
-        return !s.blockers.blocked(tx + c * u + sin * v, tz - sin * u + c * v);
-      });
+      return giveWay((tx, tz, t) => trailerFits(s, body, tx, tz, t), at, yaw, turn, s.vehicleRoom ? reach : longReach, !swings) !== null;
     },
     hasChicken: who => state().slots.some(box => chickenIds(box).includes(who)),
     hopIn: who => changed(boxFollowingChicken(save, station, who)),
@@ -230,6 +226,10 @@ export function createStationTrailer(scene, s, game) {
       return changed(save.hands ? packTrailer(save, station) : unpackTrailer(save, station, i));
     },
     get bend() { return bend; },
+    // Its middle on the floor while towed, and a point `d` straight behind it.
+    get middle() { return towPoint(); },
+    behind: d => towPoint(d),
+    backAim: (goal, dtMs) => backAim(goal, dtMs, { jeep, mid: towPoint(), bend, reach, speed: s.jeepKit.drive.speed }),
     // Swung round as far as its hitch lets it (S332): backing on would push it sideways, so the jeep stops.
     get jackknifed() { return towing() && !floating && Math.abs(bend) >= BEND - 0.01; },
     update() {
@@ -249,4 +249,37 @@ export function createStationTrailer(scene, s, game) {
       previous = { x: jeep.position.x, z: jeep.position.z };
     },
   };
+}
+
+// Backing up with it on (S360), the trailer steers and the jeep follows it: it picks the swing that turns the trailer toward
+// `goal` (never past T.backBend) and the jeep turns to hold that swing. Gives where the jeep should aim its back this frame, or
+// null once the trailer's middle (mid) is there, or the point is no longer behind the jeep as its steering reckons it
+// (kit/jeep.js createSteering: past it, a finger still held there drives the jeep forwards instead, as without the trailer).
+function backAim(goal, dtMs, { jeep, mid, bend, reach, speed }) {
+  const dx = goal.x - mid.x, dz = goal.z - mid.z, dist = Math.hypot(dx, dz), yaw = jeep.rotation.y, { x, z } = jeep.position;
+  const behind = (goal.x - x) * Math.sin(yaw) + (goal.z - z) * Math.cos(yaw) < -8;
+  if (dist < T.backArrive || !behind) return null;
+  const off = wrap(Math.atan2(-dx, -dz) - yaw - bend);
+  const want = Math.max(-T.backBend, Math.min(T.backBend, T.backAim * off));
+  const turn = yaw + ((speed / reach) * Math.sin(bend) + T.backHold * (bend - want)) * dtMs / 1000;
+  const lead = Math.min(T.backLead, dist) * (1 - 0.6 * Math.abs(bend) / BEND);
+  return { x: x - Math.sin(turn) * lead, z: z - Math.cos(turn) * lead };
+}
+
+// Whether the trailer fits with its middle at (x, z), facing turn: clear of a planet's trees and of anything solid.
+function trailerFits(s, body, x, z, turn) {
+  if (s.vehicleRoom?.(x, z, turn, body) === false) return false;
+  const c = Math.cos(turn), sin = Math.sin(turn), k = body.half / 35;
+  return [[-32, -30], [32, -30], [-32, 30], [32, 30]].every(([a, b]) => !s.blockers.blocked(x + c * a * k + sin * b * k, z - sin * a * k + c * b * k));
+}
+
+// The trailer gives way (S361): the nearest swing to `turn` at which it fits behind the hitch `at` (never past BEND from the jeep's
+// yaw), or null when none does and the jeep has to stop. straight: it does not swing here (the station's floor), so only turn.
+function giveWay(fits, at, yaw, turn, length, straight = false) {
+  for (const d of straight ? [0] : [0, 0.15, -0.15, 0.3, -0.3, 0.45, -0.45, 0.6, -0.6]) {
+    const t = turn + d;
+    if (Math.abs(wrap(t - yaw)) > BEND + 1e-9) continue;
+    if (fits(at.x - Math.sin(t) * length, at.z - Math.cos(t) * length, t)) return t;
+  }
+  return null;
 }

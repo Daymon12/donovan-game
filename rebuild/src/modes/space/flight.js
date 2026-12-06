@@ -2,7 +2,7 @@
 import { createDrive, createSteering } from '../../kit/jeep.js';
 import { TUNING } from './tuning.js';
 
-export function createSpaceFlight({ ship, origin, towards, heading, land }) {
+export function createSpaceFlight({ ship, origin, towards, planet, heading, land }) {
   const yaw = Number.isFinite(heading) ? heading : Math.atan2(towards.x - origin.x, towards.z - origin.z);
   const ahead = distance => ({ x: origin.x + Math.sin(yaw) * distance, z: origin.z + Math.cos(yaw) * distance });
   const start = ahead(TUNING.departure);
@@ -15,11 +15,14 @@ export function createSpaceFlight({ ship, origin, towards, heading, land }) {
   let approach = null;
   return {
     get approaching() { return approach !== null; },
+    get speed() { return drive.speed; },
     steer(point) {
       if (approach) return;
       const bound = n => Math.max(-TUNING.bounds, Math.min(TUNING.bounds, n));
       steering.steer({ x: bound(point.x), z: bound(point.z) });
     },
+    // A double tap on the ship (S362): it boosts for a while, then slows back down.
+    boost: () => drive.boost(),
     approach(destination, dock) {
       if (approach || !dock) return false;
       approach = { destination, dock };
@@ -28,10 +31,12 @@ export function createSpaceFlight({ ship, origin, towards, heading, land }) {
     },
     update(dtMs) {
       drive.update(dtMs);
-      if (!approach) return;
-      const { destination, dock } = approach;
+      const destination = approach?.destination ?? planet;
+      const dock = approach?.dock ?? planet?.docks[0];
+      if (!destination || !dock) return;
       const { x, z } = ship.position;
-      if (Math.hypot(x - destination.x, z - destination.z) > TUNING.arrival) return;
+      const reach = approach ? TUNING.arrival : TUNING.planetRadius;
+      if (Math.hypot(x - destination.x, z - destination.z) > reach) return;
       if (!land(destination.id, dock.id)) approach = null;
     },
   };

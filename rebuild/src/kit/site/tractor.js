@@ -90,7 +90,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     return ok;
   }
   // It drives and steers the jeep's way (S331): the jeep's turning, at its own slower top speed.
-  const drive = createDrive(node, { canDrive: fits, tuning: { speed: T.speed } });
+  const drive = createDrive(node, { canDrive: fits, tuning: { speed: T.speed, boost: T.boost } });
   const steering = createSteering(node, drive, { rear: HALF.l * k, l: 2 * HALF.l * k });
   // Where it is on the floor, in the trailer or not.
   function position() {
@@ -243,12 +243,14 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
 // or on foot lifts it with the Force.
 export function addTractorTaps({ s, walker, on, force }) {
   const kit = s.tractor;
+  const tap = ({ point }) => {
+    if (kit.driving) return kit.reverseFromTail(point) || undefined;
+    if (s.jeepKit.driving) return undefined;
+    return walker.goTo(kit.position(), () => kit.board());
+  };
   on('tractor', {
-    tap: ({ point }) => {
-      if (kit.driving) return kit.reverseFromTail(point) || undefined;
-      if (s.jeepKit.driving) return undefined;
-      return walker.goTo(kit.position(), () => kit.board());
-    },
+    tap,
+    doubleTap: target => (kit.driving ? kit.drive.boost() : tap(target)), // (a double tap while he drives it: a boost, S362)
     hold: ({ gesture }) => (kit.driving ? kit.leave() : force.begin({ kind: 'tractor', node: kit.node }, gesture)),
   });
 }

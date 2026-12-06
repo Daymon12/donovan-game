@@ -129,12 +129,63 @@ run({
     assert.ok(jeep.wheels[0].rotation.x > 0, 'the wheels spun');
     assert.ok(Math.abs(jeep.rotation.y - drive.heading) < 1e-9, 'it faces where it is going');
     const walls = createBlockers();
-    walls.add({ x: 200, z: 0, w: 20, d: 400, h: 100 });
+    walls.add({ x: 200, z: 0, w: 20, d: 4000, h: 100 }); // (long: a short one it would slide round the end of, S361)
     const other = makeJeep(scene), stuck = createDrive(other, { blockers: walls });
     stuck.goTo({ x: 400, z: 0 });
     for (let i = 0; i < 400; i++) stuck.update(16);
     assert.ok(other.position.x < 200, 'a wall stops it: it never gets through');
     jeep.dispose();
+  },
+  'a vehicle that glances off a wall slides along it and keeps most of its speed; head on, it stops (S361)': () => {
+    const walls = createBlockers();
+    walls.add({ x: 160, z: 0, w: 20, d: 6000, h: 100 }); // (a long wall along its way, just to its right)
+    const jeep = makeJeep(scene), drive = createDrive(jeep, { blockers: walls });
+    drive.goTo({ x: 400, z: 2400 }); // (a little to the right of straight ahead: into the wall at a shallow angle)
+    let touched = false, slowest = Infinity;
+    for (let i = 0; i < 300; i++) {
+      drive.update(16);
+      if (jeep.position.x > 120) touched = true;
+      if (touched && i > 40) slowest = Math.min(slowest, drive.speed);
+    }
+    assert.ok(touched, 'it reached the wall');
+    assert.ok(jeep.position.x < 160, 'never through it');
+    assert.ok(slowest > JEEP.speed * 0.7, 'scraping along, it kept going: ' + slowest.toFixed(0));
+    assert.ok(jeep.position.z > 900, 'it slid on along the wall: ' + jeep.position.z.toFixed(0));
+    const barrel = createBlockers();
+    barrel.add({ x: 25, z: 400, r: 40, h: 100 }); // (a barrel that clips its right side as it drives straight on)
+    const other = makeJeep(scene), past = createDrive(other, { blockers: barrel });
+    past.goTo({ x: 0, z: 100000 });
+    let slow = Infinity;
+    for (let i = 0; i < 200; i++) {
+      past.update(16);
+      if (i > 40) slow = Math.min(slow, past.speed);
+    }
+    assert.ok(other.position.z > 700, 'it got round the barrel: ' + other.position.z.toFixed(0));
+    assert.ok(slow > JEEP.speed * 0.4, 'it brushed past, never nearly stopping: ' + slow.toFixed(0));
+    jeep.dispose();
+    other.dispose();
+  },
+  'a double tap boosts a vehicle: it speeds up past its top speed for a while, then eases back (S362)': () => {
+    const jeep = makeJeep(scene), drive = createDrive(jeep);
+    drive.goTo({ x: 0, z: 100000 });
+    for (let i = 0; i < 120; i++) drive.update(16);
+    assert.ok(Math.abs(drive.speed - JEEP.speed) < 1, 'at top speed');
+    drive.boost();
+    let fastest = 0, frames = 0;
+    for (; frames < 600; frames++) {
+      drive.update(16);
+      fastest = Math.max(fastest, drive.speed);
+      if (frames > 30 && drive.speed <= JEEP.speed + 0.5) break;
+    }
+    assert.ok(fastest >= JEEP.speed * (JEEP.boost - 0.05) && fastest <= JEEP.speed * JEEP.boost + 1, 'boosted: ' + fastest.toFixed(0));
+    const ms = frames * 16;
+    assert.ok(ms >= JEEP.boostHold && ms <= JEEP.boostUp + JEEP.boostHold + JEEP.boostEase + 400, 'for a while, then back: ' + ms);
+    const still = makeJeep(scene), parked = createDrive(still);
+    parked.boost();
+    for (let i = 0; i < 60; i++) parked.update(16);
+    assert.ok(still.position.z > 50, 'standing still, a boost sets it off forwards');
+    jeep.dispose();
+    still.dispose();
   },
   'a ladder: running into its foot climbs it, the top edge climbs down, and the jetpack to its side grabs it (S125)': () => {
     const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };

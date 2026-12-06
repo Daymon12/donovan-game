@@ -3361,6 +3361,108 @@ ideas:
     questions: none
     seen_when: "The starter ship and a custom ship follow a quick drag or held finger and back toward a point behind them."
     step: R7
+  - id: S352
+    said: "when you run into a planet it transports you dock 1 or a dock that is safe. but it doesnt do the auto land that its currently doing. it points you into where it is easy to land there, but doesnt lock you into the animation."
+    date: 2026-12-04
+    area: space
+    kind: change
+    status: built
+    want: "Fly into Chicken Planet to appear airborne near Dock 1, facing the dock with steering available. Land from a selected pin sets up the same manual approach at that dock."
+    questions: none
+    seen_when: "Fly into the planet or select a landing pin. The ship faces the dock and stays airborne until the player flies in to land."
+    step: R7
+  - id: S353
+    said: "have a light agent like haiku play the game to test the game"
+    date: 2026-12-05
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S354
+    said: "and do things like play against it"
+    date: 2026-12-05
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S355
+    said: "Or have it help you while you are playing. Or what types of incorporating could you do to the game that an agent could be involved"
+    date: 2026-12-05
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S356
+    said: "giving it a suite of scripts that it can run? or a handler that it can understand the game. like a script that shows where everything is and its stat"
+    date: 2026-12-05
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S357
+    said: "once this becomes a rts. say to build more military chicken and send it to the nearest enemy base. and it will know what to do"
+    date: 2026-12-05
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S358
+    said: "i meant a parser. and i wanted to use audio. press a button, the parser finds words. maybe use the phones tensor core or something for nueral network"
+    date: 2026-12-05
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S359
+    said: "does it make it easier for a ai to handle movements. get into the jeep and back into the trailer."
+    date: 2026-12-05
+    area: whole-game
+    kind: feature
+    status: raw
+  - id: S360
+    said: "Can you make it easier to back up the trailer. it jack knives very quick. can you use a path like you were talking about to smooth it out. (then: so its like the trailer is driving and the jeep becomes the trailer? build it)"
+    date: 2026-12-05
+    area: kit
+    kind: fix
+    status: planned
+    want: "Backing up with the trailer on, the trailer goes where he points and the jeep steers to hold it there, its swing capped well short of a jackknife; a tap on the jeep's tail backs the trailer straight. Later: a planned path backs it onto a parking square"
+    questions: none
+    seen_when: "Hitched, point behind and to the side: the trailer curves there without jackknifing and stops at the spot"
+    step: R6
+  - id: S361
+    said: "when the trailer/jeep if it hits something it causes it to almost stop. Can you check it out so the physics are a little more realistic. or least more opt to not get stuck because of collision detection. think how gta works, it kinda collides but it keeps going. the trailer would push around the object vs make the jeep go to a stand still. what are the standards for this figure it out and clean up the jeeps and all the vehicles movement to be more natural or like how gta does it (then: ok do that)"
+    date: 2026-12-05
+    area: kit
+    kind: feel
+    status: planned
+    want: "Group change, vehicles get 'slides': run into something and it slides along it, losing only the part of its speed that went into it, stopping only head on; a towed trailer swings aside past what it clips instead of stopping the jeep. Later: light things (barrels, crates) get pushed (a 'pushable' standard)"
+    questions: none
+    seen_when: "Drive the jeep so its side clips a barrel or the trailer clips a post: it brushes past and keeps going"
+    step: R6
+  - id: S362
+    said: "a double click on vehicles gives the vehicle a boost of speed (like how the jetpack speeds him up.) double click the space ship will boost for awhile then slow back down. if you are in a jeep the same thing. even the tractor gets a little boost. noticiable enough the user feels justified, but not a full amount that they dont get the seconds of satifaction. leave the guy alone."
+    date: 2026-12-05
+    area: kit
+    kind: feature
+    status: planned
+    want: "Group change, vehicles get 'boosts': a double tap on the vehicle being driven or flown lifts its top speed for a while and eases back: jeep 1.45x for about 3 seconds, tractor 1.25x, the ship in space 1.7x for about 5 seconds; a double tap on the towed trailer boosts the jeep. The player on foot is unchanged"
+    questions: none
+    seen_when: "Driving the jeep, double tap it: it surges, then eases back to normal speed"
+    step: R6
+  - id: S363
+    said: "can you switch the long press and the click for getting out or switching seats. currently clicking the jeep makes him switch seats. i want that to instead get him out of the car, and long press to switch seats."
+    date: 2026-12-05
+    area: kit
+    kind: change
+    status: planned
+    want: "In the jeep a tap on it gets him out (a moment later, so a double tap can boost instead) and a long press switches seats; a tap on its back still backs it up"
+    questions: "The tractor still gets off with a long press: should it get off with a tap too, like the jeep?"
+    seen_when: "In the jeep, tap it: he climbs out; long press it: he moves to the gun"
+    step: R6
+  - id: S364
+    said: "to open the backpack can you make clicking the guy open his backpack, not long pressing the guy. (then: when he is holding something clicking him drops it. so can you make a rule that the backpack wont open if someone is holding something and it will drop the item instead)"
+    date: 2026-12-05
+    area: kit
+    kind: change
+    status: planned
+    want: "A tap on him opens or shuts his backpack; holding something, the tap sets it down instead and the backpack stays shut (guardrail G32)"
+    questions: none
+    seen_when: "Empty-handed, tap him: the rings open. Holding a rock, tap him: the rock is set down and no rings show"
+    step: R6
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
@@ -3406,6 +3508,11 @@ questions:
     area: whole-game
     status: parked
     why: "owner will decide later (2026-12-02)"
+  - id: Q10
+    ask: "Agents and voice (S353-S359): should every action a tap can do also be a named command (do('enter','jeep')), as a group standard, so an AI, a test bot or a voice parser can use it later without a rewrite?"
+    area: whole-game
+    status: parked
+    why: "owner 2026-12-05: maybe later, something to think about"
 
 guardrails:
   - id: G1
@@ -3579,3 +3686,9 @@ guardrails:
     why: "the owner's rule (2026-12-04, S298): you can't build on anything but dirt, for all buildings"
     from: S298, S297
     status: agreed
+  - id: G32
+    rule: "A tap on him with something in his hands always sets it down first and never opens his backpack; only with empty hands does a tap open it"
+    why: "the owner's rule (2026-12-05, S364): tapping him drops what he holds, so the backpack must not open over a held thing"
+    from: S364
+    status: built
+    built_by: "src/kit/site/taps.js handsOrPack; test: holding something, a tap on him sets it down and the backpack stays shut; empty-handed, the next tap opens it (tests/mode-farm-tools.tests.mjs)"

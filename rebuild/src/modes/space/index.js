@@ -102,7 +102,8 @@ function play({ scene, ui, W, H, canvas, cleanup, game, args }) {
   ship.position.y = 14;
   ship.jets?.set(true);
   ship.pilot?.setEnabled(true);
-  const flight = createSpaceFlight({ ship, origin, towards: other, heading: args?.heading, land: game.travel.land });
+  const planet = destinations.find(destination => destination.id === 'farm');
+  const flight = createSpaceFlight({ ship, origin, towards: other, planet, heading: args?.heading, land: game.travel.land });
   const target = BABYLON.Vector3.Zero();
   const camera = new BABYLON.ArcRotateCamera('space-overhead', -Math.PI / 2, 0.001, 4300, target, scene);
   camera.mode = BABYLON.Camera?.ORTHOGRAPHIC_CAMERA ?? 1;
@@ -131,6 +132,7 @@ function play({ scene, ui, W, H, canvas, cleanup, game, args }) {
   actions.on('space-dock', { tap: choose });
   const steer = ({ point }) => { if (!flight.approaching) { panel.hide(); highlight(null, null); flight.steer(point); } };
   actions.on('ground', { tap: steer });
+  actions.on('ship', { tap: () => undefined, doubleTap: () => flight.boost() }); // (a tap on it does nothing; a double tap boosts, S362)
   addSteeringGestures(actions, steer);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, gesture => actions.handle(gesture)));
   const update = dtMs => {

@@ -1,9 +1,9 @@
-// His backpack (S236): a long press on him opens RULES.backpackRings white rings round him, which go where he goes, each holding one of
+// His backpack (S236): a tap on him with empty hands (S364) opens RULES.backpackRings white rings round him, which go where he goes, each holding one of
 // his tools or nothing. It has layers (S254): a tap on the shovel's ring swaps the tools for the ground's four colours, each ring
 // filled with one; a tap on the fence tool's, for a fence, a gate and a double gate (S260); a tap on him brings the tools back; a
 // tap on a tool with no layer (or a choice) shakes it, no. A long press on a ring's tool lifts it with the Force (lift.js), to set it
 // down on the ground or in the trailer (S238), or to lay fences (S248); a long press on a colour lifts the shovel to paint with it
-// (S255), on a fence choice the fence tool to lay that one. He never holds a tool (S252). Another long press on him shuts it, and it
+// (S255), on a fence choice the fence tool to lay that one. He never holds a tool (S252). Another tap on him shuts it, and it
 // shuts while he drives or flies (S257). The backpack is the save's (core/tools.js), so it goes with him everywhere.
 // createBackpack(scene, s, game) gives it.
 import { modelRoot, place } from '../paint.js';

@@ -13,7 +13,7 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-05T04:46:24Z
+reviewed: 2026-12-06T01:19:39Z
 problems:
   - id: B1
     date: 2026-12-02
@@ -565,3 +565,34 @@ problems:
     sooner: "Get out of a clear jeep pose where the driver's door faces the woods."
     status: guarded
     guard: 'test: "the driver gets out on the clear side when his jeep door faces the woods"'
+  - id: B70
+    date: 2026-12-04
+    step: R7
+    what: "The ship could fly through Chicken Planet in space, and using Land locked the ship into an automatic landing. Contact now selects Dock 1 and both routes leave the ship on a manual approach."
+    caught_by: owner
+    sooner: "Fly into the planet, then test that arrivals stay airborne until the player steers toward the selected dock."
+    status: guarded
+    guard: 'test: "the round trip lands at each selected physical dock and saves only after touchdown at home"'
+  - id: B71
+    date: 2026-12-05
+    step: R6
+    what: "The new trailer-first backing (S360) stopped the jeep whenever a held finger was behind the jeep but beside the trailer, so each finger move restarted it: it stuttered. It only tested points straight behind the trailer."
+    caught_by: owner
+    sooner: "Hold a finger beside the trailer, not only straight behind it, and count frames the rig stands still."
+    status: guarded
+    guard: 'test: "a finger held beside the trailer keeps the rig rolling till it gets there, never stopping and starting (S360)"'
+  - id: B72
+    date: 2026-12-05
+    step: R6
+    what: "Flying over chicken planet's woods, the ship twitched: a held finger picked the treetop under it (up to 400 high), not the ground, so the course jumped nearer and back as the finger crossed the trees. Flight tests only steered to ground points."
+    caught_by: owner
+    sooner: "Steer the flying ship with a pick that lands on something tall (a tree, a roof), not only on the ground."
+    status: guarded
+    guard: 'test: "a finger held over the woods flies the ship to the ground under it, not to the treetop it touches (B72)"'
+  - id: B73
+    date: 2026-12-05
+    step: R6
+    what: "The farm school test 'a schooled chicken goes out through the gate, wanders inside the fences and never crosses one' fails about one run in 14 (it went out of the pen), before and after the vehicle changes: its wandering is random"
+    caught_by: check
+    sooner: "Run each test that uses random wandering many times, or seed its randomness, so a rare escape shows up at once"
+    status: open

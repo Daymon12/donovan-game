@@ -14,6 +14,33 @@ import { THRUSTERS, dockWaypoint, thrusterOf } from '../../core/docks.js';
 const ease = t => t * t * (3 - 2 * t);
 const turnTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
 
+function dockApproach(pad, distance, yaw = pad.turn ?? 0) {
+  return { x: pad.x - distance * Math.sin(yaw), z: pad.z - distance * Math.cos(yaw), yaw };
+}
+
+// Prefer the dock's own runway. If another pad is in the way, approach from a clear side while still facing the requested pad.
+function manualApproach(pad, pads, { reach, approach: distance }) {
+  const yaw = pad.turn ?? 0;
+  const others = pads.filter(other => dockWaypoint(other) !== dockWaypoint(pad));
+  const options = [yaw, yaw + Math.PI / 2, yaw - Math.PI / 2, yaw + Math.PI];
+  const clear = turn => others.every(other => {
+    const dx = other.x - pad.x, dz = other.z - pad.z, sin = Math.sin(turn), cos = Math.cos(turn);
+    const along = Math.max(0, Math.min(distance, -dx * sin - dz * cos));
+    return Math.hypot(dx + along * sin, dz + along * cos) > reach;
+  });
+  return dockApproach(pad, distance, options.find(clear) ?? yaw);
+}
+
+// Where the finger points on the ground (B72): a pick can land on something tall, a treetop or a roof, nearer the camera than
+// the ground under the finger; flying to that would jump the course about as the finger slides over the woods. So follow the
+// camera's line through the picked spot on down to the ground.
+function groundUnder(scene, point) {
+  const camera = scene?.activeCamera, eye = camera?.globalPosition ?? camera?.position;
+  if (!eye || !(point.y > 1) || !(eye.y > point.y)) return point;
+  const k = eye.y / (eye.y - point.y);
+  return { x: eye.x + (point.x - eye.x) * k, y: 0, z: eye.z + (point.z - eye.z) * k };
+}
+
 export function createFlight({ s, scene = null }) {
   const F = TUNING.flight, ship = s.ship;
   ship.wheels ??= []; // (the drive spins wheels: a ship has none)
@@ -21,7 +48,7 @@ export function createFlight({ s, scene = null }) {
     get speed() { return F.speed * THRUSTERS[thrusterOf(s.save)].speed; }, // (blue thrusters fly faster, S304)
     turn: F.turn, accel: F.accel, brake: F.brake, coast: F.coast, near: 10, slowBy: 2 } });
   let state = 'docked', out = false, t = 0, from = null, warp = null, goal = -1;
-  let arrival = null;
+  let arrival = null, awaitingCourse = false;
   const dock = () => s.layout.get('ship');
   const far = at => Math.hypot(ship.position.x - at.x, ship.position.z - at.z);
   // The nearest dock: -1 its own spot, else a built dock's index; and how far it is.
@@ -96,13 +123,18 @@ export function createFlight({ s, scene = null }) {
       ship.position.y += (F.cruise - ship.position.y) * Math.min(1, dtMs * 0.006);
       s.player.position.set(ship.position.x, 0, ship.position.z);
     },
-    arriveAtDock(id, onLanded) {
-      const index = s.builtDocks.spots().findIndex(at => dockWaypoint(at) === id);
-      if (index < 0 && dockWaypoint(dock()) !== id) return false;
-      const pad = index < 0 ? dock() : s.builtDocks.spots()[index];
-      const yaw = pad.turn ?? 0;
-      ship.rotation.y = yaw;
-      api.arrive({ x: pad.x - 580 * Math.sin(yaw), z: pad.z - 580 * Math.cos(yaw) });
+    arriveAtDock(id, onLanded, { manual = false } = {}) {
+      const current = dock(), built = s.builtDocks.spots();
+      const index = built.findIndex(at => dockWaypoint(at) === id);
+      if (!manual && index < 0 && dockWaypoint(current) !== id) return false;
+      const pad = index < 0 ? current : built[index];
+      const at = manual ? manualApproach(pad, [current, ...built], F) : dockApproach(pad, 580);
+      ship.rotation.y = at.yaw;
+      api.arrive(at, { lightSpeed: !manual });
+      if (manual) {
+        awaitingCourse = true;
+        return true;
+      }
       arrival = { index, onLanded };
       if (state !== 'arriving') land(index);
       return true;
@@ -116,8 +148,10 @@ export function createFlight({ s, scene = null }) {
       s.ship.bay.set(false, true);
       s.cargo.refresh();
       ship.position.set(at.x, F.cruise, at.z);
+      s.player.position.set(at.x, 0, at.z);
       launch();
       out = true;
+      awaitingCourse = false;
       if (!lightSpeed || !scene) return;
       state = 'arriving';
       warp = createWarp(scene, ship, { x: at.x, y: F.cruise, z: at.z });
@@ -126,7 +160,8 @@ export function createFlight({ s, scene = null }) {
     goTo(point) {
       if (!s.aboard || state === 'docking' || state === 'arriving' || !point || s.loading.busy) return;
       if (state === 'docked') launch();
-      drive.goTo(point);
+      awaitingCourse = false;
+      drive.goTo(groundUnder(scene, point));
     },
     update(dtMs) {
       if (state === 'arriving') { // (the camera waits where it will stop, and watches it shoot in)
@@ -144,7 +179,7 @@ export function createFlight({ s, scene = null }) {
         const high = hover() + (F.cruise - hover()) * ease(Math.min(1, away() / F.rise)); // (up over the walls, away from the dock)
         ship.position.y += (high - ship.position.y) * Math.min(1, dtMs * 0.003);
         if (away() > F.reach * 2) out = true;
-        if (out && away() < F.reach) land(nearest().i);
+        if (out && !awaitingCourse && away() < F.reach) land(nearest().i);
       } else if (state === 'docking') {
         t = Math.min(1, t + dtMs / F.dockMs);
         const k = ease(t), at = goalSpot();

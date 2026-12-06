@@ -42,6 +42,19 @@ const onSocket = (world, socket) => world.s.shipRings.worn().some(n => n.parent 
 const shown = (world, name) => world.scene.meshes.filter(m => m.name === name && m.isEnabled?.() !== false);
 
 run({
+  'a finger held over the woods flies the ship to the ground under it, not to the treetop it touches (B72)': () => {
+    const world = flying(), { s, scene, place } = world;
+    const tree = scene.meshes.find(m => m.kind === 'tree'), ship = s.ship.position, camera = place.camera.camera;
+    assert.ok(tree, 'the woods are pickable');
+    const at = { x: ship.x, z: ship.z }; // (the camera high behind, the finger on a pine's top 600 ahead: the ground is 1500 ahead)
+    camera.position = new BABYLON.Vector3(at.x, 1200, at.z - 1200);
+    scene.activeCamera = camera;
+    scene.pickResult = { hit: true, pickedMesh: tree, pickedPoint: { x: at.x, y: 400, z: at.z + 600 } };
+    s.actions.handle({ type: 'hold', x: 5, y: 5 });
+    steps(place, 700);
+    assert.ok(Math.abs(ship.z - (at.z + 1500)) < 60, `it flew to the ground under the finger (went ${Math.round(ship.z - at.z)} ahead)`);
+    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+  },
   'flying, a long press opens the ship circles and tilts overhead; another shuts them and restores the flight angle (S293)': () => {
     const world = flying(), { s, place } = world;
     const camera = place.camera.camera, flightAngle = camera.beta;

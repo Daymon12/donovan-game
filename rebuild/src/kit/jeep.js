@@ -7,7 +7,12 @@ import { modelRoot, place, glow } from './paint.js';
 import { makePerson, UNITS_PER_INCH } from './person.js';
 import { makeHen } from './hen.js';
 
-export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, coast: 260, accel: 900, radius: 34, near: 6, slowBy: 4 });
+// boost (S362): a double tap on the vehicle being driven lifts its top speed to `boost` times over boostUp ms, holds it boostHold
+// ms and eases back over boostEase ms. slide (S361): run into something and it slides along it, losing only the part of its speed
+// that went into it; it tries turning its way by up to `slide` (radians) before it stops head on.
+export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, coast: 260, accel: 900, radius: 34, near: 6, slowBy: 4,
+  boost: 1.45, boostUp: 250, boostHold: 1300, boostEase: 1500, slide: 1.2 });
+const SLIDES = [0.2, 0.4, 0.6, 0.8, 1, 1.2]; // (the turns it tries, in radians, each way, nearest first)
 const SEAT = [-11, 0, 9]; // (where the driver sits, in the jeep's own frame: his feet are at the floor and his hips on the seat)
 const GUNNER = [0, 23, -42]; // (where he stands on the gun: on the bed's floor behind the post, S164)
 // Match the Willys MB's length using a single scale for the original model.
@@ -190,13 +195,47 @@ export function createSteering(node, drive, size) {
   };
 }
 
-// Drives a jeep node over the floor. blockers: kit/collide.js (optional). Returns goTo(point), stop(), update(dtMs) and what it
-// is doing (moving, speed, heading). It turns toward the point (the shortest way round) and speeds up, slowing as it gets near;
-// at the point, or when it hits something, it brakes to a stop. A new goTo replaces the last. Faces +z at heading 0.
+// Drives a jeep node over the floor. blockers: kit/collide.js (optional). Returns goTo(point), stop(), boost(), update(dtMs) and
+// what it is doing (moving, speed, heading). It turns toward the point (the shortest way round) and speeds up, slowing as it gets
+// near; at the point it brakes to a stop. Running into something it slides along it (S361), and stops only head on. A new goTo
+// replaces the last. Faces +z at heading 0. Every vehicle drives with it (the jeep, the tractor, the ship in space).
 export function createDrive(jeep, { blockers = null, canDrive = null, tuning = TUNING } = {}) {
-  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1, coasting = false;
+  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1, coasting = false, boosted = null, scraping = false;
   const num = key => tuning[key] ?? TUNING[key];
   const free = (x, z, turn) => (canDrive ? canDrive(x, z, turn) : !blockers?.blocked(x, z, 0));
+  // How much faster a boost makes it this frame (S362): up, held, then eased back down.
+  const boostFactor = dtMs => {
+    if (boosted === null) return 1;
+    boosted += dtMs;
+    const up = num('boostUp'), hold = num('boostHold'), ease = num('boostEase'), extra = num('boost') - 1;
+    if (boosted < up) return 1 + extra * boosted / up;
+    if (boosted < up + hold) return 1 + extra;
+    const k = (boosted - up - hold) / ease;
+    if (k >= 1) boosted = null;
+    return k >= 1 ? 1 : 1 + extra * (1 + Math.cos(Math.PI * k)) / 2;
+  };
+  // Moves it `step` along `turn` (backwards when step is negative). Blocked, it slides (S361): the nearest turn either way that is
+  // clear, keeping only the part of its speed that goes that way (its body keeps facing as it was); head on it stops.
+  const move = (turn, step) => {
+    const p = jeep.position, at = (dir, len) => [p.x + Math.sin(dir) * len, p.z + Math.cos(dir) * len];
+    const [nx, nz] = at(turn, step);
+    if (free(nx, nz, turn)) return void ([p.x, p.z, heading, scraping] = [nx, nz, turn, false]);
+    for (const a of SLIDES.filter(v => v <= num('slide') + 1e-9)) {
+      const ways = [1, -1].map(side => ({ side, to: at(turn + side * a, step * Math.cos(a)), head: heading }))
+        .filter(w => free(...w.to, w.head));
+      if (!ways.length) continue;
+      const near = w => (goal ? Math.hypot(w.to[0] - goal.x, w.to[1] - goal.z) : 0);
+      const way = ways.sort((u, v) => near(u) - near(v))[0];
+      [p.x, p.z, heading] = [...way.to, way.head];
+      speed *= scraping ? 0.99 : Math.cos(a); // (the knock is lost once; scraping on along it only rubs)
+      scraping = true;
+      return undefined;
+    }
+    if (turn !== heading && free(p.x, p.z, turn)) heading = turn;
+    speed = 0;
+    scraping = false;
+    return undefined;
+  };
   return {
     goTo(point, { reverse = false } = {}) {
       const next = reverse ? -1 : 1;
@@ -213,7 +252,18 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
       goal = null;
       coasting = true;
     },
-    // Stops it at once, where it is (a trailer jackknifed behind it, S332).
+    // A boost (S362): faster for a while. Standing still, it sets off the way it faces.
+    boost() {
+      boosted = 0;
+      if (goal) return;
+      const far = num('speed') * num('boost') * (num('boostHold') + num('boostEase')) / 2000;
+      goal = { x: jeep.position.x + Math.sin(heading) * far * gear, z: jeep.position.z + Math.cos(heading) * far * gear };
+      coasting = false;
+    },
+    get boosting() {
+      return boosted !== null;
+    },
+    // Stops it at once, where it is.
     halt() {
       goal = null;
       speed = 0;
@@ -241,7 +291,7 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
       gear = 1;
     },
     update(dtMs) {
-      const s = dtMs / 1000, p = jeep.position;
+      const s = dtMs / 1000, p = jeep.position, lift = boostFactor(dtMs);
       let turn = heading;
       if (goal) {
         const dx = goal.x - p.x, dz = goal.z - p.z, dist = Math.hypot(dx, dz);
@@ -249,21 +299,14 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
           const error = Math.atan2(gear * dx, gear * dz) - heading;
           const diff = Math.atan2(Math.sin(error), Math.cos(error));
           turn += Math.max(-num('turn') * s, Math.min(num('turn') * s, diff));
-          const want = Math.min(num('speed') * (gear < 0 ? 0.64 : 1), dist * num('slowBy'));
-          speed += Math.max(-num('brake') * s, Math.min(num('accel') * s, want - speed));
+          const want = Math.min(num('speed') * lift * (gear < 0 ? 0.64 : 1), dist * num('slowBy'));
+          speed += Math.max(-num('brake') * s, Math.min(num('accel') * lift * s, want - speed));
         } else {
           goal = null;
         }
       }
       if (!goal) speed = Math.max(0, speed - num(coasting ? 'coast' : 'brake') * s);
-      const nx = p.x + Math.sin(turn) * speed * s * gear, nz = p.z + Math.cos(turn) * speed * s * gear;
-      if (free(nx, nz, turn)) [p.x, p.z, heading] = [nx, nz, turn];
-      else if (nx !== p.x && free(nx, p.z, turn)) [p.x, heading] = [nx, turn];
-      else if (nz !== p.z && free(p.x, nz, turn)) [p.z, heading] = [nz, turn];
-      else {
-        if (turn !== heading && free(p.x, p.z, turn)) heading = turn;
-        speed = 0;
-      }
+      move(turn, speed * s * gear);
       jeep.rotation.y = heading;
       spun += speed * s * gear / 12;
       for (const w of jeep.wheels) w.rotation.x = spun; // (the wheels spin with speed)

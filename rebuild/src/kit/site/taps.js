@@ -2,8 +2,8 @@
 // through core/home.js and is saved at once. Tap the ship with empty hands to climb in, tap anywhere to climb out
 // (S51). Hold a crate or a chicken and the force lifts it to drag or place. A move that
 // cannot happen shakes the thing that refused it (feel.js). Press and hold the floor and the jetpack follows the finger
-// (S101, the kit's one way, the same in every place). A tap on him sets down what he holds (S235); a long press on him opens his
-// backpack (S236). Flying, a long press on the ship opens its circles (S293, ship-rings.js), and a tap on an enemy (any kind in the
+// (S101, the kit's one way, the same in every place). A tap on him sets down what he holds (S235), or with empty hands
+// opens his backpack (S236, S364). Flying, a long press on the ship opens its circles (S293, ship-rings.js), and a tap on an enemy (any kind in the
 // enemy group) has the ship's turret shoot that one (S295).
 import { addTouch } from '../controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
@@ -121,7 +121,9 @@ function addTrailerTaps({ on, go, s, save, force }) {
     return go(beside, () => save.hands || i !== undefined ? trailer.exchange(i) : trailer.hitch(), trailer.node, true);
   };
   const hold = ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture);
-  on('trailer', { tap: () => interact(), hold });
+  // A double tap on it while he drives the jeep boosts them both (S362); the first tap of it may have let it go: it hitches again.
+  const boost = () => (jeepKit.driving ? [!trailer.towing() && trailer.hitch(), jeepKit.boost()][1] : interact());
+  on('trailer', { tap: () => interact(), doubleTap: boost, hold });
   on('trailer-box', { tap: ({ node }) => s.inspection.toggle(node), doubleTap: ({ node }) => interact(node.boxIndex), hold });
 }
 
@@ -232,8 +234,11 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addChickenTaps({ on, s, go, save, sound, force });
   addTrailerTaps({ on, go, s, save, force });
   on('parking-pad', { tap: ({ node }) => s.parkingPads.tap(node), hold: ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture) });
-  const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown, lift: lifting('ship', s.ship) });
-  if (!scaffoldControls) on('person', { tap: ({ point }) => putLeaderDown() || walk(point) });
+  // A tap on him (S364): with something in his hands he sets it down; with nothing, it opens or shuts his backpack (S236, once a long
+  // press), unless he is aboard, driving or climbing.
+  const handsOrPack = () => putLeaderDown() || (!s.aboard && !s.jeepKit.driving && !s.tractor.driving && !walker.climbing && s.backpack.toggle());
+  const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown: handsOrPack, lift: lifting('ship', s.ship) });
+  if (!scaffoldControls) on('person', { tap: ({ point }) => handsOrPack() || walk(point) });
   on('cockpit', {
     tap: () => {
       if (s.aboard) {
@@ -262,8 +267,6 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     }),
   });
   addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving }), force);
-  // A long press on him opens his backpack (S236: in place of the jetpack's, which a long press on the ground still lights).
-  actions.on('person', { hold: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving && s.backpack.toggle() }); // (only the hold: its tap stays)
   // A long press on a ring lifts its tool with the Force; on a colour it lifts the shovel to paint with that colour (S255), on a fence
   // choice the fence tool to lay that kind (S260).
   const liftTool = ({ node, gesture }) => (node.colour ? force.begin({ kind: 'backpack-colour', node }, gesture)

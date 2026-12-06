@@ -386,7 +386,7 @@ run({
     const floorFirst = scene.meshes.find(m => m.name === 'floor');
     scene.pickResult = { hit: true, pickedMesh: floorFirst, pickedPoint: { x: -600, y: 0, z: -400 } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 }); // (sent off across the room: he is already going)
-    gesture('hold', s.player);
+    gesture('tap', s.player); // (a tap on him opens his backpack, S364)
     assert.equal(s.player.position.y, 0, 'holding him does not lift off');
     assert.equal(s.backpack.open, true, 'it opens his backpack');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });

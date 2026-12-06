@@ -8,6 +8,22 @@ import { createGestures } from '../src/kit/controls/gestures.js';
 import { starterShip } from '../src/kit/ship/parts.js';
 
 run({
+  'flying into Chicken Planet approaches Dock 1 without pressing Land': () => {
+    const save = newSave(), ui = document.createElement('div'), scene = new BABYLON.Scene({});
+    const farm = newDock(), arrivals = [];
+    farm.docks = [{ x: 800, z: 540, turn: 1 }];
+    save.sites[farm.id] = farm;
+    const travel = { destinations: () => destinations(save), land: (...target) => { arrivals.push(target); return true; } };
+    const mode = space.make();
+    mode.enter({ scene, ui, W: 1200, H: 834, game: { save, travel }, args: { origin: 'station' } });
+    const planet = travel.destinations().find(place => place.id === 'farm');
+    const { flight } = mode.parts;
+    flight.steer(planet);
+    for (let i = 0; i < 500 && !arrivals.length; i++) mode.update(16);
+    assert.deepEqual(arrivals, [['farm', planet.docks[0].id]]);
+    mode.exit();
+    scene.dispose();
+  },
   'the stock and custom ships follow a drag before the hold threshold and back toward a tap behind them': () => {
     for (const parts of [[], starterShip()]) {
       const save = newSave(), ui = document.createElement('div'), scene = new BABYLON.Scene({});
