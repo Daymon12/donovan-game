@@ -3499,6 +3499,12 @@ ideas:
     area: whole-game
     kind: rule
     status: raw
+  - id: S371
+    said: "like this the spec sheet shouldnt have convolution from past builds. this isnt a spec this is a garbage machine of convolution people call it spagetti i think. (quoting a want: In space, pinching out zooms all the way out to see every planet, and the zoom button is gone (pinch already zooms today; the old map is already off))"
+    date: 2026-12-06
+    area: whole-game
+    kind: rule
+    status: raw
 questions:
   - id: Q1
     ask: "How old is the player, and how well do they read? (sets how much text, how hard Bird Words gets, button sizes)"
