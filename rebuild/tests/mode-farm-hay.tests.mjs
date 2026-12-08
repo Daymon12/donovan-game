@@ -68,10 +68,10 @@ run({
     const world = withBarn(), { s } = world;
     touch(world, 'tap', node(s, 'barn'));
     touch(world, 'tap', s.workbench.models().find(n => n.building === 'seed-bag'));
-    carry(world, s.workbench.models()[0], [{ x: 30, z: -200 }, { x: 150, z: -200 }, { x: s.plan.yard.right + 100, z: -200 }, { x: 150, z: -320 }]);
+    carry(world, s.workbench.models()[0], [{ x: 30, z: -200 }, { x: 150, z: -200 }, { x: s.plan.cleared.right - 60, z: -200 }, { x: 150, z: -320 }]);
     const planted = Object.keys(cropsOf(s.station));
     assert.ok(planted.includes(square(s, 30, -200)) && planted.includes(square(s, 150, -200)), `planted: ${planted}`);
-    assert.ok(!planted.includes(square(s, s.plan.yard.right + 100, -200)), 'not on the grass');
+    assert.ok(!planted.includes(square(s, s.plan.cleared.right - 60, -200)), 'not on the grass');
     assert.ok(planted.every(k => Object.values(cropsOf(s.station)).every(c => c.kind === 'chicken-hay')));
     assert.ok(looseOf(s.station).some(c => c.item === 'seed-bag'), 'let go, the bag lies on the ground');
     assert.ok(s.farmyard.fields.nodes().some(n => n.kind === 'crop'), 'the hay shows');

@@ -56,7 +56,7 @@ run({
     assert.ok(shut.length >= bare.length - 4, 'bare squares with no way in stay solid');
   },
   'he cannot walk into the woods from the yard, whichever way he heads (S338)': () => {
-    const world = visit(), { s } = world, { yard } = s.plan;
+    const world = visit(), { s } = world, yard = s.plan.cleared; // (the trees start past the yard's rings, S373)
     for (const [to, out] of [
       [{ x: yard.right + 400, z: yard.back - 30 }, p => p.x < yard.right + S],
       [{ x: 0, z: yard.back + 400 }, p => p.z < yard.back + S],
@@ -70,7 +70,7 @@ run({
     }
   },
   'branches that overhang the yard are solid until their tree is chopped': () => {
-    const plan = landPlan(), blocked = landBlockers(plan), { yard } = plan;
+    const plan = landPlan(), blocked = landBlockers(plan), yard = plan.cleared;
     const tree = plan.trees.find(t => t.z > yard.back && t.z - t.size * CANOPY < yard.back && Math.abs(t.x) < yard.right - S);
     assert.ok(tree, 'a tree overhangs the back of the yard');
     const z = (yard.back + tree.z - tree.size * CANOPY) / 2;
@@ -89,9 +89,9 @@ run({
     assert.ok(jeep.position.z < 0, 'the jeep can back straight away');
   },
   'the driver gets out on the clear side when his jeep door faces the woods': () => {
-    const { s } = visit(), kit = s.jeepKit, { yard } = s.plan;
+    const { s } = visit(), kit = s.jeepKit, yard = s.plan.cleared;
     const yaw = Math.PI, body = { half: SIZE.w / 2, front: SIZE.front, rear: SIZE.rear };
-    const spots = s.plan.trees.filter(t => t.x > yard.right && t.x < yard.right + S && t.z < s.plan.strip.front && t.z > yard.front);
+    const spots = s.plan.trees.filter(t => t.x > yard.right && t.x < yard.right + S && t.z < s.plan.strip.front && t.z > s.plan.yard.front);
     const at = spots.flatMap(({ z }) => Array.from({ length: SITE.jeep.exit }, (_, i) => ({ x: yard.right - i, z })))
       .find(({ x, z }) => s.vehicleRoom(x, z, yaw, body) && s.blockers.blocked(x + SITE.jeep.exit, z - DOORS.driver.along)
         && !s.blockers.blocked(x - SITE.jeep.exit, z - DOORS.driver.along));

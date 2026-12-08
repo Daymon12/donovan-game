@@ -97,6 +97,7 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
   s.storages = createStorages(scene, s, game); // (S230)
   s.ground = s.landGrid ? createGround(scene, s, s.landGrid) : null; // (S243)
+  if (s.ground) s.blockers.surface(s.ground.surface); // (he walks up and down the ground's layers, S373)
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)

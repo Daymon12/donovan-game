@@ -164,6 +164,7 @@ Touching a thing makes it glow.
 
 ### Chicken planet (the farm)
 - Land: grass, a dirt yard with a dock, a stream, trees, rocks, and a zombie area cut out of the trees.
+- The ground steps in layers: the tan yard lies lowest, a ring of dark brown dirt round it a step up, then a ring of open grass a step higher before the trees; every square shows its layer's side, and the player walks up and down the steps.
 - It lies in a valley: an open meadow in front of the forest, tall striped cliffs on the left, back and right, and a dirt trail from the meadow by the stream up the foot of the left and back cliffs to a flat dirt summit on the back cliff's top. Zombies keep to the forest.
 - Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it, and zombies can wreck it.
 - **Tools** (in a 5-ring backpack, one each, from the workbench): axe (tree → 2 logs, the square becomes grass), pickaxe (rock → 2 rocks), shovel: the ground is layers, tan at the bottom, then dark brown, then grass; a dirt tip cuts one layer down a stroke (grass → dark brown → tan), never past its own colour; grass and grey are laid on anything, fence tool (fence, gate, double gate).

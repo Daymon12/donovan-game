@@ -1,5 +1,5 @@
 // Painted ground on a landing site (S243, S244, S246): a place with a grid (a planet's land: size, square(x, z), middle(i, j),
-// base(i, j), paintable(i, j)) can be painted square by square; the painted squares are drawn flat over the land in their colour.
+// base(i, j), paintable(i, j), span, wet(i, j), lowAt(x, z)) can be painted square by square; every square is drawn as its layer.
 // brush(point) paints the square there in his shovel's tip colour; stroke(colour) is a stroke of the shovel the Force carries (S255,
 // lift.js): the square under it shows the colour first, and moving on paints the squares on its way;
 // edgeNear(point) is where a fence snaps: the edge between two colours nearest it, metal when it touches grey (S245).
@@ -11,7 +11,7 @@ import { PAINT } from '../tools.js';
 import { cutTo, paintOf, paintSquare, shovelTip } from '../../core/ground.js';
 import { TUNING } from './tuning.js';
 
-const G = TUNING.ground;
+const G = TUNING.ground, BELOW = -1; // (every square's column starts a little under the ground)
 export const DIRT = Object.freeze(['tan', 'brown']);
 // A place with no land (the station's floor) is all floor: dirt is asked only where there is ground.
 export const dirtUnder = (s, box) => !s.ground || s.ground.dirt(box);
@@ -28,28 +28,63 @@ export function footCells(s, at, w, d, size = TUNING.grid.size) {
   return cells;
 }
 
-export function createGround(scene, s, grid) {
-  const { save, station } = s, root = modelRoot('painted-ground', scene), S = grid.size;
-  const looks = {};
-  const look = colour => (looks[colour] ??= Object.assign(root.material(PAINT[colour], { shine: 0 }), { zOffset: G.over }));
-  const drawn = new Map();
-  const draw = (key, colour) => {
-    drawn.get(key)?.dispose();
-    const [i, j] = key.split(',').map(Number), at = grid.middle(i, j);
-    const tile = BABYLON.MeshBuilder.CreateGround('paint', { width: S, height: S }, scene);
-    drawn.set(key, Object.assign(place(tile, look(colour), root, at.x, G.y, at.z), { isPickable: false }));
+// The ground's layers (S373): every square of the grid's span (grid.span: { i0, i1, j0, j1 }, but the stream's, grid.wet(i, j)) is a
+// column as high as its colour's layer, so the ground steps down from the grass to the dark brown to the tan, its sides showing:
+// a grass square is dark brown dirt with a turf of grass on top. One drawn box a colour, a place in it for every square.
+function drawLayers(scene, root, grid, colour) {
+  const L = G.layers, S = grid.size, M = BABYLON.Matrix, { i0, i1, j0, j1 } = grid.span, squares = [], slot = new Map();
+  for (let i = i0; i < i1; i++) for (let j = j0; j < j1; j++) if (!grid.wet(i, j)) slot.set(`${i},${j}`, squares.push({ i, j }) - 1);
+  const gone = M.Scaling(0, 0, 0);
+  const block = ({ i, j }, from, to) => {
+    const at = grid.middle(i, j);
+    return M.Scaling(S, to - from, S).multiply(M.Translation(at.x, (from + to) / 2, at.z));
   };
-  Object.entries(paintOf(station)).forEach(([key, colour]) => draw(key, colour));
+  // What each drawn colour shows of a square in colour c: { tan, brown, grey, green } each a block or nothing.
+  const parts = (sq, c) => ({
+    tan: c === 'tan' ? block(sq, BELOW, L.tan) : gone,
+    brown: c === 'brown' || c === 'green' ? block(sq, BELOW, c === 'green' ? L.green - G.turf : L.brown) : gone,
+    grey: c === 'grey' ? block(sq, BELOW, L.grey) : gone,
+    green: c === 'green' ? block(sq, L.green - G.turf, L.green) : gone,
+  });
+  const meshes = Object.fromEntries(Object.keys(PAINT).map(c => {
+    const mesh = place(BABYLON.MeshBuilder.CreateBox(`ground-${c}`, { size: 1 }, scene), root.material(PAINT[c], { shine: 0 }), root);
+    mesh.isPickable = false;
+    mesh.thinInstanceAdd(squares.map(sq => parts(sq, colour(sq.i, sq.j))[c]));
+    return [c, mesh];
+  }));
+  return {
+    meshes,
+    // Square i, j is drawn in colour c now.
+    set(i, j, c) {
+      const k = slot.get(`${i},${j}`);
+      if (k === undefined) return;
+      const shown = parts(squares[k], c);
+      for (const name of Object.keys(meshes)) meshes[name].thinInstanceSetMatrixAt(k, shown[name]);
+    },
+  };
+}
+
+export function createGround(scene, s, grid) {
+  const { save, station } = s, root = modelRoot('painted-ground', scene), S = grid.size, L = G.layers;
+  const looks = {};
+  const look = colour => (looks[colour] ??= root.material(PAINT[colour], { shine: 0 }));
   const colour = (i, j) => paintOf(station)[`${i},${j}`] ?? grid.base(i, j);
+  const layers = drawLayers(scene, root, grid, colour);
   // A dirt tip cuts one layer down, grass and grey lay over (cutTo, the ground's layers).
   const paint = ({ i, j }, tip) => {
     const to = cutTo(colour(i, j), tip);
     if (!to || !grid.paintable(i, j) || !paintSquare(save, station, `${i},${j}`, to)) return false;
-    draw(`${i},${j}`, to);
+    layers.set(i, j, to);
     return true;
   };
+  const inSpan = ({ i, j }) => i >= grid.span.i0 && i < grid.span.i1 && j >= grid.span.j0 && j < grid.span.j1;
+  // How high the ground is at x, z: its square's layer; the stream's bed and off the grid, the land's own (grid.lowAt).
+  const heightAt = (x, z) => {
+    const sq = grid.square(x, z);
+    return inSpan(sq) && !grid.wet(sq.i, sq.j) ? L[colour(sq.i, sq.j)] : grid.lowAt(x, z);
+  };
   // The square a stroke would paint next, shown in its colour a little above the painted ones (S255).
-  const preview = Object.assign(place(BABYLON.MeshBuilder.CreateGround('paint-preview', { width: S, height: S }, scene), null, root, 0, G.preview, 0),
+  const preview = Object.assign(place(BABYLON.MeshBuilder.CreateGround('paint-preview', { width: S, height: S }, scene), null, root, 0, 0, 0),
     { isPickable: false });
   preview.setEnabled(false);
   const show = (sq, tip) => {
@@ -57,7 +92,7 @@ export function createGround(scene, s, grid) {
     const at = grid.middle(sq.i, sq.j), to = cutTo(colour(sq.i, sq.j), tip);
     if (!to) return preview.setEnabled(false);
     preview.material = look(to);
-    preview.position.set(at.x, G.preview, at.z);
+    preview.position.set(at.x, Math.max(L[to], L[colour(sq.i, sq.j)]) + G.preview, at.z);
     preview.setEnabled(true);
   };
   // The squares on the straight way from a to b, a included, b not (so a fast stroke leaves no gaps).
@@ -69,7 +104,10 @@ export function createGround(scene, s, grid) {
   return {
     size: S,
     middle: grid.middle,
-    nodes: () => [...drawn.values()],
+    nodes: () => Object.values(layers.meshes),
+    heightAt,
+    // The ground as a floor he walks on (kit/collide.js surface): up and down its layers' steps.
+    surface: { x: 0, z: 0, w: 1, d: 1, top: heightAt, contains: () => true, under: true },
     colourAt(point) {
       const { i, j } = grid.square(point.x, point.z);
       return colour(i, j);

@@ -6,6 +6,7 @@
 // wall, the trail a ledge he gets onto only at its foot); drawValley draws them.
 import { place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
+import { TUNING as KIT } from '../../kit/site/tuning.js';
 import { tileRandom } from './land.js';
 
 const V = TUNING.valley, H = V.high, W = V.trail, C = V.cliff;
@@ -65,11 +66,11 @@ function drawCliffs(scene, root, valley, many) {
   const M = BABYLON.MeshBuilder, pieces = valley.cliffs.flatMap((c, i) => cliffPieces(c, 50 + i));
   const unit = name => M.CreateBox(name, { size: 1 }, scene);
   const rock = many(place(unit('cliff-rock'), root.material(V.look.rock, { shine: 0 }), root),
-    pieces.map(p => ({ x: p.x, y: H / 2, z: p.z, sx: p.w, sy: H, sz: p.d, turn: 0 })));
+    pieces.map(p => ({ x: p.x, y: (H - 12) / 2, z: p.z, sx: p.w, sy: H - 12, sz: p.d, turn: 0 }))); // (its top inside the grass, S374)
   const band = many(place(unit('cliff-band'), root.material(V.look.band, { shine: 0 }), root),
     pieces.flatMap(p => p.bands.map(b => ({ x: p.x, y: H * b, z: p.z, sx: p.w + 8, sy: 34, sz: p.d + 8, turn: 0 }))));
   const top = many(place(unit('cliff-top'), root.material(V.look.top, { shine: 0 }), root),
-    pieces.map(p => ({ x: p.x, y: H - 4, z: p.z, sx: p.w + 10, sy: 10, sz: p.d + 10, turn: 0 })));
+    pieces.map(p => ({ x: p.x, y: H - 6, z: p.z, sx: p.w + 10, sy: 14, sz: p.d + 10, turn: 0 })));
   for (const mesh of [rock, band, top]) Object.assign(mesh, { isGround: true, isPickable: true }); // (tap the top to walk there)
   drawHighland(scene, root, valley);
 }
@@ -82,8 +83,10 @@ function drawHighland(scene, root, valley) {
     box(right.right - 20, right.right + far, right.front, back.back + far), box(left.left, right.right, back.back - 20, back.back + far)];
   lands.forEach((b, i) => {
     const w = b.right - b.left, d = b.back - b.front, x = (b.left + b.right) / 2, z = (b.front + b.back) / 2;
-    place(M.CreateBox(`highland-${i}`, { width: w, height: H - 2, depth: d }, scene), rock, root, x, (H - 2) / 2, z);
-    place(M.CreateGround(`highland-top-${i}`, { width: w, height: d }, scene), grass, root, x, H - 1, z);
+    // (the grass is a thick slab whose top meets the cliff tops' own grass, well clear of the rock under it: two different
+    // colours a hair apart flicker far off, S374)
+    place(M.CreateBox(`highland-${i}`, { width: w, height: H - 12, depth: d }, scene), rock, root, x, (H - 12) / 2, z);
+    place(M.CreateBox(`highland-top-${i}`, { width: w, height: 13, depth: d }, scene), grass, root, x, H - 5.5, z);
   });
 }
 
@@ -121,7 +124,7 @@ function drawDecor(scene, root, valley, many, stream) {
   for (let n = 0; n < V.meadowRocks; n++) {
     const r = k => tileRandom(n, 91, k), x = meadow.left + r(1) * (meadow.right - meadow.left);
     if (x > stream.left - 30 && x < stream.right + 30) continue; // (not in the water)
-    stones.push({ x, y: 3, z: meadow.front + r(2) * (meadow.back - meadow.front),
+    stones.push({ x, y: KIT.ground.layers.green + 3, z: meadow.front + r(2) * (meadow.back - meadow.front),
       sx: 0.5 + r(3) * 0.6, sy: 0.35, turn: r(4) * 6.28 });
   }
   const stone = M.CreatePolyhedron('meadow-rock', { type: 2, size: TUNING.rocks.size }, scene);

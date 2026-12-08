@@ -9,6 +9,8 @@ import { run, assert, lists, RULES, visit, touch, forceDrag, within, stock, step
 const { shovelTip, paintOf, paintSquare, TIPS } = await import('../src/core/ground.js');
 const { fromBench, intoBackpack, backpackOf } = await import('../src/core/tools.js');
 const { looseOf } = await import('../src/core/home.js');
+const { TUNING: FARM } = await import('../src/modes/farm/tuning.js');
+const { TUNING: KIT } = await import('../src/kit/site/tuning.js');
 const { storagesOf, fencesOf, logsIn, itemsIn } = await import('../src/core/storage.js');
 
 const rings = scene => scene.nodes.filter(n => n.kind === 'backpack-ring');
@@ -41,7 +43,8 @@ run({
   'the ground is tan on the yard and green round it; a tap on the shovel in his backpack shows the four colours, a tap on him the tools (S254)': () => {
     const world = visit(), { s, scene } = world;
     assert.equal(s.ground.colourAt(middle(s, 3, 3)), 'tan');
-    assert.equal(s.ground.colourAt(middle(s, -1, 3)), 'green');
+    assert.equal(s.ground.colourAt(middle(s, 3, -1)), 'brown', 'a ring of dark brown round the yard');
+    assert.equal(s.ground.colourAt(middle(s, 3, -3)), 'green', 'then grass');
     assert.ok(fromBench(s.save, lists, 'axe', s.station) && intoBackpack(s.save, s.station, 1));
     const ring = pack(world, 'shovel');
     touch(world, 'tap', ring, ring.position, 30);
@@ -78,7 +81,7 @@ run({
     assert.equal(s.save.hands, null, 'let go, the shovel goes back in its ring');
     assert.equal(backpackOf(s.save)[0], 'shovel');
     assert.equal(scene.meshes.some(m => m.name === 'paint-preview' && m.isEnabled()), false);
-    assert.ok(scene.meshes.some(m => m.name === 'paint'), 'drawn');
+    assert.ok(scene.meshes.some(m => m.name === 'ground-brown'), 'drawn');
   },
   'the ground is layers, tan at the bottom, brown, then grass: a dirt tip cuts one layer down a time, never past its own colour': () => {
     const world = visit(), { s } = world, { grid } = s.plan;
@@ -99,6 +102,21 @@ run({
     s.save.shovelTip = 'green';
     assert.equal(s.ground.brush(at), true, 'grass can be put back on any layer');
     assert.equal(s.ground.colourAt(at), 'green');
+  },
+  'the ground steps: the tan yard lowest, a ring of brown dirt a step up, then open grass higher, then the trees; he walks up them (S373)': () => {
+    const world = visit(), { s } = world, { rings } = FARM, L = KIT.ground.layers, h = sq => s.ground.heightAt(sq.x, sq.z);
+    const yard = middle(s, 8, 7), brown = middle(s, 8, -1), grass = middle(s, 8, -1 - rings.brown);
+    assert.ok(h(yard) < h(brown) && h(brown) < h(grass), 'tan, then brown, then grass, each higher');
+    assert.equal(h(grass), L.green);
+    for (let k = 1; k <= rings.brown + rings.grass; k++) {
+      assert.equal(s.plan.treeAt(middle(s, 8, -k).x, middle(s, 8, -k).z), null, `no tree ${k} squares behind the yard`);
+      assert.equal(s.plan.treeAt(middle(s, FARM.yard.cols - 1 + k, 2).x, middle(s, FARM.yard.cols - 1 + k, 2).z), null);
+    }
+    assert.equal(s.blockers.floorAt(grass.x, grass.z, 0), L.green, 'he stands on the grass, not in it');
+    assert.equal(s.blockers.floorAt(yard.x, yard.z, 0), L.tan);
+    s.save.shovelTip = 'tan';
+    s.ground.brush(grass);
+    assert.equal(h(grass), L.brown, 'cut, it steps down');
   },
   'a colour held still and let go paints nothing (S255)': () => {
     const world = visit(), { s } = world, grey = colourRing(world, 'grey');

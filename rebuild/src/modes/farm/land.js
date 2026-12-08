@@ -12,6 +12,9 @@
 // squares between them is cleared of trees (S333): plan.strip, grass with a log to jump on it (logjump.js). The woods are a wall
 // (woods.js, S338): plan.woods keeps each square's tree, rock or bareness, and landSolids makes them solid square by square.
 // The valley round it all (valley.js, S372): a meadow in front, cliffs round, a trail up to the summit; plan.limits is the whole valley.
+// The ground is layers (S373): the tan yard lies lowest, a ring of dark brown dirt round it a step up, then a ring of open grass a
+// step higher before the trees (T.rings: plan.cleared is the yard with its rings); the kit draws each square as its layer
+// (kit/site/ground.js), the land the grass past them.
 import { HEIGHT } from '../../kit/person.js';
 import { createBlockers } from '../../kit/collide.js';
 import { modelRoot, place } from '../../kit/paint.js';
@@ -19,6 +22,10 @@ import { TUNING } from './tuning.js';
 import { drawLog } from './logjump.js';
 import { woodsSolids, CANOPY } from './woods.js';
 import { valleyPlan, valleySurfaces, drawValley } from './valley.js';
+import { PAINT } from '../../kit/tools.js';
+import { TUNING as KIT } from '../../kit/site/tuning.js';
+
+export const GRASS = KIT.ground.layers.green; // (how high the grass stands: everything on it stands this high)
 
 const T = TUNING, S = T.tile;
 // The same "random" number every time for a square (the old farm's tileRandom).
@@ -50,10 +57,11 @@ export function landPlan() {
   const clearing = { left: left + cut.i * S, right: left + (cut.i + cut.cols) * S, back: back - cut.j * S, front: back - (cut.j + cut.rows) * S };
   const strip = { left: left + way.i * S, right: left + (way.i + way.cols) * S, back: back - way.j * S, front: back - (way.j + way.rows) * S };
   const wet = x => x > stream.left - 16 && x < left; // (the stream and its bank: the way down to the water)
+  const R = T.rings, near = (i, j, n) => i >= -n && i < cols + n && j >= -n && j < rows + n; // (within n squares of the yard)
   for (let i = -F.left; i < cols + F.right; i++) {
     for (let j = -F.back; j < rows + F.front; j++) {
       const at = middle(i, j), r = n => tileRandom(i, j, n);
-      if ((i >= 0 && i < cols && j >= 0 && j < rows) || inSquares(cut, i, j) || inSquares(way, i, j) || wet(at.x)) continue;
+      if (near(i, j, R.brown + R.grass) || inSquares(cut, i, j) || inSquares(way, i, j) || wet(at.x)) continue;
       const nudge = n => (r(n) - 0.5) * T.trees.nudge;
       if (r(7) < T.trees.rock) {
         const rock = { key: `${i},${j}`, x: at.x + nudge(2) * 0.8, z: at.z + nudge(3) * 0.8, size: 1.5 + r(4) * 0.9, turn: r(4) * 6.28, down: false };
@@ -70,13 +78,21 @@ export function landPlan() {
     }
   }
   const square = (x, z) => `${Math.floor((x - left) / S)},${Math.floor((back - z) / S)}`;
+  let bedLeft = left;
+  while (wet(bedLeft - S / 2)) bedLeft -= S;
+  const bed = { left: bedLeft, right: left }; // (the squares the stream runs through: its bed, down at 0)
+  const ring = (R.brown + R.grass) * S, cleared = { left: left - ring, right: -left + ring, back: back + ring, front: -back - ring };
   const valley = valleyPlan({ minX: left - F.left * S, maxX: -left + F.right * S, minZ: -back - F.front * S, maxZ: back + F.back * S });
   const { limits } = valley; // (the whole valley round the forest: its meadow, cliffs and trail, S372)
   const grid = {
     size: S,
     square: (x, z) => ({ i: Math.floor((x - left) / S), j: Math.floor((back - z) / S) }),
     middle,
-    base: (i, j) => ((i >= 0 && i < cols && j >= 0 && j < rows) || inSquares(cut, i, j) ? 'tan' : 'green'),
+    span: { i0: -F.left, i1: cols + F.right, j0: -F.back, j1: rows + F.front },
+    wet: (i, j) => wet(middle(i, j).x),
+    lowAt: x => (wet(x) ? 0 : GRASS), // (off the squares: the stream's bed, else grass)
+    base: (i, j) => ((i >= 0 && i < cols && j >= 0 && j < rows) || inSquares(cut, i, j) ? 'tan'
+      : near(i, j, R.brown) && !wet(middle(i, j).x) ? 'brown' : 'green'), // (the stream's squares are not dirt: nothing is built there)
     paintable(i, j) {
       const at = middle(i, j), key = `${i},${j}`, standing = thing => thing && !thing.down;
       return i >= -F.left && i < cols + F.right && j >= -F.back && j < rows + F.front && !wet(at.x)
@@ -84,7 +100,8 @@ export function landPlan() {
     },
   };
   const open = (x, z) => [yard, clearing].some(a => x > a.left && x < a.right && z > a.front && z < a.back);
-  return { yard, strip, stream, trees, rocks, limits, valley, grid, clearings: [clearing], open, treeAt: (x, z) => wood.get(square(x, z)) ?? null,
+  return { yard, cleared, strip, stream, bed, trees, rocks, limits, valley, grid, clearings: [clearing], open,
+    treeAt: (x, z) => wood.get(square(x, z)) ?? null,
     woods: { wood, stone, bare }, bareSquares: () => [...bare].map(k => k.split(',').map(Number)) };
 }
 
@@ -111,7 +128,7 @@ function many(mesh, spots, kind = null) {
 
 // A pine like the old farm's (Kenney's graveyard pine): a trunk and three faceted tiers, 1 tall, in each shade of green.
 function plantForest(scene, root, trees) {
-  const M = BABYLON.MeshBuilder, at = t => ({ x: t.x, y: 0, z: t.z, sx: t.size, turn: t.turn * 6.28 });
+  const M = BABYLON.MeshBuilder, at = t => ({ x: t.x, y: GRASS, z: t.z, sx: t.size, turn: t.turn * 6.28 });
   const shapes = []; // (each drawn shape with the trees it draws, in order: a chopped tree's place in it is hidden)
   const trunk = M.CreateCylinder('trunk', { diameter: 0.08, height: 0.2, tessellation: 6 }, scene);
   trunk.bakeTransformIntoVertices?.(BABYLON.Matrix.Translation(0, 0.1, 0));
@@ -166,6 +183,22 @@ function cutGround(land, patch) {
   ].filter(piece => piece.left < piece.right && piece.front < piece.back);
 }
 
+// The grass past the painted squares, up at its layer (a turf on dark brown dirt), round the forest's squares and the stream's
+// bed, which lies down at 0 under the water: no two ground surfaces at one height, so nothing flickers.
+function drawLawn(scene, root, plan, bounds) {
+  const { span } = plan.grid, a = plan.grid.middle(span.i0, span.j0), b = plan.grid.middle(span.i1 - 1, span.j1 - 1), h = S / 2;
+  const squares = { left: a.x - h, right: b.x + h, back: a.z + h, front: b.z - h };
+  const bed = { ...plan.bed, front: bounds.front, back: bounds.back };
+  const pieces = [squares, bed].reduce((all, cut) => all.flatMap(piece => cutGround(piece, cut)), [bounds]);
+  const turf = KIT.ground.turf, spot = (p, y0, y1) => ({ x: (p.left + p.right) / 2, y: (y0 + y1) / 2, z: (p.front + p.back) / 2,
+    sx: p.right - p.left, sy: y1 - y0, sz: p.back - p.front, turn: 0 });
+  const M = BABYLON.MeshBuilder, unit = name => M.CreateBox(name, { size: 1 }, scene);
+  many(place(unit('lawn-dirt'), root.material(PAINT.brown, { shine: 0 }), root), pieces.map(p => spot(p, -1, GRASS - turf)));
+  many(place(unit('lawn'), root.material(PAINT.green, { shine: 0 }), root), pieces.map(p => spot(p, GRASS - turf, GRASS)));
+  place(M.CreateGround('stream-bed', { width: bed.right - bed.left, height: bed.back - bed.front }, scene),
+    root.material(T.look.bank, { shine: 0 }), root, (bed.left + bed.right) / 2, 0, (bed.front + bed.back) / 2);
+}
+
 // Draws the land. Gives { root, ground, fell(tree), smash(rock), update(dtMs) } (the ripples drift down the stream).
 export function buildLand(scene, plan) {
   const root = modelRoot('farm-land', scene), M = BABYLON.MeshBuilder, { yard, limits } = plan;
@@ -180,9 +213,12 @@ export function buildLand(scene, plan) {
     return Object.assign(place(mesh, material, root, (left + right) / 2, 0, (front + back) / 2), { isGround: true });
   };
   const lawns = [yard, ...plan.clearings, water].reduce((pieces, cut) => pieces.flatMap(piece => cutGround(piece, cut)), [bounds]);
-  const [ground] = lawns.map(lawn => patch('grass', lawn, grass));
-  patch('yard', yard, dirt);
-  plan.clearings.forEach((clearing, i) => patch(`clearing-${i}`, clearing, dirt));
+  // (these flat ones are only what a tap lands on: the ground he sees is the layers, the kit's squares and the lawn past them)
+  const hidden = mesh => Object.assign(mesh, { visibility: 0 });
+  const [ground] = lawns.map(lawn => hidden(patch('grass', lawn, grass)));
+  hidden(patch('yard', yard, dirt));
+  plan.clearings.forEach((clearing, i) => hidden(patch(`clearing-${i}`, clearing, dirt)));
+  drawLawn(scene, root, plan, bounds);
   drawLog(scene, root, plan.strip);
   const ripples = makeStream(scene, root, plan, water);
   const fell = plantForest(scene, root, plan.trees);
@@ -191,7 +227,7 @@ export function buildLand(scene, plan) {
   if (plan.rocks.length) {
     rockMesh = M.CreatePolyhedron('rock', { type: 2, size: T.rocks.size }, scene);
     rockMesh.convertToFlatShadedMesh?.();
-    many(place(rockMesh, root.material(T.look.rock), root), plan.rocks.map(r => ({ x: r.x, y: 9 * r.size * 0.75, z: r.z,
+    many(place(rockMesh, root.material(T.look.rock), root), plan.rocks.map(r => ({ x: r.x, y: GRASS + 9 * r.size * 0.75, z: r.z,
       sx: r.size, sy: r.size * 0.75, sz: r.size * (0.9 + (r.size - 1.5) / 3), turn: r.turn })), 'rock');
   }
   const smash = rock => { // (broken: it goes from the rocks drawn)

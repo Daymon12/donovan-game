@@ -47,7 +47,9 @@ export const TUNING = Object.freeze({
   stream: { gap: 30, width: 80, bank: 12, ripples: 14, flow: 0.04 }, // (down the yard's left side, flowing towards you)
   // How many squares of forest stand round the yard each way (the old farm's land went on past the right and below the screen),
   // and how many of those you can walk into (none: the forest is thick; edge: squares past the last tree that are still land).
-  forest: { left: 7, right: 98, back: 6, front: 16 }, // (right: far enough past the zombie area for trees on its far side)
+  forest: { left: 7, right: 98, back: 6, front: 16 },
+  // Round the yard (S373): this many squares of dark brown dirt, then this many of open grass, before the trees start.
+  rings: { brown: 2, grass: 2 }, // (right: far enough past the zombie area for trees on its far side)
   // The valley (S372, valley.js): an open meadow this deep in front of the forest; cliffs this thick and high on the left, back and
   // right; a trail this wide along the foot of the left and back cliffs, starting this far into the meadow and rising to the cliff
   // top at the summit (a flat dirt top this wide, its middle at x on the back cliff). The cliffs' rock, its bands, the grass on top.

@@ -117,10 +117,11 @@ export const TUNING = Object.freeze({
   // The ship's turret under its nose (S295): how far forward and how far under the ship.
   turret: { nose: 120, below: 6 },
   backpack: { r: 50, pad: 34, model: 1, disc: 26, fence: 26, fenceScale: 0.9 }, // (fence: a fence choice's length on its ring, S260)
-  // Painted ground (S243): how high the painted squares lie (and the square a stroke shows next, S255), their depth bias,
-  // how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke holds still on a
-  // square before moving paints (S255).
-  ground: { y: 0.8, preview: 1.2, over: -3, snap: 26, still: 300 },
+  // Painted ground (S243): how high each layer's top stands, each a column from below the ground (tan the bottom, then brown,
+  // then grass; grey lies on the brown) and how thick the grass is over its dirt; how far above a square the one a stroke
+  // shows next floats (S255); how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke
+  // holds still on a square before moving paints (S255).
+  ground: { layers: { tan: 0, brown: 3, grey: 3, green: 5 }, turf: 2.5, preview: 0.6, snap: 26, still: 300 },
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
   // leaves swing (radians) and how fast.
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008 },
