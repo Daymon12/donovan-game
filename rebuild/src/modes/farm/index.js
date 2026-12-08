@@ -8,6 +8,7 @@
 import { createSite, updateSite } from '../../kit/site/site.js';
 import { landPlan, buildLand, landSolids } from './land.js';
 import { vehicleRoom } from './woods.js';
+import { valleySurfaces } from './valley.js';
 import { arrive } from './arrival.js';
 import { createZombies } from './zombies.js';
 import { createFarmyard } from './farmyard.js';
@@ -40,6 +41,7 @@ export default {
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid,
           placed: TUNING.placed, bench: TUNING.bench }));
         Object.assign(s, { plan, land });
+        valleySurfaces(plan.valley).forEach(surface => s.blockers.surface(surface)); // (the cliffs and the trail up them, S372)
         zombies = createZombies(world.scene, s, () => follow?.camera);
         s.zombies = zombies;
         s.enemies = () => zombies.targets(); // (for the ship's turret, S295)

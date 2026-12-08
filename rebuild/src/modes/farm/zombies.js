@@ -20,7 +20,7 @@ export function cameraSees(camera) {
 
 export function createZombies(scene, s, camera = () => null) {
   const { plan } = s;
-  const areas = plan.clearings.map(c => ({ ...c, draw: 1 })), [home] = areas, L = plan.limits;
+  const areas = plan.clearings.map(c => ({ ...c, draw: 1 })), [home] = areas, L = plan.valley.forest; // (the forest, not the meadow or cliffs, S372)
   // Only round their own area (S308): the yard is not theirs yet.
   const bounds = { minX: Math.max(L.minX, home.left - Z.range), maxX: Math.min(L.maxX, home.right + Z.range),
     minZ: Math.max(L.minZ, home.front - Z.range), maxZ: Math.min(L.maxZ, home.back + Z.range) };

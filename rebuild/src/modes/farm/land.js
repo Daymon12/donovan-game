@@ -11,12 +11,14 @@
 // says whether a spot is out of the trees (the yard or a clearing: where zombies are drawn, S288). A strip of
 // squares between them is cleared of trees (S333): plan.strip, grass with a log to jump on it (logjump.js). The woods are a wall
 // (woods.js, S338): plan.woods keeps each square's tree, rock or bareness, and landSolids makes them solid square by square.
+// The valley round it all (valley.js, S372): a meadow in front, cliffs round, a trail up to the summit; plan.limits is the whole valley.
 import { HEIGHT } from '../../kit/person.js';
 import { createBlockers } from '../../kit/collide.js';
 import { modelRoot, place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 import { drawLog } from './logjump.js';
 import { woodsSolids, CANOPY } from './woods.js';
+import { valleyPlan, valleySurfaces, drawValley } from './valley.js';
 
 const T = TUNING, S = T.tile;
 // The same "random" number every time for a square (the old farm's tileRandom).
@@ -68,7 +70,8 @@ export function landPlan() {
     }
   }
   const square = (x, z) => `${Math.floor((x - left) / S)},${Math.floor((back - z) / S)}`;
-  const limits = { minX: left - F.left * S, maxX: -left + F.right * S, minZ: -back - F.front * S, maxZ: back + F.back * S };
+  const valley = valleyPlan({ minX: left - F.left * S, maxX: -left + F.right * S, minZ: -back - F.front * S, maxZ: back + F.back * S });
+  const { limits } = valley; // (the whole valley round the forest: its meadow, cliffs and trail, S372)
   const grid = {
     size: S,
     square: (x, z) => ({ i: Math.floor((x - left) / S), j: Math.floor((back - z) / S) }),
@@ -81,7 +84,7 @@ export function landPlan() {
     },
   };
   const open = (x, z) => [yard, clearing].some(a => x > a.left && x < a.right && z > a.front && z < a.back);
-  return { yard, strip, stream, trees, rocks, limits, grid, clearings: [clearing], open, treeAt: (x, z) => wood.get(square(x, z)) ?? null,
+  return { yard, strip, stream, trees, rocks, limits, valley, grid, clearings: [clearing], open, treeAt: (x, z) => wood.get(square(x, z)) ?? null,
     woods: { wood, stone, bare }, bareSquares: () => [...bare].map(k => k.split(',').map(Number)) };
 }
 
@@ -93,6 +96,7 @@ export function landSolids(plan) {
 export function landBlockers(plan) {
   const blockers = createBlockers(plan.limits);
   landSolids(plan).forEach(solid => blockers.add(solid));
+  valleySurfaces(plan.valley).forEach(surface => blockers.surface(surface));
   return blockers;
 }
 
@@ -195,6 +199,7 @@ export function buildLand(scene, plan) {
     rockMesh?.thinInstanceSetMatrixAt(plan.rocks.indexOf(rock), BABYLON.Matrix.Scaling(0, 0, 0));
   };
   plan.rocks.filter(rock => rock.down).forEach(smash);
+  drawValley(scene, root, plan.valley, many, plan.stream);
   return {
     root, ground, light, fell, smash,
     update(dtMs) {

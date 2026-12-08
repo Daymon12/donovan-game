@@ -6,7 +6,7 @@
 // grey (5 rocks) and wood otherwise (a log); the pickaxe breaks a rock into 2 rocks, swung like the axe.
 import { run, assert, lists, RULES, visit, touch, forceDrag, within, stock, steps } from './helpers/farm-world.mjs';
 
-const { shovelTip, paintOf, TIPS } = await import('../src/core/ground.js');
+const { shovelTip, paintOf, paintSquare, TIPS } = await import('../src/core/ground.js');
 const { fromBench, intoBackpack, backpackOf } = await import('../src/core/tools.js');
 const { looseOf } = await import('../src/core/home.js');
 const { storagesOf, fencesOf, logsIn, itemsIn } = await import('../src/core/storage.js');
@@ -33,6 +33,9 @@ function slide(world, point, frames = 120) {
   steps(world.place, frames);
 }
 const letGo = world => { world.s.actions.handle({ type: 'holdEnd', x: 5, y: 5 }); steps(world.place, 30); };const middle = (s, i, j) => s.ground.middle(i, j);
+// Grass squares that can be painted, just left of the yard.
+const grassSquares = grid => [...Array(20).keys()].flatMap(j => [-1, -2, -3].map(i => [i, j]))
+  .filter(([i, j]) => grid.base(i, j) === 'green' && grid.paintable(i, j));
 
 run({
   'the ground is tan on the yard and green round it; a tap on the shovel in his backpack shows the four colours, a tap on him the tools (S254)': () => {
@@ -56,11 +59,12 @@ run({
   'hold a colour and drag: the shovel floats, the square under it shows the colour, moving on paints the squares on its way; let go, it stops (S255)': () => {
     const world = visit(), { s, scene } = world, brown = colourRing(world, 'brown');
     const from = middle(s, 4, 6), to = middle(s, 4, 10);
+    for (let j = 6; j <= 10; j++) paintSquare(s.save, s.station, `4,${j}`, 'green'); // (grass, so the brown tip has something to cut)
     touch(world, 'hold', brown, brown.position, 30);
     assert.ok(s.force.active, 'the Force holds the shovel');
     assert.equal(s.save.hands?.item, 'shovel');
     slide(world, from, 200);
-    assert.deepEqual(Object.keys(paintOf(s.station)), [], 'held still: nothing painted yet');
+    assert.ok(Object.values(paintOf(s.station)).every(c => c === 'green'), 'held still: nothing cut yet');
     const preview = scene.meshes.find(m => m.name === 'paint-preview' && m.isEnabled());
     assert.ok(preview, 'the square it would paint shows the colour');
     assert.ok(Math.abs(preview.position.x - from.x) < 1 && Math.abs(preview.position.z - from.z) < 1, 'under the shovel');
@@ -75,6 +79,26 @@ run({
     assert.equal(backpackOf(s.save)[0], 'shovel');
     assert.equal(scene.meshes.some(m => m.name === 'paint-preview' && m.isEnabled()), false);
     assert.ok(scene.meshes.some(m => m.name === 'paint'), 'drawn');
+  },
+  'the ground is layers, tan at the bottom, brown, then grass: a dirt tip cuts one layer down a time, never past its own colour': () => {
+    const world = visit(), { s } = world, { grid } = s.plan;
+    const [at, grass] = grassSquares(grid).slice(0, 2).map(([i, j]) => middle(s, i, j));
+    assert.equal(s.ground.colourAt(at), 'green');
+    s.save.shovelTip = 'tan';
+    assert.equal(s.ground.brush(at), true);
+    assert.equal(s.ground.colourAt(at), 'brown', 'cutting the grass gets to the dirt');
+    assert.equal(s.ground.brush(at), true);
+    assert.equal(s.ground.colourAt(at), 'tan', 'cutting the dirt gets to the tan');
+    assert.equal(s.ground.brush(at), false, 'tan is the bottom');
+    s.save.shovelTip = 'brown';
+    assert.equal(s.ground.brush(middle(s, 3, 3)), false, 'a brown tip cannot lift the tan yard');
+    assert.equal(s.ground.colourAt(middle(s, 3, 3)), 'tan');
+    assert.equal(s.ground.brush(grass), true);
+    assert.equal(s.ground.brush(grass), false, 'a brown tip stops at brown');
+    assert.equal(s.ground.colourAt(grass), 'brown');
+    s.save.shovelTip = 'green';
+    assert.equal(s.ground.brush(at), true, 'grass can be put back on any layer');
+    assert.equal(s.ground.colourAt(at), 'green');
   },
   'a colour held still and let go paints nothing (S255)': () => {
     const world = visit(), { s } = world, grey = colourRing(world, 'grey');
@@ -134,7 +158,7 @@ run({
   'on a tan and dark brown edge it is wood and costs a log; over the middle of one colour it lays nothing (S244, S245, S248)': () => {
     const world = visit(), { s } = world;
     stock(s, 2);
-    s.save.shovelTip = 'brown';
+    s.save.shovelTip = 'green';
     s.ground.brush(middle(s, 6, 9));
     const ring = pack(world, 'fence-tool');
     forceDrag(world, ring, middle(s, 3, 9));
@@ -150,7 +174,7 @@ run({
   'a tap on the fence tool in the backpack shows a fence, a gate and a double gate; the gate held and dragged lays gates, 2 logs each (S260)': () => {
     const world = visit(), { s, scene } = world;
     stock(s, 20);
-    s.save.shovelTip = 'brown';
+    s.save.shovelTip = 'green';
     s.ground.brush(middle(s, 6, 9));
     const ring = pack(world, 'fence-tool');
     touch(world, 'tap', ring, ring.position, 30);

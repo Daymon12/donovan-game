@@ -48,6 +48,11 @@ export const TUNING = Object.freeze({
   // How many squares of forest stand round the yard each way (the old farm's land went on past the right and below the screen),
   // and how many of those you can walk into (none: the forest is thick; edge: squares past the last tree that are still land).
   forest: { left: 7, right: 98, back: 6, front: 16 }, // (right: far enough past the zombie area for trees on its far side)
+  // The valley (S372, valley.js): an open meadow this deep in front of the forest; cliffs this thick and high on the left, back and
+  // right; a trail this wide along the foot of the left and back cliffs, starting this far into the meadow and rising to the cliff
+  // top at the summit (a flat dirt top this wide, its middle at x on the back cliff). The cliffs' rock, its bands, the grass on top.
+  valley: { meadow: 2400, cliff: 520, high: 480, trail: 90, startIn: 300, summit: { x: 5200, w: 840 }, pines: 160, meadowRocks: 40,
+    look: { rock: '#6f7378', band: '#9a6a45', top: '#6fae48', ledge: '#7b7f86', trail: '#d9a35a' } },
   // keepOff: how far the jeep keeps off a tree's branches (S337); the woods are solid square by square (woods.js, S338).
   trees: { bare: 0.07, rock: 0.07, size: 95, grow: 55, nudge: 20, tall: 400, keepOff: 6 },
   rocks: { size: 14, solid: 11 },

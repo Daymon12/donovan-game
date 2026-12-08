@@ -7,6 +7,15 @@ import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 
 export const TIPS = ['tan', 'brown', 'grey', 'green']; // (the order the colours show in his backpack, S254)
+// The ground's layers, top to bottom: grass, then dark brown dirt, then tan. A dirt tip (brown or tan) cuts: a square goes one
+// layer down a time, never past the tip's own layer (grey counts as the top); grass and grey are laid on anything as they are.
+export const LAYERS = ['green', 'brown', 'tan'];
+// The colour square colour becomes under tip, or null when it does not change.
+export function cutTo(colour, tip) {
+  const depth = LAYERS.indexOf(tip), at = Math.max(0, LAYERS.indexOf(colour));
+  if (depth < 1) return tip === colour ? null : tip;
+  return at < depth ? LAYERS[at + 1] : null;
+}
 const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
 export const paintOf = station => (station.paint ??= {});
 export const brokenOf = station => (station.broken ??= []);

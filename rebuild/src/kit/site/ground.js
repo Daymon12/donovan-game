@@ -8,7 +8,7 @@
 // and footCells(s, at, w, d) cuts a footprint into the placement grid's squares (S130), each bad where it is blocked or not dirt.
 import { modelRoot, place } from '../paint.js';
 import { PAINT } from '../tools.js';
-import { paintOf, paintSquare, shovelTip } from '../../core/ground.js';
+import { cutTo, paintOf, paintSquare, shovelTip } from '../../core/ground.js';
 import { TUNING } from './tuning.js';
 
 const G = TUNING.ground;
@@ -41,9 +41,11 @@ export function createGround(scene, s, grid) {
   };
   Object.entries(paintOf(station)).forEach(([key, colour]) => draw(key, colour));
   const colour = (i, j) => paintOf(station)[`${i},${j}`] ?? grid.base(i, j);
+  // A dirt tip cuts one layer down, grass and grey lay over (cutTo, the ground's layers).
   const paint = ({ i, j }, tip) => {
-    if (!grid.paintable(i, j) || !paintSquare(save, station, `${i},${j}`, tip)) return false;
-    draw(`${i},${j}`, tip);
+    const to = cutTo(colour(i, j), tip);
+    if (!to || !grid.paintable(i, j) || !paintSquare(save, station, `${i},${j}`, to)) return false;
+    draw(`${i},${j}`, to);
     return true;
   };
   // The square a stroke would paint next, shown in its colour a little above the painted ones (S255).
@@ -52,8 +54,9 @@ export function createGround(scene, s, grid) {
   preview.setEnabled(false);
   const show = (sq, tip) => {
     if (!sq || !grid.paintable(sq.i, sq.j)) return preview.setEnabled(false);
-    const at = grid.middle(sq.i, sq.j);
-    preview.material = look(tip);
+    const at = grid.middle(sq.i, sq.j), to = cutTo(colour(sq.i, sq.j), tip);
+    if (!to) return preview.setEnabled(false);
+    preview.material = look(to);
     preview.position.set(at.x, G.preview, at.z);
     preview.setEnabled(true);
   };

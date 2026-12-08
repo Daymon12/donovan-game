@@ -1,13 +1,11 @@
 # The rebuild plan: the rebuild's memory. Read by the hooks (harness/), checked by the gate (tools/plan-file.cjs).
-# What the game should be lives in spec.yaml; a step carries agreed spec ideas into code.
+# What the game IS lives in SPEC.md; ideas not built yet wait in spec.yaml. Game facts never go in decisions, only how we work.
 # Shape: top-level "key: value"; lists as "  - item" or "  - key: value" maps continued with "    key: value".
 # Quote a list item that starts with "word:" so it stays text. Steps: one doing at a time; done needs an audited: line.
 goal: "Space Chickens, for children 6 to 14. A friends release: the stock game rebuilt on a shared core (station first, then space, the story planets and local co-op), plus the galaxy kit so a friend can build a galaxy; local wifi now, an online server later"
 status: active
 legacy_base: d16f267
 decisions:
-  - "The Force is measured by a Force bar, not stamina: bigger things cost more, it refills 5 times slower; the floor circles go on the station and planets, and the crates on them are dropped, an owner's exception to P2 (owner 2026-12-03, S249, S250)"
-  - "The old levels move into the new game through station doors before space is built, chicken planet first, a piece at a time (land first); each gets its own place and a door, the old levels keep theirs on the back wall (owner 2026-12-03, S210, S211); the new doors moved from the left wall to the back wall, right of the changing booth (owner 2026-12-04, S328)"
   - "The rebuild can move out of the old game and run, check, and ship from its own folder (owner 2026-12-03)"
   - "No debt baseline: every gate rule is hard from the first commit (setup 2026-12-02)"
   - "Port, never import: old code is copied in and reshaped to fit the rules; the gate refuses imports that leave rebuild/ (setup 2026-12-02)"
@@ -16,11 +14,6 @@ decisions:
   - "Re-planned around the friends release, station first (owner 2026-12-02). The spec keeps taking ideas during every step; before a step starts, the spec ideas it carries are agreed with the owner"
   - "The game is Space Chickens, for children 6 to 14; code, memory and docs say the player, never a real name (owner 2026-12-02)"
   - "Keep today's look while rebuilding; graphics changes come later as their own steps (proposed 2026-12-02, Q8)"
-  - "Rank 5 is required to swap into the jeep's driver seat. A rank-5 chicken leads up to five young hens on foot or behind the jeep (S190, S191)."
-  - "The shuttle carries at most two rank-5 chickens and ten rank-1–4 chickens. The jeep and hitched four-box trailer fit in the hold without using the ship's ten cargo slots (S194)."
-  - "Chickens have no jetpacks. The Force can move trailers, crates and rank-5 chickens. Ranks 1–4 flee when targeted, and a flock chases its own Force-lifted leader (S195)."
-  - "Tap a crate to toggle its contents, double-tap the crate or an exposed item to carry it, and hold to use the Force. The Force has no crate delete action (S196)."
-  - "The old game's doors always show when the old game is beside the rebuild: the station looks for it at start-up instead of trusting ?legacy=1 alone; a rebuild moved on its own still has none (owner 2026-12-04, S330)"
   - "Zombies pause at where they are; chickens come next on chicken planet: the barn, the pen and the chickens' life (owner 2026-12-04)"
 steps:
   - id: R0

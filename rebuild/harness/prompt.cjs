@@ -44,7 +44,7 @@ function tail(list, n) {
 }
 
 function fullBrief(plan) {
-  const out = ['REBUILD BRIEF (memory: rebuild/memory/plan.yaml and spec.yaml; rules: rebuild/CLAUDE.md, read it before editing rebuild/)',
+  const out = ['REBUILD BRIEF (the game: rebuild/memory/SPEC.md; memory: plan.yaml, spec.yaml (inbox); rules: rebuild/CLAUDE.md, read before editing)',
     statusText(ROOT), specLine()].filter(Boolean);
   const lessons = tail(plan.lessons, 8), decisions = tail(plan.decisions, 6);
   if (decisions.length) out.push('Owner decisions:', ...decisions);

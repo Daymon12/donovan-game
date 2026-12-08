@@ -19,9 +19,15 @@ The commands below run from this folder with Node.js and Git installed.
 
 ## The spec (what the game should be)
 
-`rebuild/memory/spec.yaml` is the front of the funnel: owner's words -> spec idea (raw -> shaped -> agreed) -> plan step ->
-gate and commits -> game. **Nothing becomes a plan step until the owner has agreed it in the spec.** The rules for keeping it
-are at the top of the file; the short version:
+Two files, kept apart on purpose (owner 2026-12-06: the spec must not carry history from past builds):
+
+- **`rebuild/memory/SPEC.md` is what the game IS**, right now: one line per fact, present tense, no ids, no history. Read it
+  before designing anything. When a built idea changes the game, update the fact here in the same commit.
+- **`rebuild/memory/spec.yaml` is the inbox**: ideas not in the game yet, plus the pillars, modes and guardrails the gate checks.
+  When an idea is built, its fact goes into SPEC.md and its entry is deleted. An idea that replaces another deletes the old one.
+
+The funnel: owner's words -> inbox idea (raw -> shaped -> agreed) -> plan step -> gate and commits -> game -> SPEC.md.
+**Nothing becomes a plan step until the owner has agreed it.** The rules are at the top of spec.yaml; the short version:
 
 - The owner just talks. File every idea the same turn as `raw`, in the owner's words, one idea per entry. Never drop one silently.
 - Shape it (`want` in a line, `questions`), ask the questions a few at a time, biggest first. The owner's yes makes it `agreed`
@@ -34,7 +40,7 @@ are at the top of the file; the short version:
 
 ## The problem log (how the funnel learns)
 
-`rebuild/memory/problems.yaml` records every real problem the moment it is found: a check that failed for a real
+`rebuild/memory/problems.yaml` records every real problem the moment it is found (and drops it once closed): a check that failed for a real
 reason, a bug seen in the preview, a wrong claim found in an audit, a correction from the owner. Each gets who caught
 it and the check that would have caught it sooner, and is closed in the same step as **guarded** (a spec guardrail,
 a named test, or a gate rule that now stops it) or **accepted** (why no guard is worth building). The owner's rule
@@ -66,14 +72,15 @@ problem gates), or at once if it is in a finished step's code (problem gate bloc
 
 ## Memory
 
-The rebuild's memory is three files, brought in by the hooks (`harness/prompt.cjs`: a one-line status on a session's
+The rebuild's memory is four files, brought in by the hooks (`harness/prompt.cjs`: a one-line status on a session's
 first prompt, the full brief, with plan, spec and problem log, the first time the rebuild comes up). Rebuild facts go
-in them, never in Claude's own memory folder.
+in them, never in Claude's own memory folder. Each holds only what is true or open now; git keeps the history.
 
-- `memory/plan.yaml`: goal, owner **decisions** (with the date), steps (R0, R1, ...) and **lessons** (what a step
-  taught that the next step should know, one line each).
-- `memory/spec.yaml`: what the game should be (see The spec).
-- `memory/problems.yaml`: what went wrong and what guards it now (see The problem log).
+- `memory/SPEC.md`: what the game is (see The spec).
+- `memory/plan.yaml`: goal, how-we-work **decisions** (with the date; game facts go in SPEC.md), steps (R0, R1, ...) and
+  **lessons** (what a step taught that the next step should know, one line each).
+- `memory/spec.yaml`: the inbox of ideas not built yet, pillars, modes and guardrails.
+- `memory/problems.yaml`: open problems only; a closed one leaves its lesson in the plan and its guard in the tests.
 
 The loop: build, a check fails or a bug shows, it is logged with its guard, the guard runs on every later commit, and
 the brief carries the lesson into the next session. It is there to make building easier: known kinds of failure and

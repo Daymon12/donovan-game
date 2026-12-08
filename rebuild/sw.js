@@ -114,6 +114,7 @@ const FILES = [
   'src/modes/farm/land.js',
   'src/modes/farm/logjump.js',
   'src/modes/farm/tuning.js',
+  'src/modes/farm/valley.js',
   'src/modes/farm/woods.js',
   'src/modes/farm/zombies.js',
   'src/modes/space/destination-panel.js',

@@ -1,0 +1,218 @@
+# Space Chickens: the spec
+
+What the game **is**, as of 2026-12-06. One line per fact, present tense, no history.
+Ideas not built yet wait in `spec.yaml` (the inbox); when one is built, its fact is written here and its entry leaves the inbox.
+Numbers live in code (`src/core/rules.js`, each `tuning.js`); this page names them only where they define the game.
+
+---
+
+## 1. The game
+
+- **Space Chickens**, for children 6 to 14. The person playing is always called *the player*.
+- Plays in the browser on iPad, phone and PC; installs to the home screen and works offline.
+- Home is a **space station**. Everything else is a **planet** you fly to in your ship.
+- One or two players: the second joins over local wifi (the PC hosts). An online server may come later.
+- **Vision:** a universe that gives small, rough games a home. Anyone can make a *galaxy* of planets and present it there.
+- **Now:** build the stock game, then the galaxy kit so a friend can build a galaxy, then a friends release.
+
+## 2. Pillars (every part keeps these)
+
+1. **No instructions.** No pop-up text explaining things; you learn by looking and trying. Buttons only where approved (Launch, Land, the Force's choices). A planet may show text as part of its play (Bird Words).
+2. **What is in your station is never lost.** Your ship's cargo is at risk only by the rules (the ship explodes, quitting while away), never by a bug.
+3. **Works offline** on the iPad home screen.
+4. **Tap things to make things happen**, the same way everywhere, on every device. A mouse click is a tap.
+5. **Back always works**, from anywhere, and never freezes.
+6. **Every planet supports what you bring:** you choose which chickens and things come along, and the planet hands them back.
+7. **Room to grow:** new vehicles, animals, rooms, ranks and upgrades slot in as data, without rebuilding what is there.
+
+## 3. Zones: where each thing lives
+
+The code has four layers. Each layer may use only the layers below it.
+
+| Layer | Folder | Holds |
+|---|---|---|
+| **core** | `src/core/` | engine, save, rules, groups, lists, wallet, sound, network, ui helpers |
+| **kit** | `src/kit/` | parts every place builds from: controls, camera, walker, jetpack, the Force, vehicles, people, chickens, zombies |
+| **mode** | `src/modes/<place>/` | one folder per place (station, space, farm). Only that place's rules and its numbers (`tuning.js`) |
+| **shell** | `src/main.js`, `src/shell/` | start-up; reaches a place only through its `index.js` |
+
+**One owner file per job** (nobody else may do it):
+
+| Job | Owner |
+|---|---|
+| Saving | `core/save.js` |
+| Engine and render loop | `core/engine.js` |
+| Making a scene | `core/scene.js` |
+| Screen size | `core/stage.js` |
+| Sound | `core/sound.js` |
+| Touch and mouse input | `kit/controls/` |
+| Network | `core/net.js` |
+| On-screen text and buttons | `core/ui.js` (and approved places) |
+| Lists of items, vehicles, skins, rooms | `core/lists.js` |
+| Universe rules (numbers) | `core/rules.js` |
+| Asset groups | `core/groups.js` |
+
+- One place never uses another place's code; anything two places share moves down to kit.
+- A mechanic (walking, jetpack, collision, the Force, touch glow) is built once in kit and works the same everywhere; a place only says what is solid, what can be lifted and where things land.
+
+## 4. Universe rules
+
+| Rule | Value |
+|---|---|
+| Saving | only at home, automatically |
+| Ship explodes | everything in its slots is lost, chickens too |
+| Die on a planet | you lose nothing |
+| Quit while away | that trip's gains are thrown away |
+| Trip record | gains and losses away from home go in a trip record, written into the save only on return |
+| Currency | one currency (stars) and one set of owned things across every place; new save starts with 30 stars |
+| Inventory | one system: the ship, the station's storages, crates and the trailer are containers with slot counts from data |
+| Station members | a station keeps a members list; only members can act in it |
+
+## 5. Assets and their groups
+
+Every kind of asset belongs to exactly one **group**. A group may sit inside a parent group and gets all its parent's
+**standards** (things every member can do). Adding a standard to a group gives it to every member at once. Changing a
+group is always said to the owner first.
+
+| Group | Parent | Standards | Members |
+|---|---|---|---|
+| building | — | lift, rotate, built only on dirt, can be damaged | pen, changing room, co-op dock, storage, school, military |
+| workshop | building | + has a workbench | dock frame (scaffold), barn |
+| vehicle | — | lift, has a parking space everywhere, slides along what it hits, boosts | ship, jeep, tractor, trailer |
+| ship weapon | — | shoots by itself in range, or what is tapped | turret |
+| item | — | goes into a storage | log, rock, seed bag, hay |
+| crop | — | planted on dirt, watered, grows, cut when ripe | chicken hay |
+| chicken | — | grows up, goes to school, gets a job | chicken |
+| enemy | — | has weapons that say what it can reach | (through zombie) |
+| zombie | enemy | + hit points, flashes when hit, bursts, comes out of the ground or trees, chases, saved where it stands | normal, fast, medium boss, big boss |
+
+**Touchable things with no group yet:** crate, ship slot, trailer box, loose item, held item, cockpit, ramp, ladder,
+door, parking pad, practice target, workbench, pail, bench tool, blueprint, job choice, backpack ring, ship rings, the
+player, space destinations. *(Giving these groups is the next clean-up; see section 12.)*
+
+## 6. Controls
+
+Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms.
+A double tap on something with no double tap is a tap. A tap near a small thing (within reach) counts as on it.
+Touching a thing makes it glow.
+
+### On foot
+| Thing | Tap | Double tap | Hold |
+|---|---|---|---|
+| Ground | walk there | walk there | walk after the finger; if already moving (or tap then hold), jetpack after the finger |
+| The player | holding something: set it down; else open or shut the backpack | — | jetpack |
+| Chicken | pick it up | — | lift with the Force |
+| Crate | open or shut its contents circles | carry it | lift with the Force |
+| Loose item | pick up (a tool goes into the backpack) | carry | lift with the Force |
+| Ship slot | open or shut, or put in / take out | put in / take out | lift with the Force |
+| Building | its own action (pen: put the chicken in; changing room: next look; workbench: open) | — | lift with the Force |
+| Tree / rock | chop with the axe / break with the pickaxe (from the backpack) | — | — |
+| Door | open it (goes to that place) | — | — |
+| Ladder | climb to that height | — | upper part: climb fast; lower part: jetpack off |
+| Zombie | walk there | — | — |
+
+### Vehicles
+| Vehicle | Tap | Double tap | Hold |
+|---|---|---|---|
+| Jeep, on foot | walk to it, get in | — | lift with the Force |
+| Jeep, driving | a spot: drive there; the jeep: get out; its back: reverse | boost | switch seats |
+| Tractor, on foot | walk to it, get on | — | lift with the Force |
+| Tractor, driving | a spot: drive there; its back: reverse | boost | get off |
+| Trailer | hitch it, or put in / take out | while driving the jeep: boost | lift with the Force |
+| Ship, at a dock | launch sequence (the back: open or shut the door) | — | lift with the Force |
+| Ship, aboard | climb out | — | open the ship's rings (weapons, building, thrusters) |
+| Ship, flying | a spot: fly there; an enemy: the turret shoots it | boost | rings |
+
+- Boost: jeep 1.45x for about 3 s, tractor 1.25x, ship 1.7x for about 5 s, then eases back.
+- The person sitting in a vehicle counts as the vehicle.
+- While driving or flying, the backpack is shut.
+
+### The Force
+- Hold a thing: he stops and points, it floats and follows the finger, and drops where you let go.
+- A grid shows green where it can land, red where it cannot. Emblems beside it: rotate (a quarter turn), check mark (set down).
+- The Force never deletes cargo and never deletes a chicken.
+- A Force bar shows only while holding; it drains by weight (ship most, then a building, then smaller things) and refills 5x slower. Every player is at the top level for now (no drain).
+- Dragging a log or rock over others of the same kind bundles them, up to 15.
+
+## 7. Places
+
+### The space station (home)
+- The game opens straight into the station: no title screen. A first-time player will start the story instead (later).
+- You run around it; your ship stands at its dock frame (scaffold with ladder and catwalk to the cockpit).
+- A chicken pen (5 chickens at first) where your chickens walk home by themselves.
+- A changing room for the player's look; looks are a list.
+- A co-op dock for a guest's ship.
+- Parking spaces for the jeep, the trailer and the tractor; a vehicle stays wherever it was left, across trips and reloads.
+- Doors on the back wall: one to chicken planet, one to update the game, and (when the old game is beside it) one per old level.
+- Practice targets the jeep's chicken gunner can shoot; they come back after a while.
+- Things are kept in storages built at the workbench; a few crates can also sit loose on the floor.
+
+### The ship
+- Grey and orange, swept wings, cockpit at the front, cargo bay with a ramp at the back.
+- 6 cargo slots (3 a side). The jeep with its hitched trailer (4 boxes, or the tractor) rides in the hold without using a slot.
+- Chickens ride 5 to a slot, each still a named chicken; at most 2 rank-5 chickens and 10 others.
+- Tapping the ship loads it in one animation: the jeep drives in, the crates pack in behind, he takes his seat, it lifts a little.
+- Flying: a long press opens its rings: 6 deck circles (building, thrusters) and 3 weapon sockets (nose and wing tips; the turret starts in the nose).
+- From the flying ship he builds with the Force (a dock for now). Nothing on the ship costs anything yet.
+- Thrusters: orange (start) or blue (faster).
+
+### Space
+- Overhead flight: tap to set a course, hold or drag to steer, tap behind to back up; the same for every ship.
+- Launch: tap the cockpit in the overhead view, then the rocket emblem; fades out and continues in space on the same heading.
+- Tap a destination (your station, chicken planet) for its details; Land picks a dock pin and you arrive flying near it.
+- Arriving at a planet: out of light speed, then you fly in and land on a dock.
+
+### Chicken planet (the farm)
+- Land: grass, a dirt yard with a dock, a stream, trees, rocks, and a zombie area cut out of the trees.
+- It lies in a valley: an open meadow in front of the forest, tall striped cliffs on the left, back and right, and a dirt trail from the meadow by the stream up the foot of the left and back cliffs to a flat dirt summit on the back cliff's top. Zombies keep to the forest.
+- Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it, and zombies can wreck it.
+- **Tools** (in a 5-ring backpack, one each, from the workbench): axe (tree → 2 logs, the square becomes grass), pickaxe (rock → 2 rocks), shovel: the ground is layers, tan at the bottom, then dark brown, then grass; a dirt tip cuts one layer down a stroke (grass → dark brown → tan), never past its own colour; grass and grey are laid on anything, fence tool (fence, gate, double gate).
+- **Painting:** hold a colour ring and drag; costs Force.
+- **Fences** sit only on a colour edge: wood (1 log), or metal next to grey (5 rocks). Gates cost 2 logs (double 4), never next to another gate, open for people, not chickens.
+- **Building** only on dirt. The workbench builds a storage (50 logs, holds 10), an empty crate (5 logs) and the barn (50 logs). The barn builds the pen, school and military (20 logs each) and gives seed bags.
+- **Crops:** chicken hay, planted by dragging a seed bag over dirt, watered from the pen's pail (or by the stream), grows green then gold, cut with the axe into hay for the pen's trough.
+- **Chickens:** the pen has a coop, water and food; hens lay eggs and chicks hatch. Chicks carried to school learn the gate; a schooled chicken wanders inside fences (it runs off where there is none). At the barn it gets a job: farmer (straw hat: does chores) or military (army hat).
+- **Zombies:** four types; they live on the planet and travel (unseen in the trees, drawn in the open); they wander, chase the ship, keep to their area until they discover the yard, and hit buildings (a dock has 200 life, a storage 50). Knocked out, they burst and give nothing.
+
+### Chickens (everywhere)
+- Every chicken is someone: a name and a rank. It leaves your slots only through a recorded event.
+- Chickens have no jetpacks. Ranks 1–4 run from the Force; a rank-5 leader can be lifted, and its flock chases it.
+- A rank-5 chicken leads up to five young hens on foot or behind the jeep, and can take the jeep's wheel.
+- The jeep's chicken gunner shoots the nearest target, or the one you tap; it follows you if you walk away and hops back on when you return.
+
+## 8. Story and planets still to come
+
+In order: Zombie Jeep (5 waves) → Log Road → Mountain Climb → space → chicken planet → your station. After the story,
+every planet is open from the station (Bird Words joins the list) and each continues where you left it.
+
+## 9. Galaxies (for creators, later)
+
+- A creator owns a **galaxy folder** and builds planets in it with their own AI agent.
+- Think of a WordPress theme: the **stock game is the parent** (updated for everyone, never edited by a creator); a **galaxy is the child** (its own folder, never overwritten by an update).
+- A galaxy talks to the stock game only through the galaxy kit, inside a sandbox: it can never read your save or another galaxy.
+- The one standard every galaxy meets: your avatar can come in, play, and leave.
+- **Shared assets:** a planet's own assets exist only on that planet; once approved they move to the shared assets folder and work everywhere.
+
+## 10. How it is built
+
+- Build order (plan.yaml): station (R6, now) → space and travel (R7) → planet kit (R8) → local co-op (R9) → Zombie Jeep, Log Road, Mountain, chicken planet, Bird Words (R10–R14) → galaxy kit and example galaxy (R15–R16) → friends release (R17).
+- Test first, then fix. Every bug gets a test that would have caught it.
+- Files: at most 800 lines, functions at most 60. No hint text, no `console.log`, no HTML strings.
+- Commit only with `tools/ship.cjs`; the checks must pass.
+
+## 11. Open questions for the owner
+
+- Should the rebuild keep the old game's look, or get a new art style? (Leaning: a clean, stylised look like *Breath of the Wild*, one palette everywhere.)
+- Which places does the player play most, and what would they be upset to lose in each?
+- How long does the player play at a time, and alone or with others?
+- Should every tap action also be a named command, so an AI helper, a test bot or voice could use it later?
+- The tractor gets off with a long press, the jeep with a tap: should they match?
+
+## 12. Known tangles to straighten (before more features)
+
+1. Long press means something different on each vehicle (jeep: switch seats, tractor: get off, ship: rings).
+2. The tap router (`kit/site/taps.js`) checks hand-written lists of kinds; it should ask group standards.
+3. Lifting with the Force is wired building by building, though the groups already say buildings and vehicles lift.
+4. The player has no single state (on foot, carrying, driving, aboard, flying, climbing); flags are checked in many files.
+5. 20+ touchable kinds have no group.
+6. Most edits land in the station's files (`station/index.js`, `tuning.js`, `taps.js`, `lift.js`): the likeliest place for breakage.
