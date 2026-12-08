@@ -48,6 +48,7 @@ import { createStorages } from './storage.js';
 import { createWorkbench } from './workbench.js';
 import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
+import { createStanding } from './stand.js';
 import { createGround } from './ground.js';
 import { createBackpack } from './backpack.js';
 import { createBuiltDocks } from './built-docks.js';
@@ -98,6 +99,8 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   s.storages = createStorages(scene, s, game); // (S230)
   s.ground = s.landGrid ? createGround(scene, s, s.landGrid) : null; // (S243)
   if (s.ground) s.blockers.surface(s.ground.surface); // (he walks up and down the ground's layers, S373)
+  s.standing = createStanding(s); // (what stands on the ground's layers rides up them, S373)
+  s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.trailer.node], () => s.followers?.nodes(), () => s.pen?.nodes());
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
@@ -140,6 +143,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
 }
 
 export function updateSite(s, follow, dtMs) {
+  s.standing?.drop();
   s.actions?.touch.update(dtMs);
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
@@ -160,6 +164,7 @@ export function updateSite(s, follow, dtMs) {
   s.force?.update(dtMs);
   s.scaffold?.update();
   s.fences?.update(dtMs); // (gates swing open for him, S260)
+  s.standing?.lift();
   follow.reach(s.aboard ? TUNING.camera.flying : TUNING.camera.farthest);
   if (s.ship.pilot) { // (he sits in the cockpit while he is aboard, in his own jacket, S174)
     s.ship.pilot.setEnabled(!!s.aboard);

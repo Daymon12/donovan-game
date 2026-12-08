@@ -7,7 +7,7 @@ const { landPlan } = await import('../src/modes/farm/land.js');
 const { logPlan } = await import('../src/modes/farm/logjump.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
 
-const S = TUNING.tile;
+const S = TUNING.tile, GROUND = (await import('../src/kit/site/tuning.js')).TUNING.ground.layers.green; // (the strip's grass, S373)
 // He gets in the jeep on the strip short of the log, at z, and drives along it to x.
 function driveAt(z, x) {
   const world = visit(), { s } = world, { log } = s.logJump.plan;
@@ -18,7 +18,8 @@ function driveAt(z, x) {
   for (let i = 0; i < 400; i++) {
     if (i % 10 === 0) s.jeepKit.steer({ x, z });
     world.place.update(16);
-    high = Math.max(high, s.jeepKit.jeep.position.y);
+    const p = s.jeepKit.jeep.position;
+    high = Math.max(high, p.y - s.ground.heightAt(p.x, p.z)); // (above the grass it stands on, S373)
   }
   return { log, high, at: s.jeepKit.jeep.position };
 }
@@ -43,7 +44,7 @@ run({
     const { log } = logPlan(landPlan().strip), { high, at } = driveAt(log.z, log.x + 600);
     assert.ok(high > log.d + 20, `it flew up to ${high.toFixed(0)}`);
     assert.ok(at.x > log.x + 300, `it got past the log (${at.x.toFixed(0)})`);
-    assert.equal(at.y, 0, 'down on the ground again');
+    assert.equal(at.y, GROUND, 'down on the grass again');
   },
   'driven at the log off the ramp, the jeep stops at it (S333)': () => {
     const { log } = logPlan(landPlan().strip), { high, at } = driveAt(log.z + TUNING.ramp.width / 2 + 10, log.x + 600);

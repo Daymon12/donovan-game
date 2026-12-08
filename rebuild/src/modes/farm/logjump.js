@@ -6,6 +6,9 @@
 // log in the way and lifts the jeep up the ramp and over the log, each frame.
 import { place } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
+import { TUNING as KIT } from '../../kit/site/tuning.js';
+
+const ON = KIT.ground.layers.green; // (the log and ramp lie on the strip's grass, S373)
 
 const { log: LOG, ramp: RAMP, jump: J, logLook: LOOK } = TUNING;
 
@@ -26,15 +29,15 @@ export function logPlan(strip) {
 export function drawLog(scene, root, strip) {
   const M = BABYLON.MeshBuilder, { log } = logPlan(strip), slope = Math.atan2(log.d, RAMP.long);
   const body = place(M.CreateCylinder('jump-log', { diameter: log.d, height: log.long, tessellation: 14 }, scene),
-    root.material(LOOK.bark), root, log.x, log.d / 2, log.z);
+    root.material(LOOK.bark), root, log.x, ON + log.d / 2, log.z);
   body.rotation.x = Math.PI / 2; // (lying across)
   for (const end of [-1, 1]) {
     const ring = place(M.CreateCylinder('jump-log-end', { diameter: log.d * 0.88, height: 2, tessellation: 14 }, scene),
-      root.material(LOOK.wood), root, log.x, log.d / 2, log.z + end * (log.long / 2 + 1));
+      root.material(LOOK.wood), root, log.x, ON + log.d / 2, log.z + end * (log.long / 2 + 1));
     ring.rotation.x = Math.PI / 2;
   }
   const ramp = place(M.CreateBox('jump-ramp', { width: Math.hypot(RAMP.long, log.d), height: 6, depth: RAMP.width }, scene),
-    root.material(LOOK.ramp), root, log.x - log.d / 2 - RAMP.long / 2, log.d / 2 - 3, log.z);
+    root.material(LOOK.ramp), root, log.x - log.d / 2 - RAMP.long / 2, ON + log.d / 2 - 3, log.z);
   ramp.rotation.z = slope; // (up towards the log)
 }
 

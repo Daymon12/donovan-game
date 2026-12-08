@@ -118,6 +118,23 @@ run({
     s.ground.brush(grass);
     assert.equal(h(grass), L.brown, 'cut, it steps down');
   },
+  'the jeep, the tractor, chickens and zombies stand on the layers of the ground, not in them (src/kit/site/stand.js, S373)': () => {
+    const world = visit(), { s, place } = world, L = KIT.ground.layers, kit = s.jeepKit;
+    const grass = middle(s, 8, -1 - FARM.rings.brown), yard = middle(s, 8, 7);
+    kit.board();
+    kit.drive.place(grass.x, grass.z, 0);
+    steps(place, 3);
+    assert.equal(kit.jeep.position.y, L.green, 'the jeep on the grass');
+    kit.drive.place(yard.x, yard.z, 0);
+    steps(place, 3);
+    assert.equal(kit.jeep.position.y, L.tan, 'back down on the yard');
+    s.tractor.node.position.x = grass.x;
+    s.tractor.node.position.z = grass.z;
+    steps(place, 3);
+    assert.equal(s.tractor.node.position.y, L.green, 'the tractor too');
+    const zombie = s.zombies.view.models.values().next().value;
+    if (zombie) assert.equal(zombie.position.y - s.ground.heightAt(zombie.position.x, zombie.position.z) >= -0.01, true, 'a zombie stands on it');
+  },
   'a colour held still and let go paints nothing (S255)': () => {
     const world = visit(), { s } = world, grey = colourRing(world, 'grey');
     touch(world, 'hold', grey, grey.position, 200);

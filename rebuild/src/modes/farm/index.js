@@ -44,6 +44,7 @@ export default {
         valleySurfaces(plan.valley).forEach(surface => s.blockers.surface(surface)); // (the cliffs and the trail up them, S372)
         zombies = createZombies(world.scene, s, () => follow?.camera);
         s.zombies = zombies;
+        s.standing?.sources.push(() => [...zombies.view.models.values()]); // (they stand on the ground's layers too, S373)
         s.enemies = () => zombies.targets(); // (for the ship's turret, S295)
         s.addOns.push(zombies);
         s.farmyard = createFarmyard(world.scene, s, game); // (the barn's buildings and the chickens' life, S309-S325)

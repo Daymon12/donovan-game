@@ -121,7 +121,7 @@ export const TUNING = Object.freeze({
   // then grass; grey lies on the brown) and how thick the grass is over its dirt; how far above a square the one a stroke
   // shows next floats (S255); how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke
   // holds still on a square before moving paints (S255).
-  ground: { layers: { tan: 0, brown: 3, grey: 3, green: 5 }, turf: 2.5, preview: 0.6, snap: 26, still: 300 },
+  ground: { layers: { tan: 0, brown: 6, grey: 6, green: 10 }, turf: 5, preview: 0.6, snap: 26, still: 300 },
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
   // leaves swing (radians) and how fast.
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008 },
