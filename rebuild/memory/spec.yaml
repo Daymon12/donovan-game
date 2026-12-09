@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S379, Q11, G33 (ids are never reused).
+#   - Next ids: S380, Q11, G33 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -980,6 +980,12 @@ ideas:
     status: shaped
     want: "The farm's scenery (ground, hills, rocks, trees, fences) is a mesh made in Blender and loaded by the game"
     questions: "Should he still dig and build the ground (the shovel and layers) once it comes from Blender, or is the Blender ground fixed?"
+  - id: S379
+    said: "put the little edge along the path. this will be green fro the grass, and the center will be tan. and the side of the cliff will be grey."
+    date: 2026-12-09
+    area: farm
+    kind: feel
+    status: raw
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
