@@ -17,6 +17,7 @@ function tempRebuild() {
   put('assets/kenney/hen.glb', '');
   put('lib/babylon.js', '');
   put('lib/babylonjs.loaders.min.js', '');
+  put('lib/babylonjs.serializers.min.js', '');
   return { root, put };
 }
 

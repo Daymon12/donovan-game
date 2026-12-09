@@ -199,6 +199,7 @@ every planet is open from the station (Bird Words joins the list) and each conti
 - Build order (plan.yaml): station (R6, now) → space and travel (R7) → planet kit (R8) → local co-op (R9) → Zombie Jeep, Log Road, Mountain, chicken planet, Bird Words (R10–R14) → galaxy kit and example galaxy (R15–R16) → friends release (R17).
 - Test first, then fix. Every bug gets a test that would have caught it.
 - Files: at most 800 lines, functions at most 60. No hint text, no `console.log`, no HTML strings.
+- For building maps in Blender: `rebuild.exportScene()` in the browser console saves the open place as a .glb at real scale (one unit is one metre). The farm saves as `chicken-planet.glb`. Cameras, lights and anything switched off are left out, and trees and lawn squares stay as instances.
 - Commit only with `tools/ship.cjs`; the checks must pass.
 
 ## 11. Open questions for the owner

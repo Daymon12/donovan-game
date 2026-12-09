@@ -9,7 +9,7 @@ const path = require('node:path');
 
 const ROOT = path.resolve(__dirname, '..');
 const SW = 'sw.js';
-const LIBRARIES = ['lib/babylon.js', 'lib/babylonjs.loaders.min.js'];
+const LIBRARIES = ['lib/babylon.js', 'lib/babylonjs.loaders.min.js', 'lib/babylonjs.serializers.min.js'];
 
 function walk(dir, rel = '') {
   if (!fs.existsSync(dir)) return [];

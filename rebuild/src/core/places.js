@@ -72,6 +72,10 @@ export function createPlaces({ engine, stage, game = null }) {
     get current() {
       return current ? current.name : null;
     },
+    // The open place's scene (for the developer export, S375).
+    get scene() {
+      return current ? current.scene : null;
+    },
     get depth() {
       return history.length;
     },

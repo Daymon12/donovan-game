@@ -956,14 +956,6 @@ ideas:
     status: shaped
     want: "The summit is buildable dirt (buildings stand up on it), and the ship flies up to the summit or down to the meadow and lands there"
     questions: "Should the ship's own dock move from the yard to the meadow, as in the picture, or does he land in the meadow and on the summit with docks he builds from the flying ship?"
-  - id: S375
-    said: "Yes, you can export it to scale, and Blender can be your map builder. Add a developer command, for example rebuild.exportScene(). It saves the farm as it stands, with the ground, stream, buildings, dock and vehicles, as chicken-planet.glb. It leaves out the camera, the on-screen controls and effects."
-    date: 2026-12-09
-    area: core
-    kind: feature
-    status: shaped
-    want: "A developer command saves the farm as it stands (ground, stream, buildings, dock, vehicles; no camera, controls or effects) as one .glb at real scale, ready to open in Blender"
-    questions: "Build it now, inside R6 (a developer tool), or as its own step after the station is done?"
   - id: S376
     said: "Add an asset library export, rebuild.exportKit(). It saves each object as its own file, centred and named: jeep.glb, ship-starter.glb plus each ship part, one file per building, hen-<type>.glb for each chicken type, zombie.glb (the zombies are still only in the old game, so they get exported from there)."
     date: 2026-12-09
