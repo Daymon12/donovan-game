@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S373, Q11, G33 (ids are never reused).
+#   - Next ids: S379, Q11, G33 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -956,6 +956,38 @@ ideas:
     status: shaped
     want: "The summit is buildable dirt (buildings stand up on it), and the ship flies up to the summit or down to the meadow and lands there"
     questions: "Should the ship's own dock move from the yard to the meadow, as in the picture, or does he land in the meadow and on the summit with docks he builds from the flying ship?"
+  - id: S375
+    said: "Yes, you can export it to scale, and Blender can be your map builder. Add a developer command, for example rebuild.exportScene(). It saves the farm as it stands, with the ground, stream, buildings, dock and vehicles, as chicken-planet.glb. It leaves out the camera, the on-screen controls and effects."
+    date: 2026-12-09
+    area: core
+    kind: feature
+    status: shaped
+    want: "A developer command saves the farm as it stands (ground, stream, buildings, dock, vehicles; no camera, controls or effects) as one .glb at real scale, ready to open in Blender"
+    questions: "Build it now, inside R6 (a developer tool), or as its own step after the station is done?"
+  - id: S376
+    said: "Add an asset library export, rebuild.exportKit(). It saves each object as its own file, centred and named: jeep.glb, ship-starter.glb plus each ship part, one file per building, hen-<type>.glb for each chicken type, zombie.glb (the zombies are still only in the old game, so they get exported from there)."
+    date: 2026-12-09
+    area: assets
+    kind: feature
+    status: shaped
+    want: "A developer command saves each asset as its own centred, named .glb (jeep, ship and its parts, each building, each hen type, zombie), at the same scale as the game"
+    questions: "Should the zombie come from the rebuild farm's zombies (they are there now), not the old game?"
+  - id: S377
+    said: "Jeep, ship, buildings, chickens, zombies, spawn points: you place copies of the library models in Blender. A small Blender script saves a layout file (farm-layout.json) with each object's type, position, turn and size. The game then builds the real objects in those spots, so they keep their driving, shooting and collisions."
+    date: 2026-12-09
+    area: farm
+    kind: feature
+    status: shaped
+    want: "A layout file made in Blender places the playable things (jeep, ship, buildings, chickens, zombies, spawn points) and the game builds the real ones there, with their driving, shooting and collisions"
+    questions: "One layout per planet (farm first), and does it replace where the farm puts things today or sit beside it?"
+  - id: S378
+    said: "Ground, hills, rocks, trees, fences (scenery): Blender saves it as a .glb and the game loads it. Moving the farm's ground over to a mesh made in Blender."
+    date: 2026-12-09
+    area: farm
+    kind: change
+    status: shaped
+    want: "The farm's scenery (ground, hills, rocks, trees, fences) is a mesh made in Blender and loaded by the game"
+    questions: "Should he still dig and build the ground (the shovel and layers) once it comes from Blender, or is the Blender ground fixed?"
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
