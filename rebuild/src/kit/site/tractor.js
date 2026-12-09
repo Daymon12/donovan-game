@@ -19,7 +19,7 @@ const T = TUNING.tractor, RAMP = TUNING.ramp.length;
 const HALF = { w: 23, l: 24 }; // (half its width and length in its own units: the cutting deck and the wheels)
 const RISE = Math.asin(BED.top / RAMP), RUN = RAMP * Math.cos(RISE); // (the ramp's slope, and how far behind the bed its foot is)
 
-function makeTractor(scene) {
+export function makeTractor(scene) {
   const node = modelRoot('tractor', scene), M = BABYLON.MeshBuilder;
   node.kind = 'tractor';
   const green = node.material('#3f8f3a'), yellow = node.material('#f2c12e'), dark = node.material('#2a2a2a');

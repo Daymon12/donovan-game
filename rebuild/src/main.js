@@ -13,6 +13,7 @@ import { addAll, FIRST, PLACES } from './shell/place-list.js';
 import { oldGameBeside } from './core/assets.js';
 import { routeSpace } from './shell/travel.js';
 import { exportScene } from './core/export.js';
+import { buildShelf, shelfSpot } from './kit/shelf.js';
 
 // storage: where the save lives (the browser's own storage when not given; tests pass a fake one). oldGame: the old game was found
 // beside the rebuild (S330), so its doors show even when the address has no ?legacy=1.
@@ -49,8 +50,9 @@ export function start(win = window, doc = document, { storage, oldGame = false }
   win.addEventListener('resize', () => engine.resize());
   places.go(FIRST);
   engine.start(dt => places.frame(dt));
-  // rebuild.exportScene() in the console saves the open place as a .glb for Blender (S375).
-  return { stage, engine, places, game, exportScene: () => exportScene(places.scene, places.current) };
+  // rebuild.exportScene() in the console saves the open place as a .glb for Blender (S375), with the asset shelf beside it.
+  const extras = scene => [buildShelf(scene, shelfSpot(scene))];
+  return { stage, engine, places, game, exportScene: () => exportScene(places.scene, places.current, { extras }) };
 }
 
 // The game page only (not the smoke page or tests): start, and register the offline copy. Without ?legacy=1 it first looks for the

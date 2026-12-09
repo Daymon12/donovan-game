@@ -21,7 +21,7 @@ export const BED = Object.freeze({ top: 14, half: 31, front: 28.5, width: 59 });
 const UNDER = 10; // (how high the underside of its bed is, in its own units: its tail scrapes there)
 const RAMP = TUNING.ramp, DOWN = -Math.asin(BED.top / RAMP.length), UP = Math.PI / 2;
 
-function makeTrailer(scene) {
+export function makeTrailer(scene) {
   const node = modelRoot('chicken-trailer', scene), M = BABYLON.MeshBuilder;
   node.kind = 'trailer';
   const box = (name, w, h, d, mat, x, y, z) => place(M.CreateBox(name, { width: w, height: h, depth: d }, scene), mat, node, x, y, z);

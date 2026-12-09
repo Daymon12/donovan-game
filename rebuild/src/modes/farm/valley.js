@@ -139,5 +139,8 @@ export function drawValley(scene, root, valley, many, stream) {
   const top = place(M.CreateGround('summit', { width: summit.right - summit.left, height: summit.back - summit.front }, scene),
     root.material(TUNING.look.dirt, { shine: 0 }), root, (summit.left + summit.right) / 2, H + 2, (summit.front + summit.back) / 2);
   top.isGround = true;
+  const edge = new BABYLON.TransformNode('meadow', scene); // (the meadow's edge by the forest: the export's asset shelf stands past it)
+  edge.parent = root;
+  edge.position.set((valley.meadow.left + valley.meadow.right) / 2, 0, valley.meadow.back);
   drawDecor(scene, root, valley, many, stream);
 }

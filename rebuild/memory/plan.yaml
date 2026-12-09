@@ -150,6 +150,7 @@ steps:
     guards: none
     done_when: "the owner says yes after the player plays the story on the iPad; the save is imported again from the old game at switch-over, so play since the first import is not lost; the first friends are in"
 lessons:
+  - "Open what you export in the tool that reads it: the farm .glb passed its tests, but Blender 3.5 dropped its glTF instancing, so trees, rocks, the trail and ground squares were missing; the export now bakes them (R6, B76, test: baking copies the shape once per instance)"
   - "Test a place from a brand-new save with no setup, the way a new player meets it: tests that filled the ship first passed while a new player had nothing to carry (R6, B20)"
   - "Test controls in the real browser with real pointer events: unit tests passed while a small hen was too hard to tap (R5, B17)"
   - "Make the tools do the chores: ship.cjs writes the offline list itself, so the rule that it is current never gets in the way (R4)"

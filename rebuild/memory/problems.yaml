@@ -13,9 +13,9 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 #   5. Once closed, the lesson (if any) goes in plan.yaml lessons and the entry is deleted: this log holds open problems only.
-#      Ids are never reused: the next one is B76.
+#      Ids are never reused: the next one is B77.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-09T15:54:42Z
+reviewed: 2026-12-09T16:46:06Z
 problems:
   - id: B43
     date: 2026-12-03
