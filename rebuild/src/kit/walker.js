@@ -14,12 +14,12 @@ import { swing, dangle, HEIGHT } from './person.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
-  climbSpeed: 0.1, climbFast: 1.6, hopMs: 450, run: 1.8 });
+  climbSpeed: 0.1, climbFast: 1.6, hopMs: 450 });
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
   let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)
   let afterClimb = null;
-  let goal = null, run = false, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
+  let goal = null, pace = 1, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
   const light = on => {
@@ -68,9 +68,10 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     stop() {
       goal = null;
     },
-    // Run (S382, the thumbstick pushed further): run times the walking speed; the jetpack's own speed wins when it is faster.
-    running(on) {
-      run = !!on;
+    // Pace (S382, the thumbstick): k times the walking speed (below 1 creeps, run speed runs); the jetpack's own speed wins
+    // when it is faster.
+    pace(k) {
+      pace = k;
     },
     get walking() {
       return !!goal;
@@ -155,7 +156,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       const pose = d => node.legs && (p.y > floor() + 0.5 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
       if (!goal) return pose(0);
       const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
-      const step = tuning.speed * Math.max(run ? num('run') : 1, 1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
+      const step = tuning.speed * Math.max(pace, 1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
       node.rotation.y = Math.atan2(dx, dz);
       // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
       const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);

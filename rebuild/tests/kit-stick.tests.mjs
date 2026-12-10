@@ -1,6 +1,7 @@
 // Tests the floating thumbstick (S382, kit/controls/stick.js): a finger put down in the bottom-left area brings up a
 // stick under it; a little push walks him, further runs, and the stick's full reach lights the jetpack (straight to
-// full lights it at once); letting go stops him. On a PC, W A S D run him and Space with them lights the jetpack. Also the walker's run (kit/walker.js).
+// full lights it at once); in the walk stage his speed ramps with the push up to full walking speed; letting go stops
+// him. On a PC, W A S D run him and Space with them lights the jetpack. Also the walker's pace (kit/walker.js).
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
@@ -15,10 +16,10 @@ const { makePerson } = await import('../src/kit/person.js');
 const R = TUNING.radius;
 // A walker stand-in that records what the stick asks of it.
 const fakeWalker = () => {
-  const w = { node: { position: { x: 0, y: 0, z: 0 } }, goal: null, run: false, jet: false, stops: 0 };
+  const w = { node: { position: { x: 0, y: 0, z: 0 } }, goal: null, speed: 1, jet: false, stops: 0 };
   Object.assign(w, {
     goTo: p => { w.goal = p; }, stop: () => { w.goal = null; w.stops++; },
-    running: on => { w.run = on; }, jetpack: on => { w.jet = on; },
+    pace: k => { w.speed = k; }, jetpack: on => { w.jet = on; },
   });
   return w;
 };
@@ -44,14 +45,24 @@ run({
     stick.down(300, 600);
     stick.move(300 + R * 0.3, 600);
     assert.ok(w.goal.x > 0 && Math.abs(w.goal.z) < 1e-9, 'pushed right: he heads right');
-    assert.equal(w.run, false);
+    assert.ok(w.speed <= 1);
     assert.equal(w.jet, false);
     stick.move(300, 600 - R * 0.7);
     assert.ok(w.goal.z > 0 && Math.abs(w.goal.x) < 1e-9, 'pushed up: he heads away from the camera');
-    assert.equal(w.run, true);
+    assert.ok(w.speed > 1);
     stick.up();
     assert.equal(w.goal, null);
-    assert.equal(w.run, false);
+    assert.ok(w.speed <= 1);
+  },
+  'stick: in the walk stage his speed ramps with the push, up to full walking speed at the walk stage\'s edge': () => {
+    const w = fakeWalker(), stick = createStick(w, { view }), edge = R * TUNING.walk;
+    stick.down(300, 600);
+    const paces = [0.25, 0.5, 0.75, 0.99].map(k => (stick.move(300 + edge * k, 600), w.speed));
+    for (let i = 1; i < paces.length; i++) assert.ok(paces[i] > paces[i - 1], `faster as the push grows: ${paces}`);
+    assert.ok(paces[0] < 0.5, 'a small push creeps');
+    assert.ok(paces[3] > 0.95 && paces[3] <= 1, 'the walk stage tops out at walking speed');
+    stick.up();
+    assert.equal(w.speed, 1, 'letting go leaves taps walking at the usual speed');
   },
   'stick: going straight to full lights the jetpack at once; pulling back puts it out; letting go puts it out': () => {
     const w = fakeWalker(), stick = createStick(w, { view });
@@ -69,7 +80,7 @@ run({
     stick.down(300, 600);
     stick.move(300 + R, 600);
     assert.equal(w.jet, false);
-    assert.equal(w.run, true, 'full push without the jetpack still runs');
+    assert.ok(w.speed > 1, 'full push without the jetpack still runs');
     const first = w.goal.x;
     w.node.position.x = 100;
     stick.update();
@@ -107,7 +118,7 @@ run({
     const w = fakeWalker(), stick = createStick(w, { view });
     const unwire = attachKeys(win, stick);
     fire(win, 'keydown', { code: 'KeyD' });
-    assert.ok(w.goal.x > 0 && w.run && !w.jet);
+    assert.ok(w.goal.x > 0 && w.speed > 1 && !w.jet);
     fire(win, 'keydown', { code: 'KeyW' });
     assert.ok(w.goal.x > 0 && w.goal.z > 0, 'D and W: right and away');
     fire(win, 'keydown', { code: 'Space' });
@@ -125,7 +136,7 @@ run({
     const scene = new BABYLON.Scene();
     const walk = createWalker(makePerson(scene)), runner = createWalker(makePerson(scene));
     for (const w of [walk, runner]) w.goTo({ x: 0, z: 1000 });
-    runner.running(true);
+    runner.pace(1.8);
     for (let i = 0; i < 10; i++) { walk.update(16); runner.update(16); }
     assert.ok(runner.node.position.z > walk.node.position.z * 1.5);
     scene.dispose();
