@@ -1,26 +1,26 @@
 // The floating thumbstick (S382): on foot, a finger put down in the bottom-left area brings up a stick right under it.
-// How far the finger goes from where it touched down sets the pace: a little walks him that way, his speed ramping with
-// the push up to full walking speed at the walk stage's edge; further runs, and the
-// stick's full reach lights the jetpack (going straight to full lights it at once, with no walk or run first). Pulling
+// It steers him like the held finger did: a push walks him that way, his speed ramping with the push up to walking speed
+// (reached at walk of the stick's reach, and kept from there), and the stick's full reach lights the jetpack instead
+// of the click-then-hold (going straight to full lights it at once). There is no run. Pulling
 // back puts it out; letting go stops him. The rest of the screen keeps its gestures (kit/controls/gestures.js): the
 // stick claims only its own finger. createStick is plain logic; attachStick wires it to the canvas and draws it
-// (.stick and its knob, drawn by the page's CSS). On a PC, attachKeys drives the same stick from the keyboard: W A S D run
+// (.stick and its knob, drawn by the page's CSS). On a PC, attachKeys drives the same stick from the keyboard: W A S D walk
 // him and Space with them lights the jetpack (a key press is how the game knows there is a keyboard).
 import { el } from '../../core/ui.js';
 
 // Board pixels. zone: the area is left of right x the width and below top x the height, clear of the back swipe (edge).
-// creep: the slowest walk, at the very start of the walk stage. run: the run's pace (times the walking speed).
-export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.5, jet: 0.92, ahead: 400, edge: 70, creep: 0.15, run: 1.8,
+// creep: the slowest walk, just past the dead spot; walk: the share of the reach where he gets to walking speed.
+export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15,
   zone: Object.freeze({ right: 0.45, top: 0.4 }) });
 
-// The stage for a push of d board pixels from where the finger touched down: none, walk, run or jet.
+// The stage for a push of d board pixels from where the finger touched down: none, walk or jet.
 export function stageOf(d, tuning = TUNING) {
   if (d < tuning.dead) return 'none';
   const k = d / tuning.radius;
-  return k >= tuning.jet ? 'jet' : k >= tuning.walk ? 'run' : 'walk';
+  return k >= tuning.jet ? 'jet' : 'walk';
 }
 
-// The walk stage's pace for a push of d: from creep just past the dead spot up to 1 (walking speed) at the stage's edge.
+// The pace for a push of d: from creep just past the dead spot up to 1 (walking speed) at walk of the reach, then 1.
 export function paceOf(d, tuning = TUNING) {
   const k = Math.min(1, Math.max(0, (d - tuning.dead) / (tuning.radius * tuning.walk - tuning.dead)));
   return tuning.creep + (1 - tuning.creep) * k;
@@ -66,7 +66,7 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
       stage = stageOf(d, tuning);
       if (stage === 'none') walker.stop();
       else aim();
-      walker.pace(stage === 'walk' ? paceOf(d, tuning) : stage === 'none' ? 1 : tuning.run);
+      walker.pace(stage === 'walk' ? paceOf(d, tuning) : 1);
       jet(stage === 'jet' && canFly());
       return { x: push[0] * k, y: push[1] * k };
     },

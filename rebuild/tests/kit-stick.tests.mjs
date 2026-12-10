@@ -1,7 +1,7 @@
 // Tests the floating thumbstick (S382, kit/controls/stick.js): a finger put down in the bottom-left area brings up a
-// stick under it; a little push walks him, further runs, and the stick's full reach lights the jetpack (straight to
+// stick under it; a push walks him, and the stick's full reach lights the jetpack (straight to
 // full lights it at once); in the walk stage his speed ramps with the push up to full walking speed; letting go stops
-// him. On a PC, W A S D run him and Space with them lights the jetpack. Also the walker's pace (kit/walker.js).
+// him. On a PC, W A S D walk him and Space with them lights the jetpack. Also the walker's pace (kit/walker.js).
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
@@ -27,10 +27,10 @@ const fakeWalker = () => {
 const view = () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } });
 
 run({
-  'stick: the push sets the stage: nothing, walk, run, then the jetpack at full reach': () => {
+  'stick: the push sets the stage: nothing, walk, then the jetpack at full reach; there is no run': () => {
     assert.equal(stageOf(2), 'none');
     assert.equal(stageOf(R * 0.3), 'walk');
-    assert.equal(stageOf(R * 0.7), 'run');
+    assert.equal(stageOf(R * 0.85), 'walk');
     assert.equal(stageOf(R), 'jet');
     assert.equal(stageOf(R * 3), 'jet', 'past the rim is still full');
   },
@@ -40,7 +40,7 @@ run({
     assert.ok(!inZone(300, 100, 1194, 834), 'the top is not');
     assert.ok(!inZone(10, 700, 1194, 834), 'the left edge is the back swipe');
   },
-  'stick: a small push walks him that way, further runs, letting go stops him': () => {
+  'stick: a push walks him that way, never faster than walking; letting go stops him': () => {
     const w = fakeWalker(), stick = createStick(w, { view });
     stick.down(300, 600);
     stick.move(300 + R * 0.3, 600);
@@ -49,7 +49,7 @@ run({
     assert.equal(w.jet, false);
     stick.move(300, 600 - R * 0.7);
     assert.ok(w.goal.z > 0 && Math.abs(w.goal.x) < 1e-9, 'pushed up: he heads away from the camera');
-    assert.ok(w.speed > 1);
+    assert.equal(w.speed, 1, 'a bigger push walks at walking speed, no run');
     stick.up();
     assert.equal(w.goal, null);
     assert.ok(w.speed <= 1);
@@ -68,7 +68,7 @@ run({
     const w = fakeWalker(), stick = createStick(w, { view });
     stick.down(300, 600);
     stick.move(300 + R, 600);
-    assert.equal(w.jet, true, 'no walk or run first');
+    assert.equal(w.jet, true, 'no walk first');
     stick.move(300 + R * 0.3, 600);
     assert.equal(w.jet, false);
     stick.move(300 + R, 600);
@@ -80,7 +80,7 @@ run({
     stick.down(300, 600);
     stick.move(300 + R, 600);
     assert.equal(w.jet, false);
-    assert.ok(w.speed > 1, 'full push without the jetpack still runs');
+    assert.equal(w.speed, 1, 'full push without the jetpack walks');
     const first = w.goal.x;
     w.node.position.x = 100;
     stick.update();
@@ -113,12 +113,12 @@ run({
     assert.equal(base.className, 'stick');
     unwire();
   },
-  'stick: on a PC, W A S D run him, Space lights the jetpack, letting go of the keys stops him; typing is left alone': () => {
+  'stick: on a PC, W A S D walk him, Space lights the jetpack, letting go of the keys stops him; typing is left alone': () => {
     const win = { listeners: {}, addEventListener(t, fn) { (this.listeners[t] ??= []).push(fn); }, removeEventListener() {} };
     const w = fakeWalker(), stick = createStick(w, { view });
     const unwire = attachKeys(win, stick);
     fire(win, 'keydown', { code: 'KeyD' });
-    assert.ok(w.goal.x > 0 && w.speed > 1 && !w.jet);
+    assert.ok(w.goal.x > 0 && w.speed === 1 && !w.jet);
     fire(win, 'keydown', { code: 'KeyW' });
     assert.ok(w.goal.x > 0 && w.goal.z > 0, 'D and W: right and away');
     fire(win, 'keydown', { code: 'Space' });
@@ -132,13 +132,13 @@ run({
     assert.equal(w.goal, null, 'a key typed into a text box does not move him');
     unwire();
   },
-  'walker: running is faster than walking, and the jetpack is not faster for it': () => {
+  'walker: a slower pace creeps (the stick\'s small push)': () => {
     const scene = new BABYLON.Scene();
-    const walk = createWalker(makePerson(scene)), runner = createWalker(makePerson(scene));
-    for (const w of [walk, runner]) w.goTo({ x: 0, z: 1000 });
-    runner.pace(1.8);
-    for (let i = 0; i < 10; i++) { walk.update(16); runner.update(16); }
-    assert.ok(runner.node.position.z > walk.node.position.z * 1.5);
+    const walk = createWalker(makePerson(scene)), full = createWalker(makePerson(scene));
+    for (const w of [walk, full]) w.goTo({ x: 0, z: 1000 });
+    walk.pace(0.4);
+    for (let i = 0; i < 10; i++) { walk.update(16); full.update(16); }
+    assert.ok(walk.node.position.z < full.node.position.z * 0.5);
     scene.dispose();
   },
 });

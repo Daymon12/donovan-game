@@ -68,8 +68,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     stop() {
       goal = null;
     },
-    // Pace (S382, the thumbstick): k times the walking speed (below 1 creeps, run speed runs); the jetpack's own speed wins
-    // when it is faster.
+    // Pace (S382, the thumbstick): k times the walking speed (below 1 creeps); the jetpack's own speed wins when faster.
     pace(k) {
       pace = k;
     },
@@ -156,7 +155,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       const pose = d => node.legs && (p.y > floor() + 0.5 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
       if (!goal) return pose(0);
       const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
-      const step = tuning.speed * Math.max(pace, 1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
+      const step = tuning.speed * Math.max(pace, boost && 1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
       node.rotation.y = Math.atan2(dx, dz);
       // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
       const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
