@@ -175,3 +175,32 @@ html, body {
 .space-dock-name { margin: 8px 0 15px; color: #ffe59c; }
 .space-destination-panel .space-land { width: 100%; }
 .btn.space-land:disabled { opacity: 0.52; }
+
+/* The floating thumbstick (S382): a ring that shows where the finger touched down in the bottom-left area, and its knob. */
+.stick {
+  display: none;
+  position: absolute;
+  width: 180px;
+  height: 180px;
+  border-radius: 50%;
+  border: 4px solid #ffffff88;
+  background: #ffffff22;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+  z-index: 5;
+}
+
+.stick.show {
+  display: block;
+}
+
+.stick-knob {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 76px;
+  height: 76px;
+  border-radius: 50%;
+  background: #ffffffcc;
+  transform: translate(-50%, -50%);
+}

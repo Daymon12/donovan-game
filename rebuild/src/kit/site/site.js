@@ -19,6 +19,7 @@ import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
 import { attachGestures } from '../controls/gestures.js';
+import { attachKeys, attachStick, cameraAxes, createStick } from '../controls/stick.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { buildScaffold } from './scaffold.js';
 import { createPen } from './pen.js';
@@ -135,6 +136,13 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
   const actions = stationTaps(scene, game, s, walker, { ui, canvas });
+  // On foot, the bottom-left thumbstick walks, runs and flies him (S382); it claims its finger before the gestures see it.
+  const onFoot = () => !s.aboard && !s.exiting && !s.jeepKit.driving && !s.tractor.driving;
+  s.stick = createStick(walker, { view: () => cameraAxes(scene.activeCamera), canFly: onFoot, onFoot });
+  if (canvas?.getBoundingClientRect && ui) {
+    cleanup(attachStick(canvas, ui, s.stick));
+    cleanup(attachKeys(globalThis.window, s.stick));
+  }
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
   s.actions = actions;
   actions.pinch(g => follow.zoom(g.scale)); // (pinch or wheel zooms the view, S113)
@@ -145,6 +153,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
 export function updateSite(s, follow, dtMs) {
   s.standing?.drop();
   s.actions?.touch.update(dtMs);
+  s.stick?.update();
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();

@@ -112,6 +112,13 @@ Touching a thing makes it glow.
 | Ladder | climb to that height | — | upper part: climb fast; lower part: jetpack off |
 | Zombie | walk there | — | — |
 
+### Thumbstick and keyboard (on foot)
+- A finger put down in the bottom-left area (not the very left edge, which is the back swipe) brings up a stick under it.
+- A little push walks him that way, further runs, and the stick's full reach lights the jetpack; straight to full lights it at once. Pulling back puts it out; letting go stops him.
+- That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
+- On a PC, W A S D run him and Space held with them lights the jetpack.
+- In the station and on the farm; not while driving or aboard the ship.
+
 ### Vehicles
 | Vehicle | Tap | Double tap | Hold |
 |---|---|---|---|

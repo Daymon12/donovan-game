@@ -1,0 +1,161 @@
+// The floating thumbstick (S382): on foot, a finger put down in the bottom-left area brings up a stick right under it.
+// How far the finger goes from where it touched down sets the pace: a little walks him that way, further runs, and the
+// stick's full reach lights the jetpack (going straight to full lights it at once, with no walk or run first). Pulling
+// back puts it out; letting go stops him. The rest of the screen keeps its gestures (kit/controls/gestures.js): the
+// stick claims only its own finger. createStick is plain logic; attachStick wires it to the canvas and draws it
+// (.stick and its knob, drawn by the page's CSS). On a PC, attachKeys drives the same stick from the keyboard: W A S D run
+// him and Space with them lights the jetpack (a key press is how the game knows there is a keyboard).
+import { el } from '../../core/ui.js';
+
+// Board pixels. zone: the area is left of right x the width and below top x the height, clear of the back swipe (edge).
+export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.5, jet: 0.92, ahead: 400, edge: 70,
+  zone: Object.freeze({ right: 0.45, top: 0.4 }) });
+
+// The stage for a push of d board pixels from where the finger touched down: none, walk, run or jet.
+export function stageOf(d, tuning = TUNING) {
+  if (d < tuning.dead) return 'none';
+  const k = d / tuning.radius;
+  return k >= tuning.jet ? 'jet' : k >= tuning.walk ? 'run' : 'walk';
+}
+
+// Whether a spot (board pixels) on a board W x H is in the stick's area.
+export function inZone(x, y, W, H, tuning = TUNING) {
+  return x >= tuning.edge && x <= W * tuning.zone.right && y >= H * tuning.zone.top;
+}
+
+// The ground directions of a camera's screen: forward (screen up) and right, each { x, z } of length 1.
+export function cameraAxes(camera) {
+  const t = camera.getTarget?.() ?? camera.target, p = camera.position;
+  const fx = t.x - p.x, fz = t.z - p.z, f = Math.hypot(fx, fz) || 1;
+  return { forward: { x: fx / f, z: fz / f }, right: { x: fz / f, z: -fx / f } };
+}
+
+// walker: kit/walker.js. view(): cameraAxes of the camera now. canFly(): the jetpack may light. onFoot(): the stick works.
+export function createStick(walker, { view, canFly = () => true, onFoot = () => true, tuning = TUNING } = {}) {
+  let origin = null, push = null, stage = 'none', lit = false;
+  const aim = () => {
+    const { forward, right } = view(), [sx, sy] = push, d = Math.hypot(sx, sy);
+    const dx = (right.x * sx - forward.x * sy) / d, dz = (right.z * sx - forward.z * sy) / d, p = walker.node.position;
+    walker.goTo({ x: p.x + dx * tuning.ahead, z: p.z + dz * tuning.ahead });
+  };
+  const jet = on => {
+    if (on === lit) return;
+    lit = on;
+    walker.jetpack(on);
+  };
+  const stick = {
+    ready: () => onFoot(),
+    down(x, y) {
+      origin = { x, y };
+      push = [0, 0];
+      stage = 'none';
+    },
+    // The knob's offset, kept within the stick's reach.
+    move(x, y) {
+      if (!origin) return { x: 0, y: 0 };
+      push = [x - origin.x, y - origin.y];
+      const d = Math.hypot(...push), k = Math.min(1, tuning.radius / (d || 1));
+      stage = stageOf(d, tuning);
+      if (stage === 'none') walker.stop();
+      else aim();
+      walker.running(stage === 'run' || stage === 'jet');
+      jet(stage === 'jet' && canFly());
+      return { x: push[0] * k, y: push[1] * k };
+    },
+    // Every frame: the place he heads for stays ahead of him.
+    update() {
+      if (origin && stage !== 'none') aim();
+    },
+    up() {
+      if (!origin) return;
+      origin = null;
+      stage = 'none';
+      walker.stop();
+      walker.running(false);
+      jet(false);
+    },
+    get active() {
+      return !!origin;
+    },
+  };
+  return stick;
+}
+
+// Wires a stick to the canvas: a finger down in the area is the stick's (the gestures never see it) and the stick shows
+// under it in the ui layer. Returns a function that unwires it.
+export function attachStick(target, ui, stick, tuning = TUNING) {
+  const knob = el('div', { class: 'stick-knob' }), base = el('div', { class: 'stick' }, knob);
+  ui.append(base);
+  let id = null;
+  const at = e => {
+    const r = target.getBoundingClientRect();
+    return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
+  };
+  const mine = e => e.pointerId === id && (e.stopImmediatePropagation(), true);
+  const on = {
+    pointerdown: e => {
+      const [x, y] = at(e);
+      if (id !== null || !stick.ready() || !inZone(x, y, target.clientWidth, target.clientHeight, tuning)) return;
+      e.stopImmediatePropagation();
+      id = e.pointerId;
+      stick.down(x, y);
+      Object.assign(base.style, { left: `${x}px`, top: `${y}px` });
+      knob.style.transform = 'translate(-50%, -50%)';
+      base.className = 'stick show';
+      target.setPointerCapture?.(id); // (last: it refuses a finger the browser no longer knows, and nothing may hang on that)
+    },
+    pointermove: e => {
+      if (!mine(e)) return;
+      const k = stick.move(...at(e));
+      knob.style.transform = `translate(calc(-50% + ${k.x}px), calc(-50% + ${k.y}px))`;
+    },
+    pointerup: e => {
+      if (!mine(e)) return;
+      id = null;
+      stick.up();
+      base.className = 'stick';
+    },
+  };
+  on.pointercancel = on.pointerup;
+  for (const [type, fn] of Object.entries(on)) target.addEventListener(type, fn, { capture: true });
+  return () => {
+    for (const [type, fn] of Object.entries(on)) target.removeEventListener(type, fn, { capture: true });
+    if (stick.active) stick.up();
+    base.remove();
+  };
+}
+
+const KEYS = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] };
+
+// Wires W A S D and Space to a stick. Keys typed into a text box are left alone. Returns a function that unwires it.
+export function attachKeys(win, stick, tuning = TUNING) {
+  const held = new Set();
+  const typing = e => typeof e.target?.closest === 'function' && !!e.target.closest('input, textarea, select, [contenteditable]');
+  const steer = () => {
+    let x = 0, y = 0;
+    for (const code of held) if (KEYS[code]) [x, y] = [x + KEYS[code][0], y + KEYS[code][1]];
+    if (!x && !y) return stick.active && stick.up();
+    if (!stick.active) stick.down(0, 0);
+    const reach = held.has('Space') ? tuning.radius : tuning.radius * (tuning.walk + tuning.jet) / 2, d = Math.hypot(x, y);
+    return stick.move((x / d) * reach, (y / d) * reach);
+  };
+  const on = {
+    keydown: e => {
+      if (typing(e) || !(e.code in KEYS || e.code === 'Space') || !stick.ready()) return;
+      e.preventDefault?.();
+      held.add(e.code);
+      steer();
+    },
+    keyup: e => {
+      if (held.delete(e.code)) steer();
+    },
+    blur: () => {
+      held.clear();
+      steer();
+    },
+  };
+  for (const [type, fn] of Object.entries(on)) win.addEventListener(type, fn);
+  return () => {
+    for (const [type, fn] of Object.entries(on)) win.removeEventListener(type, fn);
+  };
+}

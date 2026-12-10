@@ -42,6 +42,7 @@ const FILES = [
   'src/kit/controls/choices.js',
   'src/kit/controls/force.js',
   'src/kit/controls/gestures.js',
+  'src/kit/controls/stick.js',
   'src/kit/controls/touch.js',
   'src/kit/crate.js',
   'src/kit/farm-buildings.js',

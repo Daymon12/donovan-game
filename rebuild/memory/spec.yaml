@@ -998,17 +998,7 @@ ideas:
     area: farm
     kind: feature
     status: raw
-  - id: S382
-    said: "bottom left area is going to be a floating thumbstick that shows wherever your finger is in the left area. The thumbstick will control his movement, and his jetpack. Like it currently is. / think walk, run, jetpack. if you dont go far from your intitial contact he will walk, go a little further his walk turns into a run, go far like the furthest the joystick can go, it will turn on his jetpack. If you go directly to full he doesnt have to cycle through the stages his backpack just turns on."
-    date: 2026-12-10
-    area: kit
-    kind: change
-    status: raw
 questions:
-  - id: Q11
-    ask: "S382 thumbstick: does tapping and holding the ground elsewhere still walk and jetpack, or does the stick replace that? And what does the rest of the screen do?"
-    area: kit
-    status: open
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
     area: whole-game
