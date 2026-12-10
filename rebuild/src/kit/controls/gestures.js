@@ -5,6 +5,9 @@
 // made-up times); attachGestures wires it to the canvas. Ported from the old per-game touch code in spirit only.
 
 export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
+// The zoom strip (S384), in shares of the canvas: one finger dragged up or down in it zooms like a pinch (up zooms in).
+// perPixel: how much each canvas pixel of the drag zooms (the scale is e to the pixels times this).
+export const STRIP = Object.freeze({ left: 0.86, top: 0.15, bottom: 0.6, perPixel: 0.006 });
 
 // emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdMove (the held finger slides), holdEnd, dragStart, drag,
 // dragEnd. A hold or a drag start that came right after a click (a press within doubleMs of a tap, anywhere) says again: true,
@@ -51,15 +54,33 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
     cancel() {
       down = null;
     },
+    // Whether the finger is down and still only pressing (not yet a drag or a hold).
+    pressing: () => down?.state === 'pressing',
   };
 }
 
 // Wires gestures to an element (the 3D canvas). Positions are in the canvas's own pixels, so they match what the
 // engine draws even while the stage is scaled to fit the screen. Returns a function that unwires everything.
-export function attachGestures(target, emit, { now = () => performance.now() } = {}) {
+// A finger pressed in the zoom strip (STRIP) and moved up or down past the slop, before it is a hold, becomes a zoom:
+// the press is let go and each move after it is a pinch, with no tap, drag or hold after it.
+export function attachGestures(target, emit, { now = () => performance.now(), strip = STRIP } = {}) {
   const g = createGestures(emit);
   const fingers = new Map();
-  let active = null, pinching = false, spread = 0;
+  let active = null, pinching = false, spread = 0, start = null, zoomY = null;
+  const inStrip = (x, y) => x >= target.clientWidth * strip.left && y >= target.clientHeight * strip.top && y <= target.clientHeight * strip.bottom;
+  // Turns the pressing finger into a zoom if it went up or down from the strip; says whether it is a zoom now.
+  const zoom = (x, y) => {
+    if (zoomY === null) {
+      const dx = x - start.x, dy = y - start.y;
+      if (!start.strip || !g.pressing() || Math.hypot(dx, dy) <= TUNING.moveSlop || Math.abs(dy) <= Math.abs(dx)) return false;
+      g.cancel();
+      emit({ type: 'release', x, y });
+      zoomY = start.y;
+    }
+    emit({ type: 'pinch', scale: Math.exp((zoomY - y) * strip.perPixel), x, y });
+    zoomY = y;
+    return true;
+  };
   const at = e => {
     const r = target.getBoundingClientRect();
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
@@ -70,7 +91,9 @@ export function attachGestures(target, emit, { now = () => performance.now() } =
   const startPinch = () => {
     pinching = true;
     spread = gap();
-    if (active !== null) { active = null; g.cancel(); emit({ type: 'release', x: 0, y: 0 }); }
+    if (active !== null && zoomY === null) { g.cancel(); emit({ type: 'release', x: 0, y: 0 }); }
+    active = null;
+    zoomY = null;
   };
   const on = {
     pointerdown: e => {
@@ -78,8 +101,10 @@ export function attachGestures(target, emit, { now = () => performance.now() } =
       if (fingers.size === 2) return startPinch();
       if (fingers.size > 2 || pinching || active !== null) return;
       active = e.pointerId;
-      g.down(...at(e), now());
-      emit({ type: 'press', x: at(e)[0], y: at(e)[1] });
+      const [x, y] = at(e);
+      start = { x, y, strip: inStrip(x, y) };
+      g.down(x, y, now());
+      emit({ type: 'press', x, y });
     },
     pointermove: e => {
       if (!fingers.has(e.pointerId)) return;
@@ -88,7 +113,7 @@ export function attachGestures(target, emit, { now = () => performance.now() } =
         const now2 = gap();
         emit({ type: 'pinch', scale: now2 / spread, ...mid() });
         spread = now2;
-      } else if (e.pointerId === active) g.move(...at(e), now());
+      } else if (e.pointerId === active && !zoom(...at(e))) g.move(...at(e), now());
     },
     pointerup: e => {
       const wasActive = e.pointerId === active;
@@ -96,6 +121,7 @@ export function attachGestures(target, emit, { now = () => performance.now() } =
       if (pinching) { pinching = fingers.size >= 2; return; }
       if (!wasActive) return;
       active = null;
+      if (zoomY !== null) { zoomY = null; return; }
       g.up(...at(e), now());
       emit({ type: 'release', x: at(e)[0], y: at(e)[1] });
     },
@@ -104,6 +130,7 @@ export function attachGestures(target, emit, { now = () => performance.now() } =
       if (pinching) { pinching = fingers.size >= 2; return; }
       if (e.pointerId !== active) return;
       active = null;
+      if (zoomY !== null) { zoomY = null; return; }
       g.cancel();
       emit({ type: 'release', x: 0, y: 0 });
     },

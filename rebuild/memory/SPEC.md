@@ -93,7 +93,8 @@ player, space destinations. *(Giving these groups is the next clean-up; see sect
 
 ## 6. Controls
 
-Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms.
+Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms, and so does one finger dragged up or down in the zoom strip
+at the right edge of the screen (up zooms in); a tap or a hold there still taps or holds.
 A double tap on something with no double tap is a tap. A tap near a small thing (within reach) counts as on it.
 Touching a thing makes it glow.
 
