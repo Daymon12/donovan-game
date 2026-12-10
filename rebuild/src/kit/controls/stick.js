@@ -6,12 +6,17 @@
 // stick claims only its own finger. createStick is plain logic; attachStick wires it to the canvas and draws it
 // (.stick and its knob, drawn by the page's CSS). On a PC, attachKeys drives the same stick from the keyboard: W A S D walk
 // him and Space with them lights the jetpack (a key press is how the game knows there is a keyboard).
+// The right thumbstick (S383) is the same kind of stick in the bottom-right area (RIGHT). It comes up only while it has
+// something to do: while the Force holds a thing (createForceStick), a push moves the floating thing that way, faster
+// further out, and letting go puts it down where it floats, as the finger does; the arrow keys (ARROWS) drive it on a PC.
 import { el } from '../../core/ui.js';
 
 // Board pixels. zone: the area is left of right x the width and below top x the height, clear of the back swipe (edge).
 // creep: the slowest walk, just past the dead spot; walk: the share of the reach where he gets to walking speed.
 export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15,
   zone: Object.freeze({ right: 0.45, top: 0.4 }) });
+// The right stick: the same, mirrored (zone.right is then its share of the width from the right side).
+export const RIGHT = Object.freeze({ ...TUNING, side: 'right' });
 
 // The stage for a push of d board pixels from where the finger touched down: none, walk or jet.
 export function stageOf(d, tuning = TUNING) {
@@ -28,7 +33,8 @@ export function paceOf(d, tuning = TUNING) {
 
 // Whether a spot (board pixels) on a board W x H is in the stick's area.
 export function inZone(x, y, W, H, tuning = TUNING) {
-  return x >= tuning.edge && x <= W * tuning.zone.right && y >= H * tuning.zone.top;
+  const across = tuning.side === 'right' ? x >= W * (1 - tuning.zone.right) && x <= W - tuning.edge : x >= tuning.edge && x <= W * tuning.zone.right;
+  return across && y >= H * tuning.zone.top;
 }
 
 // The ground directions of a camera's screen: forward (screen up) and right, each { x, z } of length 1.
@@ -91,6 +97,38 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
   return stick;
 }
 
+// The right stick while the Force holds something (kit/controls/force.js): a push moves the floating thing on the
+// ground the way it points, by the share of the stick's reach (force.steer); letting go puts it down (force.drop).
+export function createForceStick(force, { view, tuning = RIGHT } = {}) {
+  let origin = null;
+  return {
+    ready: () => force.active,
+    down(x, y) {
+      origin = { x, y };
+    },
+    move(x, y) {
+      if (!origin) return { x: 0, y: 0 };
+      const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
+      if (d < tuning.dead) force.steer(null);
+      else {
+        const { forward, right } = view(), s = Math.min(1, d / tuning.radius) / d;
+        force.steer({ x: (right.x * sx - forward.x * sy) * s, z: (right.z * sx - forward.z * sy) * s });
+      }
+      return { x: sx * k, y: sy * k };
+    },
+    update() {},
+    up() {
+      if (!origin) return;
+      origin = null;
+      force.steer(null);
+      force.drop();
+    },
+    get active() {
+      return !!origin;
+    },
+  };
+}
+
 // Wires a stick to the canvas: a finger down in the area is the stick's (the gestures never see it) and the stick shows
 // under it in the ui layer. Returns a function that unwires it.
 export function attachStick(target, ui, stick, tuning = TUNING) {
@@ -136,22 +174,24 @@ export function attachStick(target, ui, stick, tuning = TUNING) {
 }
 
 const KEYS = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] };
+export const ARROWS = Object.freeze({ ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0] });
 
-// Wires W A S D and Space to a stick. Keys typed into a text box are left alone. Returns a function that unwires it.
-export function attachKeys(win, stick, tuning = TUNING) {
+// Wires W A S D and Space to a stick (or other keys: keys, and boost for full reach, or null for none). Keys typed into a
+// text box are left alone. Returns a function that unwires it.
+export function attachKeys(win, stick, tuning = TUNING, { keys = KEYS, boost = 'Space' } = {}) {
   const held = new Set();
   const typing = e => typeof e.target?.closest === 'function' && !!e.target.closest('input, textarea, select, [contenteditable]');
   const steer = () => {
     let x = 0, y = 0;
-    for (const code of held) if (KEYS[code]) [x, y] = [x + KEYS[code][0], y + KEYS[code][1]];
+    for (const code of held) if (keys[code]) [x, y] = [x + keys[code][0], y + keys[code][1]];
     if (!x && !y) return stick.active && stick.up();
     if (!stick.active) stick.down(0, 0);
-    const reach = held.has('Space') ? tuning.radius : tuning.radius * (tuning.walk + tuning.jet) / 2, d = Math.hypot(x, y);
+    const reach = boost && held.has(boost) ? tuning.radius : tuning.radius * (tuning.walk + tuning.jet) / 2, d = Math.hypot(x, y);
     return stick.move((x / d) * reach, (y / d) * reach);
   };
   const on = {
     keydown: e => {
-      if (typing(e) || !(e.code in KEYS || e.code === 'Space') || !stick.ready()) return;
+      if (typing(e) || !(e.code in keys || (boost && e.code === boost)) || !stick.ready()) return;
       e.preventDefault?.();
       held.add(e.code);
       steer();

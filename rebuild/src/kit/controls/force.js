@@ -24,7 +24,8 @@
 
 import { FULL, drainForce, refillForce } from '../../core/force.js';
 
-export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9 });
+// push: how fast the right thumbstick moves a floating thing at its full reach (ground units a millisecond, S383).
+export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9, push: 0.3 });
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Wraps an action map so that while the force holds something, every gesture goes to the force instead: taps place it,
@@ -137,6 +138,14 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       if (pt && (rules.isTarget?.(pt, thing) ?? true)) return put(pt, thing);
       return settle();
     },
+    // The right thumbstick (S383): push is { x, z } on the ground, up to 1 long for the stick's full reach, or null.
+    steer(push) {
+      if (state) state.push = push;
+    },
+    // The thumbstick let go: a thing it pushed is put down where it floats; one it never pushed stays floating.
+    drop() {
+      if (state?.pushed) put(state.at, null);
+    },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
     update(dtMs) {
       power = state ? drainForce(power, rules.weight?.() ?? state.weight, dtMs, level()) : refillForce(power, dtMs);
@@ -144,6 +153,11 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       if (!state) return;
       const { node, at } = state, k = Math.min(1, dtMs * (tuning.follow ?? TUNING.follow));
       state.clock += dtMs;
+      if (state.push) {
+        const step = (tuning.push ?? TUNING.push) * dtMs;
+        state.at = { x: state.at.x + state.push.x * step, z: state.at.z + state.push.z * step };
+        Object.assign(state, { pushed: true, moved: true });
+      }
       node.position.x += (at.x - node.position.x) * k;
       node.position.z += (at.z - node.position.z) * k;
       node.position.y += ((tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;

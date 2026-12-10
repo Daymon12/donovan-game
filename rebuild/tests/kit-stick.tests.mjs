@@ -3,7 +3,9 @@
 // full lights it at once); in the walk stage his speed ramps with the push up to full walking speed; letting go stops
 // him. On a PC, W A S D walk him and Space with them lights the jetpack. Also the walker's pace (kit/walker.js), and the
 // same stick for vehicles (S382): the drive's throttle (kit/jeep.js) and what the stick moves in the station, on foot, in
-// the jeep or tractor, or aboard the ship (kit/site/flight.js stickMover): full reach is the vehicle's boost.
+// the jeep or tractor, or aboard the ship (kit/site/flight.js stickMover): full reach is the vehicle's boost. And the right
+// thumbstick (S383, createForceStick): while the Force holds something, a finger in the bottom-right area brings up a stick
+// that pushes the floating thing about; letting go puts it down where it floats; the arrow keys do the same on a PC.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
@@ -11,11 +13,12 @@ import { install as installDom, fire } from './helpers/fake-dom.mjs';
 const { run, assert } = fixture;
 installBabylon();
 installDom();
-const { createStick, attachStick, attachKeys, inZone, stageOf, TUNING } = await import('../src/kit/controls/stick.js');
+const { createStick, createForceStick, attachStick, attachKeys, inZone, stageOf, TUNING, RIGHT, ARROWS } = await import('../src/kit/controls/stick.js');
 const { createWalker } = await import('../src/kit/walker.js');
 const { makePerson } = await import('../src/kit/person.js');
 const { makeJeep, createDrive } = await import('../src/kit/jeep.js');
 const { stickMover } = await import('../src/kit/site/flight.js');
+const { createForce } = await import('../src/kit/controls/force.js');
 
 const R = TUNING.radius;
 // A walker stand-in that records what the stick asks of it.
@@ -182,5 +185,51 @@ run({
     assert.ok(m.ahead > 400, 'vehicles aim further ahead');
     s.exiting = true;
     assert.equal(m.ready(), false);
+  },
+  'right stick: the bottom-right area is the right stick\'s, not the left\'s': () => {
+    assert.ok(inZone(1000, 700, 1194, 834, RIGHT));
+    assert.ok(!inZone(300, 700, 1194, 834, RIGHT), 'the left side is not');
+    assert.ok(!inZone(1000, 100, 1194, 834, RIGHT), 'the top is not');
+    assert.ok(!inZone(1000, 700, 1194, 834), 'and the left stick never takes it');
+  },
+  'right stick: with the Force holding something a push moves it that way, faster further out; letting go puts it down there': () => {
+    const node = { position: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, scaling: { setAll() {} }, parent: null };
+    const puts = [], player = { position: { x: 0, z: -200 }, rotation: { y: 0 }, pointing: false };
+    const force = createForce({ player, walker: { stop() {} }, find: () => null, pickFloor: () => null,
+      rules: { lift: () => ({ node, from: { x: 0, z: 0 } }), put: pt => (puts.push({ ...pt }), true), done() {}, refuse() {} } });
+    const stick = createForceStick(force, { view });
+    assert.equal(stick.ready(), false, 'nothing held: the right stick does not come up');
+    force.begin({ node });
+    assert.equal(stick.ready(), true);
+    stick.down(1000, 600);
+    stick.move(1000 + R * 0.3, 600);
+    for (let i = 0; i < 30; i++) force.update(16);
+    const slow = node.position.x;
+    assert.ok(slow > 0 && Math.abs(node.position.z) < 1e-9, 'pushed right: it floats right');
+    stick.move(1000, 600 - R);
+    for (let i = 0; i < 30; i++) force.update(16);
+    assert.ok(node.position.z > slow, 'pushed up all the way: it floats away from the camera, faster');
+    stick.up();
+    assert.equal(force.active, false, 'let go: it is put down');
+    assert.equal(puts.length, 1);
+    assert.ok(puts[0].z > 0 && puts[0].x > 0, 'where it was pushed to');
+  },
+  'right stick: let go without a push it stays floating; the arrow keys push it on a PC': () => {
+    const node = { position: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, scaling: { setAll() {} }, parent: null };
+    const force = createForce({ player: { position: { x: 0, z: 0 }, rotation: { y: 0 } }, walker: { stop() {} }, find: () => null,
+      pickFloor: () => null, rules: { lift: () => ({ node, from: { x: 0, z: 0 } }), put: () => true, done() {}, refuse() {} } });
+    const stick = createForceStick(force, { view });
+    force.begin({ node });
+    stick.down(1000, 600);
+    stick.up();
+    assert.equal(force.active, true, 'never pushed: still floating');
+    const win = { listeners: {}, addEventListener(t, fn) { (this.listeners[t] ??= []).push(fn); }, removeEventListener() {} };
+    const off = attachKeys(win, stick, RIGHT, { keys: ARROWS, boost: null });
+    fire(win, 'keydown', { code: 'ArrowLeft' });
+    for (let i = 0; i < 30; i++) force.update(16);
+    assert.ok(node.position.x < 0, 'the left arrow pushes it left');
+    fire(win, 'keyup', { code: 'ArrowLeft' });
+    assert.equal(force.active, false, 'letting go of the keys puts it down');
+    off();
   },
 });

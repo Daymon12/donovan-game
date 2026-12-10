@@ -19,7 +19,7 @@ import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
 import { attachGestures } from '../controls/gestures.js';
-import { attachKeys, attachStick, cameraAxes, createStick } from '../controls/stick.js';
+import { ARROWS, RIGHT, attachKeys, attachStick, cameraAxes, createForceStick, createStick } from '../controls/stick.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { buildScaffold } from './scaffold.js';
 import { createPen } from './pen.js';
@@ -140,9 +140,13 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // finger before the gestures see it.
   const mover = stickMover(s, walker);
   s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready });
+  // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC).
+  s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   if (canvas?.getBoundingClientRect && ui) {
     cleanup(attachStick(canvas, ui, s.stick));
     cleanup(attachKeys(globalThis.window, s.stick));
+    cleanup(attachStick(canvas, ui, s.forceStick, RIGHT));
+    cleanup(attachKeys(globalThis.window, s.forceStick, RIGHT, { keys: ARROWS, boost: null }));
   }
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
   s.actions = actions;
