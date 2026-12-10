@@ -64,4 +64,23 @@ run({
     assert.deepEqual(replaced, ['/rebuild/'], 'the address is put back so a reload does not reset again');
     game.engine.stop();
   },
+  'the controls door opens the control areas over the game; what is moved there is saved; Back closes it (S386)': () => {
+    const storage = fakeStorage(), page = Object.assign(Object.create(win), { location: { search: '' } });
+    const game = start(page, doc, { storage }), ui = doc.getElementById('ui');
+    ui.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 });
+    const sheet = () => ui.children.find(c => c.className === 'areas');
+    game.game.visit('controls');
+    assert.ok(sheet(), 'the control areas are open');
+    game.game.visit('controls');
+    assert.equal(ui.children.filter(c => c.className === 'areas').length, 1, 'only once');
+    const zoom = sheet().children.find(c => c.className === 'area area-zoom');
+    fire(zoom, 'pointerdown', { clientX: 930, clientY: 150, pointerId: 1, stopPropagation() {} });
+    fire(sheet(), 'pointermove', { clientX: 830, clientY: 150, pointerId: 1 });
+    fire(sheet(), 'pointerup', { clientX: 830, clientY: 150, pointerId: 1 });
+    assert.ok(JSON.parse(storage.getItem(SAVE_KEY)).controls.zoom.l < 0.86, 'kept in the save on the device');
+    fire(win, 'keydown', { key: 'Escape' });
+    assert.ok(!sheet(), 'Back closes it');
+    assert.equal(game.places.current, 'station', 'and the game is where it was');
+    game.engine.stop();
+  },
 });

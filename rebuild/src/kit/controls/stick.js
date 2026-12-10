@@ -10,13 +10,14 @@
 // something to do: while the Force holds a thing (createForceStick), a push moves the floating thing that way, faster
 // further out, and letting go puts it down where it floats, as the finger does; the arrow keys (ARROWS) drive it on a PC.
 import { el } from '../../core/ui.js';
+import { AREAS, inArea } from './areas.js';
 
-// Board pixels. zone: the area is left of right x the width and below top x the height, clear of the back swipe (edge).
-// creep: the slowest walk, just past the dead spot; walk: the share of the reach where he gets to walking speed.
-export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15,
-  zone: Object.freeze({ right: 0.3, top: 0.65 }) }); // (the bottom-left corner only, S385)
-// The right stick: the same, mirrored (zone.right is then its share of the width from the right side).
-export const RIGHT = Object.freeze({ ...TUNING, side: 'right', zone: Object.freeze({ right: 0.25, top: 0.65 }) }); // (S385)
+// Board pixels. box: where on the screen the stick answers (kit/controls/areas.js; the player can move it, S386), always clear of
+// the back swipe at the edges (edge). creep: the slowest walk, just past the dead spot; walk: the share of the reach where he gets to
+// walking speed.
+export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15, box: AREAS.left });
+// The right stick: the same, in the bottom-right corner.
+export const RIGHT = Object.freeze({ ...TUNING, box: AREAS.right });
 
 // The stage for a push of d board pixels from where the finger touched down: none, walk or jet.
 export function stageOf(d, tuning = TUNING) {
@@ -31,10 +32,9 @@ export function paceOf(d, tuning = TUNING) {
   return tuning.creep + (1 - tuning.creep) * k;
 }
 
-// Whether a spot (board pixels) on a board W x H is in the stick's area.
-export function inZone(x, y, W, H, tuning = TUNING) {
-  const across = tuning.side === 'right' ? x >= W * (1 - tuning.zone.right) && x <= W - tuning.edge : x >= tuning.edge && x <= W * tuning.zone.right;
-  return across && y >= H * tuning.zone.top;
+// Whether a spot (board pixels) on a board W x H is in the stick's area (box, or the tuning's own), clear of the edges.
+export function inZone(x, y, W, H, tuning = TUNING, box = tuning.box) {
+  return x >= tuning.edge && x <= W - tuning.edge && inArea(box, x, y, W, H);
 }
 
 // The ground directions of a camera's screen: forward (screen up) and right, each { x, z } of length 1.
@@ -130,8 +130,8 @@ export function createForceStick(force, { view, tuning = RIGHT } = {}) {
 }
 
 // Wires a stick to the canvas: a finger down in the area is the stick's (the gestures never see it) and the stick shows
-// under it in the ui layer. Returns a function that unwires it.
-export function attachStick(target, ui, stick, tuning = TUNING) {
+// under it in the ui layer. area(): where it answers now (the player's, from the save, S386). Returns a function that unwires it.
+export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box } = {}) {
   const knob = el('div', { class: 'stick-knob' }), base = el('div', { class: 'stick' }, knob);
   ui.append(base);
   let id = null;
@@ -143,7 +143,7 @@ export function attachStick(target, ui, stick, tuning = TUNING) {
   const on = {
     pointerdown: e => {
       const [x, y] = at(e);
-      if (id !== null || !stick.ready() || !inZone(x, y, target.clientWidth, target.clientHeight, tuning)) return;
+      if (id !== null || !stick.ready() || !inZone(x, y, target.clientWidth, target.clientHeight, tuning, area())) return;
       e.stopImmediatePropagation();
       id = e.pointerId;
       stick.down(x, y);

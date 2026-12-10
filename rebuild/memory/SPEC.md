@@ -120,6 +120,7 @@ Touching a thing makes it glow.
 - On a PC, W A S D walk him and Space held with them lights the jetpack.
 - Vehicles the same way (the jeep, the tractor, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
 - In the station, on the farm and in Space.
+- Where each stick and the zoom strip answer can be moved and resized behind the controls door; the corners above are where they start.
 
 ### Vehicles
 | Vehicle | Tap | Double tap | Hold |
@@ -154,7 +155,8 @@ Touching a thing makes it glow.
 - A changing room for the player's look; looks are a list.
 - A co-op dock for a guest's ship.
 - Parking spaces for the jeep, the trailer and the tractor; a vehicle stays wherever it was left, across trips and reloads.
-- Doors on the back wall: one to chicken planet, one to update the game, and (when the old game is beside it) one per old level.
+- Doors on the back wall: one to chicken planet, one to update the game, one to the controls, and (when the old game is beside it) one per old level.
+- The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip. Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
 - Practice targets the jeep's chicken gunner can shoot; they come back after a while.
 - Things are kept in storages built at the workbench; a few crates can also sit loose on the floor.
 

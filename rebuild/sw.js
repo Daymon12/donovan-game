@@ -39,6 +39,8 @@ const FILES = [
   'src/kit/camera.js',
   'src/kit/collide.js',
   'src/kit/controls/actions.js',
+  'src/kit/controls/area-editor.js',
+  'src/kit/controls/areas.js',
   'src/kit/controls/choices.js',
   'src/kit/controls/force.js',
   'src/kit/controls/gestures.js',

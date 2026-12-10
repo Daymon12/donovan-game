@@ -19,7 +19,8 @@ import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
 import { attachGestures } from '../controls/gestures.js';
-import { ARROWS, RIGHT, attachKeys, attachStick, cameraAxes, createForceStick, createStick } from '../controls/stick.js';
+import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createStick } from '../controls/stick.js';
+import { areaOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { buildScaffold } from './scaffold.js';
 import { createPen } from './pen.js';
@@ -143,12 +144,13 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   if (canvas?.getBoundingClientRect && ui) {
-    cleanup(attachStick(canvas, ui, s.stick));
+    const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
+    cleanup(attachStick(canvas, ui, s.stick, STICK, { area: area('left') }));
     cleanup(attachKeys(globalThis.window, s.stick));
-    cleanup(attachStick(canvas, ui, s.forceStick, RIGHT));
+    cleanup(attachStick(canvas, ui, s.forceStick, RIGHT, { area: area('right') }));
     cleanup(attachKeys(globalThis.window, s.forceStick, RIGHT, { keys: ARROWS, boost: null }));
   }
-  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g)));
+  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   actions.pinch(g => follow.zoom(g.scale)); // (pinch or wheel zooms the view, S113)
   s.sound = game.sound;

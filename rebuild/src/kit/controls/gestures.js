@@ -4,10 +4,12 @@
 // "Run into" is not a pointer gesture: places detect it with kit/walker.js. createGestures is plain logic (tested with
 // made-up times); attachGestures wires it to the canvas. Ported from the old per-game touch code in spirit only.
 
+import { AREAS, inArea } from './areas.js';
+
 export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
-// The zoom strip (S384), in shares of the canvas: one finger dragged up or down in it zooms like a pinch (up zooms in).
-// perPixel: how much each canvas pixel of the drag zooms (the scale is e to the pixels times this).
-export const STRIP = Object.freeze({ left: 0.86, top: 0.15, bottom: 0.6, perPixel: 0.006 });
+// The zoom strip (S384): one finger dragged up or down in it zooms like a pinch (up zooms in). Where it is: kit/controls/areas.js
+// (the player can move it, S386). perPixel: how much each canvas pixel of the drag zooms (the scale is e to the pixels times this).
+export const STRIP = Object.freeze({ perPixel: 0.006 });
 
 // emit({ type, x, y, ... }): type is tap, doubleTap, hold, holdMove (the held finger slides), holdEnd, dragStart, drag,
 // dragEnd. A hold or a drag start that came right after a click (a press within doubleMs of a tap, anywhere) says again: true,
@@ -61,13 +63,14 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
 
 // Wires gestures to an element (the 3D canvas). Positions are in the canvas's own pixels, so they match what the
 // engine draws even while the stage is scaled to fit the screen. Returns a function that unwires everything.
-// A finger pressed in the zoom strip (STRIP) and moved up or down past the slop, before it is a hold, becomes a zoom:
+// area(): where the zoom strip is now (the player's, from the save). A finger pressed in the zoom strip and moved up or
+// down past the slop, before it is a hold, becomes a zoom:
 // the press is let go and each move after it is a pinch, with no tap, drag or hold after it.
-export function attachGestures(target, emit, { now = () => performance.now(), strip = STRIP } = {}) {
+export function attachGestures(target, emit, { now = () => performance.now(), strip = STRIP, area = () => AREAS.zoom } = {}) {
   const g = createGestures(emit);
   const fingers = new Map();
   let active = null, pinching = false, spread = 0, start = null, zoomY = null;
-  const inStrip = (x, y) => x >= target.clientWidth * strip.left && y >= target.clientHeight * strip.top && y <= target.clientHeight * strip.bottom;
+  const inStrip = (x, y) => inArea(area(), x, y, target.clientWidth, target.clientHeight);
   // Turns the pressing finger into a zoom if it went up or down from the strip; says whether it is a zoom now.
   const zoom = (x, y) => {
     if (zoomY === null) {

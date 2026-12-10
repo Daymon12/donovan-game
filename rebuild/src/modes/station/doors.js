@@ -1,7 +1,7 @@
 // Doors on the station's back wall (S208): one for each game on the old game's title screen, so each can be played while the new game
 // has no levels of its own (for testing; the doors are for other things later). The levels already moved into the new game have
 // their doors on the back wall too, right of the changing booth (S210, S328, NEW_LEVELS), with a glowing frame, and beside them the blue
-// update door (S326).
+// update door (S326), then the controls door (S386), where the player moves the thumbsticks' and the zoom strip's areas.
 // A tap swings the door open from wherever he stands and he goes
 // (game.visit(level), set by main.js). createDoors(scene, game) gives { nodes, open(node), update(dtMs) }.
 import { modelRoot, place, glow } from '../../kit/paint.js';
@@ -16,6 +16,8 @@ export const LEVELS = Object.freeze([
 export const NEW_LEVELS = Object.freeze([['farm', '#3f8f3a', '🐔']]);
 // The update door (S326), beside them: going through it loads the newest version that was pushed (game.visit('update')).
 export const UPDATE_DOOR = Object.freeze(['update', '#2f6fe0', '\u{1F504}']);
+// The controls door (S386): going through it opens the control areas over the station (game.visit('controls')).
+export const CONTROLS_DOOR = Object.freeze(['controls', '#6b4fd8', '\u{1F579}\u{FE0F}']);
 const OPEN_MS = 450;
 
 // The picture on the door (skipped where there is nothing to draw on, as in the tests).
@@ -53,7 +55,7 @@ export function createDoors(scene, game) {
     node.position.set(from + i * gap, 0, z);
     return node;
   });
-  const fresh = [...NEW_LEVELS, UPDATE_DOOR].map((level, i) => {
+  const fresh = [...NEW_LEVELS, UPDATE_DOOR, CONTROLS_DOOR].map((level, i) => {
     const node = door(level, true);
     node.position.set(right + i * gap, 0, z);
     return node;

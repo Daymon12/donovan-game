@@ -5,7 +5,8 @@ import { buildShip } from '../../kit/ship/model.js';
 import { usable } from '../../kit/ship/parts.js';
 import { glow, modelRoot, place } from '../../kit/paint.js';
 import { attachGestures } from '../../kit/controls/gestures.js';
-import { attachKeys, attachStick, cameraAxes, createStick } from '../../kit/controls/stick.js';
+import { TUNING as STICK, attachKeys, attachStick, cameraAxes, createStick } from '../../kit/controls/stick.js';
+import { areaOf } from '../../kit/controls/areas.js';
 import { addSteeringGestures, createActions, scenePicker } from '../../kit/controls/actions.js';
 import { addTouch, lightModel } from '../../kit/controls/touch.js';
 import { createSpaceFlight } from './flight.js';
@@ -139,10 +140,10 @@ function play({ scene, ui, W, H, canvas, cleanup, game, args }) {
   const stick = createStick({ node: ship, ahead: 1200, goTo: point => steer({ point }), stop: flight.stop, pace: flight.throttle,
     jetpack: on => on && flight.boost() }, { view: () => cameraAxes(camera), onFoot: () => !flight.approaching });
   if (canvas?.getBoundingClientRect && ui) {
-    cleanup(attachStick(canvas, ui, stick));
+    cleanup(attachStick(canvas, ui, stick, STICK, { area: () => areaOf(game.save, 'left') })); // (the player's areas, S386)
     cleanup(attachKeys(globalThis.window, stick));
   }
-  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, gesture => actions.handle(gesture)));
+  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, gesture => actions.handle(gesture), { area: () => areaOf(game.save, 'zoom') }));
   const update = dtMs => {
     touch.update(dtMs);
     stick.update();

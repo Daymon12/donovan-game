@@ -204,3 +204,41 @@ html, body {
   background: #ffffffcc;
   transform: translate(-50%, -50%);
 }
+
+/* The control areas (S386), behind the controls door: a box for each place a finger is answered, moved by its middle and resized
+   by its corners. Red the left thumbstick, green the right one, orange the zoom strip. */
+.areas {
+  position: absolute;
+  inset: 0;
+  background: #0006;
+  pointer-events: auto;
+  touch-action: none;
+  z-index: 20;
+}
+
+.area {
+  position: absolute;
+  box-sizing: border-box;
+  border: 5px solid;
+  border-radius: 10px;
+  touch-action: none;
+}
+
+.area-left { border-color: #e0302a; background: #e0302a33; }
+.area-right { border-color: #2fc12f; background: #2fc12f33; }
+.area-zoom { border-color: #f07a1a; background: #f07a1a33; }
+
+.area-corner {
+  position: absolute;
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  background: #ffffff;
+  border: 3px solid #0008;
+  transform: translate(-50%, -50%);
+}
+
+.area-corner.tl { left: 0; top: 0; }
+.area-corner.tr { left: 100%; top: 0; }
+.area-corner.bl { left: 0; top: 100%; }
+.area-corner.br { left: 100%; top: 100%; }

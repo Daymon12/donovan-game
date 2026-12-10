@@ -14,6 +14,8 @@ import { oldGameBeside } from './core/assets.js';
 import { routeSpace } from './shell/travel.js';
 import { exportScene } from './core/export.js';
 import { buildShelf, shelfSpot } from './kit/shelf.js';
+import { areaOf, setArea } from './kit/controls/areas.js';
+import { openAreaEditor } from './kit/controls/area-editor.js';
 
 // storage: where the save lives (the browser's own storage when not given; tests pass a fake one). oldGame: the old game was found
 // beside the rebuild (S330), so its doors show even when the address has no ?legacy=1.
@@ -37,8 +39,15 @@ export function start(win = window, doc = document, { storage, oldGame = false }
   sound.loadAll();
   // The original game's doors: it asks for them (?legacy=1) when it launches the rebuild, or it was found beside it (S330).
   // The update door (S326): keep the save, then reload; the service worker fetches network first, so the newest pushed version loads.
+  // The controls door (S386): the control areas open over the game, and each change is kept at once; Back closes them.
+  let areas = null;
+  const controls = () => {
+    areas ??= openAreaEditor({ ui: stage.ui, get: name => areaOf(save, name), onClose: () => { areas = null; },
+      set: (name, box) => { setArea(save, name, box); game.keep(); } });
+  };
   const visit = level => {
     if (level === 'update') return game.keep() && win.location?.reload?.();
+    if (level === 'controls') return controls();
     if (Object.hasOwn(PLACES, level)) return places.go(level);
     if (legacyDoors) win.location?.assign?.(`../?play=${encodeURIComponent(level)}`);
   };
@@ -46,7 +55,7 @@ export function start(win = window, doc = document, { storage, oldGame = false }
   const game = { lists, save, sound, keep: () => travel.canSave && write(save, storage), visit, legacyDoors, travel };
   const places = createPlaces({ engine, stage, game });
   addAll(places);
-  stage.onBack(() => travel.back() || places.back());
+  stage.onBack(() => areas?.close() || travel.back() || places.back());
   win.addEventListener('resize', () => engine.resize());
   places.go(FIRST);
   engine.start(dt => places.frame(dt));
