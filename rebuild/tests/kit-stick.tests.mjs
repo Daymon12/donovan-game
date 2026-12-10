@@ -5,7 +5,8 @@
 // same stick for vehicles (S382): the drive's throttle (kit/jeep.js) and what the stick moves in the station, on foot, in
 // the jeep or tractor, or aboard the ship (kit/site/flight.js stickMover): full reach is the vehicle's boost. And the right
 // thumbstick (S383, createForceStick): while the Force holds something, a finger in the bottom-right area brings up a stick
-// that pushes the floating thing about; letting go puts it down where it floats; the arrow keys do the same on a PC.
+// that pushes the floating thing about; letting go puts it down where it floats; the arrow keys do the same on a PC. A quick
+// tap there turns it as the rotate emblem does (S387); R does the same on a PC.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
@@ -234,6 +235,61 @@ run({
     assert.ok(node.position.x < 0, 'the left arrow pushes it left');
     fire(win, 'keyup', { code: 'ArrowLeft' });
     assert.equal(force.active, false, 'letting go of the keys puts it down');
+    off();
+  },
+  'right stick: a quick tap turns the floating thing as the rotate emblem does; a push, a long press or no rotate do not (S387)': () => {
+    const node = { position: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, scaling: { setAll() {} }, parent: null };
+    let turns = 0, can = true, puts = 0, t = 0;
+    const rules = { lift: () => ({ node, from: { x: 0, z: 0 } }), put: () => (puts++, true), done() {}, refuse() {},
+      rotate: () => { turns++; }, canRotate: () => can };
+    const force = createForce({ player: { position: { x: 0, z: 0 }, rotation: { y: 0 } }, walker: { stop() {} }, find: () => null,
+      pickFloor: () => null, rules });
+    const stick = createForceStick(force, { view, now: () => t });
+    force.begin({ node });
+    stick.down(1000, 600);
+    t += 100;
+    stick.move(1000 + RIGHT.dead / 2, 600); // (a finger wobbles inside the dead spot: still a tap)
+    stick.up();
+    assert.equal(turns, 1, 'a tap turns it');
+    assert.equal(force.active, true, 'and it keeps floating');
+    stick.down(1000, 600);
+    t += 100;
+    stick.move(1000 + R * 0.5, 600);
+    force.update(16);
+    stick.up();
+    assert.equal(turns, 1, 'a push and let go does not turn it');
+    assert.equal(puts, 1, 'it puts it down');
+    force.begin({ node });
+    stick.down(1000, 600);
+    t += RIGHT.tap + 50;
+    stick.up();
+    assert.equal(turns, 1, 'a long press without a push does not turn it');
+    assert.equal(force.active, true, 'and it stays floating');
+    can = false;
+    stick.down(1000, 600);
+    t += 100;
+    stick.up();
+    assert.equal(turns, 1, 'a thing that cannot turn is not turned');
+    delete rules.rotate;
+    can = true;
+    force.rotate();
+    assert.equal(turns, 1, 'nor one with no rotate at all');
+  },
+  'right stick: R turns the floating thing on a PC (S387)': () => {
+    const node = { position: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, scaling: { setAll() {} }, parent: null };
+    let turns = 0;
+    const force = createForce({ player: { position: { x: 0, z: 0 }, rotation: { y: 0 } }, walker: { stop() {} }, find: () => null,
+      pickFloor: () => null, rules: { lift: () => ({ node, from: { x: 0, z: 0 } }), put: () => true, done() {}, refuse() {}, rotate: () => { turns++; } } });
+    const stick = createForceStick(force, { view });
+    const win = { listeners: {}, addEventListener(t, fn) { (this.listeners[t] ??= []).push(fn); }, removeEventListener() {} };
+    const off = attachKeys(win, stick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' });
+    fire(win, 'keydown', { code: 'KeyR' });
+    assert.equal(turns, 0, 'nothing held: R does nothing');
+    force.begin({ node });
+    fire(win, 'keydown', { code: 'KeyR' });
+    fire(win, 'keyup', { code: 'KeyR' });
+    assert.equal(turns, 1, 'holding something: R turns it');
+    assert.equal(force.active, true, 'and it keeps floating');
     off();
   },
 });

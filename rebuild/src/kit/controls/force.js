@@ -61,10 +61,11 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     const pt = g && pickFloor(g.x, g.y);
     state.offset = pt ? { x: at.x - pt.x, z: at.z - pt.z } : { x: 0, z: 0 };
   };
+  const canRotate = () => !!rules.rotate && (rules.canRotate?.() ?? true);
   // The emblems beside him: rotate when the mode can turn it, an X when it may be deleted.
   const showChoices = () => {
     const list = [];
-    if (rules.rotate && (rules.canRotate?.() ?? true)) list.push({ id: 'rotate', press: () => rules.rotate() });
+    if (canRotate()) list.push({ id: 'rotate', press: () => rules.rotate() });
     if (rules.canDiscard?.()) list.push({ id: 'delete', press: () => discard() });
     if (rules.canConfirm?.()) list.push({ id: 'confirm', press: () => put(state.at, null) });
     choices?.show(list, state.node, state.reach);
@@ -141,6 +142,10 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     // The right thumbstick (S383): push is { x, z } on the ground, up to 1 long for the stick's full reach, or null.
     steer(push) {
       if (state) state.push = push;
+    },
+    // A tap in the right thumbstick's area (or R, S387): turns it as the rotate emblem does, when it can turn.
+    rotate() {
+      if (state && canRotate()) rules.rotate();
     },
     // The thumbstick let go: a thing it pushed is put down where it floats; one it never pushed stays floating.
     drop() {

@@ -8,14 +8,15 @@
 // him and Space with them lights the jetpack (a key press is how the game knows there is a keyboard).
 // The right thumbstick (S383) is the same kind of stick in the bottom-right area (RIGHT). It comes up only while it has
 // something to do: while the Force holds a thing (createForceStick), a push moves the floating thing that way, faster
-// further out, and letting go puts it down where it floats, as the finger does; the arrow keys (ARROWS) drive it on a PC.
+// further out, and letting go puts it down where it floats, as the finger does; the arrow keys (ARROWS) drive it on a PC. A quick
+// tap there (down and up inside the dead spot, within tap ms) turns the thing as the rotate emblem does (S387); R on a PC.
 import { el } from '../../core/ui.js';
 import { AREAS, inArea } from './areas.js';
 
 // Board pixels. box: where on the screen the stick answers (kit/controls/areas.js; the player can move it, S386), always clear of
 // the back swipe at the edges (edge). creep: the slowest walk, just past the dead spot; walk: the share of the reach where he gets to
-// walking speed.
-export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15, box: AREAS.left });
+// walking speed. tap: the longest a finger may stay down for a tap (ms; the right stick, S387).
+export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15, tap: 300, box: AREAS.left });
 // The right stick: the same, in the bottom-right corner.
 export const RIGHT = Object.freeze({ ...TUNING, box: AREAS.right });
 
@@ -99,18 +100,22 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
 
 // The right stick while the Force holds something (kit/controls/force.js): a push moves the floating thing on the
 // ground the way it points, by the share of the stick's reach (force.steer); letting go puts it down (force.drop).
-export function createForceStick(force, { view, tuning = RIGHT } = {}) {
-  let origin = null;
+// A quick tap with no push turns it instead (force.rotate, S387). now(): the clock in ms.
+export function createForceStick(force, { view, tuning = RIGHT, now = () => performance.now() } = {}) {
+  let origin = null, since = 0, pushed = false;
   return {
     ready: () => force.active,
     down(x, y) {
       origin = { x, y };
+      since = now();
+      pushed = false;
     },
     move(x, y) {
       if (!origin) return { x: 0, y: 0 };
       const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
       if (d < tuning.dead) force.steer(null);
       else {
+        pushed = true;
         const { forward, right } = view(), s = Math.min(1, d / tuning.radius) / d;
         force.steer({ x: (right.x * sx - forward.x * sy) * s, z: (right.z * sx - forward.z * sy) * s });
       }
@@ -121,7 +126,12 @@ export function createForceStick(force, { view, tuning = RIGHT } = {}) {
       if (!origin) return;
       origin = null;
       force.steer(null);
-      force.drop();
+      if (!pushed && now() - since <= tuning.tap) this.tap();
+      else force.drop();
+    },
+    // A tap (or R on a PC): turns what floats, when it can turn.
+    tap() {
+      force.rotate();
     },
     get active() {
       return !!origin;
@@ -176,9 +186,9 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
 const KEYS = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] };
 export const ARROWS = Object.freeze({ ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0] });
 
-// Wires W A S D and Space to a stick (or other keys: keys, and boost for full reach, or null for none). Keys typed into a
-// text box are left alone. Returns a function that unwires it.
-export function attachKeys(win, stick, tuning = TUNING, { keys = KEYS, boost = 'Space' } = {}) {
+// Wires W A S D and Space to a stick (or other keys: keys, and boost for full reach, or null for none; tapKey: a key that taps
+// the stick, S387). Keys typed into a text box are left alone. Returns a function that unwires it.
+export function attachKeys(win, stick, tuning = TUNING, { keys = KEYS, boost = 'Space', tapKey = null } = {}) {
   const held = new Set();
   const typing = e => typeof e.target?.closest === 'function' && !!e.target.closest('input, textarea, select, [contenteditable]');
   const steer = () => {
@@ -191,6 +201,7 @@ export function attachKeys(win, stick, tuning = TUNING, { keys = KEYS, boost = '
   };
   const on = {
     keydown: e => {
+      if (tapKey && e.code === tapKey && !e.repeat && !typing(e) && stick.ready()) return e.preventDefault?.(), stick.tap();
       if (typing(e) || !(e.code in keys || (boost && e.code === boost)) || !stick.ready()) return;
       e.preventDefault?.();
       held.add(e.code);

@@ -143,6 +143,7 @@ Touching a thing makes it glow.
 - A grid shows green where it can land, red where it cannot. Emblems beside it: rotate (a quarter turn), check mark (set down).
 - The Force never deletes cargo and never deletes a chicken.
 - While it holds something, a finger put down in the bottom-right corner (about a quarter of the width and the bottom third of the height) brings up a second stick under it: a push moves the floating thing that way, faster further out, and letting go puts it down where it floats (never pushed, it stays floating). The arrow keys do the same on a PC.
+- While it holds something, a quick tap in that bottom-right corner (no push) turns the floating thing a quarter turn, as the rotate emblem does (only a thing that can turn). R does the same on a PC.
 - A Force bar shows only while holding; it drains by weight (ship most, then a building, then smaller things) and refills 5x slower. Every player is at the top level for now (no drain).
 - Dragging a log or rock over others of the same kind bundles them, up to 15.
 

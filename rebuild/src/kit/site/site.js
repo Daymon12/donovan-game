@@ -141,14 +141,14 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // finger before the gestures see it.
   const mover = stickMover(s, walker);
   s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready });
-  // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC).
+  // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   if (canvas?.getBoundingClientRect && ui) {
     const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
     cleanup(attachStick(canvas, ui, s.stick, STICK, { area: area('left') }));
     cleanup(attachKeys(globalThis.window, s.stick));
     cleanup(attachStick(canvas, ui, s.forceStick, RIGHT, { area: area('right') }));
-    cleanup(attachKeys(globalThis.window, s.forceStick, RIGHT, { keys: ARROWS, boost: null }));
+    cleanup(attachKeys(globalThis.window, s.forceStick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
   }
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
