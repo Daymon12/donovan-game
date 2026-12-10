@@ -21,8 +21,11 @@ export function createSpaceFlight({ ship, origin, towards, planet, heading, land
       const bound = n => Math.max(-TUNING.bounds, Math.min(TUNING.bounds, n));
       steering.steer({ x: bound(point.x), z: bound(point.z) });
     },
-    // A double tap on the ship (S362): it boosts for a while, then slows back down.
-    boost: () => drive.boost(),
+    // A double tap on the ship (S362), or the thumbstick's full reach (S382): it boosts for a while, then slows back down.
+    boost: () => !approach && drive.boost(),
+    // The thumbstick (S382): let go and it slows to a stop; its push sets the pace, up to top speed.
+    stop: () => !approach && drive.stop(),
+    throttle: k => drive.throttle(k),
     approach(destination, dock) {
       if (approach || !dock) return false;
       approach = { destination, dock };

@@ -201,7 +201,7 @@ export function createSteering(node, drive, size) {
 // near; at the point it brakes to a stop. Running into something it slides along it (S361), and stops only head on. A new goTo
 // replaces the last. Faces +z at heading 0. Every vehicle drives with it (the jeep, the tractor, the ship in space).
 export function createDrive(jeep, { blockers = null, canDrive = null, tuning = TUNING } = {}) {
-  let goal = null, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1, coasting = false, boosted = null, scraping = false;
+  let goal = null, throttle = 1, speed = 0, heading = jeep.rotation.y, spun = 0, gear = 1, coasting = false, boosted = null, scraping = false;
   const num = key => tuning[key] ?? TUNING[key];
   const free = (x, z, turn) => (canDrive ? canDrive(x, z, turn) : !blockers?.blocked(x, z, 0));
   // How much faster a boost makes it this frame (S362): up, held, then eased back down.
@@ -247,6 +247,10 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
     },
     stop() {
       goal = null;
+    },
+    // The thumbstick's push (S382): k times its top speed, up to 1.
+    throttle(k) {
+      throttle = k;
     },
     // Nobody at the wheel: it rolls on and slows to a stop by itself, gently, instead of braking (S164).
     coast() {
@@ -301,7 +305,7 @@ export function createDrive(jeep, { blockers = null, canDrive = null, tuning = T
           const error = Math.atan2(gear * dx, gear * dz) - heading;
           const diff = Math.atan2(Math.sin(error), Math.cos(error));
           turn += Math.max(-num('turn') * s, Math.min(num('turn') * s, diff));
-          const want = Math.min(num('speed') * lift * (gear < 0 ? 0.64 : 1), dist * num('slowBy'));
+          const want = Math.min(num('speed') * throttle * lift * (gear < 0 ? 0.64 : 1), dist * num('slowBy'));
           speed += Math.max(-num('brake') * s, Math.min(num('accel') * lift * s, want - speed));
         } else {
           goal = null;

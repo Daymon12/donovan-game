@@ -38,13 +38,15 @@ export function cameraAxes(camera) {
   return { forward: { x: fx / f, z: fz / f }, right: { x: fz / f, z: -fx / f } };
 }
 
-// walker: kit/walker.js. view(): cameraAxes of the camera now. canFly(): the jetpack may light. onFoot(): the stick works.
+// walker: kit/walker.js, or anything that moves the same way (a vehicle: kit/site/flight.js stickMover; walker.ahead: how
+// far ahead it aims). view(): cameraAxes of the camera now. canFly(): the jetpack may light. onFoot(): the stick works.
 export function createStick(walker, { view, canFly = () => true, onFoot = () => true, tuning = TUNING } = {}) {
   let origin = null, push = null, stage = 'none', lit = false;
   const aim = () => {
     const { forward, right } = view(), [sx, sy] = push, d = Math.hypot(sx, sy);
     const dx = (right.x * sx - forward.x * sy) / d, dz = (right.z * sx - forward.z * sy) / d, p = walker.node.position;
-    walker.goTo({ x: p.x + dx * tuning.ahead, z: p.z + dz * tuning.ahead });
+    const ahead = walker.ahead ?? tuning.ahead; // (a vehicle aims further ahead, so it never slows for the goal)
+    walker.goTo({ x: p.x + dx * ahead, z: p.z + dz * ahead });
   };
   const jet = on => {
     if (on === lit) return;

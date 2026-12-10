@@ -5,6 +5,7 @@ import { buildShip } from '../../kit/ship/model.js';
 import { usable } from '../../kit/ship/parts.js';
 import { glow, modelRoot, place } from '../../kit/paint.js';
 import { attachGestures } from '../../kit/controls/gestures.js';
+import { attachKeys, attachStick, cameraAxes, createStick } from '../../kit/controls/stick.js';
 import { addSteeringGestures, createActions, scenePicker } from '../../kit/controls/actions.js';
 import { addTouch, lightModel } from '../../kit/controls/touch.js';
 import { createSpaceFlight } from './flight.js';
@@ -134,9 +135,17 @@ function play({ scene, ui, W, H, canvas, cleanup, game, args }) {
   actions.on('ground', { tap: steer });
   actions.on('ship', { tap: () => undefined, doubleTap: () => flight.boost() }); // (a tap on it does nothing; a double tap boosts, S362)
   addSteeringGestures(actions, steer);
+  // The bottom-left thumbstick (S382) flies the ship the same way: a push steers it at a pace up to top speed, full reach boosts.
+  const stick = createStick({ node: ship, ahead: 1200, goTo: point => steer({ point }), stop: flight.stop, pace: flight.throttle,
+    jetpack: on => on && flight.boost() }, { view: () => cameraAxes(camera), onFoot: () => !flight.approaching });
+  if (canvas?.getBoundingClientRect && ui) {
+    cleanup(attachStick(canvas, ui, stick));
+    cleanup(attachKeys(globalThis.window, stick));
+  }
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, gesture => actions.handle(gesture)));
   const update = dtMs => {
     touch.update(dtMs);
+    stick.update();
     for (const [i, rock] of debris.entries()) {
       rock.position.x += dtMs * (i % 2 ? 0.012 : -0.008);
       rock.rotation.y += dtMs * 0.0005;

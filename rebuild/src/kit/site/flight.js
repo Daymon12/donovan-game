@@ -156,6 +156,10 @@ export function createFlight({ s, scene = null }) {
       state = 'arriving';
       warp = createWarp(scene, ship, { x: at.x, y: F.cruise, z: at.z });
     },
+    // The thumbstick (S382): stop, throttle and boost while it flies.
+    stop: () => state === 'flying' && drive.stop(),
+    throttle: k => drive.throttle(k),
+    boost: () => state === 'flying' && drive.boost(),
     // A tap or a held finger while he is aboard: fly there (the first one takes it off its spot).
     goTo(point) {
       if (!s.aboard || state === 'docking' || state === 'arriving' || !point || s.loading.busy) return;
@@ -200,4 +204,24 @@ export function flyingPilot(s) {
   pilot.goTo = (point, arrive, via) => (s.aboard ? s.flight.goTo(point) : s.jeepKit.pilot.goTo(point, arrive, via));
   Object.defineProperty(pilot, 'walking', { get: () => (s.aboard ? s.flight.moving : s.jeepKit.pilot.walking) });
   return pilot;
+}
+
+// What the thumbstick moves (S382): him on foot, or the vehicle he is in (the jeep, the tractor, the ship aboard), the same
+// way: a push steers it (through flyingPilot) at a pace up to its top speed, and the stick's full reach is the vehicle's boost
+// where on foot it is the jetpack. Not while he gets out, nor on the jeep's gun.
+export function stickMover(s, walker) {
+  const pilot = flyingPilot(s);
+  const vehicle = () => (s.aboard ? s.flight : s.tractor.driving ? s.tractor.drive : s.jeepKit.driving ? s.jeepKit.drive : null);
+  const boost = () => (s.aboard ? s.flight.boost() : s.tractor.driving ? s.tractor.drive.boost() : s.jeepKit.boost());
+  return {
+    node: s.player,
+    get ahead() {
+      return vehicle() ? 1200 : undefined;
+    },
+    ready: () => !s.exiting && !s.departure?.active && !(s.jeepKit.driving && s.jeepKit.seat === 'gunner'),
+    goTo: point => pilot.goTo(point),
+    stop: () => (vehicle() ? vehicle().stop() : walker.stop()),
+    pace: k => (vehicle() ? vehicle().throttle(k) : walker.pace(k)),
+    jetpack: on => (vehicle() ? on && boost() : walker.jetpack(on)),
+  };
 }

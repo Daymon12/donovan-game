@@ -1,7 +1,9 @@
 // Tests the floating thumbstick (S382, kit/controls/stick.js): a finger put down in the bottom-left area brings up a
 // stick under it; a push walks him, and the stick's full reach lights the jetpack (straight to
 // full lights it at once); in the walk stage his speed ramps with the push up to full walking speed; letting go stops
-// him. On a PC, W A S D walk him and Space with them lights the jetpack. Also the walker's pace (kit/walker.js).
+// him. On a PC, W A S D walk him and Space with them lights the jetpack. Also the walker's pace (kit/walker.js), and the
+// same stick for vehicles (S382): the drive's throttle (kit/jeep.js) and what the stick moves in the station, on foot, in
+// the jeep or tractor, or aboard the ship (kit/site/flight.js stickMover): full reach is the vehicle's boost.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
@@ -12,6 +14,8 @@ installDom();
 const { createStick, attachStick, attachKeys, inZone, stageOf, TUNING } = await import('../src/kit/controls/stick.js');
 const { createWalker } = await import('../src/kit/walker.js');
 const { makePerson } = await import('../src/kit/person.js');
+const { makeJeep, createDrive } = await import('../src/kit/jeep.js');
+const { stickMover } = await import('../src/kit/site/flight.js');
 
 const R = TUNING.radius;
 // A walker stand-in that records what the stick asks of it.
@@ -140,5 +144,43 @@ run({
     for (let i = 0; i < 10; i++) { walk.update(16); full.update(16); }
     assert.ok(walk.node.position.z < full.node.position.z * 0.5);
     scene.dispose();
+  },
+  'vehicles: a throttle under 1 drives slower; the stick steers a vehicle with its own reach ahead': () => {
+    const scene = new BABYLON.Scene(), slow = createDrive(makeJeep(scene)), full = createDrive(makeJeep(scene));
+    slow.throttle(0.3);
+    for (const d of [slow, full]) d.goTo({ x: 0, z: 5000 });
+    for (let i = 0; i < 120; i++) { slow.update(16); full.update(16); }
+    assert.ok(slow.speed < full.speed * 0.4, `slow ${slow.speed}, full ${full.speed}`);
+    const w = Object.assign(fakeWalker(), { ahead: 1200 }), stick = createStick(w, { view });
+    stick.down(300, 600);
+    stick.move(300 + R * 0.5, 600);
+    assert.equal(w.goal.x, 1200);
+    scene.dispose();
+  },
+  'vehicles: in the station the stick walks him on foot, drives the jeep or tractor, flies the ship, and full reach boosts': () => {
+    const log = [];
+    const drive = name => ({ stop: () => log.push(`${name} stop`), throttle: k => log.push(`${name} ${k}`), boost: () => log.push(`${name} boost`) });
+    const walker = { node: { position: { x: 0, y: 0, z: 0 } }, stop: () => log.push('walk stop'), pace: k => log.push(`walk ${k}`),
+      jetpack: on => log.push(`jet ${on}`), goTo: () => log.push('walk go') };
+    const s = { aboard: false, player: walker.node,
+      jeepKit: { driving: false, seat: 'driver', drive: drive('jeep'), boost: () => log.push('jeep boost'), pilot: { goTo: () => log.push('pilot go') } },
+      tractor: { driving: false, drive: drive('tractor') },
+      flight: { goTo: () => log.push('fly'), stop: () => log.push('ship stop'), throttle: k => log.push(`ship ${k}`), boost: () => log.push('ship boost') } };
+    const m = stickMover(s, walker);
+    const all = () => { m.goTo({ x: 1, z: 1 }); m.pace(0.5); m.jetpack(true); m.jetpack(false); m.stop(); return log.splice(0); };
+    assert.deepEqual(all(), ['pilot go', 'walk 0.5', 'jet true', 'jet false', 'walk stop']);
+    s.jeepKit.driving = true;
+    assert.deepEqual(all(), ['pilot go', 'jeep 0.5', 'jeep boost', 'jeep stop']);
+    s.jeepKit.seat = 'gunner';
+    assert.equal(m.ready(), false, 'on the gun the stick is not for driving');
+    s.jeepKit.driving = false;
+    s.tractor.driving = true;
+    assert.deepEqual(all(), ['pilot go', 'tractor 0.5', 'tractor boost', 'tractor stop']);
+    s.tractor.driving = false;
+    s.aboard = true;
+    assert.deepEqual(all(), ['fly', 'ship 0.5', 'ship boost', 'ship stop']);
+    assert.ok(m.ahead > 400, 'vehicles aim further ahead');
+    s.exiting = true;
+    assert.equal(m.ready(), false);
   },
 });

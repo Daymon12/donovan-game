@@ -40,7 +40,7 @@ import { createSiteTractor } from './tractor.js';
 import { createStationParkingPads } from './parking-pads.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
-import { createFlight } from './flight.js';
+import { createFlight, stickMover } from './flight.js';
 import { createDeparture } from './departure.js';
 import { createInspection } from './inspection.js';
 import { snapLoose } from './snap.js';
@@ -136,9 +136,10 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
   const actions = stationTaps(scene, game, s, walker, { ui, canvas });
-  // On foot, the bottom-left thumbstick walks, runs and flies him (S382); it claims its finger before the gestures see it.
-  const onFoot = () => !s.aboard && !s.exiting && !s.jeepKit.driving && !s.tractor.driving;
-  s.stick = createStick(walker, { view: () => cameraAxes(scene.activeCamera), canFly: onFoot, onFoot });
+  // The bottom-left thumbstick (S382) walks him and lights his jetpack, or drives what he is in and boosts it; it claims its
+  // finger before the gestures see it.
+  const mover = stickMover(s, walker);
+  s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready });
   if (canvas?.getBoundingClientRect && ui) {
     cleanup(attachStick(canvas, ui, s.stick));
     cleanup(attachKeys(globalThis.window, s.stick));
