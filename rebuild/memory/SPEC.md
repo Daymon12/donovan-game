@@ -10,6 +10,7 @@ Numbers live in code (`src/core/rules.js`, each `tuning.js`); this page names th
 
 - **Space Chickens**, for children 6 to 14. The person playing is always called *the player*.
 - Plays in the browser on iPad, phone and PC; installs to the home screen and works offline.
+- Landscape only: phones lock sideways where they can; a touch screen held upright shows a phone turning sideways until it is turned.
 - Home is a **space station**. Everything else is a **planet** you fly to in your ship.
 - One or two players: the second joins over local wifi (the PC hosts). An online server may come later.
 - **Vision:** a universe that gives small, rough games a home. Anyone can make a *galaxy* of planets and present it there.

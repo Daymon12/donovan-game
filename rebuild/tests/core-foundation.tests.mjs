@@ -43,7 +43,7 @@ const newPlaces = () => {
 run({
   'stage: the short side is 834 and the long side follows the screen, within limits': () => {
     assert.deepEqual(boardSize(1194, 834), { W: 1194, H: 834 });
-    assert.deepEqual(boardSize(834, 1194), { W: 834, H: 1194 });
+    assert.deepEqual(boardSize(834, 1194), { W: 1194, H: 834 }, 'a phone held upright still gets a landscape board');
     assert.deepEqual(boardSize(3000, 834), { W: 1835, H: 834 });
     assert.deepEqual(boardSize(900, 834), { W: 1084, H: 834 });
   },
@@ -52,6 +52,22 @@ run({
     assert.equal(doc.getElementById('stage').style.width, '1194px');
     assert.match(doc.getElementById('stage').style.transform, /scale\(1\)/);
     assert.equal(stage.pixelRatio(), 2);
+  },
+  'stage: landscape only; held upright, a turn-sideways picture covers the game, and the first press asks for a lock': () => {
+    const turn = doc.body.children.find(c => c.className.startsWith('turn-sideways'));
+    assert.ok(turn, 'the turn-sideways cover is on the page');
+    assert.equal(turn.className, 'turn-sideways', 'hidden while the window is landscape');
+    const locks = [];
+    win.screen = { orientation: { lock: o => { locks.push(o); return Promise.resolve(); } } };
+    Object.assign(win, { innerWidth: 834, innerHeight: 1194 });
+    fire(win, 'resize');
+    assert.equal(turn.className, 'turn-sideways show');
+    fire(win, 'pointerdown', { clientX: 400, clientY: 400, pointerId: 9, pointerType: 'touch' });
+    fire(win, 'pointercancel', { pointerId: 9 });
+    assert.deepEqual(locks, ['landscape']);
+    Object.assign(win, { innerWidth: 1194, innerHeight: 834 });
+    fire(win, 'resize');
+    assert.equal(turn.className, 'turn-sideways');
   },
   'stage: Escape and a swipe in from the left edge are Back; a mouse at the edge is not': () => {
     let backs = 0;
