@@ -194,6 +194,7 @@ Touching a thing makes it glow.
 - Chickens have no jetpacks. Ranks 1–4 run from the Force; a rank-5 leader can be lifted, and its flock chases it.
 - A rank-5 chicken leads up to five young hens on foot or behind the jeep, and can take the jeep's wheel.
 - The jeep's chicken gunner shoots the nearest target, or the one you tap; it follows you if you walk away and hops back on when you return.
+- While he drives with the chicken on the gun, a finger in the bottom-right corner brings up a stick that takes the gun over: a push points the turret that way and it fires; letting go hands it back and the chicken shoots by itself again. The arrow keys do the same on a PC.
 
 ## 8. Story and planets still to come
 

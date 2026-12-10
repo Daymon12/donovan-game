@@ -1,6 +1,7 @@
 // Tests the station jeep's seats (src/kit/site/jeep.js) with the station test world: he climbs out on the side of the seat
 // he is in (S182), on a tap on the jeep (S363); the jeep's own chicken is a veteran, so a long press on the jeep (S363) swaps it to the
 // wheel and him to the gun, where a tap still drives and a hold fires the gun at the finger, and another long press swaps them back (S183).
+// The right thumbstick takes the gun over while he drives with the chicken on it (S388).
 import { run, assert, TUNING, enter } from './helpers/station-world.mjs';
 
 // Where he stands in the jeep's own frame: x to its right, z ahead.
@@ -58,5 +59,16 @@ run({
     assert.equal(kit.seat, 'driver', 'a long press on the jeep swaps them back: he drives');
     assert.equal(jeep.henSeat, 'gunner', 'the chicken is back on the gun');
     assert.equal(kit.gun.auto, true, 'where it shoots by itself');
+  },
+  'driving with the chicken on the gun, the right thumbstick takes the gun over; not on foot, nor with nobody on the gun (S388)': () => {
+    const { s, tap } = enter();
+    const kit = s.jeepKit, jeep = kit.jeep;
+    assert.equal(s.gunStick.ready(), false, 'on foot: no gun stick');
+    tap(jeep);
+    assert.equal(kit.seat, 'driver');
+    assert.equal(s.gunStick.ready(), true, 'at the wheel, the chicken on the gun: the right stick aims it');
+    assert.equal(s.forceStick.ready(), false, 'and the Force stick stays down');
+    kit.seats.leave('hen');
+    assert.equal(s.gunStick.ready(), false, 'nobody on the gun: nothing to take over');
   },
 });

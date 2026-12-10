@@ -10,6 +10,8 @@
 // something to do: while the Force holds a thing (createForceStick), a push moves the floating thing that way, faster
 // further out, and letting go puts it down where it floats, as the finger does; the arrow keys (ARROWS) drive it on a PC. A quick
 // tap there (down and up inside the dead spot, within tap ms) turns the thing as the rotate emblem does (S387); R on a PC.
+// In the jeep with a chicken on its gun, the same area takes the gun over (createGunStick, S388): a push points the turret that
+// way and it fires; letting go hands it back to the chicken, which shoots by itself again.
 import { el } from '../../core/ui.js';
 import { AREAS, inArea } from './areas.js';
 
@@ -132,6 +134,45 @@ export function createForceStick(force, { view, tuning = RIGHT, now = () => perf
     // A tap (or R on a PC): turns what floats, when it can turn.
     tap() {
       force.rotate();
+    },
+    get active() {
+      return !!origin;
+    },
+  };
+}
+
+// The right stick in the jeep (S388): gun is kit/jeep-gun.js. ready(): he drives with a chicken on the gun. from(): where the jeep
+// is. Past the dead spot, the gun aims that way (a point ahead of the jeep, kept there as it moves) and fires; letting go releases it.
+export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) {
+  let origin = null, dir = null;
+  const aim = () => {
+    const p = from();
+    gun.hold({ x: p.x + dir.x * tuning.ahead, z: p.z + dir.z * tuning.ahead });
+  };
+  return {
+    ready: () => ready(),
+    down(x, y) {
+      origin = { x, y };
+      dir = null;
+    },
+    move(x, y) {
+      if (!origin) return { x: 0, y: 0 };
+      const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
+      if (d >= tuning.dead) {
+        const { forward, right } = view();
+        dir = { x: (right.x * sx - forward.x * sy) / d, z: (right.z * sx - forward.z * sy) / d };
+        aim();
+      }
+      return { x: sx * k, y: sy * k };
+    },
+    // Every frame: the aim stays the same way from the jeep as it drives.
+    update() {
+      if (origin && dir && ready()) aim();
+    },
+    up() {
+      if (!origin) return;
+      origin = dir = null;
+      gun.release();
     },
     get active() {
       return !!origin;

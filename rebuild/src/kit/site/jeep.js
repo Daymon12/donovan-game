@@ -77,6 +77,10 @@ export function createStationJeep(scene, s, walker, jacket) {
     get seat() {
       return driving ? seat : null;
     },
+    // He drives with a chicken shooting on the gun: the right thumbstick may take the gun over (S388).
+    get canAim() {
+      return driving && seat === 'driver' && seats.rider('gunner')?.kind === 'chicken' && seats.shoots();
+    },
     seats,
     gun,
     settle, // (seats the jeep's chicken, or lets it go: follower.js says when)

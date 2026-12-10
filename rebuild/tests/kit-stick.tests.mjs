@@ -6,7 +6,8 @@
 // the jeep or tractor, or aboard the ship (kit/site/flight.js stickMover): full reach is the vehicle's boost. And the right
 // thumbstick (S383, createForceStick): while the Force holds something, a finger in the bottom-right area brings up a stick
 // that pushes the floating thing about; letting go puts it down where it floats; the arrow keys do the same on a PC. A quick
-// tap there turns it as the rotate emblem does (S387); R does the same on a PC.
+// tap there turns it as the rotate emblem does (S387); R does the same on a PC. In the jeep with a chicken on its gun, the same
+// area brings up a stick that takes the gun over (S388, createGunStick): a push points it that way and it fires; letting go hands it back.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
@@ -14,12 +15,14 @@ import { install as installDom, fire } from './helpers/fake-dom.mjs';
 const { run, assert } = fixture;
 installBabylon();
 installDom();
-const { createStick, createForceStick, attachStick, attachKeys, inZone, stageOf, TUNING, RIGHT, ARROWS } = await import('../src/kit/controls/stick.js');
+const { createStick, createForceStick, createGunStick, attachStick, attachKeys, inZone, stageOf, TUNING, RIGHT, ARROWS } =
+  await import('../src/kit/controls/stick.js');
 const { createWalker } = await import('../src/kit/walker.js');
 const { makePerson } = await import('../src/kit/person.js');
 const { makeJeep, createDrive } = await import('../src/kit/jeep.js');
 const { stickMover } = await import('../src/kit/site/flight.js');
 const { createForce } = await import('../src/kit/controls/force.js');
+const { createJeepGun } = await import('../src/kit/jeep-gun.js');
 
 const R = TUNING.radius;
 // A walker stand-in that records what the stick asks of it.
@@ -291,5 +294,34 @@ run({
     assert.equal(turns, 1, 'holding something: R turns it');
     assert.equal(force.active, true, 'and it keeps floating');
     off();
+  },
+  'right stick in the jeep: a push points the gun that way and it fires; letting go hands it back to the chicken (S388)': () => {
+    const scene = new BABYLON.Scene(new BABYLON.Engine()), jeep = makeJeep(scene);
+    const target = { x: -200, z: 0, r: 1 }, gun = createJeepGun(scene, jeep, { targets: () => [target] });
+    let can = false;
+    const stick = createGunStick(gun, { view, ready: () => can, from: () => jeep.position });
+    const step = n => { for (let i = 0; i < n; i++) { stick.update(); gun.update(16); } };
+    assert.equal(stick.ready(), false, 'not in the jeep with a gunner: the stick does not come up');
+    can = true;
+    gun.auto = true;
+    step(80);
+    assert.ok(gun.rounds.length && gun.rounds.every(r => r.vx < 0), 'the chicken shoots the target on its left by itself');
+    gun.dispose();
+    stick.down(1000, 600);
+    stick.move(1000 + RIGHT.dead / 2, 600);
+    step(10);
+    assert.ok(gun.rounds.every(r => r.vx < 0), 'a finger inside the dead spot does not take the gun yet');
+    stick.move(1000 + R, 600);
+    jeep.position.z += 100;
+    step(120);
+    gun.dispose();
+    step(80);
+    assert.ok(gun.rounds.length && gun.rounds.every(r => r.vx > 3 * Math.abs(r.vz)), 'pushed right: it points right and fires that way');
+    stick.up();
+    gun.dispose();
+    step(120);
+    gun.dispose();
+    step(80);
+    assert.ok(gun.rounds.length && gun.rounds.every(r => r.vx < 0), 'let go: the chicken shoots the target again');
   },
 });
