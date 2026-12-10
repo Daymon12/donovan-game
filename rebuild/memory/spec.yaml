@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S385, Q12, G33 (ids are never reused).
+#   - Next ids: S386, Q12, G33 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].

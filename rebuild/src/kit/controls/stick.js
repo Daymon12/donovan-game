@@ -14,9 +14,9 @@ import { el } from '../../core/ui.js';
 // Board pixels. zone: the area is left of right x the width and below top x the height, clear of the back swipe (edge).
 // creep: the slowest walk, just past the dead spot; walk: the share of the reach where he gets to walking speed.
 export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15,
-  zone: Object.freeze({ right: 0.45, top: 0.4 }) });
+  zone: Object.freeze({ right: 0.3, top: 0.65 }) }); // (the bottom-left corner only, S385)
 // The right stick: the same, mirrored (zone.right is then its share of the width from the right side).
-export const RIGHT = Object.freeze({ ...TUNING, side: 'right' });
+export const RIGHT = Object.freeze({ ...TUNING, side: 'right', zone: Object.freeze({ right: 0.25, top: 0.65 }) }); // (S385)
 
 // The stage for a push of d board pixels from where the finger touched down: none, walk or jet.
 export function stageOf(d, tuning = TUNING) {

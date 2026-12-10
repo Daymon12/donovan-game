@@ -46,6 +46,8 @@ run({
     assert.ok(!inZone(900, 700, 1194, 834), 'the right side is not');
     assert.ok(!inZone(300, 100, 1194, 834), 'the top is not');
     assert.ok(!inZone(10, 700, 1194, 834), 'the left edge is the back swipe');
+    assert.ok(!inZone(450, 700, 1194, 834), 'the area is the bottom-left corner: about a third of the width (S385)');
+    assert.ok(!inZone(300, 500, 1194, 834), 'and the bottom third of the height (S385)');
   },
   'stick: a push walks him that way, never faster than walking; letting go stops him': () => {
     const w = fakeWalker(), stick = createStick(w, { view });
@@ -191,6 +193,8 @@ run({
     assert.ok(!inZone(300, 700, 1194, 834, RIGHT), 'the left side is not');
     assert.ok(!inZone(1000, 100, 1194, 834, RIGHT), 'the top is not');
     assert.ok(!inZone(1000, 700, 1194, 834), 'and the left stick never takes it');
+    assert.ok(!inZone(850, 700, 1194, 834, RIGHT), 'the area is the bottom-right corner: about a quarter of the width (S385)');
+    assert.ok(!inZone(1000, 500, 1194, 834, RIGHT), 'and the bottom third of the height (S385)');
   },
   'right stick: with the Force holding something a push moves it that way, faster further out; letting go puts it down there': () => {
     const node = { position: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, scaling: { setAll() {} }, parent: null };
