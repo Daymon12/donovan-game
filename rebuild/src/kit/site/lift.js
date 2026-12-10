@@ -18,7 +18,7 @@ import { snapLoose } from './snap.js';
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';
 import { intoStorage } from '../../core/storage.js';
-import { can } from '../../core/groups.js';
+import { can, groupOf } from '../../core/groups.js';
 import { intoBackpack, outOfBackpack } from '../../core/tools.js';
 import { chooseTip } from '../../core/ground.js';
 import { dirtUnder, footCells } from './ground.js';
@@ -254,6 +254,10 @@ export function stationLifting({ game, s, scene = null }) {
     fenceKind = kind;
     return outOfBackpack(save, i, here);
   };
+  function vehicle() { // (the vehicle in the air, S389: its node, and its drive when it has one)
+    const kit = jeeping ? jeepKit() : s.tractor.floating ? s.tractor : null;
+    return kit ? { node: kit.jeep ?? kit.node, drive: kit.drive } : s.trailer.floating ? { node: s.trailer.node } : null;
+  }
   function turnable() {
     return !!building && (!building.keeper || can(building.id, 'rotate'));
   }
@@ -270,7 +274,8 @@ export function stationLifting({ game, s, scene = null }) {
     // The thing itself taken up from where it was.
     liftFrom({ kind, node, id }) {
       if (kind === 'ship-blueprint') return s.shipRings.lift(node); // (S297: from the flying ship, he aboard)
-      if (s.loading?.busy || s.aboard || jeepKit().driving || s.tractor.driving) return null;
+      if (s.loading?.busy || s.aboard) return null;
+      if ((jeepKit().driving || s.tractor.driving) && groupOf(kind) === 'vehicle') return null; // (in a vehicle, never a vehicle, S391)
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
       if (s.floaters?.[kind]) return (floater = s.floaters[kind]).lift(node);
       if (keeperOf(s, kind)) return liftPlaced(kind, node);
@@ -344,13 +349,16 @@ export function stationLifting({ game, s, scene = null }) {
       const target = where(pt, thing);
       return !!target && target.move();
     },
-    // Turns the building in the air a quarter-turn.
+    // Turns the building or vehicle in the air a quarter-turn (S389).
     rotate() {
       if (s.parkingPads.active) return s.parkingPads.rotate();
-      if (turnable()) building.node.rotation.y = L.quarter(building.node.rotation.y);
+      if (turnable()) return void (building.node.rotation.y = L.quarter(building.node.rotation.y));
+      const v = vehicle(), turn = v && L.quarter(v.node.rotation.y);
+      if (v) v.drive ? v.drive.place(v.node.position.x, v.node.position.z, turn) : (v.node.rotation.y = turn); // (a drive keeps its heading)
     },
-    canRotate: () => turnable() || s.parkingPads.active,
-    canConfirm: () => !!building || s.parkingPads.active,
+    canRotate: () => turnable() || !!vehicle() || s.parkingPads.active,
+    rotateEmblem: () => s.parkingPads.active, // (buildings and vehicles show no emblems, S390: a tap on the right stick turns them)
+    canConfirm: () => s.parkingPads.active,
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
       if (s.parkingPads.active || working() || floater) return false;
@@ -358,7 +366,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.tractor.floating) return s.trailer.acceptsPoint(pt);
       if (s.workbench.floating || s.shipRings.floating) return false; // (dragged out and let go: a tap cancels)
       if (jeeping) return !!jeepKit().park.snapTarget(pt);
-      if (building) return false; // (a building is set down with the check mark: a tap anywhere cancels)
+      if (building) return false; // (a building is set down by letting go of a drag or a push: a tap anywhere cancels, S390)
       const target = where(pt, thing);
       const hen = save.chickens.find(c => c.id === save.hands?.who);
       return !!target && (target.kind !== 'floor' || chickenRank(hen) === LEADER_RANK);

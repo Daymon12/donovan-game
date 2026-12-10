@@ -1,8 +1,8 @@
 // Tests that every asset in a group does what its group can, in the real station (guardrail G29, S265, S266): each member of the
-// buildings group (src/core/groups.js) is lifted by the Force from a long press and shows the rotate emblem, which turns it a
-// quarter; the storage, the first to get this from its group, is moved and turned and stays there (src/kit/site/lift.js,
-// src/kit/site/storage.js, src/core/storage.js's moveStorage). Every workshop (the dock, the metal frame the ship parks against,
-// S271) has its workbench (src/kit/site/workbench.js), which goes along when the dock is moved.
+// buildings group (src/core/groups.js) is lifted by the Force from a long press, shows no emblems (S390), and a tap on the right
+// thumbstick turns it a quarter, and vehicles too (S389); the storage, the first to get this from its group, is moved and turned
+// and stays there (src/kit/site/lift.js, src/kit/site/storage.js, src/core/storage.js's moveStorage). Every workshop (the dock,
+// the metal frame the ship parks against, S271) has its workbench (src/kit/site/workbench.js), which goes along when the dock is moved.
 import { run, assert, enter, fire } from './helpers/station-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 import { storagesOf } from '../src/core/storage.js';
@@ -193,21 +193,55 @@ run({
       assert.ok(moved > 100 && stalled < 3, `${kind}: got ${moved.toFixed(0)} on, stood still ${stalled} frames`);
     }
   },
-  'every building in the station is lifted by the Force and turned with the rotate emblem (G29)': () => {
+  'every building in the station is lifted by the Force, shows no emblems, and is turned by a tap on the right stick (G29, S390)': () => {
     for (const kind of membersOf('building').filter(inStation)) {
-      const { s, gesture, emblem } = withStorage(), node = nodeOf(s, kind);
+      const { s, gesture, emblem, turn } = withStorage(), node = nodeOf(s, kind);
       assert.ok(node, `${kind}: found in the station`);
-      const turns = turning(s, node), turn = turns.rotation.y;
+      const turns = turning(s, node), was = turns.rotation.y;
       if (can(kind, 'lift')) {
         gesture('hold', node);
         assert.equal(s.force.active, true, `${kind}: the Force lifts it`);
       }
       if (can(kind, 'rotate')) {
-        assert.ok(emblem('rotate'), `${kind}: the rotate emblem shows`);
-        fire(emblem('rotate'), 'click');
-        assert.ok(Math.abs(turns.rotation.y - turn - QUARTER) < 1e-6 || Math.abs(turns.rotation.y - turn + 3 * QUARTER) < 1e-6,
+        assert.ok(!emblem('rotate') && !emblem('confirm'), `${kind}: no rotate emblem and no check mark`);
+        turn();
+        assert.ok(Math.abs(turns.rotation.y - was - QUARTER) < 1e-6 || Math.abs(turns.rotation.y - was + 3 * QUARTER) < 1e-6,
           `${kind}: turned a quarter`);
       }
+    }
+  },
+  'every vehicle in the station is lifted by the Force, turned a quarter by a tap on the right stick, and set down stays turned (S389)': () => {
+    const nodes = { ship: s => s.ship, jeep: s => s.jeepKit.jeep, tractor: s => s.tractor.node, trailer: s => s.trailer.node };
+    for (const kind of membersOf('vehicle')) {
+      assert.ok(can(kind, 'lift') && can(kind, 'rotate'), `${kind}: lifts and turns`);
+      const { s, gesture, moveTo, place } = enter(), node = nodes[kind](s);
+      gesture('hold', node);
+      assert.equal(s.force.active, true, `${kind}: the Force lifts it`);
+      assert.equal(s.force.power > 0, true);
+      const turn = node.rotation.y;
+      s.forceStick.down(1000, 700);
+      s.forceStick.up();
+      const turned = node.rotation.y - turn;
+      assert.ok(Math.abs(turned - QUARTER) < 1e-6 || Math.abs(turned + 3 * QUARTER) < 1e-6, `${kind}: turned a quarter`);
+      assert.equal(s.force.active, true, `${kind}: still floating`);
+      if (kind === 'ship') continue; // (turned, the ship is too long for the station's open floor; it is set down in mode-station tests)
+      moveTo(node, -150, 120);
+      s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+      for (let i = 0; i < 20; i++) place.update(16);
+      assert.equal(s.force.active, false, `${kind}: set down`);
+      assert.ok(Math.abs(Math.cos(node.rotation.y - turn - QUARTER) - 1) < 1e-6, `${kind}: and stays turned`);
+    }
+  },
+  'in the jeep or on the tractor, a long press on a building still lifts it with the Force; never the vehicle he is in (S391)': () => {
+    for (const kind of ['jeep', 'tractor']) {
+      const { s, gesture, tap } = enter(), node = kind === 'jeep' ? s.jeepKit.jeep : s.tractor.node, kit = kind === 'jeep' ? s.jeepKit : s.tractor;
+      if (kind === 'jeep') tap(node);
+      else assert.ok(s.tractor.board());
+      assert.ok(kit.driving, `${kind}: he drives`);
+      assert.equal(s.force.begin({ kind, node }), false, `${kind}: not the vehicle he is in`);
+      gesture('hold', s.rooms.pen);
+      assert.equal(s.force.active, true, `${kind}: the pen lifts`);
+      assert.ok(kit.driving, `${kind}: and he still drives`);
     }
   },
   'every workshop has its workbench, and moving the workshop takes the bench along (S271)': () => {
@@ -215,23 +249,23 @@ run({
     for (const kind of membersOf('workshop')) {
       assert.ok(can(kind, 'workbench') && can(kind, 'lift'), `${kind}: a workshop is a building with a bench`);
       if (!inStation(kind)) continue;
-      const { s, gesture, moveTo, emblem, place } = enter(), node = nodeOf(s, kind);
+      const { s, gesture, moveTo, emblem, turn, setDown, place } = enter(), node = nodeOf(s, kind);
       assert.ok(node, `${kind}: found in the station`);
       assert.ok(benchOf(s), `${kind}: has its workbench`);
       const was = flat(benchOf(s).position);
       gesture('hold', node);
       moveTo(s.ship, 450, 190);
-      fire(emblem('confirm'), 'click');
+      setDown();
       for (let i = 0; i < 20; i++) place.update(16);
       assert.notDeepEqual(flat(benchOf(s).position), was, `${kind}: the bench moved with it`);
     }
   },
-  'the storage is lifted, moved, turned and set down with the check mark, and stays there in the save (S265)': () => {
-    const { s, gesture, moveTo, emblem, place, kept } = withStorage(), node = s.storages.nodes()[0];
+  'the storage is lifted, moved, turned and set down where it is let go, and stays there in the save (S265)': () => {
+    const { s, gesture, moveTo, emblem, turn, setDown, place, kept } = withStorage(), node = s.storages.nodes()[0];
     gesture('hold', node);
-    fire(emblem('rotate'), 'click');
+    turn();
     moveTo(node, -200, -320);
-    fire(emblem('confirm'), 'click');
+    setDown();
     for (let i = 0; i < 20; i++) place.update(16);
     assert.equal(s.force.active, false);
     const saved = storagesOf(s.station)[0];

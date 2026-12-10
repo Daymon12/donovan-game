@@ -55,20 +55,20 @@ run({
       }
     }
   },
-  'every building placed on the planet is lifted by the Force, turned a quarter with the rotate emblem and set down where it stays (G29, S265)': () => {
+  'every building placed on the planet is lifted by the Force, turned a quarter by a tap on the right stick and set down where it stays (G29, S265)': () => {
     for (const kind of FARM_KINDS) {
       assert.ok(membersOf('building').includes(kind) && can(kind, 'lift') && can(kind, 'rotate'), kind);
-      const world = withFarm(), { s, scene, place, emblem } = world, node = s.placed.nodes().find(n => n.kind === kind);
+      const world = withFarm(), { s, scene, place, turn, setDown } = world, node = s.placed.nodes().find(n => n.kind === kind);
       touch(world, 'hold', node, node.position, 30);
       assert.equal(s.force.active, true, `${kind}: the Force lifts it`);
-      fire(emblem('rotate'), 'click');
+      turn();
       const to = { x: -300, z: -300 };
       for (const [dx, dz] of [[40, 30], [0, 0]]) {
         scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: to.x + dx, y: 0, z: to.z + dz } };
         s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
         steps(place, 120);
       }
-      fire(emblem('confirm'), 'click');
+      setDown();
       steps(place, 20);
       const saved = placedOf(s.station).find(b => b.kind === kind);
       assert.deepEqual([saved.x, saved.z, Math.abs(saved.turn)], [to.x, to.z, QUARTER], `${kind}: moved and turned in the save`);

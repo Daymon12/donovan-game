@@ -79,7 +79,7 @@ group is always said to the owner first.
 |---|---|---|---|
 | building | — | lift, rotate, built only on dirt, can be damaged | pen, changing room, co-op dock, storage, school, military |
 | workshop | building | + has a workbench | dock frame (scaffold), barn |
-| vehicle | — | lift, has a parking space everywhere, slides along what it hits, boosts | ship, jeep, tractor, trailer |
+| vehicle | — | lift, rotate, has a parking space everywhere, slides along what it hits, boosts | ship, jeep, tractor, trailer |
 | ship weapon | — | shoots by itself in range, or what is tapped | turret |
 | item | — | goes into a storage | log, rock, seed bag, hay |
 | crop | — | planted on dirt, watered, grows, cut when ripe | chicken hay |
@@ -140,10 +140,11 @@ Touching a thing makes it glow.
 
 ### The Force
 - Hold a thing: he stops and points, it floats and follows the finger, and drops where you let go.
-- A grid shows green where it can land, red where it cannot. Emblems beside it: rotate (a quarter turn), check mark (set down).
+- A grid shows green where it can land, red where it cannot. A building or vehicle shows no emblems beside it: letting go of a drag or a push sets it down; a parking pad still has rotate (a quarter turn) and a check mark (set down).
+- He can use the Force from the jeep or the tractor while he drives it, on anything but a vehicle.
 - The Force never deletes cargo and never deletes a chicken.
 - While it holds something, a finger put down in the bottom-right corner (about a quarter of the width and the bottom third of the height) brings up a second stick under it: a push moves the floating thing that way, faster further out, and letting go puts it down where it floats (never pushed, it stays floating). The arrow keys do the same on a PC.
-- While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn, as the rotate emblem does (only a thing that can turn). R does the same on a PC.
+- While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (a building, a vehicle or a parking pad). R does the same on a PC.
 - A Force bar shows only while holding; it drains by weight (ship most, then a building, then smaller things) and refills 5x slower. Every player is at the top level for now (no drain).
 - Dragging a log or rock over others of the same kind bundles them, up to 15.
 

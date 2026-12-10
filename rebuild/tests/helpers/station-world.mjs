@@ -87,8 +87,12 @@ export function enter(save = newSave(), { legacyDoors = true, travel } = {}) {
     }
   };
   const emblem = id => ui.children.find(c => c.className.split(' ').pop() === id);
+  // A tap on the right thumbstick (S387): turns what the Force holds. setDown: the finger that dragged it comes up, and it is set
+  // down where it floats (buildings have no check mark, S390).
+  const turn = () => { place.parts.forceStick.down(1000, 700); place.parts.forceStick.up(); };
+  const setDown = () => place.parts.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
   const byKind = kind => scene.nodes.filter(n => n.kind === kind);
-  return { game, scene, place, ui, save, kept, tap, doubleTap, gesture, moveTo, emblem, listeners, s: place.parts, byKind };
+  return { game, scene, place, ui, save, kept, tap, doubleTap, gesture, moveTo, emblem, turn, setDown, listeners, s: place.parts, byKind };
 }
 
 

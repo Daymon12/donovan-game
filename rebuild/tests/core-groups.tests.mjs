@@ -40,9 +40,9 @@ run({
       assert.ok(!can(kind, 'lift') && !can(kind, 'store'), `${kind}: not a building or an item`);
     }
   },
-  'vehicles hold the ship, jeep, tractor and trailer, each lifted by the Force; the turret is a ship weapon that shoots (S295)': () => {
+  'vehicles hold the ship, jeep, tractor and trailer, each lifted and turned by the Force; the turret is a ship weapon that shoots (S295)': () => {
     assert.deepEqual(membersOf('vehicle').sort(), ['jeep', 'ship', 'tractor', 'trailer']);
-    for (const kind of membersOf('vehicle')) assert.deepEqual(standardsOf(kind), ['lift', 'parks', 'slides', 'boosts'], kind); // (S340, S361, S362)
+    for (const kind of membersOf('vehicle')) assert.deepEqual(standardsOf(kind), ['lift', 'rotate', 'parks', 'slides', 'boosts'], kind); // (S340, S361, S362)
     assert.deepEqual(membersOf('ship-weapon'), ['turret']);
     assert.deepEqual(standardsOf('turret'), ['shoots']);
     assert.ok(!can('ship', 'dirt'), 'a vehicle is not a building');

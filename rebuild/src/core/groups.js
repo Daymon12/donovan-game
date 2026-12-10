@@ -4,9 +4,10 @@
 // member really does it (tests/mode-station-groups.tests.mjs). Changing a group or adding one is a group change (S267, rebuild/CLAUDE.md):
 // say it to the owner first and name it in the commit.
 
-// Each group: its parent group (or null) and its own standards. lift: the Force lifts it; rotate: the rotate emblem turns it a
-// quarter; both set it down where it is let go and keep it there in the save. store: it goes into a storage, carried there in his
-// hands or let go on it with the Force (S268). workbench: it has a workbench of its own, which goes wherever it goes (S271).
+// Each group: its parent group (or null) and its own standards. lift: the Force lifts it; rotate: a tap in the right thumbstick's
+// area (or R) turns it a quarter while it floats (S387, S389); both set it down where it is let go and keep it there in the save.
+// store: it goes into a storage, carried there in his hands or let go on it with the Force (S268). workbench: it has a workbench
+// of its own, which goes wherever it goes (S271).
 // weapons: an enemy has weapons, and they say what it can reach and hurt (S285; a zombie's are its hands, kit/zombie.js).
 // A zombie (S272): hp: it has hits and loses one when hit; flash: it flashes when hit; burst: knocked out, it bursts and is gone,
 // with no stars and no drop (S281); emerge: it comes up out of the ground or walks out of the trees (S276); chase: it follows
@@ -28,7 +29,7 @@
 export const GROUPS = Object.freeze({
   building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage']) }),
   workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
-  vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift', 'parks', 'slides', 'boosts']) }),
+  vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'parks', 'slides', 'boosts']) }),
   'ship-weapon': Object.freeze({ parent: null, can: Object.freeze(['shoots']) }),
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
   enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),

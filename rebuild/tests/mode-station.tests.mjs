@@ -730,24 +730,24 @@ run({
     assert.equal(L.quarter(0), Math.PI / 2);
     assert.equal(L.quarter(Math.PI * 1.5), 0, 'four quarter-turns make a full turn');
   },
-  'long press the pen: rotate emblem and no delete; set it down on clear floor: saved, the fence and chickens follow (S122)': () => {
-    const { s, save, scene, place, gesture, moveTo, emblem, ui } = enter();
+  'long press the pen: no emblems (S390); turned by the right stick, set down on clear floor: saved, the fence and chickens follow (S122)': () => {
+    const { s, save, scene, place, gesture, moveTo, emblem, turn, setDown, ui } = enter();
     const floor = scene.meshes.find(m => m.name === 'floor'), before = s.layout.get('pen');
     const emblems = () => ui.children.filter(c => c.className.includes('choice'));
     gesture('hold', s.rooms.pen);
     assert.equal(s.force.active, true, 'the pen is lifted');
-    assert.deepEqual(emblems().map(c => c.className.split(' ').pop()), ['rotate', 'confirm'], 'a building can be turned and set down, never deleted');
-    fire(emblems()[0], 'click');
-    assert.ok(Math.abs(s.rooms.pen.rotation.y - (before.turn + Math.PI / 2)) < 1e-9, 'the rotate emblem turns it a quarter-turn');
+    assert.deepEqual(emblems().map(c => c.className.split(' ').pop()), [], 'a building shows no emblems: no rotate, no check mark, never delete');
+    turn();
+    assert.ok(Math.abs(s.rooms.pen.rotation.y - (before.turn + Math.PI / 2)) < 1e-9, 'a tap on the right stick turns it a quarter-turn');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     for (let k = 0; k < 60; k++) place.update(16);
     moveTo(s.rooms.pen, 0, 0);
-    fire(emblem('confirm'), 'click');
-    assert.equal(s.force.active, true, 'it does not fit over the jeep’s square: the check mark does not set it down');
+    setDown();
+    assert.equal(s.force.active, true, 'it does not fit over the jeep’s square: letting go does not set it down');
     s.force.power = 1; // (a fresh Force bar: the frames so far add up to nearly a building's 10 s, S249)
     moveTo(s.rooms.pen, -500, 160);
-    fire(emblem('confirm'), 'click');
-    assert.equal(s.force.active, false, 'the check mark sets it down on clear floor');
+    setDown();
+    assert.equal(s.force.active, false, 'letting go sets it down on clear floor');
     assert.deepEqual(home.layoutOf(home.homeOf(save)).pen, { x: -500, z: 160, turn: Math.PI / 2 }, 'saved with the station');
     assert.deepEqual([s.rooms.pen.position.x, s.rooms.pen.position.z], [-500, 160]);
     assert.equal(s.blockers.blocked(-630, 160), false, 'the old fence is gone');
@@ -757,16 +757,16 @@ run({
     assert.equal(emblems().length, 0, 'and the emblem is gone');
   },
   'long press the ship: it lifts like a crate, its row of slots follows where it is set down, and the ship cannot be deleted (S122)': () => {
-    const { s, scene, place, gesture, moveTo, emblem, ui, byKind } = enter();
+    const { s, scene, place, gesture, moveTo, emblem, turn, setDown, ui, byKind } = enter();
     const slotZ = () => byKind('slot')[0].position.z;
     const rowBefore = slotZ();
     gesture('hold', s.ship);
     assert.equal(s.force.active, true, 'the ship is lifted');
     const emblems = ui.children.filter(c => c.className.includes('choice')).map(c => c.className.split(' ').pop());
-    assert.deepEqual(emblems, ['rotate', 'confirm'], 'rotate and the check mark, never delete');
+    assert.deepEqual(emblems, [], 'no emblems: never delete');
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     moveTo(s.ship, 520, 90);
-    fire(emblem('confirm'), 'click');
+    setDown();
     for (let k = 0; k < 20; k++) place.update(16);
     assert.equal(s.force.active, false);
     assert.deepEqual([s.ship.position.x, s.ship.position.z], [520, 90]);

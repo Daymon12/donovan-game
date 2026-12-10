@@ -12,7 +12,8 @@
 //   rules.isTarget(pt, thing)  optional: whether a tap there is a place it can go (a circle, the ship); elsewhere cancels.
 //   rules.settle()          puts it back exactly where it came from; true when it did. A tap that is not a target does this.
 //   rules.canDiscard()      optional: whether it may be deleted (cargo yes, a chicken never): shows the X beside the player.
-//   rules.rotate()          optional: turns it (a building, a ship part): shows the rotate emblem beside the player.
+//   rules.rotate()          optional: turns it (a building, a ship part): shows the rotate emblem beside the player, unless
+//                           rules.rotateEmblem() says not (it is turned by a tap on the right thumbstick instead, S390).
 //   rules.canConfirm()      optional: true when a check mark shows beside it that sets it down where it floats (a building or the
 //                           ship); a tap anywhere else then cancels.
 //   rules.hover(at, dtMs)   optional: called each frame with where it floats, so the mode can mark where it would land.
@@ -65,7 +66,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
   // The emblems beside him: rotate when the mode can turn it, an X when it may be deleted.
   const showChoices = () => {
     const list = [];
-    if (canRotate()) list.push({ id: 'rotate', press: () => rules.rotate() });
+    if (canRotate() && (rules.rotateEmblem?.() ?? true)) list.push({ id: 'rotate', press: () => rules.rotate() });
     if (rules.canDiscard?.()) list.push({ id: 'delete', press: () => discard() });
     if (rules.canConfirm?.()) list.push({ id: 'confirm', press: () => put(state.at, null) });
     choices?.show(list, state.node, state.reach);

@@ -15,7 +15,7 @@
 #   5. Once closed, the lesson (if any) goes in plan.yaml lessons and the entry is deleted: this log holds open problems only.
 #      Ids are never reused: the next one is B77.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-10T15:37:51Z
+reviewed: 2026-12-10T16:38:26Z
 problems:
   - id: B43
     date: 2026-12-03

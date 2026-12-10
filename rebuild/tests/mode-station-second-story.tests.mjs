@@ -46,13 +46,13 @@ run({
     assert.equal(gotInAt, TUNING.scaffold.height, 'he went up the ladder and over the gangway to the cockpit to get in');
   },
   'lifting the scaffold moves and turns the ship, ladder and catwalk together (S141)': () => {
-    const { s, gesture, moveTo, emblem, place } = enter();
+    const { s, gesture, moveTo, emblem, turn, setDown, place } = enter();
     const l = s.scaffold.ladder.ladder, old = l.at;
     gesture('hold', s.scaffold.root);
     assert.ok(s.force.active);
-    fire(emblem('rotate'), 'click');
+    turn();
     moveTo(s.ship, 450, 190); // (leave room for the longer hold and its ramp)
-    fire(emblem('confirm'), 'click');
+    setDown();
     for (let i = 0; i < 20; i++) place.update(16);
     assert.equal(s.force.active, false);
     assert.deepEqual([s.ship.position.x, s.ship.position.z, s.ship.rotation.y], [450, 190, Math.PI / 2]);
@@ -174,12 +174,12 @@ run({
       }
     }
   },
-  'turning a building: the check mark sets it down turned, and a tap anywhere else cancels it back where it was (S134)': () => {
-    const { s, scene, place, gesture, moveTo, emblem } = enter();
+  'turning a building: letting go sets it down turned, and a tap anywhere else cancels it back where it was (S134)': () => {
+    const { s, scene, place, gesture, moveTo, emblem, turn, setDown } = enter();
     const before = s.layout.get('pen'), floor = scene.meshes.find(m => m.name === 'floor');
     gesture('hold', s.rooms.pen);
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    fire(emblem('rotate'), 'click');
+    turn();
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -300, y: 0, z: 100 } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
     for (let i = 0; i < 30; i++) place.update(16);
@@ -187,13 +187,13 @@ run({
     assert.deepEqual(s.layout.get('pen'), before, 'and nothing changed: it is back where it was, not turned');
     gesture('hold', s.rooms.pen);
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    fire(emblem('rotate'), 'click');
+    turn();
     moveTo(s.rooms.pen, -600, 160);
-    fire(emblem('confirm'), 'click');
+    setDown();
     assert.equal(s.force.active, true, 'a turned pen against the wall does not fit');
     moveTo(s.rooms.pen, -500, 160);
-    fire(emblem('confirm'), 'click');
-    assert.equal(s.force.active, false, 'the check mark sets it down');
+    setDown();
+    assert.equal(s.force.active, false, 'letting go sets it down');
     assert.deepEqual(s.layout.get('pen'), { x: -500, z: 160, turn: s.layout.quarter(before.turn) }, 'turned, and there');
   },
   'the jeep: tap it and he walks over and climbs in, taps and holds steer it, a tap on it gets him out (S139, S164, S363)': () => {
@@ -293,12 +293,12 @@ run({
     assert.ok(Math.abs(spot.x) < width / 2 && Math.abs(spot.z) < depth / 2, 'and its parking square is inside the room');
   },
   'a jeep parked on its square goes with it when the ship is moved (S139)': () => {
-    const { s, place, gesture, moveTo, emblem } = enter();
+    const { s, place, gesture, moveTo, emblem, turn, setDown } = enter();
     const jeep = s.jeepKit.jeep, before = s.layout.jeepSpot();
     gesture('hold', s.ship);
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     moveTo(s.ship, TUNING.ship.x, TUNING.ship.z - 60);
-    fire(emblem('confirm'), 'click');
+    setDown();
     for (let i = 0; i < 20; i++) place.update(16);
     const after = s.layout.jeepSpot();
     assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 30, 'the square moved with the ship');
@@ -400,12 +400,12 @@ run({
     assert.ok(Math.abs(spot.x) < width / 2 && Math.abs(spot.z) < depth / 2, 'and its parking square is inside the room');
   },
   'a jeep parked on its square goes with it when the ship is moved (S139)': () => {
-    const { s, place, gesture, moveTo, emblem } = enter();
+    const { s, place, gesture, moveTo, emblem, turn, setDown } = enter();
     const jeep = s.jeepKit.jeep, before = s.layout.jeepSpot();
     gesture('hold', s.ship);
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     moveTo(s.ship, TUNING.ship.x, TUNING.ship.z - 60);
-    fire(emblem('confirm'), 'click');
+    setDown();
     for (let i = 0; i < 20; i++) place.update(16);
     const after = s.layout.jeepSpot();
     assert.ok(Math.hypot(after.x - before.x, after.z - before.z) > 30, 'the square moved with the ship');
