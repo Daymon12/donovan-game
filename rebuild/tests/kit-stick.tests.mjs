@@ -324,4 +324,34 @@ run({
     step(80);
     assert.ok(gun.rounds.length && gun.rounds.every(r => r.vx < 0), 'let go: the chicken shoots the target again');
   },
+  'right stick on the canvas: a finger tap in the bottom-right corner turns what the Force holds, with the gun stick wired too (S387)': () => {
+    const node = { position: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, scaling: { setAll() {} }, parent: null };
+    let turns = 0, puts = 0, t = 0;
+    const force = createForce({ player: { position: { x: 0, z: 0 }, rotation: { y: 0 } }, walker: { stop() {} }, find: () => null,
+      pickFloor: () => null, rules: { lift: () => ({ node, from: { x: 0, z: 0 } }), put: () => (puts++, true), done() {}, refuse() {},
+        rotate: () => { turns++; } } });
+    const target = { listeners: {}, addEventListener(t, fn) { (this.listeners[t] ??= []).push(fn); }, removeEventListener() {},
+      clientWidth: 1194, clientHeight: 834, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1194, height: 834 }) };
+    const ui = document.createElement('div');
+    const stick = createForceStick(force, { view, now: () => t });
+    const guns = createGunStick({ hold() {}, release() {} }, { view, ready: () => false, from: () => ({ x: 0, z: 0 }) });
+    attachStick(target, ui, stick, RIGHT);
+    attachStick(target, ui, guns, RIGHT);
+    const ev = (x, y) => ({ clientX: x, clientY: y, pointerId: 9, stopImmediatePropagation() {} });
+    force.begin({ node });
+    fire(target, 'pointerdown', ev(1000, 760));
+    t += 120;
+    fire(target, 'pointermove', ev(1003, 758)); // (a real finger wobbles a little)
+    fire(target, 'pointerup', ev(1003, 758));
+    assert.equal(turns, 1, 'the tap turned it');
+    assert.equal(puts, 0, 'and did not put it down');
+    assert.equal(force.active, true);
+    fire(target, 'pointerdown', ev(1000, 760));
+    t += 150;
+    fire(target, 'pointermove', ev(1000 + RIGHT.slop - 4, 760)); // (a quick tap that slid further than the dead spot)
+    for (let i = 0; i < 9; i++) force.update(16);
+    fire(target, 'pointerup', ev(1000 + RIGHT.slop - 4, 760));
+    assert.equal(turns, 2, 'a quick tap that slid a little still turns it');
+    assert.equal(puts, 0, 'and still does not put it down');
+  },
 });
