@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S404, Q12, G33 (ids are never reused).
+#   - Next ids: S405, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1047,11 +1047,14 @@ ideas:
     kind: rule
     status: raw
   - id: S401
-    said: "tan is build area. the brown dirt is the only place you can plant seed"
+    said: "tan is build area. the brown dirt is the only place you can plant seed ... yes can only plant on brown, build on tan"
     date: 2026-12-11
     area: farm
     kind: rule
-    status: raw
+    status: agreed
+    want: "buildings go only on tan; seeds are planted only on brown"
+    questions: "answered 2026-12-11: yes, plant only on brown, build only on tan (G31 now tan only, G33 seeds on brown)"
+    seen_when: "drag a building over brown or grass: its squares show red and letting go builds nothing; on tan it builds; a seed planted on tan or grass does nothing, on brown it grows"
   - id: S402
     said: "you must cut the trees then grass, then dirt to get to tan to build on it"
     date: 2026-12-11
@@ -1064,6 +1067,15 @@ ideas:
     area: farm
     kind: feature
     status: raw
+  - id: S404
+    said: "but nothing in no build zones"
+    date: 2026-12-11
+    area: farm
+    kind: rule
+    status: agreed
+    want: "nothing is built, set down or planted in a no-cut zone (rivers, near cliffs)"
+    questions: "answered 2026-12-11: nothing in no build zones; open: may a fence cross a no-cut zone?; how far from a cliff edge does it reach?"
+    seen_when: "drag a building or a seed onto a no-cut square: it shows red and nothing happens"
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
@@ -1258,9 +1270,9 @@ guardrails:
     status: built
     built_by: "src/kit/horde.js and horde-view.js; tests: they are never made at random; the same zombie that leaves one open area walks through the trees and comes out in the next; a zombie gets a model only while it is out in the open (tests/kit-horde.tests.mjs)"
   - id: G31
-    rule: "No building is ever built or set down anywhere but dirt (the yard, the zombie area, squares painted tan or dark brown): its squares show red over grass, trees or the stream, and letting go there builds or moves nothing; the check is the buildings group's standard 'dirt', so every building, today's and later ones, meets it; a test walks every building through it, from the bench, from the ship and moved with the Force"
-    why: "the owner's rule (2026-12-04, S298): you can't build on anything but dirt, for all buildings"
-    from: S298, S297
+    rule: "No building is ever built or set down anywhere but tan (the yard, the zombie area, squares cut to tan) and never in a no-cut zone: its squares show red over brown, grass, trees, the stream or no-cut ground, and letting go there builds or moves nothing; the check is the buildings group's standard 'dirt', so every building, today's and later ones, meets it; a test walks every building through it, from the bench, from the ship and moved with the Force"
+    why: "the owner's rule (2026-12-04, S298; tan only and no-cut zones 2026-12-11, S401, S404): you build only on tan, for all buildings"
+    from: S298, S297, S401, S404
     status: agreed
   - id: G32
     rule: "A tap on him with something in his hands always sets it down first and never opens his backpack; only with empty hands does a tap open it"
@@ -1268,3 +1280,8 @@ guardrails:
     from: S364
     status: built
     built_by: "src/kit/site/taps.js handsOrPack; test: holding something, a tap on him sets it down and the backpack stays shut; empty-handed, the next tap opens it (tests/mode-farm-tools.tests.mjs)"
+  - id: G33
+    rule: "A seed is planted only on brown and never in a no-cut zone: on tan, grass, the stream or no-cut ground planting does nothing; a test plants on every kind of square"
+    why: "the owner's rule (2026-12-11, S401, S404): brown dirt is the only place you can plant seed"
+    from: S401, S404
+    status: agreed

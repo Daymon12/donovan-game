@@ -1,4 +1,4 @@
-# THE PROBLEM LOG: every real problem found while building, and what now stops it coming back. The funnel learns here.
+﻿# THE PROBLEM LOG: every real problem found while building, and what now stops it coming back. The funnel learns here.
 # Checked by tools/gate.cjs (tools/problems.cjs); shown by: node rebuild/tools/problems.cjs
 #
 # FOR CLAUDE, the moment a problem is found (a failing check for a real reason, a bug seen in the preview, a wrong
@@ -15,7 +15,7 @@
 #   5. Once closed, the lesson (if any) goes in plan.yaml lessons and the entry is deleted: this log holds open problems only.
 #      Ids are never reused: the next one is B77.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-10T16:38:26Z
+reviewed: 2026-12-11T23:13:19Z
 problems:
   - id: B43
     date: 2026-12-03
