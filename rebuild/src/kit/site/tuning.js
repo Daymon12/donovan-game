@@ -122,6 +122,9 @@ export const TUNING = Object.freeze({
   // shows next floats (S255); how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke
   // holds still on a square before moving paints (S255).
   ground: { layers: { tan: 0, brown: 6, grey: 6, green: 10 }, turf: 5, preview: 0.6, snap: 26, still: 300 },
+  // A map's land as points (S405, terrain.js): drawn in chunks this many points across; a building fits where its points' heights
+  // differ by at most flat; each point's colour varies by up to shade either way; the colours of rock and water points.
+  terrain: { chunk: 32, flat: 3, shade: 0.06, rock: '#6f7378', water: '#3b8fd4' },
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
   // leaves swing (radians) and how fast.
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008 },

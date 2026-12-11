@@ -100,6 +100,8 @@ const FILES = [
   'src/kit/site/storage.js',
   'src/kit/site/taps.js',
   'src/kit/site/targets.js',
+  'src/kit/site/terrain-view.js',
+  'src/kit/site/terrain.js',
   'src/kit/site/touch.js',
   'src/kit/site/tractor.js',
   'src/kit/site/trailer.js',

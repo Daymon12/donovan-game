@@ -10,12 +10,12 @@
 #        accepted + why: the reason no guard is worth building (a one-off, already impossible now)
 #      open is allowed only while you work; a done step may not leave an open problem behind (the gate checks it).
 #   3. Several problems of one kind mean a missing guardrail: propose it to the owner in the spec.
-#   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: to now.
+#   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: 2026-12-11T23:50:35Z now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 #   5. Once closed, the lesson (if any) goes in plan.yaml lessons and the entry is deleted: this log holds open problems only.
 #      Ids are never reused: the next one is B77.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-11T23:13:19Z
+reviewed: 2026-12-11T23:50:35Z
 problems:
   - id: B43
     date: 2026-12-03
