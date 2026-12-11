@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S395, Q12, G33 (ids are never reused).
+#   - Next ids: S396, Q12, G33 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1012,6 +1012,12 @@ ideas:
     status: raw
   - id: S394
     said: "can you put a fence around the perimeter and two gates at the current locations of the fence. have it connect to the pen ... fences technically in the game have to follow a side of a ground ... have it on the tan part"
+    date: 2026-12-11
+    area: farm
+    kind: feature
+    status: raw
+  - id: S395
+    said: "what i am seeing is the game can only do 90 degrees. can you make it able to do 45 degrees as well?"
     date: 2026-12-11
     area: farm
     kind: feature
