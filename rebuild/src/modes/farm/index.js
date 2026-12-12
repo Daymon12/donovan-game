@@ -49,6 +49,7 @@ export default {
         s.zombies = zombies;
         s.standing?.sources.push(() => [...zombies.view.models.values()]); // (they stand on the ground's layers too, S373)
         s.enemies = () => zombies.targets(); // (for the ship's turret, S295)
+        s.inspectors.push(node => zombies.facts(node)); // (the hologram panel, S430)
         s.addOns.push(zombies);
         s.farmyard = createFarmyard(world.scene, s, game); // (the barn's buildings and the chickens' life, S309-S325)
         s.addOns.push(s.farmyard);

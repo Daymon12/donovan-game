@@ -27,7 +27,7 @@ export function scanTarget(nodes, from, direction, visible = () => true, tuning 
 }
 
 export function createScannerStick({ player, force, forceStick, view, ready, target, point,
-  anchor, screen = () => null, source = node => ({ node, kind: node.kind }), tuning = SCAN, now = () => performance.now() }) {
+  anchor, screen = () => null, inspect = () => {}, source = node => ({ node, kind: node.kind }), tuning = SCAN, now = () => performance.now() }) {
   let origin = null, cursor = null, mode = null, candidate = null, elapsed = 0, attempted = false;
   let direction = null, since = 0, slid = 0;
   // The finger takes the floating thing from afar, where it stands now, so it never jumps.
@@ -77,6 +77,7 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       player.scanProgress = Math.min(1, elapsed / tuning.lockMs);
       if (!candidate || elapsed < tuning.lockMs || attempted) return;
       attempted = true;
+      inspect(candidate); // (the hologram panel, S430: before the lift, so a thing that cannot be lifted is still looked at)
       if (!force.begin(source(candidate))) return;
       clear(); origin = cursor;
       grip(cursor.x, cursor.y);

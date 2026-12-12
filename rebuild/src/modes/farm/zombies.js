@@ -10,6 +10,7 @@ import { createHordeView } from '../../kit/horde-view.js';
 import { makeBurst } from '../../kit/zombie.js';
 import { buildingsOf, hurt } from '../../core/damage.js';
 import { TUNING } from './tuning.js';
+import { zombieFacts } from '../../kit/site/inspect.js';
 
 const Z = TUNING.zombies;
 
@@ -45,6 +46,11 @@ export function createZombies(scene, s, camera = () => null) {
     // The zombies the turret can shoot: up and walking in the open, each with its model (a tap on it picks it).
     targets: () => horde.zombies.filter(z => z.state === 'walking' && horde.shown(z))
       .map(z => ({ x: z.x, z: z.z, r: z.r, kind: z.kind, node: view.models.get(z) ?? null, hit: () => horde.hit(z) })),
+    // What the hologram panel says about the zombie drawn by this node (S430), or null when it is not one of these.
+    facts(node) {
+      const z = horde.zombies.find(one => view.models.get(one) === node);
+      return z ? zombieFacts({ kind: z.kind, hp: z.hp, maxHp: Z.types[z.kind]?.hp ?? z.hp }) : null;
+    },
     update(dtMs) {
       const ship = s.flight?.state === 'flying' ? { x: s.ship.position.x, z: s.ship.position.z } : null;
       const away = [s.player.position, s.ship.position].map(p => ({ x: p.x, z: p.z }));

@@ -20,6 +20,8 @@ import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
 import { zoomRange } from '../zoom-levels.js';
+import { createHologram } from '../controls/hologram.js';
+import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
 import { areaOf } from '../controls/areas.js';
@@ -148,6 +150,10 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
+  // The hologram panel (S430): what the scanner locks on, if anything can say what it is (a chicken here; a place adds its own).
+  s.inspectors = [node => chickenOf(s, node)];
+  s.hologram = ui ? createHologram({ ui, scene, camera: () => follow.camera, held: () => s.player.forceTarget }) : null;
+  if (s.hologram) cleanup?.(() => s.hologram.close());
   s.scannerStick = createSiteScanner(scene, s, s.forceStick);
   // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).
   const jk = s.jeepKit;
@@ -175,6 +181,7 @@ export function updateSite(s, follow, dtMs) {
   s.gunStick?.update();
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);
+  s.hologram?.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
   s.tractor.update(dtMs);
@@ -216,4 +223,10 @@ function siteMood(s, save) {
   const amount = s.aboard ? (s.flight.moving ? 1 : 0) : vehicle ? (s.jeepKit.pilot.walking ? 1 : 0)
     : w.jetting || w.boost > 0 ? PACE.jet : w.walking ? ((s.player.pace ?? 1) >= PACE.runAt ? PACE.run : PACE.walk) : 0;
   return { ...zoomRange(save, group), amount, keep };
+}
+
+// What the hologram panel says about a chicken node (one in the pen, walking with him, on the jeep's gun), or null.
+function chickenOf(s, node) {
+  const hen = node.who != null && (s.save.chickens ?? []).find(c => c.id === node.who);
+  return hen ? chickenFacts(hen) : null;
 }

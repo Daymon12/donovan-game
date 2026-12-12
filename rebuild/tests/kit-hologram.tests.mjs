@@ -1,0 +1,73 @@
+// The hologram panel (S430, src/kit/controls/hologram.js): opened on what the scanner locks, it shows HOLOGRAM and an X, a turning view
+// of the thing you can drag, DRAG TO ROTATE, its name and its facts; the X closes it, and a new lock shows the new thing.
+import fixture from './helpers/fixture.cjs';
+import { install as installDom, fire } from './helpers/fake-dom.mjs';
+import { install as installBabylon } from './helpers/fake-babylon.mjs';
+const { run, assert } = fixture;
+installDom(); installBabylon();
+const { createHologram, HOLO } = await import('../src/kit/controls/hologram.js');
+
+const find = (node, cls) => node.className?.split?.(' ').includes(cls) ? node : node.children?.map(c => find(c, cls)).find(Boolean);
+const texts = node => [node.textContent, ...(node.children ?? []).flatMap(texts)].filter(Boolean);
+function world() {
+  const ui = document.getElementById('ui'), scene = new BABYLON.Scene({}), main = { name: 'main' };
+  ui.children.slice().forEach(c => c.remove()); // (a fresh screen for each test)
+  scene.activeCamera = main; scene.activeCameras = [];
+  scene.onAfterRenderObservable = { fns: [], add(fn) { this.fns.push(fn); return fn; }, remove(fn) { this.fns = this.fns.filter(f => f !== fn); },
+    notify() { this.fns.forEach(f => f()); } };
+  const hen = new BABYLON.TransformNode('hen', scene); hen.position.set(100, 0, 50);
+  const held = { node: null };
+  return { ui, scene, main, hen, held, holo: createHologram({ ui, scene, camera: () => main, held: () => held.node }) };
+}
+const facts = { title: 'SOLDIER CHICKEN', rows: [['RANK', '★★★★'], ['JOB', 'SOLDIER']] };
+
+run({
+  'a lock opens the panel: HOLOGRAM, the turning view, DRAG TO ROTATE, its name and facts': () => {
+    const w = world();
+    w.holo.open(w.hen, facts);
+    const panel = find(w.ui, 'holo');
+    assert.ok(panel && w.holo.isOpen);
+    const words = texts(panel);
+    for (const word of ['HOLOGRAM', 'DRAG TO ROTATE', 'SOLDIER CHICKEN', 'RANK', '★★★★', 'JOB', 'SOLDIER']) assert.ok(words.includes(word), word);
+    assert.ok(find(panel, 'holo-view'));
+    assert.deepEqual(w.scene.activeCameras.map(c => c.name), ['main', 'holo-camera'], 'a second camera shows it in the window');
+    assert.equal(w.scene.cameraToUseForPointers, w.main, 'fingers still go to the game camera');
+    w.scene.activeCamera = w.scene.activeCameras[1]; w.scene.onAfterRenderObservable.notify();
+    assert.equal(w.scene.activeCamera, w.main, 'after each frame the game camera is the active one again');
+  },
+  'the view turns by itself, a drag turns it by hand, and it stays on the thing': () => {
+    const w = world();
+    w.holo.open(w.hen, facts);
+    const cam = w.scene.activeCameras[1], a0 = cam.alpha;
+    w.holo.update(1000);
+    assert.ok(cam.alpha > a0, 'it turns slowly by itself');
+    const view = find(w.ui, 'holo-view'), a1 = cam.alpha;
+    fire(view, 'pointerdown', { clientX: 100, clientY: 50, pointerId: 3 });
+    fire(view, 'pointermove', { clientX: 160, clientY: 50, pointerId: 3 });
+    assert.ok(Math.abs(cam.alpha - a1 - 60 * HOLO.drag) < 1e-9, 'a drag right turns it');
+    fire(view, 'pointerup', { clientX: 160, clientY: 50, pointerId: 3 });
+    w.hen.position.x = 300; w.holo.update(16);
+    assert.equal(cam.target.x, 300, 'it follows the thing as it moves');
+  },
+  'lifting it swaps its model for a held copy: the view follows the copy; a thing that is just gone closes the panel': () => {
+    const w = world();
+    w.holo.open(w.hen, facts);
+    const copy = new BABYLON.TransformNode('held', w.scene); copy.position.set(500, 40, 0);
+    w.held.node = copy; w.hen.isDisposed = () => true; w.holo.update(16);
+    assert.ok(w.holo.isOpen); assert.equal(w.scene.activeCameras[1].target.x, 500);
+    copy.isDisposed = () => true; w.held.node = null; w.holo.update(16);
+    assert.ok(!w.holo.isOpen);
+  },
+  'a tap on the panel closes it, the second camera goes, and a new lock shows the new thing': () => {
+    const w = world();
+    w.holo.open(w.hen, facts);
+    fire(find(w.ui, 'holo'), 'pointerup', { stopPropagation() {} });
+    assert.ok(!find(w.ui, 'holo') && !w.holo.isOpen);
+    assert.deepEqual(w.scene.activeCameras, [], 'back to the game camera alone');
+    w.holo.open(w.hen, facts);
+    w.holo.open(w.hen, { title: 'ZOMBIE BOSS', rows: [['DANGER', 'EXTREME']] });
+    const panels = w.ui.children.filter(c => c.className === 'holo');
+    assert.equal(panels.length, 1, 'one panel');
+    assert.ok(texts(panels[0]).includes('ZOMBIE BOSS') && !texts(panels[0]).includes('SOLDIER CHICKEN'));
+  },
+});

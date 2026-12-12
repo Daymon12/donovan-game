@@ -69,6 +69,16 @@ run({
     w.stick.move(200, 0); w.stick.up();
     assert.deepEqual(w.counts(), { starts: 1, moves: 1, drops: 1 });
   },
+  'a lock shows what it locked on (the hologram, S430), even something the Force cannot lift (a zombie)': () => {
+    const player = { position: { x: 0, z: 0 }, rotation: { y: 0 } }, zombie = { kind: 'zombie-boss', position: { x: 0, z: 100 } };
+    const looked = [], force = { active: false, begin: () => false, steer() {}, drop() {} };
+    const stick = createScannerStick({ player, force, forceStick: {}, ready: () => true, view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }),
+      target: () => zombie, point: (d, n) => n?.position ?? d, anchor: () => null, inspect: n => looked.push(n) });
+    stick.down(0, 0); stick.update(750);
+    assert.deepEqual(looked, [zombie]);
+    assert.equal(force.active, false, 'looked at, not lifted');
+    stick.update(500); assert.equal(looked.length, 1, 'once per lock');
+  },
   'changing or losing the target resets the lock; release cancels aiming': () => {
     const w = setup(); w.stick.down(0, 0); w.stick.update(600);
     w.pick(null); w.stick.update(100); assert.equal(w.player.scanProgress, 0);

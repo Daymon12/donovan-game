@@ -2,6 +2,7 @@
 import { can, membersOf } from '../../core/groups.js';
 import { createScannerStick, scanTarget, SCAN } from '../controls/scanner-stick.js';
 import { cameraAxes } from '../controls/stick.js';
+import { thingFacts } from './inspect.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
 
@@ -22,7 +23,7 @@ export function createSiteScanner(scene, s, forceStick) {
   // While he drives, the Force reaches anything but a vehicle (SPEC: from the jeep or the tractor, on anything but a vehicle).
   const driving = () => !!(s.jeepKit?.driving || s.tractor?.driving);
   const eligible = node => node !== player && !node.isDescendantOf(player) && node.kind && !(driving() && membersOf('vehicle').includes(node.kind)) &&
-    (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind]);
+    (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind] || membersOf('enemy').includes(node.kind)); // (zombies: a look)
   return createScannerStick({
     player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
     // Where the held thing stands on the floor, in the same canvas pixels the fingers use, so the grip starts on it.
@@ -38,6 +39,11 @@ export function createSiteScanner(scene, s, forceStick) {
     screen: () => {
       const canvas = scene.getEngine?.().getRenderingCanvas?.();
       return canvas ? { w: canvas.clientWidth, h: canvas.clientHeight } : null;
+    },
+    // A lock on something that can say what it is opens the hologram panel (S430); a zombie is looked at, never lifted.
+    inspect: node => {
+      const facts = s.inspectors?.map(f => f(node)).find(Boolean) ?? thingFacts(node); // (anything scanned has a panel, S431)
+      s.hologram?.open(node, facts);
     },
     source: node => {
       const id = node === s.ship ? 'ship' : Object.keys(s.rooms).find(key => s.rooms[key] === node);

@@ -111,6 +111,10 @@ Touching a thing makes it glow.
   yielding immediately to movement or actions.
 - The kid carries named wave, idle, walk, run and scan skeletal clips (the walk and run are the owner's Mixamo clips); a light push on the left stick walks him, a strong one runs him, and in between the walk blends smoothly into the run with their steps kept in time; standing, he idles; ordinary controls keep their carry, point and flight poses.
 - The player's jetpack fires two blue flames, one under each of its two tanks, each angled a little back, away from his body; they flicker, sputter and switch off together.
+- When the scanner locks onto anything, a hologram panel opens at the right of the screen, in words: HOLOGRAM along its top, a window
+  with a live turning view of the thing (drag it to turn it by hand), DRAG TO ROTATE, its name and framed rows of facts. A chicken
+  shows its rank (stars), job, school and age; a zombie its health bar and danger; anything else (the jeep, the ship, a crate) its
+  type and what it can do. Zombies can be locked to look at, never lifted. A tap on the panel closes it; a new lock shows the new thing.
 - While the Force holds an object, the scanner lens pulses cyan and a thin blue beam connects it to a blue marker on the object; it fades on release.
 - With empty hands the wrist scanner is equipped by default: press the right thumbstick and aim while moving; a visible target held in aim for 750 ms locks it, and the same finger then holds it remotely: it follows the finger's slide anywhere on the screen, 1:1 and at once, with no top speed, stops when the finger stops; a finger held at the screen's edge keeps pushing it that way like a thumbstick, faster nearer the edge; it lands where it is when the finger lifts. A new touch on the right stick while it floats grips it the same way; a quick still tap turns it. The laser tip immediately becomes thicker and brighter on a lockable object; its ring tightens during lock-on. Moving off the target clears the thick tip and resets the lock; releasing before lock cancels. Arrow keys aim on a keyboard.
 | Thing | Tap | Double tap | Hold |
