@@ -7,7 +7,8 @@
 //   targets: where the jeep's practice targets stand; addOns(s): the place's own extras, each with update(dtMs) (the station's doors);
 //   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216);
 //   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks and the
-//   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243); placed: the buildings placed on its land
+//   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243); map: { points, model }, a place made in Blender, its
+//   ground drawn as modelled and cut on the grid's squares (terrain-ground.js, S397); placed: the buildings placed on its land
 //   (placed.js: chicken planet's barn and what it builds, S309); bench: what else the dock's workbench builds there (the barn, S325);
 //   vehicleRoom(x, z, heading, box): whether the jeep's body has room there among a planet's trees (S337).
 // Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
@@ -101,7 +102,7 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
   s.storages = createStorages(scene, s, game); // (S230)
   // (a place made in Blender: its map's points, S397; else a planet's painted squares, S243)
-  s.ground = s.landMap ? createTerrainGround(scene, s, s.landGrid, s.landMap) : s.landGrid ? createGround(scene, s, s.landGrid) : null;
+  s.ground = s.landMap ? createTerrainGround(scene, s, s.landGrid, s.landMap.points, s.landMap.model) : s.landGrid ? createGround(scene, s, s.landGrid) : null;
   if (s.ground) s.blockers.surface(s.ground.surface); // (he walks up and down the ground's layers, S373)
   s.standing = createStanding(s); // (what stands on the ground's layers rides up them, S373)
   s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.trailer.node], () => s.followers?.nodes(), () => s.pen?.nodes());

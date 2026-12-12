@@ -78,6 +78,7 @@ const FILES = [
   'src/kit/site/flight.js',
   'src/kit/site/flock.js',
   'src/kit/site/follower.js',
+  'src/kit/site/ground-mesh.js',
   'src/kit/site/ground.js',
   'src/kit/site/hatch.js',
   'src/kit/site/inspection.js',
@@ -102,7 +103,6 @@ const FILES = [
   'src/kit/site/taps.js',
   'src/kit/site/targets.js',
   'src/kit/site/terrain-ground.js',
-  'src/kit/site/terrain-view.js',
   'src/kit/site/terrain.js',
   'src/kit/site/touch.js',
   'src/kit/site/tractor.js',
@@ -147,6 +147,7 @@ const FILES = [
   'assets/icons/icon-180.png',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
+  'assets/maps/chicken-planet-ground.bin',
   'assets/maps/chicken-planet.bin',
   'manifest.webmanifest',
 ];

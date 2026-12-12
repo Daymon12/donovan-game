@@ -1,6 +1,7 @@
 // Tests a map's land as points (S397, S405, G31, G33): reading the Blender export (src/kit/site/terrain.js), heights, cutting one
-// layer at a time, no-cut points, building on tan only and planting on brown only, saving cuts; drawing it in chunks
-// (src/kit/site/terrain-view.js); and the real exported map (assets/maps/chicken-planet.bin).
+// layer at a time, no-cut points, building on tan only and planting on brown only, saving cuts; drawing the ground model
+// exactly as modelled (src/kit/site/ground-mesh.js), the map's ground (src/kit/site/terrain-ground.js); and the real exported
+// map and ground model (assets/maps/chicken-planet.bin, chicken-planet-ground.bin).
 import { readFileSync } from 'node:fs';
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
@@ -8,7 +9,13 @@ import { install as installBabylon } from './helpers/fake-babylon.mjs';
 const { run, assert } = fixture;
 installBabylon();
 const T = await import('../src/kit/site/terrain.js');
-const { createTerrainView, chunkArrays, chunksOf } = await import('../src/kit/site/terrain-view.js');
+const { readGround, packGround, chunkArrays, createGroundMesh } = await import('../src/kit/site/ground-mesh.js');
+// A made-up ground model: two squares (20 across, named by their middles 1,1 and 2,1), two triangles each, grass coloured.
+const model = () => [[1, 1], [2, 1]].flatMap(([si, sj]) => {
+  const x0 = si * 20 - 10, x1 = x0 + 20, z0 = sj * 20 - 10, z1 = z0 + 20;
+  return [[x0, 10, z0, x1, 10, z0, x1, 10, z1], [x0, 10, z0, x1, 10, z1, x0, 10, z1]]
+    .map(corners => ({ corners, colour: [10, 200, 30], never: 0, si, sj }));
+});
 const { TUNING } = await import('../src/kit/site/tuning.js');
 const { createTerrainGround } = await import('../src/kit/site/terrain-ground.js');
 const { TIPS, chooseTip } = await import('../src/core/ground.js');
@@ -105,44 +112,49 @@ run({
     assert.strictEqual(T.surfaceAt(again, at(again, 20, 20)), 'tan');
     assert.strictEqual(T.surfaceAt(again, at(again, 60, 30)), 'water');
   },
-  'the ground draws in chunks, each point in its colour, and a cut redraws only its chunks': () => {
-    const map = makeMap(), arrays = chunkArrays(map, 0, 0, 6, 6);
-    assert.strictEqual(arrays.positions.length / 3, 49);
-    assert.strictEqual(arrays.indices.length, 6 * 6 * 6);
-    const scene = new BABYLON.Scene(new BABYLON.Engine());
-    const view = createTerrainView(scene, map);
-    assert.strictEqual(view.meshes.size, 1);
-    const before = view.meshes.get('0,0');
-    view.refresh(T.cutShape(map, square(20, 20, 20, 20), 'tan'));
-    assert.ok(before.disposed && view.meshes.get('0,0') !== before);
+  'a ground model reads back, draws its triangles as modelled, and a cut square is drawn sunk in place of its piece (ground-mesh.js)': () => {
+    const ground = readGround(packGround(model())), scene = new BABYLON.Scene(new BABYLON.Engine());
+    assert.strictEqual(ground.count, 4);
+    assert.deepStrictEqual([...ground.colours.slice(0, 3)], [10, 200, 30]);
+    const arrays = chunkArrays(ground, [0, 1, 2, 3], new Map(), 20);
+    assert.strictEqual(arrays.positions.length, 4 * 9, 'every triangle as modelled');
+    const dug = { top: 0, rim: 10, colour: '#c9a46b' }, cutAt = (si, sj) => (si === 1 && sj === 1 ? dug : null);
+    const sunk = chunkArrays(ground, [0, 1, 2, 3], new Map([['1,1', dug]]), 20, cutAt);
+    assert.strictEqual(sunk.positions.length, 2 * 9 + 5 * 6 * 3, 'its square\'s two triangles out; its floor and four dirt walls in');
+    const both = { top: 0, rim: 10, colour: '#c9a46b' }, two = new Map([['1,1', both], ['2,1', both]]);
+    const side = chunkArrays(ground, [0, 1, 2, 3], two, 20, (si, sj) => two.get(`${si},${sj}`) ?? null);
+    assert.strictEqual(side.positions.length, 2 * (1 + 3) * 6 * 3, 'no wall between two squares cut as deep');
+    let cut = null;
+    const view = createGroundMesh(scene, ground, { size: 20, cutOf: (si, sj) => (si === 1 && sj === 1 ? cut : null) });
+    const before = [...view.meshes.values()][0];
+    assert.ok(before.isGround, 'a tap on it walks him there');
+    cut = { top: 0, colour: '#c9a46b' };
+    view.refresh([[1, 1]]);
+    assert.ok(before.disposed && [...view.meshes.values()][0] !== before, 'its chunk drawn again');
     view.dispose();
-    assert.strictEqual(view.meshes.size, 0);
-  },
-  'a point on a chunk edge is drawn in both chunks beside it': () => {
-    const C = TUNING.terrain.chunk, map = { cols: C * 2 + 1, rows: C + 1 };
-    assert.deepStrictEqual(chunksOf(map, C), [[1, 0], [0, 0]]);
-    assert.deepStrictEqual(chunksOf(map, 1), [[0, 0]]);
+    assert.throws(() => readGround(new ArrayBuffer(8)), /not a ground/);
   },
   'the map\'s ground cuts the square under the shovel one layer, keeps it in the place, and builds only on tan (terrain-ground.js)': () => {
     const map = makeMap(), station = { open: true }, save = { player: 'p', shovelTip: 'tan' };
-    const grid = { size: 20, square: (x, z) => ({ i: Math.floor(x / 20), j: Math.floor(z / 20) }),
-      middle: (i, j) => ({ x: i * 20 + 10, z: j * 20 + 10 }), paintable: () => true };
-    const scene = new BABYLON.Scene(new BABYLON.Engine());
-    const ground = createTerrainGround(scene, { save, station }, grid, map);
-    assert.strictEqual(ground.colourAt({ x: 30, z: 30 }), 'green');
-    assert.ok(ground.brush({ x: 30, z: 30 }), 'grass cut to brown');
-    assert.strictEqual(ground.colourAt({ x: 30, z: 30 }), 'brown');
+    const grid = { size: 20, square: (x, z) => ({ i: Math.round(x / 20), j: Math.round(z / 20) }),
+      middle: (i, j) => ({ x: i * 20, z: j * 20 }), paintable: () => true };
+    const scene = new BABYLON.Scene(new BABYLON.Engine()), model$ = () => readGround(packGround(model()));
+    const ground = createTerrainGround(scene, { save, station }, grid, map, model$());
+    assert.strictEqual(ground.colourAt({ x: 20, z: 20 }), 'green');
+    assert.ok(ground.brush({ x: 20, z: 20 }), 'grass cut to brown');
+    assert.strictEqual(ground.colourAt({ x: 20, z: 20 }), 'brown');
     assert.ok(Object.keys(station.cuts).length >= 4, 'kept in the place');
-    assert.ok(ground.plantable({ x: 30, z: 30 }));
-    assert.ok(!ground.dirt({ x: 30, z: 30, w: 18, d: 18 }), 'not yet tan');
-    ground.brush({ x: 30, z: 30 });
-    assert.ok(ground.dirt({ x: 30, z: 30, w: 18, d: 18 }), 'cut to tan: a building fits');
-    assert.ok(ground.heightAt(30, 30) < 1);
-    assert.ok(!ground.brush({ x: 50, z: 30 }) || ground.colourAt({ x: 60, z: 30 }) === 'water', 'the river never changes');
+    assert.ok(ground.plantable({ x: 20, z: 20 }));
+    assert.ok(!ground.dirt({ x: 20, z: 20, w: 18, d: 18 }), 'not yet tan');
+    ground.brush({ x: 20, z: 20 });
+    assert.ok(ground.dirt({ x: 20, z: 20, w: 18, d: 18 }), 'cut to tan: a building fits');
+    assert.ok(ground.heightAt(20, 20) < 1);
+    ground.brush({ x: 60, z: 30 });
+    assert.strictEqual(ground.colourAt({ x: 60, z: 30 }), 'water', 'the river never changes, even in a square that is cut');
     assert.deepStrictEqual(TIPS, ['tan', 'brown'], 'the shovel only cuts: no grass or grey to lay (S407)');
     assert.ok(!chooseTip(save, 'green') && !chooseTip(save, 'grey'));
-    const again = createTerrainGround(scene, { save, station }, grid, makeMap());
-    assert.strictEqual(again.colourAt({ x: 30, z: 30 }), 'tan', 'the cuts come back on the next visit');
+    const again = createTerrainGround(scene, { save, station }, grid, makeMap(), model$());
+    assert.strictEqual(again.colourAt({ x: 20, z: 20 }), 'tan', 'the cuts come back on the next visit');
     const stroke = again.stroke('brown');
     stroke.over({ x: 10, z: 10 });
     stroke.end();
@@ -159,5 +171,12 @@ run({
     const seen = new Set();
     for (let p = 0; p < map.cols * map.rows; p++) seen.add(T.surfaceAt(map, p));
     for (const kind of ['tan', 'brown', 'green', 'water']) assert.ok(seen.has(kind), kind);
+    const model = readFileSync(new URL('../assets/maps/chicken-planet-ground.bin', import.meta.url));
+    const ground = readGround(model.buffer.slice(model.byteOffset, model.byteOffset + model.length));
+    assert.ok(ground.count > 1000, 'the ground model is there, split on the squares');
+    for (let t = 0; t < ground.count; t += 997) { // (each triangle lies in the square it names)
+      const xs = [0, 3, 6].map(k => ground.corners[9 * t + k]), zs = [2, 5, 8].map(k => ground.corners[9 * t + k]);
+      assert.ok(xs.every(x => Math.abs(x - ground.si[t] * 60) <= 30.01) && zs.every(z => Math.abs(z - ground.sj[t] * 60) <= 30.01), `triangle ${t}`);
+    }
   },
 });
