@@ -101,7 +101,7 @@ Touching a thing makes it glow.
 ### On foot
 - Military chickens wear a faceted olive helmet with a dark rim and a light badge.
 - The on-foot player is the kid (made in Blender, kid.blend): brown hair, tan short-sleeved shirt and shorts, brown boots and a
-  jetpack with two grey tanks, a clear dome helmet (a part of its own, fitted round his head) and the explorer's wrist scanner with its lit screen on his left forearm, the scanner's beam coming out of that blue screen; he is rigged; on arrival he faces the camera and waves once,
+  jetpack with two grey tanks, a clear dome helmet (a part of its own, fitted round his head; its glass a light blue bubble with a shine, plainly seen) and the explorer's wrist scanner with its lit screen on his left forearm, the scanner's beam coming out of the round blue lens at its front; he is rigged; on arrival he faces the camera and waves once,
   yielding immediately to movement or actions.
 - The kid carries named wave, idle, walk, run and scan skeletal clips (the walk and run are the owner's Mixamo clips); a light push on the left stick walks him, a strong one runs him, and in between the walk blends smoothly into the run with their steps kept in time; standing, he idles; ordinary controls keep their carry, point and flight poses.
 - The player's jetpack fires two blue flames, one under each of its two tanks; they flicker, sputter and switch off together.

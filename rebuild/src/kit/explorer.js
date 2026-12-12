@@ -9,6 +9,8 @@ const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Kid_Walk', 
 const MOVES = [CLIPS.idle, CLIPS.walk, CLIPS.run];
 // The walk turns into the run as the push on the stick goes from runFrom to runAt of his top pace (S422); fadeMs: how long a
 // change of clip takes to blend in, so he never snaps from one to another.
+// The helmet's glass (S423): see-through but plainly there, a light blue bubble with a shine and a faint glow.
+export const GLASS = Object.freeze({ alpha: 0.2, roughness: 0.25, glow: '#1d4a57' });
 export const BLEND = Object.freeze({ runFrom: 0.5, runAt: 0.9, fadeMs: 180 });
 // The kid in his file's units: from his boots' soles to the top of his hair, and the bottoms of his jetpack's two tanks
 // (up from the soles, back from his middle, out to each side; width: the flame's mouth), where person.js lights the jets.
@@ -115,6 +117,8 @@ function setupExplorer(person, scene, container, state, height, fallback) {
   for (const node of nodes) if (!node.parent) node.parent = model;
   state.visual = model;
   state.jacket = person.jacket.diffuseColor.toHexString();
+  const glass = container.materials.find(mat => mat.name === 'Explorer | Clear helmet dome');
+  if (glass) Object.assign(glass, { alpha: GLASS.alpha, roughness: GLASS.roughness, emissiveColor: BABYLON.Color3.FromHexString(GLASS.glow) });
   state.shirt = container.materials.find(mat => mat.name.startsWith('Explorer | Dusty blue shirt'));
   for (const mesh of fallback) mesh.setEnabled(false);
   const wave = state.groups.find(group => group.name === CLIPS.wave);

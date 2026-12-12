@@ -99,6 +99,16 @@ const cases = {
     assert.ok(clip('Explorer_Idle').weight > 0.99, 'standing still: he idles');
     person.dispose(); scene.dispose();
   },
+  async 'the helmet glass shows: a light blue-tinted bubble you can see, his face still clear through it (S423)'() {
+    const model = container(), glass = { name: 'Explorer | Clear helmet dome', alpha: 0.035, roughness: 0.65, emissiveColor: null };
+    model.materials.push(glass);
+    const { scene, person } = setup(async () => model);
+    await attachExplorer(person, scene, 60).ready;
+    assert.ok(glass.alpha >= 0.15 && glass.alpha <= 0.3, `seen, not milky (${glass.alpha})`);
+    assert.ok(glass.roughness < 0.4, 'a glassy shine');
+    assert.ok(glass.emissiveColor, 'a faint glow so it shows in the dark station');
+    person.dispose(); scene.dispose();
+  },
   async 'an unavailable model keeps the original player visible'() {
     const { scene, person, fallback } = setup(async () => { throw Error('offline asset missing'); });
     const explorer = attachExplorer(person, scene, 60);
