@@ -11,6 +11,7 @@ import { put } from './core/inventory.js';
 import { createSound } from './core/sound.js';
 import { addAll, FIRST, PLACES } from './shell/place-list.js';
 import { oldGameBeside } from './core/assets.js';
+import { loadMaps } from './core/maps.js';
 import { routeSpace } from './shell/travel.js';
 import { exportScene } from './core/export.js';
 import { buildShelf, shelfSpot } from './kit/shelf.js';
@@ -68,6 +69,8 @@ export function start(win = window, doc = document, { storage, oldGame = false }
 // old game beside it (S330), so the old game's doors show however the page was opened.
 if (globalThis.document?.getElementById('stage') && !globalThis.document.getElementById('smoke')) {
   const asked = new URLSearchParams(globalThis.location?.search ?? '').get('legacy') === '1';
-  (asked ? Promise.resolve(false) : oldGameBeside()).then(oldGame => { globalThis.rebuild = start(window, document, { oldGame }); });
+  // (the Blender maps are in before any place opens, S397; one that cannot load says so when its place is entered)
+  Promise.all([asked ? false : oldGameBeside(), loadMaps().catch(() => null)])
+    .then(([oldGame]) => { globalThis.rebuild = start(window, document, { oldGame }); });
   if (globalThis.navigator?.serviceWorker) globalThis.navigator.serviceWorker.register('sw.js');
 }

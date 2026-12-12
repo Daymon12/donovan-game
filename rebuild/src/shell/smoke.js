@@ -4,6 +4,7 @@
 // ("SMOKE OK" or "SMOKE FAIL") and the full report on window.smokeReport, with no text drawn on screen.
 import { PLACES, FIRST } from './place-list.js';
 import { start } from '../main.js';
+import { loadMaps } from '../core/maps.js';
 
 // count(): { scenes, ui } right now. Returns { ok, places: { name: { ok, error, left } } }.
 export function smokeAll({ places, count, names = Object.keys(PLACES), frames = 120, home = FIRST }) {
@@ -43,4 +44,4 @@ export function runPage(win = window, doc = document) {
   return report;
 }
 
-if (globalThis.document?.getElementById('smoke')) runPage();
+if (globalThis.document?.getElementById('smoke')) loadMaps().then(() => runPage()); // (the Blender maps first, as the game page)

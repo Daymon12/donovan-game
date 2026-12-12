@@ -8,6 +8,7 @@ export const { run, assert } = fixture;
 installBabylon();
 installDom();
 const station = (await import('../../src/modes/station/index.js')).default;
+await import('./maps.mjs'); // (the Blender maps, read from disk as the game loads them at start-up)
 const { TUNING } = await import('../../src/modes/station/tuning.js'); // (the site's numbers, src/kit/site/tuning.js, and the station's)
 const { spotInPen } = await import('../../src/kit/site/pen.js');
 const { gatewayAt } = await import('../../src/kit/site/dock.js');

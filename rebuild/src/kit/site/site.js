@@ -52,6 +52,7 @@ import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
 import { createStanding } from './stand.js';
 import { createGround } from './ground.js';
+import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
 import { createBuiltDocks } from './built-docks.js';
 import { createShipRings } from './ship-rings.js';
@@ -99,7 +100,8 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   s.parkingPads = createStationParkingPads(scene, s);
   s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
   s.storages = createStorages(scene, s, game); // (S230)
-  s.ground = s.landGrid ? createGround(scene, s, s.landGrid) : null; // (S243)
+  // (a place made in Blender: its map's points, S397; else a planet's painted squares, S243)
+  s.ground = s.landMap ? createTerrainGround(scene, s, s.landGrid, s.landMap) : s.landGrid ? createGround(scene, s, s.landGrid) : null;
   if (s.ground) s.blockers.surface(s.ground.surface); // (he walks up and down the ground's layers, S373)
   s.standing = createStanding(s); // (what stands on the ground's layers rides up them, S373)
   s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.trailer.node], () => s.followers?.nodes(), () => s.pen?.nodes());
@@ -118,7 +120,7 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
   const s = buildGround(scene, game, { ground, site });
-  Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, benchBuilds: options.bench ?? [] });
+  Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null, benchBuilds: options.bench ?? [] });
   s.vehicleRoom = options.vehicleRoom ?? null;
   const starter = s.ship.parts.length === 0;
   s.blockers = stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids);

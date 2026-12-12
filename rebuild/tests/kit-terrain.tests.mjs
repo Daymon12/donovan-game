@@ -10,6 +10,7 @@ installBabylon();
 const T = await import('../src/kit/site/terrain.js');
 const { createTerrainView, chunkArrays, chunksOf } = await import('../src/kit/site/terrain-view.js');
 const { TUNING } = await import('../src/kit/site/tuning.js');
+const { createTerrainGround } = await import('../src/kit/site/terrain-ground.js');
 const { KIND, NOCUT } = T;
 
 // A made-up map 7 x 7 points every 10 (x and z from 0 to 60): grass at height 10, with a brown strip (x 40), a tan corner
@@ -120,6 +121,32 @@ run({
     const C = TUNING.terrain.chunk, map = { cols: C * 2 + 1, rows: C + 1 };
     assert.deepStrictEqual(chunksOf(map, C), [[1, 0], [0, 0]]);
     assert.deepStrictEqual(chunksOf(map, 1), [[0, 0]]);
+  },
+  'the map\'s ground cuts the square under the shovel one layer, keeps it in the place, and builds only on tan (terrain-ground.js)': () => {
+    const map = makeMap(), station = { open: true }, save = { player: 'p', shovelTip: 'tan' };
+    const grid = { size: 20, square: (x, z) => ({ i: Math.floor(x / 20), j: Math.floor(z / 20) }),
+      middle: (i, j) => ({ x: i * 20 + 10, z: j * 20 + 10 }), paintable: () => true };
+    const scene = new BABYLON.Scene(new BABYLON.Engine());
+    const ground = createTerrainGround(scene, { save, station }, grid, map);
+    assert.strictEqual(ground.colourAt({ x: 30, z: 30 }), 'green');
+    assert.ok(ground.brush({ x: 30, z: 30 }), 'grass cut to brown');
+    assert.strictEqual(ground.colourAt({ x: 30, z: 30 }), 'brown');
+    assert.ok(Object.keys(station.cuts).length >= 4, 'kept in the place');
+    assert.ok(ground.plantable({ x: 30, z: 30 }));
+    assert.ok(!ground.dirt({ x: 30, z: 30, w: 18, d: 18 }), 'not yet tan');
+    ground.brush({ x: 30, z: 30 });
+    assert.ok(ground.dirt({ x: 30, z: 30, w: 18, d: 18 }), 'cut to tan: a building fits');
+    assert.ok(ground.heightAt(30, 30) < 1);
+    assert.ok(!ground.brush({ x: 50, z: 30 }) || ground.colourAt({ x: 60, z: 30 }) === 'water', 'the river never changes');
+    save.shovelTip = 'green';
+    assert.ok(!ground.brush({ x: 10, z: 50 }), 'grass is never laid by the map\'s shovel');
+    const again = createTerrainGround(scene, { save, station }, grid, makeMap());
+    assert.strictEqual(again.colourAt({ x: 30, z: 30 }), 'tan', 'the cuts come back on the next visit');
+    const stroke = again.stroke('brown');
+    stroke.over({ x: 10, z: 10 });
+    stroke.end();
+    again.dispose();
+    ground.dispose();
   },
   'the exported map: the tan yard at height 0 round the middle, a river, and grass, brown and tan all present': () => {
     const bytes = readFileSync(new URL('../assets/maps/chicken-planet.bin', import.meta.url));

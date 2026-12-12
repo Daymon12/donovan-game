@@ -20,6 +20,7 @@ const FILES = [
   'src/core/inventory.js',
   'src/core/legacy.js',
   'src/core/lists.js',
+  'src/core/maps.js',
   'src/core/members.js',
   'src/core/places.js',
   'src/core/rules.js',
@@ -100,6 +101,7 @@ const FILES = [
   'src/kit/site/storage.js',
   'src/kit/site/taps.js',
   'src/kit/site/targets.js',
+  'src/kit/site/terrain-ground.js',
   'src/kit/site/terrain-view.js',
   'src/kit/site/terrain.js',
   'src/kit/site/touch.js',
@@ -145,6 +147,7 @@ const FILES = [
   'assets/icons/icon-180.png',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',
+  'assets/maps/chicken-planet.bin',
   'manifest.webmanifest',
 ];
 

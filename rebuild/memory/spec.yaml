@@ -1079,7 +1079,7 @@ ideas:
     status: planned
     step: R6
     want: "the land is points every 20 units, each with a height and its layers (grass, brown, tan; rock, water and no-cut never cut); a cut lowers and recolours the points one layer at a time; build, plant and walk read the same points; only what was cut is saved"
-    questions: "answered 2026-12-11: dig the whole map (not paint only, patches or squares); cliffs and the waterfall stay meshes where points cannot hold them"
+    questions: "answered 2026-12-11: dig the whole map (not paint only, patches or squares); cliffs and the waterfall stay meshes where points cannot hold them; open: on the map, may the shovel still lay grass back and paint grey (grey makes fences metal, S248), or does it only cut?; built so far: core/maps.js loads the map at start-up, kit/site/terrain-ground.js is the map's ground with the painted squares' face (site option map); the farm does not use it yet: wired in, it drew right in the browser, but the farm's painting, fence and building tests (old layout, laying grass and grey) need that answer first"
     seen_when: "cut grass in the meadow: it sinks to brown, again to tan; a building fits on the tan; a river or cliff point never changes"
   - id: S406
     said: "so i kinda want to use the blender as the \"map builder\" so what is in blender is what is shown in the game. Including the space station as well, and \"space\" as well? ... Yes, farm first"

@@ -31,7 +31,7 @@ export function chunkArrays(map, i0, j0, i1, j1) {
       const a = at.get(j * map.cols + i), b = at.get(j * map.cols + i + 1);
       const c = at.get((j + 1) * map.cols + i), d = at.get((j + 1) * map.cols + i + 1);
       if ([a, b, c, d].some(v => v === undefined)) continue;
-      indices.push(a, c, b, b, c, d);
+      indices.push(a, b, c, b, d, c); // (wound to face up in Babylon's left-handed space)
     }
   }
   return { positions, colors, indices };

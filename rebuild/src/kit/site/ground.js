@@ -64,6 +64,40 @@ function drawLayers(scene, root, grid, colour) {
   };
 }
 
+// The squares on the straight way from a to b, a included, b not (so a fast stroke leaves no gaps).
+const way = (a, b) => {
+  const n = Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j)), out = [];
+  for (let k = 0; k < n; k++) out.push({ i: Math.round(a.i + (b.i - a.i) * k / n), j: Math.round(a.j + (b.j - a.j) * k / n) });
+  return out;
+};
+
+// A stroke of the shovel over grid's squares (S255): over(point, dtMs) each frame, where the shovel floats: show(square) shows the
+// square under it; once it has been carried off its first square and held still a moment (G.still), moving on paints every
+// square on its way (it is lifted out of the backpack, so the way to where it starts paints nothing); end() paints the last one
+// when it moved at all, and show(null) hides the preview. Used by the painted squares here and the map's ground (terrain-ground.js).
+export function strokeOf(grid, paint, show) {
+  let at = null, first = null, moved = false, still = 0, armed = false;
+  return {
+    over(point, dtMs = 16) {
+      const sq = grid.square(point.x, point.z), same = at && sq.i === at.i && sq.j === at.j;
+      first ??= sq;
+      if (!armed) {
+        still = same ? still + dtMs : 0;
+        armed = still >= G.still && (sq.i !== first.i || sq.j !== first.j);
+      } else if (!same) {
+        way(at, sq).forEach(paint);
+        moved = true;
+      }
+      at = sq;
+      show(sq);
+    },
+    end() {
+      if (moved && at) paint(at);
+      show(null);
+    },
+  };
+}
+
 export function createGround(scene, s, grid) {
   const { save, station } = s, root = modelRoot('painted-ground', scene), S = grid.size, L = G.layers;
   const looks = {};
@@ -95,12 +129,6 @@ export function createGround(scene, s, grid) {
     preview.position.set(at.x, Math.max(L[to], L[colour(sq.i, sq.j)]) + G.preview, at.z);
     preview.setEnabled(true);
   };
-  // The squares on the straight way from a to b, a included, b not (so a fast stroke leaves no gaps).
-  const way = (a, b) => {
-    const n = Math.max(Math.abs(b.i - a.i), Math.abs(b.j - a.j)), out = [];
-    for (let k = 0; k < n; k++) out.push({ i: Math.round(a.i + (b.i - a.i) * k / n), j: Math.round(a.j + (b.j - a.j) * k / n) });
-    return out;
-  };
   return {
     size: S,
     middle: grid.middle,
@@ -120,28 +148,7 @@ export function createGround(scene, s, grid) {
     // colour; once it has been carried off its first square and held still a moment (G.still), moving on paints every square on its way
     // (it is lifted out of the backpack, so the way to where it starts paints nothing); end() paints the last one when it moved at
     // all, and the preview goes.
-    stroke(tip) {
-      let at = null, first = null, moved = false, still = 0, armed = false;
-      return {
-        over(point, dtMs = 16) {
-          const sq = grid.square(point.x, point.z), same = at && sq.i === at.i && sq.j === at.j;
-          first ??= sq;
-          if (!armed) {
-            still = same ? still + dtMs : 0;
-            armed = still >= G.still && (sq.i !== first.i || sq.j !== first.j);
-          } else if (!same) {
-            way(at, sq).forEach(c => paint(c, tip));
-            moved = true;
-          }
-          at = sq;
-          show(sq, tip);
-        },
-        end() {
-          if (moved && at) paint(at, tip);
-          show(null);
-        },
-      };
-    },
+    stroke: tip => strokeOf(grid, sq => paint(sq, tip), sq => show(sq, tip)),
     // Every square under box ({ x, z, w, d }, its edges a hair in) is dirt.
     dirt(box) {
       const a = grid.square(box.x - box.w / 2 + 1, box.z + box.d / 2 - 1), b = grid.square(box.x + box.w / 2 - 1, box.z - box.d / 2 + 1);
@@ -149,15 +156,18 @@ export function createGround(scene, s, grid) {
       return true;
     },
     // The edge between two colours nearest point, within reach of it: { x, z, turn, metal }, or null.
-    edgeNear(point) {
-      const { i, j } = grid.square(point.x, point.z), m = grid.middle(i, j), dx = point.x - m.x, dz = point.z - m.z;
-      const across = Math.abs(dx) >= Math.abs(dz); // (the nearer side: left or right, else back or front)
-      const step = across ? Math.sign(dx) || 1 : Math.sign(dz) || 1;
-      const next = across ? colour(i + step, j) : colour(i, j - step); // (squares count towards the front: back is j - 1)
-      const edge = across ? { x: m.x + step * S / 2, z: m.z, turn: Math.PI / 2 } : { x: m.x, z: m.z + step * S / 2, turn: 0 };
-      const off = Math.hypot(point.x - edge.x, point.z - edge.z);
-      if (off > G.snap || next === colour(i, j)) return null;
-      return { ...edge, metal: next === 'grey' || colour(i, j) === 'grey' };
-    },
+    edgeNear: point => edgeOf(grid, colour, point),
   };
+}
+
+// The edge between two colours (colour(i, j) of grid's squares) nearest point, within reach of it: { x, z, turn, metal }, or null.
+export function edgeOf(grid, colour, point) {
+  const { i, j } = grid.square(point.x, point.z), m = grid.middle(i, j), dx = point.x - m.x, dz = point.z - m.z, S = grid.size;
+  const across = Math.abs(dx) >= Math.abs(dz); // (the nearer side: left or right, else back or front)
+  const step = across ? Math.sign(dx) || 1 : Math.sign(dz) || 1;
+  const next = across ? colour(i + step, j) : colour(i, j - step); // (squares count towards the front: back is j - 1)
+  const edge = across ? { x: m.x + step * S / 2, z: m.z, turn: Math.PI / 2 } : { x: m.x, z: m.z + step * S / 2, turn: 0 };
+  const off = Math.hypot(point.x - edge.x, point.z - edge.z);
+  if (off > G.snap || next === colour(i, j)) return null;
+  return { ...edge, metal: next === 'grey' || colour(i, j) === 'grey' };
 }
