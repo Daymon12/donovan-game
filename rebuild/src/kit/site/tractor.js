@@ -6,7 +6,7 @@
 // four boxes or the tractor (S220). The trailer's side stops it. Driven back down the ramp it is out. Where it is, is the save's
 // (core/tractor.js). createSiteTractor(scene, s, game, walker, jacket) gives its parts.
 import { modelRoot, place } from '../paint.js';
-import { makePerson } from '../person.js';
+import { seatedPerson } from '../person.js';
 import { createDrive, createSteering } from '../jeep.js';
 import { clearExit } from '../collide.js';
 import { parkInTrailer, outOfTrailer, placeTractor, tractorIn } from '../../core/tractor.js';
@@ -46,12 +46,10 @@ export function makeTractor(scene) {
 
 // The driver on its seat, shown only while he drives (his own size, though the tractor is scaled by k).
 function seatDriver(scene, node, k) {
-  const driver = makePerson(scene);
+  const driver = seatedPerson(scene);
   driver.parent = node;
   driver.scaling.setAll(1 / k);
   driver.position.set(0, 26.5 - driver.legs[0].position.y / k, -8);
-  driver.legs.forEach(leg => { leg.rotation.x = -1.3; });
-  driver.arms.forEach(arm => { arm.rotation.x = -1.0; });
   driver.setEnabled(false);
   driver.rider = true; // (a tap on him is a tap on the tractor, B75)
   return driver;

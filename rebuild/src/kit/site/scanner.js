@@ -1,5 +1,5 @@
 // Landing-site adapter for the scanner: existing Force lift kinds, visible targets and a world-space aim endpoint.
-import { can } from '../../core/groups.js';
+import { can, membersOf } from '../../core/groups.js';
 import { createScannerStick, scanTarget, SCAN } from '../controls/scanner-stick.js';
 import { cameraAxes } from '../controls/stick.js';
 
@@ -19,7 +19,9 @@ export function createSiteScanner(scene, s, forceStick) {
       mesh.isPickable && mesh.isEnabled() && mesh.isVisible && !mesh.isDescendantOf(player));
     return !hit?.hit || hit.pickedMesh === node || hit.pickedMesh.isDescendantOf(node);
   };
-  const eligible = node => node !== player && !node.isDescendantOf(player) && node.kind &&
+  // While he drives, the Force reaches anything but a vehicle (SPEC: from the jeep or the tractor, on anything but a vehicle).
+  const driving = () => !!(s.jeepKit?.driving || s.tractor?.driving);
+  const eligible = node => node !== player && !node.isDescendantOf(player) && node.kind && !(driving() && membersOf('vehicle').includes(node.kind)) &&
     (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind]);
   return createScannerStick({
     player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
@@ -42,7 +44,7 @@ export function createSiteScanner(scene, s, forceStick) {
       return id ? { node, kind: 'building', id } : { node, kind: node.kind };
     },
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
-      !s.jeepKit.driving && !s.tractor.driving && player.isEnabled() && player.using == null,
+      (player.isEnabled() || driving()) && player.using == null, // (from the seat too, S427)
     target: direction => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible),
     point: (direction, node) => node ? center(node) : from().add(new BABYLON.Vector3(direction.x * SCAN.range, 0, direction.z * SCAN.range)),
   });

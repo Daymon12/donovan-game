@@ -4,7 +4,7 @@
 // jeep.kind 'jeep'. createDrive() drives it like the old game: it turns toward where you point and speeds up, slowing as it
 // gets there, and stops when you let go (the same numbers; the old ones were in pixels per second, as here).
 import { modelRoot, place, glow } from './paint.js';
-import { makePerson, UNITS_PER_INCH } from './person.js';
+import { seatedPerson, UNITS_PER_INCH } from './person.js';
 import { makeHen } from './hen.js';
 
 // boost (S362): a double tap on the vehicle being driven lifts its top speed to `boost` times over boostUp ms, holds it boostHold
@@ -148,13 +148,11 @@ export function makeJeep(scene, { paint = 'green', gunner = true, chicken } = {}
     }
   }
   // The driver: a person sitting at the wheel, shown only while someone drives.
-  const driver = makePerson(scene, { jacket: '#2ec4ff' });
+  const driver = seatedPerson(scene, { jacket: '#2ec4ff' });
   driver.parent = jeep;
   driver.scaling.setAll(1 / SCALE);
   const hips = driver.legs[0].position.y;
   driver.position.set(SEAT[0], SEAT[1] + hips * (1 - 1 / SCALE), SEAT[2]);
-  driver.legs.forEach(leg => { leg.rotation.x = -1.3; }); // (sitting, knees up)
-  driver.arms.forEach(arm => { arm.rotation.x = -1.0; });
   driver.setEnabled(false);
   driver.rider = true; // (a tap on him is a tap on the jeep, kit/controls/actions.js, B75)
   jeep.driver = driver;

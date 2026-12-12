@@ -136,7 +136,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
   const tuning = { ...CAMERA, ...TUNING.camera };
   const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
-  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt });
+  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, mood: () => siteMood(s) });
   if (ui && options.origin && game.travel) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
@@ -202,4 +202,16 @@ export function updateSite(s, follow, dtMs) {
   s.player.explorer?.update(dtMs);
   s.inspection.update();
   s.departure?.update(dtMs);
+}
+
+// What the smart zoom follows (S425, kit/camera.js): flying the ship (far back, the owner's pick), driving, jetting, running at a
+// strong push (as the kid's run takes over, kit/explorer.js), walking or standing, and what the Force holds, kept in view.
+const RUN_PACE = 0.7;
+function siteMood(s) {
+  if (s.aboard) return { state: 'ship', keep: [] };
+  const held = s.player.forceTarget?.position, keep = held ? [{ x: held.x, z: held.z }] : [];
+  const w = s.walker;
+  const state = s.jeepKit.driving || s.tractor.driving ? 'drive' : w.jetting || w.boost > 0 ? 'fly'
+    : w.walking ? ((s.player.pace ?? 1) >= RUN_PACE ? 'run' : 'walk') : 'still';
+  return { state, keep };
 }

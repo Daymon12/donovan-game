@@ -9,7 +9,7 @@ globalThis.BABYLON = sandbox.module.exports;
 (async () => {
   const { createSiteScanner } = await import('../src/kit/site/scanner.js');
   const B = BABYLON;
-  function world(kind = 'crate') {
+  function world(kind = 'crate', driving = null) {
     const engine = new B.NullEngine(), scene = new B.Scene(engine);
     scene.activeCamera = new B.FreeCamera('view', new B.Vector3(0, 100, -200), scene);
     scene.activeCamera.setTarget(B.Vector3.Zero());
@@ -20,11 +20,21 @@ globalThis.BABYLON = sandbox.module.exports;
     let lifted = null;
     const force = { active: false, begin(source) { lifted = source; this.active = true; return true; } };
     const s = { player, force, save: {}, rooms: kind === 'pen' ? { pen: node } : {},
-      jeepKit: {}, tractor: {}, ship: null };
+      jeepKit: driving ? { driving: true, jeep: driving(scene) } : {}, tractor: {}, ship: null };
     const stick = createSiteScanner(scene, s, { down() {}, up() {}, move() {}, tap() {} });
     return { engine, scene, player, node, stick, lifted: () => lifted };
   }
   run({
+    'while he drives he can still use the Force: the scanner locks other things, never the vehicle he sits in (S427)': () => {
+      const w = world('crate', scene => { const j = new B.TransformNode('jeep', scene); j.kind = 'jeep'; return j; });
+      w.stick.down(0, 0); w.stick.move(90, 0); w.stick.update(750);
+      assert.equal(w.lifted()?.kind, 'crate');
+      w.scene.dispose(); w.engine.dispose();
+      const v = world('jeep', () => null);
+      v.stick.down(0, 0); v.stick.move(90, 0); v.stick.update(900);
+      assert.equal(v.lifted(), null, 'his own jeep is not locked');
+      v.scene.dispose(); v.engine.dispose();
+    },
     'a real world target locks through its visible child mesh and lifts the correct source': () => {
       const w = world(); w.stick.down(0, 0); w.stick.move(90, 0); w.stick.update(750);
       assert.equal(w.lifted()?.node, w.node); assert.equal(w.lifted()?.kind, 'crate');

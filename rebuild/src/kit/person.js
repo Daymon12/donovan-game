@@ -54,6 +54,16 @@ export function makePerson(scene, { jacket = '#2ec4ff', explorer = false } = {})
   return node;
 }
 
+// The kid sitting in a seat (the jeep's, the tractor's, the ship's cockpit, S427): knees up, hands forward on the wheel or stick;
+// seated tells kit/explorer.js to pose his legs and arms from these. Shown only while someone sits there.
+export function seatedPerson(scene, opts = {}) {
+  const person = makePerson(scene, { ...opts, explorer: true });
+  person.seated = true;
+  person.legs.forEach(leg => { leg.rotation.x = -1.3; });
+  person.arms.forEach(arm => { arm.rotation.x = -1.0; });
+  return person;
+}
+
 // One step of the walk: arms and legs swing with the distance walked (0 when standing still).
 export function swing(person, walked) {
   const a = Math.sin(walked * 0.12) * 0.6;

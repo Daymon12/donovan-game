@@ -6,7 +6,7 @@
 // same. A ship built in the ship builder keeps the block look (kit/ship/model.js).
 import { modelRoot, place, glow } from '../paint.js';
 import { hinge } from './bay.js';
-import { makePerson } from '../person.js';
+import { seatedPerson } from '../person.js';
 import { BAY_WIDTH, BAY_DEPTH, POD_EDGE, SIDE_CARGO } from '../../core/shuttle.js';
 
 // The cargo opening, as drawn at 40 to a grid square: how wide and tall (the jeep has to fit through it, S137).
@@ -294,11 +294,9 @@ export function buildHangarShip(scene, { cell = 40, drop = 24 } = {}) {
   const deck = flightDeck(scene, root, k, mat, part, { nose, jets });
 
   // The pilot: sits in the seat, seen through the glass; the station shows him while he is aboard.
-  const pilot = makePerson(scene);
+  const pilot = seatedPerson(scene);
   pilot.parent = nose;
   pilot.position.set(0, 16 * k - pilot.legs[0].position.y, (31 + SHELL.stretch) * k);
-  pilot.legs.forEach(leg => { leg.rotation.x = -1.3; });
-  pilot.arms.forEach(arm => { arm.rotation.x = -1.0; });
   pilot.setEnabled(false);
   Object.assign(root, {
     bay, canopy: lid, jets, pilot, flightDeck: deck, hinges: [bay, lid, jets],

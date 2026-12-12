@@ -160,10 +160,10 @@ function setupPoses(person, scene, state, nodes) {
 }
 
 function applyPoses(person, state) {
-  if (state.waving || (!state.air && !person.carrying && !person.pointing && person.using == null)) return;
+  if (state.waving || (!state.air && !person.seated && !person.carrying && !person.pointing && person.using == null)) return;
   const axis = BABYLON.Vector3.TransformNormal(BABYLON.Axis.X, person.getWorldMatrix()).normalize();
   for (let i = 0; i < state.limbs.length; i++) {
-    if (i > 1 && !state.air) continue;
+    if (i > 1 && !state.air && !person.seated) continue; // (legs: in the air, or sitting)
     const { node, down } = state.limbs[i];
     if (!node || !down) continue;
     const angle = (i < 2 ? person.arms[i] : person.legs[i - 2]).rotation.x;

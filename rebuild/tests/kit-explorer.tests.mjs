@@ -109,6 +109,20 @@ const cases = {
     assert.ok(glass.emissiveColor, 'a faint glow so it shows in the dark station');
     person.dispose(); scene.dispose();
   },
+  async 'every seat shows the kid, sitting: the jeep and tractor drivers and the ship pilot (S427)'() {
+    const { seatedPerson } = await import('../src/kit/person.js');
+    const { makeJeep } = await import('../src/kit/jeep.js');
+    const scene = new BABYLON.Scene({}); scene.onAfterAnimationsObservable = observable();
+    BABYLON.SceneLoader = { LoadAssetContainerAsync: async () => container() };
+    const seated = seatedPerson(scene);
+    assert.ok(seated.explorer && seated.seated, 'the kid, flagged as sitting');
+    assert.ok(seated.legs.every(l => l.rotation.x === -1.3) && seated.arms.every(a => a.rotation.x === -1), 'knees up, hands forward');
+    assert.ok(makeJeep(scene).driver.explorer, 'the jeep\'s driver is the kid');
+    const read = file => readFileSync(new URL(`../src/kit/${file}`, import.meta.url), 'utf8');
+    const src = read('site/tractor.js') + read('ship/hangar.js');
+    assert.ok(!/makePerson\(scene\)/.test(src), 'no seat draws the old figure');
+    scene.dispose();
+  },
   async 'an unavailable model keeps the original player visible'() {
     const { scene, person, fallback } = setup(async () => { throw Error('offline asset missing'); });
     const explorer = attachExplorer(person, scene, 60);

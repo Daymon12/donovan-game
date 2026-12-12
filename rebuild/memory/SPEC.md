@@ -95,6 +95,9 @@ player, space destinations. *(Giving these groups is the next clean-up; see sect
 
 Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms, and so does one finger dragged up or down in the zoom strip
 at the right edge of the screen (up zooms in); a tap or a hold there still taps or holds.
+The camera zooms by itself, gently: close while he stands still (after a moment, so a short pause does not bob it), farther as he
+walks, farther again as he runs, and wider still on the jetpack or driving; flying the ship it pulls far back to show the land.
+It pulls back enough to keep what the Force holds on screen with him. The pinch sets how close he likes it, and every state keeps that.
 A double tap on something with no double tap is a tap. A tap near a small thing (within reach) counts as on it.
 Touching a thing makes it glow.
 
@@ -149,7 +152,8 @@ Touching a thing makes it glow.
 ### The Force
 - Hold a thing: he stops and points, it floats and follows the finger, and drops where you let go.
 - A grid shows green where it can land, red where it cannot. A building or vehicle shows no emblems beside it: letting go of a drag or a push sets it down; a parking pad still has rotate (a quarter turn) and a check mark (set down).
-- He can use the Force from the jeep or the tractor while he drives it, on anything but a vehicle.
+- He can use the Force from the jeep or the tractor while he drives it, on anything but a vehicle: the right stick's scanner works from the seat.
+- Whoever sits in the jeep, the tractor or the ship's cockpit is the kid, sitting, helmet on.
 - The Force never deletes cargo and never deletes a chicken.
 - While it holds something, a finger put down in the bottom-right corner (about a quarter of the width and the bottom third of the height) brings up a second stick under it: a push moves the floating thing that way, faster further out, and letting go puts it down where it floats (never pushed, it stays floating). The arrow keys do the same on a PC.
 - While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (held cargo, a building, a vehicle or a parking pad). Held cargo keeps its orientation when redrawn or set down. R does the same on a PC.
