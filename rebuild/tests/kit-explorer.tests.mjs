@@ -1,5 +1,6 @@
 // Behaviour checks for kit/explorer.js, kit/person.js and core/assets.js: greeting, interruption, fallback and late-load disposal.
 import fixture from './helpers/fixture.cjs';
+import { readFileSync } from 'node:fs';
 import { install } from './helpers/fake-babylon.mjs';
 const { assert } = fixture;
 install();
@@ -30,14 +31,28 @@ function container() {
   return { meshes: [{ parent: null }], transformNodes: [], materials: [], animationGroups: clips,
     addAllToScene() { this.added = true; }, dispose() { this.disposed = true; } };
 }
+// The kid's file itself (S419): the clips the game plays and the bones it poses and hangs the scanner on.
+function glbJson(file) {
+  const bytes = readFileSync(new URL(`../${file}`, import.meta.url)), length = bytes.readUInt32LE(12);
+  return JSON.parse(bytes.subarray(20, 20 + length).toString('utf8'));
+}
 const cases = {
+  'the kid is the main character: rigged, with the wave, idle, walk and scan clips and the scanner on his left forearm'() {
+    const gltf = glbJson('assets/characters/kid.glb'), names = gltf.nodes.map(node => node.name);
+    for (const clip of ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Explorer_Scan'])
+      assert.ok(gltf.animations.some(a => a.name === clip), `${clip} is in kid.glb`);
+    for (const bone of ['Head', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'LeftForeArm']) assert.ok(names.includes(`mixamorig:${bone}`), bone);
+    assert.equal(gltf.skins.length, 1);
+    const emitter = gltf.nodes.findIndex(node => node.name === 'Scanner_Emitter');
+    assert.ok(gltf.nodes.find(node => node.name === 'mixamorig:LeftForeArm').children.includes(emitter), 'the scanner rides his left forearm');
+  },
   async 'the first clip faces the camera, waves once, then idles'() {
     const model = container();
     let requested;
     const { scene, person, fallback } = setup(async (_, url) => { requested = url; return model; });
     const explorer = attachExplorer(person, scene, 60);
     assert.equal(await explorer.ready, true);
-    assert.equal(requested, 'assets/characters/frontier-explorer.glb');
+    assert.equal(requested, 'assets/characters/kid.glb');
     assert.equal(fallback.enabled, false);
     explorer.update();
     assert.equal(explorer.state.current, 'Explorer_Wave');

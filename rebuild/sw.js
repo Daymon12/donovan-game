@@ -149,7 +149,7 @@ const FILES = [
   'lib/babylonjs.loaders.min.js',
   'lib/babylonjs.serializers.min.js',
   'assets/audio/wave.m4a',
-  'assets/characters/frontier-explorer.glb',
+  'assets/characters/kid.glb',
   'assets/icons/icon-180.png',
   'assets/icons/icon-192.png',
   'assets/icons/icon-512.png',

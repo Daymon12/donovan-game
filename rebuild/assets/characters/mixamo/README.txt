@@ -1,6 +1,9 @@
 MIXAMO -> BLENDER -> SPACE CHICKENS
 
 Prepared upload files
+  rebuild/assets/characters/mixamo/kid-Tpose.fbx
+    The kid (the main character, from assets/characters/kid.blend) in T-pose, one mesh, no rig: upload this
+    one and let Mixamo place its markers (chin, wrists, elbows, knees, groin; No Fingers).
   rebuild/assets/characters/mixamo/frontier-explorer-upload.fbx
     This is the current rigged explorer in neutral T-pose, ready to try uploading.
   rebuild/assets/characters/mixamo/frontier-explorer-body-Tpose.fbx

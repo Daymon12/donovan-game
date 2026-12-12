@@ -3,7 +3,7 @@ import fixture from './helpers/fixture.cjs';
 import { install } from './helpers/fake-babylon.mjs';
 const { run, assert } = fixture;
 install();
-const { makePerson, dangle } = await import('../src/kit/person.js');
+const { makePerson, dangle, HEIGHT } = await import('../src/kit/person.js');
 const { attachExplorer } = await import('../src/kit/explorer.js');
 const { createWalker } = await import('../src/kit/walker.js');
 
@@ -14,6 +14,10 @@ run({
     const [left, right] = person.jetFlames;
     assert.ok(left.position.x < 0 && right.position.x > 0);
     assert.equal(left.position.x, -right.position.x);
+    // Under the kid's own two tanks (S419): measured in kid.blend, in the player's game units.
+    const k = HEIGHT / 3.075, near = (a, b) => Math.abs(a - b) < 1e-9;
+    assert.ok(near(person.flame.position.y, 1.208 * k) && near(person.flame.position.z, -0.488 * k), 'the flames sit at the bottoms of the tanks');
+    assert.ok(near(right.position.x, 0.335 * k), 'one under each tank');
     for (const jet of person.jetFlames) {
       assert.equal(jet.parent, person.flame);
       assert.equal(jet.position.y + jet.opts.height / 2, 0, 'flame mouth stays at its nozzle when scaled');

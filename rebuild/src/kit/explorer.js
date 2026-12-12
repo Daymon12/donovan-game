@@ -1,12 +1,15 @@
-// The Blender explorer replaces only the on-foot player's drawing. Its GLB carries named skeletal clips; walking,
+// The Blender kid (S419, assets/characters/kid.blend, rigged on the explorer's bones and clips) replaces only the on-foot
+// player's drawing. Its GLB carries named skeletal clips; walking,
 // force/carry/tool poses, jet flame, skin changes and disposal still belong to the existing person and site controls.
 import { loadModel } from '../core/assets.js';
 import { createScannerEffect } from './scanner-effect.js';
-import { makeCowboyHat } from './field-hats.js';
 
-const MODEL = 'assets/characters/frontier-explorer.glb';
+const MODEL = 'assets/characters/kid.glb';
 const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Explorer_Walk_InPlace' };
-const MODEL_HEIGHT = 2.203;
+// The kid in his file's units: from his boots' soles to the top of his hair, and the bottoms of his jetpack's two tanks
+// (up from the soles, back from his middle, out to each side; width: the flame's mouth), where person.js lights the jets.
+export const KID = Object.freeze({ height: 3.075, nozzle: Object.freeze({ up: 1.208, back: 0.488, side: 0.335, width: 0.2 }) });
+const MODEL_HEIGHT = KID.height;
 
 // Turning the existing player root also makes his head face the current camera. Movement cancels the greeting.
 export function faceCamera(person, camera) {
@@ -88,8 +91,6 @@ function setupExplorer(person, scene, container, state, height, fallback) {
   if (!wave) throw Error('Explorer_Wave is missing from the character asset');
   wave.onAnimationGroupEndObservable.add(() => { state.waving = false; });
   setupPoses(person, scene, state, nodes);
-  const head = nodes.find(node => node.name === 'mixamorig:Head');
-  if (head) makeCowboyHat(scene, head);
   const emitter = nodes.find(node => node.name === 'Scanner_Emitter');
   if (emitter) state.effect = createScannerEffect(scene, () => {
     emitter.parent?.computeWorldMatrix(true);

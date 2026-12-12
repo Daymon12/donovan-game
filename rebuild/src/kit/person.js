@@ -5,7 +5,7 @@
 // the chest by whoever sets carrying. The jacket colour comes from the skin. Ported from the old src/zombie.js
 // makePerson (standing; the seated driver comes with the jeep).
 import { modelRoot, place, glow } from './paint.js';
-import { attachExplorer } from './explorer.js';
+import { attachExplorer, KID } from './explorer.js';
 
 const HIPS = 24;
 const HAIR_Y = HIPS + 30, HAIR_DIAMETER = 13.6;
@@ -32,13 +32,13 @@ export function makePerson(scene, { jacket = '#2ec4ff', explorer = false } = {})
   node.arms = [-9, 9].map(x => limb(node, scene, coat, x, HIPS + 20, 17, 4));
   node.legs = [-3.6, 3.6].map(x => limb(node, scene, pants, x, HIPS, 24, 5));
   place(M.CreateBox('pack', { width: 11, height: 17, depth: 7 }, scene), metal, node, 0, HIPS + 12, -10);
-  const packScale = HEIGHT / 2.203; // The Blender pack's two nozzle centres, converted to the player's game units.
+  const k = HEIGHT / KID.height, N = KID.nozzle; // The kid's two tank bottoms (explorer.js), converted to the player's game units.
   node.flame = new BABYLON.TransformNode('jetpack-flames', scene);
   node.flame.parent = node;
-  node.flame.position.set(0, explorer ? 1.08 * packScale : HIPS + 3.5, explorer ? -0.265 * packScale : -10);
+  node.flame.position.set(0, explorer ? N.up * k : HIPS + 3.5, explorer ? -N.back * k : -10);
   node.jetFlames = [-1, 1].map(side => {
-    const jet = M.CreateCylinder(`jet-${side}`, { diameterTop: 0.124 * packScale, diameterBottom: 0, height: 18, tessellation: 8 }, scene);
-    return place(jet, glow(scene, '#45c9ff'), node.flame, side * 0.135 * packScale, -9, 0);
+    const jet = M.CreateCylinder(`jet-${side}`, { diameterTop: N.width * k, diameterBottom: 0, height: 18, tessellation: 8 }, scene);
+    return place(jet, glow(scene, '#45c9ff'), node.flame, side * N.side * k, -9, 0);
   });
   node.flame.setEnabled(false);
   node.jacket = coat;

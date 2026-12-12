@@ -100,10 +100,11 @@ Touching a thing makes it glow.
 
 ### On foot
 - Military chickens wear a faceted olive helmet with a dark rim and a light badge.
-- The on-foot player uses the rigged frontier explorer with a cowboy hat inside his dome helmet, a jetpack and a wrist scanner with a lit display,
-  buttons and forward emitter; on arrival he faces the camera and waves once, yielding immediately to movement or actions.
-- The explorer asset carries named wave, idle, walk and scan skeletal clips; ordinary controls keep their carry, point and flight poses.
-- The player's jetpack fires two blue flames, aligned under its two nozzles; they flicker, sputter and switch off together.
+- The on-foot player is the kid (made in Blender, kid.blend): brown hair, tan short-sleeved shirt and shorts, brown boots and a
+  jetpack with two grey tanks; he is rigged and has a wrist scanner on his left forearm; on arrival he faces the camera and waves once,
+  yielding immediately to movement or actions.
+- The kid carries named wave, idle, walk and scan skeletal clips; ordinary controls keep their carry, point and flight poses.
+- The player's jetpack fires two blue flames, one under each of its two tanks; they flicker, sputter and switch off together.
 - While the Force holds an object, the scanner lens pulses cyan and a thin blue beam connects it to a blue marker on the object; it fades on release.
 - With empty hands the wrist scanner is equipped by default: press the right thumbstick and aim while moving; a visible target held in aim for 750 ms locks it, and the same finger then holds it remotely: it follows the finger's slide anywhere on the screen, 1:1 and at once, with no top speed, stops when the finger stops; a finger held at the screen's edge keeps pushing it that way like a thumbstick, faster nearer the edge; it lands where it is when the finger lifts. A new touch on the right stick while it floats grips it the same way; a quick still tap turns it. The laser tip immediately becomes thicker and brighter on a lockable object; its ring tightens during lock-on. Moving off the target clears the thick tip and resets the lock; releasing before lock cancels. Arrow keys aim on a keyboard.
 | Thing | Tap | Double tap | Hold |
