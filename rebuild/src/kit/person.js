@@ -9,6 +9,8 @@ import { attachExplorer, KID } from './explorer.js';
 
 const HIPS = 24;
 const HAIR_Y = HIPS + 30, HAIR_DIAMETER = 13.6;
+// How far the jet flames tip away from him (radians): out to each side, and back.
+export const JET_TILT = Object.freeze({ out: 0.3, back: 0.35 });
 export const HEIGHT = HAIR_Y + HAIR_DIAMETER / 2;
 export const UNITS_PER_INCH = HEIGHT / 68; // The standing player is 5 ft 8 in.
 const CARRY = -1.1; // (arms out in front, from the old farm)
@@ -36,9 +38,14 @@ export function makePerson(scene, { jacket = '#2ec4ff', explorer = false } = {})
   node.flame = new BABYLON.TransformNode('jetpack-flames', scene);
   node.flame.parent = node;
   node.flame.position.set(0, explorer ? N.up * k : HIPS + 3.5, explorer ? -N.back * k : -10);
+  // Each flame hangs from a pivot at its nozzle and tips out to its own side and back, away from his body (S424).
   node.jetFlames = [-1, 1].map(side => {
+    const pivot = new BABYLON.TransformNode(`jet-pivot-${side}`, scene);
+    pivot.parent = node.flame;
+    pivot.position.set(side * N.side * k, 0, 0);
+    pivot.rotation.set(JET_TILT.back, 0, side * JET_TILT.out);
     const jet = M.CreateCylinder(`jet-${side}`, { diameterTop: N.width * k, diameterBottom: 0, height: 18, tessellation: 8 }, scene);
-    return place(jet, glow(scene, '#45c9ff'), node.flame, side * N.side * k, -9, 0);
+    return place(jet, glow(scene, '#45c9ff'), pivot, 0, -9, 0);
   });
   node.flame.setEnabled(false);
   node.jacket = coat;

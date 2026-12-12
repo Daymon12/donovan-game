@@ -12,14 +12,19 @@ run({
     const scene = new BABYLON.Scene({}), person = makePerson(scene, { explorer: true });
     assert.equal(person.jetFlames.length, 2);
     const [left, right] = person.jetFlames;
-    assert.ok(left.position.x < 0 && right.position.x > 0);
-    assert.equal(left.position.x, -right.position.x);
+    const [l, r] = [left.parent, right.parent]; // (each hangs from a pivot at its nozzle, so it tilts without leaving it)
+    assert.ok(l.position.x < 0 && r.position.x > 0);
+    assert.equal(l.position.x, -r.position.x);
+    // They spray out and back, away from his body (S424): each tips outward to its own side and backward.
+    assert.ok(r.rotation.z > 0.15 && l.rotation.z < -0.15 && l.rotation.z === -r.rotation.z, 'out to the sides');
+    assert.ok(r.rotation.x > 0.15 && l.rotation.x === r.rotation.x, 'back, away from his legs');
     // Under the kid's own two tanks (S419): measured in kid.blend, in the player's game units.
     const k = HEIGHT / 3.075, near = (a, b) => Math.abs(a - b) < 1e-9;
     assert.ok(near(person.flame.position.y, 1.208 * k) && near(person.flame.position.z, -0.488 * k), 'the flames sit at the bottoms of the tanks');
-    assert.ok(near(right.position.x, 0.335 * k), 'one under each tank');
+    assert.ok(near(r.position.x, 0.335 * k), 'one under each tank');
     for (const jet of person.jetFlames) {
-      assert.equal(jet.parent, person.flame);
+      assert.equal(jet.parent.parent, person.flame);
+      assert.equal(jet.position.x, 0); assert.equal(jet.position.z, 0);
       assert.equal(jet.position.y + jet.opts.height / 2, 0, 'flame mouth stays at its nozzle when scaled');
       assert.equal(jet.material.emissiveColor.toHexString(), '#45c9ff');
     }
