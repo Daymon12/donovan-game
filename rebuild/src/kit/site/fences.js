@@ -1,6 +1,6 @@
 // Fence sections and gates on a landing site (S229, S244, S245, S248, S260, S261): the fence tool lifted with the Force lays what was
 // chosen in its backpack layer (a fence, a gate or a double gate, two squares wide) on every edge between two colours of painted ground
-// it passes over (ground.js says where): a fence a log, or 5 rocks for a metal one where the edge touches grey; a gate 2 logs, never
+// it passes over (ground.js says where): a fence a log, a metal fence 5 rocks (its own choice, S407); a gate 2 logs, never
 // touching another gate. They stand there and he walks round them; a gate swings open as he walks up to it and shuts behind him (only
 // for people: chickens that open gates come later, S263). Where they stand is the place's own (core/storage.js).
 // makeFence(scene, { metal, kind, len }) is the model; createFences(scene, s, game) draws the place's fences and lays new ones.
@@ -9,10 +9,11 @@ import { buildFence, fencesOf, GATES } from '../../core/storage.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.fence;
-export const FENCES = ['fence', ...GATES]; // (the fence tool's choices, S260)
+export const FENCES = ['fence', 'metal-fence', ...GATES]; // (the fence tool's choices, S260, S407)
 
 // A fence's posts and rails, or a gate: posts at its ends and a leaf (two for a double gate) hinged on them that swings open.
-export function makeFence(scene, { metal = false, kind = 'fence', len = T.w } = {}) {
+export function makeFence(scene, { metal: asked = false, kind: chosen = 'fence', len = T.w } = {}) {
+  const metal = asked || chosen === 'metal-fence', kind = chosen === 'metal-fence' ? 'fence' : chosen; // (a metal fence is a fence of metal)
   const node = modelRoot('fence', scene), M = BABYLON.MeshBuilder;
   const look = metal ? node.material('#aab1bb', { shine: 0.6 }) : node.material('#a8743a');
   const box = (name, w, h, d, x, y, parent = node) => place(M.CreateBox(name, { width: w, height: h, depth: d }, scene), look, parent, x, y, 0);
@@ -65,13 +66,13 @@ export function createFences(scene, s, game) {
   const spot = (point, kind) => {
     const edge = s.ground?.edgeNear(point);
     if (!edge) return null;
-    const at = { ...edge, kind, len: S() };
+    const at = { x: edge.x, z: edge.z, turn: edge.turn, kind, len: S() };
     if (kind !== 'double-gate') return at;
     const dx = Math.cos(edge.turn) * S(), dz = -Math.sin(edge.turn) * S();
     for (const k of [1, -1]) {
       const next = s.ground.edgeNear({ x: edge.x + k * dx, z: edge.z + k * dz });
       if (next && next.turn === edge.turn && Math.hypot(next.x - edge.x - k * dx, next.z - edge.z - k * dz) < 1) {
-        return { ...at, x: edge.x + k * dx / 2, z: edge.z + k * dz / 2, len: 2 * S(), metal: false };
+        return { ...at, x: edge.x + k * dx / 2, z: edge.z + k * dz / 2, len: 2 * S() };
       }
     }
     return null;

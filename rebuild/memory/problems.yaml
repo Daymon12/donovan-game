@@ -1,4 +1,4 @@
-﻿# THE PROBLEM LOG: every real problem found while building, and what now stops it coming back. The funnel learns here.
+# THE PROBLEM LOG: every real problem found while building, and what now stops it coming back. The funnel learns here.
 # Checked by tools/gate.cjs (tools/problems.cjs); shown by: node rebuild/tools/problems.cjs
 #
 # FOR CLAUDE, the moment a problem is found (a failing check for a real reason, a bug seen in the preview, a wrong

@@ -3,7 +3,7 @@
 // (src/kit/farm-buildings.js, kept in the dock's save by src/core/storage.js buildPlaced, drawn and made solid by
 // src/kit/site/placed.js); a tap on the barn opens its own white spots in front of its door: the pen (20 logs), the school and the
 // military, each built beside it the same way.
-import { run, assert, visit, touch, forceDrag, stock, bench, RULES } from './helpers/farm-world.mjs';
+import { run, assert, visit, touch, forceDrag, stock, bench, RULES, squareOf } from './helpers/farm-world.mjs';
 
 const { placedOf, logsIn } = await import('../src/core/storage.js');
 const { SHAPES } = await import('../src/kit/farm-buildings.js');
@@ -50,7 +50,7 @@ run({
   'the barn is built only on dirt: over the grass nothing is built and nothing is paid (S298)': () => {
     const world = visit(), { s } = world;
     stock(s, RULES.barnLogs);
-    forceDrag(world, bench(world, 'barn'), { x: s.plan.yard.left + 40, z: 0 }); // (half over the stream's grass)
+    forceDrag(world, bench(world, 'barn'), squareOf(s, 'green')); // (over the map's grass, S397)
     assert.equal(placedOf(s.station).length, 0);
     assert.equal(logsIn(s.station), RULES.barnLogs);
   },

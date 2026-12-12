@@ -11,6 +11,7 @@ const T = await import('../src/kit/site/terrain.js');
 const { createTerrainView, chunkArrays, chunksOf } = await import('../src/kit/site/terrain-view.js');
 const { TUNING } = await import('../src/kit/site/tuning.js');
 const { createTerrainGround } = await import('../src/kit/site/terrain-ground.js');
+const { TIPS, chooseTip } = await import('../src/core/ground.js');
 const { KIND, NOCUT } = T;
 
 // A made-up map 7 x 7 points every 10 (x and z from 0 to 60): grass at height 10, with a brown strip (x 40), a tan corner
@@ -138,8 +139,8 @@ run({
     assert.ok(ground.dirt({ x: 30, z: 30, w: 18, d: 18 }), 'cut to tan: a building fits');
     assert.ok(ground.heightAt(30, 30) < 1);
     assert.ok(!ground.brush({ x: 50, z: 30 }) || ground.colourAt({ x: 60, z: 30 }) === 'water', 'the river never changes');
-    save.shovelTip = 'green';
-    assert.ok(!ground.brush({ x: 10, z: 50 }), 'grass is never laid by the map\'s shovel');
+    assert.deepStrictEqual(TIPS, ['tan', 'brown'], 'the shovel only cuts: no grass or grey to lay (S407)');
+    assert.ok(!chooseTip(save, 'green') && !chooseTip(save, 'grey'));
     const again = createTerrainGround(scene, { save, station }, grid, makeMap());
     assert.strictEqual(again.colourAt({ x: 30, z: 30 }), 'tan', 'the cuts come back on the next visit');
     const stroke = again.stroke('brown');

@@ -38,7 +38,7 @@ export const RULES = Object.freeze({
   // A gate (S260): always wood, paid in logs; a double gate is two gates wide (owner 2026-12-04: a gate costs 2 logs).
   gateLogs: 2,
   doubleGateLogs: 4,
-  // Rock (S242, S245): a broken rock leaves this many rocks; a metal fence section (one touching grey ground) costs this many.
+  // Rock (S242, S245): a broken rock leaves this many rocks; a metal fence section costs this many.
   rocksPerRock: 2,
   metalFenceRocks: 5,
   // His backpack (S236): this many rings, one tool in each; it is his, so it goes everywhere with him.

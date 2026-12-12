@@ -279,9 +279,9 @@ const tests = {
   'metalFenceRocks: a metal fence section costs this many rocks from the place’s storages (S245)': () => {
     const save = newSave(), station = save.stations[0];
     assert.ok(buildStorage(save, station, { x: 0, z: 0 }));
-    assert.equal(buildFence(save, station, { x: 60, z: 0, metal: true }), false, 'no rocks: no metal fence');
+    assert.equal(buildFence(save, station, { x: 60, z: 0, kind: 'metal-fence' }), false, 'no rocks: no metal fence');
     storagesOf(station)[0].slots[0] = { item: 'rock', count: RULES.metalFenceRocks };
-    assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 0, metal: true }));
+    assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 0, kind: 'metal-fence' }));
     assert.deepEqual(fencesOf(station), [{ x: 60, z: 0, turn: 0, metal: true }]);
     assert.equal(storagesOf(station)[0].slots[0].count, 0);
   },

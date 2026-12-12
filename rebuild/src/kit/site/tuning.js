@@ -117,11 +117,10 @@ export const TUNING = Object.freeze({
   // The ship's turret under its nose (S295): how far forward and how far under the ship.
   turret: { nose: 120, below: 6 },
   backpack: { r: 50, pad: 34, model: 1, disc: 26, fence: 26, fenceScale: 0.9 }, // (fence: a fence choice's length on its ring, S260)
-  // Painted ground (S243): how high each layer's top stands, each a column from below the ground (tan the bottom, then brown,
-  // then grass; grey lies on the brown) and how thick the grass is over its dirt; how far above a square the one a stroke
-  // shows next floats (S255); how near an edge a fence let go has to be to snap onto it (S244), and how long (ms) a stroke
-  // holds still on a square before moving paints (S255).
-  ground: { layers: { tan: 0, brown: 6, grey: 6, green: 10 }, turf: 5, preview: 0.6, snap: 26, still: 300 },
+  // The ground's layers (S243, S405): how high each layer's top stands over tan (a cut sinks by the difference) and how thick the
+  // grass is over its dirt; how far above a square the one a stroke cuts next floats (S255); how near an edge a fence let go has
+  // to be to snap onto it (S244), and how long (ms) a stroke holds still on a square before moving cuts (S255).
+  ground: { layers: { tan: 0, brown: 6, green: 10 }, turf: 5, preview: 0.6, snap: 26, still: 300 },
   // A map's land as points (S405, terrain.js): drawn in chunks this many points across; a building fits where its points' heights
   // differ by at most flat; each point's colour varies by up to shade either way; the colours of rock and water points.
   terrain: { chunk: 32, flat: 3, shade: 0.06, rock: '#6f7378', water: '#3b8fd4' },

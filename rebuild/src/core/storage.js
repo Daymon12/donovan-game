@@ -17,7 +17,7 @@ export const storageBox = (station, i) => (storagesOf(station)[i].slots[0] ??= {
 export const itemsIn = (station, item) => (station.storages ?? []).reduce((n, s) => n + (s.slots[0]?.item === item ? s.slots[0].count : 0), 0);
 export const logsIn = station => itemsIn(station, 'log');
 
-// What a building costs at the workbench here: what it is paid in, and how many. A metal fence (one touching grey ground) is rock.
+// What a building costs at the workbench here: what it is paid in, and how many. A metal fence is rock.
 const COSTS = {
   storage: ['log', 'storageLogs'], crate: ['log', 'crateLogs'], fence: ['log', 'fenceLogs'], 'metal-fence': ['rock', 'metalFenceRocks'],
   gate: ['log', 'gateLogs'], 'double-gate': ['log', 'doubleGateLogs'],
@@ -111,14 +111,14 @@ const ends = ({ x, z, turn = 0, len }) => [1, -1].map(k => ({ x: x + k * Math.co
 export const gateTouches = (station, at) => fencesOf(station).some(f => GATES.includes(f.kind)
   && ends(f).some(a => ends(at).some(b => Math.hypot(a.x - b.x, a.z - b.z) < 1)));
 
-// Builds a fence section at { x, z, turn, kind, len } (where it may stand is the place's rule: on an edge of painted ground, S244); a
-// metal one (at.metal: it touches grey ground, S245) is paid in rock. A gate or double gate (at.kind, S260) is wood, paid in logs, and
-// never touches another gate (S261); len is how long it is, for that.
+// Builds a fence section at { x, z, turn, kind, len } (where it may stand is the place's rule: on an edge between two colours of
+// ground, S244), paid in logs; a metal one (at.kind 'metal-fence', chosen in the fence tool, S407) is paid in rock. A gate or double
+// gate (at.kind, S260) never touches another gate (S261); len is how long it is, for that.
 export function buildFence(save, station, at) {
-  const gate = GATES.includes(at.kind);
+  const gate = GATES.includes(at.kind), metal = at.kind === 'metal-fence';
   if (gate && gateTouches(station, at)) return false;
-  if (!pay(save, station, gate ? at.kind : at.metal ? 'metal-fence' : 'fence')) return false;
-  const extra = gate ? { kind: at.kind, len: at.len } : at.metal ? { metal: true } : {};
+  if (!pay(save, station, gate || metal ? at.kind : 'fence')) return false;
+  const extra = gate ? { kind: at.kind, len: at.len } : metal ? { metal: true } : {};
   fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...extra });
   return true;
 }

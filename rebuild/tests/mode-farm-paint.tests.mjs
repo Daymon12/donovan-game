@@ -1,12 +1,12 @@
 // Tests painting the ground and breaking rock on chicken planet (S242-S255): the land is squares (src/modes/farm/land.js gives the
-// grid), each grey, dark brown, tan or green (src/kit/site/ground.js draws the painted ones, src/core/ground.js keeps them); a tap on
-// the shovel in his backpack shows the four colours in its rings, a tap on him the tools again (S254); a colour held and dragged
+// grid), each dark brown, tan or green (src/kit/site/ground.js draws the cut ones, src/core/ground.js keeps them); a tap on the shovel
+// in his backpack shows its two colours, tan and brown, in its rings (it only cuts, S407), a tap on him the tools again (S254); a colour held and dragged
 // floats the shovel, the square under it shows the colour, and moving paints it and each next square on its way, until let go (S255);
-// the fence tool held the same way lays a fence on each edge where two colours meet (src/kit/site/fences.js), metal where it touches
-// grey (5 rocks) and wood otherwise (a log); the pickaxe breaks a rock into 2 rocks, swung like the axe.
+// the fence tool held the same way lays a fence on each edge where two colours meet (src/kit/site/fences.js): wood (a log), or metal
+// (5 rocks) when its metal fence is chosen (S407); the pickaxe breaks a rock into 2 rocks, swung like the axe.
 import { run, assert, lists, RULES, visit, touch, forceDrag, within, stock, steps } from './helpers/farm-world.mjs';
 
-const { shovelTip, paintOf, paintSquare, TIPS } = await import('../src/core/ground.js');
+const { shovelTip, paintOf, TIPS } = await import('../src/core/ground.js');
 const { fromBench, intoBackpack, backpackOf } = await import('../src/core/tools.js');
 const { looseOf } = await import('../src/core/home.js');
 const { TUNING: FARM } = await import('../src/modes/farm/tuning.js');
@@ -34,13 +34,15 @@ function slide(world, point, frames = 120) {
   world.s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
   steps(world.place, frames);
 }
+// Square i, j of the yard is dark brown dirt (as if dug so), for a colour edge to lay fences on.
+const brownSquare = (s, i, j) => { paintOf(s.station)[`${i},${j}`] = 'brown'; };
 const letGo = world => { world.s.actions.handle({ type: 'holdEnd', x: 5, y: 5 }); steps(world.place, 30); };const middle = (s, i, j) => s.ground.middle(i, j);
 // Grass squares that can be painted, just left of the yard.
 const grassSquares = grid => [...Array(20).keys()].flatMap(j => [-1, -2, -3].map(i => [i, j]))
   .filter(([i, j]) => grid.base(i, j) === 'green' && grid.paintable(i, j));
 
 run({
-  'the ground is tan on the yard and green round it; a tap on the shovel in his backpack shows the four colours, a tap on him the tools (S254)': () => {
+  'the ground is tan on the yard and green round it; a tap on the shovel in his backpack shows its two colours, a tap on him the tools (S254, S407)': () => {
     const world = visit(), { s, scene } = world;
     assert.equal(s.ground.colourAt(middle(s, 3, 3)), 'tan');
     assert.equal(s.ground.colourAt(middle(s, 3, -1)), 'brown', 'a ring of dark brown round the yard');
@@ -51,8 +53,9 @@ run({
     assert.deepEqual(rings(scene).map(n => n.colour), TIPS, 'the colours in the rings, the tools gone');
     assert.ok(scene.meshes.some(m => m.name === 'colour-disc' && within(m, rings(scene)[0])), 'each ring filled with its colour');
     assert.equal(scene.nodes.some(n => n.name === 'tool-axe' && rings(scene).some(r => within(n, r))), false);
-    touch(world, 'tap', rings(scene)[2], rings(scene)[2].position, 30);
-    assert.equal(rings(scene)[2].colour, TIPS[2], 'a tap on a colour does nothing but shake');
+    touch(world, 'tap', rings(scene)[1], rings(scene)[1].position, 30);
+    assert.equal(rings(scene)[1].colour, TIPS[1], 'a tap on a colour does nothing but shake');
+    assert.deepEqual(TIPS, ['tan', 'brown'], 'no grey and no grass: the shovel only cuts (S407)');
     touch(world, 'tap', s.player, s.player.position, 30);
     assert.deepEqual(rings(scene).map(n => n.colour ?? null), Array(RULES.backpackRings).fill(null), 'the tools are back');
     assert.equal(rings(scene)[1].tool?.item, 'axe');
@@ -62,7 +65,7 @@ run({
   'hold a colour and drag: the shovel floats, the square under it shows the colour, moving on paints the squares on its way; let go, it stops (S255)': () => {
     const world = visit(), { s, scene } = world, brown = colourRing(world, 'brown');
     const from = middle(s, 4, 6), to = middle(s, 4, 10);
-    for (let j = 6; j <= 10; j++) paintSquare(s.save, s.station, `4,${j}`, 'green'); // (grass, so the brown tip has something to cut)
+    for (let j = 6; j <= 10; j++) paintOf(s.station)[`4,${j}`] = 'green'; // (grass, so the brown tip has something to cut)
     touch(world, 'hold', brown, brown.position, 30);
     assert.ok(s.force.active, 'the Force holds the shovel');
     assert.equal(s.save.hands?.item, 'shovel');
@@ -99,9 +102,7 @@ run({
     assert.equal(s.ground.brush(grass), true);
     assert.equal(s.ground.brush(grass), false, 'a brown tip stops at brown');
     assert.equal(s.ground.colourAt(grass), 'brown');
-    s.save.shovelTip = 'green';
-    assert.equal(s.ground.brush(at), true, 'grass can be put back on any layer');
-    assert.equal(s.ground.colourAt(at), 'green');
+    assert.equal(s.ground.colourAt(at), 'tan', 'nothing lays grass back: it comes from a seed (S407, S408)');
   },
   'the ground steps: the tan yard lowest, a ring of brown dirt a step up, then open grass higher, then the trees; he walks up them (S373)': () => {
     const world = visit(), { s } = world, { rings } = FARM, L = KIT.ground.layers, h = sq => s.ground.heightAt(sq.x, sq.z);
@@ -136,14 +137,14 @@ run({
     if (zombie) assert.equal(zombie.position.y - s.ground.heightAt(zombie.position.x, zombie.position.z) >= -0.01, true, 'a zombie stands on it');
   },
   'a colour held still and let go paints nothing (S255)': () => {
-    const world = visit(), { s } = world, grey = colourRing(world, 'grey');
-    touch(world, 'hold', grey, grey.position, 200);
+    const world = visit(), { s } = world, tan = colourRing(world, 'tan');
+    touch(world, 'hold', tan, tan.position, 200);
     letGo(world);
     assert.deepEqual(paintOf(s.station), {});
     assert.equal(backpackOf(s.save)[0], 'shovel');
   },
   'painting costs Force: a full bar lasts 10 s of painting, like a building, then the Force lets go of the shovel (S255, S249)': () => {
-    const world = visit(), { s, place } = world, tan = colourRing(world, 'green');
+    const world = visit(), { s, place } = world, tan = colourRing(world, 'tan');
     s.save.forceLevel = 1; // (at the top level, where every player starts, it costs nothing: S264)
     touch(world, 'hold', tan, tan.position, 30);
     assert.ok(s.force.active);
@@ -158,34 +159,37 @@ run({
   },  'it never paints under a standing tree (S243)': () => {
     const world = visit(), { s } = world;
     const tree = s.plan.trees.find(t => !t.down);
-    s.save.shovelTip = 'grey';
+    s.save.shovelTip = 'tan';
     assert.equal(s.ground.brush(tree), false);
     assert.equal(s.ground.colourAt(tree), 'green');
-    assert.equal(s.ground.brush(middle(s, 2, 2)), true);
-    assert.equal(s.ground.colourAt(middle(s, 2, 2)), 'grey');
+    const [i, j] = grassSquares(s.plan.grid)[0];
+    assert.equal(s.ground.brush(middle(s, i, j)), true, 'open grass cuts');
+    assert.equal(s.ground.colourAt(middle(s, i, j)), 'brown');
   },
   'what he painted is still there when he comes back (S243, S217)': () => {
     const world = visit(), { s, save, place } = world;
-    s.save.shovelTip = 'grey';
-    s.ground.brush(middle(s, 5, 5));
+    const [i, j] = grassSquares(s.plan.grid)[0];
+    s.save.shovelTip = 'tan';
+    s.ground.brush(middle(s, i, j));
     place.exit();
     const again = visit(save);
-    assert.equal(again.s.ground.colourAt(middle(again.s, 5, 5)), 'grey');
+    assert.equal(again.s.ground.colourAt(middle(again.s, i, j)), 'brown');
   },
-  'the fence tool lifted with the Force lays a section on each colour edge it passes over; on grey it is metal and costs 5 rocks (S248, S244, S245)': () => {
+  'the metal fence lifted with the Force lays a metal section on each colour edge it passes, 5 rocks each (S248, S244, S245, S407)': () => {
     const world = visit(), { s } = world;
-    s.save.shovelTip = 'grey';
-    s.ground.brush(middle(s, 6, 9));
+    brownSquare(s, 6, 9);
     storagesOf(s.station).push({ x: -300, z: -300, turn: 0, slots: [{ item: 'rock', count: RULES.metalFenceRocks * 4 }] });
     s.station.freeStorageUsed = true;
     s.storages.refresh();
     const ring = pack(world, 'fence-tool');
+    touch(world, 'tap', ring, ring.position, 30);
+    const metal = rings(world.scene).find(n => n.fence === 'metal-fence');
     const edge = { x: middle(s, 6, 9).x - s.ground.size / 2, z: middle(s, 6, 9).z };
-    forceDrag(world, ring, { x: edge.x + 9, z: edge.z - 6 });
+    forceDrag(world, metal, { x: edge.x + 9, z: edge.z - 6 });
     const fences = fencesOf(s.station), fence = fences.find(f => f.x === edge.x && f.z === edge.z);
     assert.ok(fence?.metal, 'a metal section on the edge it was let go over');
     assert.ok(Math.abs(Math.abs(fence.turn) - Math.PI / 2) < 1e-9, 'along the edge');
-    assert.ok(fences.every(f => f.metal), 'and on every grey edge it passed, each one metal');
+    assert.ok(fences.every(f => f.metal), 'and on every edge it passed, each one metal');
     assert.equal(itemsIn(s.station, 'rock'), RULES.metalFenceRocks * (4 - fences.length), '5 rocks each');
     assert.ok(world.scene.meshes.some(m => m.name === 'fence-rail' && within(m, s.fences.nodes()[0])));
     assert.equal(s.workbench.models?.().some?.(n => n.building === 'fence') ?? false, false, 'the bench builds no fences');
@@ -193,8 +197,7 @@ run({
   'on a tan and dark brown edge it is wood and costs a log; over the middle of one colour it lays nothing (S244, S245, S248)': () => {
     const world = visit(), { s } = world;
     stock(s, 2);
-    s.save.shovelTip = 'green';
-    s.ground.brush(middle(s, 6, 9));
+    brownSquare(s, 6, 9);
     const ring = pack(world, 'fence-tool');
     forceDrag(world, ring, middle(s, 3, 9));
     assert.equal(fencesOf(s.station).length, 0, 'no edge there');
@@ -206,15 +209,14 @@ run({
     assert.equal(fence?.metal, undefined, 'wood');
     assert.equal(logsIn(s.station), 2 - fencesOf(s.station).length, 'a log each');
   },
-  'a tap on the fence tool in the backpack shows a fence, a gate and a double gate; the gate held and dragged lays gates, 2 logs each (S260)': () => {
+  'the fence tool in the backpack shows a fence, a metal fence, a gate and a double gate; a gate dragged lays gates, 2 logs each (S260)': () => {
     const world = visit(), { s, scene } = world;
     stock(s, 20);
-    s.save.shovelTip = 'green';
-    s.ground.brush(middle(s, 6, 9));
+    brownSquare(s, 6, 9);
     const ring = pack(world, 'fence-tool');
     touch(world, 'tap', ring, ring.position, 30);
-    assert.deepEqual(rings(scene).map(n => n.fence), ['fence', 'gate', 'double-gate']);
-    assert.ok(scene.meshes.some(m => m.name === 'gate-rail' && within(m, rings(scene)[1])), 'a little gate on its ring');
+    assert.deepEqual(rings(scene).map(n => n.fence), ['fence', 'metal-fence', 'gate', 'double-gate']);
+    assert.ok(scene.meshes.some(m => m.name === 'gate-rail' && within(m, rings(scene)[2])), 'a little gate on its ring');
     const gate = rings(scene).find(n => n.fence === 'gate'), edge = { x: middle(s, 6, 9).x - s.ground.size / 2, z: middle(s, 6, 9).z };
     forceDrag(world, gate, { x: edge.x + 9, z: edge.z - 6 });
     const gates = fencesOf(s.station);
@@ -225,26 +227,24 @@ run({
   'a double gate covers two edges side by side and costs doubleGateLogs; a gate never touches another, end to end or round a corner (S260, S261)': () => {
     const world = visit(), { s } = world, S = s.ground.size;
     stock(s, 20);
-    s.save.shovelTip = 'grey';
-    for (const j of [8, 9]) s.ground.brush(middle(s, 6, j));
+    for (const j of [8, 9]) brownSquare(s, 6, j);
     const left = j => ({ x: middle(s, 6, j).x - S / 2, z: middle(s, 6, j).z });
     assert.ok(s.fences.lay(left(9), null, 'double-gate'));
     const [double] = fencesOf(s.station);
     assert.equal(double.kind, 'double-gate');
     assert.equal(double.len, 2 * S);
-    assert.equal(logsIn(s.station), 20 - RULES.doubleGateLogs, 'wood, even on grey');
+    assert.equal(logsIn(s.station), 20 - RULES.doubleGateLogs, 'wood');
     assert.equal(double.metal, undefined);
     assert.equal(s.fences.lay(left(8), null, 'gate'), false, 'that edge is taken');
     const corner = { x: middle(s, 6, 9).x, z: middle(s, 6, 9).z - S / 2 }; // (the square's edge toward 6,10, round the corner from the gate)
     assert.equal(s.fences.lay(corner, null, 'gate'), false, 'no gate round the corner from a gate');
     storagesOf(s.station).push({ x: -320, z: -300, turn: 0, slots: [{ item: 'rock', count: RULES.metalFenceRocks }] });
-    assert.equal(s.fences.lay(corner, null, 'fence'), true, 'a fence may stand there (metal, on grey)');
+    assert.equal(s.fences.lay(corner, null, 'fence'), true, 'a fence may stand there');
   },
   'a gate is shut until he walks up to it: then it swings open and lets him through, and shuts behind him (S260)': () => {
     const world = visit(), { s, place } = world, S = s.ground.size;
     stock(s, 4);
-    s.save.shovelTip = 'grey';
-    s.ground.brush(middle(s, 6, 9));
+    brownSquare(s, 6, 9);
     const at = { x: middle(s, 6, 9).x - S / 2, z: middle(s, 6, 9).z };
     assert.ok(s.fences.lay(at, null, 'gate'));
     assert.equal(s.blockers.blocked(at.x, at.z), true, 'shut, it stands in the way');

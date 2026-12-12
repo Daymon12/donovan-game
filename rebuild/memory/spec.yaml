@@ -1079,18 +1079,8 @@ ideas:
     status: planned
     step: R6
     want: "the land is points every 20 units, each with a height and its layers (grass, brown, tan; rock, water and no-cut never cut); a cut lowers and recolours the points one layer at a time; build, plant and walk read the same points; only what was cut is saved"
-    questions: "answered 2026-12-11: dig the whole map (not paint only, patches or squares); cliffs and the waterfall stay meshes where points cannot hold them; open: on the map, may the shovel still lay grass back and paint grey (grey makes fences metal, S248), or does it only cut?; built so far: core/maps.js loads the map at start-up, kit/site/terrain-ground.js is the map's ground with the painted squares' face (site option map); the farm does not use it yet: wired in, it drew right in the browser, but the farm's painting, fence and building tests (old layout, laying grass and grey) need that answer first"
+    questions: "answered 2026-12-11: dig the whole map (not paint only, patches or squares); cliffs and the waterfall stay meshes where points cannot hold them; answered 2026-12-11: the shovel only cuts, no grey (built, S407); built so far: core/maps.js loads the map at start-up, kit/site/terrain-ground.js is the map's ground with the painted squares' face (site option map); the farm does not use it yet: wired in, it drew right in the browser, but the map's yard is left of and a different shape from the game's (x -900..300, z -300..480 against -510..510, -450..450), a 476-high cliff rises just right of the game's dock, and the game's zombie area falls off the map's right edge; so the yard, dock, pen, stream and zombie area must come from the map first (S406); open: where on the map do the dock, the zombie area and the stream the farmers fetch water from go?"
     seen_when: "cut grass in the meadow: it sinks to brown, again to tan; a building fits on the tan; a river or cliff point never changes"
-  - id: S407
-    said: "remove the grey and the logic around it"
-    date: 2026-12-11
-    area: farm
-    kind: rule
-    status: planned
-    step: R6
-    want: "no grey ground: the shovel has no grey, nothing lays it, and fences are never metal (the grey edge that made a fence metal and cost rocks goes, S248); the shovel only cuts (S405)"
-    questions: "answered 2026-12-11: remove the grey and the logic around it"
-    seen_when: "the shovel in his backpack offers tan and brown only; every fence is wood"
   - id: S408
     said: "For the grass, we will have a seed choice in the seed bag for grass"
     date: 2026-12-11

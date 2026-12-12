@@ -184,7 +184,7 @@ Touching a thing makes it glow.
 - Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it, and zombies can wreck it.
 - **Tools** (in a 5-ring backpack, one each, from the workbench): axe (tree → 2 logs, the square becomes grass), pickaxe (rock → 2 rocks), shovel: the ground is layers, tan at the bottom, then dark brown, then grass; a dirt tip cuts one layer down a stroke (grass → dark brown → tan), never past its own colour; grass and grey are laid on anything, fence tool (fence, gate, double gate).
 - **Painting:** hold a colour ring and drag; costs Force.
-- **Fences** sit only on a colour edge: wood (1 log), or metal next to grey (5 rocks). Gates cost 2 logs (double 4), never next to another gate, open for people, not chickens.
+- **Fences** sit only on a colour edge: wood (1 log), or metal when the fence tool's metal fence is chosen (5 rocks). Gates cost 2 logs (double 4), never next to another gate, open for people, not chickens.
 - **Building** only on dirt. The workbench builds a storage (50 logs, holds 10), an empty crate (5 logs) and the barn (50 logs). The barn builds the pen, school and military (20 logs each) and gives seed bags.
 - **Crops:** chicken hay, planted by dragging a seed bag over dirt, watered from the pen's pail (or by the stream), grows green then gold, cut with the axe into hay for the pen's trough.
 - **Chickens:** the pen has a coop, water and food; hens lay eggs and chicks hatch. Chicks carried to school learn the gate; a schooled chicken wanders inside fences (it runs off where there is none). At the barn it gets a job: farmer (straw hat: does chores) or military (army hat).

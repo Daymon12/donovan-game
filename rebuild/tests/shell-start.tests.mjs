@@ -1,4 +1,4 @@
-﻿// Tests start-up (src/main.js) with a fake Babylon and a fake page: the game loads the save and opens straight into
+// Tests start-up (src/main.js) with a fake Babylon and a fake page: the game loads the save and opens straight into
 // the station with no title screen (S2), the render loop draws it, Back with nowhere to go does not freeze, and keep()
 // writes the save (shell/place-list.js names the station first); ?reset starts over in the station (S168).
 import fixture from './helpers/fixture.cjs';

@@ -1,10 +1,10 @@
 // His tools (S237, S248): an axe, a shovel, a pickaxe and the fence tool, each a wooden handle with its head, about as long as his
 // arm. makeTool(scene, id, { tip }) gives the model, standing upright with its handle's end at its origin, so it sits in his hand, on
-// the bench or on the ground; a shovel's blade is the colour of its tip (S243, PAINT: the ground's four colours). useTool(t) is the
+// the bench or on the ground; a shovel's blade is the colour of its tip (S243, PAINT: the ground's colours). useTool(t) is the
 // swing he makes with the one in his hand (S241): up over his shoulder and down, again and again.
 import { modelRoot, place } from './paint.js';
 
-export const PAINT = Object.freeze({ tan: '#c9a46b', brown: '#6b4a2b', grey: '#8d939c', green: '#7cb850' });
+export const PAINT = Object.freeze({ tan: '#c9a46b', brown: '#6b4a2b', green: '#7cb850' });
 const HANDLE = 26;
 const HEADS = {
   axe: (box, metal) => { box('tool-head', 3, 8, 9, metal, 0, HANDLE - 4, 4); box('tool-edge', 2, 10, 2, metal, 0, HANDLE - 4, 8.5); },

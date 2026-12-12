@@ -76,3 +76,18 @@ export const bench = (world, building) => {
   if (!world.s.workbench.open) touch(world, 'tap', world.s.workbench.node);
   return world.s.workbench.models().find(n => n.building === building);
 };
+// The middle of the nearest whole grid square of the map's ground in colour (tan, brown, green, water), from near outward, that no
+// tree or rock stands on: tests ask the map where its colours are (S397) instead of knowing the old yard's layout.
+export function squareOf(s, colour, near = { x: 0, z: 0 }) {
+  const g = s.plan.grid, at = g.square(near.x, near.z), size = g.size;
+  for (let r = 0; r < 60; r++) {
+    for (let di = -r; di <= r; di++) {
+      for (const dj of [-r, r].concat(Math.abs(di) === r ? [...Array(2 * r + 1).keys()].map(k => k - r) : [])) {
+        const i = at.i + di, j = at.j + dj, m = g.middle(i, j);
+        const corners = [[-1, -1], [1, -1], [1, 1], [-1, 1], [0, 0]].map(([a, b]) => ({ x: m.x + a * (size / 2 - 1), z: m.z + b * (size / 2 - 1) }));
+        if (g.paintable(i, j) && corners.every(p => s.ground.colourAt(p) === colour)) return { ...m, i, j };
+      }
+    }
+  }
+  throw Error(`no ${colour} square near ${near.x}, ${near.z}`);
+}

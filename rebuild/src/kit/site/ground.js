@@ -2,13 +2,13 @@
 // base(i, j), paintable(i, j), span, wet(i, j), lowAt(x, z)) can be painted square by square; every square is drawn as its layer.
 // brush(point) paints the square there in his shovel's tip colour; stroke(colour) is a stroke of the shovel the Force carries (S255,
 // lift.js): the square under it shows the colour first, and moving on paints the squares on its way;
-// edgeNear(point) is where a fence snaps: the edge between two colours nearest it, metal when it touches grey (S245).
+// edgeNear(point) is where a fence snaps: the edge between two colours nearest it. The shovel only cuts (no grey, S407).
 // dirt(box) says whether every square under a floor box ({ x, z, w, d }) is dirt: tan or dark brown, the yard's, the zombie area's or
 // painted so (S298, G31: buildings are built only on dirt). createGround(scene, s, grid) gives it; dirtUnder(s, box) asks a place,
 // and footCells(s, at, w, d) cuts a footprint into the placement grid's squares (S130), each bad where it is blocked or not dirt.
 import { modelRoot, place } from '../paint.js';
 import { PAINT } from '../tools.js';
-import { cutTo, paintOf, paintSquare, shovelTip } from '../../core/ground.js';
+import { cutTo, paintOf, paintSquare, shovelTip, LAYERS } from '../../core/ground.js';
 import { TUNING } from './tuning.js';
 
 const G = TUNING.ground, BELOW = -1; // (every square's column starts a little under the ground)
@@ -39,11 +39,10 @@ function drawLayers(scene, root, grid, colour) {
     const at = grid.middle(i, j);
     return M.Scaling(S, to - from, S).multiply(M.Translation(at.x, (from + to) / 2, at.z));
   };
-  // What each drawn colour shows of a square in colour c: { tan, brown, grey, green } each a block or nothing.
+  // What each drawn colour shows of a square in colour c: { tan, brown, green } each a block or nothing.
   const parts = (sq, c) => ({
     tan: c === 'tan' ? block(sq, BELOW, L.tan) : gone,
     brown: c === 'brown' || c === 'green' ? block(sq, BELOW, c === 'green' ? L.green - G.turf : L.brown) : gone,
-    grey: c === 'grey' ? block(sq, BELOW, L.grey) : gone,
     green: c === 'green' ? block(sq, L.green - G.turf, L.green) : gone,
   });
   const meshes = Object.fromEntries(Object.keys(PAINT).map(c => {
@@ -102,9 +101,10 @@ export function createGround(scene, s, grid) {
   const { save, station } = s, root = modelRoot('painted-ground', scene), S = grid.size, L = G.layers;
   const looks = {};
   const look = colour => (looks[colour] ??= root.material(PAINT[colour], { shine: 0 }));
-  const colour = (i, j) => paintOf(station)[`${i},${j}`] ?? grid.base(i, j);
+  const painted = (i, j) => paintOf(station)[`${i},${j}`];
+  const colour = (i, j) => (LAYERS.includes(painted(i, j)) ? painted(i, j) : grid.base(i, j)); // (an old save's grey is gone, S407)
   const layers = drawLayers(scene, root, grid, colour);
-  // A dirt tip cuts one layer down, grass and grey lay over (cutTo, the ground's layers).
+  // A dirt tip cuts one layer down (cutTo, the ground's layers); nothing is laid (S407).
   const paint = ({ i, j }, tip) => {
     const to = cutTo(colour(i, j), tip);
     if (!to || !grid.paintable(i, j) || !paintSquare(save, station, `${i},${j}`, to)) return false;
@@ -155,12 +155,12 @@ export function createGround(scene, s, grid) {
       for (let i = a.i; i <= b.i; i++) for (let j = a.j; j <= b.j; j++) if (!DIRT.includes(colour(i, j))) return false;
       return true;
     },
-    // The edge between two colours nearest point, within reach of it: { x, z, turn, metal }, or null.
+    // The edge between two colours nearest point, within reach of it: { x, z, turn }, or null.
     edgeNear: point => edgeOf(grid, colour, point),
   };
 }
 
-// The edge between two colours (colour(i, j) of grid's squares) nearest point, within reach of it: { x, z, turn, metal }, or null.
+// The edge between two colours (colour(i, j) of grid's squares) nearest point, within reach of it: { x, z, turn }, or null.
 export function edgeOf(grid, colour, point) {
   const { i, j } = grid.square(point.x, point.z), m = grid.middle(i, j), dx = point.x - m.x, dz = point.z - m.z, S = grid.size;
   const across = Math.abs(dx) >= Math.abs(dz); // (the nearer side: left or right, else back or front)
@@ -168,6 +168,5 @@ export function edgeOf(grid, colour, point) {
   const next = across ? colour(i + step, j) : colour(i, j - step); // (squares count towards the front: back is j - 1)
   const edge = across ? { x: m.x + step * S / 2, z: m.z, turn: Math.PI / 2 } : { x: m.x, z: m.z + step * S / 2, turn: 0 };
   const off = Math.hypot(point.x - edge.x, point.z - edge.z);
-  if (off > G.snap || next === colour(i, j)) return null;
-  return { ...edge, metal: next === 'grey' || colour(i, j) === 'grey' };
+  return off > G.snap || next === colour(i, j) ? null : edge;
 }

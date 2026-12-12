@@ -57,7 +57,7 @@ export function createTerrainView(scene, map, { parent = null } = {}) {
     const mesh = new BABYLON.Mesh(`terrain-${key}`, scene), normals = [];
     BABYLON.VertexData.ComputeNormals(arrays.positions, arrays.indices, normals);
     Object.assign(new BABYLON.VertexData(), arrays, { normals }).applyToMesh(mesh);
-    Object.assign(mesh, { material, parent, isTerrain: true });
+    Object.assign(mesh, { material, parent, isTerrain: true, isGround: true }); // (a tap on it walks him there)
     meshes.set(key, mesh);
   };
   for (let cj = 0; cj * T.chunk < map.rows - 1; cj++) for (let ci = 0; ci * T.chunk < map.cols - 1; ci++) draw(ci, cj);

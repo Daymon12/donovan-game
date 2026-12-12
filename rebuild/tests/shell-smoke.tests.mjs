@@ -1,4 +1,4 @@
-﻿// Tests the smoke test itself (guardrail G3) with a fake engine and page: shell/smoke.js passes places that behave,
+// Tests the smoke test itself (guardrail G3) with a fake engine and page: shell/smoke.js passes places that behave,
 // and fails a place that throws or one that leaves something behind; shell/place-list.js lists every place.
 import fixture from './helpers/fixture.cjs';
 import './helpers/maps.mjs'; // (the Blender maps, as start-up loads them)
