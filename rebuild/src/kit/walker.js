@@ -71,6 +71,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // Pace (S382, the thumbstick): k times the walking speed (below 1 creeps); the jetpack's own speed wins when faster.
     pace(k) {
       pace = k;
+      node.pace = k; // (the kid walks at a light push and runs at a full one, kit/explorer.js, S422)
     },
     get walking() {
       return !!goal;

@@ -5,7 +5,11 @@ import { loadModel } from '../core/assets.js';
 import { createScannerEffect } from './scanner-effect.js';
 
 const MODEL = 'assets/characters/kid.glb';
-const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Kid_Run' }; // (moving, he runs: the owner's Mixamo run, S421)
+const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Kid_Walk', run: 'Kid_Run' }; // (the owner's Mixamo walk and run)
+const MOVES = [CLIPS.idle, CLIPS.walk, CLIPS.run];
+// The walk turns into the run as the push on the stick goes from runFrom to runAt of his top pace (S422); fadeMs: how long a
+// change of clip takes to blend in, so he never snaps from one to another.
+export const BLEND = Object.freeze({ runFrom: 0.5, runAt: 0.9, fadeMs: 180 });
 // The kid in his file's units: from his boots' soles to the top of his hair, and the bottoms of his jetpack's two tanks
 // (up from the soles, back from his middle, out to each side; width: the flame's mouth), where person.js lights the jets.
 export const KID = Object.freeze({ height: 3.075, nozzle: Object.freeze({ up: 1.208, back: 0.488, side: 0.335, width: 0.2 }) });
@@ -27,6 +31,32 @@ function play(state, name, loop = true) {
   clip?.start(loop, 1, clip.from, clip.to);
 }
 
+// How much of the idle, the walk and the run he shows: standing, all idle; moving, the walk giving way to the run with the pace.
+export function moveWeights(moving, pace) {
+  if (!moving) return [1, 0, 0];
+  const run = Math.max(0, Math.min(1, (pace - BLEND.runFrom) / (BLEND.runAt - BLEND.runFrom)));
+  return [0, 1 - run, run];
+}
+
+// The three loop together; each frame their weights ease toward the targets (they always add up to one), and the walk and
+// the run stretch to one shared stride so their feet stay in step while they blend.
+function locomote(state, targets, dtMs) {
+  const clips = MOVES.map(name => state.groups.find(group => group.name === name));
+  if (state.current !== 'move') {
+    for (const group of state.groups) group.stop();
+    state.current = 'move';
+    state.weights = [...targets];
+    for (const clip of clips) clip?.start(true, 1, clip.from, clip.to);
+  }
+  const k = Math.min(1, dtMs / BLEND.fadeMs);
+  state.weights = state.weights.map((w, i) => w + (targets[i] - w) * k);
+  clips.forEach((clip, i) => { if (clip) clip.weight = state.weights[i]; });
+  const [, walk, run] = clips, [, ww, rw] = state.weights, share = rw / (ww + rw || 1);
+  const walkLen = walk ? walk.to - walk.from : 1, runLen = run ? run.to - run.from : 1, stride = walkLen * (1 - share) + runLen * share;
+  if (walk) walk.speedRatio = walkLen / stride;
+  if (run) run.speedRatio = runLen / stride;
+}
+
 function interrupted(person, state) {
   return state.moving || state.air || person.carrying || person.pointing || person.using != null || !person.isEnabled();
 }
@@ -38,7 +68,7 @@ export function attachExplorer(person, scene, height) {
   const fallback = person.getChildMeshes?.().filter(mesh => mesh !== person.flame && !person.jetFlames?.includes(mesh)) ?? [];
   const api = {
     state,
-    pose(moving, air) { Object.assign(state, { moving, air }); },
+    pose(moving, air, pace = 1) { Object.assign(state, { moving, air, pace }); },
     wave() {
       if (!state.container || interrupted(person, state)) return false;
       state.greeted = true;
@@ -52,7 +82,7 @@ export function attachExplorer(person, scene, height) {
       if (!state.container || state.disposed) return;
       if (!state.greeted) { state.greeted = true; api.wave(); }
       if (state.waving && interrupted(person, state)) state.waving = false;
-      if (!state.waving) play(state, state.moving && !state.air ? CLIPS.walk : CLIPS.idle);
+      if (!state.waving) locomote(state, moveWeights(state.moving && !state.air, state.pace ?? 1), dtMs);
       syncJacket(person, state);
     },
   };

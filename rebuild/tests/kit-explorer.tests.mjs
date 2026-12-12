@@ -24,8 +24,8 @@ function setup(loader) {
   return { scene, person, fallback };
 }
 function container() {
-  const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Kid_Run', 'Explorer_Scan'].map(name => ({
-    name, from: 0, to: 120, onAnimationGroupEndObservable: observable(),
+  const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Kid_Walk', 'Kid_Run', 'Explorer_Scan'].map(name => ({
+    name, from: 0, to: name === 'Kid_Run' ? 21 : name === 'Kid_Walk' ? 29 : 120, weight: -1, speedRatio: 1, onAnimationGroupEndObservable: observable(),
     start(loop) { this.loop = loop; this.playing = true; }, stop() { this.playing = false; }, goToFrame() {},
   }));
   return { meshes: [{ parent: null }], transformNodes: [], materials: [], animationGroups: clips,
@@ -63,20 +63,40 @@ const cases = {
     assert.ok(Math.abs(person.rotation.y - Math.PI / 2) < 0.001);
     model.animationGroups[0].onAnimationGroupEndObservable.notify();
     explorer.update(); explorer.update();
-    assert.equal(explorer.state.current, 'Explorer_Idle');
+    assert.equal(explorer.state.current, 'move'); assert.equal(model.animationGroups[1].weight, 1, 'after the wave, he idles');
     person.dispose(); scene.dispose();
   },
   async 'walking and gameplay actions interrupt the greeting immediately'() {
     const { scene, person } = setup(async () => container());
     const explorer = attachExplorer(person, scene, 60);
     await explorer.ready; explorer.update();
-    explorer.pose(true, false); explorer.update();
+    explorer.pose(true, false, 1); explorer.update();
     assert.equal(explorer.state.waving, false);
-    assert.equal(explorer.state.current, 'Kid_Run', 'moving, he runs (S421)');
     explorer.pose(false, false); person.pointing = true;
     assert.equal(explorer.wave(), false);
     explorer.update();
-    assert.equal(explorer.state.current, 'Explorer_Idle');
+    assert.equal(explorer.state.waving, false);
+    person.dispose(); scene.dispose();
+  },
+  async 'a light push walks, a full push runs, and he blends smoothly between them; standing, he idles (S422)'() {
+    const model = container(), { scene, person } = setup(async () => model);
+    const explorer = attachExplorer(person, scene, 60), clip = name => model.animationGroups.find(g => g.name === name);
+    await explorer.ready; explorer.update(); model.animationGroups[0].onAnimationGroupEndObservable.notify();
+    const frames = (n, pace, moving = true) => { for (let i = 0; i < n; i++) { explorer.pose(moving, false, pace); explorer.update(16); } };
+    frames(60, 0.3);
+    assert.ok(clip('Kid_Walk').weight > 0.99 && clip('Kid_Run').weight < 0.01, 'a light push: he walks');
+    assert.ok(clip('Kid_Walk').playing && clip('Kid_Run').playing && clip('Kid_Walk').loop, 'both loop together, in step');
+    frames(1, 1);
+    const mid = clip('Kid_Run').weight;
+    assert.ok(mid > 0 && mid < 0.5, `no snap: the run fades in (${mid})`);
+    frames(60, 1);
+    assert.ok(clip('Kid_Run').weight > 0.99 && clip('Kid_Walk').weight < 0.01, 'a full push: he runs');
+    assert.ok(Math.abs(clip('Kid_Run').speedRatio - 1) < 0.01, 'running, the run plays at its own speed');
+    frames(4, 0.6);
+    const w = clip('Kid_Walk').weight + clip('Kid_Run').weight + clip('Explorer_Idle').weight;
+    assert.ok(Math.abs(w - 1) < 1e-6, 'the weights always add up to one');
+    frames(60, 0, false);
+    assert.ok(clip('Explorer_Idle').weight > 0.99, 'standing still: he idles');
     person.dispose(); scene.dispose();
   },
   async 'an unavailable model keeps the original player visible'() {

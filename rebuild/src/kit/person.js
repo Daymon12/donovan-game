@@ -54,7 +54,7 @@ export function swing(person, walked) {
   person.legs[1].rotation.x = -a;
   person.arms[0].rotation.x = person.carrying ? CARRY : -a * 0.8;
   person.arms[1].rotation.x = person.pointing ? POINT : person.using ?? (person.carrying ? CARRY : a * 0.8); // (using: a tool's swing, S241)
-  person.explorer?.pose(walked !== 0, false);
+  person.explorer?.pose(walked !== 0, false, person.pace ?? 1);
 }
 
 // In the air (S100): legs hang a little bent and kick gently, arms lift out a bit, and the flame flickers. t: time in ms.
