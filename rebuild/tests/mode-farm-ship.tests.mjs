@@ -54,7 +54,32 @@ const openLayer = (world, layer) => {
 const onSocket = (world, socket) => world.s.shipRings.worn().some(n => n.parent === socket);
 const shown = (world, name) => world.scene.meshes.filter(m => m.name === name && m.isEnabled?.() !== false);
 
+// The highest ground within reach of the dock: a cliff top to fly at.
+function cliffTop(s, within = 1600) {
+  const d = s.layout.get('ship'); let best = null;
+  for (let x = d.x - within; x <= d.x + within; x += 40) for (let z = d.z - within; z <= d.z + within; z += 40) {
+    const h = s.ground.heightAt(x, z);
+    if (!best || h > best.h) best = { x, z, h };
+  }
+  return best;
+}
 run({
+  'the ship climbs over the cliffs and never flies through them (S426)': () => {
+    const w = flying(), { s, place } = w, top = cliffTop(s);
+    assert.ok(top.h > 500, `a cliff taller than the old cruise height to test against (${top.h})`);
+    let through = 0, highest = 0;
+    for (let i = 0; i < 2500; i++) {
+      if (i % 20 === 0 && s.flight.state === 'flying') s.flight.goTo(top);
+      place.update(16);
+      const p = s.ship.position, under = s.ground.heightAt(p.x, p.z);
+      if (p.y - 30 < under - 1) through++;
+      highest = Math.max(highest, p.y);
+    }
+    assert.equal(through, 0, 'its hull never goes into the ground');
+    const p = s.ship.position;
+    assert.ok(Math.hypot(p.x - top.x, p.z - top.z) < 200, `it gets to the top (${Math.round(Math.hypot(p.x - top.x, p.z - top.z))} away)`);
+    assert.ok(p.y - 30 > top.h, 'flying above it');
+  },
   'a finger held over the woods flies the ship to the ground under it, not to the treetop it touches (B72)': () => {
     const world = flying(), { s, scene, place } = world;
     const tree = scene.meshes.find(m => m.kind === 'tree'), ship = s.ship.position, camera = place.camera.camera;

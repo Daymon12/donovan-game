@@ -12,6 +12,17 @@ import { TUNING } from './tuning.js';
 import { THRUSTERS, dockWaypoint, thrusterOf } from '../../core/docks.js';
 
 const ease = t => t * t * (3 - 2 * t);
+
+// The highest land under the flying ship and up to `ahead` in front of it, across its width (S426): it climbs to clear this.
+export function landBelow(groundAt, x, z, yaw, { radius, ahead }) {
+  let top = -Infinity;
+  for (const d of ahead ? [0, ahead / 2, ahead] : [0]) {
+    for (const [ox, oz] of [[0, 0], [radius, 0], [-radius, 0], [0, radius], [0, -radius]]) {
+      top = Math.max(top, groundAt(x + Math.sin(yaw) * d + ox, z + Math.cos(yaw) * d + oz));
+    }
+  }
+  return top;
+}
 const turnTo = (from, to, t) => from + Math.atan2(Math.sin(to - from), Math.cos(to - from)) * t;
 
 function dockApproach(pad, distance, yaw = pad.turn ?? 0) {
@@ -179,8 +190,14 @@ export function createFlight({ s, scene = null }) {
         return;
       }
       if (state === 'flying') {
+        const was = { x: ship.position.x, z: ship.position.z }, groundAt = s.ground?.heightAt, p = ship.position;
         drive.update(dtMs);
-        const high = hover() + (F.cruise - hover()) * ease(Math.min(1, away() / F.rise)); // (up over the walls, away from the dock)
+        // A cliff face higher than its hull stops it, like a wall, till it has risen over (S426).
+        if (groundAt && landBelow(groundAt, p.x, p.z, ship.rotation.y, { radius: F.radius, ahead: 0 }) > p.y - TUNING.ship.y) {
+          drive.place(was.x, was.z, ship.rotation.y);
+        }
+        const above = groundAt ? landBelow(groundAt, p.x, p.z, ship.rotation.y, F) + F.clear + TUNING.ship.y : -Infinity;
+        const high = Math.max(above, hover() + (F.cruise - hover()) * ease(Math.min(1, away() / F.rise))); // (up over the walls)
         ship.position.y += (high - ship.position.y) * Math.min(1, dtMs * 0.003);
         if (away() > F.reach * 2) out = true;
         if (out && !awaitingCourse && away() < F.reach) land(nearest().i);

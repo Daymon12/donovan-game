@@ -185,6 +185,7 @@ Touching a thing makes it glow.
 
 ### Space
 - Overhead flight: tap to set a course, hold or drag to steer, tap behind to back up; the same for every ship.
+- Over a planet's land the flying ship rises to clear the ground under and just ahead of it, climbing over cliffs and sinking again past them; a cliff face higher than its hull stops it like a wall until it has risen over.
 - Launch: tap the cockpit in the overhead view, then the rocket emblem; fades out and continues in space on the same heading.
 - Tap a destination (your station, chicken planet) for its details; Land picks a dock pin and you arrive flying near it.
 - Arriving at a planet: out of light speed, then you fly in and land on a dock.
