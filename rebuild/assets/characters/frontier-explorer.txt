@@ -1,0 +1,29 @@
+FRONTIER EXPLORER
+
+frontier-explorer.glb is the game asset: four skinned meshes, one 26-bone rig,
+a forward-facing scanner emitter, a lit display and three physical buttons.
+frontier-explorer.blend is the editable source.
+
+Animation clips, in file order:
+  Explorer_Wave          4 seconds, one-shot arrival greeting
+  Explorer_Idle          looping idle
+  Explorer_Walk_InPlace  looping walk, driven by existing movement controls
+  Explorer_Scan          scanner pose, available for future scanning gameplay
+
+The live player controller is src/kit/explorer.js. It turns the player toward
+the current camera, plays Wave once, then returns to Idle. Moving or using an
+existing action interrupts the greeting. The original player drawing remains
+available while loading or if loading fails.
+
+ADDING AN ANIMATION
+1. Open the blend and select Explorer_Rig.
+2. In the Action Editor create a named Action and keyframe its bones.
+3. Put the Action in a named NLA track and export the selected rig, character
+   meshes and Scanner_Emitter as GLB with skinning and animation enabled.
+4. Keep existing clips. Add the new clip name and its trigger to explorer.js.
+5. Refresh the offline list with node tools/offline.cjs and check the game.
+
+Scanner_Emitter local +Z is the beam/projectile direction. It follows the
+left forearm; actual beam, scanning and firing game rules are not added here.
+The scanner screen is a lit material with simple readout geometry, not live
+game UI. Individual fingers and face animation are not modeled.

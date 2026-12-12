@@ -55,18 +55,15 @@ run({
     const shut = bare.filter(([a, b]) => blocked.blocked(plan.grid.middle(a, b).x, plan.grid.middle(a, b).z));
     assert.ok(shut.length >= bare.length - 4, 'bare squares with no way in stay solid');
   },
-  'he cannot walk into the woods from the yard, whichever way he heads (S338)': () => {
-    const world = visit(), { s } = world, yard = s.plan.cleared; // (the trees start past the yard's rings, S373)
-    for (const [to, out] of [
-      [{ x: yard.right + 400, z: yard.back - 30 }, p => p.x < yard.right + S],
-      [{ x: 0, z: yard.back + 400 }, p => p.z < yard.back + S],
-      [{ x: -200, z: yard.front - 400 }, p => p.z > yard.front - S],
-      [{ x: yard.right + 400, z: yard.front - 400 }, p => p.x < yard.right + S && p.z > yard.front - S],
-    ]) {
+  'he cannot walk into the woods from the yard, whichever way he heads: he stops where they begin (S338)': () => {
+    const world = visit(), { s } = world, yard = s.plan.cleared;
+    for (const to of [{ x: yard.right + 400, z: yard.back - 30 }, { x: -200, z: yard.front - 900 }, { x: yard.right + 400, z: yard.front - 400 }]) {
       s.player.position.set(0, 0, -60);
       s.walker.goTo(to);
-      steps(world.place, 900);
-      assert.ok(out(s.player.position), `stopped at the trees heading for ${to.x},${to.z}: at ${s.player.position.x},${s.player.position.z}`);
+      steps(world.place, 1500);
+      const p = s.player.position, d = Math.hypot(to.x - p.x, to.z - p.z), ahead = { x: p.x + (to.x - p.x) / d * S, z: p.z + (to.z - p.z) / d * S };
+      assert.ok(d > 30, `he did not get through the woods heading for ${to.x},${to.z}`);
+      assert.ok(s.blockers.blocked(ahead.x, ahead.z, p.y), `the woods stop him heading for ${to.x},${to.z}: at ${p.x.toFixed(0)},${p.z.toFixed(0)}`);
     }
   },
   'branches that overhang the yard are solid until their tree is chopped': () => {
@@ -91,8 +88,8 @@ run({
   'the driver gets out on the clear side when his jeep door faces the woods': () => {
     const { s } = visit(), kit = s.jeepKit, yard = s.plan.cleared;
     const yaw = Math.PI, body = { half: SIZE.w / 2, front: SIZE.front, rear: SIZE.rear };
-    const spots = s.plan.trees.filter(t => t.x > yard.right && t.x < yard.right + S && t.z < s.plan.strip.front && t.z > s.plan.yard.front);
-    const at = spots.flatMap(({ z }) => Array.from({ length: SITE.jeep.exit }, (_, i) => ({ x: yard.right - i, z })))
+    const spots = s.plan.trees.filter(t => !t.down).sort((a, b) => Math.hypot(a.x, a.z) - Math.hypot(b.x, b.z)).slice(0, 200);
+    const at = spots.flatMap(({ x: tx, z }) => Array.from({ length: 160 }, (_, i) => ({ x: tx - i, z })))
       .find(({ x, z }) => s.vehicleRoom(x, z, yaw, body) && s.blockers.blocked(x + SITE.jeep.exit, z - DOORS.driver.along)
         && !s.blockers.blocked(x - SITE.jeep.exit, z - DOORS.driver.along));
     assert.ok(at, 'the jeep fits by the woods, but its driver door is blocked');
@@ -117,21 +114,24 @@ run({
   'chopping the tree at the edge lets him into its square, and no further (S338)': () => {
     const world = visit(), { s } = world, tree = chop(world), { i, j } = s.plan.grid.square(tree.x, tree.z);
     assert.ok(tree.down, 'chopped');
-    const mid = s.plan.grid.middle(i, j), beyond = s.plan.treeAt(mid.x + S, mid.z);
-    assert.ok(beyond && !beyond.down, 'a standing tree behind it');
+    const mid = s.plan.grid.middle(i, j), woods = ([a, b]) => s.blockers.blocked(mid.x + a * S, mid.z + b * S, s.ground.heightAt(mid.x, mid.z));
+    const dir = [[1, 0], [0, -1], [0, 1], [-1, 0]].find(woods); // (a side of it the woods go on: the map's trees are not in rows)
+    assert.ok(dir, 'woods behind it');
     s.walker.goTo(mid);
     steps(world.place, 600);
     assert.ok(Math.hypot(s.player.position.x - mid.x, s.player.position.z - mid.z) < 15, 'he walks into the chopped square');
-    s.walker.goTo({ x: mid.x + 300, z: mid.z });
+    s.walker.goTo({ x: mid.x + dir[0] * 300, z: mid.z + dir[1] * 300 });
     steps(world.place, 600);
-    assert.ok(s.player.position.x < mid.x + S / 2 + 1, 'the next tree stops him');
+    const went = (s.player.position.x - mid.x) * dir[0] + (s.player.position.z - mid.z) * dir[1];
+    assert.ok(went < S / 2 + 1, `the woods beyond stop him (${went.toFixed(0)} on)`);
   },
   'the jeep stops a little short of the trees, so no part of it goes into one (S337)': () => {
     const right = { x: 900, z: -380, from: { x: 250, z: -380 } }; // (the right edge below the strip: the ship and trailer are not in the way)
     for (const to of [right, { x: 0, z: 900 }, { x: -100, z: -900 }, { x: 900, z: -900 }, { x: -900, z: 400 }]) {
       const { near, end } = driveTo(to, to.from);
       assert.ok(near >= 0, `the jeep went ${-near} into a tree driving to ${to.x},${to.z}`);
-      if (to.x !== -900) assert.ok(end < 40, `it stopped ${end} short of the trees driving to ${to.x},${to.z}: only a little`);
+      // (to the left the river stops it first, and behind the yard the map's cliff: mode-farm-valley tests that)
+      if (to.x !== -900 && to.z !== 900) assert.ok(end < 40, `it stopped ${end} short of the trees driving to ${to.x},${to.z}: only a little`);
     }
   },
   'the jeep can back away after driving up to the woods': () => {

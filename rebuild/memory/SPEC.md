@@ -99,6 +99,13 @@ A double tap on something with no double tap is a tap. A tap near a small thing 
 Touching a thing makes it glow.
 
 ### On foot
+- Military chickens wear a faceted olive helmet with a dark rim and a light badge.
+- The on-foot player uses the rigged frontier explorer with a cowboy hat inside his dome helmet, a jetpack and a wrist scanner with a lit display,
+  buttons and forward emitter; on arrival he faces the camera and waves once, yielding immediately to movement or actions.
+- The explorer asset carries named wave, idle, walk and scan skeletal clips; ordinary controls keep their carry, point and flight poses.
+- The player's jetpack fires two blue flames, aligned under its two nozzles; they flicker, sputter and switch off together.
+- While the Force holds an object, the scanner lens pulses cyan and a thin blue beam connects it to a blue marker on the object; it fades on release.
+- With empty hands the wrist scanner is equipped by default: press the right thumbstick and aim while moving; a visible target held in aim for 750 ms locks it, and the same finger then holds it remotely: it follows the finger's slide anywhere on the screen, 1:1 and at once, with no top speed, stops when the finger stops; a finger held at the screen's edge keeps pushing it that way like a thumbstick, faster nearer the edge; it lands where it is when the finger lifts. A new touch on the right stick while it floats grips it the same way; a quick still tap turns it. The laser tip immediately becomes thicker and brighter on a lockable object; its ring tightens during lock-on. Moving off the target clears the thick tip and resets the lock; releasing before lock cancels. Arrow keys aim on a keyboard.
 | Thing | Tap | Double tap | Hold |
 |---|---|---|---|
 | Ground | walk there | walk there | walk after the finger; if already moving (or tap then hold), jetpack after the finger |
@@ -144,7 +151,7 @@ Touching a thing makes it glow.
 - He can use the Force from the jeep or the tractor while he drives it, on anything but a vehicle.
 - The Force never deletes cargo and never deletes a chicken.
 - While it holds something, a finger put down in the bottom-right corner (about a quarter of the width and the bottom third of the height) brings up a second stick under it: a push moves the floating thing that way, faster further out, and letting go puts it down where it floats (never pushed, it stays floating). The arrow keys do the same on a PC.
-- While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (a building, a vehicle or a parking pad). R does the same on a PC.
+- While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (held cargo, a building, a vehicle or a parking pad). Held cargo keeps its orientation when redrawn or set down. R does the same on a PC.
 - A Force bar shows only while holding; it drains by weight (ship most, then a building, then smaller things) and refills 5x slower. Every player is at the top level for now (no drain).
 - Dragging a log or rock over others of the same kind bundles them, up to 15.
 

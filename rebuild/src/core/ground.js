@@ -15,14 +15,6 @@ export function cutTo(colour, tip) {
   return depth >= 1 && at >= 0 && at < depth ? LAYERS[at + 1] : null;
 }
 const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
-// The painted squares' ground (until the farm stands on its map, S397): what he cut is the place's own, { 'i,j': colour }.
-export const paintOf = station => (station.paint ??= {});
-// Square key is cut to colour (tan or brown, LAYERS). False when it already is, or he may not.
-export function paintSquare(save, station, key, colour) {
-  if (!canAct(save, station) || !LAYERS.includes(colour) || paintOf(station)[key] === colour) return false;
-  paintOf(station)[key] = colour;
-  return true;
-}
 export const brokenOf = station => (station.broken ??= []);
 export const shovelTip = save => (TIPS.includes(save.shovelTip) ? save.shovelTip : TIPS[0]);
 // The shovel's tip turns colour (one of TIPS); false for any other.

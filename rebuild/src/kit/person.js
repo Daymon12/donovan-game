@@ -1,10 +1,11 @@
 // A person: The player (and later the other players and drivers), about 60 tall standing, facing +z, with a jetpack on
-// the back (person.flame shows while it fires). person.arms and person.legs swing for walking and dangle and kick in
+// the back (person.flame switches and scales both blue jets together). person.arms and person.legs swing for walking and dangle and kick in
 // the air (S100); person.pointing holds one arm out at something floating (the force, S111). While person.carrying is
 // true both arms are held out in front, like the old farm's carry pose (S103); the carried thing is placed in front of
 // the chest by whoever sets carrying. The jacket colour comes from the skin. Ported from the old src/zombie.js
 // makePerson (standing; the seated driver comes with the jeep).
 import { modelRoot, place, glow } from './paint.js';
+import { attachExplorer } from './explorer.js';
 
 const HIPS = 24;
 const HAIR_Y = HIPS + 30, HAIR_DIAMETER = 13.6;
@@ -21,7 +22,7 @@ function limb(node, scene, material, x, y, len, w) {
   return pivot;
 }
 
-export function makePerson(scene, { jacket = '#2ec4ff' } = {}) {
+export function makePerson(scene, { jacket = '#2ec4ff', explorer = false } = {}) {
   const node = modelRoot('person', scene), M = BABYLON.MeshBuilder;
   const coat = node.material(jacket), skin = node.material('#f0c39a'), pants = node.material('#4b3a2a');
   const metal = node.material('#8a8f9c', { shine: 0.5 });
@@ -31,11 +32,18 @@ export function makePerson(scene, { jacket = '#2ec4ff' } = {}) {
   node.arms = [-9, 9].map(x => limb(node, scene, coat, x, HIPS + 20, 17, 4));
   node.legs = [-3.6, 3.6].map(x => limb(node, scene, pants, x, HIPS, 24, 5));
   place(M.CreateBox('pack', { width: 11, height: 17, depth: 7 }, scene), metal, node, 0, HIPS + 12, -10);
-  const flame = M.CreateCylinder('jet', { diameterTop: 7, diameterBottom: 0, height: 18, tessellation: 10 }, scene);
-  node.flame = place(flame, glow(scene, '#ff9a2e'), node, 0, HIPS - 6, -10);
-  flame.setEnabled(false);
+  const packScale = HEIGHT / 2.203; // The Blender pack's two nozzle centres, converted to the player's game units.
+  node.flame = new BABYLON.TransformNode('jetpack-flames', scene);
+  node.flame.parent = node;
+  node.flame.position.set(0, explorer ? 1.08 * packScale : HIPS + 3.5, explorer ? -0.265 * packScale : -10);
+  node.jetFlames = [-1, 1].map(side => {
+    const jet = M.CreateCylinder(`jet-${side}`, { diameterTop: 0.124 * packScale, diameterBottom: 0, height: 18, tessellation: 8 }, scene);
+    return place(jet, glow(scene, '#45c9ff'), node.flame, side * 0.135 * packScale, -9, 0);
+  });
+  node.flame.setEnabled(false);
   node.jacket = coat;
   node.kind = 'person';
+  if (explorer) node.explorer = attachExplorer(node, scene, HEIGHT);
   return node;
 }
 
@@ -46,6 +54,7 @@ export function swing(person, walked) {
   person.legs[1].rotation.x = -a;
   person.arms[0].rotation.x = person.carrying ? CARRY : -a * 0.8;
   person.arms[1].rotation.x = person.pointing ? POINT : person.using ?? (person.carrying ? CARRY : a * 0.8); // (using: a tool's swing, S241)
+  person.explorer?.pose(walked !== 0, false);
 }
 
 // In the air (S100): legs hang a little bent and kick gently, arms lift out a bit, and the flame flickers. t: time in ms.
@@ -57,4 +66,5 @@ export function dangle(person, t) {
   person.arms[0].rotation.x = person.carrying ? CARRY : -0.25;
   person.arms[1].rotation.x = person.pointing ? POINT : person.using ?? (person.carrying ? CARRY : -0.25);
   if (person.flame) person.flame.scaling.y = 0.85 + Math.abs(Math.sin(t * 0.031)) * 0.4;
+  person.explorer?.pose(false, true);
 }

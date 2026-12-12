@@ -17,7 +17,7 @@ function lay(s, item, n, at, gap = 40) {
 }
 const pieceAt = (s, at) => s.cargo.nodes().find(n => n.kind === 'loose-item' && Math.hypot(n.position.x - at.x, n.position.z - at.z) < 1);
 function slide(world, point, frames = 150) {
-  world.scene.pickResult = { hit: true, pickedMesh: world.scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: point.x, y: 0, z: point.z } };
+  world.scene.pickResult = { hit: true, pickedMesh: world.scene.meshes.find(m => m.isGround), pickedPoint: { x: point.x, y: 0, z: point.z } };
   world.s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
   steps(world.place, frames);
 }
@@ -64,7 +64,7 @@ run({
     s.station.freeStorageUsed = true;
     s.storages.refresh();
     sweep(world, 5);
-    world.scene.pickResult = { hit: true, pickedMesh: world.scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: at.x + 120, y: 0, z: at.z - 220 } };
+    world.scene.pickResult = { hit: true, pickedMesh: world.scene.meshes.find(m => m.isGround), pickedPoint: { x: at.x + 120, y: 0, z: at.z - 220 } };
     s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
     steps(world.place, 200);
     letGo(world);

@@ -6,9 +6,11 @@
 // land of the old src/chickenfarm.js; the rest of the farm comes in later pieces. Zombies live here (zombies.js, S272-S292): kept
 // in the dock's save where they stand when he leaves. A strip cleared of trees runs from the yard to the zombie area, with a log to jump (logjump.js, S333).
 import { createSite, updateSite } from '../../kit/site/site.js';
-import { landPlan, buildLand, landSolids } from './land.js';
-import { vehicleRoom } from './woods.js';
-import { valleySurfaces } from './valley.js';
+import { landPlan, buildLand } from './land.js';
+import { vehicleRoom, woodsSolids } from './woods.js';
+import { mapBytes } from '../../core/maps.js';
+import { readMap, applyCuts } from '../../kit/site/terrain.js';
+import { readGround } from '../../kit/site/ground-mesh.js';
 import { arrive } from './arrival.js';
 import { createZombies } from './zombies.js';
 import { createFarmyard } from './farmyard.js';
@@ -25,23 +27,24 @@ export default {
     let s = null, follow = null, land = null, trip = null, zombies = null;
     return {
       enter(world) {
-        const plan = landPlan();
+        const plan = landPlan(), points = readMap(mapBytes('chicken-planet')); // (the land made in Blender, S397, S410)
+        const map = { points, model: readGround(mapBytes('chicken-planet-ground')) };
         trip = arrive(world.game);
         const { game } = trip, { chopped = [], broken = [] } = game.save.stations[0];
+        applyCuts(points, game.save.stations[0].cuts); // (what he cut stays cut: the trees stand on it)
         plan.trees.forEach(tree => { tree.down = chopped.includes(tree.key); }); // (what he chopped stays down, S222)
         plan.rocks.forEach(rock => { rock.down = broken.includes(rock.key); }); // (and what he broke, S242)
         const ground = layout => {
-          land = buildLand(world.scene, plan);
+          land = buildLand(world.scene, plan, points);
           return { rooms: {} }; // (no floor spots: things are kept in storages, S250)
         };
         ({ s, follow } = createSite({ ...world, game }, { ground, origin: 'farm',
-          site: { ids: ['ship'], bounds: plan.limits }, solids: landSolids(plan), vehicleRoom: vehicleRoom(plan), // (the woods, S337, S338)
+          site: { ids: ['ship'], bounds: plan.limits }, solids: woodsSolids(plan), vehicleRoom: vehicleRoom(plan), map, // (the woods, S337, S338)
           targets: [], addOns: () => [land], hensHop: true,
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid,
           placed: TUNING.placed, bench: TUNING.bench }));
         Object.assign(s, { plan, land });
-        valleySurfaces(plan.valley).forEach(surface => s.blockers.surface(surface)); // (the cliffs and the trail up them, S372)
         zombies = createZombies(world.scene, s, () => follow?.camera);
         s.zombies = zombies;
         s.standing?.sources.push(() => [...zombies.view.models.values()]); // (they stand on the ground's layers too, S373)

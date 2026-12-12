@@ -1,9 +1,9 @@
 // Tests chicken hay on chicken planet (S312-S314; the crop group in src/core/groups.js, the rules in src/core/crops.js, the fields in
 // src/modes/farm/fields.js): the barn's seed bag spot shows the kinds of seed, chicken hay first; held, the Force lifts a free seed bag
-// that plants hay on every dirt square it passes (never on grass); the pen's pail, lifted with the Force, fills at the stream and
-// waters planted squares (squares beside the stream water themselves); watered hay grows green and turns gold when ripe, a tap on it
+// that plants hay on every dirt square it passes (never on grass); the pen's pail, lifted with the Force, fills at the map's river
+// and waters planted squares (squares beside the river water themselves); watered hay grows green and turns gold when ripe, a tap on it
 // and he cuts it with his axe into a hay bundle, and the bundle carried to the pen fills its food trough.
-import { run, assert, visit, touch, steps, RULES, lists } from './helpers/farm-world.mjs';
+import { run, assert, visit, touch, steps, RULES, lists, waterNear } from './helpers/farm-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 
 const { placedOf } = await import('../src/core/storage.js');
@@ -25,7 +25,7 @@ function carry(world, held, points) {
   const { scene, place, s } = world;
   touch(world, 'hold', held, held.getAbsolutePosition?.() ?? held.position, 30);
   for (const p of points) {
-    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: p.x, y: 0, z: p.z } };
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.isGround), pickedPoint: { x: p.x, y: 0, z: p.z } };
     s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
     steps(place, 90);
   }
@@ -76,25 +76,24 @@ run({
     assert.ok(looseOf(s.station).some(c => c.item === 'seed-bag'), 'let go, the bag lies on the ground');
     assert.ok(s.farmyard.fields.nodes().some(n => n.kind === 'crop'), 'the hay shows');
   },
-  'the pen’s pail, lifted with the Force, fills at the stream and waters the hay it passes, and goes back to its pen (S314, S317)': () => {
+  'the pen’s pail, lifted with the Force, fills at the river and waters the hay it passes, and goes back to its pen (S314, S317)': () => {
     const world = withBarn(), { s } = world;
-    const key = square(s, 0, -250);
+    const key = square(s, 0, -250), river = waterNear(s, PEN);
     plant(s.save, s.station, key, 'chicken-hay');
-    const stream = (s.plan.stream.left + s.plan.stream.right) / 2;
-    carry(world, node(s, 'pen').pail, [{ x: stream, z: -100 }, { x: -300, z: -250 }, { x: 0, z: -250 }]);
+    carry(world, node(s, 'pen').pail, [river, { x: -300, z: -250 }, { x: 0, z: -250 }]);
     const pen = placedOf(s.station).find(b => b.kind === 'pen');
     assert.equal(cropsOf(s.station)[key].wet, true, 'watered');
-    assert.ok(pen.water > 0 && pen.water < TUNING.life.sips, `filled at the stream, a little poured: ${pen.water}`);
+    assert.ok(pen.water > 0 && pen.water < TUNING.life.sips, `filled at the river, a little poured: ${pen.water}`);
     assert.equal(s.force.active, false);
     assert.equal(node(s, 'pen').pail.isEnabled?.() ?? true, true, 'back in its pen');
   },
-  'hay beside the stream waters itself; watered hay turns gold when ripe after half a minute (S314)': () => {
-    const world = withBarn(), { s, place } = world, { yard } = s.plan;
-    const near = square(s, yard.left + 30, -200), far = square(s, yard.left + 200, -200);
+  'hay beside the river waters itself; watered hay turns gold when ripe after half a minute (S314)': () => {
+    const world = withBarn(), { s, place } = world, river = waterNear(s, PEN), bank = s.ground.bankNear(PEN);
+    const near = square(s, (river.x + bank.x) / 2, (river.z + bank.z) / 2), far = square(s, 0, -200);
     plant(s.save, s.station, near, 'chicken-hay');
     plant(s.save, s.station, far, 'chicken-hay');
     steps(place, Math.ceil(CROPS['chicken-hay'].growMs / 16) + 100);
-    assert.equal(ripe(cropsOf(s.station)[near]), true, 'beside the stream: ripe');
+    assert.equal(ripe(cropsOf(s.station)[near]), true, 'beside the river: ripe');
     assert.equal(cropsOf(s.station)[far].wet, false, 'away from it: dry');
     assert.equal(s.farmyard.fields.nodes().find(n => n.key === near).stage, 'ripe');
   },

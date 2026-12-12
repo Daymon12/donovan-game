@@ -40,25 +40,21 @@ run({
     assert.equal(c.back - c.front, yard.back - yard.front);
     const feet = Math.hypot(middle(c).x - middle(yard).x, middle(c).z - middle(yard).z) / (HEIGHT / TUNING.clearing.playerFeet);
     assert.ok(Math.abs(feet - 500) < S / 10, `${Math.round(feet)} ft away`);
-    assert.ok(!plan.trees.some(t => inside(c, t)) && !plan.rocks.some(r => inside(c, r)), 'nothing stands in it');
+    assert.ok(!plan.trees.some(t => inside(c, t)), 'no tree stands in it (rocks may: the map has some, S406)');
     for (const side of [[-1, 0], [1, 0], [0, -1], [0, 1]]) {
       const at = { x: middle(c).x + side[0] * (c.right - c.left) * 0.6, z: middle(c).z + side[1] * (c.back - c.front) * 0.6 };
       if (side[0] < 0) at.z = s0(plan); // (on its yard side the strip from the yard comes in, S333: the forest beside it)
       assert.ok(plan.trees.some(t => Math.hypot(t.x - at.x, t.z - at.z) < 2 * S), `forest round it ${side}`);
     }
     const sq = clearingSquares();
-    assert.equal(plan.grid.base(sq.i + 3, sq.j + 3), 'tan', 'it is dirt like the yard');
+    assert.ok(plan.grid.paintable(sq.i + 3, sq.j + 3), 'it is open ground, no tree or rock on it');
     assert.ok(plan.open(middle(c).x, middle(c).z) && plan.open(0, 0) && !plan.open(c.left - 2 * S, middle(c).z));
   },
-  'the grass reaches past the forest on every side, the far side of the zombie area too': () => {
-    // (The grass is several pieces with the dirt and the stream cut out of it, so no two ground surfaces overlap: together they reach.)
-    const { s, scene } = visit(), pieces = scene.meshes.filter(m => m.name === 'grass'), { limits } = s.plan;
-    const edge = (f, pick) => f(...pieces.map(m => m.position[pick.axis] + pick.sign * m.opts[pick.size] / 2));
-    assert.ok(pieces.length > 1, 'cut round the dirt and the stream');
-    assert.ok(edge(Math.min, { axis: 'x', sign: -1, size: 'width' }) < limits.minX && edge(Math.max, { axis: 'x', sign: 1, size: 'width' }) > limits.maxX,
-      'left to right');
-    assert.ok(edge(Math.min, { axis: 'z', sign: -1, size: 'height' }) < limits.minZ && edge(Math.max, { axis: 'z', sign: 1, size: 'height' }) > limits.maxZ,
-      'back to front');
+  'the map\'s ground reaches past the forest on every side, the far side of the zombie area too (S397)': () => {
+    const { s } = visit(), { limits, clearings: [c] } = s.plan;
+    for (const x of [limits.minX + 1, c.right + 60, limits.maxX - 1]) {
+      for (const z of [limits.minZ + 1, 0, limits.maxZ - 1]) assert.ok(s.ground.colourAt({ x, z }), `ground at ${x}, ${z}`);
+    }
   },
   'he lands to zombies already walking about in the zombie area, far from the yard (S273, S283)': () => {
     const { s } = visit(), [c] = s.plan.clearings, { horde, view } = s.zombies;

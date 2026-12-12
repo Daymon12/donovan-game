@@ -21,7 +21,8 @@ function driveAt(z, x) {
     const p = s.jeepKit.jeep.position;
     high = Math.max(high, p.y - s.ground.heightAt(p.x, p.z)); // (above the grass it stands on, S373)
   }
-  return { log, high, at: s.jeepKit.jeep.position };
+  const at = s.jeepKit.jeep.position;
+  return { log, high, at, ground: s.ground.heightAt(at.x, at.z) };
 }
 
 run({
@@ -30,8 +31,9 @@ run({
     assert.equal(strip.left, yard.right);
     assert.equal(strip.right, zone.left);
     assert.equal(strip.back - strip.front, TUNING.strip.squares * S);
-    const on = p => p.x > strip.left && p.x < strip.right && p.z > strip.front - 20 && p.z < strip.back + 20;
-    assert.ok(!plan.trees.some(on) && !plan.rocks.some(on), 'nothing grows on the strip');
+    // (the map's trees close its two ends, S406: the way between, past the log, is open)
+    const on = p => p.x > strip.left + 800 && p.x < strip.right - 300 && p.z > strip.front - 20 && p.z < strip.back + 20;
+    assert.ok(!plan.trees.some(on), 'no tree grows along the strip');
   },
   'one log lies across the strip with a ramp on its yard side (S333)': () => {
     const { strip } = landPlan(), { log, groundAt } = logPlan(strip);
@@ -41,10 +43,10 @@ run({
     assert.equal(groundAt(log.x + log.d, log.z), 0, 'nothing past it');
   },
   'driven fast up the ramp, the jeep jumps the log and lands past it (S333)': () => {
-    const { log } = logPlan(landPlan().strip), { high, at } = driveAt(log.z, log.x + 600);
+    const { log } = logPlan(landPlan().strip), { high, at, ground } = driveAt(log.z, log.x + 600);
     assert.ok(high > log.d + 20, `it flew up to ${high.toFixed(0)}`);
     assert.ok(at.x > log.x + 300, `it got past the log (${at.x.toFixed(0)})`);
-    assert.equal(at.y, GROUND, 'down on the grass again');
+    assert.ok(Math.abs(at.y - ground) < 0.5, 'down on the map\'s grass again');
   },
   'driven at the log off the ramp, the jeep stops at it (S333)': () => {
     const { log } = logPlan(landPlan().strip), { high, at } = driveAt(log.z + TUNING.ramp.width / 2 + 10, log.x + 600);

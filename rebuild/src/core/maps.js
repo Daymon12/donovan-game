@@ -2,9 +2,10 @@
 // place can read its map the moment it is entered. Name every map by its full 'assets/...' path so the offline copy has it.
 import { loadBytes } from './assets.js';
 
-// (each place's map is two files: its points, for heights and rules, and its ground model, drawn exactly as made, S410)
+// (each place's map is three files: its points, for heights and rules; its ground model, drawn exactly as made, S410; and where
+// its things stand, S406)
 export const MAPS = Object.freeze({ 'chicken-planet': 'assets/maps/chicken-planet.bin',
-  'chicken-planet-ground': 'assets/maps/chicken-planet-ground.bin' });
+  'chicken-planet-ground': 'assets/maps/chicken-planet-ground.bin', 'chicken-planet-things': 'assets/maps/chicken-planet-things.json' });
 const loaded = new Map();
 
 // Loads every map (fetcher: the network's fetch; tests give their own). Resolves when all are in.

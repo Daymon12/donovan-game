@@ -52,7 +52,7 @@ import { createWorkbench } from './workbench.js';
 import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
 import { createStanding } from './stand.js';
-import { createGround } from './ground.js';
+import { createSiteScanner } from './scanner.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
 import { createBuiltDocks } from './built-docks.js';
@@ -74,7 +74,7 @@ function buildGround(scene, game, { ground, site }) {
   // A saved spot the ship no longer fits (it grew, S137): it goes back to its own place rather than half out of the room.
   if (station.layout?.ship && !layout.fits('ship', layout.get('ship'))) delete station.layout.ship;
   layout.apply('ship', ship);
-  const player = makePerson(scene, { jacket: jacketColor(lists, save) });
+  const player = makePerson(scene, { jacket: jacketColor(lists, save), explorer: true });
   player.position.set(TUNING.start.x, 0, TUNING.start.z);
   const pen = createPen(scene, save.chickens, { layout });
   pen.sync(station.pen, layout.shipFront()); // they walk home from the ship (S6)
@@ -102,8 +102,9 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   s.hatch = hensHop ? createHatch({ scene, s, game }) : null;
   s.storages = createStorages(scene, s, game); // (S230)
   // (a place made in Blender: its map's points, S397; else a planet's painted squares, S243)
-  s.ground = s.landMap ? createTerrainGround(scene, s, s.landGrid, s.landMap.points, s.landMap.model) : s.landGrid ? createGround(scene, s, s.landGrid) : null;
-  if (s.ground) s.blockers.surface(s.ground.surface); // (he walks up and down the ground's layers, S373)
+  s.ground = s.landMap ? createTerrainGround(scene, s, s.landGrid, s.landMap.points, s.landMap.model) : null;
+  if (s.ground) s.blockers.surface(s.ground.surface);
+  if (s.ground?.cliffs) s.blockers.add(s.ground.cliffs); // (a map's cliffs are walls he jets over, S372) // (he walks up and down the ground's layers, S373)
   s.standing = createStanding(s); // (what stands on the ground's layers rides up them, S373)
   s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.trailer.node], () => s.followers?.nodes(), () => s.pen?.nodes());
   s.fences = createFences(scene, s, game); // (S229, S248)
@@ -146,6 +147,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
+  s.scannerStick = createSiteScanner(scene, s, s.forceStick);
   // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).
   const jk = s.jeepKit;
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim, from: () => jk.jeep.position });
@@ -153,8 +155,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
     cleanup(attachStick(canvas, ui, s.stick, STICK, { area: area('left') }));
     cleanup(attachKeys(globalThis.window, s.stick));
-    cleanup(attachStick(canvas, ui, s.forceStick, RIGHT, { area: area('right') }));
-    cleanup(attachKeys(globalThis.window, s.forceStick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
+    cleanup(attachStick(canvas, ui, s.scannerStick, RIGHT, { area: area('right') }));
+    cleanup(attachKeys(globalThis.window, s.scannerStick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
     cleanup(attachStick(canvas, ui, s.gunStick, RIGHT, { area: area('right') }));
     cleanup(attachKeys(globalThis.window, s.gunStick, RIGHT, { keys: ARROWS, boost: null }));
   }
@@ -171,6 +173,7 @@ export function updateSite(s, follow, dtMs) {
   s.stick?.update();
   s.gunStick?.update();
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
+  s.scannerStick?.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
   s.tractor.update(dtMs);
@@ -196,6 +199,7 @@ export function updateSite(s, follow, dtMs) {
     s.ship.pilot.jacket.diffuseColor = s.player.jacket.diffuseColor;
   }
   follow.update(dtMs);
+  s.player.explorer?.update(dtMs);
   s.inspection.update();
   s.departure?.update(dtMs);
 }

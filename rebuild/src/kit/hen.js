@@ -2,6 +2,7 @@
 // facing +z). color: the feathers, from the chicken's own colour in the save. Ported from the old src/zombie.js makeHen.
 import { modelRoot, place } from './paint.js';
 import { chickenRank } from '../core/chickens.js';
+import { makeMilitaryHelmet } from './field-hats.js';
 
 export const HEN_COLORS = ['#f6f2ea', '#c97b3d', '#fff4dc', '#e8a33a', '#63554f', '#d9d2c4', '#a8582a'];
 
@@ -15,7 +16,7 @@ export function makeHen(scene, chicken = {}) {
   place(M.CreateSphere('henBody', { diameter: 18, segments: 10 }, scene), feathers, body, 0, 13, 0).scaling.set(0.85, 0.9, 1.15);
   place(M.CreateSphere('henTail', { diameter: 10, segments: 6 }, scene), feathers, body, 0, 18, -9).scaling.set(0.5, 1.1, 0.6);
   place(M.CreateSphere('henHead', { diameter: 10, segments: 8 }, scene), feathers, body, 0, 24, 6);
-  place(M.CreateBox('comb', { width: 1.5, height: 4, depth: 5 }, scene), red, body, 0, 29.5, 6);
+  if (!chicken.soldier || chicken.farmer) place(M.CreateBox('comb', { width: 1.5, height: 4, depth: 5 }, scene), red, body, 0, 29.5, 6);
   place(M.CreateSphere('wattle', { diameter: 2.6, segments: 4 }, scene), red, body, 0, 20.5, 10);
   const beak = place(M.CreateCylinder('beak', { diameterTop: 0, diameterBottom: 3.2, height: 4.5, tessellation: 6 }, scene), yellow, body, 0, 23.5, 12);
   beak.rotation.x = Math.PI / 2;
@@ -49,10 +50,12 @@ function gear(scene, node, body, chicken) {
     }
     box('glasses-bridge', 2, 0.7, 0.7, dark, 0, 25.6, 11);
   }
-  if (farmer || soldier) {
-    const hat = node.material(farmer ? '#d3ac57' : '#496232');
-    place(M.CreateSphere(farmer ? 'straw-hat' : 'army-helmet', { diameter: 11, segments: 8 }, scene), hat, body, 0, 28, 6).scaling.y = 0.65;
-    if (farmer) place(M.CreateCylinder('straw-brim', { diameter: 15, height: 1.2, tessellation: 12 }, scene), hat, body, 0, 27, 6);
+  if (farmer) {
+    const hat = node.material('#d3ac57');
+    place(M.CreateSphere('straw-hat', { diameter: 11, segments: 8 }, scene), hat, body, 0, 28, 6).scaling.y = 0.65;
+    place(M.CreateCylinder('straw-brim', { diameter: 15, height: 1.2, tessellation: 12 }, scene), hat, body, 0, 27, 6);
+  } else if (soldier) {
+    makeMilitaryHelmet(scene, node, body);
   } else if (rank >= 3) {
     const cap = node.material('#1d1d2e');
     box('cap', 12, 1.4, 12, cap, 0, 30.5, 6).rotation.y = Math.PI / 4;

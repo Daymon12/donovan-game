@@ -8,7 +8,7 @@ import { run, assert, visit, touch, forceDrag, stock, bench, RULES, squareOf } f
 const { placedOf, logsIn } = await import('../src/core/storage.js');
 const { SHAPES } = await import('../src/kit/farm-buildings.js');
 
-const BARN_AT = { x: -250, z: 300 };
+const BARN_AT = { x: -60, z: 60 }; // (flat tan on the map's yard, clear of the trees placed in it, G31)
 const barnSpot = (world, kind) => {
   const { s } = world, barn = s.placed.nodes().find(n => n.entry.kind === 'barn');
   if (s.workbench.at !== barn) touch(world, 'tap', barn);
@@ -71,19 +71,19 @@ run({
     const world = withBarn(RULES.penLogs), { s, scene } = world;
     const spot = barnSpot(world, 'pen');
     assert.equal(spot.affordable, true);
-    forceDrag(world, spot, { x: -200, z: 20 });
+    forceDrag(world, spot, { x: 120, z: -180 });
     const pen = placedOf(s.station).find(b => b.kind === 'pen');
-    assert.deepEqual([pen.x, pen.z], [-200, 20]);
+    assert.deepEqual([pen.x, pen.z], [120, -180]);
     assert.equal(logsIn(s.station), 0);
     for (const part of ['coop-body', 'pail', 'trough', 'pen-gate-rail']) assert.ok(meshes(scene, part).length > 0, part);
-    assert.ok(s.blockers.blocked(-200 - SHAPES.pen.w / 2, 20), 'its fence is solid');
-    assert.ok(!s.blockers.blocked(-200, 20 - SHAPES.pen.d / 2), 'but not at its gate');
+    assert.ok(s.blockers.blocked(120 - SHAPES.pen.w / 2, -180), 'its fence is solid');
+    assert.ok(!s.blockers.blocked(120, -180 - SHAPES.pen.d / 2), 'but not at its gate');
     assert.ok(!s.blockers.blocked(-170, -10), 'nor inside');
   },
   'the school (blue) and the military (green, with round targets) are built from the barn beside it (S310, S311, S319)': () => {
     const world = withBarn(RULES.schoolLogs + RULES.militaryLogs), { s, scene } = world;
-    forceDrag(world, barnSpot(world, 'school'), { x: -30, z: 330 });
-    forceDrag(world, barnSpot(world, 'military'), { x: -260, z: 110 });
+    forceDrag(world, barnSpot(world, 'school'), { x: 180, z: 0 }); // (both on flat tan, G31)
+    forceDrag(world, barnSpot(world, 'military'), { x: -120, z: -180 });
     assert.deepEqual(placedOf(s.station).map(b => b.kind), ['barn', 'school', 'military']);
     const rgb = m => [1, 3, 5].map(i => parseInt(m.material.diffuseColor.hex.slice(i, i + 2), 16));
     assert.ok(meshes(scene, 'school-roof').some(m => rgb(m)[2] > rgb(m)[0]), 'a blue roof');
@@ -92,7 +92,7 @@ run({
   },
   'what the barn built stays on the planet when he goes home and comes back (S217)': () => {
     const world = withBarn(RULES.penLogs), { s, save, place } = world;
-    forceDrag(world, barnSpot(world, 'pen'), { x: -200, z: 20 });
+    forceDrag(world, barnSpot(world, 'pen'), { x: 120, z: -180 });
     place.exit();
     const again = visit(save);
     assert.deepEqual(again.s.placed.nodes().map(n => n.kind), ['barn', 'pen']);

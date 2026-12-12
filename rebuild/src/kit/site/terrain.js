@@ -75,6 +75,15 @@ export function heightAt(map, x, z) {
   return near * (1 - v) + far * v;
 }
 
+// How steep the ground is at (x, z): the most it rises per unit across the four points round it (0 off the map). A cliff's face is
+// far steeper than a slope or a cut's step.
+export function steepAt(map, x, z) {
+  const i = Math.floor((x - map.x0) / map.step), j = Math.floor((z - map.z0) / map.step);
+  if (i < 0 || j < 0 || i >= map.cols - 1 || j >= map.rows - 1) return 0;
+  const p = j * map.cols + i, h = q => pointHeight(map, q), c = map.cols;
+  return Math.max(Math.abs(h(p + 1) - h(p)), Math.abs(h(p + c + 1) - h(p + c)), Math.abs(h(p + c) - h(p)), Math.abs(h(p + c + 1) - h(p + 1))) / map.step;
+}
+
 // Every point inside or on the edge of the shape (a list of [x, z] corners, any turn), as indices.
 export function pointsIn(map, corners) {
   const xs = corners.map(c => c[0]), zs = corners.map(c => c[1]), e = map.step * 1e-3, out = [];

@@ -6,8 +6,9 @@
 // ship on a trip, and the planet's dock keeps what he leaves on its ground (no floor spots, S250) or wandering by
 // it for the next visit (S217).
 import { run, assert, newSave, lists, home, rigAboard } from './helpers/station-world.mjs';
+import { squareOf } from './helpers/farm-world.mjs';
 
-const { landPlan, landBlockers } = await import('../src/modes/farm/land.js');
+const { landPlan, landBlockers, mapThings } = await import('../src/modes/farm/land.js');
 const { CANOPY } = await import('../src/modes/farm/woods.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
 const farm = (await import('../src/modes/farm/index.js')).default;
@@ -34,7 +35,7 @@ function visit(save = loadedSave()) {
 // A finger on node (or on the yard at point), for the Force: hold it, drag it over the yard to point, let go.
 function forceDrag({ scene, place, s }, node, point, from = node.position) {
   const within = (m, n) => { for (let p = m; p; p = p.parent) if (p === n) return true; return false; };
-  const yard = scene.meshes.find(m => m.name === 'yard');
+  const yard = scene.meshes.find(m => m.isGround);
   scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => within(m, node)), pickedPoint: from };
   s.actions.handle({ type: 'hold', x: 5, y: 5 });
   steps(place, 30);
@@ -59,31 +60,23 @@ function dock({ place, s }, settle = 1500) {
 }
 
 run({
-  'grass never overlaps the dirt or water surfaces under the overhead camera': () => {
-    const { scene } = visit();
-    const fields = scene.meshes.filter(n => ['yard', 'stream'].includes(n.name) || n.name.startsWith('clearing-'));
-    const grass = scene.meshes.filter(n => n.name === 'grass');
-    assert.ok(fields.length >= 3 && grass.length > 1);
-    for (const tile of grass) {
-      for (const field of fields) {
-        const x = (tile.opts.width + field.opts.width) / 2 - Math.abs(tile.position.x - field.position.x);
-        const z = (tile.opts.height + field.opts.height) / 2 - Math.abs(tile.position.z - field.position.z);
-        assert.ok(x <= 0 || z <= 0, `grass and ${field.name} have no overlapping area`);
-      }
-    }
+  'the land is the map made in Blender: the yard on its tan, the strip and the zombie area on its open grass (S397)': () => {
+    const { s } = visit(), { yard, strip, clearings: [zone] } = s.plan, middle = a => ({ x: (a.left + a.right) / 2, z: (a.front + a.back) / 2 });
+    assert.equal(s.ground.colourAt(middle(yard)), 'tan');
+    assert.equal(s.ground.colourAt(middle(strip)), 'green');
+    assert.equal(s.ground.colourAt(middle(zone)), 'green');
+    assert.ok(!s.scene?.meshes?.some?.(m => ['grass', 'yard', 'stream'].includes(m.name)), 'no flat patches of the old land');
   },
-  'the yard is open dirt with nothing on it, the stream runs down its left side, and forest stands all round (S211)': () => {
-    const plan = landPlan(), { yard, stream } = plan;
+  'the yard is open dirt in its middle, and the trees and rocks placed in Blender stand all round (S211, S406)': () => {
+    const plan = landPlan(), { yard } = plan, things = mapThings();
     assert.equal(yard.right - yard.left, TUNING.yard.cols * TUNING.tile);
-    assert.ok(stream.right < yard.left, 'the stream is to the left of the yard');
-    assert.ok(plan.trees.length > 800, `a thick forest (${plan.trees.length} trees)`);
-    assert.ok(plan.rocks.length > 30, 'rocks among the trees');
-    for (const thing of [...plan.trees, ...plan.rocks]) {
-      assert.ok(!inYard(thing, yard), 'nothing stands in the yard');
-      assert.ok(thing.x < stream.left - 10 || thing.x > yard.left - 4, 'nothing stands in the stream or on the way to it');
-    }
+    assert.equal(plan.trees.length, things.trees.length, `every tree from the map (${plan.trees.length})`);
+    assert.equal(plan.rocks.length, things.rocks.length, 'and every rock');
+    assert.deepEqual([plan.trees[0].x, plan.trees[0].z, plan.trees[0].size], things.trees[0], 'where they were placed, as big');
+    const middle = { left: -250, right: 250, back: 200, front: -200 };
+    assert.ok([...plan.trees, ...plan.rocks].every(thing => !inYard(thing, middle)), 'nothing stands in the yard\'s middle');
     for (const side of ['left', 'right', 'back', 'front']) {
-      assert.ok(plan.trees.some(t => (side === 'left' ? t.x < stream.left : side === 'right' ? t.x > yard.right
+      assert.ok(plan.trees.some(t => (side === 'left' ? t.x < yard.left : side === 'right' ? t.x > yard.right
         : side === 'back' ? t.z > yard.back : t.z < yard.front)), `trees on the ${side}`);
     }
   },
@@ -91,21 +84,22 @@ run({
     assert.deepEqual(landPlan().trees, landPlan().trees);
     assert.deepEqual(landPlan().rocks, landPlan().rocks);
   },
-  'the open yard is walkable; rocks and the stream can be jetted over, and the woods stop him': () => {
-    const plan = landPlan(), blocked = landBlockers(plan), { yard, stream } = plan;
+  'the open yard is walkable; rocks and the map\'s river can be jetted over, and the woods stop him': () => {
+    const plan = landPlan(), blocked = landBlockers(plan), { yard } = plan, { s } = visit();
     for (let x = yard.left + 10; x < yard.right; x += 37) {
       for (let z = yard.front + 10; z < yard.back; z += 37) {
-        const underBranches = plan.trees.some(t => Math.hypot(t.x - x, t.z - z) < t.size * CANOPY);
-        assert.equal(blocked.blocked(x, z), underBranches, `yard at ${x},${z}`);
+        const underBranches = plan.trees.some(t => Math.hypot(t.x - x, t.z - z) < t.size * CANOPY) || plan.treeAt(x, z);
+        assert.equal(blocked.blocked(x, z), !!underBranches, `yard at ${x},${z}`); // (a tree's square is woods, S338)
       }
     }
-    const tree = plan.trees[0], rock = plan.rocks[0], water = { x: (stream.left + stream.right) / 2, z: 0 };
+    const alone = r => !plan.treeAt(r.x, r.z) && !plan.trees.some(t => Math.hypot(t.x - r.x, t.z - r.z) < 90);
+    const tree = plan.trees[0], rock = plan.rocks.find(alone), water = squareOf(s, 'water', { x: -600, z: -600 });
     assert.equal(blocked.blocked(tree.x, tree.z), true);
     assert.equal(blocked.blocked(tree.x, tree.z, 300), true, 'too tall to fly over');
     assert.equal(blocked.blocked(rock.x, rock.z), true);
     assert.equal(blocked.blocked(rock.x, rock.z, 60), false, 'jet over a rock');
-    assert.equal(blocked.blocked(water.x, water.z), true);
-    assert.equal(blocked.blocked(water.x, water.z, 30), false, 'jet over the stream');
+    assert.equal(s.blockers.blocked(water.x, water.z, 0), true, 'he does not walk into the river');
+    assert.equal(s.blockers.blocked(water.x, water.z, Math.max(0, s.ground.heightAt(water.x, water.z)) + 30), false, 'jet over it');
   },
   'he arrives flying his own ship high over the land with its load; away, nothing is saved (S212, S217)': () => {
     const save = loadedSave(), world = visit(save), { s, kept } = world;
@@ -240,13 +234,14 @@ run({
     for (let i = 0; i < 400 && s.hatch.busy; i++) place.update(16);
     s.followers.ids().forEach(who => s.followers.remove(who)); // (no hen wandering under the finger: these taps are for the ground)
     const tap = to => {
-      scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: to };
+      scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.isGround), pickedPoint: to }; // (the map's ground)
       s.actions.handle({ type: 'tap', x: 5, y: 5 });
       steps(place, 900);
     };
     const top = s.scaffold.ladder.ladder.top;
     tap({ x: top.x - 300, y: 0, z: top.z });
-    assert.ok(s.player.position.y < 1, 'down the ladder');
+    const p = s.player.position;
+    assert.ok(p.y < s.ground.heightAt(p.x, p.z) + 1, `down the ladder (${p.x.toFixed(0)}, ${p.y.toFixed(1)}, ${p.z.toFixed(0)})`);
     tap({ x: 0, y: 0, z: 0 });
     assert.ok(Math.hypot(s.player.position.x, s.player.position.z) < 10, 'he walked to the middle of the yard');
   },

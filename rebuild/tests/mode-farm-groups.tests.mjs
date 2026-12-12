@@ -8,7 +8,7 @@ const { looseOf } = await import('../src/core/home.js');
 const { storagesOf, placedOf } = await import('../src/core/storage.js');
 
 // A world with each of the farm's buildings standing on the yard, placed straight into the dock's save.
-const SPOTS = { barn: { x: -250, z: 300 }, pen: { x: -200, z: 20 }, school: { x: -30, z: 330 }, military: { x: 150, z: -150 } };
+const SPOTS = { barn: { x: -250, z: 300 }, pen: { x: -200, z: 20 }, school: { x: -30, z: 330 }, military: { x: 330, z: -200 } };
 function withFarm() {
   const world = visit();
   FARM_KINDS.forEach(kind => placedOf(world.s.station).push({ id: kind, kind, ...SPOTS[kind], turn: 0 }));
@@ -19,7 +19,7 @@ const QUARTER = Math.PI / 2;
 
 // One piece of item lying on the yard, and the node that shows it.
 function lay(s, item) {
-  const at = { x: s.plan.yard.left + 90, z: s.plan.yard.back - 200 };
+  const at = { x: -200, z: 200 }; // (open tan on the map's yard, clear of the trees placed in it)
   looseOf(s.station).push({ item, count: 1, single: true, x: at.x, z: at.z });
   s.cargo.refresh();
   return s.cargo.nodes().find(n => n.kind === 'loose-item' && n.item === item);
@@ -62,9 +62,9 @@ run({
       touch(world, 'hold', node, node.position, 30);
       assert.equal(s.force.active, true, `${kind}: the Force lifts it`);
       turn();
-      const to = { x: -300, z: -300 };
+      const to = { x: 60, z: -120 }; // (flat tan on the map's yard, G31)
       for (const [dx, dz] of [[40, 30], [0, 0]]) {
-        scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'yard'), pickedPoint: { x: to.x + dx, y: 0, z: to.z + dz } };
+        scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.isGround), pickedPoint: { x: to.x + dx, y: 0, z: to.z + dz } };
         s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
         steps(place, 120);
       }

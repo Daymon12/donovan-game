@@ -1,8 +1,9 @@
 # Blender map export (S397, S405): run inside Blender (Text editor > Run, or the Blender MCP) with the farm map open.
 # It walks a grid of points every STEP units over the object named LAND, looks straight down at each one and writes
 # assets/maps/chicken-planet.bin for src/kit/site/terrain.js: the height there and what the ground is (by its material).
-# Axes: Blender x is the game's x, Blender y is the game's z (back), Blender z is up (the game's y). Heights are measured
-# from BASE, the Blender height of the tan yard, which is the game's 0. The grid lines up with the game's 60 squares.
+# Axes: the farm came into Blender turned round (the game's export), so the game's x is Blender's -x and the game's z is
+# Blender's -y; Blender z is up (the game's y). Heights are measured from BASE, the Blender height of the tan yard, which is
+# the game's 0. The grid lines up with the game's 60 squares. (A game point (x, z) is looked for at Blender (-x, -z).)
 #
 # File (little-endian): 'MAP1', int32 cols, int32 rows, float32 x0, z0, step; then cols*rows int16 heights in tenths of a unit;
 # then cols*rows uint8 kinds. Point (i, j) is at x0 + i*step, z0 + j*step, stored at j*cols + i.
@@ -46,14 +47,14 @@ def first_on_grid(low):
 def export():
     obj = bpy.data.objects[LAND]
     tree, kinds, verts = land_tree(obj)
-    xs, ys, zs = [v.x for v in verts], [v.y for v in verts], [v.z for v in verts]
+    xs, ys, zs = [-v.x for v in verts], [-v.y for v in verts], [v.z for v in verts]  # (in the game's x and z)
     x0, z0 = first_on_grid(min(xs)), first_on_grid(min(ys))
     cols, rows = int((max(xs) - x0) // STEP) + 1, int((max(ys) - z0) // STEP) + 1
     top, down = max(zs) + 100, Vector((0, 0, -1))
     heights, marks = [], bytearray()
     for j in range(rows):
         for i in range(cols):
-            hit, _, index, _ = tree.ray_cast(Vector((x0 + i * STEP, z0 + j * STEP, top)), down)
+            hit, _, index, _ = tree.ray_cast(Vector((-(x0 + i * STEP), -(z0 + j * STEP), top)), down)
             heights.append(round((hit.z - BASE) * 10) if hit else 0)
             marks.append(kinds[index] if hit else NONE)
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

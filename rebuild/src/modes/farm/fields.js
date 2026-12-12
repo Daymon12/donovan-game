@@ -35,9 +35,9 @@ export function createFields(scene, s, game, coop) {
     drawn.set(key, Object.assign(patch, { kind: 'crop', key, stage }));
   };
   Object.keys(cropsOf(station)).forEach(draw);
-  const beside = key => { // (the stream waters the squares next to it)
+  const beside = key => { // (water on the map waters the squares next to it, S397)
     const [i, j] = key.split(',').map(Number);
-    return grid.middle(i, j).x - grid.size / 2 - plan.stream.right <= TUNING.stream.gap + 1;
+    return s.ground.nearWater(grid.middle(i, j), grid.size);
   };
   // A seed bag floating over the land plants each dirt square under it (S313).
   // Every square on its way is planted, however fast it moves (a stroke, like the shovel's); null: it was let go.
@@ -68,7 +68,7 @@ export function createFields(scene, s, game, coop) {
       },
       over(at) {
         const { pen, ghost } = pail, { key } = keyAt(at);
-        if (at.x > plan.stream.left && at.x < plan.stream.right) pen.water = TUNING.life.sips;
+        if (s.ground.nearWater(at, 12)) pen.water = TUNING.life.sips; // (dipped in the map's water)
         else if ((pen.water ?? 0) > 0 && water(station, key)) {
           pen.water -= 1;
           draw(key);

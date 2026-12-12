@@ -4,6 +4,13 @@
 
 export const isAsset = url => url.startsWith('assets/');
 
+// Model loading uses the same asset boundary as sound and maps; kit code never fetches its own files.
+export async function loadModel(url, scene) {
+  if (!isAsset(url)) throw Error(`${url} is not under assets/`);
+  if (!globalThis.BABYLON?.SceneLoader?.LoadAssetContainerAsync) return null;
+  return BABYLON.SceneLoader.LoadAssetContainerAsync('', url, scene);
+}
+
 export async function loadBytes(url, fetcher = globalThis.fetch) {
   if (!isAsset(url)) throw Error(`${url} is not under assets/`);
   return (await fetcher(url)).arrayBuffer();

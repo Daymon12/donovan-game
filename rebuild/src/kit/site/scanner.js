@@ -1,0 +1,49 @@
+// Landing-site adapter for the scanner: existing Force lift kinds, visible targets and a world-space aim endpoint.
+import { can } from '../../core/groups.js';
+import { createScannerStick, scanTarget, SCAN } from '../controls/scanner-stick.js';
+import { cameraAxes } from '../controls/stick.js';
+
+const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
+
+export function createSiteScanner(scene, s, forceStick) {
+  const player = s.player;
+  const from = () => player.position.add(new BABYLON.Vector3(0, 35, 0));
+  const center = node => {
+    const bounds = node.getHierarchyBoundingVectors?.();
+    return bounds ? bounds.min.add(bounds.max).scale(0.5) : node.getAbsolutePosition().clone();
+  };
+  const visible = node => {
+    const start = from(), delta = center(node).subtract(start), length = delta.length();
+    if (length < 1) return false;
+    const hit = scene.pickWithRay(new BABYLON.Ray(start, delta.scale(1 / length), length), mesh =>
+      mesh.isPickable && mesh.isEnabled() && mesh.isVisible && !mesh.isDescendantOf(player));
+    return !hit?.hit || hit.pickedMesh === node || hit.pickedMesh.isDescendantOf(node);
+  };
+  const eligible = node => node !== player && !node.isDescendantOf(player) && node.kind &&
+    (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind]);
+  return createScannerStick({
+    player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
+    // Where the held thing stands on the floor, in the same canvas pixels the fingers use, so the grip starts on it.
+    anchor: () => {
+      const node = player.forceTarget, camera = scene.activeCamera, engine = scene.getEngine?.();
+      if (!node || !camera || !engine) return null;
+      const w = engine.getRenderWidth(), h = engine.getRenderHeight(), k = engine.getHardwareScalingLevel();
+      const p = BABYLON.Vector3.Project(new BABYLON.Vector3(node.position.x, 0, node.position.z), BABYLON.Matrix.Identity(),
+        scene.getTransformMatrix(), camera.viewport.toGlobal(w, h));
+      return { x: p.x * k, y: p.y * k };
+    },
+    // The board the fingers move on (canvas pixels), so a finger at its edge can keep pushing.
+    screen: () => {
+      const canvas = scene.getEngine?.().getRenderingCanvas?.();
+      return canvas ? { w: canvas.clientWidth, h: canvas.clientHeight } : null;
+    },
+    source: node => {
+      const id = node === s.ship ? 'ship' : Object.keys(s.rooms).find(key => s.rooms[key] === node);
+      return id ? { node, kind: 'building', id } : { node, kind: node.kind };
+    },
+    ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
+      !s.jeepKit.driving && !s.tractor.driving && player.isEnabled() && player.using == null,
+    target: direction => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible),
+    point: (direction, node) => node ? center(node) : from().add(new BABYLON.Vector3(direction.x * SCAN.range, 0, direction.z * SCAN.range)),
+  });
+}

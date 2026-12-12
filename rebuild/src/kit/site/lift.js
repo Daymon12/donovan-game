@@ -261,6 +261,9 @@ export function stationLifting({ game, s, scene = null }) {
   function turnable() {
     return !!building && (!building.keeper || can(building.id, 'rotate'));
   }
+  function cargoTurnable() {
+    return !working() && !!save.hands && !!heldNode();
+  }
   const working = () => !!stroke || fencing(); // (a tool that works only while held: let go, it goes back to its ring)
   return {
     hover,
@@ -353,10 +356,11 @@ export function stationLifting({ game, s, scene = null }) {
     rotate() {
       if (s.parkingPads.active) return s.parkingPads.rotate();
       if (turnable()) return void (building.node.rotation.y = L.quarter(building.node.rotation.y));
+      if (cargoTurnable()) return void ((save.hands.turn = heldNode().rotation.y = L.quarter(heldNode().rotation.y)), game.keep());
       const v = vehicle(), turn = v && L.quarter(v.node.rotation.y);
       if (v) v.drive ? v.drive.place(v.node.position.x, v.node.position.z, turn) : (v.node.rotation.y = turn); // (a drive keeps its heading)
     },
-    canRotate: () => turnable() || !!vehicle() || s.parkingPads.active,
+    canRotate: () => turnable() || !!vehicle() || s.parkingPads.active || cargoTurnable(),
     rotateEmblem: () => s.parkingPads.active, // (buildings and vehicles show no emblems, S390: a tap on the right stick turns them)
     canConfirm: () => s.parkingPads.active,
     // A tap on a circle, the ship or the pen sends it there; a tap on bare floor cancels (S118).

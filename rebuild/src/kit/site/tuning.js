@@ -122,8 +122,10 @@ export const TUNING = Object.freeze({
   // to be to snap onto it (S244), and how long (ms) a stroke holds still on a square before moving cuts (S255).
   ground: { layers: { tan: 0, brown: 6, green: 10 }, turf: 5, preview: 0.6, snap: 26, still: 300 },
   // A map's land (S405, S410): its ground model drawn in chunks this many squares across (ground-mesh.js); a building fits where
-  // its points' heights differ by at most flat (terrain.js).
-  terrain: { chunk: 16, flat: 3 },
+  // its points' heights differ by at most flat (terrain.js); ground rising more than steep units per unit is a cliff he cannot
+  // walk up (a cut's step rises 0.5 a unit at most); water stops him like a wall this high, which he jets over; water is fetched
+  // from the nearest within fetch, no more than level above or below where it is fetched for.
+  terrain: { chunk: 16, flat: 3, steep: 1.2, wade: 12, fetch: 1500, level: 40 },
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
   // leaves swing (radians) and how fast.
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008 },

@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S411, Q12, G34 (ids are never reused).
+#   - Next ids: S416, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -28,7 +28,7 @@ pillars:
     text: "Works offline on the iPad home screen"
     status: agreed
   - id: P4
-    text: "Tap things to make things happen, the same way everywhere in the stock game, on phone, tablet and PC alike: tap an asteroid to shoot it, tap the jeep to get in, tap a chicken to pick it up, run into your ship to put things in, press and hold and the jetpack follows your finger. No buttons for actions (owner's own words, S78; tweaked as the game is made)"
+    text: "Tap things to make things happen, the same way everywhere in the stock game, on phone, tablet and PC alike: tap an asteroid to shoot it, tap the jeep to get in, tap a chicken to pick it up, run into your ship to put things in, the left thumbstick walks and jets him (S416: no tap-to-walk or hold-to-follow). No buttons for actions (owner's own words, S78; tweaked as the game is made)"
     status: agreed
   - id: P5
     text: "Back always works, from anywhere, and never freezes"
@@ -75,6 +75,12 @@ modes:
     keep: ask the owner
 
 ideas:
+  - id: S414
+    said: "If you point at an animal like a chicken it will open a floating window, the screen on his device, with rank, military status and stats; move the model around. Buildings too. I want a mockup first."
+    date: 2026-12-11
+    area: kit
+    kind: feature
+    status: raw
   - id: S1
     said: "do what you are saying to do to tighten up the mechanics and unify"
     date: 2026-12-02
@@ -1088,6 +1094,61 @@ ideas:
     kind: feel
     status: raw
     note: "said of a screenshot of the map drawn from points in the game: stair-step river edges, smeared cliff faces, the old farm's trees, rocks and ship in the wrong places"
+  - id: S411
+    said: "can you make it so the spaceship can fly high enough ... make it so the walls are collisioin and that he can fly to the top landing spot. wher ethe blender dock has it placed"
+    date: 2026-12-11
+    area: farm
+    kind: feature
+    status: raw
+  - id: S412
+    said: "can you put the docking scaffolding on the second story landing tan spot ... so i want to be able to park the ship at the top"
+    date: 2026-12-11
+    area: farm
+    kind: feature
+    status: raw
+  - id: S413
+    said: "put all the farm stuff where it is in blender on the actual game ... and i want all the barn stuff setup on the bottom ... no just move the dock to the top and put the farm stuff where it goes"
+    date: 2026-12-11
+    area: farm
+    kind: feature
+    status: raw
+  - id: S416
+    said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
+    date: 2026-12-11
+    area: whole-game
+    kind: change
+    status: planned
+    step: R6
+    want: "The left thumbstick is the only way to move him: no tap-the-floor walk, no press-and-hold follow; taps on things and Force long presses stay"
+    questions: none
+    seen_when: "Tapping or holding the floor does nothing; the left stick walks and jets; a tap on the jeep, tractor, ship, a door or a crate still walks over and uses it; a long press still lifts with the Force; in a vehicle a tap gets out and a long press switches seats"
+    answer: "long press a vehicle switches seats, clicking it once gets him out. Yes change the rule about the jetpack (owner 2026-12-11)"
+  - id: S417
+    said: "the vehicle will drive itself to a parking spot, i want that turned off. to move a vehicle you either need to use the force or get in and move it"
+    date: 2026-12-11
+    area: whole-game
+    kind: change
+    status: planned
+    step: R6
+    want: "A vehicle moves only when he drives it or the Force carries it: it never drives itself to a parking spot"
+    questions: none
+    seen_when: "Get out of the jeep or tractor away from a parking spot and it stays where it stopped"
+  - id: S418
+    said: "Im going to get rid of the carrying the chickens, moving the animals will be the force and thats it"
+    date: 2026-12-11
+    area: chickens
+    kind: change
+    status: planned
+    step: R6
+    want: "He no longer picks up or carries chickens; every animal is moved only with the Force"
+    questions: none
+    seen_when: "A tap on a chicken does not pick it up; a long press lifts it with the Force and drops it where you let go"
+  - id: S415
+    said: "i will be building turrents and the bridges and other buildings. Should we set a rule when building new objects that they need to have whatever you are talking about with the dock thinking it needs to be on ground zero but its not"
+    date: 2026-12-11
+    area: whole-game
+    kind: rule
+    status: raw
   - id: S408
     said: "For the grass, we will have a seed choice in the seed bag for grass"
     date: 2026-12-11

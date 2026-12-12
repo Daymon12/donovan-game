@@ -81,7 +81,8 @@ export function createJobs(scene, s, game, coop) {
   };
   const water = (c, pen, how) => {
     if ((pen.water ?? 0) >= L.sips * J.low) return false;
-    const from = followers.node(c.id).position, bank = { x: s.plan.stream.right + J.bank, z: Math.max(Math.min(from.z, s.plan.yard.back), s.plan.yard.front) };
+    const bank = s.ground.bankNear(pailAt(pen)); // (the bank of the map's water nearest the pen, S397)
+    if (!bank) return false;
     how.route(c, [...how.via(bank), bank], () => how.route(c, [how.gate.out, how.gate.in, pailAt(pen)], () => {
       pen.water = L.sips;
       coop.show(pen);

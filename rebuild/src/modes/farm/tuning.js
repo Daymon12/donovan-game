@@ -56,7 +56,8 @@ export const TUNING = Object.freeze({
   valley: { meadow: 2400, cliff: 520, high: 480, trail: 90, startIn: 300, summit: { x: 5200, w: 840 }, pines: 160, meadowRocks: 40,
     look: { rock: '#6f7378', band: '#9a6a45', top: '#6fae48', ledge: '#7b7f86', trail: '#d9a35a' } },
   // keepOff: how far the jeep keeps off a tree's branches (S337); the woods are solid square by square (woods.js, S338).
-  trees: { bare: 0.07, rock: 0.07, size: 95, grow: 55, nudge: 20, tall: 400, keepOff: 6 },
+  // (closed: how many of the 8 squares round an empty one wooded make it woods too, S338)
+  trees: { bare: 0.07, rock: 0.07, size: 95, grow: 55, nudge: 20, tall: 400, keepOff: 6, closed: 5 },
   rocks: { size: 14, solid: 11 },
   look: { sky: '#bfe3f5', grass: '#7cb850', dirt: '#c9a46b', water: '#3b8fd4', ripple: '#d8f1ff', bank: '#7a6a52', trunk: '#6b4a2b',
     rock: '#8d939c', greens: ['#3f7d3a', '#2f6a35', '#4f9045', '#26592e', '#5a9440', '#3a7a55'] },

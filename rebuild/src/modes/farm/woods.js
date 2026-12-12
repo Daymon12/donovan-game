@@ -6,25 +6,24 @@ import { TUNING } from './tuning.js';
 
 const T = TUNING, S = T.tile;
 export const CANOPY = 0.31; // (how far a pine's lowest branches spread from its trunk, for each 1 of its size: land.js draws them so)
-const WIDEST = CANOPY * (T.trees.size + T.trees.grow), NUDGE = T.trees.nudge / 2;
 const NEXT = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+const up = list => (list ?? []).filter(thing => !thing.down); // (the standing trees, or rocks, of a square)
 
 function touchesTree(plan, x, z, reach, touches) {
-  const { wood } = plan.woods, span = reach + WIDEST + NUDGE;
+  const { wood } = plan.woods, span = reach + plan.widest;
   const a = plan.grid.square(x - span, z + span), b = plan.grid.square(x + span, z - span);
   for (let i = a.i; i <= b.i; i++) {
     for (let j = a.j; j <= b.j; j++) {
-      const tree = wood.get(`${i},${j}`);
-      if (tree && !tree.down && touches(tree.x - x, tree.z - z, CANOPY * tree.size)) return true;
+      if (up(wood.get(`${i},${j}`)).some(tree => touches(tree.x - x, tree.z - z, CANOPY * tree.size))) return true;
     }
   }
   return false;
 }
 
-// The woods' solids for a land plan (land.js landPlan: wood, stone, bare by square key, its grid).
+// The woods' solids for a land plan (land.js landPlan: the trees and rocks of each square by its key, bare squares, its grid).
 export function woodsSolids(plan) {
   const { wood, stone, bare } = plan.woods, key = (i, j) => `${i},${j}`;
-  const cleared = k => !!(wood.get(k)?.down || stone.get(k)?.down);
+  const cleared = k => (wood.get(k) ?? []).some(t => t.down) || (stone.get(k) ?? []).some(r => r.down);
   // A bare square opens when a chopped or broken square touches it or the bare squares joined to it.
   const reached = (i, j) => {
     const seen = new Set([key(i, j)]), todo = [[i, j]];
@@ -41,8 +40,8 @@ export function woodsSolids(plan) {
     return false;
   };
   const wooded = (x, z) => {
-    const { i, j } = plan.grid.square(x, z), k = key(i, j), tree = wood.get(k);
-    return (tree && !tree.down) || (bare.has(k) && !reached(i, j))
+    const { i, j } = plan.grid.square(x, z), k = key(i, j);
+    return up(wood.get(k)).length > 0 || (bare.has(k) && !reached(i, j))
       || touchesTree(plan, x, z, 0, (dx, dz, r) => dx * dx + dz * dz < r * r);
   };
   const trees = { x: 0, z: 0, r: 1, h: T.trees.tall, contains: wooded };

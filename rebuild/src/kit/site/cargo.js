@@ -14,13 +14,12 @@ import { chickenIds } from '../../core/inventory.js';
 
 // A model of what a slot holds: a hen for a chicken, a crate for anything else.
 export function thing(scene, lists, save, slot) {
-  if (slot.who) {
-    const hen = makeHen(scene, save.chickens.find(c => c.id === slot.who));
-    hen.who = slot.who;
-    return hen;
-  }
-  if (slot.single) return makeCargoItem(scene, slot.item, { tip: shovelTip(save) });
-  return makeCrate(scene, { item: slot.item ? lists.get('items', slot.item) : null, count: slot.count }); // (an empty crate, S231)
+  const node = slot.who ? makeHen(scene, save.chickens.find(c => c.id === slot.who))
+    : slot.single ? makeCargoItem(scene, slot.item, { tip: shovelTip(save) })
+      : makeCrate(scene, { item: slot.item ? lists.get('items', slot.item) : null, count: slot.count });
+  if (slot.who) node.who = slot.who;
+  node.rotation.y = Number.isFinite(slot.turn) ? slot.turn : 0;
+  return node;
 }
 
 // A box of chickens (S216): an open crate, the size of every crate, with the chickens standing in it and their heads over its sides;

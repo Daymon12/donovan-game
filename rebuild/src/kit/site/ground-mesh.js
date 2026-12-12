@@ -10,8 +10,14 @@ import { TUNING } from './tuning.js';
 const C = TUNING.terrain.chunk;
 const rgb = hex => [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16) / 255);
 
-// The file's bytes as { count, corners (Float32Array, 9 a triangle), colours (Uint8Array, 3 a triangle), never, si, sj }.
+// The file's bytes as { count, corners (Float32Array, 9 a triangle), colours (Uint8Array, 3 a triangle), never, si, sj }: read once
+// for the same bytes (every visit draws the same model), so its chunks are made once too.
+const read = new WeakMap();
 export function readGround(buffer) {
+  if (!read.has(buffer)) read.set(buffer, parse(buffer));
+  return read.get(buffer);
+}
+function parse(buffer) {
   const view = new DataView(buffer), magic = String.fromCharCode(...new Uint8Array(buffer, 0, 4));
   if (magic !== 'GND1') throw Error(`not a ground file (${magic})`);
   const count = view.getInt32(4, true), out = { count, corners: new Float32Array(9 * count), colours: new Uint8Array(3 * count),
@@ -74,28 +80,43 @@ function block(positions, colors, [si, sj], { top, rim, colour }, size, cutAt) {
   }
 }
 
-// Draws ground; cutOf(si, sj) says how a cut square looks now ({ top, colour }) or null; size is the squares' size (60).
-export function createGroundMesh(scene, ground, { cutOf = () => null, size = 60, parent = null } = {}) {
-  const material = plain(scene, '#ffffff', { shine: 0 }), chunks = new Map(), meshes = new Map();
-  material.backFaceCulling = false; // (a modelled cliff face may point either way: both sides are drawn)
+// The ground's chunks, made once for a ground and kept with it: each chunk's triangles, its squares, and (once drawn uncut) its
+// arrays, typed so a big map stays small on an iPad.
+function chunksOf(ground) {
+  if (ground.chunks) return ground.chunks;
+  ground.chunks = new Map();
   for (let t = 0; t < ground.count; t++) {
     const key = chunkKey(ground.si[t], ground.sj[t]);
-    if (!chunks.has(key)) chunks.set(key, { tris: [], squares: new Set() });
-    chunks.get(key).tris.push(t);
-    chunks.get(key).squares.add(`${ground.si[t]},${ground.sj[t]}`);
+    if (!ground.chunks.has(key)) ground.chunks.set(key, { tris: [], squares: new Set(), plain: null });
+    ground.chunks.get(key).tris.push(t);
+    ground.chunks.get(key).squares.add(`${ground.si[t]},${ground.sj[t]}`);
   }
+  return ground.chunks;
+}
+
+// Arrays ready to draw (typed, with normals and indices) from plain positions and colours.
+function ready({ positions, colors }) {
+  const n = positions.length / 3, out = { positions: Float32Array.from(positions), colors: Float32Array.from(colors),
+    indices: Uint32Array.from({ length: n }, (_, i) => i), normals: new Float32Array(3 * n) };
+  BABYLON.VertexData.ComputeNormals(out.positions, out.indices, out.normals);
+  return out;
+}
+
+// Draws ground; cutOf(si, sj) says how a cut square looks now ({ top, rim, colour }) or null; size is the squares' size (60).
+export function createGroundMesh(scene, ground, { cutOf = () => null, size = 60, parent = null } = {}) {
+  const material = plain(scene, '#ffffff', { shine: 0 }), chunks = chunksOf(ground), meshes = new Map();
+  material.backFaceCulling = false; // (a modelled cliff face may point either way: both sides are drawn)
   const draw = key => {
     meshes.get(key)?.dispose();
-    const { tris, squares } = chunks.get(key), cuts = new Map();
-    for (const sq of squares) {
+    const chunk = chunks.get(key), cuts = new Map();
+    for (const sq of chunk.squares) {
       const cut = cutOf(...sq.split(',').map(Number));
       if (cut) cuts.set(sq, cut);
     }
-    const arrays = chunkArrays(ground, tris, cuts, size, cutOf), normals = [];
+    const arrays = cuts.size ? ready(chunkArrays(ground, chunk.tris, cuts, size, cutOf))
+      : (chunk.plain ??= ready(chunkArrays(ground, chunk.tris, cuts, size))); // (uncut: the same every visit, made once)
     const mesh = new BABYLON.Mesh(`ground-${key}`, scene);
-    arrays.indices = Array.from({ length: arrays.positions.length / 3 }, (_, i) => i);
-    BABYLON.VertexData.ComputeNormals(arrays.positions, arrays.indices, normals);
-    Object.assign(new BABYLON.VertexData(), arrays, { normals }).applyToMesh(mesh);
+    Object.assign(new BABYLON.VertexData(), arrays).applyToMesh(mesh);
     Object.assign(mesh, { material, parent, isGround: true }); // (a tap on it walks him there)
     meshes.set(key, mesh);
   };

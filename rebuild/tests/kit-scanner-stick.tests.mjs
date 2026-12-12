@@ -1,0 +1,89 @@
+// src/kit/controls/scanner-stick.js and src/kit/site/scanner.js: moving aim, dwell reset, lock handoff, cancellation and range.
+import fixture from './helpers/fixture.cjs';
+const { run, assert } = fixture;
+const { createScannerStick, scanTarget } = await import('../src/kit/controls/scanner-stick.js');
+function setup() {
+  const player = { position: { x: 0, z: 0 }, rotation: { y: 0 } };
+  let picked = { kind: 'crate', position: { x: 0, z: 100 } }, allowed = true, starts = 0, moves = 0, drops = 0;
+  const force = { active: false, begin() { starts++; this.active = true; return true; },
+    reach() {}, reachMove() { moves++; }, steer() {}, drop() { drops++; } };
+  const fs = { down() {}, move() { throw new Error('no push after a lock'); }, up() {}, tap() {} };
+  const stick = createScannerStick({ player, force, forceStick: fs, ready: () => allowed,
+    view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => ({ x: 0, y: 0 }),
+    target: () => picked, point: (dir, node) => node?.position ?? dir });
+  return { player, force, stick, pick: n => { picked = n; }, block: () => { allowed = false; },
+    counts: () => ({ starts, moves, drops }) };
+}
+const { createForce } = await import('../src/kit/controls/force.js');
+// A real Force on a flat floor where one screen pixel is one ground unit; the scanner's finger then holds the lifted crate remotely.
+function remote({ t = () => 1000, screen = { w: 2000, h: 1000 } } = {}) {
+  const player = { position: { x: 0, z: 0 }, rotation: { y: 0 } };
+  const node = { kind: 'crate', parent: null, position: { x: 0, y: 0, z: 100, set(x, y, z) { Object.assign(this, { x, y, z }); } },
+    scaling: { setAll() {} } };
+  let put = null, turns = 0;
+  const force = createForce({ player, walker: { stop() {} }, find: () => null, pickFloor: (x, y) => ({ x, z: y }),
+    rules: { lift: src => ({ node: src.node, from: { x: 0, z: 100 } }), put: pt => (put = pt, true), done() {}, refuse() {},
+      rotate: () => turns++ } });
+  const fs = { down() {}, move() { throw new Error('a remote grip never pushes'); }, up() {}, tap: () => force.rotate() };
+  const stick = createScannerStick({ player, force, forceStick: fs, ready: () => true, now: t,
+    view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }),
+    target: () => node, point: (dir, n) => n?.position ?? dir, anchor: () => ({ x: 0, y: 100 }), screen: () => screen });
+  return { node, force, stick, put: () => put, turns: () => turns };
+}
+run({
+  'after the lock the finger holds it remotely: it follows the slide 1:1 at once, with no top speed, and stops with the finger': () => {
+    const w = remote(); w.stick.down(1000, 700); w.stick.update(750);
+    assert.equal(w.force.active, true);
+    w.force.update(16); assert.equal(w.node.position.x, 0, 'no jump when it locks'); assert.equal(w.node.position.z, 100);
+    w.stick.move(1400, 650); w.force.update(16);
+    assert.equal(w.node.position.x, 400, 'far past the stick reach, at once'); assert.equal(w.node.position.z, 50);
+    w.force.update(16); w.force.update(16); assert.equal(w.node.position.x, 400, 'a still finger, a still thing');
+    w.stick.up(); assert.deepEqual(w.put(), { x: 400, z: 50 }, 'let go: it lands where it was dragged');
+  },
+  'a new touch while it floats grips it from where it is; a quick tap still turns it': () => {
+    let now = 0; const w = remote({ t: () => now });
+    w.stick.down(1000, 700); w.stick.update(750); now = 800; w.stick.up();
+    assert.equal(w.force.active, true, 'held still: it keeps floating');
+    w.stick.down(900, 600); now = 900; w.stick.up(); assert.equal(w.turns(), 1);
+    w.stick.down(900, 600); w.stick.move(950, 600); w.force.update(16);
+    assert.equal(w.node.position.x, 50);
+  },
+  'a finger at the screen edge keeps pushing that way like a thumbstick; back off the edge it drags 1:1 again from there': () => {
+    const w = remote({ screen: { w: 1200, h: 800 } }); w.stick.down(1000, 600); w.stick.update(750);
+    w.stick.move(1195, 600); w.force.update(16);
+    const atEdge = w.node.position.x; assert.equal(atEdge, 195, 'the slide to the edge is still 1:1');
+    w.stick.update(100); w.force.update(100);
+    assert.ok(w.node.position.x > atEdge + 10, 'held at the edge, it keeps going right');
+    assert.equal(w.node.position.z, 100, 'only the way of the edge');
+    const pushed = w.node.position.x;
+    w.stick.move(1000, 600); w.stick.update(16); w.force.update(16);
+    assert.equal(w.node.position.x, pushed - 195, 'no jump back: the drag carries on from where the push took it');
+    w.stick.update(100); w.force.update(100); assert.equal(w.node.position.x, pushed - 195, 'off the edge, a still finger is still');
+  },
+
+  'laser starts immediately; lock needs a continuous dwell and hands the same finger to Force': () => {
+    const w = setup(); w.stick.down(0, 0); assert.ok(w.player.scanPoint);
+    w.stick.move(90, 0); w.stick.update(500);
+    assert.equal(w.force.active, false); assert.equal(w.player.rotation.y, Math.PI / 2);
+    w.stick.update(250); assert.equal(w.force.active, true); assert.equal(w.player.scanPoint, null);
+    w.stick.move(200, 0); w.stick.up();
+    assert.deepEqual(w.counts(), { starts: 1, moves: 1, drops: 1 });
+  },
+  'changing or losing the target resets the lock; release cancels aiming': () => {
+    const w = setup(); w.stick.down(0, 0); w.stick.update(600);
+    w.pick(null); w.stick.update(100); assert.equal(w.player.scanProgress, 0);
+    w.pick({ kind: 'crate' }); w.stick.update(600); assert.equal(w.force.active, false);
+    w.stick.up(); assert.equal(w.player.pointing, false); assert.equal(w.player.scanPoint, null);
+  },
+  'equipping something else cancels scanning without lifting': () => {
+    const w = setup(); w.stick.down(0, 0); w.block(); w.stick.update(900);
+    assert.equal(w.stick.active, false); assert.equal(w.force.active, false);
+  },
+  'selection rejects behind, off-axis, disabled, far and occluded objects': () => {
+    const node = (x, z) => ({ position: { x, z } });
+    const near = node(0, 100), far = node(0, 200), disabled = { ...node(0, 50), isEnabled: () => false };
+    const nodes = [node(0, -10), node(80, 80), node(0, 900), far, near, disabled];
+    assert.equal(scanTarget(nodes, { x: 0, z: 0 }, { x: 0, z: 1 }), near);
+    assert.equal(scanTarget(nodes, { x: 0, z: 0 }, { x: 0, z: 1 }, n => n !== near), far);
+  },
+});

@@ -2,7 +2,8 @@
 # named LAND exactly as modelled, splits it along the game's square lines (every SQUARE units, on the half squares, as the
 # farm's grid) so each piece lies in one square, and writes assets/maps/chicken-planet-ground.bin for src/kit/site/ground-mesh.js:
 # every triangle in game space with its material's own colour and the square it lies in. Nothing in the .blend changes.
-# Axes as export-map.py: Blender x is the game's x, Blender y the game's z, Blender z up (less BASE, the tan yard's height).
+# Axes as export-map.py: the game's x is Blender's -x, the game's z Blender's -y (the farm came into Blender turned round), and
+# Blender z is up (less BASE, the tan yard's height). Turning round keeps each triangle's winding.
 #
 # File (little-endian): 'GND1', int32 triangles; then per triangle 9 float32 (three corners x, y, z), 3 uint8 (r, g, b in sRGB),
 # 1 uint8 (0: may be cut, 1: rock, water or no-cut: never cut), int16 si, int16 sj (its square: x and z of its middle / SQUARE).
@@ -54,8 +55,8 @@ def export():
     for f in bm.faces:
         (r, g, b), never = looks[min(f.material_index, len(looks) - 1)]
         mid = f.calc_center_median()
-        corners = [c for v in f.verts for c in (v.co.x, v.co.z - BASE, v.co.y)]
-        out += struct.pack('<9f4B2h', *corners, r, g, b, never, round(mid.x / SQUARE), round(mid.y / SQUARE))
+        corners = [c for v in f.verts for c in (-v.co.x, v.co.z - BASE, -v.co.y)]
+        out += struct.pack('<9f4B2h', *corners, r, g, b, never, round(-mid.x / SQUARE), round(-mid.y / SQUARE))
     count = len(bm.faces)
     bm.free()
     os.makedirs(os.path.dirname(OUT), exist_ok=True)

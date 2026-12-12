@@ -54,6 +54,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     choices?.hide();
     state = null;
     player.pointing = false;
+    player.forceTarget = null;
     rules.done(how);
   };
   const refuse = () => { rules.refuse(state.node); return false; };
@@ -103,6 +104,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       Object.assign(state, { moved: false, clock: 0, offset: { x: 0, z: 0 } });
       keepGrip(from, g);
       player.pointing = true;
+      player.forceTarget = node;
       walker.stop();
       node.parent = null; // (it floats on its own, no longer carried)
       node.position.set(from.x, 0, from.z);
@@ -148,8 +150,22 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     rotate() {
       if (state && canRotate()) rules.rotate();
     },
+    // A remote grip (the scanner's finger once it locks): the finger at (x, y) holds the thing as if it touched it at the
+    // screen spot (ax, ay) where the thing stands, so it follows the finger's slide 1:1 at once, with no top speed.
+    // It moves by how far the floor under that spot moved, so a push (steer) at the screen's edge adds to the drag, never jumps back.
+    reach(x, y, ax, ay) {
+      if (state) state.remote = { x, y, ax, ay, last: pickFloor(ax, ay) };
+    },
+    reachMove(x, y) {
+      const r = state?.remote, pt = r && pickFloor(r.ax + x - r.x, r.ay + y - r.y);
+      if (!pt) return;
+      if (r.last) state.at = { x: state.at.x + pt.x - r.last.x, z: state.at.z + pt.z - r.last.z };
+      r.last = { x: pt.x, z: pt.z };
+      Object.assign(state, { pushed: true, moved: true });
+    },
     // The thumbstick let go: a thing it pushed is put down where it floats; one it never pushed stays floating.
     drop() {
+      if (state) state.remote = null;
       if (state?.pushed) put(state.at, null);
     },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
@@ -157,13 +173,15 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       power = state ? drainForce(power, rules.weight?.() ?? state.weight, dtMs, level()) : refillForce(power, dtMs);
       bar?.set(power, !!state);
       if (!state) return;
-      const { node, at } = state, k = Math.min(1, dtMs * (tuning.follow ?? TUNING.follow));
+      const { node } = state, k = Math.min(1, dtMs * (tuning.follow ?? TUNING.follow));
       state.clock += dtMs;
       if (state.push) {
         const step = (tuning.push ?? TUNING.push) * dtMs;
         state.at = { x: state.at.x + state.push.x * step, z: state.at.z + state.push.z * step };
         Object.assign(state, { pushed: true, moved: true });
       }
+      const { at } = state; // (after the push, so this frame's push shows this frame)
+      if (state.remote) Object.assign(node.position, { x: at.x, z: at.z }); // (a remote grip: no catch-up)
       node.position.x += (at.x - node.position.x) * k;
       node.position.z += (at.z - node.position.z) * k;
       node.position.y += ((tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;

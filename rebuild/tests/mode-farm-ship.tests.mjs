@@ -4,18 +4,31 @@
 // the dock, free while nothing on the ship costs anything (S305), dragged out with the Force and built where it is let go on dirt, paid from
 // the cargo, and the ship flown there lands at it (src/kit/site/built-docks.js, src/kit/site/flight.js); and every building is set
 // down only on dirt, red over grass (src/kit/site/ground.js dirt, footCells).
-import { run, assert, visit, lists, newSave, steps, touch, forceDrag, bench } from './helpers/farm-world.mjs';
+import { run, assert, visit, lists, newSave, steps, touch, forceDrag, bench, dig, squareOf } from './helpers/farm-world.mjs';
 
 const farm = (await import('../src/modes/farm/index.js')).default;
 const { RULES } = await import('../src/core/rules.js');
 const { docksOf, weaponOf, weaponsOf, inCargo, THRUSTERS } = await import('../src/core/docks.js');
 const { storagesOf } = await import('../src/core/storage.js');
-const { paintOf } = await import('../src/core/ground.js');
 const { membersOf, can } = await import('../src/core/groups.js');
 
 const middle = a => ({ x: (a.left + a.right) / 2, z: (a.front + a.back) / 2 });
-// Where a dock fits in the zombie area: its spot reaches further to the front (the jeep's square behind the ship).
-const dockSpot = s => ({ x: middle(s.plan.clearings[0]).x, z: middle(s.plan.clearings[0]).z + 80 });
+// Where a dock fits in the zombie area: its spot reaches further to the front (the jeep's square behind the ship). The zombie area
+// is the map's grass, so he digs it down to tan first (G31, S402).
+const dockSpot = s => {
+  // (open grass on the valley floor near the zombie area, with none of the map's trees or rocks under the dock, its ramp or the
+  // jeep's square: the zombie area itself has rocks all over it, S406)
+  const c = s.plan.clearings[0], box = (x, z) => [-200, 0, 200].flatMap(dx => [-500, -250, 0, 280].map(dz => ({ x: x + dx, z: z + dz })));
+  const clear = (x, z) => !s.plan.rocks.some(r => Math.abs(r.x - x) < 230 && r.z > z - 530 && r.z < z + 310)
+    && box(x, z).every(p => !s.plan.treeAt(p.x, p.z) && s.ground.colourAt(p) === 'green' && Math.abs(s.ground.heightAt(p.x, p.z)) < 20);
+  let spot = null;
+  for (let r = 0; r < 4000 && !spot; r += 120) {
+    const tries = [[c.left - r, 0], [c.right + r, 0], [middle(c).x, c.front - 300 - r], [middle(c).x, c.back + 300 + r]];
+    for (const [x, z] of tries) if (!spot && clear(x, z)) spot = { x, z };
+  }
+  if (s.ground.colourAt(spot) !== 'tan') dig(s, spot, 480); // (the dock, its ramp and the jeep's square behind it)
+  return spot;
+};
 // He arrives flying his ship over the yard, the cargo holding logs logs (in slots of 10).
 function flying(logs = 0) {
   const save = newSave();
@@ -176,7 +189,7 @@ run({
   'let go over grass or trees, no dock is built and nothing is paid; its squares show red there (S298)': () => {
     const world = flying(RULES.dockLogs), { s } = world, { yard } = s.plan;
     openLayer(world, 'buildings');
-    const grass = { x: yard.right + 400, z: 0 };
+    const grass = squareOf(s, 'green', { x: yard.right + 400, z: 0 });
     assert.ok(s.shipRings.lift(ringOf(s, 'scaffold')), 'lifted');
     assert.ok(s.shipRings.cells(grass).some(c => c.bad), 'red over grass');
     assert.ok(s.shipRings.cells(dockSpot(s)).every(c => !c.bad), 'white over the zombie area');
@@ -197,27 +210,28 @@ run({
   },
   'every building is built and set down only on dirt: from the bench, moved with the Force, the dock with the ship (G31, S298)': () => {
     for (const kind of membersOf('building')) assert.ok(can(kind, 'dirt'), kind);
-    const world = visit(), { s } = world, { yard } = s.plan, grass = { x: yard.right + 300, z: 0 };
+    const world = visit(), { s } = world, { yard } = s.plan, grass = squareOf(s, 'green', { x: yard.right + 300, z: 0 });
     forceDrag(world, bench(world, 'storage'), grass);
     assert.equal(storagesOf(s.station).length, 0, 'not on grass');
     touch(world, 'tap', 'yard', grass, 60); // (refused, it floats where it was dragged: a tap cancels it)
-    const tan = { x: yard.left + 200, z: yard.back - 200 };
+    const tan = { x: 0, z: 240 }; // (flat tan on the map's yard)
     forceDrag(world, bench(world, 'storage'), tan);
     assert.equal(storagesOf(s.station).length, 1, 'on the yard’s dirt');
     forceDrag(world, s.storages.nodes()[0], grass);
     touch(world, 'tap', 'yard', grass, 60);
     assert.deepEqual([storagesOf(s.station)[0].x, storagesOf(s.station)[0].z], [tan.x, tan.z], 'moved onto grass: it goes back');
-    const sq = s.landGrid.square(grass.x, grass.z), was = { ...s.layout.get('ship') };
-    paintOf(s.station)[`${sq.i},${sq.j}`] = 'brown';
-    assert.ok(s.ground.dirt({ ...s.landGrid.middle(sq.i, sq.j), w: 40, d: 40 }), 'a square painted dark brown is dirt');
-    paintOf(s.station)[`${sq.i},${sq.j}`] = 'grey';
-    assert.equal(s.ground.dirt({ ...s.landGrid.middle(sq.i, sq.j), w: 40, d: 40 }), false, 'grey is not');
-    forceDrag(world, s.scaffold.root, { x: yard.right + 600, z: 0 });
+    const sq = s.landGrid.square(grass.x, grass.z), was = { ...s.layout.get('ship') }, box = { ...s.landGrid.middle(sq.i, sq.j), w: 40, d: 40 };
+    s.save.shovelTip = 'tan';
+    assert.ok(s.ground.brush(box), 'cut to brown');
+    assert.equal(s.ground.dirt(box), false, 'brown is for planting, not building (S401)');
+    s.ground.brush(box);
+    assert.ok(s.ground.dirt(box), 'cut down to tan: a building may stand there');
+    forceDrag(world, s.scaffold.root, squareOf(s, 'green', { x: yard.right + 600, z: 0 }));
     touch(world, 'tap', 'yard', grass, 60);
     assert.deepEqual([s.layout.get('ship').x, s.layout.get('ship').z], [was.x, was.z], 'the dock stays off the grass');
   },
   'zombies walk up to a dock built in the zombie area and hit it until it explodes and is gone (S307)': () => {
-    const world = flying(), { s, place } = world, spot = dockSpot(s);
+    const world = flying(), { s, place } = world, spot = middle(s.plan.clearings[0]); // (set straight in the zombie area)
     docksOf(s.station).push({ x: spot.x, z: spot.z, turn: 0, life: 6 });
     s.builtDocks.refresh();
     const dock = docksOf(s.station)[0];

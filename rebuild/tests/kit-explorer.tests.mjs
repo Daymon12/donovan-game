@@ -1,0 +1,96 @@
+// Behaviour checks for kit/explorer.js, kit/person.js and core/assets.js: greeting, interruption, fallback and late-load disposal.
+import fixture from './helpers/fixture.cjs';
+import { install } from './helpers/fake-babylon.mjs';
+const { assert } = fixture;
+install();
+const { attachExplorer, faceCamera } = await import('../src/kit/explorer.js');
+const { loadModel } = await import('../src/core/assets.js');
+
+const observable = () => ({
+  fns: [], add(fn) { this.fns.push(fn); return fn; },
+  remove(fn) { this.fns = this.fns.filter(f => f !== fn); },
+  notify() { for (const fn of this.fns) fn(); },
+});
+function setup(loader) {
+  const scene = new BABYLON.Scene({});
+  scene.activeCamera = { position: { x: 100, y: 100, z: 0 } };
+  scene.onAfterAnimationsObservable = observable();
+  const person = new BABYLON.TransformNode('player', scene);
+  person.jacket = { diffuseColor: BABYLON.Color3.FromHexString('#123456') };
+  const fallback = { setEnabled(value) { this.enabled = value; } };
+  person.getChildMeshes = () => [fallback];
+  BABYLON.SceneLoader = { LoadAssetContainerAsync: loader };
+  return { scene, person, fallback };
+}
+function container() {
+  const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Explorer_Scan'].map(name => ({
+    name, from: 0, to: 120, onAnimationGroupEndObservable: observable(),
+    start(loop) { this.loop = loop; this.playing = true; }, stop() { this.playing = false; }, goToFrame() {},
+  }));
+  return { meshes: [{ parent: null }], transformNodes: [], materials: [], animationGroups: clips,
+    addAllToScene() { this.added = true; }, dispose() { this.disposed = true; } };
+}
+const cases = {
+  async 'the first clip faces the camera, waves once, then idles'() {
+    const model = container();
+    let requested;
+    const { scene, person, fallback } = setup(async (_, url) => { requested = url; return model; });
+    const explorer = attachExplorer(person, scene, 60);
+    assert.equal(await explorer.ready, true);
+    assert.equal(requested, 'assets/characters/frontier-explorer.glb');
+    assert.equal(fallback.enabled, false);
+    explorer.update();
+    assert.equal(explorer.state.current, 'Explorer_Wave');
+    assert.equal(model.animationGroups[0].loop, false);
+    assert.ok(Math.abs(person.rotation.y - Math.PI / 2) < 0.001);
+    model.animationGroups[0].onAnimationGroupEndObservable.notify();
+    explorer.update(); explorer.update();
+    assert.equal(explorer.state.current, 'Explorer_Idle');
+    person.dispose(); scene.dispose();
+  },
+  async 'walking and gameplay actions interrupt the greeting immediately'() {
+    const { scene, person } = setup(async () => container());
+    const explorer = attachExplorer(person, scene, 60);
+    await explorer.ready; explorer.update();
+    explorer.pose(true, false); explorer.update();
+    assert.equal(explorer.state.waving, false);
+    assert.equal(explorer.state.current, 'Explorer_Walk_InPlace');
+    explorer.pose(false, false); person.pointing = true;
+    assert.equal(explorer.wave(), false);
+    explorer.update();
+    assert.equal(explorer.state.current, 'Explorer_Idle');
+    person.dispose(); scene.dispose();
+  },
+  async 'an unavailable model keeps the original player visible'() {
+    const { scene, person, fallback } = setup(async () => { throw Error('offline asset missing'); });
+    const explorer = attachExplorer(person, scene, 60);
+    assert.equal(await explorer.ready, false);
+    assert.equal(fallback.enabled, true);
+    assert.match(explorer.state.error, /offline asset missing/);
+    person.dispose(); scene.dispose();
+  },
+  async 'leaving before loading completes disposes the late model'() {
+    let finish;
+    const model = container();
+    const { scene, person } = setup(() => new Promise(resolve => { finish = resolve; }));
+    const explorer = attachExplorer(person, scene, 60);
+    person.dispose(); finish(model);
+    assert.equal(await explorer.ready, false);
+    assert.equal(model.disposed, true);
+    assert.equal(model.added, undefined);
+    scene.dispose();
+  },
+  async 'models cannot fetch outside the bundled asset directory'() {
+    await assert.rejects(loadModel('https://example.com/player.glb', {}), /not under assets/);
+    const { scene, person } = setup(async () => null);
+    faceCamera(person, null);
+    assert.equal(person.rotation.y, 0);
+    person.dispose(); scene.dispose();
+  },
+};
+let failures = 0;
+for (const [name, test] of Object.entries(cases)) {
+  try { await test(); } catch (error) { failures++; console.error(`not ok: ${name}\n${error.stack}`); }
+}
+console.log(`${Object.keys(cases).length - failures} of ${Object.keys(cases).length} passed`);
+if (failures) process.exitCode = 1;
