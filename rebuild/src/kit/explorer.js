@@ -5,7 +5,7 @@ import { loadModel } from '../core/assets.js';
 import { createScannerEffect } from './scanner-effect.js';
 
 const MODEL = 'assets/characters/kid.glb';
-const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Explorer_Walk_InPlace' };
+const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Kid_Run' }; // (moving, he runs: the owner's Mixamo run, S421)
 // The kid in his file's units: from his boots' soles to the top of his hair, and the bottoms of his jetpack's two tanks
 // (up from the soles, back from his middle, out to each side; width: the flame's mouth), where person.js lights the jets.
 export const KID = Object.freeze({ height: 3.075, nozzle: Object.freeze({ up: 1.208, back: 0.488, side: 0.335, width: 0.2 }) });

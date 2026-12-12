@@ -24,7 +24,7 @@ function setup(loader) {
   return { scene, person, fallback };
 }
 function container() {
-  const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Explorer_Scan'].map(name => ({
+  const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Kid_Run', 'Explorer_Scan'].map(name => ({
     name, from: 0, to: 120, onAnimationGroupEndObservable: observable(),
     start(loop) { this.loop = loop; this.playing = true; }, stop() { this.playing = false; }, goToFrame() {},
   }));
@@ -37,12 +37,15 @@ function glbJson(file) {
   return JSON.parse(bytes.subarray(20, 20 + length).toString('utf8'));
 }
 const cases = {
-  'the kid is the main character: rigged, with the wave, idle, walk and scan clips and the scanner on his left forearm'() {
+  'the kid is the main character: rigged, with the wave, idle, run and scan clips, his dome helmet and the scanner on his left forearm'() {
     const gltf = glbJson('assets/characters/kid.glb'), names = gltf.nodes.map(node => node.name);
-    for (const clip of ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Explorer_Scan'])
+    for (const clip of ['Explorer_Wave', 'Explorer_Idle', 'Kid_Run', 'Explorer_Scan'])
       assert.ok(gltf.animations.some(a => a.name === clip), `${clip} is in kid.glb`);
     for (const bone of ['Head', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'LeftForeArm']) assert.ok(names.includes(`mixamorig:${bone}`), bone);
     assert.equal(gltf.skins.length, 1);
+    assert.ok(gltf.materials.some(m => m.name === 'Explorer | Clear helmet dome'), 'the dome helmet (S420)');
+    assert.ok(gltf.materials.some(m => m.name === 'Explorer | Scanner cyan'), 'the wrist scanner\'s lens (S420)');
+    assert.ok(!gltf.animations.some(a => /mixamo|\.001$/.test(a.name)), 'no leftover clips');
     const emitter = gltf.nodes.findIndex(node => node.name === 'Scanner_Emitter');
     assert.ok(gltf.nodes.find(node => node.name === 'mixamorig:LeftForeArm').children.includes(emitter), 'the scanner rides his left forearm');
   },
@@ -69,7 +72,7 @@ const cases = {
     await explorer.ready; explorer.update();
     explorer.pose(true, false); explorer.update();
     assert.equal(explorer.state.waving, false);
-    assert.equal(explorer.state.current, 'Explorer_Walk_InPlace');
+    assert.equal(explorer.state.current, 'Kid_Run', 'moving, he runs (S421)');
     explorer.pose(false, false); person.pointing = true;
     assert.equal(explorer.wave(), false);
     explorer.update();
