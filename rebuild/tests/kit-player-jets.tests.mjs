@@ -15,8 +15,8 @@ run({
     const [l, r] = [left.parent, right.parent]; // (each hangs from a pivot at its nozzle, so it tilts without leaving it)
     assert.ok(l.position.x < 0 && r.position.x > 0);
     assert.equal(l.position.x, -r.position.x);
-    // They spray out and back, away from his body (S424): each tips outward to its own side and backward.
-    assert.ok(r.rotation.z > 0.15 && l.rotation.z < -0.15 && l.rotation.z === -r.rotation.z, 'out to the sides');
+    // They spray back, away from his body, not out to the sides (S424).
+    assert.ok(r.rotation.z === 0 && l.rotation.z === 0, 'not out to the sides');
     assert.ok(r.rotation.x > 0.15 && l.rotation.x === r.rotation.x, 'back, away from his legs');
     // Under the kid's own two tanks (S419): measured in kid.blend, in the player's game units.
     const k = HEIGHT / 3.075, near = (a, b) => Math.abs(a - b) < 1e-9;
