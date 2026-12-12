@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S407, Q12, G34 (ids are never reused).
+#   - Next ids: S409, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -999,7 +999,7 @@ ideas:
     kind: feature
     status: raw
   - id: S392
-    said: "make the parking spots be gravel with 3 logs to surround it ... lets go with the logs for the two farm equipment"
+    said: "make the parking spots be gravel with 3 logs to surround it ... lets go with the logs for the two farm equipment ... where the tractor parks there is gravel. remove that"
     date: 2026-12-11
     area: farm
     kind: feel
@@ -1081,8 +1081,24 @@ ideas:
     want: "the land is points every 20 units, each with a height and its layers (grass, brown, tan; rock, water and no-cut never cut); a cut lowers and recolours the points one layer at a time; build, plant and walk read the same points; only what was cut is saved"
     questions: "answered 2026-12-11: dig the whole map (not paint only, patches or squares); cliffs and the waterfall stay meshes where points cannot hold them; open: on the map, may the shovel still lay grass back and paint grey (grey makes fences metal, S248), or does it only cut?; built so far: core/maps.js loads the map at start-up, kit/site/terrain-ground.js is the map's ground with the painted squares' face (site option map); the farm does not use it yet: wired in, it drew right in the browser, but the farm's painting, fence and building tests (old layout, laying grass and grey) need that answer first"
     seen_when: "cut grass in the meadow: it sinks to brown, again to tan; a building fits on the tan; a river or cliff point never changes"
+  - id: S407
+    said: "remove the grey and the logic around it"
+    date: 2026-12-11
+    area: farm
+    kind: rule
+    status: planned
+    step: R6
+    want: "no grey ground: the shovel has no grey, nothing lays it, and fences are never metal (the grey edge that made a fence metal and cost rocks goes, S248); the shovel only cuts (S405)"
+    questions: "answered 2026-12-11: remove the grey and the logic around it"
+    seen_when: "the shovel in his backpack offers tan and brown only; every fence is wood"
+  - id: S408
+    said: "For the grass, we will have a seed choice in the seed bag for grass"
+    date: 2026-12-11
+    area: farm
+    kind: feature
+    status: raw
   - id: S406
-    said: "so i kinda want to use the blender as the \"map builder\" so what is in blender is what is shown in the game. Including the space station as well, and \"space\" as well? ... Yes, farm first"
+    said: "so i kinda want to use the blender as the \"map builder\" so what is in blender is what is shown in the game. Including the space station as well, and \"space\" as well? ... Yes, farm first ... i scaled the tractor in the map. Does that reflect in the game as well?"
     date: 2026-12-11
     area: whole-game
     kind: feature
