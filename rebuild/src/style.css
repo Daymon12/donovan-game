@@ -242,3 +242,30 @@ html, body {
 .area-corner.tr { left: 100%; top: 0; }
 .area-corner.bl { left: 0; top: 100%; }
 .area-corner.br { left: 100%; top: 100%; }
+
+/* The zoom levels (S428, S429) in the middle of the control areas: a row for on foot, a vehicle and the ship, each with a slider
+   for the closest view (standing still), the farthest (full speed) and how quickly it moves between them. Icons only. */
+.zoom-levels {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  display: grid;
+  gap: 10px;
+  padding: 16px 20px;
+  border-radius: 14px;
+  background: #101830e6;
+  border: 3px solid #6fa8ff;
+  touch-action: none;
+}
+
+.zoom-row {
+  display: grid;
+  grid-template-columns: 48px repeat(3, 150px);
+  align-items: center;
+  gap: 12px;
+  text-align: center;
+}
+
+.zoom-icon { font-size: 30px; }
+.zoom-slider { width: 150px; height: 34px; accent-color: #6fa8ff; }

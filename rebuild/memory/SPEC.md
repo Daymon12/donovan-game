@@ -95,9 +95,12 @@ player, space destinations. *(Giving these groups is the next clean-up; see sect
 
 Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms, and so does one finger dragged up or down in the zoom strip
 at the right edge of the screen (up zooms in); a tap or a hold there still taps or holds.
-The camera zooms by itself, gently: close while he stands still (after a moment, so a short pause does not bob it), farther as he
-walks, farther again as he runs, and wider still on the jetpack or driving; flying the ship it pulls far back to show the land.
-It pulls back enough to keep what the Force holds on screen with him. The pinch sets how close he likes it, and every state keeps that.
+The camera zooms by itself, gently, between a closest view (standing still) and a farthest (full speed): on foot it eases out as he
+walks, more as he runs, most on the jetpack; in a vehicle and in the ship it is out while moving and in when stopped. Slowing, it
+waits a moment before easing in, so a short pause does not bob it. It pulls back enough to keep what the Force holds on screen with him.
+Behind the controls door, in the middle of the control areas, a row each for on foot (🧑‍🚀), a vehicle (🚙) and the ship (🚀) has three
+sliders, 0 to 10: the closest (🔍), the farthest (🔭) and how quickly it moves between them (⏩); kept on the device, the farthest never
+closer than the closest. A pinch nudges the whole range nearer or farther.
 A double tap on something with no double tap is a tap. A tap near a small thing (within reach) counts as on it.
 Touching a thing makes it glow.
 

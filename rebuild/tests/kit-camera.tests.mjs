@@ -1,70 +1,70 @@
-// The smart zoom of src/kit/camera.js (S425): close while he stands still, easing out as he walks, runs, jets or drives,
-// pulling back to keep what the Force holds in view, and the pinch setting how close or far he likes it in every state.
+// The smart zoom of src/kit/camera.js (S425, S428): between the closest distance (standing still) and the farthest (full speed) the
+// place gives, eased gently, holding a moment before it comes back in, pulling back to keep what the Force holds in view, and a
+// pinch nudging the whole range nearer or farther.
 import fixture from './helpers/fixture.cjs';
 import { install } from './helpers/fake-babylon.mjs';
 const { run, assert } = fixture;
 install();
 const { makeFollowCamera, AUTO } = await import('../src/kit/camera.js');
 
-function world(start = 'still') {
+function world(amount = 0, near = 500, far = 1000) {
   const scene = new BABYLON.Scene({}), target = new BABYLON.TransformNode('kid', scene);
-  let mood = { state: start, keep: [] };
+  let mood = { near, far, amount, keep: [] };
   const follow = makeFollowCamera(scene, target, { tuning: { distance: 500, closest: 220, farthest: 1900 }, mood: () => mood });
   const frames = (ms, step = 16) => { for (let t = 0; t < ms; t += step) follow.update(step); };
-  return { follow, cam: follow.camera, frames, set: m => { mood = { keep: [], ...m }; } };
+  return { follow, cam: follow.camera, frames, set: m => { mood = { ...mood, keep: [], ...m }; } };
 }
+const near = (a, b, d = 10) => Math.abs(a - b) < d;
 
 run({
-  'standing still the view is close; running it eases out, not in a jump, and walking sits in between': () => {
+  'standing still the view sits at the closest; at full speed it eases out to the farthest, not in a jump; between, between': () => {
     const w = world();
     w.frames(3000);
-    const still = w.cam.radius;
-    assert.ok(Math.abs(still - 500) < 5, `standing: close (${still})`);
-    w.set({ state: 'run' }); w.frames(100);
-    assert.ok(w.cam.radius > still && w.cam.radius < still * 1.15, `it starts to ease out, slowly (${w.cam.radius})`);
+    assert.ok(near(w.cam.radius, 500, 5), `standing: the closest (${w.cam.radius})`);
+    w.set({ amount: 1 }); w.frames(100);
+    assert.ok(w.cam.radius > 500 && w.cam.radius < 600, `it starts to ease out, slowly (${w.cam.radius})`);
     w.frames(4000);
-    const run = w.cam.radius;
-    assert.ok(Math.abs(run - 500 * AUTO.run) < 10, `running: farther (${run})`);
-    w.set({ state: 'walk' }); w.frames(4000);
-    assert.ok(w.cam.radius > still + 20 && w.cam.radius < run - 20, 'walking: in between');
+    assert.ok(near(w.cam.radius, 1000), `full speed: the farthest (${w.cam.radius})`);
+    w.set({ amount: 0.5 }); w.frames(AUTO.settleMs + 4000);
+    assert.ok(near(w.cam.radius, 750), 'half speed: half way');
   },
-  'stopping waits a moment before easing back in, so a short pause does not bob the view': () => {
-    const w = world('run');
+  'slowing waits a moment before easing back in, so a short pause does not bob the view': () => {
+    const w = world(1);
     w.frames(4000);
-    const run = w.cam.radius;
-    w.set({ state: 'still' }); w.frames(AUTO.settleMs - 100);
-    assert.ok(Math.abs(w.cam.radius - run) < 1, 'a short pause: it holds');
-    w.set({ state: 'run' }); w.frames(500); w.set({ state: 'still' }); w.frames(AUTO.settleMs + 4000);
-    assert.ok(Math.abs(w.cam.radius - 500) < 10, 'a real stop: it comes back close');
+    w.set({ amount: 0 }); w.frames(AUTO.settleMs - 100);
+    assert.ok(near(w.cam.radius, 1000, 1), 'a short pause: it holds');
+    w.set({ amount: 1 }); w.frames(500); w.set({ amount: 0 }); w.frames(AUTO.settleMs + 4000);
+    assert.ok(near(w.cam.radius, 500), 'a real stop: it comes back to the closest');
   },
-  'the jetpack and driving pull farther out than running': () => {
-    for (const state of ['fly', 'drive']) {
-      const w = world(state); w.frames(5000);
-      assert.ok(w.cam.radius > 500 * AUTO.run + 20, `${state}: wider than running`);
-    }
-  },
-  'flying the ship pulls far back, so you see the land around it, as the owner picked': () => {
-    const w = world('ship'); w.follow.reach(4200); w.frames(8000);
-    assert.ok(Math.abs(w.cam.radius - 500 * AUTO.ship) < 20, `flying: wide (${w.cam.radius})`);
-    assert.ok(AUTO.ship > AUTO.drive * 1.5, 'much wider than driving');
+  'a new range (getting into a vehicle, the ship) moves the view to it': () => {
+    const w = world();
+    w.frames(3000);
+    w.follow.reach(4200); w.set({ near: 2000, far: 2800, amount: 0 }); w.frames(8000);
+    assert.ok(near(w.cam.radius, 2000, 20), `the ship's closest (${w.cam.radius})`);
   },
   'what the Force holds stays in view: far off, the view pulls back to frame it with him': () => {
     const w = world();
-    w.set({ state: 'still', keep: [{ x: 600, z: 0 }] }); w.frames(5000);
+    w.set({ keep: [{ x: 600, z: 0 }] }); w.frames(5000);
     assert.ok(w.cam.radius >= 600 * AUTO.keep - 10, `it frames both (${w.cam.radius})`);
-    w.set({ state: 'still', keep: [{ x: 50, z: 0 }] }); w.frames(AUTO.settleMs + 5000);
-    assert.ok(Math.abs(w.cam.radius - 500) < 10, 'close by, nothing changes');
+    w.set({ keep: [{ x: 50, z: 0 }] }); w.frames(AUTO.settleMs + 5000);
+    assert.ok(near(w.cam.radius, 500), 'close by, nothing changes');
   },
-  'the pinch sets how close he likes it, and that carries into every state, inside the closest and farthest': () => {
+  'a pinch nudges the whole range nearer or farther, and never past the closest or farthest': () => {
     const w = world();
     w.follow.zoom(2); w.frames(4000);
-    assert.ok(Math.abs(w.cam.radius - 250) < 5, `pinched in: closer standing (${w.cam.radius})`);
-    w.set({ state: 'run' }); w.frames(4000);
-    assert.ok(Math.abs(w.cam.radius - 250 * AUTO.run) < 10, 'running is still wider than standing, from the pinched distance');
-    w.follow.zoom(0.1); w.set({ state: 'drive' }); w.frames(6000);
-    assert.ok(w.cam.radius <= 1900 + 1, 'never past the farthest: no looking out into space');
-    w.follow.zoom(100); w.set({ state: 'still' }); w.frames(AUTO.settleMs + 6000);
+    assert.ok(near(w.cam.radius, 250, 5), `pinched in: closer standing (${w.cam.radius})`);
+    w.set({ amount: 1 }); w.frames(4000);
+    assert.ok(near(w.cam.radius, 500), 'full speed is nudged the same way');
+    w.follow.zoom(0.05); w.frames(6000);
+    assert.ok(w.cam.radius <= 1900 + 1, 'never past the farthest');
+    w.follow.zoom(100); w.set({ amount: 0 }); w.frames(AUTO.settleMs + 6000);
     assert.ok(w.cam.radius >= 220 - 1, 'never closer than the closest');
+  },
+  'the zoom speed sets how quickly it moves between closest and farthest (S429)': () => {
+    const slow = world(), fast = world();
+    slow.set({ amount: 1, ease: 0.0004 }); fast.set({ amount: 1, ease: 0.006 });
+    slow.frames(500); fast.frames(500);
+    assert.ok(fast.cam.radius > slow.cam.radius + 150, `faster gets out sooner (${Math.round(fast.cam.radius)} vs ${Math.round(slow.cam.radius)})`);
   },
   'without a mood the camera keeps its old plain pinch behaviour': () => {
     const scene = new BABYLON.Scene({}), target = new BABYLON.TransformNode('t', scene);

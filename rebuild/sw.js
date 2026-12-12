@@ -118,6 +118,7 @@ const FILES = [
   'src/kit/tools.js',
   'src/kit/walker.js',
   'src/kit/zombie.js',
+  'src/kit/zoom-levels.js',
   'src/main.js',
   'src/modes/farm/arrival.js',
   'src/modes/farm/coop.js',

@@ -2,6 +2,7 @@
 // adds every place from the place list, opens the first one (the station: no title screen, S2), and keeps the
 // game ready to play offline (the service worker, written by tools/offline.cjs). Back (edge swipe, Escape) always
 // goes to the place manager, which never freezes when there is nowhere to go.
+import { zoomLevels, setZoomLevel } from './kit/zoom-levels.js';
 import { createStage } from './core/stage.js';
 import { createEngine } from './core/engine.js';
 import { createPlaces } from './core/places.js';
@@ -44,7 +45,8 @@ export function start(win = window, doc = document, { storage, oldGame = false }
   let areas = null;
   const controls = () => {
     areas ??= openAreaEditor({ ui: stage.ui, get: name => areaOf(save, name), onClose: () => { areas = null; },
-      set: (name, box) => { setArea(save, name, box); game.keep(); } });
+      set: (name, box) => { setArea(save, name, box); game.keep(); },
+      zoom: { get: group => zoomLevels(save, group), set: (group, which, level) => { setZoomLevel(save, group, which, level); game.keep(); } } });
   };
   const visit = level => {
     if (level === 'update') return game.keep() && win.location?.reload?.();
