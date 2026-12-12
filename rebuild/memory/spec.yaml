@@ -1112,6 +1112,12 @@ ideas:
     area: farm
     kind: feature
     status: raw
+  - id: S420
+    said: "the kid needs the thing from the western dude on the wrist of the kid. also he needs the astronaut and western look. what can you do to make that happen"
+    date: 2026-12-12
+    area: whole-game
+    kind: feature
+    status: raw
   - id: S416
     said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
     date: 2026-12-11
