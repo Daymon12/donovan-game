@@ -290,7 +290,17 @@ html, body {
   z-index: 15;
 }
 .holo-head, .holo-hint, .holo-title { background: #08233fe0; border-radius: 10px; padding: 4px 10px; }
-.holo-head { font-size: 26px; letter-spacing: 2px; margin-bottom: 8px; }
+.holo-head { font-size: 26px; letter-spacing: 2px; margin-bottom: 8px; display: flex; justify-content: space-between; align-items: center; }
+.holo-close {
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 2px solid #35d4ff;
+  background: #0b3a5c;
+  color: #e8fbff;
+  font-size: 22px;
+  font-weight: 800;
+}
 .holo-view {
   height: 190px;
   border-radius: 12px;

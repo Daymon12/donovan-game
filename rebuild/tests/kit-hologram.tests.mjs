@@ -15,9 +15,12 @@ function world() {
   scene.activeCamera = main; scene.activeCameras = [];
   scene.onAfterRenderObservable = { fns: [], add(fn) { this.fns.push(fn); return fn; }, remove(fn) { this.fns = this.fns.filter(f => f !== fn); },
     notify() { this.fns.forEach(f => f()); } };
+  scene.onBeforeCameraRenderObservable = { fns: [], add(fn) { this.fns.push(fn); return fn; }, remove(fn) { this.fns = this.fns.filter(f => f !== fn); } };
   const hen = new BABYLON.TransformNode('hen', scene); hen.position.set(100, 0, 50);
+  const body = { name: 'hen-body', layerMask: 0x0FFFFFFF };
+  hen.getChildMeshes = () => [body];
   const held = { node: null };
-  return { ui, scene, main, hen, held, holo: createHologram({ ui, scene, camera: () => main, held: () => held.node }) };
+  return { ui, scene, main, hen, body, held, holo: createHologram({ ui, scene, camera: () => main, held: () => held.node }) };
 }
 const facts = { title: 'SOLDIER CHICKEN', rows: [['RANK', '★★★★'], ['JOB', 'SOLDIER']] };
 
@@ -57,6 +60,26 @@ run({
     assert.ok(w.holo.isOpen); assert.equal(w.scene.activeCameras[1].target.x, 500);
     copy.isDisposed = () => true; w.held.node = null; w.holo.update(16);
     assert.ok(!w.holo.isOpen);
+  },
+  'the window shows only the thing, on a plain hologram backdrop, never what is around it (S434)': () => {
+    const w = world();
+    w.holo.open(w.hen, facts);
+    const cam = w.scene.activeCameras[1];
+    assert.equal(cam.layerMask, HOLO.layer, 'the window camera sees one layer only');
+    assert.ok(w.body.layerMask & HOLO.layer, 'the thing is put on that layer');
+    assert.equal(w.body.layerMask & 0x0FFFFFFF, 0x0FFFFFFF, 'and the game camera still sees it');
+    assert.equal(w.scene.onBeforeCameraRenderObservable.fns.length, 1, 'the window is cleared to the backdrop before it is drawn');
+    w.holo.close();
+    assert.equal(w.body.layerMask, 0x0FFFFFFF, 'closed, the thing is back as it was');
+    assert.equal(w.scene.onBeforeCameraRenderObservable.fns.length, 0);
+  },
+  'the X closes it (S433)': () => {
+    const w = world();
+    w.holo.open(w.hen, facts);
+    const x = find(w.ui, 'holo-close');
+    assert.ok(x, 'an X on the panel');
+    fire(x, 'click', { stopPropagation() {} });
+    assert.ok(!w.holo.isOpen && !find(w.ui, 'holo'));
   },
   'a tap on the panel closes it, the second camera goes, and a new lock shows the new thing': () => {
     const w = world();

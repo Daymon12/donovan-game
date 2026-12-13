@@ -1,13 +1,15 @@
 // The hologram panel (S430): when the scanner locks onto a chicken or a zombie, a panel pops up at the right of the screen like the
 // owner's picture: HOLOGRAM along its top, a window with a turning view of the thing (a second camera in the same scene,
 // drawn where the window is, turning by itself; a finger dragged across it turns it by hand), DRAG TO ROTATE, its name, and its facts
-// in framed rows (kit/site/inspect.js). A tap on the panel (not its window) closes it; a new lock shows the new thing. Words, as the
-// owner picked. (The picture's X is a button, which waits for the owner's yes: rule G25, the buttons' owners in tools/areas.json.)
-import { el } from '../../core/ui.js';
+// in framed rows (kit/site/inspect.js). The X (S433), or a tap on the panel (not its window), closes it; a new lock shows the new
+// thing. Words, as the owner picked. The window shows the thing alone on a plain hologram backdrop (S434): its camera sees only the
+// hologram layer, the thing is put on it while shown, and the window is cleared to the backdrop colour before it is drawn.
+import { el, button } from '../../core/ui.js';
 
 // spin: how fast it turns by itself (radians a millisecond); drag: radians per pixel dragged; beta: how far above it looks down;
 // fit: how far back the view sits for the thing's size (it looks at the thing's middle).
-export const HOLO = Object.freeze({ spin: 0.0006, drag: 0.012, beta: 1.15, fit: 1.3 });
+// layer: the camera layer only the window sees; backdrop: the colour behind the thing in the window.
+export const HOLO = Object.freeze({ spin: 0.0006, drag: 0.012, beta: 1.15, fit: 1.3, layer: 0x10000000, backdrop: '#0a2a45' });
 
 const text = (cls, words) => Object.assign(el('div', { class: cls }), { textContent: words });
 
@@ -24,7 +26,24 @@ function sizeOf(node) {
 // ui: the on-screen layer; camera(): the game's camera, which keeps the fingers while the panel is open. held(): optional, what the
 // Force holds now: lifting a thing can swap its model for a held copy, which the view then follows instead.
 export function createHologram({ ui, scene, camera, held: holding = () => null }) {
-  let panel = null, view = null, cam = null, node = null, size = null, held = null, restore = null;
+  let panel = null, view = null, cam = null, node = null, size = null, held = null, restore = null, clear = null, tagged = [];
+  // The thing's meshes go on the window's layer too while it is shown (the game camera still sees them), and back after.
+  const tag = thing => {
+    untag();
+    tagged = (thing.getChildMeshes?.() ?? []).concat(thing.layerMask !== undefined ? [thing] : []).map(m => [m, m.layerMask]);
+    for (const [m, was] of tagged) m.layerMask = was | HOLO.layer;
+  };
+  const untag = () => { for (const [m, was] of tagged) m.layerMask = was; tagged = []; };
+  // The window is cleared to the backdrop before its camera draws, so nothing of the game shows behind the thing.
+  const backdrop = drawing => {
+    if (drawing !== cam) return;
+    const engine = scene.getEngine?.(), vp = cam.viewport;
+    if (!engine?.enableScissor || !vp) return;
+    const w = engine.getRenderWidth(), h = engine.getRenderHeight();
+    engine.enableScissor(vp.x * w, vp.y * h, vp.width * w, vp.height * h);
+    engine.clear(BABYLON.Color4.FromHexString(`${HOLO.backdrop}ff`), true, true);
+    engine.disableScissor();
+  };
   // The window's place on the canvas, as Babylon's viewport (shares, from the bottom left).
   const fitViewport = () => {
     const canvas = scene.getEngine?.().getRenderingCanvas?.(), r = view?.getBoundingClientRect?.(), c = canvas?.getBoundingClientRect?.();
@@ -35,10 +54,12 @@ export function createHologram({ ui, scene, camera, held: holding = () => null }
     if (!panel) return false;
     panel.remove();
     if (restore) scene.onAfterRenderObservable?.remove(restore);
+    if (clear) scene.onBeforeCameraRenderObservable?.remove(clear);
+    untag();
     scene.activeCameras = [];
     scene.activeCamera = camera();
     cam?.dispose?.();
-    panel = view = cam = node = held = restore = null;
+    panel = view = cam = node = held = restore = clear = null;
     return true;
   };
   const drag = {
@@ -64,12 +85,16 @@ export function createHologram({ ui, scene, camera, held: holding = () => null }
       const rows = facts.rows.map(([label, value]) => el('div', { class: 'holo-row' }, text('holo-label', label), text('holo-value', value)));
       const stop = e => e.stopPropagation?.();
       panel = el('div', { class: 'holo', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held) close(); } } },
-        el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM')), view, text('holo-hint', 'DRAG TO ROTATE'),
+        el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM'), button('✕', close, { class: 'holo-close' })), view,
+        text('holo-hint', 'DRAG TO ROTATE'),
         text('holo-title', facts.title), ...rows);
       ui.append(panel);
       const p = thing.getAbsolutePosition?.() ?? thing.position;
       cam = new BABYLON.ArcRotateCamera('holo-camera', -Math.PI / 2, HOLO.beta, Math.max(size.h, size.w) * HOLO.fit,
         new BABYLON.Vector3(p.x + size.off.x, p.y + size.off.y, p.z + size.off.z), scene);
+      cam.layerMask = HOLO.layer;
+      tag(thing);
+      clear = scene.onBeforeCameraRenderObservable?.add(backdrop) ?? null;
       scene.activeCameras = [camera(), cam];
       scene.cameraToUseForPointers = camera();
       // (drawing with two cameras leaves the last one active: give the game its own back, for the sticks and the picks)
@@ -85,6 +110,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null }
         const next = holding();
         if (!next || next.isDisposed?.()) return void close();
         node = next;
+        tag(node);
       }
       if (!held) cam.alpha += HOLO.spin * dtMs;
       const p = node.getAbsolutePosition?.() ?? node.position;

@@ -1112,21 +1112,6 @@ ideas:
     area: farm
     kind: feature
     status: raw
-  - id: S433
-    said: "you can press the x"
-    date: 2026-12-13
-    area: whole-game
-    kind: change
-    status: agreed
-    want: "The hologram panel gets the X button of the owner's picture: a new approved button (rule G25), so tools/areas.json's buttons owners gain kit/controls/hologram.js"
-    questions: none
-    seen_when: "Lock something: the panel has an X at its top right; pressing it closes the panel"
-  - id: S434
-    said: "but for what the model inside should have a consistant background. currently it like shows the enviroment where that object is."
-    date: 2026-12-13
-    area: whole-game
-    kind: change
-    status: raw
   - id: S435
     said: "Lets make a hologram room. where you can view all of the things you scan in the space station. this room will be part of the spacestation, not a door to a new level. To the right of the current area you walk through the door to the room next door. This is the room. describe this room what it can do, and how will you approach making it"
     date: 2026-12-13
@@ -1209,6 +1194,7 @@ ideas:
     area: whole-game
     kind: feature
     status: raw
+    answer: "Scanning one of a kind teaches the whole kind (owner 2026-12-13)"
     note: "The Force lifts only what has been scanned: a scan makes a thing part of the system"
   - id: S447
     said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
