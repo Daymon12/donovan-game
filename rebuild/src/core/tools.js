@@ -3,9 +3,11 @@
 // wherever it was left (the ground or a trailer, on any planet), so there is still only one. His backpack is the save's, not a
 // place's, so it goes everywhere with him: RULES.backpackRings rings, one tool in each. A tool is never cargo (home.js and storage.js
 // refuse it); set down, it lies where it was left like a loose piece. He never holds one: from the bench or the ground it goes straight
-// into his backpack, and only with a free ring (S252).
+// into his backpack, and only with a free ring (S252). The rings are his person slots (S479): one may hold a capsule instead of a tool,
+// picked up when he runs over it lying on the ground, and the Force takes it out again.
 import { RULES } from './rules.js';
-import { letChickenRoam, ontoFloor } from './home.js';
+import { letChickenRoam, ontoFloor, looseOf } from './home.js';
+import { isCapsule } from './capsule.js';
 
 export const backpackOf = save => (save.backpack ??= Array(RULES.backpackRings).fill(null));
 export const toolIds = lists => lists.all('items').filter(i => i.tool).map(i => i.id);
@@ -53,8 +55,8 @@ export function groundToBackpack(save, station, i) {
 // The tool in his hands goes into ring i (the first free one when i is not given).
 export function intoBackpack(save, station, i = backpackOf(save).indexOf(null)) {
   const held = save.hands, pack = backpackOf(save);
-  if (!held?.tool || !(i >= 0 && i < pack.length) || pack[i]) return false;
-  pack[i] = held.item;
+  if (!(held?.tool || isCapsule(held)) || !(i >= 0 && i < pack.length) || pack[i]) return false;
+  pack[i] = held.tool ? held.item : held; // (a capsule goes in whole)
   save.hands = null;
   return true;
 }
@@ -63,8 +65,17 @@ export function intoBackpack(save, station, i = backpackOf(save).indexOf(null)) 
 export function outOfBackpack(save, i, station) {
   const pack = backpackOf(save);
   if (save.hands || !pack[i]) return false;
-  save.hands = { item: pack[i], count: 1, single: true, tool: true };
+  save.hands = isCapsule(pack[i]) ? pack[i] : { item: pack[i], count: 1, single: true, tool: true };
   pack[i] = null;
+  return true;
+}
+
+// Capsule i lying on station's ground goes into his first free person slot (S479). False when it is no capsule or no slot is free.
+export function pickUpCapsule(save, station, i) {
+  const loose = looseOf(station), pack = backpackOf(save), ring = pack.indexOf(null);
+  if (!isCapsule(loose[i]) || ring < 0) return false;
+  const { x, z, ...cap } = loose.splice(i, 1)[0];
+  pack[ring] = cap;
   return true;
 }
 
@@ -73,7 +84,7 @@ export function outOfBackpack(save, i, station) {
 export function dropHeld(save, at, station) {
   const held = save.hands;
   if (!held) return false;
-  if (held.tool && intoBackpack(save, station)) return 'backpack';
+  if ((held.tool || isCapsule(held)) && intoBackpack(save, station)) return 'backpack';
   if (held.who) return letChickenRoam(save, at, { station }) && 'ground';
   return ontoFloor(save, at, station) && 'ground';
 }

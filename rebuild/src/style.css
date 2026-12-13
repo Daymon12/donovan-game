@@ -230,10 +230,10 @@ html, body {
 .area-probe, .area-gun, .area-jet { border-color: #2a9fd6; background: #2a9fd633; }
 .area-holo { border-color: #35d4ff; background: #35d4ff1a; border-style: dashed; }
 .area-holoSmall { border-color: #8ff0ff; background: #8ff0ff33; }
-/* The hologram opened small (S467): the turning model, its name, SUCCESS and the choices; a tap grows it to the full panel. */
-.holo.small .holo-hint, .holo.small .holo-row { display: none; }
-.holo.small .holo-view { height: 110px; }
-.holo.small .holo-title { font-size: 22px; margin-bottom: 4px; }
+/* The hologram opened small (S478): no model, just its name along the top and the buttons that can be used now; a tap grows it. */
+.holo.small .holo-hint, .holo.small .holo-row, .holo.small .holo-view, .holo.small .holo-title, .holo.small .holo-success { display: none; }
+.holo.small .holo-head { font-size: 22px; margin-bottom: 4px; }
+.holo.small .holo-stage { justify-content: center; }
 
 /* The pads (S466, S468): a rounded square with an icon in each box; the one in use glows. The zoom bar (S465): a track in the
    zoom strip with a marker at how far in the view is (top: all the way in). */

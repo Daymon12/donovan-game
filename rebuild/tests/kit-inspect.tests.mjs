@@ -40,4 +40,9 @@ run({
     assert.equal(logs.title, 'LOG'); assert.equal(row(logs, 'COUNT'), '3');
     assert.equal(thingFacts({ kind: 'changing-room' }).title, 'CHANGING ROOM', 'a kind with no name of its own reads from its kind');
   },
+  'a crate in a ship slot is named by what it holds, never [object Object] (seen in the game, S478)': () => {
+    const rocks = thingFacts({ kind: 'crate', item: { item: 'rock', count: 4 } });
+    assert.equal(rocks.title, 'ROCK'); assert.equal(row(rocks, 'COUNT'), '4');
+    assert.equal(thingFacts({ kind: 'slot', item: { item: null } }).title, 'CARGO', 'an empty one by its kind');
+  },
 });

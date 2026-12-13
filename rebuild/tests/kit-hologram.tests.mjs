@@ -23,12 +23,32 @@ function world() {
   const held = { node: null };
   return { ui, scene, main, hen, body, held, holo: createHologram({ ui, scene, camera: () => main, held: () => held.node }) };
 }
+const grow = w => fire(find(w.ui, 'holo'), 'pointerup', { stopPropagation() {} }); // (a tap on the small panel)
 const facts = { title: 'SOLDIER CHICKEN', rows: [['RANK', '★★★★'], ['JOB', 'SOLDIER']] };
 
 run({
-  'a lock opens the panel: HOLOGRAM, the turning view, DRAG TO ROTATE, its name and facts': () => {
+  'it opens small with no model: just the name and the buttons that can be used; no second camera draws (S478)': () => {
+    const w = world(), turns = [];
+    w.holo.held = { left: () => turns.push(-1), right: () => turns.push(1), check() {} };
+    w.holo.open(w.hen, facts, { capsulize: () => {} });
+    const panel = find(w.ui, 'holo');
+    assert.ok(panel.className.split(' ').includes('small'));
+    assert.deepEqual(w.scene.activeCameras, [], 'no window camera while small');
+    assert.equal(find(panel, 'holo-name').textContent, 'SOLDIER CHICKEN', 'its name along the top');
+    w.held.node = w.hen; w.holo.update(16);
+    for (const c of ['holo-close', 'holo-turn-left', 'holo-turn-right', 'holo-capsulize']) assert.ok(find(panel, c), c);
+    assert.equal(find(panel, 'holo-close').textContent, '✓', 'the check');
+    assert.deepEqual(w.scene.activeCameras, [], 'still none while held and small');
+    grow(w);
+    assert.deepEqual(w.scene.activeCameras.map(c => c.name), ['main', 'holo-camera'], 'grown, the model shows');
+    assert.equal(find(panel, 'holo-name').textContent, 'HOLOGRAM');
+    grow(w);
+    assert.deepEqual(w.scene.activeCameras, [], 'shrunk, it goes again');
+  },
+  'grown, the panel shows HOLOGRAM, the turning view, DRAG TO ROTATE, its name and facts': () => {
     const w = world();
     w.holo.open(w.hen, facts);
+    grow(w);
     const panel = find(w.ui, 'holo');
     assert.ok(panel && w.holo.isOpen);
     const words = texts(panel);
@@ -41,7 +61,7 @@ run({
   },
   'the view never turns by itself (it shows the way the thing faces, owner 2026-12-13); a drag turns it, and it stays on the thing': () => {
     const w = world();
-    w.holo.open(w.hen, facts);
+    w.holo.open(w.hen, facts); grow(w);
     const cam = w.scene.activeCameras[1], a0 = cam.alpha;
     w.holo.update(1000);
     assert.equal(cam.alpha, a0, 'still');
@@ -55,7 +75,7 @@ run({
   },
   'lifting it swaps its model for a held copy: the view follows the copy; a thing that is just gone closes the panel': () => {
     const w = world();
-    w.holo.open(w.hen, facts);
+    w.holo.open(w.hen, facts); grow(w);
     const copy = new BABYLON.TransformNode('held', w.scene); copy.position.set(500, 40, 0);
     w.held.node = copy; w.hen.isDisposed = () => true; w.holo.update(16);
     assert.ok(w.holo.isOpen); assert.equal(w.scene.activeCameras[1].target.x, 500);
@@ -64,7 +84,7 @@ run({
   },
   'the window shows only the thing, on a plain hologram backdrop, never what is around it (S434)': () => {
     const w = world();
-    w.holo.open(w.hen, facts);
+    w.holo.open(w.hen, facts); grow(w);
     const cam = w.scene.activeCameras[1];
     assert.equal(cam.layerMask, HOLO.layer, 'the window camera sees one layer only');
     assert.ok(w.body.layerMask & HOLO.layer, 'the thing is put on that layer');

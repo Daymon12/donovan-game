@@ -1,9 +1,10 @@
 // Tests capsules in the station (src/kit/site/capsules.js, src/kit/site/scanner.js, src/kit/controls/hologram.js, S441, S444, S445,
 // S447, S453): a finished scan opens the panel saying SUCCESS with EXIT and CAPSULIZE; CAPSULIZE turns a chicken, a loose thing or a
-// ship slot's crate into a floating pill capsule; the Force moves a capsule into a ship slot; anything that comes up to a capsule on
-// the ground breaks it, and it becomes what it was; while a scan goes on SCANNING shows over a filling bar.
+// ship slot's crate into a floating pill capsule; the Force moves a capsule into a ship slot; running over a capsule picks it up into
+// a free person slot (S479), and an enemy coming up to one breaks it, and it becomes what it was; while a scan goes on SCANNING shows over a filling bar.
 import { run, assert, enter, newSave, home } from './helpers/station-world.mjs';
 import { fire } from './helpers/fake-dom.mjs';
+import { backpackOf, outOfBackpack, intoBackpack } from '../src/core/tools.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const find = (node, cls) => node.className?.split?.(' ').includes(cls) ? node : node.children?.map(c => find(c, cls)).find(Boolean);
@@ -53,14 +54,42 @@ run({
     assert.equal(save.ship.slots[5]?.item, 'capsule');
     assert.deepEqual(save.ship.slots[5].holds, { kind: 'chicken', who: 'hen' });
   },
-  'a capsule breaks when something comes up to it, and the chicken walks out where it lay (S445, S447)': () => {
+  'running over a capsule picks it up into a free person slot; with none free it stays; the Force takes it out again (S479)': () => {
     const w = world(), { s, save, place } = w;
     scanned(w, s.followers.node('hen'));
     fire(find(w.ui, 'holo-capsulize'), 'click', { stopPropagation() {} });
     const [cap] = capsules(save);
     steps(place, 5);
     assert.equal(capsules(save).length, 1, 'nothing near it: it stays');
-    s.player.position.set(cap.x + 5, 0, cap.z); // (he walks into it)
+    s.jeepKit.jeep.position.set(cap.x + 5, 0, cap.z); // (the jeep comes up to it: nothing happens)
+    steps(place, 3);
+    assert.equal(capsules(save).length, 1, 'the jeep leaves it be');
+    s.jeepKit.jeep.position.set(cap.x + 900, 0, cap.z);
+    const pack = backpackOf(save), full = pack.slice();
+    pack.fill('axe');
+    s.player.position.set(cap.x + 5, 0, cap.z); // (he runs over it with no free slot)
+    steps(place, 3);
+    assert.equal(capsules(save).length, 1, 'no free slot: it stays on the ground');
+    pack.splice(0, pack.length, ...full);
+    s.player.position.set(cap.x + 600, 0, cap.z); steps(place, 2);
+    s.player.position.set(cap.x + 5, 0, cap.z); // (he runs over it)
+    steps(place, 3);
+    assert.equal(capsules(save).length, 0, 'picked up');
+    const ring = backpackOf(save).findIndex(x => x?.item === 'capsule');
+    assert.ok(ring >= 0, 'in one of his person slots');
+    assert.deepEqual(backpackOf(save)[ring].holds, { kind: 'chicken', who: 'hen' });
+    assert.equal(save.chickens.find(c => c.id === 'hen').at, 'capsule', 'still in its capsule');
+    assert.equal(s.followers.has('hen'), false);
+    assert.ok(outOfBackpack(save, ring) && save.hands?.item === 'capsule', 'out of the ring, held by the Force');
+    assert.ok(intoBackpack(save, home.homeOf(save), ring) && backpackOf(save)[ring]?.item === 'capsule' && !save.hands, 'and back in');
+  },
+  'a zombie coming up to a capsule breaks it, and the chicken walks out where it lay (S445, S447, S479)': () => {
+    const w = world(), { s, save, place } = w;
+    scanned(w, s.followers.node('hen'));
+    fire(find(w.ui, 'holo-capsulize'), 'click', { stopPropagation() {} });
+    const [cap] = capsules(save);
+    steps(place, 5);
+    s.enemies = () => [{ x: cap.x + 5, z: cap.z }];
     steps(place, 3);
     assert.equal(capsules(save).length, 0, 'touched: it broke');
     assert.equal(save.chickens.find(c => c.id === 'hen').at, 'station');

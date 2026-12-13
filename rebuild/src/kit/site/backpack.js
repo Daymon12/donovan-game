@@ -1,14 +1,16 @@
 // His backpack (S236): a tap on him with empty hands (S364) opens RULES.backpackRings white rings round him, which go where he goes, each holding one of
-// his tools or nothing. It has layers (S254): a tap on the shovel's ring swaps the tools for the ground's four colours, each ring
-// filled with one; a tap on the fence tool's, for a fence, a gate and a double gate (S260); a tap on him brings the tools back; a
-// tap on a tool with no layer (or a choice) shakes it, no. A long press on a ring's tool lifts it with the Force (lift.js), to set it
-// down on the ground or in the trailer (S238), or to lay fences (S248); a long press on a colour lifts the shovel to paint with it
-// (S255), on a fence choice the fence tool to lay that one. He never holds a tool (S252). Another tap on him shuts it, and it
-// shuts while he drives or flies (S257). The backpack is the save's (core/tools.js), so it goes with him everywhere.
-// createBackpack(scene, s, game) gives it.
+// his tools, a capsule (his person slots, S479) or nothing. It has layers (S254): a tap on the shovel's ring swaps the tools for
+// the ground's four colours, each ring filled with one; a tap on the fence tool's, for a fence, a gate and a double gate (S260); a
+// tap on him brings the tools back; a tap on a tool with no layer (or a choice) shakes it, no. A long press on a ring's tool or
+// capsule lifts it with the Force (lift.js), to set it down on the ground or in the trailer (S238), or to lay fences (S248); a long
+// press on a colour lifts the shovel to paint with it (S255), on a fence choice the fence tool to lay that one. He never holds a
+// tool (S252). Another tap on him shuts it, and it shuts while he drives or flies (S257). The backpack is the save's
+// (core/tools.js), so it goes with him everywhere. createBackpack(scene, s, game) gives it.
 import { modelRoot, place } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeTool, PAINT } from '../tools.js';
+import { makeCrate } from '../crate.js';
+import { isCapsule } from '../../core/capsule.js';
 import { backpackOf, intoBackpack } from '../../core/tools.js';
 import { shovelTip, TIPS } from '../../core/ground.js';
 import { FENCES, makeFence } from './fences.js';
@@ -36,14 +38,16 @@ export function createBackpack(scene, s, game) {
     Object.assign(root, { parent: ring, kind: null });
     return root;
   };
-  // Each ring's tool, drawn again whenever what it holds changes.
+  // Each ring's tool or capsule (a person slot, S479), drawn again whenever what it holds changes.
+  const model = (id, tip) => (isCapsule(id) ? makeCrate(scene, { item: 'capsule' }) : makeTool(scene, id, { tip }));
   const sync = () => rings.forEach((ring, i) => {
     if (ring.choice) return;
     const id = backpackOf(save)[i], tip = shovelTip(save);
-    if (ring.tool?.item === id && (id !== 'shovel' || ring.tool.tip === tip)) return;
+    if (ring.holding === id && (id !== 'shovel' || ring.tool?.tip === tip)) return;
     ring.tool?.dispose();
-    ring.tool = id ? Object.assign(makeTool(scene, id, { tip }), { parent: ring, kind: null }) : null;
+    ring.tool = id ? Object.assign(model(id, tip), { parent: ring, kind: null }) : null;
     ring.tool?.scaling.setAll(B.model);
+    ring.holding = id;
     ring.occupied = !!id;
   });
   const follow = () => rings.forEach((ring, i) => {

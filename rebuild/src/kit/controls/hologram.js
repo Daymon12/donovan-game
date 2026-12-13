@@ -3,9 +3,9 @@
 // where the window is, still, so it shows the way the thing faces (it never spins by itself, owner 2026-12-13); a finger dragged
 // across it turns it by hand), DRAG TO ROTATE, its name, and its facts in framed rows (kit/site/inspect.js). The X (S433), or a
 // tap on the panel (not its window), closes it; a new lock shows the new thing; when the Force drops or lets go of the thing it
-// shows, any kind, it closes by itself (a thing only looked at, like a zombie, stays until the X). It opens small (the model, its
-// name, SUCCESS and the choices); a tap on it grows it to the full panel and another shrinks it (S467); each size has its box, set
-// behind the controls door (S470). Words, as the owner picked. While a scan goes on, SCANNING shows over a bar that fills (S453);
+// shows, any kind, it closes by itself (a thing only looked at, like a zombie, stays until the X). It opens small, with no model:
+// the thing's name and the buttons that can be used now (S478); a tap on it grows it to the full panel and another shrinks it (S467);
+// each size has its box, set behind the controls door (S470). Words, as the owner picked. While a scan goes on, SCANNING shows over a bar that fills (S453);
 // a finished scan opens the panel saying SUCCESS, and a thing that can be capsulized gets EXIT and CAPSULIZE (S444). The window
 // shows the thing alone on a plain hologram backdrop (S434): its camera sees only the hologram layer, the thing is put on it while
 // shown, and the window is cleared to the backdrop colour before it is drawn.
@@ -36,11 +36,16 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
   let lifted = false; // (the Force has held the thing shown since it opened)
   let bar = null, fill = null; // (SCANNING and its bar, while a scan goes on)
   let big = false; // (it opens small, S467; a tap on it grows it to the full panel, another shrinks it)
+  let name = null, title = ''; // (HOLOGRAM along its top when big; small, the thing's name is there instead, S478)
   let corner = null; // (the X at its top right; while the Force holds the thing it is the check that sets it down, S477)
   const holdingNow = () => lifted && !!api.held;
   const shape = () => {
     if (!panel) return;
     panel.className = `holo${big ? '' : ' small'}${lifted ? ' holding' : ''}`;
+    setText(name, big ? 'HOLOGRAM' : title);
+    // Small, it has no model (S478): only the grown panel's window camera draws.
+    scene.activeCameras = big ? [camera(), cam] : [];
+    scene.activeCamera = camera();
     setText(corner, holdingNow() ? '✓' : '✕');
     corner.className = `btn holo-close${holdingNow() ? ' holo-check' : ''}`;
   };
@@ -73,7 +78,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
   // The window's place on the canvas, as Babylon's viewport (shares, from the bottom left).
   const fitViewport = () => {
     const canvas = scene.getEngine?.().getRenderingCanvas?.(), r = view?.getBoundingClientRect?.(), c = canvas?.getBoundingClientRect?.();
-    if (!r || !c || !c.width || !BABYLON.Viewport) return;
+    if (!big || !r || !c || !c.width || !BABYLON.Viewport) return;
     cam.viewport = new BABYLON.Viewport((r.left - c.left) / c.width, 1 - (r.bottom - c.top) / c.height, r.width / c.width, r.height / c.height);
   };
   const close = () => {
@@ -85,7 +90,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
     scene.activeCameras = [];
     scene.activeCamera = camera();
     cam?.dispose?.();
-    panel = view = cam = node = held = restore = clear = null;
+    panel = view = cam = node = held = restore = clear = name = null;
     lifted = false;
     return true;
   };
@@ -115,8 +120,10 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       big = false;
       const hb = turnButtons();
       corner = button('✕', pressCorner, { class: 'holo-close' });
+      name = text('holo-name', 'HOLOGRAM');
+      title = facts.title;
       panel = el('div', { class: 'holo small', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held && !onButton(e)) { big = !big; shape(); } } } },
-        el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM'), corner),
+        el('div', { class: 'holo-head' }, name, corner),
         el('div', { class: 'holo-stage' }, ...hb.left, view, ...hb.right),
         text('holo-hint', 'DRAG TO ROTATE'),
         ...(success ? [text('holo-success', 'SUCCESS')] : []), text('holo-title', facts.title), ...rows,
@@ -129,7 +136,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       cam.layerMask = HOLO.layer;
       tag(thing);
       clear = scene.onBeforeCameraRenderObservable?.add(backdrop) ?? null;
-      scene.activeCameras = [camera(), cam];
+      shape();
       scene.cameraToUseForPointers = camera();
       // (drawing with two cameras leaves the last one active: give the game its own back, for the sticks and the picks)
       restore = scene.onAfterRenderObservable?.add(() => { scene.activeCamera = camera(); }) ?? null;

@@ -1,8 +1,9 @@
 // Capsules (S441, S445, S447): a scanned thing can be capsulized, an inventory item that holds what it was. A capsule is a single
 // piece, { item: 'capsule', count: 1, single: true, holds }, where holds is { kind: 'chicken', who } or { kind: 'item', ...the
 // piece or crate it was }. It lies on the ground like any loose thing (with x, z), rides in a ship slot, and is moved only with the
-// Force. Broken (anything touched it), it becomes what it was, where it lies. A chicken in a capsule is someone still (G9): its
-// record says at 'capsule', and when the ship it rides in is lost the chicken is lost by name (inventory.js counts it aboard).
+// Force, or goes into a person slot of his when he runs over it (core/tools.js). Broken (an enemy touched it), it becomes what it
+// was, where it lies. A chicken in a capsule is someone still (G9): its record says at 'capsule', and when the ship it rides in
+// is lost the chicken is lost by name (inventory.js counts it aboard).
 import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 

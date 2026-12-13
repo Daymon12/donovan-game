@@ -31,8 +31,11 @@ export function zombieFacts({ kind, hp, maxHp }) {
   return { title: look.title, rows: [['HEALTH', '█'.repeat(full) + '░'.repeat(10 - full)], ['DANGER', look.danger]] };
 }
 
-// Anything else: node is the locked thing ({ kind, item?, count? }); a loose item or one in a crate is named by what it is.
-export function thingFacts({ kind, item = null, count = null }) {
+// Anything else: node is the locked thing ({ kind, item?, count? }); a loose item or one in a crate is named by what it is (a crate's
+// item may be its whole slot, { item, count }).
+export function thingFacts({ kind, item: what = null, count: many = null }) {
+  const box = what && typeof what === 'object' ? what : null; // (a crate's node carries its whole slot: { item, count })
+  const item = box ? box.item ?? null : what, count = box ? box.count ?? many : many;
   const named = item ?? kind, group = groupOf(item ?? kind) ?? groupOf(kind);
   const able = standardsOf(item ?? kind).map(s => ABLE[s]).filter(Boolean);
   const rows = [['TYPE', group ? words(group) : 'THING']];
