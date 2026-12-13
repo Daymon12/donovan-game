@@ -11,8 +11,9 @@ export const GUN = Object.freeze({ ms: 650, speed: 700, size: 6, color: '#ffd84d
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-export function createJeepGun(scene, jeep, { targets = () => [] } = {}) {
-  const turret = jeep.turret, rounds = [], look = glow(scene, GUN.color);
+// gun: its numbers (GUN unless given: his blaster fires faster, bigger rounds, S474).
+export function createJeepGun(scene, jeep, { targets = () => [], gun = GUN } = {}) {
+  const turret = jeep.turret, rounds = [], look = glow(scene, gun.color), GUN = gun;
   let aim = null, held = false, wait = 0, chosen = null;
   const alive = () => (chosen && targets().includes(chosen) ? chosen : (chosen = null));
   // Where to shoot: the held finger, or (auto) the focused target, else the nearest target in range.

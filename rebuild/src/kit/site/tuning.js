@@ -61,7 +61,7 @@ export const TUNING = Object.freeze({
   // (over the walls), how far from its dock it gets there, how near its dock it docks, and how long docking and landing take.
   // (radius, ahead, clear: over a planet's land it reads the ground across its width and this far ahead, and keeps clear of it, S426)
   flight: { speed: 480, turn: 2.4, accel: 420, brake: 500, coast: 160, cruise: 520, rise: 500, reach: 110, dockMs: 1800, approach: 990,
-    radius: 110, ahead: 300, clear: 120 },
+    radius: 110, ahead: 300, clear: 120, lowest: 260, highest: 1500 }, // (lowest, highest: how low and high the zoom strip flies it, S472)
   // Dropping out of light speed on arriving at a planet (S214): how long it takes, how far behind it starts, how long it is stretched
   // at full speed, and its streaks of light: how many, how thick and long, how far round the ship (inner to outer), how far ahead of
   // it and behind it they run, how fast they rush past, and their colours.

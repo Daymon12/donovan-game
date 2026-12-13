@@ -1,21 +1,30 @@
 // What his hands do on a landing site (S465, S466, S468): the jetpack pad lights the jetpack while held (the left thumbstick only
 // walks now); the probe and gun pads choose what the right thumbstick does (kept in the save): probe, the scanner and the Force; gun,
 // it aims and fires his blaster at the practice targets and the enemies (the jeep's gun, kit/jeep-gun.js, with him as the turret: he
-// turns to aim). The zoom bar shows how far in the view is. createHands(scene, s, game, { canvas, ui, follow }) gives
+// turns to aim). The zoom bar shows how far in the view is. The zoom is kept apart on foot, in a vehicle and in the ship (S471), the
+// bar's emblem saying which; in the ship the zoom strip sets the height it flies at, until a tap on the emblem makes it zoom (and
+// another makes it the height again, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives
 // { gun, gunStick, update(dtMs), dispose() }; without a canvas the pads are not drawn (tests drive gun and gunStick).
 import { attachPads, attachZoomBar } from '../controls/pads.js';
 import { areaOf, stickModeOf, setStickMode } from '../controls/areas.js';
 import { attachStick, attachKeys, createGunStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
-import { createJeepGun } from '../jeep-gun.js';
+import { createJeepGun, GUN } from '../jeep-gun.js';
+import { TUNING } from './tuning.js';
 
-// The blaster's turret is him: it turns him to aim, from about his chest (the jeep gun's muzzle, made his size).
+const GROUPS = Object.freeze({ foot: '🧑‍🚀', vehicle: '🚙', ship: '🚀' }); // (the emblem for each way he goes, S471)
+// Where each starts before it was ever zoomed (on foot the place's own start; a vehicle and the ship a little and far farther out).
+const START = Object.freeze({ vehicle: 1.25, ship: 2.2 });
+
+// The blaster's turret is him: it turns him to aim, from about his chest (the jeep gun's muzzle, made his size). Its rounds fly
+// faster than the jeep gun's and are a little bigger (S474).
 const SIZE = 0.6;
+export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 9, color: '#7df9ff' });
 
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
   const save = game.save, player = s.player;
   const onFoot = () => !s.aboard && !s.jeepKit?.driving && !s.tractor?.driving && !s.walker.climbing;
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
-  const gun = createJeepGun(scene, rig, { targets: () => [...(s.targets?.list?.() ?? []), ...(s.enemies?.() ?? [])] });
+  const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => [...(s.targets?.list?.() ?? []), ...(s.enemies?.() ?? [])] });
   const gunStick = createGunStick(gun, { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
     ready: () => stickModeOf(save) === 'gun' && onFoot() && !s.force?.active });
   const choose = mode => () => { if (stickModeOf(save) !== mode) { setStickMode(save, mode); game.keep(); } };
@@ -26,10 +35,22 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     { name: 'gun', icon: '🎯', area: area('gun'), down: choose('gun'), lit: () => stickModeOf(save) === 'gun' },
     { name: 'jet', icon: '🔥', area: area('jet'), down: jet(true), up: jet(false), lit: () => !!s.walker.jetting, shown: onFoot },
   ];
+  const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || s.tractor?.driving ? 'vehicle' : 'foot');
+  let zoomInShip = false; // (S472: false, the strip sets the ship's height; true, it zooms)
+  const stripZooms = () => group() !== 'ship' || zoomInShip;
+  const zooms = () => ((save.controls ??= {}).zooms ??= {});
+  const keepZoom = () => {
+    if (!follow?.use) return;
+    follow.reach(s.aboard ? TUNING.camera.flying : TUNING.camera.farthest);
+    const g = group();
+    follow.use(g, zooms(), TUNING.camera.distance * (START[g] ?? 1));
+  };
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) {
     parts.push(attachPads(canvas, ui, pads));
-    if (follow) parts.push(attachZoomBar(ui, { area: area('zoom'), inness: () => follow.inness }));
+    if (follow) parts.push(attachZoomBar(ui, { area: area('zoom'), inness: () => (stripZooms() ? follow.inness : s.flight.height),
+      emblem: () => ({ icon: GROUPS[group()], lit: group() === 'ship' && zoomInShip }),
+      onEmblem: () => { if (group() === 'ship') zoomInShip = !zoomInShip; } }));
     const off = [attachStick(canvas, ui, gunStick, RIGHT, { area: area('right') }),
       attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null })];
     parts.push({ update() {}, dispose: () => off.forEach(f => f()) });
@@ -38,7 +59,11 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     gun,
     gunStick,
     pads,
+    stripZooms,
+    flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
+      keepZoom();
+      player.gunMode = stickModeOf(save) === 'gun' && onFoot(); // (his wrist device opens into a gun, S473)
       gunStick.update();
       gun.update(dtMs);
       parts.forEach(p => p.update?.());

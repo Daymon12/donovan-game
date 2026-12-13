@@ -178,7 +178,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   }
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
-  actions.pinch(g => follow.zoom(g.scale)); // (pinch or wheel zooms the view, S113)
+  // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
+  actions.pinch(g => (g.strip && s.hands && !s.hands.stripZooms() ? s.flight.raise(g.scale) : follow.zoom(g.scale)));
   s.sound = game.sound;
   return { s, follow };
 }

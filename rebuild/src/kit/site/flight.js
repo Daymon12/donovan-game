@@ -54,6 +54,7 @@ function groundUnder(scene, point) {
 
 export function createFlight({ s, scene = null }) {
   const F = TUNING.flight, ship = s.ship;
+  let cruise = F.cruise; // (the height it flies at: the zoom strip raises and lowers it, S472)
   ship.wheels ??= []; // (the drive spins wheels: a ship has none)
   const drive = createDrive(ship, { canDrive: () => true, tuning: {
     get speed() { return F.speed * THRUSTERS[thrusterOf(s.save)].speed; }, // (blue thrusters fly faster, S304)
@@ -118,6 +119,14 @@ export function createFlight({ s, scene = null }) {
     get state() {
       return state;
     },
+    // The height it flies at (S472): a scale above 1 (the zoom strip pushed up) raises it, below 1 lowers it, between F.lowest
+    // and F.highest; height is how high it is now, 0 (lowest) to 1 (highest).
+    raise(scale) {
+      cruise = Math.min(F.highest, Math.max(F.lowest, cruise * scale));
+    },
+    get height() {
+      return (cruise - F.lowest) / (F.highest - F.lowest);
+    },
     get moving() {
       return state === 'flying' && drive.moving;
     },
@@ -131,7 +140,7 @@ export function createFlight({ s, scene = null }) {
     advanceDeparture(distance, dtMs) {
       ship.position.x += Math.sin(ship.rotation.y) * distance;
       ship.position.z += Math.cos(ship.rotation.y) * distance;
-      ship.position.y += (F.cruise - ship.position.y) * Math.min(1, dtMs * 0.006);
+      ship.position.y += (cruise - ship.position.y) * Math.min(1, dtMs * 0.006);
       s.player.position.set(ship.position.x, 0, ship.position.z);
     },
     arriveAtDock(id, onLanded, { manual = false } = {}) {
@@ -158,14 +167,14 @@ export function createFlight({ s, scene = null }) {
       s.ship.canopy.set(false);
       s.ship.bay.set(false, true);
       s.cargo.refresh();
-      ship.position.set(at.x, F.cruise, at.z);
+      ship.position.set(at.x, cruise, at.z);
       s.player.position.set(at.x, 0, at.z);
       launch();
       out = true;
       awaitingCourse = false;
       if (!lightSpeed || !scene) return;
       state = 'arriving';
-      warp = createWarp(scene, ship, { x: at.x, y: F.cruise, z: at.z });
+      warp = createWarp(scene, ship, { x: at.x, y: cruise, z: at.z });
     },
     // The thumbstick (S382): stop, throttle and boost while it flies.
     stop: () => state === 'flying' && drive.stop(),
@@ -197,7 +206,7 @@ export function createFlight({ s, scene = null }) {
           drive.place(was.x, was.z, ship.rotation.y);
         }
         const above = groundAt ? landBelow(groundAt, p.x, p.z, ship.rotation.y, F) + F.clear + TUNING.ship.y : -Infinity;
-        const high = Math.max(above, hover() + (F.cruise - hover()) * ease(Math.min(1, away() / F.rise))); // (up over the walls)
+        const high = Math.max(above, hover() + (cruise - hover()) * ease(Math.min(1, away() / F.rise))); // (up over the walls)
         ship.position.y += (high - ship.position.y) * Math.min(1, dtMs * 0.003);
         if (away() > F.reach * 2) out = true;
         if (out && !awaitingCourse && away() < F.reach) land(nearest().i);

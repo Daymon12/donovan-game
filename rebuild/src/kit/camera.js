@@ -16,11 +16,26 @@ export function makeFollowCamera(scene, target, { tuning = TUNING, height = () =
   const ease = tuning.ease ?? TUNING.ease;
   let want = tuning.distance;
   let tiltFrom = camera.beta, tiltTo = camera.beta, tiltElapsed = TILT_MS;
+  let kept = null, store = null; // (the zoom kept for each way he goes, S471: which one now, and where they are kept)
+  const near = () => tuning.closest ?? tuning.distance;
   return {
     camera,
     // Fingers apart (scale above 1) zoom in; together, out.
     zoom(scale) {
-      want = Math.min(farthest, Math.max(tuning.closest ?? tuning.distance, want / scale));
+      want = Math.min(farthest, Math.max(near(), want / scale));
+      if (kept && store) store[kept] = want;
+    },
+    // The zoom kept for each way he goes (S471): group names the one now (on foot, a vehicle, the ship), into is where they are
+    // kept ({ foot, vehicle, ship }, in the save), start the distance a group starts at before it was ever zoomed.
+    use(group, into, start = want) {
+      if (group === kept && into === store) return;
+      if (kept && store) store[kept] = want;
+      const first = kept === null; // (the first group keeps the view as it is: a pinch before the first frame is not lost)
+      kept = group; store = into;
+      want = Math.min(farthest, Math.max(near(), store[group] ?? (first ? want : start)));
+    },
+    get group() {
+      return kept;
     },
     // How far a pinch may pull back (more while flying a ship, S174); closer than the view is now, it eases in to it.
     reach(far) {

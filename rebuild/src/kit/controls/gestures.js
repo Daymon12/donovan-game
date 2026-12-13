@@ -80,7 +80,7 @@ export function attachGestures(target, emit, { now = () => performance.now(), st
       emit({ type: 'release', x, y });
       zoomY = start.y;
     }
-    emit({ type: 'pinch', scale: Math.exp((zoomY - y) * strip.perPixel), x, y });
+    emit({ type: 'pinch', scale: Math.exp((zoomY - y) * strip.perPixel), x, y, strip: true }); // (strip: from the zoom strip, S472)
     zoomY = y;
     return true;
   };

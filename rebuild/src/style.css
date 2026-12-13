@@ -361,3 +361,10 @@ html, body {
   font-weight: 800;
 }
 .holo-capsulize { background: #1d6f8f; }
+/* The zoom bar's emblem (S471, S472): which zoom it is (on foot, a vehicle, the ship); in the ship a tap on it switches the strip
+   between the ship's height and the zoom, lit while it zooms. */
+.zoom-emblem { position: absolute; left: 50%; top: -46px; transform: translateX(-50%); width: 40px; height: 40px; border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 24px; background: #0b2a40d0; border: 2px solid #f07a1a;
+  pointer-events: auto; }
+.zoom-emblem.lit { background: #f07a1a; box-shadow: 0 0 12px #f07a1a; }
+.zoom-emblem.hide { display: none; }

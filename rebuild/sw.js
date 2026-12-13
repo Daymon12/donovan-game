@@ -124,6 +124,7 @@ const FILES = [
   'src/kit/site/workbench.js',
   'src/kit/tools.js',
   'src/kit/walker.js',
+  'src/kit/wrist-gun.js',
   'src/kit/zombie.js',
   'src/main.js',
   'src/modes/farm/arrival.js',

@@ -1,7 +1,10 @@
 // Tests his hands in the station (src/kit/site/hands.js, S466, S468): the jetpack pad lights the jetpack while held, and the left
 // thumbstick pushed all the way only walks now; the probe and gun pads choose what the right thumbstick does: in gun mode it aims and
 // fires his blaster, which hits and breaks a practice target, and the scanner does not take the finger; probe mode is the scanner.
+// The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
 import { run, assert, enter } from './helpers/station-world.mjs';
+import { BLASTER } from '../src/kit/site/hands.js';
+import { GUN } from '../src/kit/jeep-gun.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const pad = (s, name) => s.hands.pads.find(p => p.name === name);
@@ -41,5 +44,40 @@ run({
     pad(s, 'probe').down();
     assert.equal(save.controls.stick, 'probe');
     assert.ok(s.scannerStick.ready());
+  },
+  'his blaster’s rounds fly faster and are bigger than the jeep gun’s, and the gun makes his wrist device a gun (S473, S474)': () => {
+    assert.ok(BLASTER.speed > GUN.speed && BLASTER.size > GUN.size);
+    const { s, place } = enter();
+    pad(s, 'gun').down();
+    steps(place, 2);
+    assert.equal(s.player.gunMode, true);
+    pad(s, 'probe').down();
+    steps(place, 2);
+    assert.equal(s.player.gunMode, false);
+  },
+  'the zoom is kept apart on foot, in a vehicle and in the ship; in the ship the zoom strip sets its height until the emblem is tapped (S471, S472)': () => {
+    const { s, save, place } = enter();
+    steps(place, 2);
+    s.actions.handle({ type: 'pinch', scale: 2 });
+    steps(place, 2);
+    const foot = save.controls.zooms.foot;
+    assert.ok(foot > 0, 'on foot kept');
+    s.jeepKit.board();
+    steps(place, 5);
+    s.actions.handle({ type: 'pinch', scale: 0.5 });
+    steps(place, 2);
+    assert.ok(save.controls.zooms.vehicle > foot, 'the vehicle’s own');
+    s.jeepKit.leave();
+    steps(place, 5);
+    assert.equal(save.controls.zooms.foot, foot, 'on foot again: its own back');
+    s.climbInto(true);
+    steps(place, 2);
+    const low = s.flight.height;
+    s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
+    assert.ok(s.flight.height > low, 'the strip raises the ship');
+    assert.equal(save.controls.zooms.ship, undefined, 'and does not zoom');
+    s.hands.flipShipStrip();
+    s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
+    assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
   },
 });

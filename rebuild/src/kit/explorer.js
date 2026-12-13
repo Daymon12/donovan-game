@@ -3,6 +3,7 @@
 // force/carry/tool poses, jet flame, skin changes and disposal still belong to the existing person and site controls.
 import { loadModel } from '../core/assets.js';
 import { createScannerEffect } from './scanner-effect.js';
+import { createWristGun } from './wrist-gun.js';
 
 const MODEL = 'assets/characters/kid.glb';
 const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Kid_Walk', run: 'Kid_Run' }; // (the owner's Mixamo walk and run)
@@ -131,6 +132,7 @@ function setupExplorer(person, scene, container, state, height, fallback) {
     emitter.computeWorldMatrix(true);
     return emitter.getAbsolutePosition().clone();
   }, container.materials.find(mat => mat.name.startsWith('Explorer | Scanner cyan')));
+  if (emitter) state.wristGun = createWristGun(scene, emitter); // (opens when the gun is chosen, person.gunMode, S473)
 }
 
 function syncJacket(person, state) {
@@ -157,6 +159,7 @@ function setupPoses(person, scene, state, nodes) {
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
       { scanning: !!person.scanning }); // (a scan fills the ring)
+    state.wristGun?.update(state.dtMs ?? 16, !!person.gunMode);
   });
 }
 

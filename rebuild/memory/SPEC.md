@@ -95,6 +95,7 @@ player, space destinations. *(Giving these groups is the next clean-up; see sect
 
 Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms, and so does one finger dragged up or down in the zoom strip
 at the left edge of the screen (up zooms in); a tap or a hold there still taps or holds. A zoom bar in the strip shows how far in the view is: its marker at the top is all the way in, at the bottom all the way out.
+The zoom is kept apart on foot, in a land vehicle and in the ship (each starting at its own distance, kept on the device), and the bar's emblem (🧑‍🚀, 🚙, 🚀) says which. In the ship the zoom strip raises and lowers the height it flies at, its marker showing the height; a tap on the emblem makes the strip zoom instead (the emblem lit), another makes it the height again.
 The camera never zooms by itself: it stays where the place starts it until a pinch, the wheel or the zoom strip moves it, between a closest and a farthest view (farther while he flies the ship).
 A double tap on something with no double tap is a tap. A tap near a small thing (within reach) counts as on it.
 Touching a thing makes it glow.
@@ -137,7 +138,7 @@ Touching a thing makes it glow.
 - It steers him like the held finger: a push walks him that way, his speed ramping with the push up to walking speed (no run); it never lights the jetpack (in a vehicle, its full reach boosts it).
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
 - On a PC, W A S D walk him and Space holds the jetpack pad.
-- Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the probe pad (📡) and the gun pad (🎯) choose what the right thumbstick does, the chosen one glowing (kept on the device). Probe is the scanner and the Force; gun makes the right thumbstick his blaster: a push aims him that way and he fires rounds that hit the practice targets and the enemies.
+- Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the probe pad (📡) and the gun pad (🎯) choose what the right thumbstick does, the chosen one glowing (kept on the device). Probe is the scanner and the Force; gun makes the right thumbstick his blaster: a push aims him that way and he fires glowing rounds, faster and a little bigger than the jeep gun's, that hit the practice targets and the enemies. With the gun chosen, his wrist device opens into a gun: a barrel slides out forward from its lens with a glowing muzzle ring and a sight on top; it folds away with the probe.
 - Vehicles the same way (the jeep, the tractor, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
 - In the station, on the farm and in Space.
 - Where each stick, the zoom strip and each pad answer can be moved and resized behind the controls door; the places above are where they start.
