@@ -1257,6 +1257,27 @@ ideas:
     kind: feature
     status: raw
     note: "Clicking a camera feed flips through the different camera angles of the area"
+  - id: S465
+    said: "ok on the right i want a ui for the zoom level. showing a bar, how far it currently it is. also the right thumbstick i want buttons on the right that shows what the right thumbstick is currently doing. click it and it changes how the thumbstick works. for now two choices. gun, probe. also the scanner wont open full. it is smaller, you can click it to enlarge it to the way it currently is. Give me ideas and what i am trying to do"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "A zoom bar at the right edge (where the zoom strip is) shows how far in or out the view is now"
+  - id: S466
+    said: "ok on the right i want a ui for the zoom level. showing a bar, how far it currently it is. also the right thumbstick i want buttons on the right that shows what the right thumbstick is currently doing. click it and it changes how the thumbstick works. for now two choices. gun, probe. also the scanner wont open full. it is smaller, you can click it to enlarge it to the way it currently is. Give me ideas and what i am trying to do"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Buttons beside the right thumbstick show what it does now; a tap switches it. Two for now: gun and probe (the scanner and the Force)"
+  - id: S467
+    said: "ok on the right i want a ui for the zoom level. showing a bar, how far it currently it is. also the right thumbstick i want buttons on the right that shows what the right thumbstick is currently doing. click it and it changes how the thumbstick works. for now two choices. gun, probe. also the scanner wont open full. it is smaller, you can click it to enlarge it to the way it currently is. Give me ideas and what i am trying to do"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "The hologram panel opens small; a tap on it enlarges it to the size it is today"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
