@@ -1,5 +1,5 @@
 // src/kit/controls/scanner-stick.js and src/kit/site/scanner.js: moving aim, dwell reset, lock handoff, cancellation and range; a
-// kind not known yet is scanned first (S444, S446): 30 seconds of aiming, paused while he looks away, then the whole kind is known
+// kind not known yet is scanned first (S444, S446): its scan time of aiming (S453), paused while he looks away, then the whole kind is known
 // and the next lock lifts it.
 import fixture from './helpers/fixture.cjs';
 const { run, assert } = fixture;
@@ -38,23 +38,23 @@ function scanning() {
   const stick = createScannerStick({ player: w.player, force: w.force, forceStick: { down() {}, move() {}, up() {}, tap() {} },
     ready: () => true, view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => ({ x: 0, y: 0 }),
     target: () => w.picked(), point: (dir, node) => node?.position ?? dir, inspect: n => saw.push(n),
-    known: n => known.has(n.kind), learn: n => { learned.push(n.kind); known.add(n.kind); } });
+    known: n => known.has(n.kind), scanTime: n => (n.kind === 'crate' ? 10000 : 5000), learn: n => { learned.push(n.kind); known.add(n.kind); } });
   return { ...w, stick, saw, learned, known };
 }
 run({
-  'an unknown kind is scanned, not lifted: 30 seconds of aim fill the ring, looking away pauses it, then the whole kind is known (S444, S446)': () => {
+  'an unknown kind is scanned, not lifted: its scan time of aim fills the ring, looking away pauses it, then the whole kind is known (S444, S453)': () => {
     const w = scanning(), crate = w.picked();
     w.stick.down(1000, 700);
-    for (let i = 0; i < 15; i++) w.stick.update(1000);
+    for (let i = 0; i < 5; i++) w.stick.update(1000);
     assert.equal(w.force.active, false, 'not lifted: it is being scanned');
     assert.ok(w.player.scanning, 'scanning');
-    assert.ok(Math.abs(w.player.scanProgress - 0.5) < 0.01, `half the ring after 15 s: ${w.player.scanProgress}`);
+    assert.ok(Math.abs(w.player.scanProgress - 0.5) < 0.01, `half the ring after 5 of its 10 s: ${w.player.scanProgress}`);
     w.pick(null);
     for (let i = 0; i < 5; i++) w.stick.update(1000);
     w.pick(crate);
     w.stick.update(16);
     assert.ok(w.player.scanProgress > 0.49, 'looking away paused it: it carries on from where it was');
-    for (let i = 0; i < 15; i++) w.stick.update(1000);
+    for (let i = 0; i < 5; i++) w.stick.update(1000);
     assert.deepEqual(w.learned, ['crate'], 'scanned: the whole kind is known');
     assert.deepEqual(w.saw, [crate], 'and the hologram panel shows it');
     assert.equal(w.force.active, false, 'the scan itself lifts nothing');

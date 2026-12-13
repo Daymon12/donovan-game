@@ -113,6 +113,7 @@ export const TUNING = Object.freeze({
   placed: { fence: 4, h: 150, fenceH: 30, spot: 58, stand: 30 },
   // A bundle the Force carries (S262): how far apart its pieces lie (heaped, and set down), and how high each layer of five sits.
   bundle: { gap: 14, rise: 6 },
+  capsule: { touch: 22 }, // (anything this near a capsule lying on the ground breaks it, S447)
   // His backpack's rings (S236): how far round him they stand, how big a ring, how big a tool on it and a colour's disc (S254).
   // The flying ship's circles (S293): how far round it (towards the view, spread apart by this angle), how far under it, how wide;
   // the small dock and turret on them; how far from a floating dock's middle the Force holds it; the overhead view angle.

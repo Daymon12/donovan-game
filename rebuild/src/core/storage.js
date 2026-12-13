@@ -45,7 +45,7 @@ export function chopTree(save, station, key, spots) {
 // What he carries goes into storage i: an empty one takes any one thing, a filled one more of the same kind up to its room.
 export function intoStorage(save, station, i) {
   const held = save.hands;
-  if (!canAct(save, station) || !storagesOf(station)[i] || !held?.single || held.who || held.tool) return false;
+  if (!canAct(save, station) || !storagesOf(station)[i] || !held?.single || held.who || held.tool || held.holds) return false; // (no capsules)
   const box = storageBox(station, i);
   if ((box.item && box.item !== held.item) || box.count >= RULES.storageSlots) return false;
   Object.assign(box, { item: held.item, count: box.count + 1 }); // (in place: an open storage keeps showing it)

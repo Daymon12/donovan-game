@@ -1,11 +1,13 @@
-// The hologram panel (S430): when the scanner locks onto a chicken or a zombie, a panel pops up at the right of the screen like the
-// owner's picture: HOLOGRAM along its top, a window with a turning view of the thing (a second camera in the same scene,
-// drawn where the window is, turning by itself; a finger dragged across it turns it by hand), DRAG TO ROTATE, its name, and its facts
-// in framed rows (kit/site/inspect.js). The X (S433), or a tap on the panel (not its window), closes it; a new lock shows the new
+// The hologram panel (S430): when the scanner locks onto a chicken or a zombie, a panel pops up at the right of the screen like
+// the owner's picture: HOLOGRAM along its top, a window with a turning view of the thing (a second camera in the same scene, drawn
+// where the window is, turning by itself; a finger dragged across it turns it by hand), DRAG TO ROTATE, its name, and its facts in
+// framed rows (kit/site/inspect.js). The X (S433), or a tap on the panel (not its window), closes it; a new lock shows the new
 // thing; when the Force drops or lets go of the thing it shows, any kind, it closes by itself (a thing only looked at, like a
-// zombie, stays until the X). Words, as the owner picked. The window shows the thing alone on a plain hologram backdrop (S434): its camera sees only the
-// hologram layer, the thing is put on it while shown, and the window is cleared to the backdrop colour before it is drawn.
-import { el, button } from '../../core/ui.js';
+// zombie, stays until the X). Words, as the owner picked. While a scan goes on, SCANNING shows over a bar that fills (S453); a
+// finished scan opens the panel saying SUCCESS, and a thing that can be capsulized gets EXIT and CAPSULIZE (S444). The window
+// shows the thing alone on a plain hologram backdrop (S434): its camera sees only the hologram layer, the thing is put on it while
+// shown, and the window is cleared to the backdrop colour before it is drawn.
+import { el, button, setText } from '../../core/ui.js';
 
 // spin: how fast it turns by itself (radians a millisecond); drag: radians per pixel dragged; beta: how far above it looks down;
 // fit: how far back the view sits for the thing's size (it looks at the thing's middle).
@@ -30,6 +32,7 @@ function sizeOf(node) {
 export function createHologram({ ui, scene, camera, held: holding = () => null, grabbed = () => null }) {
   let panel = null, view = null, cam = null, node = null, size = null, held = null, restore = null, clear = null, tagged = [];
   let lifted = false; // (the Force has held the thing shown since it opened)
+  let bar = null, fill = null; // (SCANNING and its bar, while a scan goes on)
   // The thing's meshes go on the window's layer too while it is shown (the game camera still sees them), and back after.
   const tag = thing => {
     untag();
@@ -80,8 +83,9 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
     get isOpen() {
       return !!panel;
     },
-    // Shows the panel for this thing: facts is { title, rows: [[label, value]] }.
-    open(thing, facts) {
+    // Shows the panel for this thing: facts is { title, rows: [[label, value]] }. success: it was just scanned; capsulize: what
+    // CAPSULIZE does (null: no choice).
+    open(thing, facts, { success = false, capsulize = null } = {}) {
       close();
       node = thing;
       size = sizeOf(thing);
@@ -91,7 +95,9 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       panel = el('div', { class: 'holo', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held) close(); } } },
         el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM'), button('✕', close, { class: 'holo-close' })), view,
         text('holo-hint', 'DRAG TO ROTATE'),
-        text('holo-title', facts.title), ...rows);
+        ...(success ? [text('holo-success', 'SUCCESS')] : []), text('holo-title', facts.title), ...rows,
+        ...(capsulize ? [el('div', { class: 'holo-choices' }, button('EXIT', close, { class: 'holo-exit' }),
+          button('CAPSULIZE', () => { close(); capsulize(); }, { class: 'holo-capsulize' }))] : []));
       ui.append(panel);
       const p = thing.getAbsolutePosition?.() ?? thing.position;
       cam = new BABYLON.ArcRotateCamera('holo-camera', -Math.PI / 2, HOLO.beta, Math.max(size.h, size.w) * HOLO.fit,
@@ -107,6 +113,19 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       return api;
     },
     close,
+    // The scan in progress (S453): progress 0 to 1 fills the bar under SCANNING; null takes it away.
+    scanning(progress) {
+      if (progress == null) return void (bar?.remove(), bar = fill = null);
+      if (!bar) {
+        fill = el('div', { class: 'scan-fill' });
+        const word = el('div', { class: 'scan-word' });
+        setText(word, 'SCANNING');
+        bar = el('div', { class: 'scan-bar' }, word, el('div', { class: 'scan-track' }, fill));
+        ui.append(bar);
+      }
+      fill.style.width = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
+    },
+    get scanBar() { return bar; },
     // Each frame: it turns by itself (not while dragged), follows the thing, and keeps to the window.
     update(dtMs) {
       if (!panel) return;

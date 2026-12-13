@@ -1,7 +1,8 @@
-// Right-stick scanner: aim while moving, dwell on one target, then the same finger holds it remotely: it follows the finger's slide
-// anywhere on the screen, 1:1 and at once, as if the finger were on it (anchor(): where the held thing stands on the screen).
-// A kind not known yet is scanned instead (S444, S446): scanTime (RULES.scanMs) of aiming fills the ring (looking away pauses it, and it carries on
-// where it was), then learn() makes the whole kind known and the hologram shows it. Only a known kind is locked and lifted.
+// Right-stick scanner: aim while moving, dwell on one target, then the same finger holds it remotely: it follows the finger's
+// slide anywhere on the screen, 1:1 and at once, as if the finger were on it (anchor(): where the held thing stands on the
+// screen). A kind not known yet is scanned instead (S444, S446): scanTime(node) of aiming (by its group, S453) fills the ring
+// (looking away pauses it, and it carries on where it was), then learn() makes the whole kind known and the hologram shows it.
+// Only a known kind is locked and lifted.
 import { RIGHT } from './stick.js';
 import { RULES } from '../../core/rules.js';
 
@@ -31,7 +32,7 @@ export function scanTarget(nodes, from, direction, visible = () => true, tuning 
 
 export function createScannerStick({ player, force, forceStick, view, ready, target, point,
   anchor, screen = () => null, inspect = () => {}, source = node => ({ node, kind: node.kind }), tuning = SCAN, now = () => performance.now(),
-  known = () => true, learn = () => {}, scanTime = RULES.scanMs }) {
+  known = () => true, learn = () => {}, scanTime = () => RULES.scanMs.any }) {
   let origin = null, cursor = null, mode = null, candidate = null, elapsed = 0, attempted = false;
   const scanned = new WeakMap(); // (how far each thing's scan has got: looking away keeps it)
   let direction = null, since = 0, slid = 0;
@@ -89,15 +90,15 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       clear(); origin = cursor;
       grip(cursor.x, cursor.y);
     },
-    // Scanning the candidate, a kind not known yet: the ring fills over scanTime; full, the whole kind is known and the panel shows it.
+    // Scanning the candidate, a kind not known yet: the ring fills over scanTime(node); full, the whole kind is known and the panel shows it.
     scan(dtMs) {
-      const done = Math.min(scanTime, (scanned.get(candidate) ?? 0) + dtMs);
+      const needs = scanTime(candidate), done = Math.min(needs, (scanned.get(candidate) ?? 0) + dtMs);
       scanned.set(candidate, done);
-      player.scanProgress = done / scanTime;
-      if (done < scanTime) return;
+      player.scanProgress = done / needs;
+      if (done < needs) return;
       scanned.delete(candidate);
       learn(candidate);
-      inspect(candidate);
+      inspect(candidate, { scanned: true });
       attempted = true; elapsed = 0; // (the scan lifts nothing: the next lock does)
       player.scanning = false;
     },

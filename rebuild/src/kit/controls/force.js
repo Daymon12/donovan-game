@@ -164,6 +164,10 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       r.last = { x: pt.x, z: pt.z };
       Object.assign(state, { pushed: true, moved: true });
     },
+    // Puts what it holds back exactly where it came from (CAPSULIZE pressed while it floats, S444): true when it did.
+    cancel() {
+      return !!state && settle();
+    },
     // The thumbstick let go: a thing it pushed is put down where it floats; one it never pushed stays floating.
     drop() {
       if (state) state.remote = null;

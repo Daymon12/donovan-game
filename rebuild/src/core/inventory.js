@@ -6,7 +6,10 @@ import { chickenRank, LEADER_RANK } from './chickens.js';
 import { RULES } from './rules.js';
 
 export const chickenIds = slot => slot?.who ? [slot.who, ...(slot.companions ?? [])] : [];
-export const aboardChickenIds = ship => [...ship.slots.flatMap(chickenIds), ...(ship.jeep?.crew ?? []), ...(ship.trailer?.slots.flatMap(chickenIds) ?? [])];
+// A chicken in a capsule (core/capsule.js) is aboard too, so a lost ship loses it by name (G9).
+const capsuled = slot => (slot?.item === 'capsule' && slot.holds?.kind === 'chicken' ? [slot.holds.who] : []);
+const aboardIn = slot => [...chickenIds(slot), ...capsuled(slot)];
+export const aboardChickenIds = ship => [...ship.slots.flatMap(aboardIn), ...(ship.jeep?.crew ?? []), ...(ship.trailer?.slots.flatMap(aboardIn) ?? [])];
 
 // into: the slot to put it in when it holds chickens with room (its own box, S216); emptySlot: an empty slot to start a new box in.
 export function putChicken(box, lists, chickens, who, { emptySlot = null, into = null } = {}) {
@@ -41,8 +44,8 @@ export function makeContainer(slots) {
 }
 
 // Puts up to n of an item in, filling stacks first, then empty slots. Returns how many did not fit.
-// who: the chicken's id (chickens only); events: a function that receives every change.
-export function put(box, lists, item, n = 1, { who = null, single = false, events = () => {} } = {}) {
+// who: the chicken's id (chickens only); holds: what a capsule holds (core/capsule.js); events: a function that receives every change.
+export function put(box, lists, item, n = 1, { who = null, single = false, holds = null, events = () => {} } = {}) {
   const entry = lists.get('items', item);
   if (entry.stack === 1 && n !== 1) throw Error(`${item} goes in one at a time`);
   if (item === 'chicken' && !who) throw Error('a chicken is someone: put it in with who');
@@ -59,7 +62,7 @@ export function put(box, lists, item, n = 1, { who = null, single = false, event
   for (let i = 0; i < box.slots.length && left; i++) {
     if (box.slots[i]) continue;
     const add = Math.min(left, entry.stack);
-    box.slots[i] = who ? { item, count: 1, who } : { item, count: add, ...(single ? { single: true } : {}) };
+    box.slots[i] = who ? { item, count: 1, who } : { item, count: add, ...(single ? { single: true } : {}), ...(holds ? { holds } : {}) };
     left -= add;
   }
   if (n - left) events({ type: 'put', item, count: n - left, who });

@@ -3,7 +3,7 @@ import { can, membersOf } from '../../core/groups.js';
 import { createScannerStick, scanTarget, SCAN } from '../controls/scanner-stick.js';
 import { cameraAxes } from '../controls/stick.js';
 import { thingFacts } from './inspect.js';
-import { knows, learn, kindOf } from '../../core/known.js';
+import { knows, learn, kindOf, scanTimeOf } from '../../core/known.js';
 import { trailerOf } from '../../core/trailer.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
@@ -52,13 +52,15 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
       return canvas ? { w: canvas.clientWidth, h: canvas.clientHeight } : null;
     },
     // A lock on something that can say what it is opens the hologram panel (S430); a zombie is looked at, never lifted.
-    inspect: node => {
+    // A finished scan says SUCCESS (S453); a thing that can be capsulized is offered CAPSULIZE (S444).
+    inspect: (node, { scanned = false } = {}) => {
       const facts = s.inspectors?.map(f => f(node)).find(Boolean) ?? thingFacts(node); // (anything scanned has a panel, S431)
-      s.hologram?.open(node, facts);
+      s.hologram?.open(node, facts, { success: scanned, capsulize: s.capsules?.offer(node) ?? null });
     },
     source: sourceOf,
     known: node => knows(s.save, kindHere(node)),
     learn: node => learn(s.save, kindHere(node)) && keep(),
+    scanTime: node => scanTimeOf(kindHere(node)),
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
       (player.isEnabled() || driving()) && player.using == null, // (from the seat too, S427)
     target: direction => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible),

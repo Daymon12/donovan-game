@@ -7,6 +7,7 @@ import fixture from './helpers/fixture.cjs';
 import { fakeStorage } from './helpers/fake-storage.mjs';
 import { RULES, LOSSES } from '../src/core/rules.js';
 import { createScannerStick } from '../src/kit/controls/scanner-stick.js';
+import { scanTimeOf } from '../src/core/known.js';
 import { stockLists } from '../src/core/lists.js';
 import { fromLegacy } from '../src/core/legacy.js';
 import { upgrade, write } from '../src/core/save.js';
@@ -164,17 +165,20 @@ const tests = {
     for (const kind of ['crate', 'pen']) assert.ok(RULES.knownAtFirst.includes(kind), kind);
     assert.equal(save.known.includes('jeep'), false, 'the jeep is scanned first');
   },
-  'scanMs: a scan takes this long of aiming, 30 seconds (S444)': () => {
+  'scanMs: a scan takes this long of aiming, by group: an enemy 10 s, a vehicle 5 s, anything else 5 s (S453)': () => {
+    assert.equal(scanTimeOf('zombie-boss'), 10000, 'a zombie is an enemy (its parent group)');
+    assert.equal(scanTimeOf('jeep'), 5000);
+    assert.equal(scanTimeOf('chicken'), RULES.scanMs.any);
+    assert.equal(scanTimeOf('crate'), RULES.scanMs.any, 'a kind in no group: the any time');
     const player = { position: { x: 0, z: 0 }, rotation: { y: 0 } }, node = { kind: 'jeep', position: { x: 0, z: 100 } }, got = [];
     const stick = createScannerStick({ player, force: { active: false, begin: () => false }, forceStick: {}, ready: () => true,
       view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => null, target: () => node, point: () => node.position,
-      known: () => false, learn: n => got.push(n.kind) });
+      known: () => false, learn: n => got.push(n.kind), scanTime: n => scanTimeOf(n.kind) });
     stick.down(0, 0);
-    stick.update(RULES.scanMs - 1);
+    stick.update(RULES.scanMs.vehicle - 1);
     assert.deepEqual(got, []);
     stick.update(1);
     assert.deepEqual(got, ['jeep']);
-    assert.equal(RULES.scanMs, 30000);
   },
   'bundleMax: a bundle the Force carries takes no more than this many pieces (S262)': () => {
     const save = newSave(), station = save.stations[0];

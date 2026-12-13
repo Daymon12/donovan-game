@@ -56,6 +56,7 @@ import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
 import { createStanding } from './stand.js';
 import { createSiteScanner } from './scanner.js';
+import { createCapsules } from './capsules.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
 import { createBuiltDocks } from './built-docks.js';
@@ -156,6 +157,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
   s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
+  s.capsules = createCapsules(s, game); // (S441, S447)
   // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).
   const jk = s.jeepKit;
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim, from: () => jk.jeep.position });
@@ -182,6 +184,8 @@ export function updateSite(s, follow, dtMs) {
   s.gunStick?.update();
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);
+  s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
+  s.capsules?.update(dtMs);
   s.hologram?.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();

@@ -321,3 +321,40 @@ html, body {
   font-size: 20px;
 }
 .holo-value { color: #fff6c8; }
+/* A scan in progress (S453): SCANNING over a bar that fills, low in the middle of the screen; done, the panel says SUCCESS and offers
+   EXIT and CAPSULIZE (S444). */
+.scan-bar {
+  position: absolute;
+  left: 50%;
+  bottom: 30%;
+  transform: translateX(-50%);
+  width: min(46%, 360px);
+  padding: 8px 14px 12px;
+  border-radius: 14px;
+  border: 3px solid #35d4ff;
+  background: #08233fe0;
+  box-shadow: 0 0 16px #35d4ffaa;
+  color: #e8fbff;
+  font-family: system-ui, sans-serif;
+  font-weight: 800;
+  font-size: 22px;
+  letter-spacing: 3px;
+  text-align: center;
+  pointer-events: none;
+  z-index: 14;
+}
+.scan-track { height: 16px; margin-top: 6px; border-radius: 8px; border: 2px solid #35d4ff88; background: #0b3a5c; overflow: hidden; }
+.scan-fill { height: 100%; width: 0; background: linear-gradient(90deg, #35d4ff, #b7f6ff); }
+.holo-success { text-align: center; font-size: 26px; letter-spacing: 3px; color: #7dffb0; background: #08233fe0; border-radius: 10px; padding: 4px; }
+.holo-choices { display: flex; gap: 12px; margin-top: 12px; }
+.holo-exit, .holo-capsulize {
+  flex: 1;
+  min-height: 54px;
+  border-radius: 12px;
+  border: 2px solid #35d4ff;
+  background: #0b3a5c;
+  color: #e8fbff;
+  font-size: 20px;
+  font-weight: 800;
+}
+.holo-capsulize { background: #1d6f8f; }

@@ -32,7 +32,7 @@ export function intoShip(save, lists, station = homeOf(save)) {
     save.hands = null;
     return true;
   }
-  const fits = box => put(box, lists, held.item, held.count, { single: held.single }) === 0;
+  const fits = box => put(box, lists, held.item, held.count, { single: held.single, holds: held.holds }) === 0;
   if (!fits(structuredClone(save.ship))) return false; // (tried on a copy first, so a crate never half goes in)
   fits(save.ship);
   save.hands = null;
@@ -59,7 +59,8 @@ export function takeBoxItem(save, source, station = homeOf(save)) {
 
 export function canPutBoxItem(save, lists, source, station = homeOf(save)) {
   const { box, slots, index, trailer } = source, held = save.hands;
-  if (!canAct(save, station) || !held || held.tool || slots[index] !== box || (box.item !== held.item && (box.item || box.who || held.who))) return false;
+  if (!canAct(save, station) || !held || held.tool || held.holds || slots[index] !== box) return false; // (a capsule is no crate's piece)
+  if (box.item !== held.item && (box.item || box.who || held.who)) return false;
   if (box.who) {
     const hen = held.who && chicken(save, held.who);
     return !!(trailer && !save.ship.trailer && hen && chickenRank(hen) < LEADER_RANK && box.count < RULES.shipChickenPerSlot
@@ -99,9 +100,9 @@ export function scoopLoose(save, lists, near, station = homeOf(save)) {
   let n = 0;
   const loose = looseOf(station);
   for (let i = loose.length - 1; i >= 0; i--) {
-    const { item, count, x, z, single } = loose[i];
-    if (!item || loose[i].tool || !near(x, z) || put(structuredClone(save.ship), lists, item, count, { single }) !== 0) continue;
-    put(save.ship, lists, item, count, { single });
+    const { item, count, x, z, single, holds } = loose[i];
+    if (!item || loose[i].tool || !near(x, z) || put(structuredClone(save.ship), lists, item, count, { single, holds }) !== 0) continue;
+    put(save.ship, lists, item, count, { single, holds });
     loose.splice(i, 1);
     n++;
   }
@@ -185,8 +186,9 @@ export function backIntoShip(save, i, station = homeOf(save)) {
 export function looseIntoShip(save, lists, i, station = homeOf(save)) {
   const crate = looseOf(station)[i];
   if (!canAct(save, station) || !crate?.item || crate.tool) return false;
-  if (put(structuredClone(save.ship), lists, crate.item, crate.count, { single: crate.single }) !== 0) return false;
-  put(save.ship, lists, crate.item, crate.count, { single: crate.single });
+  const how = { single: crate.single, holds: crate.holds };
+  if (put(structuredClone(save.ship), lists, crate.item, crate.count, how) !== 0) return false;
+  put(save.ship, lists, crate.item, crate.count, how);
   looseOf(station).splice(i, 1);
   return true;
 }

@@ -3,9 +3,17 @@
 // loose crates move, and the pen). Anything can be scanned, the boss zombie too (S452: scanned, it is looked at; nothing is done
 // to it). The save keeps the list in save.known; an old save without one starts from RULES.knownAtFirst.
 import { RULES } from './rules.js';
+import { groupOf, parentsOf } from './groups.js';
 
 export const knownOf = save => (save.known ??= [...RULES.knownAtFirst]);
 export const knows = (save, kind) => !kind || knownOf(save).includes(kind);
+
+// How long a scan of kind takes (S453): its group's time in RULES.scanMs (or its nearest parent group's), else the 'any' time.
+export function scanTimeOf(kind) {
+  const group = groupOf(kind), times = RULES.scanMs;
+  const own = [group, ...(group ? parentsOf(group) : [])].find(g => g && Object.hasOwn(times, g));
+  return own ? times[own] : times.any;
+}
 
 // Learns kind from a finished scan: true when it is new.
 export function learn(save, kind) {
@@ -22,7 +30,7 @@ const OWN = new Set(['backpack-ring', 'backpack-colour', 'backpack-fence', 'blue
 const HENS = new Set(['chicken', 'walking-hen', 'jeep-hen']);
 const PARTS = Object.freeze({ pail: 'pen' }); // (a part of a thing counts as that thing: the pen's pail)
 export function kindOf({ kind, id, node } = {}, box = null) {
-  if (!kind || OWN.has(kind)) return null;
+  if (!kind || OWN.has(kind) || node?.item === 'capsule' || box?.item === 'capsule') return null; // (a capsule is his own: S441)
   if (kind === 'building') return id ?? null;
   if (HENS.has(kind)) return 'chicken';
   if (PARTS[kind]) return PARTS[kind];
