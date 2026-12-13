@@ -238,6 +238,13 @@ run({
     assert.deepEqual(save.sites.dock.floor, { loose });
     assert.equal(save.version, VERSION);
   },
+  'version 12 gives the scanner its known kinds: the starting ones, and a list already there is kept (S446)': () => {
+    const old = load(lists, fakeStorage());
+    old.version = 11;
+    delete old.known;
+    assert.deepEqual(upgrade(old).known, [...RULES.knownAtFirst]);
+    assert.deepEqual(upgrade({ ...old, known: ['crate', 'jeep'] }).known, ['crate', 'jeep']);
+  },
   'version 10 parks the tractor in the station once, and never makes a second one (S218)': () => {
     const old = load(lists, fakeStorage());
     old.version = 9;

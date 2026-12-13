@@ -3,13 +3,15 @@
 // lasts RULES.forceSeconds, the ship half that, anything small four times as long; the bar fills again RULES.forceRefillSlower times
 // slower, shows only while the Force holds something, and with it empty nothing lifts. Those are at level 1; at the top level, where
 // every player starts (S264, RULES.forceLevel), holding costs nothing. The hologram panel (src/kit/controls/hologram.js) showing
-// what the Force holds closes by itself when it is dropped, whatever it is.
-import { run, assert, enter, RULES, upgrade, fromLegacy, lists } from './helpers/station-world.mjs';
+// what the Force holds closes by itself when it is dropped, whatever it is. The Force lifts only kinds the scanner knows (S446,
+// src/core/known.js): a new save's crates and cargo slots, not the jeep or a box of chickens until they are scanned.
+import { run, assert, enter, RULES, upgrade, fromLegacy, lists, home } from './helpers/station-world.mjs';
 
 const frames = s => Math.ceil(s * 1000 / 16);
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const bar = scene => scene.nodes.find(n => n.name === 'force-bar');
-const held = 30 * 16 / 1000; // (the hold gesture itself runs 30 frames)
+const held = 30 * 16 / 1000;
+const { learn } = await import('../src/core/known.js'); // (the hold gesture itself runs 30 frames)
 
 run({
   'a lifted building drops when the Force bar runs out after forceSeconds; the bar shows over him, then fills in 5 times that (S249)': () => {
@@ -65,6 +67,7 @@ run({
   'the hologram panel showing what the Force holds closes when it is dropped: the jeep, a crate, anything (owner 2026-12-13)': () => {
     const { s, save, place, moveTo, setDown, byKind } = enter(upgrade(fromLegacy({}, lists)));
     const facts = { title: 'THING', rows: [] }, jeep = s.jeepKit.jeep;
+    learn(save, 'jeep'); // (scanned)
     s.hologram.open(jeep, facts);
     moveTo(jeep, -150, -330);
     assert.ok(s.force.active && s.hologram.isOpen, 'open while the jeep floats');
@@ -78,5 +81,24 @@ run({
     setDown();
     steps(place, 10);
     assert.equal(s.hologram.isOpen, false, 'the crate dropped: the panel closes');
+  },
+  'a new player’s Force lifts crates and cargo slots, but not the jeep or a box of chickens until they are scanned (S446)': () => {
+    const { s, save, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const crate = byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who);
+    gesture('hold', crate);
+    assert.ok(s.force.active, 'a crate is known from the start');
+    gesture('tap', byKind('held')[0]);
+    assert.equal(s.force.active, false);
+    gesture('hold', s.jeepKit.jeep);
+    assert.equal(s.force.active, false, 'the jeep is not scanned yet: it shakes');
+    const hens = byKind('slot').find(n => save.ship.slots[n.slot]?.who);
+    if (hens) {
+      gesture('hold', hens);
+      assert.equal(s.force.active, false, 'nor a box of chickens');
+    }
+    assert.ok(learn(save, 'jeep'));
+    gesture('hold', s.jeepKit.jeep);
+    assert.ok(s.force.active, 'scanned: the jeep lifts');
+    assert.ok(home.homeOf(save));
   },
 });

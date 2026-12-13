@@ -1158,7 +1158,11 @@ ideas:
     date: 2026-12-13
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "A scanned thing can become a capsule, an upright floating pill holding what it was; the Force moves it into a ship slot or a person slot"
+    questions: none
+    seen_when: "After a scan, CAPSULIZE turns the thing into a floating pill; the Force puts it in a ship slot or one of his person slots"
     note: "A scanned thing can become a capsule, an inventory item: a pill shape standing upright and floating; anything, up to a whole city if it fits the pit; moved with the Force to the ship, a person slot, or any free slot; anything on a planet can be capsulized"
   - id: S442
     said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
@@ -1167,62 +1171,60 @@ ideas:
     kind: feature
     status: raw
     note: "Capsules start research at the space station, with more tools joining the research over time; research makes chickens smarter; chickens are easier to research than zombies"
-  - id: S443
-    said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "Some things cannot be scanned, like boss zombies"
   - id: S444
     said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
     date: 2026-12-13
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "Once scanned, the hologram panel offers EXIT or CAPSULIZE (the 30-second scan itself is built)"
+    questions: none
+    seen_when: "A scan finishes and the panel shows EXIT and CAPSULIZE"
     note: "A scan takes 30 seconds; once scanned it shows in the hologram panel, which offers exit or capsulize"
   - id: S445
     said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
     date: 2026-12-13
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "A destroyed capsule becomes what it held"
+    questions: none
+    seen_when: "A capsule broken in the world turns back into what it was"
     note: "Things can destroy capsules, and a destroyed capsule becomes what it was before"
-  - id: S446
-    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    answer: "Scanning one of a kind teaches the whole kind (owner 2026-12-13)"
-    note: "The Force lifts only what has been scanned: a scan makes a thing part of the system"
   - id: S447
     said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
     date: 2026-12-13
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "Anything touching a capsule in the world breaks it"
+    questions: none
+    seen_when: "Something bumps a capsule and it turns back into what it was"
     note: "Capsules are very sensitive: anything touching one breaks it (and it becomes what it was, S445)"
-  - id: S448
-    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "Research comes later; for now a scan unlocks the Force"
   - id: S449
     said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
     date: 2026-12-13
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "The backpack rings become his five person slots, which hold capsules"
+    questions: none
+    seen_when: "His five rings hold capsules"
     note: "The player has person slots that hold capsules"
   - id: S450
     said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
     date: 2026-12-13
     area: whole-game
     kind: feature
-    status: raw
+    status: planned
+    step: R6
+    want: "No axe or pickaxe: aiming the wrist device at a known tree chops it, a rock breaks it, ripe hay cuts it; the fence tool and shovel become device abilities"
+    questions: none
+    seen_when: "He chops a scanned tree by aiming at it, with no axe in the game"
     note: "No more axe or pickaxe: scan a tree and the wrist device chops it; tools become research"
   - id: S451
     said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."

@@ -18,6 +18,7 @@ const FILES = [
   'src/core/groups.js',
   'src/core/home.js',
   'src/core/inventory.js',
+  'src/core/known.js',
   'src/core/legacy.js',
   'src/core/lists.js',
   'src/core/maps.js',

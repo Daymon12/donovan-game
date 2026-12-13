@@ -3,10 +3,13 @@ import { can, membersOf } from '../../core/groups.js';
 import { createScannerStick, scanTarget, SCAN } from '../controls/scanner-stick.js';
 import { cameraAxes } from '../controls/stick.js';
 import { thingFacts } from './inspect.js';
+import { knows, scannable, learn, kindOf } from '../../core/known.js';
+import { trailerOf } from '../../core/trailer.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
 
-export function createSiteScanner(scene, s, forceStick) {
+// keep(): saves, once a scan has taught a new kind (S446).
+export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   const player = s.player;
   const from = () => player.position.add(new BABYLON.Vector3(0, 35, 0));
   const center = node => {
@@ -24,6 +27,14 @@ export function createSiteScanner(scene, s, forceStick) {
   const driving = () => !!(s.jeepKit?.driving || s.tractor?.driving);
   const eligible = node => node !== player && !node.isDescendantOf(player) && node.kind && !(driving() && membersOf('vehicle').includes(node.kind)) &&
     (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind] || membersOf('enemy').includes(node.kind)); // (zombies: a look)
+  // The kind a node counts as for the scanner (core/known.js): a cargo slot or trailer box by what it holds.
+  const boxOf = node => (node.kind === 'slot' ? s.save.ship.slots[node.slot]
+    : node.kind === 'trailer-box' ? trailerOf(s.save, s.station)?.slots[node.boxIndex] : null);
+  const kindHere = node => kindOf(sourceOf(node), boxOf(node));
+  const sourceOf = node => {
+    const id = node === s.ship ? 'ship' : Object.keys(s.rooms).find(key => s.rooms[key] === node);
+    return id ? { node, kind: 'building', id } : { node, kind: node.kind };
+  };
   return createScannerStick({
     player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
     // Where the held thing stands on the floor, in the same canvas pixels the fingers use, so the grip starts on it.
@@ -45,10 +56,10 @@ export function createSiteScanner(scene, s, forceStick) {
       const facts = s.inspectors?.map(f => f(node)).find(Boolean) ?? thingFacts(node); // (anything scanned has a panel, S431)
       s.hologram?.open(node, facts);
     },
-    source: node => {
-      const id = node === s.ship ? 'ship' : Object.keys(s.rooms).find(key => s.rooms[key] === node);
-      return id ? { node, kind: 'building', id } : { node, kind: node.kind };
-    },
+    source: sourceOf,
+    known: node => knows(s.save, kindHere(node)),
+    scannable: node => scannable(kindHere(node)),
+    learn: node => learn(s.save, kindHere(node)) && keep(),
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
       (player.isEnabled() || driving()) && player.using == null, // (from the seat too, S427)
     target: direction => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible),

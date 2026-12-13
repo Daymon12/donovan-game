@@ -1,6 +1,10 @@
 // Right-stick scanner: aim while moving, dwell on one target, then the same finger holds it remotely: it follows the finger's slide
 // anywhere on the screen, 1:1 and at once, as if the finger were on it (anchor(): where the held thing stands on the screen).
+// A kind not known yet is scanned instead (S444, S446): scanTime (RULES.scanMs) of aiming fills the ring (looking away pauses it, and it carries on
+// where it was), then learn() makes the whole kind known and the hologram shows it; a kind that can never be scanned (S443) flashes
+// the ring red (player.scanRefused). Only a known kind is locked and lifted.
 import { RIGHT } from './stick.js';
+import { RULES } from '../../core/rules.js';
 
 // edge: board pixels from the screen's edge where a held finger starts pushing the held thing on that way, like a thumbstick.
 export const SCAN = Object.freeze({ range: 650, lockMs: 750, cone: 0.985, edge: 80 });
@@ -27,8 +31,10 @@ export function scanTarget(nodes, from, direction, visible = () => true, tuning 
 }
 
 export function createScannerStick({ player, force, forceStick, view, ready, target, point,
-  anchor, screen = () => null, inspect = () => {}, source = node => ({ node, kind: node.kind }), tuning = SCAN, now = () => performance.now() }) {
+  anchor, screen = () => null, inspect = () => {}, source = node => ({ node, kind: node.kind }), tuning = SCAN, now = () => performance.now(),
+  known = () => true, scannable = () => true, learn = () => {}, scanTime = RULES.scanMs }) {
   let origin = null, cursor = null, mode = null, candidate = null, elapsed = 0, attempted = false;
+  const scanned = new WeakMap(); // (how far each thing's scan has got: looking away keeps it)
   let direction = null, since = 0, slid = 0;
   // The finger takes the floating thing from afar, where it stands now, so it never jumps.
   const grip = (x, y) => {
@@ -37,7 +43,7 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
     if (a) force.reach(x, y, a.x, a.y);
   };
   const clear = () => {
-    player.scanPoint = null; player.scanTarget = null; player.scanProgress = 0;
+    player.scanPoint = null; player.scanTarget = null; player.scanProgress = 0; player.scanning = false; player.scanRefused = false;
     if (!force.active) player.pointing = false;
     candidate = null; elapsed = 0; attempted = false;
   };
@@ -74,6 +80,8 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       elapsed = candidate ? elapsed + dtMs : 0;
       player.pointing = true; player.rotation.y = Math.atan2(direction.x, direction.z);
       player.scanTarget = candidate; player.scanPoint = point(direction, candidate);
+      player.scanning = !!candidate && !known(candidate); player.scanRefused = player.scanning && !scannable(candidate);
+      if (player.scanning) return void this.scan(dtMs);
       player.scanProgress = Math.min(1, elapsed / tuning.lockMs);
       if (!candidate || elapsed < tuning.lockMs || attempted) return;
       attempted = true;
@@ -81,6 +89,19 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       if (!force.begin(source(candidate))) return;
       clear(); origin = cursor;
       grip(cursor.x, cursor.y);
+    },
+    // Scanning the candidate, a kind not known yet: the ring fills over scanTime; full, the whole kind is known and the panel shows it.
+    scan(dtMs) {
+      if (player.scanRefused) { player.scanProgress = 0; return; }
+      const done = Math.min(scanTime, (scanned.get(candidate) ?? 0) + dtMs);
+      scanned.set(candidate, done);
+      player.scanProgress = done / scanTime;
+      if (done < scanTime) return;
+      scanned.delete(candidate);
+      learn(candidate);
+      inspect(candidate);
+      attempted = true; elapsed = 0; // (the scan lifts nothing: the next lock does)
+      player.scanning = false;
     },
     // In a remote grip, a finger at the screen's edge pushes the held thing on that way (it cannot slide further there).
     edge() {

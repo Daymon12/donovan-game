@@ -1,8 +1,10 @@
-// Scanner feedback: a thin free-aim laser, a bright thick contact on lockable objects and a tightening lock ring.
+// Scanner feedback: a thin free-aim laser, a bright thick contact on lockable objects and a tightening lock ring. While a kind not
+// known yet is scanned (S444) the ring is drawn wide and fills: it shrinks from wide to the lock size over the scan; a thing that can
+// never be scanned (S443) flashes the ring red.
 // The exported Scanner_Emitter supplies the animated wrist origin; the effect never changes gameplay picks.
 import { plain } from './paint.js';
 
-const CYAN = '#65e8ff', FADE_MS = 180;
+const CYAN = '#65e8ff', RED = '#ff3b3b', FADE_MS = 180, FLASH_MS = 260;
 
 function alignAlongY(direction) {
   const dot = Math.max(-1, Math.min(1, BABYLON.Vector3.Dot(BABYLON.Axis.Y, direction)));
@@ -45,7 +47,7 @@ export function createScannerEffect(scene, emitter, lens = null) {
   const api = {
     beam, ring,
     get active() { return strength > 0; },
-    update(dtMs, target, progress = 0) {
+    update(dtMs, target, progress = 0, { scanning = false, refused = false } = {}) {
       clock += dtMs;
       const on = !!target && !target.isDisposed?.();
       strength = Math.max(0, Math.min(1, strength + (on ? 1 : -1) * dtMs / FADE_MS));
@@ -69,7 +71,12 @@ export function createScannerEffect(scene, emitter, lens = null) {
       ring.position.copyFrom(last); spot.position.copyFrom(last);
       ring.rotationQuaternion = rotation;
       ring.setEnabled(!!visible && contact);
-      ring.scaling.setAll(pulse * (2.8 - 1.3 * Math.max(0, Math.min(1, progress))));
+      const p = Math.max(0, Math.min(1, progress));
+      ring.scaling.setAll(pulse * (scanning ? 4.2 - 2.7 * p : 2.8 - 1.3 * p)); // (a scan: from wide to the lock ring)
+      const flash = refused && Math.floor(clock / FLASH_MS) % 2 === 0;
+      ring.material.emissiveColor = BABYLON.Color3.FromHexString(flash ? RED : CYAN);
+      ring.material.diffuseColor = ring.material.emissiveColor;
+      api.red = flash;
       spot.scaling.setAll(contact ? 5 + progress : 0.65);
       const opacity = [0.17, 0.65, 0.9, contact ? 1 : 0.25];
       made.forEach((mesh, i) => { mesh.material.alpha = opacity[i] * strength * pulse; });

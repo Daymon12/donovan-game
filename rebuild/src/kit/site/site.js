@@ -155,7 +155,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.hologram = ui ? createHologram({ ui, scene, camera: () => follow.camera, held: () => s.player.forceTarget,
     grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
-  s.scannerStick = createSiteScanner(scene, s, s.forceStick);
+  s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
   // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).
   const jk = s.jeepKit;
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim, from: () => jk.jeep.position });

@@ -56,6 +56,23 @@ globalThis.BABYLON = sandbox.module.exports;
       assert.ok(tip.scaling.x <= freeSize * 1.1);
       w.scene.dispose(); w.engine.dispose();
     },
+    'a scan draws the ring wide and fills it in to the lock size; a thing that cannot be scanned flashes it red (S443, S444)': () => {
+      const w = world();
+      w.effect.update(180, w.target, 0);
+      const lock = w.effect.ring.scaling.x;
+      w.effect.update(16, w.target, 0, { scanning: true });
+      const start = w.effect.ring.scaling.x;
+      assert.ok(start > lock * 1.3, 'a scan starts wider than a lock');
+      w.effect.update(16, w.target, 1, { scanning: true });
+      assert.ok(w.effect.ring.scaling.x < start * 0.5, 'and fills in as it goes');
+      let red = 0;
+      for (let i = 0; i < 20; i++) { w.effect.update(50, w.target, 0, { scanning: true, refused: true }); if (w.effect.red) red++; }
+      assert.ok(red > 3 && red < 17, `it flashes red, on and off: ${red}`);
+      assert.ok(w.effect.ring.material.emissiveColor.r > 0.9);
+      w.effect.update(16, w.target, 0);
+      assert.equal(w.effect.red, false, 'cyan again');
+      w.scene.dispose(); w.engine.dispose();
+    },
     'release fades out and restores the lens; disposing removes every effect mesh and material': () => {
       const w = world();
       w.effect.update(180, w.target);

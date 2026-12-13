@@ -23,6 +23,11 @@ const { RULES } = await import('../../src/core/rules.js');
 const { put } = await import('../../src/core/inventory.js');
 const home = await import('../../src/core/home.js');
 const { trailerOf } = await import('../../src/core/trailer.js');
+const { MEMBERS } = await import('../../src/core/groups.js');
+
+// Every kind the Force can lift, as if all had been scanned (S446): the tests of what lifting does start from a scanner that knows
+// them all; a brand-new save (upgrade(fromLegacy(...))) knows only RULES.knownAtFirst, as a new player does.
+export const everyKind = () => [...new Set([...Object.keys(MEMBERS), 'crate', ...lists.all('items').map(i => i.id)])];
 
 export const lists = stockLists();
 // A save with three chickens aboard the ship and a crate of rocks in it.
@@ -30,6 +35,7 @@ export function newSave() {
   const save = upgrade(fromLegacy({ 'g-chicken-passengers': '[{"color":1},{"color":2},{"color":3}]' }, lists));
   save.ship = { slots: save.ship.slots.map(x => (x?.who ? x : null)) };
   put(save.ship, lists, 'rock', 4);
+  save.known = everyKind();
   return save;
 }
 

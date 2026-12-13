@@ -17,6 +17,7 @@ import { createGrid } from '../grid.js';
 import { snapLoose } from './snap.js';
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';
+import { knows, kindOf } from '../../core/known.js';
 import { intoStorage } from '../../core/storage.js';
 import { can, groupOf } from '../../core/groups.js';
 import { intoBackpack, outOfBackpack } from '../../core/tools.js';
@@ -45,6 +46,10 @@ function floatingFoot(s, building, at) {
 const KEEPERS = Object.freeze({ storage: 'storages' });
 const keeperOf = (s, kind) => (KEEPERS[kind] ? s[KEEPERS[kind]] : s.placed?.has(kind) ? s.placed : null); // (placed.js: the barn and others)
 const quarter = turn => Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
+
+// What a cargo slot or trailer box holds, for the kind it counts as (a box of chickens is chickens, S446).
+const boxAt = (save, here, kind, node) => (kind === 'slot' ? save.ship.slots[node.slot]
+  : kind === 'trailer-box' ? trailerOf(save, here)?.slots[node.boxIndex] : null);
 
 export function stationLifting({ game, s, scene = null }) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
@@ -278,6 +283,7 @@ export function stationLifting({ game, s, scene = null }) {
     liftFrom({ kind, node, id }) {
       if (kind === 'ship-blueprint') return s.shipRings.lift(node); // (S297: from the flying ship, he aboard)
       if (s.loading?.busy || s.aboard) return null;
+      if (!knows(save, kindOf({ kind, id, node }, boxAt(save, here, kind, node)))) return null; // (the Force lifts only scanned kinds, S446)
       if ((jeepKit().driving || s.tractor.driving) && groupOf(kind) === 'vehicle') return null; // (in a vehicle, never a vehicle, S391)
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
       if (s.floaters?.[kind]) return (floater = s.floaters[kind]).lift(node);

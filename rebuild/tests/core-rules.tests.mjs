@@ -6,6 +6,7 @@ import path from 'node:path';
 import fixture from './helpers/fixture.cjs';
 import { fakeStorage } from './helpers/fake-storage.mjs';
 import { RULES, LOSSES } from '../src/core/rules.js';
+import { createScannerStick } from '../src/kit/controls/scanner-stick.js';
 import { stockLists } from '../src/core/lists.js';
 import { fromLegacy } from '../src/core/legacy.js';
 import { upgrade, write } from '../src/core/save.js';
@@ -156,6 +157,27 @@ const tests = {
     assert.ok(buildFence(save, station, { x: 60, z: 0, turn: 0, kind: 'fence' }), 'a fence may');
     assert.ok(buildFence(save, station, { x: 150, z: 0, turn: 0, kind: 'double-gate', len: 120 }));
     assert.equal(logsIn(station), 10 - RULES.gateLogs - RULES.fenceLogs - RULES.doubleGateLogs);
+  },
+  'knownAtFirst: a new save’s scanner knows these kinds, so crates, cargo slots and the pen lift from the start (S446)': () => {
+    const save = upgrade(fromLegacy({}, lists));
+    assert.deepEqual(save.known, [...RULES.knownAtFirst]);
+    for (const kind of ['crate', 'pen']) assert.ok(RULES.knownAtFirst.includes(kind), kind);
+    assert.equal(save.known.includes('jeep'), false, 'the jeep is scanned first');
+  },
+  'scanMs: a scan takes this long of aiming, 30 seconds (S444)': () => {
+    const player = { position: { x: 0, z: 0 }, rotation: { y: 0 } }, node = { kind: 'jeep', position: { x: 0, z: 100 } }, got = [];
+    const stick = createScannerStick({ player, force: { active: false, begin: () => false }, forceStick: {}, ready: () => true,
+      view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => null, target: () => node, point: () => node.position,
+      known: () => false, learn: n => got.push(n.kind) });
+    stick.down(0, 0);
+    stick.update(RULES.scanMs - 1);
+    assert.deepEqual(got, []);
+    stick.update(1);
+    assert.deepEqual(got, ['jeep']);
+    assert.equal(RULES.scanMs, 30000);
+  },
+  'unscannable: these kinds can never be scanned, so the Force never lifts them (S443)': () => {
+    assert.deepEqual([...RULES.unscannable], ['zombie-boss']);
   },
   'bundleMax: a bundle the Force carries takes no more than this many pieces (S262)': () => {
     const save = newSave(), station = save.stations[0];

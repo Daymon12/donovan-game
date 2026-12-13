@@ -10,7 +10,7 @@ import { withTractor } from './tractor.js';
 import { chickenOutOfHands } from './home.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 11;
+export const VERSION = 12;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -37,6 +37,8 @@ export const UPGRADES = {
   // 11 (S250): no floor spots, on the station or a planet's dock: storages keep things now. What sat on them goes with them (the
   // owner's call, 2026-12-03); loose crates on the floor stay.
   10: withoutFloorSpots,
+  // 12 (S446): the scanner's known kinds: the Force lifts only those. Every save starts from the kinds a new one knows.
+  11: s => ({ ...s, known: s.known ?? [...RULES.knownAtFirst] }),
 };
 
 const noSpots = place => (place?.floor ? { ...place, floor: { loose: place.floor.loose ?? [] } } : place);
