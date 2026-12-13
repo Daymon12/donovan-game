@@ -1113,13 +1113,26 @@ ideas:
     kind: feature
     status: raw
   - id: S433
-    said: "(the X on the hologram panel, from the owner's picture)"
-    date: 2026-12-12
+    said: "you can press the x"
+    date: 2026-12-13
     area: whole-game
     kind: change
-    status: shaped
+    status: agreed
     want: "The hologram panel gets the X button of the owner's picture: a new approved button (rule G25), so tools/areas.json's buttons owners gain kit/controls/hologram.js"
-    questions: "Add the X as an approved button? (for now a tap on the panel closes it)"
+    questions: none
+    seen_when: "Lock something: the panel has an X at its top right; pressing it closes the panel"
+  - id: S434
+    said: "but for what the model inside should have a consistant background. currently it like shows the enviroment where that object is."
+    date: 2026-12-13
+    area: whole-game
+    kind: change
+    status: raw
+  - id: S435
+    said: "Lets make a hologram room. where you can view all of the things you scan in the space station. this room will be part of the spacestation, not a door to a new level. To the right of the current area you walk through the door to the room next door. This is the room. describe this room what it can do, and how will you approach making it"
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
   - id: S416
     said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
     date: 2026-12-11
