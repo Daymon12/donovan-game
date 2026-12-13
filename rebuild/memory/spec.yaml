@@ -1229,6 +1229,34 @@ ideas:
     kind: feature
     status: raw
     note: "Screens on the wall show live video feeds from cameras round the gridded area, each from a different angle (the owner added two panels for them beside the terminal)"
+  - id: S461
+    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "The right thumbstick (the scanner) is how you bring up a screen's interface; its buttons are clicked like a real interface"
+  - id: S462
+    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "Clicking a screen zooms in so its interface takes up more of the screen, but not all of it; to be tried out to see what works"
+  - id: S463
+    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "Moving him (the left stick) leaves the interface"
+  - id: S464
+    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "Clicking a camera feed flips through the different camera angles of the area"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
