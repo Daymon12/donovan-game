@@ -57,10 +57,9 @@ export const RULES = Object.freeze({
   // The Force carries a bundle of logs or rocks (S262): at most this many, one kind, each costing its weight.
   bundleMax: 15,
   // The scanner (S441-S446, owner 2026-12-13): the Force lifts only kinds that have been scanned (core/known.js). A new save knows
-  // these; a scan takes this long of aiming at the thing; these kinds can never be scanned.
+  // these; a scan takes this long of aiming at the thing. Anything can be scanned, the boss zombie too (S452).
   knownAtFirst: Object.freeze(['crate', 'pen']),
   scanMs: 30000,
-  unscannable: Object.freeze(['zombie-boss']),
 
   // Losing things (S22, S36, S37): the ship exploding empties its slots, chickens included, in any galaxy;
   // dying on a planet costs nothing; quitting while away throws away that trip's gains. Each one is one of LOSSES.

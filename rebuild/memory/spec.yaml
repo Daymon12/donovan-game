@@ -1233,6 +1233,16 @@ ideas:
     kind: feature
     status: raw
     note: "Fence building: the owner asks where the scan-instead-of-tools change breaks things, or whether it could be the new way"
+  - id: S452
+    said: "i think maybe better would be that you can scan the boss, but you cant do things to it. No reasearch. So maybe change that rule"
+    date: 2026-12-13
+    area: whole-game
+    kind: change
+    status: planned
+    step: R6
+    want: "The boss zombie can be scanned like anything else, but nothing can be done to it: never capsulized, never researched (the scan part is built; the rest comes with capsules)"
+    questions: none
+    seen_when: "After a boss scan the hologram shows it, and it offers no CAPSULIZE"
   - id: S416
     said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
     date: 2026-12-11

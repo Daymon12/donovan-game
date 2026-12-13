@@ -1,16 +1,15 @@
 // What the player's scanner knows (S446): the Force lifts only kinds of thing that have been scanned. Scanning one of a kind teaches
 // the whole kind (the owner's answer, 2026-12-13). A new save knows RULES.knownAtFirst (crates, so the ship's cargo slots and
-// loose crates move, and the pen); some kinds can never be scanned (RULES.unscannable, such as the boss zombie, S443). The save keeps the
-// list in save.known; an old save without one starts from RULES.knownAtFirst.
+// loose crates move, and the pen). Anything can be scanned, the boss zombie too (S452: scanned, it is looked at; nothing is done
+// to it). The save keeps the list in save.known; an old save without one starts from RULES.knownAtFirst.
 import { RULES } from './rules.js';
 
 export const knownOf = save => (save.known ??= [...RULES.knownAtFirst]);
 export const knows = (save, kind) => !kind || knownOf(save).includes(kind);
-export const scannable = kind => !!kind && !RULES.unscannable.includes(kind);
 
 // Learns kind from a finished scan: true when it is new.
 export function learn(save, kind) {
-  if (!scannable(kind) || knows(save, kind)) return false;
+  if (!kind || knows(save, kind)) return false;
   knownOf(save).push(kind);
   return true;
 }

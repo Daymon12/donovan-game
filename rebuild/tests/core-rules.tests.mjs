@@ -176,9 +176,6 @@ const tests = {
     assert.deepEqual(got, ['jeep']);
     assert.equal(RULES.scanMs, 30000);
   },
-  'unscannable: these kinds can never be scanned, so the Force never lifts them (S443)': () => {
-    assert.deepEqual([...RULES.unscannable], ['zombie-boss']);
-  },
   'bundleMax: a bundle the Force carries takes no more than this many pieces (S262)': () => {
     const save = newSave(), station = save.stations[0];
     save.hands = { item: 'log', count: RULES.bundleMax - 1, single: true };

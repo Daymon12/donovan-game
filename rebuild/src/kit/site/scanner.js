@@ -3,7 +3,7 @@ import { can, membersOf } from '../../core/groups.js';
 import { createScannerStick, scanTarget, SCAN } from '../controls/scanner-stick.js';
 import { cameraAxes } from '../controls/stick.js';
 import { thingFacts } from './inspect.js';
-import { knows, scannable, learn, kindOf } from '../../core/known.js';
+import { knows, learn, kindOf } from '../../core/known.js';
 import { trailerOf } from '../../core/trailer.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
@@ -58,7 +58,6 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     },
     source: sourceOf,
     known: node => knows(s.save, kindHere(node)),
-    scannable: node => scannable(kindHere(node)),
     learn: node => learn(s.save, kindHere(node)) && keep(),
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
       (player.isEnabled() || driving()) && player.using == null, // (from the seat too, S427)

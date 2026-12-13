@@ -1,9 +1,9 @@
-// Tests what the scanner knows (src/core/known.js, S443, S446): a new save knows the starting kinds; scanning one of a kind teaches the
-// whole kind, once; a kind that can never be scanned is never learned; and each thing the Force takes hold of counts as its kind
+// Tests what the scanner knows (src/core/known.js, S446, S452): a new save knows the starting kinds; scanning one of a kind teaches the
+// whole kind, once; the boss zombie can be scanned too; and each thing the Force takes hold of counts as its kind
 // (a box of chickens is chickens, a building by its id, the player's own tools and plans need no scan).
 import fixture from './helpers/fixture.cjs';
 import { RULES } from '../src/core/rules.js';
-import { knownOf, knows, learn, scannable, kindOf } from '../src/core/known.js';
+import { knownOf, knows, learn, kindOf } from '../src/core/known.js';
 const { run, assert } = fixture;
 
 run({
@@ -17,12 +17,10 @@ run({
     assert.equal(save.known.filter(k => k === 'jeep').length, 1);
     assert.equal(knows(save, null), true, 'what needs no scan is always fine');
   },
-  'the boss zombie can never be scanned, so it is never learned (S443)': () => {
+  'the boss zombie can be scanned like anything else (S452)': () => {
     const save = {};
-    assert.equal(scannable('zombie-boss'), false);
-    assert.equal(learn(save, 'zombie-boss'), false);
-    assert.equal(knows(save, 'zombie-boss'), false);
-    assert.ok(scannable('zombie-normal'));
+    assert.equal(learn(save, 'zombie-boss'), true);
+    assert.ok(knows(save, 'zombie-boss'));
   },
   'each thing counts as its kind: boxes by what they hold, buildings by id, his own tools need no scan': () => {
     assert.equal(kindOf({ kind: 'slot', node: {} }, { item: 'rock', count: 3 }), 'crate');

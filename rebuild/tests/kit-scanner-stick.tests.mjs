@@ -1,6 +1,6 @@
 // src/kit/controls/scanner-stick.js and src/kit/site/scanner.js: moving aim, dwell reset, lock handoff, cancellation and range; a
 // kind not known yet is scanned first (S444, S446): 30 seconds of aiming, paused while he looks away, then the whole kind is known
-// and the next lock lifts it; a kind that can never be scanned (the boss zombie, S443) flashes the ring red.
+// and the next lock lifts it.
 import fixture from './helpers/fixture.cjs';
 const { run, assert } = fixture;
 const { createScannerStick, scanTarget } = await import('../src/kit/controls/scanner-stick.js');
@@ -33,12 +33,12 @@ function remote({ t = () => 1000, screen = { w: 2000, h: 1000 } } = {}) {
   return { node, force, stick, put: () => put, turns: () => turns };
 }
 // A scanner whose crate kind is unknown until learned (known kinds: a set); s.saw: what the hologram was opened on.
-function scanning({ scannable = true } = {}) {
+function scanning() {
   const w = setup(), known = new Set(), saw = [], learned = [];
   const stick = createScannerStick({ player: w.player, force: w.force, forceStick: { down() {}, move() {}, up() {}, tap() {} },
     ready: () => true, view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => ({ x: 0, y: 0 }),
     target: () => w.picked(), point: (dir, node) => node?.position ?? dir, inspect: n => saw.push(n),
-    known: n => known.has(n.kind), scannable: () => scannable, learn: n => { learned.push(n.kind); known.add(n.kind); } });
+    known: n => known.has(n.kind), learn: n => { learned.push(n.kind); known.add(n.kind); } });
   return { ...w, stick, saw, learned, known };
 }
 run({
@@ -61,17 +61,6 @@ run({
     w.stick.up();
     w.stick.down(1000, 700); w.stick.update(750);
     assert.equal(w.force.active, true, 'known now: the next lock lifts it');
-  },
-  'a kind that can never be scanned (the boss zombie) flashes the ring red and fills nothing (S443)': () => {
-    const w = scanning({ scannable: false });
-    w.stick.down(1000, 700);
-    for (let i = 0; i < 40; i++) w.stick.update(1000);
-    assert.equal(w.player.scanRefused, true, 'the ring flashes red');
-    assert.equal(w.player.scanProgress, 0);
-    assert.deepEqual(w.learned, []);
-    assert.equal(w.force.active, false);
-    w.stick.up();
-    assert.equal(w.player.scanRefused, false);
   },
   'after the lock the finger holds it remotely: it follows the slide 1:1 at once, with no top speed, and stops with the finger': () => {
     const w = remote(); w.stick.down(1000, 700); w.stick.update(750);

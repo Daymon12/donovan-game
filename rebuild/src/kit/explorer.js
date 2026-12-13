@@ -156,7 +156,7 @@ function setupPoses(person, scene, state, nodes) {
     applyPoses(person, state);
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
-      { scanning: !!person.scanning, refused: !!person.scanRefused }); // (a scan fills the ring; one that cannot be done flashes red)
+      { scanning: !!person.scanning }); // (a scan fills the ring)
   });
 }
 
