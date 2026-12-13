@@ -169,7 +169,7 @@ Touching a thing makes it glow.
 - While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (held cargo, a building, a vehicle or a parking pad). Held cargo keeps its orientation when redrawn or set down. R does the same on a PC.
 - There is no Force gauge: every player is at the top Force level, where holding costs nothing and the Force never runs out.
 - Whatever the Force lifts (a scanner lock or a long press) has the hologram panel open. Letting go of it, of the finger or of a thumbstick, leaves it floating where it was moved; a tap on the floor moves it there. Only the panel's X, which shows as a check (✓) while the Force holds something, sets it down where it floats. Rotate left (⟲) and rotate right (⟳) buttons beside the panel's window turn it.
-- Zoomed in, when what the Force holds is far off, the view pulls back far enough to show it and him; set down, it comes back to the zoom it had.
+- Zoomed in, when what the Force holds is far off, the view pulls back far enough to show it and him with room round it; set down, it comes back to the zoom it had.
 - Dragging a log or rock over others of the same kind bundles them, up to 15.
 
 ## 7. Places

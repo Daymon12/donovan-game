@@ -9,7 +9,7 @@ const TILT_MS = 320;
 // moves only when a pinch zooms it (the zoom by itself is gone, owner 2026-12-13).
 // frame(): a point to keep in view with him, or null (what the Force holds, S475): zoomed in, the view pulls back far enough to show
 // it, and comes back in when it is gone; the zoom kept is not changed.
-export const FRAME = 1.8;
+export const FRAME = 2.3;
 export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, frame = () => null } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);

@@ -4,6 +4,7 @@
 // way and the other; and zoomed in, the view pulls back to show what the Force holds far off, coming back in when it is set down.
 import { run, assert, enter } from './helpers/station-world.mjs';
 import { fire } from './helpers/fake-dom.mjs';
+import { FRAME } from '../src/kit/camera.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const find = (node, cls) => node.className?.split?.(' ').includes(cls) ? node : node.children?.map(c => find(c, cls)).find(Boolean);
@@ -52,7 +53,7 @@ run({
     moveTo(byKind('held')[0], -150, -350); // (open floor, away from him)
     steps(place, 400);
     const held = byKind('held')[0].position, apart = Math.hypot(held.x - s.player.position.x, held.z - s.player.position.z);
-    assert.ok(cam() > want + 150 && cam() >= Math.min(apart * 1.8, 1900) - 30, `pulled back to show it (${Math.round(want)} -> ${Math.round(cam())})`);
+    assert.ok(cam() > want + 150 && cam() >= Math.min(apart * FRAME, 1900) - 30, `pulled back to show it (${Math.round(want)} -> ${Math.round(cam())})`);
     assert.equal(place.camera.distance, want, 'the zoom kept is not changed');
     press(ui, 'holo-close');
     steps(place, 600);
