@@ -157,6 +157,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.hologram = ui ? createHologram({ ui, scene, camera: () => follow.camera, held: () => s.player.forceTarget,
     grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
+  if (s.hologram) s.hologram.boxes = () => ({ small: areaOf(game.save, 'holoSmall'), big: areaOf(game.save, 'holo') }); // (S470)
   s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
   const probing = s.scannerStick.ready; // (the right thumbstick scans only in probe mode, S466; what the Force holds it still moves)
   s.scannerStick.ready = () => (s.force.active || stickModeOf(game.save) === 'probe') && probing();

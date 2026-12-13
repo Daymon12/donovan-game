@@ -99,16 +99,34 @@ run({
     fire(x, 'click', { stopPropagation() {} });
     assert.ok(!w.holo.isOpen && !find(w.ui, 'holo'));
   },
-  'a tap on the panel closes it, the second camera goes, and a new lock shows the new thing': () => {
+  'it opens small; a tap on it grows it to the full panel and another shrinks it back; it sits in its boxes (S467, S470)': () => {
+    const w = world(), small = { l: 0.7, t: 0.1, r: 0.85, b: 0.3 }, big = { l: 0.6, t: 0.05, r: 0.88, b: 0.9 };
+    w.holo.boxes = () => ({ small, big });
+    w.holo.open(w.hen, facts);
+    const panel = () => find(w.ui, 'holo');
+    assert.ok(panel().className.split(' ').includes('small'), 'small at first');
+    w.holo.update(16);
+    assert.equal(panel().style.left, '70%');
+    assert.equal(panel().style.width, '15%');
+    fire(panel(), 'pointerup', { stopPropagation() {} });
+    assert.ok(w.holo.isOpen && !panel().className.split(' ').includes('small'), 'a tap grows it, it stays open');
+    w.holo.update(16);
+    assert.equal(panel().style.left, '60%');
+    fire(panel(), 'pointerup', { stopPropagation() {} });
+    assert.ok(panel().className.split(' ').includes('small'), 'and back');
+  },
+  'the X closes it, the second camera goes, and a new lock shows the new thing, small again': () => {
     const w = world();
     w.holo.open(w.hen, facts);
     fire(find(w.ui, 'holo'), 'pointerup', { stopPropagation() {} });
+    fire(find(w.ui, 'holo-close'), 'click', { stopPropagation() {} });
     assert.ok(!find(w.ui, 'holo') && !w.holo.isOpen);
     assert.deepEqual(w.scene.activeCameras, [], 'back to the game camera alone');
     w.holo.open(w.hen, facts);
     w.holo.open(w.hen, { title: 'ZOMBIE BOSS', rows: [['DANGER', 'EXTREME']] });
-    const panels = w.ui.children.filter(c => c.className === 'holo');
+    const panels = w.ui.children.filter(c => c.className.split(' ').includes('holo'));
     assert.equal(panels.length, 1, 'one panel');
     assert.ok(texts(panels[0]).includes('ZOMBIE BOSS') && !texts(panels[0]).includes('SOLDIER CHICKEN'));
+    assert.ok(panels[0].className.split(' ').includes('small'));
   },
 });

@@ -1,12 +1,12 @@
 // The control areas screen (S386), opened by the controls door in the station: over the game it shows a coloured box for each place
 // a finger is answered (kit/controls/areas.js): red the left thumbstick, green the right one, orange the zoom strip, blue the pads
-// (probe, gun and jetpack, S469). Drag a box by
+// (probe, gun and jetpack, S469), and the hologram's big square with its small square inside (S470). Drag a box by
 // its middle to move it or by a corner to resize it; it is kept the moment the finger comes up. A double tap on a box puts it back
 // where it started out. A tap outside the boxes, or Back, closes the screen. No words on it (pillar P1): colours and corners only.
 import { el } from '../../core/ui.js';
 import { dragBox } from './areas.js';
 
-const NAMES = ['left', 'right', 'zoom', 'probe', 'gun', 'jet']; // (the pads too, S469)
+const NAMES = ['left', 'right', 'zoom', 'probe', 'gun', 'jet', 'holo', 'holoSmall']; // (the pads and the hologram too, S469, S470)
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 const DOUBLE_MS = 350;
 // ui: the layer for on-screen controls. get(name) and set(name, box or null for its default): the areas. onClose(): it closed.

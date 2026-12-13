@@ -3,10 +3,12 @@
 // where the window is, turning by itself; a finger dragged across it turns it by hand), DRAG TO ROTATE, its name, and its facts in
 // framed rows (kit/site/inspect.js). The X (S433), or a tap on the panel (not its window), closes it; a new lock shows the new
 // thing; when the Force drops or lets go of the thing it shows, any kind, it closes by itself (a thing only looked at, like a
-// zombie, stays until the X). Words, as the owner picked. While a scan goes on, SCANNING shows over a bar that fills (S453); a
-// finished scan opens the panel saying SUCCESS, and a thing that can be capsulized gets EXIT and CAPSULIZE (S444). The window
-// shows the thing alone on a plain hologram backdrop (S434): its camera sees only the hologram layer, the thing is put on it while
-// shown, and the window is cleared to the backdrop colour before it is drawn.
+// zombie, stays until the X). It opens small (the model, its name, SUCCESS and the choices); a tap on it grows it to the full
+// panel and another shrinks it (S467); each size has its box, set behind the controls door (S470). Words, as the owner picked.
+// While a scan goes on, SCANNING shows over a bar that fills (S453); a finished scan opens the panel saying SUCCESS, and a thing
+// that can be capsulized gets EXIT and CAPSULIZE (S444). The window shows the thing alone on a plain hologram backdrop (S434): its
+// camera sees only the hologram layer, the thing is put on it while shown, and the window is cleared to the backdrop colour before
+// it is drawn.
 import { el, button, setText } from '../../core/ui.js';
 
 // spin: how fast it turns by itself (radians a millisecond); drag: radians per pixel dragged; beta: how far above it looks down;
@@ -33,6 +35,8 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
   let panel = null, view = null, cam = null, node = null, size = null, held = null, restore = null, clear = null, tagged = [];
   let lifted = false; // (the Force has held the thing shown since it opened)
   let bar = null, fill = null; // (SCANNING and its bar, while a scan goes on)
+  let big = false; // (it opens small, S467; a tap on it grows it to the full panel, another shrinks it)
+  const shape = () => { if (panel) panel.className = big ? 'holo' : 'holo small'; };
   // The thing's meshes go on the window's layer too while it is shown (the game camera still sees them), and back after.
   const tag = thing => {
     untag();
@@ -92,7 +96,8 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       view = el('div', { class: 'holo-view', on: drag });
       const rows = facts.rows.map(([label, value]) => el('div', { class: 'holo-row' }, text('holo-label', label), text('holo-value', value)));
       const stop = e => e.stopPropagation?.();
-      panel = el('div', { class: 'holo', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held) close(); } } },
+      big = false;
+      panel = el('div', { class: 'holo small', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held) { big = !big; shape(); } } } },
         el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM'), button('✕', close, { class: 'holo-close' })), view,
         text('holo-hint', 'DRAG TO ROTATE'),
         ...(success ? [text('holo-success', 'SUCCESS')] : []), text('holo-title', facts.title), ...rows,
@@ -126,9 +131,15 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       fill.style.width = `${Math.round(Math.max(0, Math.min(1, progress)) * 100)}%`;
     },
     get scanBar() { return bar; },
-    // Each frame: it turns by itself (not while dragged), follows the thing, and keeps to the window.
+    // Where it sits (S470): { small, big } boxes in shares of the screen ({ l, t, r, b }); null keeps the page's own place.
+    boxes: () => null,
+    get big() { return big; },
+    // Each frame: it turns by itself (not while dragged), follows the thing, keeps to its box and the window.
     update(dtMs) {
       if (!panel) return;
+      const box = api.boxes()?.[big ? 'big' : 'small'];
+      const pct = v => `${Math.round(v * 1e4) / 100}%`;
+      if (box) Object.assign(panel.style, { left: pct(box.l), top: pct(box.t), right: 'auto', width: pct(box.r - box.l) });
       if (node.isDisposed?.()) { // (lifted, it became a held copy: follow that; else it is gone)
         const next = holding();
         if (!next || next.isDisposed?.()) return void close();

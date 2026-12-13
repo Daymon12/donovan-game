@@ -62,6 +62,8 @@ run({
   'the zoom strip starts at the left edge and the pads at the right; the right thumbstick probes until changed (S466, S469)': () => {
     assert.ok(AREAS.zoom.r <= 0.15, 'left edge');
     for (const n of ['probe', 'gun', 'jet']) assert.ok(AREAS[n].l > 0.8, n);
+    const { holo: big, holoSmall: small } = AREAS; // (S470: the hologram's small square starts inside its big one)
+    assert.ok(small.l >= big.l && small.r <= big.r && small.t >= big.t && small.b <= big.b, 'small inside big');
     const save = {};
     assert.equal(stickModeOf(save), 'probe');
     setStickMode(save, 'gun');

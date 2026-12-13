@@ -11,6 +11,8 @@ export const AREAS = Object.freeze({
   probe: Object.freeze({ l: 0.89, t: 0.2, r: 0.99, b: 0.32 }), // (the right thumbstick scans and lifts, S466)
   gun: Object.freeze({ l: 0.89, t: 0.34, r: 0.99, b: 0.46 }), // (the right thumbstick aims and fires, S466)
   jet: Object.freeze({ l: 0.89, t: 0.48, r: 0.99, b: 0.62 }), // (held: the jetpack, S468)
+  holo: Object.freeze({ l: 0.55, t: 0.04, r: 0.87, b: 0.9 }), // (the hologram panel grown to its full size, S467, S470)
+  holoSmall: Object.freeze({ l: 0.68, t: 0.04, r: 0.87, b: 0.32 }), // (the small card it opens as, inside the big one)
 });
 // What the right thumbstick does (S466): 'probe' (the scanner and the Force) or 'gun'. Kept in the save with the areas.
 export const STICK_MODES = Object.freeze(['probe', 'gun']);
