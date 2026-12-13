@@ -1203,6 +1203,48 @@ ideas:
     kind: feature
     status: raw
     note: "Things can destroy capsules, and a destroyed capsule becomes what it was before"
+  - id: S446
+    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "The Force lifts only what has been scanned: a scan makes a thing part of the system"
+  - id: S447
+    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Capsules are very sensitive: anything touching one breaks it (and it becomes what it was, S445)"
+  - id: S448
+    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Research comes later; for now a scan unlocks the Force"
+  - id: S449
+    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "The player has person slots that hold capsules"
+  - id: S450
+    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "No more axe or pickaxe: scan a tree and the wrist device chops it; tools become research"
+  - id: S451
+    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Fence building: the owner asks where the scan-instead-of-tools change breaks things, or whether it could be the new way"
   - id: S416
     said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
     date: 2026-12-11
