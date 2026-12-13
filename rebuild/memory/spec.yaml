@@ -1278,6 +1278,27 @@ ideas:
     kind: feature
     status: raw
     note: "The hologram panel opens small; a tap on it enlarges it to the size it is today"
+  - id: S468
+    said: "i think there needs to be a jetpack button. it just doesnt feel right on the left thembstick. maybe the zoom could be on the left. i can move that with the controller door. so these buttons could be there as well or maybe they want the ui to be on the left. have the ui have a small square inside its big square. representing the small version."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "A jetpack button: the jetpack comes off the left thumbstick, it does not feel right there"
+  - id: S469
+    said: "i think there needs to be a jetpack button. it just doesnt feel right on the left thembstick. maybe the zoom could be on the left. i can move that with the controller door. so these buttons could be there as well or maybe they want the ui to be on the left. have the ui have a small square inside its big square. representing the small version."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "The zoom strip could sit on the left; it, the jetpack button and the right thumbstick's buttons are all boxes moved behind the controls door, so a player can put the controls on either side"
+  - id: S470
+    said: "i think there needs to be a jetpack button. it just doesnt feel right on the left thembstick. maybe the zoom could be on the left. i can move that with the controller door. so these buttons could be there as well or maybe they want the ui to be on the left. have the ui have a small square inside its big square. representing the small version."
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Behind the controls door the hologram's box has a small square inside its big square: the small version's size and place inside the enlarged one"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
