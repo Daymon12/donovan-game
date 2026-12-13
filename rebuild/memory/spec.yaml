@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S416, Q12, G34 (ids are never reused).
+#   - Next ids: S482, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1257,6 +1257,20 @@ ideas:
     kind: feature
     status: raw
     note: "Clicking a camera feed flips through the different camera angles of the area"
+  - id: S478
+    said: "ok now build the lab for the space station. also the collapsed version of the ui doesnt have the 3d model. just have the buttons that can be used. like the checkmark rotate right or left. So seperate the small ui from the big ui. I think that is already a thing, but make the change. the small ui just has the name and the buttons that can be used. Like capsule. This packs the object into a capsule and drops the capsule on the ground where that item was. Running over it automatically picks it up and puts it into the persons slots. So build the space lab with the ui controls and the camera controls. First tell me what you plan on doing and whats already made"
+    date: 2026-12-13
+    area: station
+    kind: change
+    status: raw
+    note: "The small hologram panel has no 3D model: just the thing's name and the buttons that can be used now (the check, rotate left and right, CAPSULIZE); the big panel keeps the model"
+  - id: S479
+    said: "ok now build the lab for the space station. also the collapsed version of the ui doesnt have the 3d model. just have the buttons that can be used. like the checkmark rotate right or left. So seperate the small ui from the big ui. I think that is already a thing, but make the change. the small ui just has the name and the buttons that can be used. Like capsule. This packs the object into a capsule and drops the capsule on the ground where that item was. Running over it automatically picks it up and puts it into the persons slots. So build the space lab with the ui controls and the camera controls. First tell me what you plan on doing and whats already made"
+    date: 2026-12-13
+    area: whole-game
+    kind: change
+    status: raw
+    note: "CAPSULIZE packs the thing into a capsule dropped on the ground where it was; running over it picks it up into his person slots (instead of breaking it)"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13

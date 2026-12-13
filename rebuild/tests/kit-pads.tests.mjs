@@ -71,7 +71,7 @@ run({
     setStickMode(save, 'banana');
     assert.equal(stickModeOf(save), 'gun', 'only the known modes');
   },
-  'each box has a see-through level, stepped by the controls door: solid, two thirds, a third, hidden; sticks start hidden until used (S478, S479)': () => {
+  'each box has a see-through level, stepped by the controls door: solid, two thirds, a third, hidden; sticks start hidden until used (S480, S481)': () => {
     const save = {};
     assert.equal(opacityOf(save, 'jet'), 1, 'a pad starts solid');
     assert.equal(opacityOf(save, 'left'), 0, 'a stick starts hidden until a finger is on it');

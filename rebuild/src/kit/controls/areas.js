@@ -14,7 +14,7 @@ export const AREAS = Object.freeze({
   holo: Object.freeze({ l: 0.55, t: 0.04, r: 0.87, b: 0.9 }), // (the hologram panel grown to its full size, S467, S470)
   holoSmall: Object.freeze({ l: 0.68, t: 0.04, r: 0.87, b: 0.32 }), // (the small card it opens as, inside the big one)
 });
-// How see-through each control is (S478, S479): one of LEVELS, solid to hidden, stepped round behind the controls door and kept in
+// How see-through each control is (S480, S481): one of LEVELS, solid to hidden, stepped round behind the controls door and kept in
 // the save (save.controls.see). The thumbsticks start hidden (they show only under a finger); shown, they rest in their box.
 export const LEVELS = Object.freeze([1, 2 / 3, 1 / 3, 0]);
 const HIDDEN_AT_FIRST = Object.freeze(['left', 'right']);

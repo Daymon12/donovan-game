@@ -9,7 +9,7 @@ import { dragBox } from './areas.js';
 const NAMES = ['left', 'right', 'zoom', 'probe', 'gun', 'jet', 'holo', 'holoSmall']; // (the pads and the hologram too, S469, S470)
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 const DOUBLE_MS = 350;
-// In each control's box a round button steps how see-through it is (S478, S479): solid, two thirds, a third, hidden (a thumbstick
+// In each control's box a round button steps how see-through it is (S480, S481): solid, two thirds, a third, hidden (a thumbstick
 // shown resting in its box, or only under a finger); see: { get(name), step(name) }, optional. The hologram's boxes have none.
 const SEE = Object.freeze({ 1: '●', [2 / 3]: '◕', [1 / 3]: '◑', 0: '○' });
 const NO_SEE = Object.freeze(['holo', 'holoSmall']);

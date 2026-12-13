@@ -180,10 +180,10 @@ html, body {
 .stick {
   display: none;
   position: absolute;
-  width: 180px;
-  height: 180px;
+  width: 90px;
+  height: 90px;
   border-radius: 50%;
-  border: 4px solid #ffffff88;
+  border: 3px solid #ffffff88;
   background: #ffffff22;
   transform: translate(-50%, -50%);
   pointer-events: none;
@@ -198,8 +198,8 @@ html, body {
   position: absolute;
   left: 50%;
   top: 50%;
-  width: 76px;
-  height: 76px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   background: #ffffffcc;
   transform: translate(-50%, -50%);
@@ -374,7 +374,7 @@ html, body {
 .holo-turn { display: none; border-radius: 12px; border: 2px solid #35d4ff; background: #0b3a5c; color: #e8fbff; font-weight: 800; }
 .holo.holding .holo-turn { display: block; width: 46px; height: 64px; font-size: 26px; }
 .holo-close.holo-check { background: #1f8f4e; border-color: #7dffb0; font-size: 26px; }
-/* The see-through button in each control's box behind the controls door (S478, S479): a tap steps it solid, two thirds, a third,
+/* The see-through button in each control's box behind the controls door (S480, S481): a tap steps it solid, two thirds, a third,
    hidden. A thumbstick shown rests in its box, fainter than when a finger is on it. */
 .area-see { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%;
   display: flex; align-items: center; justify-content: center; font-size: 28px; color: #ffffff; background: #000000a0;

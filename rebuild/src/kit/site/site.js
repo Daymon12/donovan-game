@@ -221,10 +221,10 @@ export function updateSite(s, follow, dtMs) {
   s.departure?.update(dtMs);
 }
 
-// The thumbsticks on the screen (S382, S383, S386) and their keys; each rests in its box when shown (S479).
+// The thumbsticks on the screen (S382, S383, S386) and their keys; each rests in its box when shown (S481).
 function attachSticks(canvas, ui, s, game, cleanup) {
   const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
-  const rest = name => () => opacityOf(game.save, name); // (shown resting in their box, or hidden till used, S479)
+  const rest = name => () => opacityOf(game.save, name); // (shown resting in their box, or hidden till used, S481)
   const sticks = [attachStick(canvas, ui, s.stick, STICK, { area: area('left'), rest: rest('left') }),
     attachStick(canvas, ui, s.scannerStick, RIGHT, { area: area('right'), rest: rest('right') }),
     attachStick(canvas, ui, s.gunStick, RIGHT, { area: area('right'), rest: rest('right') })];

@@ -135,6 +135,7 @@ Touching a thing makes it glow.
 
 ### Thumbstick and keyboard
 - A finger put down in the bottom-left corner (about a third of the width and the bottom third of the height; not the very left edge, which is the back swipe) brings up a stick under it; anywhere else is not the stick's.
+- The thumbsticks are small (about 90 pixels across, a knob half that), and full reach is their own edge.
 - It steers him like the held finger: a push walks him that way, his speed ramping with the push up to walking speed (no run); it never lights the jetpack (in a vehicle, its full reach boosts it).
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
 - On a PC, W A S D walk him and Space holds the jetpack pad.

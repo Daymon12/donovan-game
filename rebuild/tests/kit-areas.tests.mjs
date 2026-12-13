@@ -76,7 +76,7 @@ run({
     assert.equal(editor.close(), true);
     assert.ok(!find(ui, 'areas'));
   },
-  'editor: each control’s box has a see-through button that steps it round; the hologram’s boxes have none (S478, S479)': () => {
+  'editor: each control’s box has a see-through button that steps it round; the hologram’s boxes have none (S480, S481)': () => {
     const save = {}, ui = layer();
     openAreaEditor({ ui, get: n => AREAS[n], set() {}, onClose() {},
       see: { get: n => opacityOf(save, n), step: n => stepOpacity(save, n) } });

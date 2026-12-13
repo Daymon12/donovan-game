@@ -18,7 +18,8 @@ import { AREAS, inArea } from './areas.js';
 // Board pixels. box: where on the screen the stick answers (kit/controls/areas.js; the player can move it, S386), always clear of
 // the back swipe at the edges (edge). creep: the slowest walk, just past the dead spot; walk: the share of the reach where he gets to
 // walking speed. tap: the longest a finger may stay down for a tap (ms; the right stick, S387), and slop: how far it may slide.
-export const TUNING = Object.freeze({ radius: 90, dead: 8, walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15, tap: 300, slop: 20, box: AREAS.left });
+export const TUNING = Object.freeze({ radius: 45, dead: 6, // (half the size it was: owner 2026-12-13)
+  walk: 0.6, jet: 0.92, ahead: 400, edge: 70, creep: 0.15, tap: 300, slop: 20, box: AREAS.left });
 // The right stick: the same, in the bottom-right corner.
 export const RIGHT = Object.freeze({ ...TUNING, box: AREAS.right });
 
@@ -182,7 +183,7 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) 
 
 // Wires a stick to the canvas: a finger down in the area is the stick's (the gestures never see it) and the stick shows
 // under it in the ui layer. area(): where it answers now (the player's, from the save, S386). Returns a function that unwires it.
-// rest(): how see-through it is when no finger is on it (S479): 0 hidden, as before; above 0 it rests in the middle of its box at
+// rest(): how see-through it is when no finger is on it (S481): 0 hidden, as before; above 0 it rests in the middle of its box at
 // that opacity (when it can be used: stick.ready()). The cleanup it gives has refresh(), to call each frame.
 export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box, rest = () => 0 } = {}) {
   const knob = el('div', { class: 'stick-knob' }), base = el('div', { class: 'stick' }, knob);

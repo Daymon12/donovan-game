@@ -45,7 +45,7 @@ export function start(win = window, doc = document, { storage, oldGame = false }
   const controls = () => {
     areas ??= openAreaEditor({ ui: stage.ui, get: name => areaOf(save, name), onClose: () => { areas = null; },
       set: (name, box) => { setArea(save, name, box); game.keep(); },
-      see: { get: name => opacityOf(save, name), step: name => { stepOpacity(save, name); game.keep(); } } }); // (S478, S479)
+      see: { get: name => opacityOf(save, name), step: name => { stepOpacity(save, name); game.keep(); } } }); // (S480, S481)
   };
   const visit = level => {
     if (level === 'update') return game.keep() && win.location?.reload?.();

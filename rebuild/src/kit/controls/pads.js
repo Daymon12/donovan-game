@@ -57,7 +57,7 @@ export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = gl
       for (const { pad, node } of drawn) {
         place(node, pad.area());
         node.className = `pad pad-${pad.name}${pad.lit?.() ? ' lit' : ''}${shown(pad) ? '' : ' hide'}`;
-        node.style.opacity = String(pad.alpha?.() ?? 1); // (how see-through, set behind the controls door, S478)
+        node.style.opacity = String(pad.alpha?.() ?? 1); // (how see-through, set behind the controls door, S480)
       }
     },
     dispose() {

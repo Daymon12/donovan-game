@@ -87,7 +87,7 @@ run({
     s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
     assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
   },
-  'a thumbstick hidden at first shows only under a finger; shown, it rests in its box at its see-through level (S479)': () => {
+  'a thumbstick hidden at first shows only under a finger; shown, it rests in its box at its see-through level (S481)': () => {
     const { save, place, ui } = enter();
     steps(place, 1);
     const resting = () => ui.children.filter(c => c.className === 'stick show rest');
