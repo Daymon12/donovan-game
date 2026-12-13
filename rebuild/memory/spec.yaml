@@ -1133,6 +1133,41 @@ ideas:
     area: station
     kind: feature
     status: raw
+  - id: S436
+    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "The hologram room is small: one pad where you cycle through every scanned thing, sorted into categories, an interface of all the assets; it is also what the hologram panel shows its 3D view from"
+  - id: S437
+    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "The pad is a clone printer (organic tissue 3D printer): a scanned thing (a zombie, a chicken) can be printed there"
+  - id: S438
+    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "The pit: a large hole beside the printer where a printed thing is let free to be trained and cannot get out"
+  - id: S439
+    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Capsules: an asset can be harnessed into a capsule"
+  - id: S440
+    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "The pit can be set up like a whole farm (trees, fences, all of it) and capsulized; the capsule goes on the ship and on a planet the Force places the whole layout at once"
   - id: S416
     said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
     date: 2026-12-11
