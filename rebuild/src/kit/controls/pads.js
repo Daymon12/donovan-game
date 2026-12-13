@@ -57,6 +57,7 @@ export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = gl
       for (const { pad, node } of drawn) {
         place(node, pad.area());
         node.className = `pad pad-${pad.name}${pad.lit?.() ? ' lit' : ''}${shown(pad) ? '' : ' hide'}`;
+        node.style.opacity = String(pad.alpha?.() ?? 1); // (how see-through, set behind the controls door, S478)
       }
     },
     dispose() {
@@ -71,7 +72,7 @@ export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = gl
 // The zoom bar (S465) in the zoom strip: area() is the strip's box; inness() is how far in the view is now, 0 (all the way out)
 // to 1 (all the way in). emblem(): { icon, lit } shown at its top, the zoom of the way he goes now (S471); a tap on it calls
 // onEmblem() (in the ship it switches the strip between its height and the zoom, S472). Gives { update(), dispose() }.
-export function attachZoomBar(ui, { area, inness, emblem = () => null, onEmblem = () => {} }) {
+export function attachZoomBar(ui, { area, inness, emblem = () => null, onEmblem = () => {}, alpha = () => 1 }) {
   const mark = el('div', { class: 'zoom-mark' }), icon = el('div', { class: 'zoom-emblem' });
   const stop = e => e.stopPropagation?.();
   icon.addEventListener('pointerdown', stop);
@@ -82,6 +83,7 @@ export function attachZoomBar(ui, { area, inness, emblem = () => null, onEmblem 
   return {
     update() {
       place(node, area());
+      node.style.opacity = String(alpha());
       const k = Math.max(0, Math.min(1, inness()));
       mark.style.top = `${(1 - k) * 100}%`;
       const e = emblem();

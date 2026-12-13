@@ -5,6 +5,7 @@
 import { run, assert, enter } from './helpers/station-world.mjs';
 import { BLASTER } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
+import { stepOpacity } from '../src/kit/controls/areas.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const pad = (s, name) => s.hands.pads.find(p => p.name === name);
@@ -85,5 +86,16 @@ run({
     s.hands.flipShipStrip();
     s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
     assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
+  },
+  'a thumbstick hidden at first shows only under a finger; shown, it rests in its box at its see-through level (S479)': () => {
+    const { save, place, ui } = enter();
+    steps(place, 1);
+    const resting = () => ui.children.filter(c => c.className === 'stick show rest');
+    assert.equal(resting().length, 0, 'hidden until used');
+    stepOpacity(save, 'left'); // (solid)
+    stepOpacity(save, 'left'); // (two thirds)
+    steps(place, 1);
+    assert.equal(resting().length, 1, 'the left stick rests in its box');
+    assert.equal(resting()[0].style.opacity, String(2 / 3));
   },
 });

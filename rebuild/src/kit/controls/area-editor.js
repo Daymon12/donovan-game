@@ -3,15 +3,29 @@
 // (probe, gun and jetpack, S469), and the hologram's big square with its small square inside (S470). Drag a box by
 // its middle to move it or by a corner to resize it; it is kept the moment the finger comes up. A double tap on a box puts it back
 // where it started out. A tap outside the boxes, or Back, closes the screen. No words on it (pillar P1): colours and corners only.
-import { el } from '../../core/ui.js';
+import { el, setText } from '../../core/ui.js';
 import { dragBox } from './areas.js';
 
 const NAMES = ['left', 'right', 'zoom', 'probe', 'gun', 'jet', 'holo', 'holoSmall']; // (the pads and the hologram too, S469, S470)
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 const DOUBLE_MS = 350;
+// In each control's box a round button steps how see-through it is (S478, S479): solid, two thirds, a third, hidden (a thumbstick
+// shown resting in its box, or only under a finger); see: { get(name), step(name) }, optional. The hologram's boxes have none.
+const SEE = Object.freeze({ 1: '●', [2 / 3]: '◕', [1 / 3]: '◑', 0: '○' });
+const NO_SEE = Object.freeze(['holo', 'holoSmall']);
+
+// The see-through button in a box: a tap steps it round; it shows the level now. A finger on it never moves the box.
+function seeButton(see, name) {
+  const show = node => setText(node, SEE[see.get(name)] ?? '●');
+  const stop = e => e.stopPropagation?.();
+  const node = el('div', { class: `area-see area-see-${name}`, on: { pointerdown: stop, pointerup: e => { stop(e); see.step(name); show(node); } } });
+  show(node);
+  return node;
+}
+
 // ui: the layer for on-screen controls. get(name) and set(name, box or null for its default): the areas. onClose(): it closed.
 // Returns { close() }: true when it was open.
-export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => performance.now() }) {
+export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => performance.now(), see = null }) {
   const sheet = el('div', { class: 'areas' }), boxes = {}, taps = {};
   let held = null, outside = false, open = true;
   const share = e => {
@@ -36,7 +50,8 @@ export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => p
   };
   for (const name of NAMES) {
     const corners = CORNERS.map(how => el('div', { class: `area-corner ${how}`, on: { pointerdown: grab(name, how) } }));
-    boxes[name] = el('div', { class: `area area-${name}`, on: { pointerdown: grab(name, 'move') } }, ...corners);
+    const dial = see && !NO_SEE.includes(name) ? seeButton(see, name) : null;
+    boxes[name] = el('div', { class: `area area-${name}`, on: { pointerdown: grab(name, 'move') } }, ...corners, ...(dial ? [dial] : []));
     sheet.append(boxes[name]);
     show(name);
   }

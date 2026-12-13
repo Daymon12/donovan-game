@@ -374,3 +374,9 @@ html, body {
 .holo-turn { display: none; border-radius: 12px; border: 2px solid #35d4ff; background: #0b3a5c; color: #e8fbff; font-weight: 800; }
 .holo.holding .holo-turn { display: block; width: 46px; height: 64px; font-size: 26px; }
 .holo-close.holo-check { background: #1f8f4e; border-color: #7dffb0; font-size: 26px; }
+/* The see-through button in each control's box behind the controls door (S478, S479): a tap steps it solid, two thirds, a third,
+   hidden. A thumbstick shown rests in its box, fainter than when a finger is on it. */
+.area-see { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; transform: translate(-50%, -50%); border-radius: 50%;
+  display: flex; align-items: center; justify-content: center; font-size: 28px; color: #ffffff; background: #000000a0;
+  border: 2px solid #ffffff; pointer-events: auto; }
+.stick.rest { transition: opacity 0.2s; }

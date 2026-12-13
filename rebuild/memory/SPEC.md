@@ -142,6 +142,7 @@ Touching a thing makes it glow.
 - Vehicles the same way (the jeep, the tractor, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
 - In the station, on the farm and in Space.
 - Where each stick, the zoom strip and each pad answer can be moved and resized behind the controls door; the places above are where they start.
+- Behind the controls door each control's box has a round button that steps how see-through it is: solid (●), two thirds (◕), a third (◑), hidden (○), kept on the device. The thumbsticks start hidden (they come up under a finger); set to show, a thumbstick rests in the middle of its box at that level when it can be used, and comes up solid under the finger.
 
 ### Vehicles
 | Vehicle | Tap | Double tap | Hold |

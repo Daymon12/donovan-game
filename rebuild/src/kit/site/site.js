@@ -23,7 +23,7 @@ import { createHologram } from '../controls/hologram.js';
 import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
-import { areaOf, stickModeOf } from '../controls/areas.js';
+import { areaOf, stickModeOf, opacityOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { buildScaffold } from './scaffold.js';
 import { createPen } from './pen.js';
@@ -167,15 +167,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).
   const jk = s.jeepKit;
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim, from: () => jk.jeep.position });
-  if (canvas?.getBoundingClientRect && ui) {
-    const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
-    cleanup(attachStick(canvas, ui, s.stick, STICK, { area: area('left') }));
-    cleanup(attachKeys(globalThis.window, s.stick));
-    cleanup(attachStick(canvas, ui, s.scannerStick, RIGHT, { area: area('right') }));
-    cleanup(attachKeys(globalThis.window, s.scannerStick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
-    cleanup(attachStick(canvas, ui, s.gunStick, RIGHT, { area: area('right') }));
-    cleanup(attachKeys(globalThis.window, s.gunStick, RIGHT, { keys: ARROWS, boost: null }));
-  }
+  if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
@@ -192,6 +184,7 @@ export function updateSite(s, follow, dtMs) {
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);
   s.hands?.update(dtMs);
+  s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);
   // Whatever the Force holds has the panel open, with its rotate and check buttons (S477): a long press opens it too.
@@ -226,6 +219,20 @@ export function updateSite(s, follow, dtMs) {
   s.player.explorer?.update(dtMs);
   s.inspection.update();
   s.departure?.update(dtMs);
+}
+
+// The thumbsticks on the screen (S382, S383, S386) and their keys; each rests in its box when shown (S479).
+function attachSticks(canvas, ui, s, game, cleanup) {
+  const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
+  const rest = name => () => opacityOf(game.save, name); // (shown resting in their box, or hidden till used, S479)
+  const sticks = [attachStick(canvas, ui, s.stick, STICK, { area: area('left'), rest: rest('left') }),
+    attachStick(canvas, ui, s.scannerStick, RIGHT, { area: area('right'), rest: rest('right') }),
+    attachStick(canvas, ui, s.gunStick, RIGHT, { area: area('right'), rest: rest('right') })];
+  sticks.forEach(off => cleanup(off));
+  s.restSticks = () => sticks.forEach(off => off.refresh());
+  cleanup(attachKeys(globalThis.window, s.stick));
+  cleanup(attachKeys(globalThis.window, s.scannerStick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
+  cleanup(attachKeys(globalThis.window, s.gunStick, RIGHT, { keys: ARROWS, boost: null }));
 }
 
 // What the Force holds, for the view to keep in sight with him (S475), or null.

@@ -6,6 +6,7 @@ import { install as installDom, fire } from './helpers/fake-dom.mjs';
 
 const { run, assert } = fixture;
 installDom();
+const { opacityOf, stepOpacity } = await import('../src/kit/controls/areas.js');
 const { AREAS, areaOf, setArea, inArea, dragBox, MIN } = await import('../src/kit/controls/areas.js');
 const { openAreaEditor } = await import('../src/kit/controls/area-editor.js');
 const { inZone, TUNING, RIGHT } = await import('../src/kit/controls/stick.js');
@@ -74,5 +75,19 @@ run({
     const ui = layer(), editor = openAreaEditor({ ui, get: n => AREAS[n], set() {}, onClose() {} });
     assert.equal(editor.close(), true);
     assert.ok(!find(ui, 'areas'));
+  },
+  'editor: each control’s box has a see-through button that steps it round; the hologram’s boxes have none (S478, S479)': () => {
+    const save = {}, ui = layer();
+    openAreaEditor({ ui, get: n => AREAS[n], set() {}, onClose() {},
+      see: { get: n => opacityOf(save, n), step: n => stepOpacity(save, n) } });
+    const dial = find(ui, 'area-see-jet');
+    assert.ok(dial && find(ui, 'area-see-left'), 'a button in the boxes');
+    assert.equal(find(ui, 'area-see-holo'), undefined, 'none on the hologram');
+    assert.equal(dial.textContent, '●');
+    let stopped = false;
+    fire(dial, 'pointerup', { stopPropagation() { stopped = true; } });
+    assert.ok(stopped, 'a finger on it never moves the box');
+    assert.equal(opacityOf(save, 'jet'), 2 / 3);
+    assert.equal(dial.textContent, '◕');
   },
 });

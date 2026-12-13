@@ -15,7 +15,7 @@ import { loadMaps } from './core/maps.js';
 import { routeSpace } from './shell/travel.js';
 import { exportScene } from './core/export.js';
 import { buildShelf, shelfSpot } from './kit/shelf.js';
-import { areaOf, setArea } from './kit/controls/areas.js';
+import { areaOf, setArea, opacityOf, stepOpacity } from './kit/controls/areas.js';
 import { openAreaEditor } from './kit/controls/area-editor.js';
 
 // storage: where the save lives (the browser's own storage when not given; tests pass a fake one). oldGame: the old game was found
@@ -44,7 +44,8 @@ export function start(win = window, doc = document, { storage, oldGame = false }
   let areas = null;
   const controls = () => {
     areas ??= openAreaEditor({ ui: stage.ui, get: name => areaOf(save, name), onClose: () => { areas = null; },
-      set: (name, box) => { setArea(save, name, box); game.keep(); } });
+      set: (name, box) => { setArea(save, name, box); game.keep(); },
+      see: { get: name => opacityOf(save, name), step: name => { stepOpacity(save, name); game.keep(); } } }); // (S478, S479)
   };
   const visit = level => {
     if (level === 'update') return game.keep() && win.location?.reload?.();

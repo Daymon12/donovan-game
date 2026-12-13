@@ -6,7 +6,7 @@
 // another makes it the height again, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives
 // { gun, gunStick, update(dtMs), dispose() }; without a canvas the pads are not drawn (tests drive gun and gunStick).
 import { attachPads, attachZoomBar } from '../controls/pads.js';
-import { areaOf, stickModeOf, setStickMode } from '../controls/areas.js';
+import { areaOf, stickModeOf, setStickMode, opacityOf } from '../controls/areas.js';
 import { attachStick, attachKeys, createGunStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
 import { createJeepGun, GUN } from '../jeep-gun.js';
 import { TUNING } from './tuning.js';
@@ -31,9 +31,10 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const jet = on => () => (on ? onFoot() && s.walker.jetpack(true) : s.walker.jetpack(false));
   const area = name => () => areaOf(save, name);
   const pads = [
-    { name: 'probe', icon: '📡', area: area('probe'), down: choose('probe'), lit: () => stickModeOf(save) === 'probe' },
-    { name: 'gun', icon: '🎯', area: area('gun'), down: choose('gun'), lit: () => stickModeOf(save) === 'gun' },
-    { name: 'jet', icon: '🔥', area: area('jet'), down: jet(true), up: jet(false), lit: () => !!s.walker.jetting, shown: onFoot },
+    { name: 'probe', icon: '📡', area: area('probe'), alpha: () => opacityOf(save, 'probe'), down: choose('probe'), lit: () => stickModeOf(save) === 'probe' },
+    { name: 'gun', icon: '🎯', area: area('gun'), alpha: () => opacityOf(save, 'gun'), down: choose('gun'), lit: () => stickModeOf(save) === 'gun' },
+    { name: 'jet', icon: '🔥', area: area('jet'), alpha: () => opacityOf(save, 'jet'), down: jet(true), up: jet(false),
+      lit: () => !!s.walker.jetting, shown: onFoot },
   ];
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || s.tractor?.driving ? 'vehicle' : 'foot');
   let zoomInShip = false; // (S472: false, the strip sets the ship's height; true, it zooms)
@@ -50,10 +51,10 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     parts.push(attachPads(canvas, ui, pads));
     if (follow) parts.push(attachZoomBar(ui, { area: area('zoom'), inness: () => (stripZooms() ? follow.inness : s.flight.height),
       emblem: () => ({ icon: GROUPS[group()], lit: group() === 'ship' && zoomInShip }),
-      onEmblem: () => { if (group() === 'ship') zoomInShip = !zoomInShip; } }));
-    const off = [attachStick(canvas, ui, gunStick, RIGHT, { area: area('right') }),
+      onEmblem: () => { if (group() === 'ship') zoomInShip = !zoomInShip; }, alpha: () => opacityOf(save, 'zoom') }));
+    const off = [attachStick(canvas, ui, gunStick, RIGHT, { area: area('right'), rest: () => opacityOf(save, 'right') }),
       attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null })];
-    parts.push({ update() {}, dispose: () => off.forEach(f => f()) });
+    parts.push({ update: () => off[0].refresh(), dispose: () => off.forEach(f => f()) });
   }
   return {
     gun,

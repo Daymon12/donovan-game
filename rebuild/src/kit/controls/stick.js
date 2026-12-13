@@ -182,10 +182,20 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) 
 
 // Wires a stick to the canvas: a finger down in the area is the stick's (the gestures never see it) and the stick shows
 // under it in the ui layer. area(): where it answers now (the player's, from the save, S386). Returns a function that unwires it.
-export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box } = {}) {
+// rest(): how see-through it is when no finger is on it (S479): 0 hidden, as before; above 0 it rests in the middle of its box at
+// that opacity (when it can be used: stick.ready()). The cleanup it gives has refresh(), to call each frame.
+export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box, rest = () => 0 } = {}) {
   const knob = el('div', { class: 'stick-knob' }), base = el('div', { class: 'stick' }, knob);
   ui.append(base);
   let id = null;
+  const resting = () => {
+    if (id !== null) return;
+    const k = rest(), b = area(), W = target.clientWidth, H = target.clientHeight;
+    if (!(k > 0) || !stick.ready()) { base.className = 'stick'; return; }
+    Object.assign(base.style, { left: `${W * (b.l + b.r) / 2}px`, top: `${H * (b.t + b.b) / 2}px`, opacity: String(k) });
+    knob.style.transform = 'translate(-50%, -50%)';
+    base.className = 'stick show rest';
+  };
   const at = e => {
     const r = target.getBoundingClientRect();
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
@@ -198,7 +208,7 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
       e.stopImmediatePropagation();
       id = e.pointerId;
       stick.down(x, y);
-      Object.assign(base.style, { left: `${x}px`, top: `${y}px` });
+      Object.assign(base.style, { left: `${x}px`, top: `${y}px`, opacity: '1' });
       knob.style.transform = 'translate(-50%, -50%)';
       base.className = 'stick show';
       target.setPointerCapture?.(id); // (last: it refuses a finger the browser no longer knows, and nothing may hang on that)
@@ -213,15 +223,18 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
       id = null;
       stick.up();
       base.className = 'stick';
+      resting();
     },
   };
   on.pointercancel = on.pointerup;
   for (const [type, fn] of Object.entries(on)) target.addEventListener(type, fn, { capture: true });
-  return () => {
+  const off = () => {
     for (const [type, fn] of Object.entries(on)) target.removeEventListener(type, fn, { capture: true });
     if (stick.active) stick.up();
     base.remove();
   };
+  off.refresh = resting;
+  return off;
 }
 
 const KEYS = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] };
