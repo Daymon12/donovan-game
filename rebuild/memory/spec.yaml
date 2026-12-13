@@ -1222,6 +1222,13 @@ ideas:
     kind: change
     status: raw
     note: "Glass walls on the ground level round the gridded area keep what is let loose in it from getting out; the scaffold sits on top and wraps round the outside, a spectators' deck looking down in, with its ladders on the outside (refines S457, S458; the safe room's floor-to-ceiling glass is gone)"
+  - id: S460
+    said: "have it so there are video camera feed displays to show different perspectives of the area."
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "Screens on the wall show live video feeds from cameras round the gridded area, each from a different angle (the owner added two panels for them beside the terminal)"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
