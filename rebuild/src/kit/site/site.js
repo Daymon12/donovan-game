@@ -19,7 +19,6 @@ import { BAY, buildHangarShip } from '../ship/hangar.js';
 import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
-import { zoomRange } from '../zoom-levels.js';
 import { createHologram } from '../controls/hologram.js';
 import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
@@ -140,7 +139,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
   const tuning = { ...CAMERA, ...TUNING.camera };
   const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
-  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, mood: () => siteMood(s, game.save) });
+  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt });
   if (ui && options.origin && game.travel) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
@@ -215,19 +214,6 @@ export function updateSite(s, follow, dtMs) {
   s.player.explorer?.update(dtMs);
   s.inspection.update();
   s.departure?.update(dtMs);
-}
-
-// What the smart zoom follows (S425, S428, kit/camera.js): which zoom levels apply (on foot, in a vehicle, in the ship; set behind
-// the controls door, kit/zoom-levels.js), how fast he goes between their closest and farthest (on foot: standing, walking, running
-// at a strong push as the kid's run takes over, jetting), and what the Force holds, kept in view.
-const PACE = Object.freeze({ walk: 0.35, run: 0.7, jet: 1, runAt: 0.7 });
-function siteMood(s, save) {
-  const held = s.player.forceTarget?.position, keep = held ? [{ x: held.x, z: held.z }] : [];
-  const w = s.walker, vehicle = s.jeepKit.driving || s.tractor.driving;
-  const group = s.aboard ? 'ship' : vehicle ? 'vehicle' : 'foot';
-  const amount = s.aboard ? (s.flight.moving ? 1 : 0) : vehicle ? (s.jeepKit.pilot.walking ? 1 : 0)
-    : w.jetting || w.boost > 0 ? PACE.jet : w.walking ? ((s.player.pace ?? 1) >= PACE.runAt ? PACE.run : PACE.walk) : 0;
-  return { ...zoomRange(save, group), amount, keep };
 }
 
 // What the hologram panel says about a chicken node (one in the pen, walking with him, on the jeep's gun), or null.

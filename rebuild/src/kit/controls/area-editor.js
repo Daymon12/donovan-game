@@ -2,41 +2,15 @@
 // a finger is answered (kit/controls/areas.js): red the left thumbstick, green the right one, orange the zoom strip. Drag a box by
 // its middle to move it or by a corner to resize it; it is kept the moment the finger comes up. A double tap on a box puts it back
 // where it started out. A tap outside the boxes, or Back, closes the screen. No words on it (pillar P1): colours and corners only.
-// In its middle, the zoom levels (S428, S429, kit/zoom-levels.js): a row each for him on foot, in a vehicle and in the ship, with a
-// slider, 0 to 10, for how close the view sits standing still, how far it pulls out at full speed, and how quickly it moves.
 import { el } from '../../core/ui.js';
 import { dragBox } from './areas.js';
 
 const NAMES = ['left', 'right', 'zoom'];
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 const DOUBLE_MS = 350;
-const ZOOM_ROWS = [['foot', '🧑‍🚀'], ['vehicle', '🚙'], ['ship', '🚀']];
-const ZOOM_SLIDERS = [['min', '🔍'], ['max', '🔭'], ['speed', '⏩']]; // (closest, farthest, how quickly)
-
-const icon = (text, cls = 'zoom-icon') => Object.assign(el('span', { class: cls }), { textContent: text });
-
-// The zoom panel: zoom.get(group) gives { min, max, speed }; zoom.set(group, which, level) keeps one. A finger on it stays on it.
-function zoomPanel(zoom) {
-  const sliders = [];
-  const refresh = () => sliders.forEach(({ node, group, which }) => { node.value = String(zoom.get(group)[which]); });
-  const head = el('div', { class: 'zoom-row zoom-head' }, icon(''), ...ZOOM_SLIDERS.map(([, mark]) => icon(mark)));
-  const rows = ZOOM_ROWS.map(([group, mark]) => el('div', { class: 'zoom-row' }, icon(mark),
-    ...ZOOM_SLIDERS.map(([which]) => {
-      const node = el('input', { class: `zoom-slider zoom-${group}-${which}`, attrs: { type: 'range', min: 0, max: 10, step: 1 },
-        on: { input: e => { zoom.set(group, which, Number(e.target.value)); refresh(); } } });
-      sliders.push({ node, group, which });
-      return node;
-    })));
-  const stop = e => e.stopPropagation();
-  const panel = el('div', { class: 'zoom-levels', on: { pointerdown: stop, pointerup: stop, pointermove: stop } }, head, ...rows);
-  refresh();
-  return panel;
-}
-
 // ui: the layer for on-screen controls. get(name) and set(name, box or null for its default): the areas. onClose(): it closed.
-// zoom: optional, the zoom levels' get and set (zoomPanel).
 // Returns { close() }: true when it was open.
-export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => performance.now(), zoom = null }) {
+export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => performance.now() }) {
   const sheet = el('div', { class: 'areas' }), boxes = {}, taps = {};
   let held = null, outside = false, open = true;
   const share = e => {
@@ -65,7 +39,6 @@ export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => p
     sheet.append(boxes[name]);
     show(name);
   }
-  if (zoom) sheet.append(zoomPanel(zoom));
   const close = () => {
     if (!open) return false;
     open = false;

@@ -9,7 +9,6 @@ installDom();
 const { AREAS, areaOf, setArea, inArea, dragBox, MIN } = await import('../src/kit/controls/areas.js');
 const { openAreaEditor } = await import('../src/kit/controls/area-editor.js');
 const { inZone, TUNING, RIGHT } = await import('../src/kit/controls/stick.js');
-const { zoomLevels, setZoomLevel, GROUPS } = await import('../src/kit/zoom-levels.js');
 
 // A ui layer 1000 x 800 on the page, at the page's top left.
 const layer = () => {
@@ -75,26 +74,5 @@ run({
     const ui = layer(), editor = openAreaEditor({ ui, get: n => AREAS[n], set() {}, onClose() {} });
     assert.equal(editor.close(), true);
     assert.ok(!find(ui, 'areas'));
-  },
-  'editor: the zoom levels: for on foot, vehicle and ship a closest, a farthest and a speed slider, 0 to 10, each kept at once (S428)': () => {
-    const save = {}, ui = layer();
-    openAreaEditor({ ui, get: n => AREAS[n], set() {}, onClose() {},
-      zoom: { get: g => zoomLevels(save, g), set: (g, which, v) => setZoomLevel(save, g, which, v) } });
-    const panel = find(ui, 'zoom-levels');
-    assert.ok(panel, 'a zoom panel over the areas');
-    for (const g of GROUPS) for (const which of ['min', 'max', 'speed']) {
-      const slider = find(panel, `zoom-${g}-${which}`);
-      assert.ok(slider, `${g} ${which}`);
-      assert.equal(Number(slider.value), zoomLevels(save, g)[which], 'it shows the level kept now');
-    }
-    const vMax = find(panel, 'zoom-vehicle-max');
-    vMax.value = '8'; fire(vMax, 'input', { target: vMax });
-    assert.equal(zoomLevels(save, 'vehicle').max, 8);
-    const fMin = find(panel, 'zoom-foot-min');
-    fMin.value = '9'; fire(fMin, 'input', { target: fMin });
-    assert.equal(Number(find(panel, 'zoom-foot-max').value), 9, 'the farthest follows the closest up, on screen too');
-    let stopped = false;
-    fire(panel, 'pointerdown', { stopPropagation() { stopped = true; } });
-    assert.ok(stopped, 'a finger on the panel does not close the screen');
   },
 });
