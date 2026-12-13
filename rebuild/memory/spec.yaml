@@ -1182,6 +1182,25 @@ ideas:
     questions: none
     seen_when: "He chops a scanned tree by aiming at it, with no axe in the game"
     note: "No more axe or pickaxe: scan a tree and the wrist device chops it; tools become research"
+  - id: S454
+    said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: planned
+    step: R6
+    note: "Drawn by the owner as a room as big as the station, beside it on the right (the space past its right wall). It replaces the small lab of S435 and the 'not a large room' of S436"
+    want: "A second room beside the station, as big as it, on the same floor: a display where you look through your scans, and a big pit in the floor to build in; the Force brings a scanned thing from the display down into the pit"
+    questions: none
+    answer: "Way in: an open doorway in the station's right wall. The 3D printer shows the scanned model as a display; you point at it and drag it down into the pit with the Force, and once dropped it comes alive: a zombie or a chicken walks about in the pit, a building is set down. To get things out you go to the scanner and capsulize whatever is in the pit (owner 2026-12-13)"
+    seen_when: "He walks through the doorway into the second room, points at the printer's display of a scanned chicken, drags it into the pit, and it walks about down there"
+  - id: S455
+    said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "The scan display stands on the same floor level as the rest (not up on a platform)"
   - id: S451
     said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
     date: 2026-12-13
