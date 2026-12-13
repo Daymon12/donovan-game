@@ -1257,20 +1257,6 @@ ideas:
     kind: feature
     status: raw
     note: "Clicking a camera feed flips through the different camera angles of the area"
-  - id: S465
-    said: "ok on the right i want a ui for the zoom level. showing a bar, how far it currently it is. also the right thumbstick i want buttons on the right that shows what the right thumbstick is currently doing. click it and it changes how the thumbstick works. for now two choices. gun, probe. also the scanner wont open full. it is smaller, you can click it to enlarge it to the way it currently is. Give me ideas and what i am trying to do"
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "A zoom bar at the right edge (where the zoom strip is) shows how far in or out the view is now"
-  - id: S466
-    said: "ok on the right i want a ui for the zoom level. showing a bar, how far it currently it is. also the right thumbstick i want buttons on the right that shows what the right thumbstick is currently doing. click it and it changes how the thumbstick works. for now two choices. gun, probe. also the scanner wont open full. it is smaller, you can click it to enlarge it to the way it currently is. Give me ideas and what i am trying to do"
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "Buttons beside the right thumbstick show what it does now; a tap switches it. Two for now: gun and probe (the scanner and the Force)"
   - id: S467
     said: "ok on the right i want a ui for the zoom level. showing a bar, how far it currently it is. also the right thumbstick i want buttons on the right that shows what the right thumbstick is currently doing. click it and it changes how the thumbstick works. for now two choices. gun, probe. also the scanner wont open full. it is smaller, you can click it to enlarge it to the way it currently is. Give me ideas and what i am trying to do"
     date: 2026-12-13
@@ -1278,20 +1264,6 @@ ideas:
     kind: feature
     status: raw
     note: "The hologram panel opens small; a tap on it enlarges it to the size it is today"
-  - id: S468
-    said: "i think there needs to be a jetpack button. it just doesnt feel right on the left thembstick. maybe the zoom could be on the left. i can move that with the controller door. so these buttons could be there as well or maybe they want the ui to be on the left. have the ui have a small square inside its big square. representing the small version."
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "A jetpack button: the jetpack comes off the left thumbstick, it does not feel right there"
-  - id: S469
-    said: "i think there needs to be a jetpack button. it just doesnt feel right on the left thembstick. maybe the zoom could be on the left. i can move that with the controller door. so these buttons could be there as well or maybe they want the ui to be on the left. have the ui have a small square inside its big square. representing the small version."
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "The zoom strip could sit on the left; it, the jetpack button and the right thumbstick's buttons are all boxes moved behind the controls door, so a player can put the controls on either side"
   - id: S470
     said: "i think there needs to be a jetpack button. it just doesnt feel right on the left thembstick. maybe the zoom could be on the left. i can move that with the controller door. so these buttons could be there as well or maybe they want the ui to be on the left. have the ui have a small square inside its big square. representing the small version."
     date: 2026-12-13

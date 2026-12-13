@@ -23,7 +23,7 @@ import { createHologram } from '../controls/hologram.js';
 import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
-import { areaOf } from '../controls/areas.js';
+import { areaOf, stickModeOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { buildScaffold } from './scaffold.js';
 import { createPen } from './pen.js';
@@ -56,6 +56,7 @@ import { createFences } from './fences.js';
 import { createStanding } from './stand.js';
 import { createSiteScanner } from './scanner.js';
 import { createCapsules } from './capsules.js';
+import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
 import { createBuiltDocks } from './built-docks.js';
@@ -144,10 +145,11 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
   const actions = stationTaps(scene, game, s, walker, { ui, canvas });
-  // The bottom-left thumbstick (S382) walks him and lights his jetpack, or drives what he is in and boosts it; it claims its
-  // finger before the gestures see it.
+  // The bottom-left thumbstick (S382) walks him (his jetpack is its own pad now, S468), or drives what he is in and boosts it; it
+  // claims its finger before the gestures see it.
   const mover = stickMover(s, walker);
-  s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready });
+  s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
+    canFly: () => !!(s.jeepKit?.driving || s.tractor?.driving) });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   // The hologram panel (S430): what the scanner locks on, if anything can say what it is (a chicken here; a place adds its own).
@@ -156,6 +158,10 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
   s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
+  const probing = s.scannerStick.ready; // (the right thumbstick scans only in probe mode, S466; what the Force holds it still moves)
+  s.scannerStick.ready = () => (s.force.active || stickModeOf(game.save) === 'probe') && probing();
+  s.hands = createHands(scene, s, game, { canvas, ui, follow }); // (the jetpack, probe and gun pads, the zoom bar: S465-S468)
+  cleanup?.(() => s.hands.dispose());
   s.capsules = createCapsules(s, game); // (S441, S447)
   // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).
   const jk = s.jeepKit;
@@ -183,6 +189,7 @@ export function updateSite(s, follow, dtMs) {
   s.gunStick?.update();
   if (!s.aboard && !s.exiting) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);
+  s.hands?.update(dtMs);
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);
   s.hologram?.update(dtMs);

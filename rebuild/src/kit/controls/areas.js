@@ -1,4 +1,5 @@
-// The control areas (S385, S386): where on the screen the left thumbstick, the right thumbstick and the zoom strip answer a finger,
+// The control areas (S385, S386, S469): where on the screen the left thumbstick, the right thumbstick, the zoom strip and the pads
+// (the jetpack, and what the right thumbstick does: probe or gun, kit/controls/pads.js) answer a finger,
 // each a box in shares of the screen ({ l, t, r, b }, 0 to 1 from the top left). The player can move and resize them behind the
 // controls door (kit/controls/area-editor.js); what they set is kept in the save (save.controls), and an area never set, or
 // set to something broken, is its default here.
@@ -6,8 +7,17 @@
 export const AREAS = Object.freeze({
   left: Object.freeze({ l: 0, t: 0.65, r: 0.3, b: 1 }), // (the bottom-left corner, S385)
   right: Object.freeze({ l: 0.75, t: 0.65, r: 1, b: 1 }), // (the bottom-right corner, S385)
-  zoom: Object.freeze({ l: 0.86, t: 0.15, r: 1, b: 0.6 }), // (the strip at the right edge, S384)
+  zoom: Object.freeze({ l: 0, t: 0.15, r: 0.1, b: 0.6 }), // (the strip at the left edge, S384, S469)
+  probe: Object.freeze({ l: 0.89, t: 0.2, r: 0.99, b: 0.32 }), // (the right thumbstick scans and lifts, S466)
+  gun: Object.freeze({ l: 0.89, t: 0.34, r: 0.99, b: 0.46 }), // (the right thumbstick aims and fires, S466)
+  jet: Object.freeze({ l: 0.89, t: 0.48, r: 0.99, b: 0.62 }), // (held: the jetpack, S468)
 });
+// What the right thumbstick does (S466): 'probe' (the scanner and the Force) or 'gun'. Kept in the save with the areas.
+export const STICK_MODES = Object.freeze(['probe', 'gun']);
+export const stickModeOf = save => (STICK_MODES.includes(save?.controls?.stick) ? save.controls.stick : 'probe');
+export function setStickMode(save, mode) {
+  if (STICK_MODES.includes(mode)) save.controls = { ...save.controls, stick: mode };
+}
 // The smallest a box may be made, as a share of the screen each way.
 export const MIN = 0.08;
 
@@ -15,7 +25,7 @@ const round = v => Math.round(v * 1e4) / 1e4;
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
 const sound = a => !!a && ['l', 't', 'r', 'b'].every(k => Number.isFinite(a[k])) && a.r > a.l && a.b > a.t;
 
-// The area called name (left, right or zoom) in this save, or its default.
+// The area called name (one of AREAS) in this save, or its default.
 export function areaOf(save, name) {
   const saved = save?.controls?.[name];
   return sound(saved) ? saved : AREAS[name];

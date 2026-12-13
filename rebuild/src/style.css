@@ -227,6 +227,29 @@ html, body {
 .area-left { border-color: #e0302a; background: #e0302a33; }
 .area-right { border-color: #2fc12f; background: #2fc12f33; }
 .area-zoom { border-color: #f07a1a; background: #f07a1a33; }
+.area-probe, .area-gun, .area-jet { border-color: #2a9fd6; background: #2a9fd633; }
+
+/* The pads (S466, S468): a rounded square with an icon in each box; the one in use glows. The zoom bar (S465): a track in the
+   zoom strip with a marker at how far in the view is (top: all the way in). */
+.pad {
+  position: absolute;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  border-radius: 16px;
+  border: 3px solid #2a9fd6;
+  background: #0b2a40b0;
+  pointer-events: none;
+  z-index: 12;
+}
+.pad.lit { border-color: #8ff0ff; background: #1d6f8fd0; box-shadow: 0 0 14px #35d4ff; }
+.pad.hide { display: none; }
+.pad-icon { font-size: 34px; }
+.zoom-bar { position: absolute; pointer-events: none; z-index: 11; }
+.zoom-track { position: absolute; left: 50%; top: 4%; bottom: 4%; width: 10px; transform: translateX(-50%); border-radius: 5px;
+  background: #0b2a40b0; border: 2px solid #f07a1a; }
+.zoom-mark { position: absolute; left: 50%; width: 34px; height: 12px; transform: translate(-50%, -50%); border-radius: 6px;
+  background: #ffb46b; border: 2px solid #fff3e0; margin-top: 0; }
 
 .area-corner {
   position: absolute;

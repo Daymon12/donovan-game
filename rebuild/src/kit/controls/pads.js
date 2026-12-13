@@ -1,0 +1,85 @@
+// On-screen pads (S466, S468) and the zoom bar (S465): each pad is a box on the screen (kit/controls/areas.js, moved behind the
+// controls door like the sticks, S469) with an icon, lit while it is the one in use. A finger put down in a pad is the pad's
+// alone (the game behind it never sees it): down() when it lands, up() when it lifts. The jetpack pad lights the jetpack while
+// held; the gun and probe pads choose what the right thumbstick does. On a PC, Space holds the jetpack pad.
+// attachPads(target, ui, pads) wires them: pads is [{ name, icon, area(), down(), up?(), lit?(), shown?() }]; it gives
+// { update(), dispose() }: update() moves each pad to its box and lights it. The zoom bar (attachZoomBar) is a track in the zoom
+// strip with a marker that shows how far in the view is: at the top all the way in, at the bottom all the way out.
+import { el, setText } from '../../core/ui.js';
+import { inArea } from './areas.js';
+
+const place = (node, box) => Object.assign(node.style, { left: `${box.l * 100}%`, top: `${box.t * 100}%`,
+  width: `${(box.r - box.l) * 100}%`, height: `${(box.b - box.t) * 100}%` });
+
+export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = globalThis.window } = {}) {
+  const drawn = pads.map(pad => {
+    const icon = el('div', { class: 'pad-icon' });
+    setText(icon, pad.icon);
+    const node = el('div', { class: `pad pad-${pad.name}` }, icon);
+    ui.append(node);
+    return { pad, node };
+  });
+  const held = new Map(); // (finger -> pad)
+  const at = e => {
+    const r = target.getBoundingClientRect();
+    return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
+  };
+  const shown = pad => pad.shown?.() ?? true;
+  const on = {
+    pointerdown: e => {
+      const [x, y] = at(e), W = target.clientWidth, H = target.clientHeight;
+      const hit = pads.find(p => shown(p) && inArea(p.area(), x, y, W, H));
+      if (!hit) return;
+      e.stopImmediatePropagation();
+      held.set(e.pointerId, hit);
+      hit.down();
+    },
+    pointermove: e => { if (held.has(e.pointerId)) e.stopImmediatePropagation(); },
+    pointerup: e => {
+      const pad = held.get(e.pointerId);
+      if (!pad) return;
+      e.stopImmediatePropagation();
+      held.delete(e.pointerId);
+      pad.up?.();
+    },
+  };
+  on.pointercancel = on.pointerup;
+  for (const [type, fn] of Object.entries(on)) target.addEventListener(type, fn, { capture: true });
+  const typing = e => typeof e.target?.closest === 'function' && !!e.target.closest('input, textarea, select, [contenteditable]');
+  const byKey = code => pads.find(p => p.name === keys[code] && shown(p));
+  const key = {
+    keydown: e => { const p = byKey(e.code); if (p && !e.repeat && !typing(e)) { e.preventDefault?.(); p.down(); } },
+    keyup: e => { const p = byKey(e.code); if (p) p.up?.(); },
+  };
+  for (const [type, fn] of Object.entries(key)) win?.addEventListener?.(type, fn);
+  return {
+    update() {
+      for (const { pad, node } of drawn) {
+        place(node, pad.area());
+        node.className = `pad pad-${pad.name}${pad.lit?.() ? ' lit' : ''}${shown(pad) ? '' : ' hide'}`;
+      }
+    },
+    dispose() {
+      for (const [type, fn] of Object.entries(on)) target.removeEventListener(type, fn, { capture: true });
+      for (const [type, fn] of Object.entries(key)) win?.removeEventListener?.(type, fn);
+      for (const [, pad] of held) pad.up?.();
+      drawn.forEach(({ node }) => node.remove());
+    },
+  };
+}
+
+// The zoom bar (S465) in the zoom strip: area() is the strip's box; inness() is how far in the view is now, 0 (all the way out)
+// to 1 (all the way in). Gives { update(), dispose() }.
+export function attachZoomBar(ui, { area, inness }) {
+  const mark = el('div', { class: 'zoom-mark' }), node = el('div', { class: 'zoom-bar' }, el('div', { class: 'zoom-track' }), mark);
+  ui.append(node);
+  return {
+    update() {
+      place(node, area());
+      const k = Math.max(0, Math.min(1, inness()));
+      mark.style.top = `${(1 - k) * 100}%`;
+    },
+    get share() { return Math.max(0, Math.min(1, inness())); },
+    dispose: () => node.remove(),
+  };
+}

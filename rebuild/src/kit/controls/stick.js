@@ -1,7 +1,7 @@
 // The floating thumbstick (S382): on foot, a finger put down in the bottom-left area brings up a stick right under it.
 // It steers him like the held finger did: a push walks him that way, his speed ramping with the push up to walking speed
-// (reached at walk of the stick's reach, and kept from there), and the stick's full reach lights the jetpack instead
-// of the click-then-hold (going straight to full lights it at once). There is no run. Pulling
+// (reached at walk of the stick's reach, and kept from there); its full reach lights the jetpack only where canFly()
+// says so (a place keeps the jetpack on its own pad, S468, and lets the full reach boost a vehicle). There is no run. Pulling
 // back puts it out; letting go stops him. The rest of the screen keeps its gestures (kit/controls/gestures.js): the
 // stick claims only its own finger. createStick is plain logic; attachStick wires it to the canvas and draws it
 // (.stick and its knob, drawn by the page's CSS). On a PC, attachKeys drives the same stick from the keyboard: W A S D walk

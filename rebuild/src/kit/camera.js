@@ -30,6 +30,11 @@ export function makeFollowCamera(scene, target, { tuning = TUNING, height = () =
     get distance() {
       return want;
     },
+    // How far in the view is (S465): 0 at the farthest, 1 at the closest.
+    get inness() {
+      const near = tuning.closest ?? tuning.distance;
+      return farthest > near ? (farthest - camera.radius) / (farthest - near) : 1;
+    },
     update(dtMs) {
       camera.radius += (want - camera.radius) * Math.min(1, ease * dtMs);
       const nextTilt = tilt();

@@ -561,29 +561,29 @@ run({
     assert.deepEqual(seen.slice(3), ['press', 'tap', 'release'], 'a single finger works again after a pinch');
     stop();
   },
-  'zoom strip: one finger dragged up or down in the strip at the right edge zooms instead of dragging; a tap there still taps (S384)': () => {
+  'zoom strip: one finger dragged up or down in the strip (at the left edge, S469) zooms instead of dragging; a tap there still taps (S384)': () => {
     const listeners = {}, seen = [], scales = [];
     const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
       addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
     let t = 0;
     const stop = attachGestures(canvas, e => { seen.push(e.type); if (e.type === 'pinch') scales.push(e.scale); }, { now: () => t });
     const send = (type, id, x, y) => listeners[type]({ pointerId: id, clientX: x, clientY: y });
-    send('pointerdown', 1, 92, 50); send('pointermove', 1, 92, 40); send('pointermove', 1, 93, 30); send('pointermove', 1, 92, 20);
-    send('pointerup', 1, 92, 20);
+    send('pointerdown', 1, 5, 50); send('pointermove', 1, 5, 40); send('pointermove', 1, 6, 30); send('pointermove', 1, 5, 20);
+    send('pointerup', 1, 5, 20);
     assert.deepEqual(seen, ['press', 'release', 'pinch', 'pinch'], 'the press is let go, then it zooms, with no drag and no tap');
     assert.ok(scales.every(s => s > 1), `dragged up zooms in: ${scales}`);
     seen.length = scales.length = 0;
-    t = 1000; send('pointerdown', 2, 92, 20); send('pointermove', 2, 92, 45); send('pointerup', 2, 92, 45);
+    t = 1000; send('pointerdown', 2, 5, 20); send('pointermove', 2, 5, 45); send('pointerup', 2, 5, 45);
     assert.deepEqual(seen, ['press', 'release', 'pinch'], 'dragged down');
     assert.ok(scales[0] < 1, `dragged down zooms out: ${scales}`);
     seen.length = 0;
-    t = 2000; send('pointerdown', 3, 92, 30); t = 2080; send('pointerup', 3, 92, 30);
+    t = 2000; send('pointerdown', 3, 5, 30); t = 2080; send('pointerup', 3, 5, 30);
     assert.deepEqual(seen, ['press', 'tap', 'release'], 'a quick tap in the strip is still a tap');
     seen.length = 0;
     t = 3000; send('pointerdown', 4, 50, 50); send('pointermove', 4, 50, 30); send('pointerup', 4, 50, 30);
     assert.deepEqual(seen, ['press', 'dragStart', 'drag', 'dragEnd', 'release'], 'outside the strip it is still a drag');
     seen.length = 0;
-    t = 4000; send('pointerdown', 5, 92, 30); send('pointermove', 5, 72, 32); send('pointerup', 5, 72, 32);
+    t = 4000; send('pointerdown', 5, 5, 30); send('pointermove', 5, 25, 32); send('pointerup', 5, 25, 32);
     assert.deepEqual(seen, ['press', 'dragStart', 'drag', 'dragEnd', 'release'], 'sideways from the strip is still a drag');
     stop();
   },

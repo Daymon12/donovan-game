@@ -94,7 +94,7 @@ player, space destinations. *(Giving these groups is the next clean-up; see sect
 ## 6. Controls
 
 Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms, and so does one finger dragged up or down in the zoom strip
-at the right edge of the screen (up zooms in); a tap or a hold there still taps or holds.
+at the left edge of the screen (up zooms in); a tap or a hold there still taps or holds. A zoom bar in the strip shows how far in the view is: its marker at the top is all the way in, at the bottom all the way out.
 The camera never zooms by itself: it stays where the place starts it until a pinch, the wheel or the zoom strip moves it, between a closest and a farthest view (farther while he flies the ship).
 A double tap on something with no double tap is a tap. A tap near a small thing (within reach) counts as on it.
 Touching a thing makes it glow.
@@ -134,12 +134,13 @@ Touching a thing makes it glow.
 
 ### Thumbstick and keyboard
 - A finger put down in the bottom-left corner (about a third of the width and the bottom third of the height; not the very left edge, which is the back swipe) brings up a stick under it; anywhere else is not the stick's.
-- It steers him like the held finger: a push walks him that way, his speed ramping with the push up to walking speed (no run), and the stick's full reach lights the jetpack (instead of the click-then-hold); straight to full lights it at once. Pulling back puts it out; letting go stops him.
+- It steers him like the held finger: a push walks him that way, his speed ramping with the push up to walking speed (no run); it never lights the jetpack (in a vehicle, its full reach boosts it).
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
-- On a PC, W A S D walk him and Space held with them lights the jetpack.
+- On a PC, W A S D walk him and Space holds the jetpack pad.
+- Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the probe pad (📡) and the gun pad (🎯) choose what the right thumbstick does, the chosen one glowing (kept on the device). Probe is the scanner and the Force; gun makes the right thumbstick his blaster: a push aims him that way and he fires rounds that hit the practice targets and the enemies.
 - Vehicles the same way (the jeep, the tractor, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
 - In the station, on the farm and in Space.
-- Where each stick and the zoom strip answer can be moved and resized behind the controls door; the corners above are where they start.
+- Where each stick, the zoom strip and each pad answer can be moved and resized behind the controls door; the places above are where they start.
 
 ### Vehicles
 | Vehicle | Tap | Double tap | Hold |
@@ -178,7 +179,7 @@ Touching a thing makes it glow.
 - A co-op dock for a guest's ship.
 - Parking spaces for the jeep, the trailer and the tractor; a vehicle stays wherever it was left, across trips and reloads.
 - Doors on the back wall: one to chicken planet, one to update the game, one to the controls, and (when the old game is beside it) one per old level.
-- The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip. Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
+- The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad. Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
 - Practice targets the jeep's chicken gunner can shoot; they come back after a while.
 - Things are kept in storages built at the workbench; a few crates can also sit loose on the floor.
 
