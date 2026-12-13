@@ -1194,6 +1194,13 @@ ideas:
     questions: none
     answer: "Way in: an open doorway in the station's right wall. The 3D printer shows the scanned model as a display; you point at it and drag it down into the pit with the Force, and once dropped it comes alive: a zombie or a chicken walks about in the pit, a building is set down. To get things out you go to the scanner and capsulize whatever is in the pit (owner 2026-12-13)"
     seen_when: "He walks through the doorway into the second room, points at the printer's display of a scanned chicken, drags it into the pit, and it walks about down there"
+  - id: S456
+    said: "i changed things. maybe have a seperation with a terminal like a tv display of what you are going to print the room is a safe room with glass. one display shows what going to spawn and the other shows where it will space in the area. It will show the zombie in the room where it will be as you adjust it. you drag from one screen to the other. Then you press a button and it spawns what is shown."
+    date: 2026-12-13
+    area: station
+    kind: change
+    status: raw
+    note: "The pit room is split: a safe room behind glass with a terminal of two TV screens, one showing what will be spawned, the other the pit area with the thing shown where it will appear as you move it; you drag from the first screen to the second, then press a button and it spawns. Changes how S454 brings things into the pit (no dragging the printer's model itself)"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
