@@ -1,20 +1,20 @@
 // The hologram panel (S430): when the scanner locks onto a chicken or a zombie, a panel pops up at the right of the screen like
 // the owner's picture: HOLOGRAM along its top, a window with a turning view of the thing (a second camera in the same scene, drawn
-// where the window is, turning by itself; a finger dragged across it turns it by hand), DRAG TO ROTATE, its name, and its facts in
-// framed rows (kit/site/inspect.js). The X (S433), or a tap on the panel (not its window), closes it; a new lock shows the new
-// thing; when the Force drops or lets go of the thing it shows, any kind, it closes by itself (a thing only looked at, like a
-// zombie, stays until the X). It opens small (the model, its name, SUCCESS and the choices); a tap on it grows it to the full
-// panel and another shrinks it (S467); each size has its box, set behind the controls door (S470). Words, as the owner picked.
-// While a scan goes on, SCANNING shows over a bar that fills (S453); a finished scan opens the panel saying SUCCESS, and a thing
-// that can be capsulized gets EXIT and CAPSULIZE (S444). The window shows the thing alone on a plain hologram backdrop (S434): its
-// camera sees only the hologram layer, the thing is put on it while shown, and the window is cleared to the backdrop colour before
-// it is drawn.
+// where the window is, still, so it shows the way the thing faces (it never spins by itself, owner 2026-12-13); a finger dragged
+// across it turns it by hand), DRAG TO ROTATE, its name, and its facts in framed rows (kit/site/inspect.js). The X (S433), or a
+// tap on the panel (not its window), closes it; a new lock shows the new thing; when the Force drops or lets go of the thing it
+// shows, any kind, it closes by itself (a thing only looked at, like a zombie, stays until the X). It opens small (the model, its
+// name, SUCCESS and the choices); a tap on it grows it to the full panel and another shrinks it (S467); each size has its box, set
+// behind the controls door (S470). Words, as the owner picked. While a scan goes on, SCANNING shows over a bar that fills (S453);
+// a finished scan opens the panel saying SUCCESS, and a thing that can be capsulized gets EXIT and CAPSULIZE (S444). The window
+// shows the thing alone on a plain hologram backdrop (S434): its camera sees only the hologram layer, the thing is put on it while
+// shown, and the window is cleared to the backdrop colour before it is drawn.
 import { el, button, setText } from '../../core/ui.js';
 
-// spin: how fast it turns by itself (radians a millisecond); drag: radians per pixel dragged; beta: how far above it looks down;
+// drag: radians per pixel dragged; beta: how far above it looks down;
 // fit: how far back the view sits for the thing's size (it looks at the thing's middle).
 // layer: the camera layer only the window sees; backdrop: the colour behind the thing in the window.
-export const HOLO = Object.freeze({ spin: 0.0006, drag: 0.012, beta: 1.15, fit: 1.3, layer: 0x10000000, backdrop: '#0a2a45' });
+export const HOLO = Object.freeze({ drag: 0.012, beta: 1.15, fit: 1.3, layer: 0x10000000, backdrop: '#0a2a45' });
 
 const text = (cls, words) => Object.assign(el('div', { class: cls }), { textContent: words });
 
@@ -52,6 +52,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       right: [button('⟳', () => h.right(), { class: 'holo-turn holo-turn-right' })] };
   };
   const pressCorner = () => (holdingNow() ? api.held.check() : close());
+  const onButton = e => e.target?.tagName === 'BUTTON' || !!e.target?.closest?.('button'); // (a button's tap is not the panel's)
   // The thing's meshes go on the window's layer too while it is shown (the game camera still sees them), and back after.
   const tag = thing => {
     untag();
@@ -114,7 +115,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       big = false;
       const hb = turnButtons();
       corner = button('✕', pressCorner, { class: 'holo-close' });
-      panel = el('div', { class: 'holo small', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held) { big = !big; shape(); } } } },
+      panel = el('div', { class: 'holo small', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held && !onButton(e)) { big = !big; shape(); } } } },
         el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM'), corner),
         el('div', { class: 'holo-stage' }, ...hb.left, view, ...hb.right),
         text('holo-hint', 'DRAG TO ROTATE'),
@@ -169,7 +170,6 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       }
       if ((holding() === node || grabbed() === node) && !lifted) { lifted = true; shape(); } // (its held buttons show, S477)
       else if (lifted && holding() !== node && grabbed() !== node) return void close(); // (dropped or let go: the panel goes with it)
-      if (!held) cam.alpha += HOLO.spin * dtMs;
       const p = node.getAbsolutePosition?.() ?? node.position;
       cam.target.x = p.x + size.off.x; cam.target.y = p.y + size.off.y; cam.target.z = p.z + size.off.z;
       fitViewport();

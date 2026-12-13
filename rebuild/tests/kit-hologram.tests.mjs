@@ -39,12 +39,12 @@ run({
     w.scene.activeCamera = w.scene.activeCameras[1]; w.scene.onAfterRenderObservable.notify();
     assert.equal(w.scene.activeCamera, w.main, 'after each frame the game camera is the active one again');
   },
-  'the view turns by itself, a drag turns it by hand, and it stays on the thing': () => {
+  'the view never turns by itself (it shows the way the thing faces, owner 2026-12-13); a drag turns it, and it stays on the thing': () => {
     const w = world();
     w.holo.open(w.hen, facts);
     const cam = w.scene.activeCameras[1], a0 = cam.alpha;
     w.holo.update(1000);
-    assert.ok(cam.alpha > a0, 'it turns slowly by itself');
+    assert.equal(cam.alpha, a0, 'still');
     const view = find(w.ui, 'holo-view'), a1 = cam.alpha;
     fire(view, 'pointerdown', { clientX: 100, clientY: 50, pointerId: 3 });
     fire(view, 'pointermove', { clientX: 160, clientY: 50, pointerId: 3 });
@@ -128,5 +128,16 @@ run({
     assert.equal(panels.length, 1, 'one panel');
     assert.ok(texts(panels[0]).includes('ZOMBIE BOSS') && !texts(panels[0]).includes('SOLDIER CHICKEN'));
     assert.ok(panels[0].className.split(' ').includes('small'));
+  },
+  'a tap on its rotate buttons turns the held thing and never grows or shrinks the panel': () => {
+    const w = world(), turns = [];
+    w.holo.held = { left: () => turns.push(-1), right: () => turns.push(1), check() {} };
+    w.holo.open(w.hen, facts);
+    w.held.node = w.hen; w.holo.update(16);
+    const panel = find(w.ui, 'holo'), right = find(w.ui, 'holo-turn-right'), small = panel.className.includes('small');
+    fire(right, 'click', { stopPropagation() {} });
+    fire(panel, 'pointerup', { target: right, stopPropagation() {} }); // (the same tap reaching the panel)
+    assert.deepEqual(turns, [1]);
+    assert.equal(panel.className.includes('small'), small, 'the same size');
   },
 });
