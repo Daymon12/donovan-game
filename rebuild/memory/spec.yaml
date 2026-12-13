@@ -1201,6 +1201,13 @@ ideas:
     kind: change
     status: raw
     note: "The pit room is split: a safe room behind glass with a terminal of two TV screens, one showing what will be spawned, the other the pit area with the thing shown where it will appear as you move it; you drag from the first screen to the second, then press a button and it spawns. Changes how S454 brings things into the pit (no dragging the printer's model itself)"
+  - id: S457
+    said: "no pit, make it flat ground and have a grid also make it so you can walk all the way around it. and i want to have scaffolding that you can walk all around it. keep it backed to the wall though. update the blender model"
+    date: 2026-12-13
+    area: station
+    kind: change
+    status: raw
+    note: "No pit: the spawning area is flat ground marked with a grid, with floor to walk all the way round it, and a scaffold catwalk all round it, backed against the walls. Replaces the pit of S454 and S456 (the screens' second view shows this grid)"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
