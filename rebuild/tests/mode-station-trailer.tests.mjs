@@ -336,7 +336,7 @@ run({
     assert.equal(s.station.trailer.returnToShipParking, true);
     assert.equal(s.trailer.towing(), true, 'back on the two squares, they snap together (S209)');
   },
-  'opening a trailer box exposes its contents, and double-click picks the selected chicken': () => {
+  'opening a trailer box shows its chickens; a double tap leaves them, the Force lifts the chosen one (S418)': () => {
     const { s, save, scene, gesture, doubleTap, byKind } = enter();
     for (const who of ['c1', 'c2']) {
       const i = save.ship.slots.findIndex(slot => slot?.who === who);
@@ -349,9 +349,10 @@ run({
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
     assert.equal(byKind('crate-item').filter(n => n.occupied).length, 2);
     const hen = scene.nodes.find(n => n.who === 'c2' && n.parent?.kind === 'crate-item');
-    gesture('hold', hen.parent);
-    assert.equal(s.force.active, false);
     doubleTap(hen.parent);
+    assert.equal(save.hands, null, 'a double tap never takes a chicken out (S418)');
+    gesture('hold', hen.parent);
+    assert.equal(s.force.active, true, 'the Force does');
     assert.equal(save.hands?.who, 'c2');
     assert.equal(s.station.trailer.slots[0]?.who, 'c1');
     assert.equal(s.station.trailer.slots[0]?.count, 1);

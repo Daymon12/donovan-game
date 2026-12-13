@@ -1,5 +1,6 @@
 // The hologram panel (S430, src/kit/controls/hologram.js): opened on what the scanner locks, it shows HOLOGRAM and an X, a turning view
-// of the thing you can drag, DRAG TO ROTATE, its name and its facts; the X closes it, and a new lock shows the new thing.
+// of the thing you can drag, DRAG TO ROTATE, its name and its facts; the X closes it, and a new lock shows the new thing. When
+// the Force drops what it shows, it closes by itself.
 import fixture from './helpers/fixture.cjs';
 import { install as installDom, fire } from './helpers/fake-dom.mjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
@@ -72,6 +73,23 @@ run({
     w.holo.close();
     assert.equal(w.body.layerMask, 0x0FFFFFFF, 'closed, the thing is back as it was');
     assert.equal(w.scene.onBeforeCameraRenderObservable.fns.length, 0);
+  },
+  'when the Force drops what the panel shows, any kind, it closes by itself; a thing only looked at stays open until the X': () => {
+    const w = world();
+    w.holo.open(w.hen, facts);
+    w.held.node = w.hen; // (the Force holds it)
+    w.holo.update(16);
+    assert.ok(w.holo.isOpen, 'open while it is held');
+    w.held.node = null; // (let go: dropped)
+    w.holo.update(16);
+    assert.equal(w.holo.isOpen, false, 'dropped: the panel closes');
+    const v = world(), crate = new BABYLON.TransformNode('crate', v.scene);
+    v.holo.open(v.hen, facts); // (a zombie, say: looked at, never lifted)
+    v.held.node = crate; // (the Force lifts something else, then drops it)
+    v.holo.update(16);
+    v.held.node = null;
+    for (let i = 0; i < 5; i++) v.holo.update(16);
+    assert.ok(v.holo.isOpen, 'what is only looked at stays open');
   },
   'the X closes it (S433)': () => {
     const w = world();

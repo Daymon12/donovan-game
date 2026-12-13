@@ -1,6 +1,6 @@
 // What the station lets the force lift and where things may land (S111, S112, S122): the rules the kit's force asks for. A
-// crate, veteran chicken, vehicle or building can be moved on the station floor. Cargo can also go into the ship or trailer.
-// Young chickens on the floor run from the Force. A log or a loose piece let go on a storage goes in (S233); a building from the
+// crate, chicken (any rank: the Force is the only way a chicken moves, S418), vehicle or building can be moved on the station
+// floor. Cargo can also go into the ship or trailer. A log or a loose piece let go on a storage goes in (S233); a building from the
 // workbench is set down where it is let go (S234). A tool lifted out of his backpack's ring is set down on the ground or in the trailer
 // (S238), or goes back to its ring. A colour held in the backpack lifts the shovel to paint a stroke with it (S255, ground.js), and
 // the fence tool lays fences as it floats (S248): those two work only while held, and let go they go back to their ring. A log or
@@ -157,6 +157,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (o.kind === 'loose') return setDown(o.at);
     if (o.kind === 'trailer-box') return loadTrailer(o.i);
     if (o.kind === 'backpack-ring') return intoBackpack(save, here, o.i);
+    if (o.kind === 'crate-item' && o.source.trailer && save.hands?.who) return loadTrailer(o.source.index); // (a trailer's chicken, S418)
     if (o.kind === 'crate-item') {
       const ok = returnBoxItem(save, o.source, here);
       return o.source.trailer ? updateTrailer(ok) : ok;
@@ -169,7 +170,6 @@ export function stationLifting({ game, s, scene = null }) {
   function liftChicken(node) {
     const who = node.who, hen = save.chickens.find(c => c.id === who);
     if (!hen || save.hands) return null;
-    if (chickenRank(hen) < LEADER_RANK) { s.flock.scare(who); return null; }
     const onGun = node === jeepKit().jeep.hen;
     const from = onGun ? node.getAbsolutePosition?.() ?? jeepKit().jeep.position : node.position;
     const at = { x: from.x, z: from.z }, leader = hen.roam?.leader;

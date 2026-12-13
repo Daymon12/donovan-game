@@ -54,7 +54,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     choices?.hide();
     state = null;
     player.pointing = false;
-    player.forceTarget = null;
+    player.forceTarget = player.forceSource = null;
     rules.done(how);
   };
   const refuse = () => { rules.refuse(state.node); return false; };
@@ -105,6 +105,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       keepGrip(from, g);
       player.pointing = true;
       player.forceTarget = node;
+      player.forceSource = source.node; // (what was grabbed: the hologram panel showing it closes when it is dropped)
       walker.stop();
       node.parent = null; // (it floats on its own, no longer carried)
       node.position.set(from.x, 0, from.z);

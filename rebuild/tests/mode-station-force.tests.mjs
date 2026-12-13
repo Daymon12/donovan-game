@@ -2,8 +2,9 @@
 // letting go when it is empty (src/kit/controls/force.js), with the weights the station gives (src/kit/site/lift.js): a building
 // lasts RULES.forceSeconds, the ship half that, anything small four times as long; the bar fills again RULES.forceRefillSlower times
 // slower, shows only while the Force holds something, and with it empty nothing lifts. Those are at level 1; at the top level, where
-// every player starts (S264, RULES.forceLevel), holding costs nothing.
-import { run, assert, enter, RULES } from './helpers/station-world.mjs';
+// every player starts (S264, RULES.forceLevel), holding costs nothing. The hologram panel (src/kit/controls/hologram.js) showing
+// what the Force holds closes by itself when it is dropped, whatever it is.
+import { run, assert, enter, RULES, upgrade, fromLegacy, lists } from './helpers/station-world.mjs';
 
 const frames = s => Math.ceil(s * 1000 / 16);
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
@@ -60,5 +61,22 @@ run({
     steps(place, frames(RULES.forceSeconds * 3));
     assert.equal(s.force.active, true, 'still holding it');
     assert.equal(s.force.power, 1);
+  },
+  'the hologram panel showing what the Force holds closes when it is dropped: the jeep, a crate, anything (owner 2026-12-13)': () => {
+    const { s, save, place, moveTo, setDown, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const facts = { title: 'THING', rows: [] }, jeep = s.jeepKit.jeep;
+    s.hologram.open(jeep, facts);
+    moveTo(jeep, -150, -330);
+    assert.ok(s.force.active && s.hologram.isOpen, 'open while the jeep floats');
+    setDown();
+    steps(place, 10);
+    assert.equal(s.hologram.isOpen, false, 'the jeep dropped: the panel closes');
+    const slot = byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who);
+    s.hologram.open(slot, facts);
+    moveTo(slot, -100, -300);
+    assert.ok(s.force.active && s.hologram.isOpen, 'open while the crate floats (its held copy)');
+    setDown();
+    steps(place, 10);
+    assert.equal(s.hologram.isOpen, false, 'the crate dropped: the panel closes');
   },
 });

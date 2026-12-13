@@ -1,7 +1,7 @@
-// The station adapts Chicken Planet's flocks: rank-five hens lead up to five young chickens, even when carried.
+// The station adapts Chicken Planet's flocks: rank-five hens lead up to five young chickens, even while the Force holds the leader.
 import { FLOCK_LIMIT, joinsFlock, leadsFlock } from '../../core/chickens.js';
 import { letChickenRoam, penWalkingChicken, returnJeepChicken, takeWalkingChicken } from '../../core/home.js';
-import { escapePoint, inPen } from './solids.js';
+import { inPen } from './solids.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.follow;
@@ -129,24 +129,12 @@ export function createFlock(s, game, rand = Math.random) {
   return {
     update,
     putDown,
-    scare(who) {
-      if (pen.scare(who, player.position)) return;
-      const node = followers.node(who);
-      if (!node) return;
-      const at = node.position;
-      const next = escapePoint(at, player.position, T.shy, p => !s.blockers.blocked(p.x, p.z));
-      followers.sendTo(who, next, null, { pace: T.run, scared: true });
-    },
     take(who) {
       const onGun = s.jeepKit.jeep.hen?.who === who && s.jeepKit.jeep.henSeat && !s.jeepKit.driving && !s.jeepKit.park.busy;
       if (!(followers.has(who) || onGun) || !takeWalkingChicken(save, who, station)) return false;
       followers.remove(who);
       s.jeepKit.settle();
       return true;
-    },
-    release() {
-      const who = save.hands?.who, at = player.position;
-      return leadsFlock(hen(who)) && !inPen(at, layout) && !s.blockers.blocked(at.x, at.z) && putDown(at);
     },
     returnToJeep(at = null) {
       const who = save.hands?.who;

@@ -2,7 +2,8 @@
 // owner's picture: HOLOGRAM along its top, a window with a turning view of the thing (a second camera in the same scene,
 // drawn where the window is, turning by itself; a finger dragged across it turns it by hand), DRAG TO ROTATE, its name, and its facts
 // in framed rows (kit/site/inspect.js). The X (S433), or a tap on the panel (not its window), closes it; a new lock shows the new
-// thing. Words, as the owner picked. The window shows the thing alone on a plain hologram backdrop (S434): its camera sees only the
+// thing; when the Force drops or lets go of the thing it shows, any kind, it closes by itself (a thing only looked at, like a
+// zombie, stays until the X). Words, as the owner picked. The window shows the thing alone on a plain hologram backdrop (S434): its camera sees only the
 // hologram layer, the thing is put on it while shown, and the window is cleared to the backdrop colour before it is drawn.
 import { el, button } from '../../core/ui.js';
 
@@ -24,9 +25,11 @@ function sizeOf(node) {
 }
 
 // ui: the on-screen layer; camera(): the game's camera, which keeps the fingers while the panel is open. held(): optional, what the
-// Force holds now: lifting a thing can swap its model for a held copy, which the view then follows instead.
-export function createHologram({ ui, scene, camera, held: holding = () => null }) {
+// Force holds now: lifting a thing can swap its model for a held copy, which the view then follows instead. grabbed(): optional,
+// what the Force took hold of (the shown thing itself, before any copy).
+export function createHologram({ ui, scene, camera, held: holding = () => null, grabbed = () => null }) {
   let panel = null, view = null, cam = null, node = null, size = null, held = null, restore = null, clear = null, tagged = [];
+  let lifted = false; // (the Force has held the thing shown since it opened)
   // The thing's meshes go on the window's layer too while it is shown (the game camera still sees them), and back after.
   const tag = thing => {
     untag();
@@ -60,6 +63,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null }
     scene.activeCamera = camera();
     cam?.dispose?.();
     panel = view = cam = node = held = restore = clear = null;
+    lifted = false;
     return true;
   };
   const drag = {
@@ -112,6 +116,8 @@ export function createHologram({ ui, scene, camera, held: holding = () => null }
         node = next;
         tag(node);
       }
+      if (holding() === node || grabbed() === node) lifted = true;
+      else if (lifted) return void close(); // (dropped or let go: the panel goes with it)
       if (!held) cam.alpha += HOLO.spin * dtMs;
       const p = node.getAbsolutePosition?.() ?? node.position;
       cam.target.x = p.x + size.off.x; cam.target.y = p.y + size.off.y; cam.target.z = p.z + size.off.z;

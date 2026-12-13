@@ -223,6 +223,7 @@ export function createStationTrailer(scene, s, game) {
     },
     exchange(i) {
       if (s.jeepKit.park.busy) return false;
+      if (!save.hands && state().slots[i]?.who) return false; // (its chickens come out only with the Force, S418)
       return changed(save.hands ? packTrailer(save, station) : unpackTrailer(save, station, i));
     },
     get bend() { return bend; },

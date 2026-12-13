@@ -1,6 +1,7 @@
 // Home: moving things around in your station by hand (S52, S38, S6, S35). The player carries one thing at a time
-// (save.hands): a crate taken out of a ship slot or off the open floor, or a chicken picked up from the pen. Carried
-// things are kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
+// (save.hands): a crate taken out of a ship slot or off the open floor. A chicken is never carried: it is in save.hands only
+// while the Force holds it up (S418), and a save loaded with one there puts it back (chickenOutOfHands). Carried things are
+// kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
 // first (guardrail G19): in a station you are not a member of, you can do nothing. The pen's room is a rule (G10).
 import { RULES } from './rules.js';
 import { chickenIds, put, take, drop, putChicken, takeChicken } from './inventory.js';
@@ -280,6 +281,21 @@ export function intoPen(save, station = homeOf(save)) {
   putChickenAt(chicken(save, held.who), 'pen');
   save.hands = null;
   return true;
+}
+
+// A chicken left in his hands (an old save from when he carried them, or one kept while the Force held it) goes back (S418): the
+// jeep's own to the jeep, any other into his station's pen while it has room, else onto its floor, where it walks home.
+export function chickenOutOfHands(save) {
+  const who = save.hands?.who, hen = who && chicken(save, who), station = homeOf(save);
+  if (!who) return save;
+  save.hands = null;
+  if (!hen) return save;
+  if (who === 'jeep') putChickenAt(hen, 'jeep');
+  else if (station && penHasRoom(station) && !station.pen.includes(who)) {
+    station.pen.push(who);
+    putChickenAt(hen, 'pen');
+  } else if (station) Object.assign(hen, { at: 'station', roam: { station: station.id, x: 0, z: 0 } });
+  return save;
 }
 
 // Throwing away (S79, S28): empties ship slot i or loose crate i on the floor for good. Never a chicken: each one is someone (G9).

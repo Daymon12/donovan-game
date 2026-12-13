@@ -115,18 +115,18 @@ Touching a thing makes it glow.
   with a live turning view of the thing (drag it to turn it by hand), DRAG TO ROTATE, its name and framed rows of facts. A chicken
   shows its rank (stars), job, school and age; a zombie its health bar and danger; anything else (the jeep, the ship, a crate) its
   type and what it can do. Zombies can be locked to look at, never lifted. The window shows the thing alone on a plain dark-blue
-  hologram backdrop. The X at its top right, or a tap on the panel, closes it; a new lock shows the new thing.
+  hologram backdrop. The X at its top right, or a tap on the panel, closes it; when the Force drops or lets go of the thing it shows, whatever it is, it closes by itself (a thing only looked at, like a zombie, stays until the X); a new lock shows the new thing.
 - While the Force holds an object, the scanner lens pulses cyan and a thin blue beam connects it to a blue marker on the object; it fades on release.
 - With empty hands the wrist scanner is equipped by default: press the right thumbstick and aim while moving; a visible target held in aim for 750 ms locks it, and the same finger then holds it remotely: it follows the finger's slide anywhere on the screen, 1:1 and at once, with no top speed, stops when the finger stops; a finger held at the screen's edge keeps pushing it that way like a thumbstick, faster nearer the edge; it lands where it is when the finger lifts. A new touch on the right stick while it floats grips it the same way; a quick still tap turns it. The laser tip immediately becomes thicker and brighter on a lockable object; its ring tightens during lock-on. Moving off the target clears the thick tip and resets the lock; releasing before lock cancels. Arrow keys aim on a keyboard.
 | Thing | Tap | Double tap | Hold |
 |---|---|---|---|
 | Ground | walk there | walk there | walk after the finger; if already moving (or tap then hold), jetpack after the finger |
 | The player | holding something: set it down; else open or shut the backpack | — | jetpack |
-| Chicken | pick it up | — | lift with the Force |
+| Chicken | walk to it (never picks it up) | — | lift with the Force: the only way a chicken moves |
 | Crate | open or shut its contents circles | carry it | lift with the Force |
 | Loose item | pick up (a tool goes into the backpack) | carry | lift with the Force |
-| Ship slot | open or shut, or put in / take out | put in / take out | lift with the Force |
-| Building | its own action (pen: put the chicken in; changing room: next look; workbench: open) | — | lift with the Force |
+| Ship slot | open or shut, or put in / take out (a slot of chickens shakes: they come out with the Force) | put in / take out | lift with the Force |
+| Building | its own action (pen: walk to its gate; changing room: next look; workbench: open) | — | lift with the Force |
 | Tree / rock | chop with the axe / break with the pickaxe (from the backpack) | — | — |
 | Door | open it (goes to that place) | — | — |
 | Ladder | climb to that height | — | upper part: climb fast; lower part: jetpack off |
@@ -208,12 +208,13 @@ Touching a thing makes it glow.
 - **Fences** sit only on a colour edge: wood (1 log), or metal when the fence tool's metal fence is chosen (5 rocks). Gates cost 2 logs (double 4), never next to another gate, open for people, not chickens.
 - **Building** only on dirt. The workbench builds a storage (50 logs, holds 10), an empty crate (5 logs) and the barn (50 logs). The barn builds the pen, school and military (20 logs each) and gives seed bags.
 - **Crops:** chicken hay, planted by dragging a seed bag over dirt, watered from the pen's pail (or by the stream), grows green then gold, cut with the axe into hay for the pen's trough.
-- **Chickens:** the pen has a coop, water and food; hens lay eggs and chicks hatch. Chicks carried to school learn the gate; a schooled chicken wanders inside fences (it runs off where there is none). At the barn it gets a job: farmer (straw hat: does chores) or military (army hat).
+- **Chickens:** the pen has a coop, water and food; hens lay eggs and chicks hatch. A chick let go on the school with the Force learns the gate; a schooled chicken wanders inside fences (it runs off where there is none). A schooled chicken let go on the barn waits at its door and gets a job there: farmer (straw hat: does chores) or military (army hat). A chicken let go on a pen goes in.
 - **Zombies:** four types; they live on the planet and travel (unseen in the trees, drawn in the open); they wander, chase the ship, keep to their area until they discover the yard, and hit buildings (a dock has 200 life, a storage 50). Knocked out, they burst and give nothing.
 
 ### Chickens (everywhere)
 - Every chicken is someone: a name and a rank. It leaves your slots only through a recorded event.
-- Chickens have no jetpacks. Ranks 1–4 run from the Force; a rank-5 leader can be lifted, and its flock chases it.
+- Chickens have no jetpacks. The player never picks up or carries a chicken: every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
+- A save that still has a chicken in his hands puts it back: the jeep's own to the jeep, any other into the station's pen while it has room, else onto the station floor.
 - A rank-5 chicken leads up to five young hens on foot or behind the jeep, and can take the jeep's wheel.
 - The jeep's chicken gunner shoots the nearest target, or the one you tap; it follows you if you walk away and hops back on when you return.
 - While he drives with the chicken on the gun, a finger in the bottom-right corner brings up a stick that takes the gun over: a push points the turret that way and it fires; letting go hands it back and the chicken shoots by itself again. The arrow keys do the same on a PC.

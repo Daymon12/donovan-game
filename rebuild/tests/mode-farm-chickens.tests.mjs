@@ -1,8 +1,8 @@
 // Tests the chickens' life on chicken planet (S316-S318, S320, S321): a pen built from the barn takes care of its chickens as a whole
-// (src/modes/farm/coop.js, set up by src/modes/farm/farmyard.js): a chicken carried to it goes in through its gate; it gets hungry and
+// (src/modes/farm/coop.js, set up by src/modes/farm/farmyard.js): a chicken let go on it with the Force goes in through its gate; it gets hungry and
 // thirsty and eats at the trough and drinks at the pail while they hold any; grown, fed and ready it goes into the coop and lays an
 // egg; the egg hatches into a chick, which stays in the pen and grows up there. The rules are the old farm's (src/chickenfarm.js).
-import { run, assert, visit, touch, steps } from './helpers/farm-world.mjs';
+import { run, assert, visit, touch, steps, forceDrag } from './helpers/farm-world.mjs';
 
 const { lifeStep, wants, pennedIn, insidePen } = await import('../src/modes/farm/coop.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
@@ -50,12 +50,13 @@ run({
     assert.equal(wants({ age: 0.5, eggy: 0.9 }, pen1), null, 'a chick lays no eggs');
     assert.equal(wants({ age: 1, eggy: 0.9 }, { ...pen1, eggs: Array(L.eggs).fill(1) }), null, 'the coop is full');
   },
-  'a tap on the pen with a chicken in his arms walks him to its gate and the chicken goes in (S316, S320)': () => {
-    const world = withPen(), { s } = world, { save } = s;
-    save.chickens.push({ id: 'hen-x', color: 1, xp: 0, age: 1, soldier: false, farmer: false, at: 'hands' });
-    save.hands = { item: 'chicken', count: 1, who: 'hen-x' };
-    s.cargo.refresh();
-    touch(world, 'tap', s.placed.nodes().find(n => n.kind === 'pen'), PEN, 900);
+  'a chicken let go on the pen with the Force goes in through its gate (S316, S320, S418)': () => {
+    const world = withPen(), { s, place } = world, { save } = s;
+    save.chickens.push({ id: 'hen-x', color: 1, xp: 0, age: 1, soldier: false, farmer: false, at: 'station',
+      roam: { station: s.station.id, x: 150, z: -250 } });
+    s.followers.add('hen-x', { x: 150, z: -250 }); // (out on the yard)
+    steps(place, 2);
+    forceDrag(world, s.followers.node('hen-x'), PEN);
     assert.equal(save.hands, null);
     assert.deepEqual(pennedIn(save, pen(s)).map(c => c.id), ['hen-x']);
     assert.ok(s.followers.has('hen-x'), 'she is drawn in the pen');

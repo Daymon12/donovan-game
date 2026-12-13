@@ -1,9 +1,10 @@
-// Chickens' jobs on chicken planet (S323, S324; the chicken group's 'job', core/groups.js): a schooled chicken carried to the barn is
-// given a job there: two white spots show in front of its door, a chicken in an army helmet (military) and one in a straw hat
-// (farmer); a tap on one and the chicken has that job and its hat, and goes back to its pen's ground. A chicken that is not schooled,
-// or has a job already, is refused with a shake. Farmers do the chores for their pen (S323): with the trough low and ripe hay
-// standing they cut it and carry it into the trough; with the pail low they fetch water from the stream; and they carry the pen's
-// chicks to the school, one at a time. createJobs(scene, s, game, coop) gives { offer(barn), choices(), choose(job), close }.
+// Chickens' jobs on chicken planet (S323, S324; the chicken group's 'job', core/groups.js): a schooled chicken let go on the barn
+// with the Force (S418) is set down at its door and given a job there: two white spots show in front of its door, a chicken in an
+// army helmet (military) and one in a straw hat (farmer); a tap on one and the chicken has that job and its hat, and goes back to
+// its pen's ground. A chicken that is not schooled, or has a job already, is refused with a shake. Farmers do the chores for their
+// pen (S323): with the trough low and ripe hay standing they cut it and carry it into the trough; with the pail low they fetch water
+// from the stream; and they carry the pen's chicks to the school, one at a time. createJobs(scene, s, game, coop) gives {
+// take(barn), choices(), choose(job), close }.
 import { modelRoot } from '../../kit/paint.js';
 import { makePad } from '../../kit/pad.js';
 import { makeHen } from '../../kit/hen.js';
@@ -20,35 +21,37 @@ export const JOBS = Object.freeze({ military: 'soldier', farmer: 'farmer' }); //
 
 export function createJobs(scene, s, game, coop) {
   const { save, station, followers } = s;
-  let pads = [], barn = null;
-  const close = () => { pads.forEach(p => p.dispose()); pads = []; barn = null; };
+  let pads = [], waiting = null;
+  const close = () => { pads.forEach(p => p.dispose()); pads = []; waiting = null; };
   const held = () => save.chickens.find(c => c.id === save.hands?.who) ?? null;
+  const showPads = (at, c) => Object.keys(JOBS).map((job, i) => {
+    const pad = modelRoot('job-spot', scene), spot = outOfFrame(at, (i - 0.5) * J.gap, -SHAPES.barn.d / 2 - J.out);
+    makePad(scene, pad, J.pad);
+    pad.position.set(spot.x, 0, spot.z);
+    const model = Object.assign(makeHen(scene, { color: c.color, age: 1, [JOBS[job]]: true }), { kind: null, parent: pad });
+    model.scaling.setAll(J.model);
+    model.rotation.y = (at.turn ?? 0) + Math.PI;
+    return Object.assign(pad, { kind: 'job', job });
+  });
   const api = {
     choices: () => pads,
-    // The chicken he carries, schooled and with no job yet, is offered its jobs in front of barn's door (S324): true when shown.
-    offer(at) {
-      const c = held();
+    // The chicken the Force holds, schooled and with no job yet, is set down at barn's door and offered its jobs there (S324,
+    // S418): true when it was. One not schooled, or with a job, is refused (it shakes and goes back where it was lifted from).
+    take(at) {
+      const c = held(), door = outOfFrame(at, 0, -SHAPES.barn.d / 2 - 14);
+      if (!c?.schooled || c.soldier || c.farmer || !letChickenRoam(save, door, { station })) return false;
       close();
-      if (!c?.schooled || c.soldier || c.farmer) return false;
-      barn = at;
-      pads = Object.keys(JOBS).map((job, i) => {
-        const pad = modelRoot('job-spot', scene), spot = outOfFrame(at, (i - 0.5) * J.gap, -SHAPES.barn.d / 2 - J.out);
-        makePad(scene, pad, J.pad);
-        pad.position.set(spot.x, 0, spot.z);
-        const model = Object.assign(makeHen(scene, { color: c.color, age: 1, [JOBS[job]]: true }), { kind: null, parent: pad });
-        model.scaling.setAll(J.model);
-        model.rotation.y = (at.turn ?? 0) + Math.PI;
-        return Object.assign(pad, { kind: 'job', job });
-      });
+      followers.add(c.id, door);
+      waiting = c.id;
+      pads = showPads(at, c);
       return true;
     },
-    // The chicken he carries takes this job and its hat, and is set down at the barn's door (S323, S324).
+    // The chicken waiting at the barn takes this job and its hat (S323, S324).
     choose(job) {
-      const c = held(), door = barn && outOfFrame(barn, 0, -SHAPES.barn.d / 2 - 14);
-      if (!c || !door || !letChickenRoam(save, door, { station })) return false;
+      const c = save.chickens.find(h => h.id === waiting);
+      if (!c?.roam) return false;
       c[JOBS[job]] = true;
       if (c.home && coop.pens().some(p => p.id === c.home)) c.roam.pen = c.home;
-      followers.add(c.id, door);
       close();
       game.sound?.cluck?.();
       game.keep();

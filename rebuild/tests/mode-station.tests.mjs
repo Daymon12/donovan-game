@@ -61,21 +61,24 @@ run({
     assert.equal(save.hands, null);
     assert.equal(save.ship.slots.filter(x => x?.item === 'rock').length, 1);
   },
-  'chickens: from the ship into the pen, where they walk home; pick one up and put it back': () => {
-    const { s, save, tap, byKind } = enter();
+  'chickens: from the ship into the pen with the Force, where they walk home; lifted again and let go on the floor (S418)': () => {
+    const { s, save, gesture, moveTo, setDown, byKind } = enter();
     const who = save.ship.slots.find(x => x?.who).who, i = save.ship.slots.findIndex(x => x?.who === who);
-    tap(byKind('slot').find(n => n.slot === i));
+    gesture('hold', byKind('slot').find(n => n.slot === i));
     assert.equal(save.hands.who, who);
-    tap(byKind('pen')[0], { x: TUNING.pen.x, z: TUNING.pen.z });
+    moveTo(byKind('held')[0], TUNING.pen.x, TUNING.pen.z);
+    setDown();
     assert.deepEqual(home.homeOf(save).pen, [who]);
     assert.equal(save.chickens.find(c => c.id === who).at, 'pen');
     const hen = byKind('chicken').find(n => n.who === who);
     const { x, z, width, depth } = TUNING.pen;
     assert.ok(Math.abs(hen.position.x - x) <= width / 2 && Math.abs(hen.position.z - z) <= depth / 2, 'the hen is inside the fence');
-    tap(hen);
+    gesture('hold', hen);
     assert.equal(save.hands.who, who);
-    tap({ position: { x: 0, z: 0 } }, { x: 0, z: 0 });
-    assert.deepEqual(home.homeOf(save).pen, [who], 'put down on the floor, it goes home to the pen');
+    moveTo(byKind('held')[0], 0, -300);
+    setDown();
+    assert.equal(save.hands, null, 'let go on the floor');
+    assert.equal(save.chickens.find(c => c.id === who).at, 'station', 'it walks about the floor');
   },
   'the pen holds five chickens; a crate never goes in the pen and a chicken is never set down as a crate': () => {
     const save = newSave(), here = home.homeOf(save);
@@ -426,19 +429,24 @@ run({
     assert.equal(blockers.blocked(gateway.x, gateway.z), false, 'and open when it has slid apart');
     assert.equal(blockers.blocked(TUNING.room.width, 0, 500), true, 'the walls are the edge of the room');
   },
-  'the player cannot walk through the ship or the pen fence, and goes through the pen gap to a chicken in the pen (S104)': () => {
-    const { s, save, tap, byKind } = enter();
+  'the player cannot walk through the ship or the pen fence (S104)': () => {
+    const { s, tap } = enter();
     tap({ position: { x: TUNING.ship.x - 200, z: TUNING.ship.z } }, { x: TUNING.ship.x - 200, z: TUNING.ship.z });
     tap({ position: { x: TUNING.ship.x, z: TUNING.ship.z } }, { x: TUNING.ship.x, z: TUNING.ship.z });
     assert.ok(s.player.position.x < TUNING.ship.x - 37, 'stopped at the ship');
     assert.deepEqual(penRoute({ x: 0, z: 0 }, { x: TUNING.pen.x, z: TUNING.pen.z }).length, 2, 'two waypoints through the gap');
     assert.deepEqual(penRoute({ x: 0, z: 0 }, { x: 10, z: 10 }), [], 'none when both are outside');
+  },
+  'from the open floor he walks through the pen gap up to a chicken in the pen, and leaves it there (S104, S418)': () => {
+    const { s, save, tap, byKind } = enter();
     const who = save.ship.slots.find(x => x?.who)?.who;
-    tap(byKind('slot').find(n => save.ship.slots[n.slot]?.who === who));
-    tap(byKind('pen')[0], { x: TUNING.pen.x, z: TUNING.pen.z });
+    assert.ok(home.fromShip(save, save.ship.slots.findIndex(x => x?.who === who)) && home.intoPen(save));
+    s.pen.sync(home.homeOf(save).pen); // (it appears inside the pen)
     const hen = byKind('chicken').find(n => n.who === who);
     tap(hen);
-    assert.equal(save.hands.who, who, 'walked round to the gap, in, and picked the chicken up');
+    const pen = s.layout.box('pen'), p = s.player.position;
+    assert.ok(Math.abs(p.x - pen.x) < pen.w / 2 && Math.abs(p.z - pen.z) < pen.d / 2, 'walked round to the gap and into the pen, up to it');
+    assert.equal(save.hands, null, 'and left it there (S418)');
     tap(byKind('slot')[0]);
     assert.ok(s.player.position.x > TUNING.pen.x + TUNING.pen.width / 2 - 100, 'and out through the gap again');
   },

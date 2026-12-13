@@ -1,8 +1,8 @@
-// Tests school and fences on chicken planet (S321, S322): a chick carried to the school goes in, studies a while and comes out
+// Tests school and fences on chicken planet (S321, S322): a chick let go on the school with the Force (S418) goes in, studies a while and comes out
 // schooled (src/modes/farm/coop.js); a schooled chicken walks out of its pen through the gate, wanders the ground the fences hold and
 // never crosses a fence (src/modes/farm/fenced.js), and walks back in through the gate to eat; where the gate opens onto ground no
 // fence goes round, it runs off.
-import { run, assert, visit, touch, steps } from './helpers/farm-world.mjs';
+import { run, assert, visit, touch, steps, forceDrag } from './helpers/farm-world.mjs';
 
 const { placedOf, fencesOf } = await import('../src/core/storage.js');
 const { fencedGround, fenceEdges } = await import('../src/modes/farm/fenced.js');
@@ -45,16 +45,15 @@ run({
     assert.equal(fenceEdges(grid, fences).size, 12);
     assert.equal(fencedGround(grid, fences.slice(1), { i: 4, j: 4 }).enclosed, false, 'a gap: open');
   },
-  'a chick carried to the school goes in, studies a while and comes out schooled; it never leaves the pen before (S321)': () => {
+  'a chick let go on the school with the Force goes in, studies a while and comes out schooled; never out of the pen before (S321, S418)': () => {
     const w = world({ hen: { age: 0.3 } }), { s, place } = w;
     for (let i = 0; i < 10; i++) {
       steps(place, 100);
       assert.ok(insidePen(PEN, where(s)), 'a chick stays in the pen');
     }
-    touch(w, 'tap', s.followers.node('hen-1'), where(s), 900);
-    assert.equal(s.save.hands?.who, 'hen-1');
-    touch(w, 'tap', s.placed.nodes().find(n => n.kind === 'school'), SCHOOL, 10);
-    for (let i = 0; i < 100 && s.save.hands; i++) steps(place, 10); // (he walks to its door)
+    touch(w, 'tap', s.followers.node('hen-1'), where(s), 300);
+    assert.equal(s.save.hands, null, 'a tap never picks a chicken up');
+    forceDrag(w, s.followers.node('hen-1'), SCHOOL);
     assert.equal(s.save.hands, null);
     assert.ok(hen(s).roam.inside, 'inside the school');
     assert.equal(s.followers.has('hen-1'), false, 'not seen while it studies');

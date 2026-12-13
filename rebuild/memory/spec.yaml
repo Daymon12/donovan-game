@@ -1252,16 +1252,6 @@ ideas:
     want: "A vehicle moves only when he drives it or the Force carries it: it never drives itself to a parking spot"
     questions: none
     seen_when: "Get out of the jeep or tractor away from a parking spot and it stays where it stopped"
-  - id: S418
-    said: "Im going to get rid of the carrying the chickens, moving the animals will be the force and thats it"
-    date: 2026-12-11
-    area: chickens
-    kind: change
-    status: planned
-    step: R6
-    want: "He no longer picks up or carries chickens; every animal is moved only with the Force"
-    questions: none
-    seen_when: "A tap on a chicken does not pick it up; a long press lifts it with the Force and drops it where you let go"
   - id: S415
     said: "i will be building turrents and the bridges and other buildings. Should we set a rule when building new objects that they need to have whatever you are talking about with the dock thinking it needs to be on ground zero but its not"
     date: 2026-12-11

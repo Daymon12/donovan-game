@@ -5,7 +5,7 @@ import { makeHen } from '../hen.js';
 import { createWalker } from '../walker.js';
 import { TUNING } from './tuning.js';
 import { createLayout } from './layout.js';
-import { escapePoint, inPen } from './solids.js';
+import { inPen } from './solids.js';
 
 // A spot inside the fence, away from the rails, wherever the pen stands and however it is turned (layout.js, S122).
 // rand: a number from 0 to 1 (Math.random in play, fixed in tests).
@@ -28,16 +28,6 @@ export function createPen(scene, chickens, { rand = Math.random, layout = create
     wander(hen);
   };
   return {
-    scare(who, from) {
-      const hen = hens.get(who);
-      if (!hen) return false;
-      const safe = p => [-16, 16].every(d => inPen({ x: p.x + d, z: p.z + d }, layout));
-      const goal = escapePoint(hen.node.position, from, TUNING.follow.shy, safe) ?? spotInPen(rand, layout);
-      hen.scared = true;
-      hen.pace.speed = TUNING.follow.run;
-      hen.walker.goTo(goal, () => rest(hen));
-      return true;
-    },
     sync(ids, from = spotInPen(rand, layout)) {
       for (const [who, hen] of hens) if (!ids.includes(who)) { hen.node.dispose(); hens.delete(who); }
       for (const who of ids) if (!hens.has(who)) add(who, from);

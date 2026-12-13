@@ -1,14 +1,15 @@
 // Tests chickens' jobs on chicken planet (S323, S324; the chicken group in src/core/groups.js, src/modes/farm/jobs.js): a schooled
-// chicken carried to the barn is offered two jobs on spots in front of its door (military and farmer), a tap gives it that job and its
+// chicken let go on the barn with the Force (S418) is offered two jobs on spots in front of its door (military and farmer), a tap gives it that job and its
 // hat; an unschooled one is refused; and a farmer does its pen's chores: hay cut into the trough, water fetched from the stream, chicks
 // carried to the school.
-import { run, assert, visit, touch, steps } from './helpers/farm-world.mjs';
+import { run, assert, visit, touch, steps, forceDrag } from './helpers/farm-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 
 const { placedOf } = await import('../src/core/storage.js');
 const { cropsOf, plant, water, grow, CROPS } = await import('../src/core/crops.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
 const { roundPen, insidePen } = await import('../src/modes/farm/coop.js');
+const { atBarnDoor } = await import('../src/modes/farm/jobs.js');
 const L = TUNING.life;
 
 const PEN = { id: 'pen-1', kind: 'pen', x: -200, z: 20, turn: 0 };
@@ -26,14 +27,13 @@ function world({ pen = {}, hens = [chicken('hen-1', { schooled: true })], school
 }
 const hen = (s, id = 'hen-1') => s.save.chickens.find(c => c.id === id);
 const node = (s, kind) => s.placed.nodes().find(n => n.kind === kind);
-// He picks up hen-1 and carries it to the barn.
+// A tap on hen-1 never picks it up (S418); he lifts it with the Force and lets go on the barn.
 function toBarn(w) {
   const { s, place } = w;
   steps(place, 2);
-  touch(w, 'tap', s.followers.node('hen-1'), s.followers.node('hen-1').position, 900);
-  assert.equal(s.save.hands?.who, 'hen-1', 'in his arms');
-  touch(w, 'tap', node(s, 'barn'), BARN, 10);
-  for (let i = 0; i < 100 && !s.farmyard.jobs.choices().length; i++) steps(place, 10);
+  touch(w, 'tap', s.followers.node('hen-1'), s.followers.node('hen-1').position, 300);
+  assert.equal(s.save.hands, null, 'a tap never picks a chicken up');
+  forceDrag(w, s.followers.node('hen-1'), BARN);
 }
 
 run({
@@ -41,9 +41,11 @@ run({
     assert.deepEqual(membersOf('chicken'), ['chicken']);
     for (const kind of membersOf('chicken')) for (const standard of ['grow', 'school', 'job']) assert.ok(can(kind, standard), standard);
   },
-  'a schooled chicken carried to the barn is offered military and farmer; a tap and it is a farmer in a straw hat (S324)': () => {
+  'a schooled chicken let go on the barn with the Force is offered military and farmer; a tap and it is a farmer (S324, S418)': () => {
     const w = world(), { s } = w;
     toBarn(w);
+    assert.equal(s.save.hands, null, 'set down at the barn door');
+    assert.ok(atBarnDoor(BARN, s.followers.node('hen-1').position), 'waiting in front of the door');
     const pads = s.farmyard.jobs.choices();
     assert.deepEqual(pads.map(p => p.job), ['military', 'farmer']);
     assert.ok(pads.every(p => p.position.z < BARN.z - 45), 'in front of the barn door');
@@ -51,7 +53,6 @@ run({
     touch(w, 'tap', pads[1], pads[1].position, 10);
     assert.equal(hen(s).farmer, true);
     assert.equal(hen(s).soldier, false);
-    assert.equal(s.save.hands, null, 'set down');
     assert.equal(hen(s).roam.pen, PEN.id, 'its pen is still its home');
     assert.ok(s.followers.has('hen-1'));
     assert.equal(s.farmyard.jobs.choices().length, 0);
@@ -64,7 +65,7 @@ run({
     const v = world({ hens: [chicken('hen-1', { schooled: false })] });
     toBarn(v);
     assert.equal(v.s.farmyard.jobs.choices().length, 0);
-    assert.equal(v.s.save.hands?.who, 'hen-1', 'still in his arms');
+    assert.ok(v.s.force.active && v.s.save.hands?.who === 'hen-1', 'refused: it shakes and still floats');
   },
   'a farmer with its pen’s pail low fetches water from the stream (S323)': () => {
     const { s, place } = world({ pen: { water: 2 }, hens: [chicken('hen-1', { schooled: true, farmer: true })] });

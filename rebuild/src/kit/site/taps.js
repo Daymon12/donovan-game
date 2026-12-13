@@ -1,15 +1,14 @@
 // What each gesture does in the station (guardrail G25): tap a thing to walk over and act on it, and every move goes
 // through core/home.js and is saved at once. Tap the ship with empty hands to climb in, tap anywhere to climb out
-// (S51). Hold a crate or a chicken and the force lifts it to drag or place. A move that
+// (S51). Hold a crate or a chicken and the force lifts it to drag or place; a chicken moves only that way (S418). A move that
 // cannot happen shakes the thing that refused it (feel.js). Press and hold the floor and the jetpack follows the finger
 // (S101, the kit's one way, the same in every place). A tap on him sets down what he holds (S235), or with empty hands
 // opens his backpack (S236, S364). Flying, a long press on the ship opens its circles (S293, ship-rings.js), and a tap on an enemy (any kind in the
 // enemy group) has the ship's turret shoot that one (S295).
 import { addTouch } from '../controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
-import { fromShip, intoShip, fromPen, intoPen, fromFloor, nextSkin } from '../../core/home.js';
-import { inPen, penRoute, standBy } from './solids.js';
-import { leadsFlock } from '../../core/chickens.js';
+import { fromShip, intoShip, fromFloor, nextSkin } from '../../core/home.js';
+import { penRoute, standBy } from './solids.js';
 import { dropHeld, groundToBackpack } from '../../core/tools.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { stationSignals } from './touch.js';
@@ -65,19 +64,10 @@ function helpers(game, s, walker) {
   return { done, go, climb };
 }
 
-function addCarryTaps({ on, save, s, walker, done, walk, toPen, sound }) {
-  const leaderHeld = () => leadsFlock(save.chickens.find(c => c.id === save.hands?.who));
-  const putLeaderDown = () => {
-    if (!leaderHeld() || s.force.active || walker.climbing) return false;
-    walker.stop();
-    const ok = inPen(s.player.position, s.layout) ? intoPen(save, s.station) : s.flock.release();
-    if (ok) sound.cluck?.();
-    done(ok, s.rooms.pen);
-    return true;
-  };
-  // Whatever else he holds is set down at his feet, a tool into his backpack while it has room (S235).
+function addCarryTaps({ on, save, s, walker, done, walk }) {
+  // Whatever he holds is set down at his feet, a tool into his backpack while it has room (S235). A chicken is never in his
+  // hands: chickens move only with the Force (S418).
   const putDown = () => {
-    if (putLeaderDown()) return true;
     if (!save.hands || s.force.active || walker.climbing) return false;
     walker.stop();
     const p = s.player.position, turn = s.player.rotation.y, d = TUNING.hands.drop;
@@ -85,7 +75,7 @@ function addCarryTaps({ on, save, s, walker, done, walk, toPen, sound }) {
     return true;
   };
   on('held', { tap: putDown });
-  return { putLeaderDown: putDown, floorTap: point => save.hands?.who && (!leaderHeld() || inPen(point, s.layout)) ? toPen(point) : walk(point) };
+  return { putLeaderDown: putDown, floorTap: point => walk(point) };
 }
 
 function nearThings(s, point) {
@@ -102,10 +92,13 @@ const floorPoint = (scene, x, y) => {
   return hit?.hit ? hit.pickedPoint : null;
 };
 
-function addChickenTaps({ on, s, go, save, sound, force }) {
+// A tap on a chicken walks him over to it (a penned one: to its pen's gate); it never picks it up. Only the Force moves a chicken (S418).
+function addChickenTaps({ on, s, walk, force }) {
   on('chicken', {
-    tap: ({ node }) => go(node === s.jeepKit.jeep.hen ? s.jeepKit.jeep : s.standFor?.(node) ?? node, // (a place's pen: from its gate)
-      () => heard(s.flock.take(node.who) || fromPen(save, node.who, s.station), () => sound.bawk?.(0.25, 1.2)), node),
+    tap: ({ node }) => {
+      const jeep = s.jeepKit.jeep, at = node === jeep.hen ? jeep.position : s.standFor?.(node) ?? node.position;
+      return walk({ x: at.x, z: at.z });
+    },
     hold: ({ node, gesture }) => force.begin({ kind: 'chicken', node }, gesture),
   });
 }
@@ -131,8 +124,10 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
   const { lists, save } = game, here = s.station;
   const lift = ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture);
   const toggle = ({ node }) => s.inspection.toggle(node);
-  const slot = ({ node }) => go(s.layout.slotStand(node.slot, save.ship.slots.length, TUNING.slots.stand),
-    () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)), save.hands ? s.ship : node, true);
+  // A slot of chickens: they leave it only with the Force (S418), so a tap or double tap on it with empty hands shakes it.
+  const henSlot = node => !save.hands && !!save.ship.slots[node.slot]?.who;
+  const slot = ({ node }) => (henSlot(node) ? void s.feel.shake(node) : go(s.layout.slotStand(node.slot, save.ship.slots.length, TUNING.slots.stand),
+    () => (save.hands ? intoShip(save, lists, here) : fromShip(save, node.slot, here)), save.hands ? s.ship : node, true));
   on('slot', {
     tap: target => save.ship.slots[target.node.slot] && !save.ship.slots[target.node.slot].who ? toggle(target) : slot(target),
     doubleTap: slot,
@@ -202,14 +197,13 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       return action?.(target);
   };
   const on = (kind, { tap, doubleTap, ...rest }) => actions.on(kind, { ...rest, tap: route(kind, tap), doubleTap: doubleTap && route(kind, doubleTap) });
-  const toPen = point => go(point, () => heard(intoPen(save, here), () => sound.cluck?.()), s.rooms.pen);
   const walk = point => s.jeepKit.pilot.goTo(point, null, penRoute(s.player.position, point, s.layout));
-  const { floorTap, putLeaderDown } = addCarryTaps({ on, save, s, walker, done, walk, toPen, sound });
+  const { floorTap, putLeaderDown } = addCarryTaps({ on, save, s, walker, done, walk });
   // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
   on('ground', { tap: target => !scaffoldControls?.nearLadderTap(target) && floorTap(target.point) });
   on('pen', {
-    tap: ({ point }) => (save.hands?.who ? toPen(point) : walk(point)),
+    tap: ({ point }) => walk(point),
     hold: ({ gesture }) => lifting('pen')({ gesture }), // (a long press on the pen's fence or floor lifts the pen, S122)
   });
   on('ship', {
@@ -231,7 +225,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   });
   on('ramp', { tap: () => s.loading.door({ withoutJeep: s.jeepKit.driving }) });
   addCargoTaps({ on, game, s, go, sound, force });
-  addChickenTaps({ on, s, go, save, sound, force });
+  addChickenTaps({ on, s, walk, force });
   addTrailerTaps({ on, go, s, save, force });
   on('parking-pad', { tap: ({ node }) => s.parkingPads.tap(node), hold: ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture) });
   // A tap on him (S364): with something in his hands he sets it down; with nothing, it opens or shuts his backpack (S236, once a long

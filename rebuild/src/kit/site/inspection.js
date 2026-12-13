@@ -206,7 +206,7 @@ export function createInspection(scene, s, lists) {
       const circle = circles[index];
       const origin = { ...source, box: opened };
       if (circle.hen) {
-        if (force) { s.feel.shake(circle.hen); return null; }
+        if (!force) { s.feel.shake(circle.hen); return null; } // (a chicken comes out only with the Force, S418)
         if (!unpackTrailer(save, station, source.index, circle.hen.who)) return null;
       } else if (!takeBoxItem(save, origin, station)) return null;
       contents[index] = null;

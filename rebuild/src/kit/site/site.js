@@ -152,7 +152,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   // The hologram panel (S430): what the scanner locks on, if anything can say what it is (a chicken here; a place adds its own).
   s.inspectors = [node => chickenOf(s, node)];
-  s.hologram = ui ? createHologram({ ui, scene, camera: () => follow.camera, held: () => s.player.forceTarget }) : null;
+  s.hologram = ui ? createHologram({ ui, scene, camera: () => follow.camera, held: () => s.player.forceTarget,
+    grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
   s.scannerStick = createSiteScanner(scene, s, s.forceStick);
   // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).

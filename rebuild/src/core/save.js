@@ -7,6 +7,7 @@ import { fromLegacy, isLegacyKey } from './legacy.js';
 import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 import { chickenIds } from './inventory.js';
 import { withTractor } from './tractor.js';
+import { chickenOutOfHands } from './home.js';
 
 export const SAVE_KEY = 'rebuild-save';
 export const VERSION = 11;
@@ -133,7 +134,7 @@ function legacyKeys(storage) {
 // The save on this device: the rebuild's own, upgraded; or a new one built from the old game's saves.
 export function load(lists, storage = globalThis.localStorage) {
   const raw = storage.getItem(SAVE_KEY);
-  if (raw) return upgrade(JSON.parse(raw));
+  if (raw) return chickenOutOfHands(upgrade(JSON.parse(raw))); // (chickens move only with the Force, S418)
   const save = upgrade(fromLegacy(legacyKeys(storage), lists));
   write(save, storage);
   return save;
