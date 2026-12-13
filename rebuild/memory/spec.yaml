@@ -1208,6 +1208,13 @@ ideas:
     kind: change
     status: raw
     note: "No pit: the spawning area is flat ground marked with a grid, with floor to walk all the way round it, and a scaffold catwalk all round it, backed against the walls. Replaces the pit of S454 and S456 (the screens' second view shows this grid)"
+  - id: S458
+    said: "the back is against the wall. and the scaffolding is on the left right and front side. have two ways to get up."
+    date: 2026-12-13
+    area: station
+    kind: change
+    status: raw
+    note: "The gridded area's back is against the back wall; the scaffold runs on its left, right and front only, with two ladders up (refines S457)"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
