@@ -1215,6 +1215,13 @@ ideas:
     kind: change
     status: raw
     note: "The gridded area's back is against the back wall; the scaffold runs on its left, right and front only, with two ladders up (refines S457)"
+  - id: S459
+    said: "the glass is on the first level. the scaffolding wraps around the wouside. with ladders on the outside. think spectator on top. glass to prevent the stuff from going out."
+    date: 2026-12-13
+    area: station
+    kind: change
+    status: raw
+    note: "Glass walls on the ground level round the gridded area keep what is let loose in it from getting out; the scaffold sits on top and wraps round the outside, a spectators' deck looking down in, with its ladders on the outside (refines S457, S458; the safe room's floor-to-ceiling glass is gone)"
   - id: S455
     said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
     date: 2026-12-13
