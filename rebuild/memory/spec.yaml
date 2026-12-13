@@ -1168,6 +1168,41 @@ ideas:
     kind: feature
     status: raw
     note: "The pit can be set up like a whole farm (trees, fences, all of it) and capsulized; the capsule goes on the ship and on a planet the Force places the whole layout at once"
+  - id: S441
+    said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "A scanned thing can become a capsule, an inventory item: a pill shape standing upright and floating; anything, up to a whole city if it fits the pit; moved with the Force to the ship, a person slot, or any free slot; anything on a planet can be capsulized"
+  - id: S442
+    said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
+    date: 2026-12-13
+    area: station
+    kind: feature
+    status: raw
+    note: "Capsules start research at the space station, with more tools joining the research over time; research makes chickens smarter; chickens are easier to research than zombies"
+  - id: S443
+    said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Some things cannot be scanned, like boss zombies"
+  - id: S444
+    said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "A scan takes 30 seconds; once scanned it shows in the hologram panel, which offers exit or capsulize"
+  - id: S445
+    said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
+    date: 2026-12-13
+    area: whole-game
+    kind: feature
+    status: raw
+    note: "Things can destroy capsules, and a destroyed capsule becomes what it was before"
   - id: S416
     said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
     date: 2026-12-11
