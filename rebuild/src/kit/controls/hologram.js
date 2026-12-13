@@ -36,7 +36,22 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
   let lifted = false; // (the Force has held the thing shown since it opened)
   let bar = null, fill = null; // (SCANNING and its bar, while a scan goes on)
   let big = false; // (it opens small, S467; a tap on it grows it to the full panel, another shrinks it)
-  const shape = () => { if (panel) panel.className = big ? 'holo' : 'holo small'; };
+  let corner = null; // (the X at its top right; while the Force holds the thing it is the check that sets it down, S477)
+  const holdingNow = () => lifted && !!api.held;
+  const shape = () => {
+    if (!panel) return;
+    panel.className = `holo${big ? '' : ' small'}${lifted ? ' holding' : ''}`;
+    setText(corner, holdingNow() ? '✓' : '✕');
+    corner.className = `btn holo-close${holdingNow() ? ' holo-check' : ''}`;
+  };
+  // While the Force holds the thing shown (S477): rotate left and right beside its window.
+  const turnButtons = () => {
+    const h = api.held;
+    if (!h) return { left: [], right: [] };
+    return { left: [button('⟲', () => h.left(), { class: 'holo-turn holo-turn-left' })],
+      right: [button('⟳', () => h.right(), { class: 'holo-turn holo-turn-right' })] };
+  };
+  const pressCorner = () => (holdingNow() ? api.held.check() : close());
   // The thing's meshes go on the window's layer too while it is shown (the game camera still sees them), and back after.
   const tag = thing => {
     untag();
@@ -97,8 +112,11 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
       const rows = facts.rows.map(([label, value]) => el('div', { class: 'holo-row' }, text('holo-label', label), text('holo-value', value)));
       const stop = e => e.stopPropagation?.();
       big = false;
+      const hb = turnButtons();
+      corner = button('✕', pressCorner, { class: 'holo-close' });
       panel = el('div', { class: 'holo small', on: { pointerdown: stop, pointerup: e => { stop(e); if (!held) { big = !big; shape(); } } } },
-        el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM'), button('✕', close, { class: 'holo-close' })), view,
+        el('div', { class: 'holo-head' }, text('holo-name', 'HOLOGRAM'), corner),
+        el('div', { class: 'holo-stage' }, ...hb.left, view, ...hb.right),
         text('holo-hint', 'DRAG TO ROTATE'),
         ...(success ? [text('holo-success', 'SUCCESS')] : []), text('holo-title', facts.title), ...rows,
         ...(capsulize ? [el('div', { class: 'holo-choices' }, button('EXIT', close, { class: 'holo-exit' }),
@@ -133,7 +151,10 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
     get scanBar() { return bar; },
     // Where it sits (S470): { small, big } boxes in shares of the screen ({ l, t, r, b }); null keeps the page's own place.
     boxes: () => null,
+    // What the held buttons do (S477): { left(), right(), check() }, check being the X turned into a check. Set by the place.
+    held: null,
     get big() { return big; },
+    get holding() { return !!panel && lifted; },
     // Each frame: it turns by itself (not while dragged), follows the thing, keeps to its box and the window.
     update(dtMs) {
       if (!panel) return;
@@ -146,8 +167,8 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
         node = next;
         tag(node);
       }
-      if (holding() === node || grabbed() === node) lifted = true;
-      else if (lifted) return void close(); // (dropped or let go: the panel goes with it)
+      if ((holding() === node || grabbed() === node) && !lifted) { lifted = true; shape(); } // (its held buttons show, S477)
+      else if (lifted && holding() !== node && grabbed() !== node) return void close(); // (dropped or let go: the panel goes with it)
       if (!held) cam.alpha += HOLO.spin * dtMs;
       const p = node.getAbsolutePosition?.() ?? node.position;
       cam.target.x = p.x + size.off.x; cam.target.y = p.y + size.off.y; cam.target.z = p.z + size.off.z;

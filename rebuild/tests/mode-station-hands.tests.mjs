@@ -72,8 +72,14 @@ run({
     assert.equal(save.controls.zooms.foot, foot, 'on foot again: its own back');
     s.climbInto(true);
     steps(place, 2);
+    assert.ok(s.flight.height < 0.02, 'parked: the bar is at the bottom (S472)');
+    s.flight.takeOff?.();
+    s.flight.goTo({ x: 0, z: -300 });
+    steps(place, 400);
     const low = s.flight.height;
+    assert.ok(low > 0, 'flying: up it goes');
     s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
+    steps(place, 400);
     assert.ok(s.flight.height > low, 'the strip raises the ship');
     assert.equal(save.controls.zooms.ship, undefined, 'and does not zoom');
     s.hands.flipShipStrip();

@@ -7,7 +7,10 @@ export const TUNING = Object.freeze({ distance: 900, closest: 250, farthest: 150
 const TILT_MS = 320;
 // height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given. The view
 // moves only when a pinch zooms it (the zoom by itself is gone, owner 2026-12-13).
-export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0, tilt = () => tuning.beta } = {}) {
+// frame(): a point to keep in view with him, or null (what the Force holds, S475): zoomed in, the view pulls back far enough to show
+// it, and comes back in when it is gone; the zoom kept is not changed.
+export const FRAME = 1.8;
+export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, frame = () => null } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
@@ -51,7 +54,9 @@ export function makeFollowCamera(scene, target, { tuning = TUNING, height = () =
       return farthest > near ? (farthest - camera.radius) / (farthest - near) : 1;
     },
     update(dtMs) {
-      camera.radius += (want - camera.radius) * Math.min(1, ease * dtMs);
+      const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
+      const goal = Math.min(farthest, Math.max(want, reach)); // (zoom extents: him and what he holds, S475)
+      camera.radius += (goal - camera.radius) * Math.min(1, ease * dtMs);
       const nextTilt = tilt();
       if (nextTilt !== tiltTo) {
         tiltFrom = camera.beta;

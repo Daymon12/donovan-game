@@ -368,3 +368,9 @@ html, body {
   pointer-events: auto; }
 .zoom-emblem.lit { background: #f07a1a; box-shadow: 0 0 12px #f07a1a; }
 .zoom-emblem.hide { display: none; }
+/* While the Force holds the thing shown (S477): rotate left and right beside its window, and its X is the check that sets it down. */
+.holo-stage { display: flex; align-items: center; gap: 8px; }
+.holo-stage .holo-view { flex: 1; }
+.holo-turn { display: none; border-radius: 12px; border: 2px solid #35d4ff; background: #0b3a5c; color: #e8fbff; font-weight: 800; }
+.holo.holding .holo-turn { display: block; width: 46px; height: 64px; font-size: 26px; }
+.holo-close.holo-check { background: #1f8f4e; border-color: #7dffb0; font-size: 26px; }

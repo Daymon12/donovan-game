@@ -14,6 +14,7 @@ export function visit(save = rigAboard(newSave())) { // (he brings the jeep and 
   const scene = new BABYLON.Scene({}), place = farm.make(), kept = [], ui = document.createElement('div');
   const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
   place.enter({ scene, canvas: {}, ui, game, cleanup: () => {} });
+  place.parts.dropOnRelease = true; // (the tests of setting down let go to set down, as before the hologram's check, S477)
   steps(place, 3000); // (out of light speed and flying: he lands at the dock to walk about)
   const s = place.parts;
   for (let i = 0; i < 3000 && s.flight.state !== 'docked'; i++) {

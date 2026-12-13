@@ -8,6 +8,12 @@ import { trailerOf } from '../../core/trailer.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
 
+// The hologram panel for node (S430): a finished scan says SUCCESS (S453); a thing that can be capsulized is offered CAPSULIZE (S444).
+export function lookAt(s, node, { scanned = false } = {}) {
+  const facts = s.inspectors?.map(f => f(node)).find(Boolean) ?? thingFacts(node); // (anything scanned has a panel, S431)
+  s.hologram?.open(node, facts, { success: scanned, capsulize: s.capsules?.offer(node) ?? null });
+}
+
 // keep(): saves, once a scan has taught a new kind (S446).
 export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   const player = s.player;
@@ -52,11 +58,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
       return canvas ? { w: canvas.clientWidth, h: canvas.clientHeight } : null;
     },
     // A lock on something that can say what it is opens the hologram panel (S430); a zombie is looked at, never lifted.
-    // A finished scan says SUCCESS (S453); a thing that can be capsulized is offered CAPSULIZE (S444).
-    inspect: (node, { scanned = false } = {}) => {
-      const facts = s.inspectors?.map(f => f(node)).find(Boolean) ?? thingFacts(node); // (anything scanned has a panel, S431)
-      s.hologram?.open(node, facts, { success: scanned, capsulize: s.capsules?.offer(node) ?? null });
-    },
+    inspect: (node, how) => lookAt(s, node, how),
     source: sourceOf,
     known: node => knows(s.save, kindHere(node)),
     learn: node => learn(s.save, kindHere(node)) && keep(),

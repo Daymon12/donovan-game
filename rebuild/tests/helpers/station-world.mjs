@@ -58,6 +58,8 @@ export function enter(save = newSave(), { legacyDoors = true, travel } = {}) {
     addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
   const game = { lists, save, legacyDoors, travel, keep: () => kept.push(structuredClone(save)), visited: [], visit: level => game.visited.push(level) };
   place.enter({ scene, canvas, ui, game, cleanup: () => {} });
+  // The tests of what setting down does let go to set down, as before the hologram's check (S477); its own tests clear this.
+  place.parts.dropOnRelease = true;
   const within = (mesh, node) => { for (let n = mesh; n; n = n.parent) if (n === node) return true; return false; };
   const tap = (node, point = node.position) => {
     const mesh = scene.meshes.find(m => within(m, node));

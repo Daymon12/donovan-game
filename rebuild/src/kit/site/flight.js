@@ -120,12 +120,12 @@ export function createFlight({ s, scene = null }) {
       return state;
     },
     // The height it flies at (S472): a scale above 1 (the zoom strip pushed up) raises it, below 1 lowers it, between F.lowest
-    // and F.highest; height is how high it is now, 0 (lowest) to 1 (highest).
+    // and F.highest. height is how high the ship really is now, 0 (parked) to 1 (F.highest): it goes down with it as it parks.
     raise(scale) {
       cruise = Math.min(F.highest, Math.max(F.lowest, cruise * scale));
     },
     get height() {
-      return (cruise - F.lowest) / (F.highest - F.lowest);
+      return Math.max(0, Math.min(1, (ship.position.y - TUNING.ship.y) / (F.highest - TUNING.ship.y)));
     },
     get moving() {
       return state === 'flying' && drive.moving;

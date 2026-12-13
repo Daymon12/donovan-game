@@ -54,7 +54,7 @@ import { createWorkbench } from './workbench.js';
 import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
 import { createStanding } from './stand.js';
-import { createSiteScanner } from './scanner.js';
+import { createSiteScanner, lookAt } from './scanner.js';
 import { createCapsules } from './capsules.js';
 import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
@@ -140,7 +140,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
   const tuning = { ...CAMERA, ...TUNING.camera };
   const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
-  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt });
+  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, frame: () => heldPoint(s) }); // (S475)
   if (ui && options.origin && game.travel) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
@@ -157,7 +157,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.hologram = ui ? createHologram({ ui, scene, camera: () => follow.camera, held: () => s.player.forceTarget,
     grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
-  if (s.hologram) s.hologram.boxes = () => ({ small: areaOf(game.save, 'holoSmall'), big: areaOf(game.save, 'holo') }); // (S470)
+  if (s.hologram) wireHologram(s, game);
   s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
   const probing = s.scannerStick.ready; // (the right thumbstick scans only in probe mode, S466; what the Force holds it still moves)
   s.scannerStick.ready = () => (s.force.active || stickModeOf(game.save) === 'probe') && probing();
@@ -194,6 +194,9 @@ export function updateSite(s, follow, dtMs) {
   s.hands?.update(dtMs);
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);
+  // Whatever the Force holds has the panel open, with its rotate and check buttons (S477): a long press opens it too.
+  const held = s.player.forceSource ?? s.player.forceTarget;
+  if (s.force?.active && s.hologram && !s.hologram.holding && held) lookAt(s, held);
   s.hologram?.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
@@ -223,6 +226,16 @@ export function updateSite(s, follow, dtMs) {
   s.player.explorer?.update(dtMs);
   s.inspection.update();
   s.departure?.update(dtMs);
+}
+
+// What the Force holds, for the view to keep in sight with him (S475), or null.
+const heldPoint = s => (s.force?.active ? s.player.forceTarget?.position ?? null : null);
+
+// The hologram panel's boxes (S470), and its held buttons (S477): rotate left and right, and its X turned into the check that sets
+// it down.
+function wireHologram(s, game) {
+  s.hologram.boxes = () => ({ small: areaOf(game.save, 'holoSmall'), big: areaOf(game.save, 'holo') });
+  s.hologram.held = { left: () => s.force.rotate(-1), right: () => s.force.rotate(1), check: () => s.force.setDown() };
 }
 
 // What the hologram panel says about a chicken node (one in the pen, walking with him, on the jeep's gun), or null.

@@ -48,7 +48,10 @@ export function addForce(actions, force) {
 // ({ kind, node } or null); pickFloor(x, y): the point on the floor under a finger, or null off the floor.
 // choices: kit/controls/choices.js, the emblems beside the player (optional). bar: kit/forcebar.js, the Force bar over him (optional).
 // level(): his Force level (S264), scaling what holding costs; rules.weight(): optional, what the thing weighs now (a bundle, S262).
-export function createForce({ player, walker, find, pickFloor, rules, choices = null, bar = null, tuning = TUNING, level = () => 1 }) {
+// confirm(): true when a thing is set down only by setDown() (the hologram panel's check, S477): letting go of it, or of the
+// thumbstick, keeps it floating where it is, and a tap on a place moves it there without setting it down.
+export function createForce({ player, walker, find, pickFloor, rules, choices = null, bar = null, tuning = TUNING, level = () => 1,
+  confirm = () => false }) {
   let state = null, power = FULL;
   const over = how => {
     choices?.hide();
@@ -131,6 +134,8 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       if (!state.grab) return;
       state.grab = false;
       if (!state.moved) return rules.letGoOnRelease?.() ? settle() : undefined; // (a thing that works only while held: back it goes)
+      if (rules.letGoOnRelease?.()) return settle();
+      if (confirm()) return; // (it floats where it was dragged until the check, S477)
       if (pickFloor(g.x, g.y)) put(state.at, null); // (where the thing is, not where the finger is)
       else if (rules.canDiscard?.() === false) settle();
       else discard();
@@ -139,6 +144,10 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     // settles back where it came from (S118). A thing the finger dragged and could not put down stays where it was dragged.
     tap(g) {
       const thing = find(g), pt = pickFloor(g.x, g.y);
+      if (confirm()) { // (S477: a tap on a place moves it there; only the check sets it down)
+        if (pt && thing?.node !== state.node) Object.assign(state, { at: { x: pt.x, z: pt.z }, moved: true });
+        return;
+      }
       if (thing?.node === state.node) return state.moved ? put(state.at, null) : settle();
       if (pt && (rules.isTarget?.(pt, thing) ?? true)) return put(pt, thing);
       return settle();
@@ -147,9 +156,18 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     steer(push) {
       if (state) state.push = push;
     },
-    // A tap in the right thumbstick's area (or R, S387): turns it as the rotate emblem does, when it can turn.
-    rotate() {
-      if (state && canRotate()) rules.rotate();
+    // A tap in the right thumbstick's area (or R, S387): turns it as the rotate emblem does, when it can turn. way -1 turns it
+    // the other way (three quarter turns: the hologram panel's rotate left, S477).
+    rotate(way = 1) {
+      if (!state || !canRotate()) return;
+      for (let i = way < 0 ? 3 : 1; i > 0; i--) rules.rotate();
+    },
+    // The check (S477): sets it down where it floats, true when it went down (else it shakes and floats on).
+    setDown() {
+      return !!state && put(state.at, null);
+    },
+    get canRotate() {
+      return !!state && canRotate();
     },
     // A remote grip (the scanner's finger once it locks): the finger at (x, y) holds the thing as if it touched it at the
     // screen spot (ax, ay) where the thing stands, so it follows the finger's slide 1:1 at once, with no top speed.
@@ -171,7 +189,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     // The thumbstick let go: a thing it pushed is put down where it floats; one it never pushed stays floating.
     drop() {
       if (state) state.remote = null;
-      if (state?.pushed) put(state.at, null);
+      if (state?.pushed && !confirm()) put(state.at, null);
     },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
     update(dtMs) {

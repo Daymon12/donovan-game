@@ -56,7 +56,6 @@ const FILES = [
   'src/kit/explorer.js',
   'src/kit/farm-buildings.js',
   'src/kit/field-hats.js',
-  'src/kit/forcebar.js',
   'src/kit/grid.js',
   'src/kit/hen.js',
   'src/kit/horde-view.js',
