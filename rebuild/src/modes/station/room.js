@@ -6,6 +6,7 @@ import { modelRoot, place, glow } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 import { IDS } from '../../kit/site/layout.js';
 import { GATE } from '../../kit/site/dock.js';
+import { buildLab } from './lab.js';
 
 const M = () => BABYLON.MeshBuilder;
 
@@ -14,7 +15,8 @@ function box(scene, root, color, [w, h, d], [x, y, z]) {
   return place(M().CreateBox('part', { width: w, height: h, depth: d }, scene), material, root, x, y, z);
 }
 
-function buildShell(scene) {
+// door: the lab's doorway in the right wall (S454), its half width (0: no doorway).
+function buildShell(scene, door = 0) {
   const { width, depth, wall, tall } = TUNING.room;
   const light = new BABYLON.HemisphericLight('sky', new BABYLON.Vector3(0.2, 1, 0.3), scene);
   light.intensity = 0.95;
@@ -25,10 +27,14 @@ function buildShell(scene) {
   space.visibility = 0;
   // Tall back and side walls with a lighter rim, a low lip along the front: you look into the room (S113).
   const walls = [[width, 12, 0, depth / 2, tall], [width, 12, 0, -depth / 2, wall], [12, depth, width / 2, 0, tall], [12, depth, -width / 2, 0, tall]];
-  for (const [w, d, x, z, h] of walls) {
+  const side = (depth / 2 - door) / 2, lintel = TUNING.lab.lintel;
+  const whole = walls.splice(2, 1); // (the right wall: whole, or either side of the doorway)
+  const right = door ? [[12, side, width / 2, -door - side / 2, tall], [12, side, width / 2, door + side / 2, tall]] : whole;
+  for (const [w, d, x, z, h] of [...walls, ...right]) {
     box(scene, root, '#4a5290', [w, h, d], [x, h / 2, z]);
     box(scene, root, '#8a93d0', [w, 8, d], [x, h + 4, z]);
   }
+  if (door) box(scene, root, '#4a5290', [12, tall - lintel, door * 2], [width / 2, (tall + lintel) / 2, 0]); // (over the doorway)
   const star = glow(scene, '#ffffff');
   for (let i = 0; i < TUNING.stars; i++) {
     const a = (i / TUNING.stars) * Math.PI * 2, r = 1400 + (i % 7) * 90;
@@ -123,11 +129,12 @@ function buildDock(scene) {
 }
 
 // Builders by room id. The station builds a room for every entry in the rooms list that has a builder.
-export const ROOM_BUILDERS = { pen: buildPen, 'changing-room': buildChanging, dock: buildDock };
+export const ROOM_BUILDERS = { pen: buildPen, 'changing-room': buildChanging, dock: buildDock, lab: buildLab };
 
 // layout: where each building stands (layout.js); the builders make each one around its own origin and it is put there.
 export function buildRoom(scene, lists, station, layout) {
-  const shell = buildShell(scene), rooms = {};
+  const hasLab = lists.all('rooms').some(r => r.id === 'lab' && ROOM_BUILDERS.lab);
+  const shell = buildShell(scene, hasLab ? TUNING.lab.door : 0), rooms = {};
   for (const room of lists.all('rooms')) {
     if (!ROOM_BUILDERS[room.id]) continue;
     rooms[room.id] = ROOM_BUILDERS[room.id](scene, station, layout);

@@ -10,7 +10,8 @@
 //   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243); map: { points, model }, a place made in Blender, its
 //   ground drawn as modelled and cut on the grid's squares (terrain-ground.js, S397); placed: the buildings placed on its land
 //   (placed.js: chicken planet's barn and what it builds, S309); bench: what else the dock's workbench builds there (the barn, S325);
-//   vehicleRoom(x, z, heading, box): whether the jeep's body has room there among a planet's trees (S337).
+//   vehicleRoom(x, z, heading, box): whether the jeep's body has room there among a planet's trees (S337); reach: { minX, maxX,
+//   minZ, maxZ }, how far one can go when it is more than the layout's bounds (the station's lab, S454).
 // Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
 // a place with enemies sets s.enemies() for the turret to shoot.
 import { makePerson } from '../person.js';
@@ -129,10 +130,11 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null, benchBuilds: options.bench ?? [] });
   s.vehicleRoom = options.vehicleRoom ?? null;
   const starter = s.ship.parts.length === 0;
-  s.blockers = stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids);
+  s.blockers = stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids, options.reach);
   if (starter) addShuttleCollision(s.blockers, s);
   s.scaffold = starter ? buildScaffold(scene, s) : null;
-  const walker = createWalker(s.player, { blockers: s.blockers, ladders: s.scaffold ? [s.scaffold.ladder.ladder] : [] });
+  s.ladders = s.scaffold ? [s.scaffold.ladder.ladder] : []; // (a place's add-ons may add their own: the lab's, S454)
+  const walker = createWalker(s.player, { blockers: s.blockers, ladders: s.ladders });
   addParts(scene, game, s, walker, { targets, hensHop, placed });
   s.addOns = addOns(s);
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)

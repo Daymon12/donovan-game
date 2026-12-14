@@ -59,8 +59,9 @@ function crateSolids(add, getLoose) {
 // getGate(): the dock's sliding gate (dock.js), asked each step so the gate's solid follows it opening. getLoose(): what is on the
 // open floor, asked each step too. L: where each building stands.
 // solids: what else stands on this site's floor (a planet's trees, rocks and water, S213), each as kit/collide.js takes it.
-export function stationBlockers(getGate = () => null, getLoose = () => [], L = createLayout(), starter = false, solids = []) {
-  const { minX, maxX, minZ, maxZ } = L.bounds, m = T.margin;
+// reach: how far one can go, when it is more than where the buildings may stand (the station with its lab, S454).
+export function stationBlockers(getGate = () => null, getLoose = () => [], L = createLayout(), starter = false, solids = [], reach = L.bounds) {
+  const { minX, maxX, minZ, maxZ } = reach, m = T.margin;
   const blockers = createBlockers({ minX: minX + m, maxX: maxX - m, minZ: minZ + m, maxZ: maxZ - m });
   const add = solid => blockers.add(solid);
   if (!starter) add({ get x() { return L.get('ship').x; }, get z() { return L.get('ship').z; }, r: T.ship.r, h: T.ship.h });

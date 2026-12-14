@@ -182,6 +182,7 @@ Touching a thing makes it glow.
 - A chicken pen (5 chickens at first) where your chickens walk home by themselves.
 - A changing room for the player's look; looks are a list.
 - A co-op dock for a guest's ship.
+- The lab, a room as big as the station beside it on the right, on the same floor, through an open doorway in the station's right wall. At its far end, against its back wall, a gridded area with glass walls round it at ground level that nothing gets through; on top of the glass a catwalk wraps its left, right and front, a deck to look down in from and to walk beneath, with a ladder up on the outside of each side. On the back wall stand the terminal (two screens and a red spawn button on a scanner stand) and two screens for cameras watching the grid; they show nothing yet.
 - Parking spaces for the jeep, the trailer and the tractor; a vehicle stays wherever it was left, across trips and reloads.
 - Doors on the back wall: one to chicken planet, one to update the game, one to the controls, and (when the old game is beside it) one per old level.
 - The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.

@@ -1201,27 +1201,6 @@ ideas:
     kind: change
     status: raw
     note: "The pit room is split: a safe room behind glass with a terminal of two TV screens, one showing what will be spawned, the other the pit area with the thing shown where it will appear as you move it; you drag from the first screen to the second, then press a button and it spawns. Changes how S454 brings things into the pit (no dragging the printer's model itself)"
-  - id: S457
-    said: "no pit, make it flat ground and have a grid also make it so you can walk all the way around it. and i want to have scaffolding that you can walk all around it. keep it backed to the wall though. update the blender model"
-    date: 2026-12-13
-    area: station
-    kind: change
-    status: raw
-    note: "No pit: the spawning area is flat ground marked with a grid, with floor to walk all the way round it, and a scaffold catwalk all round it, backed against the walls. Replaces the pit of S454 and S456 (the screens' second view shows this grid)"
-  - id: S458
-    said: "the back is against the wall. and the scaffolding is on the left right and front side. have two ways to get up."
-    date: 2026-12-13
-    area: station
-    kind: change
-    status: raw
-    note: "The gridded area's back is against the back wall; the scaffold runs on its left, right and front only, with two ladders up (refines S457)"
-  - id: S459
-    said: "the glass is on the first level. the scaffolding wraps around the wouside. with ladders on the outside. think spectator on top. glass to prevent the stuff from going out."
-    date: 2026-12-13
-    area: station
-    kind: change
-    status: raw
-    note: "Glass walls on the ground level round the gridded area keep what is let loose in it from getting out; the scaffold sits on top and wraps round the outside, a spectators' deck looking down in, with its ladders on the outside (refines S457, S458; the safe room's floor-to-ceiling glass is gone)"
   - id: S460
     said: "have it so there are video camera feed displays to show different perspectives of the area."
     date: 2026-12-13
@@ -1257,13 +1236,6 @@ ideas:
     kind: feature
     status: raw
     note: "Clicking a camera feed flips through the different camera angles of the area"
-  - id: S455
-    said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "The scan display stands on the same floor level as the rest (not up on a platform)"
   - id: S451
     said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
     date: 2026-12-13

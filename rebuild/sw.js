@@ -145,6 +145,7 @@ const FILES = [
   'src/modes/space/tuning.js',
   'src/modes/station/doors.js',
   'src/modes/station/index.js',
+  'src/modes/station/lab.js',
   'src/modes/station/room.js',
   'src/modes/station/tuning.js',
   'src/shell/destinations.js',
