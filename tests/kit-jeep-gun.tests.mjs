@@ -34,6 +34,20 @@ run({
     gun.dispose();
     jeep.dispose();
   },
+  'a gun with its own muzzle waits until it has one, then each round leaves from there and says so (his blaster, S490)': () => {
+    const jeep = makeJeep(scene);
+    let place = null, fired = 0;
+    const gun = createJeepGun(scene, jeep, { muzzle: () => place, onFire: () => fired++ });
+    gun.hold({ x: 0, z: 300 });
+    step(gun, 60);
+    assert.equal(gun.rounds.length, 0, 'his arm is not up yet');
+    place = { x: 5, y: 33, z: 20 };
+    step(gun, 1);
+    assert.equal(fired, 1);
+    const { x, y } = gun.rounds[0].mesh.position;
+    assert.ok(Math.abs(x - 5) < 1 && y === 33, 'from the muzzle');
+    gun.dispose(); jeep.dispose();
+  },
   'on auto, a chicken on the gun fires by itself only at a target in range (S183)': () => {
     const jeep = makeJeep(scene), targets = [];
     const gun = createJeepGun(scene, jeep, { targets: () => targets });

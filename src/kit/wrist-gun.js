@@ -1,40 +1,46 @@
-// The wrist device as a gun (S473): with the gun chosen for the right thumbstick, his wrist scanner opens up: a barrel slides out
-// forward from its lens, a muzzle ring at its end and a sight on top fold up, and it closes again with the probe. Made in code on
-// the scanner's lens point (Scanner_Emitter, whose +y runs along his forearm to his hand), kept the same size in the world however the model is
-// scaled. createWristGun(scene, lens) gives { node, update(dtMs, open), get opened } (opened: 0 shut to 1 fully out).
-import { plain, glow } from './paint.js';
+// The wrist device as a gun (S473, S490): aiming the gun, the see-through blaster in his file (Scanner_Blaster, on his left forearm) grows
+// up out of the device in blue light that matches the laser, flashes at its muzzle (Scanner_Pulse) with each shot, and folds back in
+// as he lowers his arm. The device's own two lights come on whenever he aims, with the gun or the scanner.
+// createWristGun({ blaster, pulse, materials }) gives { opened (0 shut to 1 fully out), shot(), update(dtMs, open, lit) }.
 
-// size: world units; ms: how long it takes to open or shut.
-export const WRIST_GUN = Object.freeze({ barrel: 11, thick: 2.6, ring: 3.6, sight: 2.4, ms: 220, metal: '#c9d1dc', glow: '#7df9ff' });
+// ms: how long it takes to grow or fold; flashMs: the flash of one shot; grow: how wide, high and long it is on the way out, a little
+// over at the end, and flash: how long and how thick the flash is, both as in the owner's animation (each row starts with how far on).
+export const WRIST_GUN = Object.freeze({ ms: 260, flashMs: 110,
+  grow: [[0, 0, 0, 0], [0.1, 0.23, 0.14, 0.48], [0.27, 0.55, 0.37, 0.76], [0.5, 0.78, 0.61, 0.87], [0.7, 0.93, 0.86, 0.97], [0.87, 1.023, 1.045, 1.016],
+    [1, 1, 1, 1]],
+  flash: [[0, 0.83, 0.9], [0.33, 1.36, 1.32], [0.67, 1.59, 0.75], [1, 1.2, 0.2]] });
+const LIGHTS = ['Scanner | Blue projector diode', 'Scanner | Glowing teal trim'];
 
-export function createWristGun(scene, lens) {
-  const M = BABYLON.MeshBuilder, G = WRIST_GUN, metal = plain(scene, G.metal), light = glow(scene, G.glow);
-  const node = new BABYLON.TransformNode('wrist-gun', scene);
-  node.parent = lens;
-  node.rotation.x = -Math.PI / 2; // (its barrel, along its own +z, lies along his forearm; its sight is on top)
-  const part = (mesh, material) => Object.assign(mesh, { parent: node, material, isPickable: false });
-  const barrel = part(M.CreateCylinder('wrist-gun-barrel', { height: G.barrel, diameter: G.thick, tessellation: 10 }, scene), metal);
-  barrel.rotation.x = Math.PI / 2;
-  const ring = part(M.CreateTorus('wrist-gun-muzzle', { diameter: G.ring, thickness: 0.8, tessellation: 12 }, scene), light);
-  ring.rotation.x = Math.PI / 2;
-  const sight = part(M.CreateBox('wrist-gun-sight', { width: 0.8, height: G.sight, depth: 2.5 }, scene), light);
-  let opened = 0;
-  node.setEnabled(false);
+// The row of a table at t, between the two either side of it.
+export function rowAt(table, t) {
+  const next = table.findIndex(row => row[0] >= t);
+  if (next < 1) return table[next < 0 ? table.length - 1 : 0].slice(1);
+  const a = table[next - 1], b = table[next], k = (t - a[0]) / (b[0] - a[0]);
+  return a.slice(1).map((v, i) => v + (b[i + 1] - v) * k);
+}
+
+export function createWristGun({ blaster, pulse, materials = [] }) {
+  const G = WRIST_GUN, holo = materials.filter(m => m.name.endsWith('| Deployment')).map(m => ({ m, alpha: m.alpha }));
+  const lights = materials.filter(m => LIGHTS.includes(m.name)).map(m => ({ m, glow: m.emissiveColor.clone() }));
+  let opened = 0, glow = null, since = Infinity;
+  blaster.setEnabled(false);
+  pulse.setEnabled(false);
   return {
-    node,
     get opened() { return opened; },
-    // Each frame: open (true) slides it out, false folds it away; it keeps its world size whatever the model's scale.
-    update(dtMs, open) {
+    shot() { since = 0; },
+    // Each frame. open: he is aiming the gun; lit (0 to 1): how far up his arm is, for the device's own lights.
+    update(dtMs, open, lit = 0) {
       opened = Math.max(0, Math.min(1, opened + (open ? 1 : -1) * dtMs / G.ms));
-      node.setEnabled(opened > 0);
+      if (lit !== glow) for (const { m, glow: full } of lights) m.emissiveColor.copyFrom(full.scale(lit));
+      glow = lit;
+      blaster.setEnabled(opened > 0);
+      const flashing = opened > 0 && since < G.flashMs;
+      pulse.setEnabled(flashing);
+      if (flashing) { const [long, thick] = rowAt(G.flash, since / G.flashMs); pulse.scaling.set(long, thick, thick); }
+      since += dtMs;
       if (!opened) return;
-      const k = lens.absoluteScaling?.x ? 1 / lens.absoluteScaling.x : 1;
-      node.scaling?.setAll?.(k);
-      barrel.scaling.y = opened;
-      barrel.position.z = (G.barrel * opened) / 2;
-      ring.position.z = G.barrel * opened;
-      sight.position.set(0, G.thick / 2 + (G.sight / 2) * opened, G.barrel * 0.3 * opened);
-      sight.scaling.y = Math.max(0.01, opened);
+      blaster.scaling.set(...rowAt(G.grow, opened));
+      for (const { m, alpha } of holo) m.alpha = alpha * opened;
     },
   };
 }

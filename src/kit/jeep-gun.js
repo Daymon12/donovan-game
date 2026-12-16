@@ -10,8 +10,9 @@ export const GUN = Object.freeze({ ms: 650, speed: 700, size: 6, color: '#ffd84d
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
-// gun: its numbers (GUN unless given: his blaster fires faster, bigger rounds, S474).
-export function createJeepGun(scene, jeep, { targets = () => [], gun = GUN } = {}) {
+// gun: its numbers (GUN unless given: his blaster fires faster, bigger rounds, S474). muzzle(): where its rounds leave from in the
+// world, if not the turret's own end (undefined), or null while it cannot fire yet (his arm is not up); onFire(): each round.
+export function createJeepGun(scene, jeep, { targets = () => [], gun = GUN, muzzle: own = () => undefined, onFire = () => {} } = {}) {
   const turret = jeep.turret, rounds = [], look = glow(scene, gun.color), GUN = gun;
   let aim = null, held = false, wait = 0, chosen = null;
   const alive = () => (chosen && targets().includes(chosen) ? chosen : (chosen = null));
@@ -34,12 +35,14 @@ export function createJeepGun(scene, jeep, { targets = () => [], gun = GUN } = {
     const heading = jeep.rotation.y + turret.rotation.y, s = jeep.scaling.x, reach = 50 * s, base = pivot();
     return { x: base.x + Math.sin(heading) * reach, y: jeep.position.y + 66 * s, z: base.z + Math.cos(heading) * reach, heading };
   };
-  const fire = () => {
-    const at = muzzle(), mesh = BABYLON.MeshBuilder.CreateSphere('round', { diameter: GUN.size, segments: 4 }, scene);
+  const fire = out => {
+    const at = { ...muzzle(), ...(out && { x: out.x, y: out.y, z: out.z }) };
+    const mesh = BABYLON.MeshBuilder.CreateSphere('round', { diameter: GUN.size, segments: 4 }, scene);
     mesh.material = look;
     mesh.isPickable = false;
     mesh.position.set(at.x, at.y, at.z);
     rounds.push({ mesh, vx: Math.sin(at.heading) * GUN.speed, vz: Math.cos(at.heading) * GUN.speed, age: 0 });
+    onFire();
   };
   const api = {
     auto: false,
@@ -67,8 +70,9 @@ export function createJeepGun(scene, jeep, { targets = () => [], gun = GUN } = {
         const turn = wrap(want - turret.rotation.y), step = GUN.turn * dtMs / 1000;
         turret.rotation.y = wrap(turret.rotation.y + Math.max(-step, Math.min(step, turn)));
         wait -= dtMs;
-        if (wait <= 0 && Math.abs(turn) < 0.3) {
-          fire();
+        const out = wait <= 0 && Math.abs(turn) < 0.3 ? own() : null;
+        if (out !== null) {
+          fire(out);
           wait = GUN.ms;
         }
       } else wait = Math.max(0, wait - dtMs);

@@ -24,7 +24,8 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const save = game.save, player = s.player;
   const onFoot = () => !s.aboard && !s.jeepKit?.driving && !s.tractor?.driving && !s.walker.climbing;
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
-  const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => [...(s.targets?.list?.() ?? []), ...(s.enemies?.() ?? [])] });
+  const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => [...(s.targets?.list?.() ?? []), ...(s.enemies?.() ?? [])],
+    muzzle: () => player.explorer?.muzzle?.(), onFire: () => player.explorer?.shot?.() }); // (from his wrist, once his arm is up)
   const gunStick = createGunStick(gun, { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
     ready: () => stickModeOf(save) === 'gun' && onFoot() && !s.force?.active });
   const choose = mode => () => { if (stickModeOf(save) !== mode) { setStickMode(save, mode); game.keep(); } };
@@ -64,9 +65,9 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
       keepZoom();
-      player.gunMode = stickModeOf(save) === 'gun' && onFoot(); // (his wrist device opens into a gun, S473)
+      player.gunMode = stickModeOf(save) === 'gun' && onFoot(); // (the gun is chosen, S473)
       gunStick.update();
-      player.gunAiming = player.gunMode && gunStick.active && gun.firing; // (his arm comes up and he faces where he shoots)
+      player.gunAiming = player.gunMode && gunStick.active && gun.firing; // (his arm comes up, the blaster grows out of the device, S490)
       gun.update(dtMs);
       parts.forEach(p => p.update?.());
     },

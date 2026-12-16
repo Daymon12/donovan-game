@@ -47,7 +47,7 @@ function glbJson(file) {
 const cases = {
   'Cruiser Kid has the player clips, a wrist scanner, and two jetpack nozzles'() {
     const gltf = glbJson('assets/characters/cruiser-kid.glb'), names = gltf.nodes.map(node => node.name);
-    for (const clip of ['Explorer_Wave', 'Explorer_Idle', 'Kid_Walk', 'Kid_Run', 'Explorer_Scan'])
+    for (const clip of ['Explorer_Wave', 'Explorer_Idle', 'Kid_Walk', 'Kid_Run', 'Explorer_Scan', 'Kid_Aim'])
       assert.ok(gltf.animations.some(a => a.name === clip), `${clip} is in cruiser-kid.glb`);
     for (const bone of ['Head', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'LeftForeArm']) assert.ok(names.includes(`mixamorig:${bone}`), bone);
     assert.equal(gltf.skins.length, 1);
@@ -55,10 +55,14 @@ const cases = {
       assert.ok(!('COLOR_0' in p.attributes), `${mesh.name}: no leftover vertex paint (it reddens his face)`);
     assert.ok(names.includes('Cruiser_Kid_Body'), 'the Cruiser Kid mesh is present');
     assert.ok(!gltf.materials.some(m => m.name === 'Explorer | Clear helmet dome'), 'Cruiser Kid goes without a helmet');
-    assert.ok(gltf.materials.some(m => m.name === 'Explorer | Scanner cyan'), 'the wrist scanner\'s lens (S420)');
-    assert.ok(!gltf.animations.some(a => /mixamo|\.001$/.test(a.name)), 'no leftover clips');
+    for (const name of ['Scanner | Cyan emitter', 'Scanner | Blue projector diode', 'Scanner | Glowing teal trim', 'Outfit | Slate jacket'])
+      assert.ok(gltf.materials.some(m => m.name === name), `${name}: the game lights or colours it`);
+    assert.ok(!gltf.animations.some(a => /mixamo|\.001$|Before_Pack|shots/.test(a.name)), 'no leftover clips');
     const emitter = gltf.nodes.findIndex(node => node.name === 'Scanner_Emitter');
-    assert.ok(gltf.nodes.find(node => node.name === 'mixamorig:LeftForeArm').children.includes(emitter), 'the scanner rides his left forearm');
+    const arm = gltf.nodes.find(node => node.name === 'mixamorig:LeftForeArm').children;
+    assert.ok(arm.includes(emitter), 'the laser rides his left forearm');
+    for (const part of ['Cruiser_Wrist_Scanner', 'Scanner_Blaster']) assert.ok(arm.includes(names.indexOf(part)), `${part} is on it too`);
+    assert.ok(gltf.nodes[names.indexOf('Scanner_Blaster')].children.includes(names.indexOf('Scanner_Pulse')), 'the flash is at the blaster\'s muzzle');
     const spine = gltf.nodes.find(node => node.name === 'mixamorig:Spine1');
     for (const side of ['Left', 'Right']) {
       const nozzle = gltf.nodes.findIndex(node => node.name === `Jet_Nozzle_${side}`);

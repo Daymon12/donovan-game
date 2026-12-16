@@ -8,10 +8,12 @@ import { BLEND, CLIPS, STRIDE, createTurnSense, easeHold, moveMix, strideMs } fr
 
 const MODEL = 'assets/characters/cruiser-kid.glb';
 const WAVE = 'Explorer_Wave', POSE = 'Explorer_Idle'; // (POSE: his arms and legs hanging: what the carry, point and seat poses turn from)
+const AIM = 'Kid_Aim'; // (never played: the owner's aiming pose and one shot's kick, read by kit/aim-pose.js)
 const BLINK = 'Kid_Blink'; // (runs under every clip; as long as the look round and starts with it, so he blinks as he turns his head)
 // Model height in Blender units and the default offsets used before the loaded model's own nozzles take over.
 export const KID = Object.freeze({ height: 3.075, nozzle: Object.freeze({ up: 1.208, back: 0.488, side: 0.335, width: 0.2 }) });
 const MODEL_HEIGHT = KID.height;
+const ARM_UP = 0.75; // (how far into the pose, and the blaster out, before he fires)
 
 // Turning the existing player root also makes his head face the current camera. Movement cancels the greeting.
 export function faceCamera(person, camera) {
@@ -164,6 +166,13 @@ export function attachExplorer(person, scene, height, { retryMs = 1500 } = {}) {
       if (!state.waving) showMoves(person, state, dtMs);
       syncJacket(person, state);
     },
+    // Where his gun's rounds leave from in the world: null until his arm is up, undefined without his model (the gun then has its own).
+    muzzle() {
+      if (!state.wristGun || !state.aim) return undefined;
+      return aiming(person) && state.aim.k >= ARM_UP && state.wristGun.opened >= ARM_UP ? worldPlace(state.muzzle) : null;
+    },
+    // A round has left: the kick and the flash.
+    shot() { state.aim?.shot(); state.wristGun?.shot(); },
   };
   person.onDisposeObservable.add(() => disposeExplorer(scene, state));
   api.ready = loadKid(scene, state, retryMs).then(container => {
@@ -193,7 +202,7 @@ function setupExplorer(person, scene, container, state, height) {
   for (const node of nodes) if (!node.parent) node.parent = model;
   state.visual = model;
   state.jacket = person.jacket.diffuseColor.toHexString();
-  state.shirt = container.materials.find(mat => mat.name.startsWith('Explorer | Dusty blue shirt'));
+  state.shirt = container.materials.find(mat => mat.name.startsWith('Outfit | Slate jacket'));
   state.nozzles = ['Left', 'Right'].map(side => nodes.find(node => node.name === `Jet_Nozzle_${side}`));
   const blink = findClip(state, BLINK);
   blink?.start(true, 1, blink.from, blink.to);
@@ -201,13 +210,20 @@ function setupExplorer(person, scene, container, state, height) {
   if (!wave) throw Error('Explorer_Wave is missing from the character asset');
   wave.onAnimationGroupEndObservable.add(() => { state.waving = false; });
   setupPoses(person, scene, state, nodes);
-  const emitter = nodes.find(node => node.name === 'Scanner_Emitter');
-  if (emitter) state.effect = createScannerEffect(scene, () => {
-    emitter.parent?.computeWorldMatrix(true);
-    emitter.computeWorldMatrix(true);
-    return emitter.getAbsolutePosition().clone();
-  }, container.materials.find(mat => mat.name.startsWith('Explorer | Scanner cyan')));
-  if (emitter) state.wristGun = createWristGun(scene, emitter); // (opens when the gun is chosen, person.gunMode, S473)
+  setupDevice(scene, container, state, name => nodes.find(node => node.name === name));
+}
+
+// His wrist device: the laser from its front, and the blaster that grows out of it (S490).
+function setupDevice(scene, container, state, find) {
+  const emitter = find('Scanner_Emitter'), blaster = find('Scanner_Blaster'), pulse = find('Scanner_Pulse'), { materials } = container;
+  if (emitter) state.effect = createScannerEffect(scene, () => worldPlace(emitter), materials.find(mat => mat.name === 'Scanner | Cyan emitter'));
+  if (blaster && pulse) state.wristGun = createWristGun({ blaster, pulse, materials });
+  state.muzzle = pulse;
+}
+
+function worldPlace(node) {
+  for (const each of [node.parent?.parent, node.parent, node]) each?.computeWorldMatrix(true); // (the laser and the muzzle ride his arm)
+  return node.getAbsolutePosition().clone();
 }
 
 function syncJacket(person, state) {
@@ -228,7 +244,7 @@ function setupPoses(person, scene, state, nodes) {
     const node = find(name);
     return { node, down: node?.rotationQuaternion?.clone(), hold: 0, posed: null };
   });
-  state.aim = createAimPose(find, state.visual);
+  state.aim = createAimPose(find, state.visual, findClip(state, AIM));
   state.lids = nodes.filter(node => node.morphTargetManager).map(({ morphTargetManager: all }) => {
     const shape = name => Array.from({ length: all.numTargets }, (_, i) => all.getTarget(i)).find(t => t.name === name);
     return { half: shape('Blink_Half'), closed: shape('Blink_Closed') };
@@ -241,7 +257,7 @@ function setupPoses(person, scene, state, nodes) {
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
       { scanning: !!person.scanning }); // (a scan fills the ring)
-    state.wristGun?.update(state.dtMs ?? 16, !!person.gunMode);
+    state.wristGun?.update(state.dtMs ?? 16, !!person.gunAiming, state.aim?.k ?? 0);
   });
 }
 
@@ -255,8 +271,8 @@ function syncJetNozzles(person, nozzles) {
   });
 }
 
-// Aiming (kit/aim-pose.js): both arms, his chest and head go to the laser, the held thing or straight ahead for the gun; he narrows
-// his eyes (but still blinks).
+// Aiming (kit/aim-pose.js): the owner's pose, turned to the laser, the held thing or straight ahead for the gun; he narrows his eyes
+// (but still blinks).
 function applyAim(person, state) {
   const at = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
   const target = person.pointing && at ? (at.x === undefined ? at.getAbsolutePosition() : at) : null;

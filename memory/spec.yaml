@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S494, Q12, G34 (ids are never reused).
+#   - Next ids: S495, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1329,13 +1329,6 @@ ideas:
     kind: feature
     status: raw
     note: "The normal face is in; left: when he looks surprised. The wide eyes are ready as the Eyes_Wide shape on Cruiser_Kid_Face in cruiser-kid.glb, used nowhere yet"
-  - id: S490
-    said: "But for when he is pointing the lazer it will be turning into a gun like a gun will morph out of the device like blue light that matches the lazer."
-    date: 2026-12-15
-    area: whole-game
-    kind: change
-    status: raw
-    note: "Today a small metal barrel slides out of the wrist scanner when the gun pad is chosen (src/kit/wrist-gun.js)"
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
