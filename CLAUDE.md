@@ -3,18 +3,20 @@
 A browser game for children (Babylon.js, plain JS modules, no build step). Kept short on purpose: this file is re-read every turn.
 
 ## Where things are
-- `rebuild/` : the whole game, at http://localhost:8080/rebuild/. It has its own `rebuild/CLAUDE.md` (test first, then fix; commit
-  only with `rebuild/tools/ship.cjs`); read it before changing anything in `rebuild/`.
-  **What the game is: `rebuild/memory/SPEC.md`** (current facts only); ideas not built yet: `rebuild/memory/spec.yaml`.
-- **"Chicken Planet" = the farm: `rebuild/src/modes/farm/`** (`land.js` ground/dirt/stream, `tuning.js` numbers,
-  tests in `rebuild/tests/mode-farm.tests.mjs`). To jump there in the browser: `rebuild.places.go('farm')` in the console.
-- `rebuild/lib/` : vendored Babylon.js. Never read or search it (huge, minified).
-- `rebuild/sw.js` : offline cache. If a change doesn't show up, it's probably the cache.
-- Loose `.blend`, `.fbx` and `.glb` files beside `rebuild/` are the owner's Blender work. Never move or change them unasked.
+- This folder is the whole game, at http://localhost:8080/. **Read `RULES.md` before changing anything** (test first, then fix;
+  commit only with `tools/ship.cjs`).
+- **What the game is: `memory/SPEC.md`** (current facts only); ideas not built yet: `memory/spec.yaml`.
+- `src/core/` engine and save, `src/kit/` shared parts, `src/modes/` one folder per place, `tests/`, `tools/`, `harness/` (hooks).
+- **"Chicken Planet" = the farm: `src/modes/farm/`** (`land.js` ground/dirt/stream, `tuning.js` numbers, tests in
+  `tests/mode-farm.tests.mjs`). To jump there in the browser: `rebuild.places.go('farm')` in the console.
+- `blender/` : the owner's Blender files and the Mixamo clips. Save new Blender work there. Models the game loads are exported to
+  `assets/`. Never move or change the owner's files unasked.
+- `mockups/` : pictures of ideas. `lib/` : vendored Babylon.js; never read or search it (huge, minified).
+- `sw.js` : offline cache. If a change doesn't show up, it's probably the cache.
 
 ## Running it
-Preview server: `.claude/launch.json` config `game` (`node rebuild/tools/serve.cjs 8080 .`). If port 8080 already
-answers, just open http://localhost:8080/rebuild/ instead of starting another.
+Preview server: `.claude/launch.json` config `game` (`node tools/serve.cjs 8080`). If port 8080 already
+answers, just open http://localhost:8080/ instead of starting another.
 
 ## Connectors: off by default for game work
 Each connector adds its tool manuals to every turn, so keep off what the task doesn't need. Claude can't flip Blender,
@@ -32,8 +34,8 @@ For normal game coding none of them are needed: files + PowerShell + the built-i
 
 ## Keep context small
 - Go straight to the file for the mode in question; don't survey the repo.
-- Search with Grep and a `glob` limited to `rebuild/src/` or `rebuild/tests/`; read files with offset/limit, not whole.
-- Never read `rebuild/lib/`, `rebuild/assets/`, `rebuild/memory/log/`, or minified/binary files.
+- Search with Grep and a `glob` limited to `src/` or `tests/`; read files with offset/limit, not whole.
+- Never read `lib/`, `assets/`, `blender/`, `memory/log/`, or minified/binary files.
 - In the browser, prefer `get_page_text`/`read_page` with a `ref_id`; take screenshots only when looking is the point,
   and at `scale` 0.5.
 - Don't load skills, spawn agents, or run workflows unless asked.

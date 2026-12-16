@@ -4,11 +4,7 @@
     {
       "name": "game",
       "runtimeExecutable": "node",
-      "runtimeArgs": [
-        "rebuild/tools/serve.cjs",
-        "8080",
-        "."
-      ],
+      "runtimeArgs": ["tools/serve.cjs", "8080"],
       "port": 8080
     }
   ]

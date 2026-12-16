@@ -1,0 +1,3 @@
+#!/bin/sh
+# Rebuild funnel: a commit touching the game is named "Rebuild R<n>: ..." after a plan step (tools/commit-guard.cjs).
+exec node "${0%/*}/../commit-guard.cjs" msg "$1"

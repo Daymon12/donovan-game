@@ -1,0 +1,270 @@
+# Space Chickens: the spec
+
+What the game **is**, as of 2026-12-06. One line per fact, present tense, no history.
+Ideas not built yet wait in `spec.yaml` (the inbox); when one is built, its fact is written here and its entry leaves the inbox.
+Numbers live in code (`src/core/rules.js`, each `tuning.js`); this page names them only where they define the game.
+
+---
+
+## 1. The game
+
+- **Space Chickens**, for children 6 to 14. The person playing is always called *the player*.
+- Plays in the browser on iPad, phone and PC; installs to the home screen and works offline.
+- Landscape only: phones lock sideways where they can; a touch screen held upright shows a phone turning sideways until it is turned.
+- Home is a **space station**. Everything else is a **planet** you fly to in your ship.
+- One or two players: the second joins over local wifi (the PC hosts). An online server may come later.
+- **Vision:** a universe that gives small, rough games a home. Anyone can make a *galaxy* of planets and present it there.
+- **Now:** build the stock game, then the galaxy kit so a friend can build a galaxy, then a friends release.
+
+## 2. Pillars (every part keeps these)
+
+1. **No instructions.** No pop-up text explaining things; you learn by looking and trying. Buttons only where approved (Launch, Land, the Force's choices). A planet may show text as part of its play (Bird Words).
+2. **What is in your station is never lost.** Your ship's cargo is at risk only by the rules (the ship explodes, quitting while away), never by a bug.
+3. **Works offline** on the iPad home screen.
+4. **Tap things to make things happen**, the same way everywhere, on every device. A mouse click is a tap.
+5. **Back always works**, from anywhere, and never freezes.
+6. **Every planet supports what you bring:** you choose which chickens and things come along, and the planet hands them back.
+7. **Room to grow:** new vehicles, animals, rooms, ranks and upgrades slot in as data, without rebuilding what is there.
+
+## 3. Zones: where each thing lives
+
+The code has four layers. Each layer may use only the layers below it.
+
+| Layer | Folder | Holds |
+|---|---|---|
+| **core** | `src/core/` | engine, save, rules, groups, lists, wallet, sound, network, ui helpers |
+| **kit** | `src/kit/` | parts every place builds from: controls, camera, walker, jetpack, the Force, vehicles, people, chickens, zombies |
+| **mode** | `src/modes/<place>/` | one folder per place (station, space, farm). Only that place's rules and its numbers (`tuning.js`) |
+| **shell** | `src/main.js`, `src/shell/` | start-up; reaches a place only through its `index.js` |
+
+**One owner file per job** (nobody else may do it):
+
+| Job | Owner |
+|---|---|
+| Saving | `core/save.js` |
+| Engine and render loop | `core/engine.js` |
+| Making a scene | `core/scene.js` |
+| Screen size | `core/stage.js` |
+| Sound | `core/sound.js` |
+| Touch and mouse input | `kit/controls/` |
+| Network | `core/net.js` |
+| On-screen text and buttons | `core/ui.js` (and approved places) |
+| Lists of items, vehicles, skins, rooms | `core/lists.js` |
+| Universe rules (numbers) | `core/rules.js` |
+| Asset groups | `core/groups.js` |
+
+- One place never uses another place's code; anything two places share moves down to kit.
+- A mechanic (walking, jetpack, collision, the Force, touch glow) is built once in kit and works the same everywhere; a place only says what is solid, what can be lifted and where things land.
+
+## 4. Universe rules
+
+| Rule | Value |
+|---|---|
+| Saving | only at home, automatically |
+| Ship explodes | everything in its slots is lost, chickens too |
+| Die on a planet | you lose nothing |
+| Quit while away | that trip's gains are thrown away |
+| Trip record | gains and losses away from home go in a trip record, written into the save only on return |
+| Currency | one currency (stars) and one set of owned things across every place; new save starts with 30 stars |
+| Inventory | one system: the ship, the station's storages, crates and the trailer are containers with slot counts from data |
+| Station members | a station keeps a members list; only members can act in it |
+
+## 5. Assets and their groups
+
+Every kind of asset belongs to exactly one **group**. A group may sit inside a parent group and gets all its parent's
+**standards** (things every member can do). Adding a standard to a group gives it to every member at once. Changing a
+group is always said to the owner first.
+
+| Group | Parent | Standards | Members |
+|---|---|---|---|
+| building | — | lift, rotate, built only on dirt, can be damaged | pen, changing room, co-op dock, storage, school, military |
+| workshop | building | + has a workbench | dock frame (scaffold), barn |
+| vehicle | — | lift, rotate, has a parking space everywhere, slides along what it hits, boosts | ship, jeep, tractor, trailer |
+| ship weapon | — | shoots by itself in range, or what is tapped | turret |
+| item | — | goes into a storage | log, rock, seed bag, hay |
+| crop | — | planted on dirt, watered, grows, cut when ripe | chicken hay |
+| chicken | — | grows up, goes to school, gets a job | chicken |
+| enemy | — | has weapons that say what it can reach | (through zombie) |
+| zombie | enemy | + hit points, flashes when hit, bursts, comes out of the ground or trees, chases, saved where it stands | normal, fast, medium boss, big boss |
+
+**Touchable things with no group yet:** crate, ship slot, trailer box, loose item, held item, cockpit, ramp, ladder,
+door, parking pad, practice target, workbench, pail, bench tool, blueprint, job choice, backpack ring, ship rings, the
+player, space destinations. *(Giving these groups is the next clean-up; see section 12.)*
+
+## 6. Controls
+
+Three gestures, plus pinch: **tap**, **double tap**, **hold** (long press, then drag). Pinch or mouse wheel zooms, and so does one finger dragged up or down in the zoom strip
+at the left edge of the screen (up zooms in); a tap or a hold there still taps or holds. A zoom bar in the strip shows how far in the view is: its marker at the top is all the way in, at the bottom all the way out.
+The zoom is kept apart on foot, in a land vehicle and in the ship (each starting at its own distance, kept on the device), and the bar's emblem (🧑‍🚀, 🚙, 🚀) says which. In the ship the zoom strip raises and lowers the height it flies at, its marker showing how high the ship really is (at the bottom while it is parked, going down with it as it lands); a tap on the emblem makes the strip zoom instead (the emblem lit), another makes it the height again.
+The camera never zooms by itself: it stays where the place starts it until a pinch, the wheel or the zoom strip moves it, between a closest and a farthest view (farther while he flies the ship).
+A double tap on something with no double tap is a tap. A tap near a small thing (within reach) counts as on it.
+Touching a thing makes it glow.
+
+### On foot
+- Military chickens wear a faceted olive helmet with a dark rim and a light badge.
+- Cruiser Kid (blender/cruiser-kid.blend) is the only character; nothing stands in for him while his file loads, and a load that fails is tried again. He has swept brown hair, a denim jacket, a gold scarf, cargo shorts,
+  blue and gold boots, a twin-tank jetpack and the explorer's wrist scanner on his left forearm; the scanner's beam comes out of
+  the blue lens at its front. On arrival he faces the camera and waves once,
+  yielding immediately to movement or actions.
+- The kid moves with his Mixamo locomotion pack: a light push on the left stick walks him, a strong one runs him, and the walk blends smoothly into the run with their steps kept in time. He can face one way and go another: while the laser or the Force turns him, he strafes left or right or goes backward, and blends between them on a diagonal.
+- His feet never skate: his steps go as fast as the ground he covers. From standing he builds up to his run in a little over a quarter of a second, through a walk, eases to a stop when let go, and swings round instead of snapping; going sideways or backward while he aims, he is a quarter slower.
+- Aiming (the laser, the Force or his wrist gun) he holds the device out in front on his left arm, the forearm along the aim, his right hand steadying it; his chest and head turn to the aim and his eyes narrow, whatever his legs are doing, standing, strafing or in the air.
+- Turned on the spot, he steps round, quickly for a quick turn. On the jetpack he stands upright with his legs still, going up, hovering, sputtering and coming down: no jump, kick or falling animation; landing, he eases straight into standing or running.
+- Left standing, he breathes, shifts his weight and looks left and right, from the start each time he stops; with his hands full, sitting or in the air he only stands. He blinks all the time, whatever he is doing, and his normal face has easy, only slightly lowered eyelids, a little white showing above the blue. Ordinary controls keep their carry, point and flight poses.
+- The player's jetpack fires two blue flames, one under each of its two tanks, each angled a little back, away from his body; they flicker, sputter and switch off together.
+- When the scanner locks onto anything, a hologram panel opens at the right of the screen, in words: HOLOGRAM along its top, a window
+  with a live view of the thing, still, showing the way it faces (it never spins by itself; drag it to turn the view by hand), DRAG TO ROTATE, its name and framed rows of facts. A chicken
+  shows its rank (stars), job, school and age; a zombie its health bar and danger; anything else (the jeep, the ship, a crate) its
+  type and what it can do. Zombies can be locked to look at, never lifted. The window shows the thing alone on a plain dark-blue
+  hologram backdrop. It opens small, with no model: just the thing's name along its top and the buttons that can be used now (the X or check, rotate left and right, EXIT and CAPSULIZE); a tap on it grows it to the full panel, with the model, SUCCESS after a scan and the facts, and another tap shrinks it back. The X at its top right closes it; when the Force drops or lets go of the thing it shows, whatever it is, it closes by itself (a thing only looked at, like a zombie, stays until the X); a new lock shows the new thing.
+- While the Force holds an object, the scanner lens pulses cyan and a thin blue beam connects it to a blue marker on the object; it fades on release.
+- With empty hands the wrist scanner is equipped by default: press the right thumbstick and aim while moving; a visible target of a known kind held in aim for 750 ms locks it, and the same finger then holds it remotely: it follows the finger's slide anywhere on the screen, 1:1 and at once, with no top speed, stops when the finger stops; a finger held at the screen's edge keeps pushing it that way like a thumbstick, faster nearer the edge; when the finger lifts it floats where it is until the panel's check sets it down. A new touch on the right stick while it floats grips it the same way; a quick still tap turns it. The laser tip immediately becomes thicker and brighter on a lockable object; its ring tightens during lock-on. Moving off the target clears the thick tip and resets the lock; releasing before lock cancels. Arrow keys aim on a keyboard.
+- The Force lifts only kinds the scanner knows. A new save knows crates (the ship's cargo slots and loose crates) and the pen; scanning one thing teaches its whole kind, kept in the save. A box of chickens counts as chickens, the pen's pail as the pen; his own backpack tools, blueprints and parking pads need no scan. A long press on an unknown kind shakes it.
+- Aiming the scanner at a kind not known yet scans it: the ring starts wide and fills in, and SCANNING shows low in the middle of the screen over a bar that fills. A scan takes 10 seconds for an enemy, 5 for a vehicle and 5 for anything else; looking away pauses it and it carries on where it was. When it is done the whole kind is known and the hologram panel pops up saying SUCCESS; the next lock lifts it.
+- A chicken of his (in a pen or walking about), a loose thing on the ground or a crate in a ship slot can be capsulized: the panel showing it offers EXIT and CAPSULIZE (pressed while the Force holds it, it is put back first). Nothing else can be capsulized yet, and a zombie, the boss too, never can.
+- A capsule is an upright glowing pill that floats a little and bobs, holding what it was. It lies where the thing was, moves only with the Force (no scan needed), and rides in a ship slot or one of his five backpack rings, which are his person slots; it never goes into a storage, a crate or the trailer. A chicken in a capsule is still someone: lost with the ship, it is lost by name.
+- A capsule on the ground, once nothing is touching it: when he runs over it on foot it goes into a free ring of his backpack (with none free it stays), and a long press on that ring lifts it out with the Force; a zombie coming up to it breaks it, and it becomes what it was, where it lay. Vehicles and chickens leave it be. Anything can be scanned, the boss zombie too: scanned, a zombie is looked at in the hologram, never lifted.
+| Thing | Tap | Double tap | Hold |
+|---|---|---|---|
+| Ground | walk there | walk there | walk after the finger; if already moving (or tap then hold), jetpack after the finger |
+| The player | holding something: set it down; else open or shut the backpack | — | jetpack |
+| Chicken | walk to it (never picks it up) | — | lift with the Force: the only way a chicken moves |
+| Crate | open or shut its contents circles | carry it | lift with the Force |
+| Loose item | pick up (a tool goes into the backpack) | carry | lift with the Force |
+| Ship slot | open or shut, or put in / take out (a slot of chickens shakes: they come out with the Force) | put in / take out | lift with the Force |
+| Building | its own action (pen: walk to its gate; changing room: next look; workbench: open) | — | lift with the Force |
+| Tree / rock | chop with the axe / break with the pickaxe (from the backpack) | — | — |
+| Door | open it (goes to that place) | — | — |
+| Ladder | climb to that height | — | upper part: climb fast; lower part: jetpack off |
+| Zombie | walk there | — | — |
+
+### Thumbstick and keyboard
+- A finger put down in the bottom-left corner (about a third of the width and the bottom third of the height; not the very left edge, which is the back swipe) brings up a stick under it; anywhere else is not the stick's.
+- The thumbsticks are small (about 90 pixels across, a knob half that), and full reach is their own edge.
+- It steers him like the held finger: a push walks him that way, his speed ramping with the push up to walking speed (no run); it never lights the jetpack (in a vehicle, its full reach boosts it).
+- That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
+- On a PC, W A S D walk him and Space holds the jetpack pad.
+- Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the probe pad (📡) and the gun pad (🎯) choose what the right thumbstick does, the chosen one glowing (kept on the device). Probe is the scanner and the Force; gun makes the right thumbstick his blaster: a push aims him that way and he fires glowing rounds, faster and a little bigger than the jeep gun's, that hit the practice targets and the enemies. With the gun chosen, his wrist device opens into a gun: a barrel slides out forward from its lens with a glowing muzzle ring and a sight on top; it folds away with the probe.
+- Vehicles the same way (the jeep, the tractor, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
+- In the station, on the farm and in Space.
+- Where each stick, the zoom strip and each pad answer can be moved and resized behind the controls door; the places above are where they start.
+- Behind the controls door each control's box has a round button that steps how see-through it is: solid (●), two thirds (◕), a third (◑), hidden (○), kept on the device. The thumbsticks start hidden (they come up under a finger); set to show, a thumbstick rests in the middle of its box at that level when it can be used, and comes up solid under the finger.
+
+### Vehicles
+| Vehicle | Tap | Double tap | Hold |
+|---|---|---|---|
+| Jeep, on foot | walk to it, get in | — | lift with the Force |
+| Jeep, driving | a spot: drive there; the jeep: get out; its back: reverse | boost | switch seats |
+| Tractor, on foot | walk to it, get on | — | lift with the Force |
+| Tractor, driving | a spot: drive there; its back: reverse | boost | get off |
+| Trailer | hitch it, or put in / take out | while driving the jeep: boost | lift with the Force |
+| Ship, at a dock | launch sequence (the back: open or shut the door) | — | lift with the Force |
+| Ship, aboard | climb out | — | open the ship's rings (weapons, building, thrusters) |
+| Ship, flying | a spot: fly there; an enemy: the turret shoots it | boost | rings |
+
+- Boost: jeep 1.45x for about 3 s, tractor 1.25x, ship 1.7x for about 5 s, then eases back.
+- The person sitting in a vehicle counts as the vehicle.
+- While driving or flying, the backpack is shut.
+
+### The Force
+- Hold a thing: he stops and points, it floats and follows the finger, and drops where you let go.
+- A grid shows green where it can land, red where it cannot. A building or vehicle shows no emblems beside it: letting go of a drag or a push sets it down; a parking pad still has rotate (a quarter turn) and a check mark (set down).
+- He can use the Force from the jeep or the tractor while he drives it, on anything but a vehicle: the right stick's scanner works from the seat.
+- Whoever sits in the jeep, the tractor or the ship's cockpit is Cruiser Kid, seated.
+- The Force never deletes cargo and never deletes a chicken.
+- While it holds something, a finger put down in the bottom-right corner (about a quarter of the width and the bottom third of the height) brings up a second stick under it: a push moves the floating thing that way, faster further out, and letting go puts it down where it floats (never pushed, it stays floating). The arrow keys do the same on a PC.
+- While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (held cargo, a building, a vehicle or a parking pad). Held cargo keeps its orientation when redrawn or set down. R does the same on a PC.
+- There is no Force gauge: every player is at the top Force level, where holding costs nothing and the Force never runs out.
+- Whatever the Force lifts (a scanner lock or a long press) has the hologram panel open. Letting go of it, of the finger or of a thumbstick, leaves it floating where it was moved; a tap on the floor moves it there. Only the panel's X, which shows as a check (✓) while the Force holds something, sets it down where it floats. Rotate left (⟲) and rotate right (⟳) buttons beside the panel's window turn it.
+- Zoomed in, when what the Force holds is far off, the view pulls back far enough to show it and him with room round it; set down, it comes back to the zoom it had.
+- Dragging a log or rock over others of the same kind bundles them, up to 15.
+
+## 7. Places
+
+### The space station (home)
+- The game opens straight into the station: no title screen. A first-time player will start the story instead (later).
+- You run around it; your ship stands at its dock frame (scaffold with ladder and catwalk to the cockpit).
+- A chicken pen (5 chickens at first) where your chickens walk home by themselves.
+- A changing room for the player's look; looks are a list.
+- A co-op dock for a guest's ship.
+- The lab, a room as big as the station beside it on the right, on the same floor, through an open doorway in the station's right wall. At its far end, against its back wall, a gridded area with glass walls round it at ground level that nothing gets through; on top of the glass a catwalk wraps its left, right and front, a deck to look down in from and to walk beneath, with a ladder up on the outside of each side. On the back wall stand the terminal (two screens and a red spawn button on a scanner stand) and two screens for cameras watching the grid; they show nothing yet.
+- Parking spaces for the jeep, the trailer and the tractor; a vehicle stays wherever it was left, across trips and reloads.
+- Doors on the back wall: one to chicken planet, one to update the game and one to the controls.
+- The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
+- Practice targets the jeep's chicken gunner can shoot; they come back after a while.
+- Things are kept in storages built at the workbench; a few crates can also sit loose on the floor.
+
+### The ship
+- Grey and orange, swept wings, cockpit at the front, cargo bay with a ramp at the back.
+- 6 cargo slots (3 a side). The jeep with its hitched trailer (4 boxes, or the tractor) rides in the hold without using a slot.
+- Chickens ride 5 to a slot, each still a named chicken; at most 2 rank-5 chickens and 10 others.
+- Tapping the ship loads it in one animation: the jeep drives in, the crates pack in behind, he takes his seat, it lifts a little.
+- Flying: a long press opens its rings: 6 deck circles (building, thrusters) and 3 weapon sockets (nose and wing tips; the turret starts in the nose).
+- From the flying ship he builds with the Force (a dock for now). Nothing on the ship costs anything yet.
+- Thrusters: orange (start) or blue (faster).
+
+### Space
+- Overhead flight: tap to set a course, hold or drag to steer, tap behind to back up; the same for every ship.
+- Over a planet's land the flying ship rises to clear the ground under and just ahead of it, climbing over cliffs and sinking again past them; a cliff face higher than its hull stops it like a wall until it has risen over.
+- Launch: tap the cockpit in the overhead view, then the rocket emblem; fades out and continues in space on the same heading.
+- Tap a destination (your station, chicken planet) for its details; Land picks a dock pin and you arrive flying near it.
+- Arriving at a planet: out of light speed, then you fly in and land on a dock.
+
+### Chicken planet (the farm)
+- Land: grass, a dirt yard with a dock, a stream, trees, rocks, and a zombie area cut out of the trees.
+- The ground steps in layers: the tan yard lies lowest, a ring of dark brown dirt round it a step up, then a ring of open grass a step higher before the trees; every square shows its layer's side; the player, the jeep, tractor, trailer, chickens and zombies all stand on the steps.
+- It lies in a valley: an open meadow in front of the forest, tall striped cliffs on the left, back and right, and a dirt trail from the meadow by the stream up the foot of the left and back cliffs to a flat dirt summit on the back cliff's top. Zombies keep to the forest.
+- Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it, and zombies can wreck it.
+- **Tools** (in a 5-ring backpack, one each, from the workbench): axe (tree → 2 logs, the square becomes grass), pickaxe (rock → 2 rocks), shovel: the ground is layers, tan at the bottom, then dark brown, then grass; a dirt tip cuts one layer down a stroke (grass → dark brown → tan), never past its own colour; grass and grey are laid on anything, fence tool (fence, gate, double gate).
+- **Painting:** hold a colour ring and drag; costs Force.
+- **Fences** sit only on a colour edge: wood (1 log), or metal when the fence tool's metal fence is chosen (5 rocks). Gates cost 2 logs (double 4), never next to another gate, open for people, not chickens.
+- **Building** only on dirt. The workbench builds a storage (50 logs, holds 10), an empty crate (5 logs) and the barn (50 logs). The barn builds the pen, school and military (20 logs each) and gives seed bags.
+- **Crops:** chicken hay, planted by dragging a seed bag over dirt, watered from the pen's pail (or by the stream), grows green then gold, cut with the axe into hay for the pen's trough.
+- **Chickens:** the pen has a coop, water and food; hens lay eggs and chicks hatch. A chick let go on the school with the Force learns the gate; a schooled chicken wanders inside fences (it runs off where there is none). A schooled chicken let go on the barn waits at its door and gets a job there: farmer (straw hat: does chores) or military (army hat). A chicken let go on a pen goes in.
+- **Zombies:** four types; they live on the planet and travel (unseen in the trees, drawn in the open); they wander, chase the ship, keep to their area until they discover the yard, and hit buildings (a dock has 200 life, a storage 50). Knocked out, they burst and give nothing.
+
+### Chickens (everywhere)
+- Every chicken is someone: a name and a rank. It leaves your slots only through a recorded event.
+- Chickens have no jetpacks. The player never picks up or carries a chicken: every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
+- A save that still has a chicken in his hands puts it back: the jeep's own to the jeep, any other into the station's pen while it has room, else onto the station floor.
+- A rank-5 chicken leads up to five young hens on foot or behind the jeep, and can take the jeep's wheel.
+- The jeep's chicken gunner shoots the nearest target, or the one you tap; it follows you if you walk away and hops back on when you return.
+- While he drives with the chicken on the gun, a finger in the bottom-right corner brings up a stick that takes the gun over: a push points the turret that way and it fires; letting go hands it back and the chicken shoots by itself again. The arrow keys do the same on a PC.
+
+## 8. Story and planets still to come
+
+In order: Zombie Jeep (5 waves) → Log Road → Mountain Climb → space → chicken planet → your station. After the story,
+every planet is open from the station (Bird Words joins the list) and each continues where you left it.
+
+## 9. Galaxies (for creators, later)
+
+- A creator owns a **galaxy folder** and builds planets in it with their own AI agent.
+- Think of a WordPress theme: the **stock game is the parent** (updated for everyone, never edited by a creator); a **galaxy is the child** (its own folder, never overwritten by an update).
+- A galaxy talks to the stock game only through the galaxy kit, inside a sandbox: it can never read your save or another galaxy.
+- The one standard every galaxy meets: your avatar can come in, play, and leave.
+- **Shared assets:** a planet's own assets exist only on that planet; once approved they move to the shared assets folder and work everywhere.
+
+## 10. How it is built
+
+- Build order (plan.yaml): station (R6, now) → space and travel (R7) → planet kit (R8) → local co-op (R9) → galaxy kit and example galaxy (R15–R16) → friends release (R17).
+- Test first, then fix. Every bug gets a test that would have caught it.
+- Files: at most 800 lines, functions at most 60. No hint text, no `console.log`, no HTML strings.
+- For building maps in Blender: `rebuild.exportScene()` in the browser console saves the open place as a .glb at real scale (one unit is one metre). The farm saves as `chicken-planet.glb`. Cameras, lights and anything switched off are left out. Things drawn many times (trees, rocks, ground squares, the trail, cliffs) are baked into plain meshes, so any Blender shows them. An asset shelf stands on the farm's meadow in the file: one of every building, vehicle, hen colour and rank, zombie kind, tool and cargo item, each named after its kind.
+- Commit only with `tools/ship.cjs`; the checks must pass.
+
+## 11. Open questions for the owner
+
+- Should the game keep its present look, or get a new art style? (Leaning: a clean, stylised look like *Breath of the Wild*, one palette everywhere.)
+- Which places does the player play most, and what would they be upset to lose in each?
+- How long does the player play at a time, and alone or with others?
+- Should every tap action also be a named command, so an AI helper, a test bot or voice could use it later?
+- The tractor gets off with a long press, the jeep with a tap: should they match?
+
+## 12. Known tangles to straighten (before more features)
+
+1. Long press means something different on each vehicle (jeep: switch seats, tractor: get off, ship: rings).
+2. The tap router (`kit/site/taps.js`) checks hand-written lists of kinds; it should ask group standards.
+3. Lifting with the Force is wired building by building, though the groups already say buildings and vehicles lift.
+4. The player has no single state (on foot, carrying, driving, aboard, flying, climbing); flags are checked in many files.
+5. 20+ touchable kinds have no group.
+6. Most edits land in the station's files (`station/index.js`, `tuning.js`, `taps.js`, `lift.js`): the likeliest place for breakage.

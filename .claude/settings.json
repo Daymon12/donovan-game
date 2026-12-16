@@ -5,7 +5,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/rebuild/harness/prompt.cjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/prompt.cjs\""
           }
         ]
       }
@@ -15,7 +15,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "node \"$CLAUDE_PROJECT_DIR/rebuild/harness/stop.cjs\""
+            "command": "node \"$CLAUDE_PROJECT_DIR/harness/stop.cjs\""
           }
         ]
       }

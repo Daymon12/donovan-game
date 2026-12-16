@@ -1,6 +1,11 @@
-.claude/settings.local.json
+/memory/log/
+/.claude/settings.local.json
+/.claude/worktrees/
+/node_modules/
 __pycache__/
 .DS_Store
 Thumbs.db
-.wrangler/
-rebuild/memory/log/
+# Blender working files are big and stay on this computer. The few kept in Git were added by name (git add -f).
+/blender/
+/*.blend
+/*.blend1
