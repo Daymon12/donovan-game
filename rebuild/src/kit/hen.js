@@ -1,5 +1,5 @@
 // A hen: the station's chickens, the crew, and later every planet's chickens use this one model (about 30 tall,
-// facing +z). color: the feathers, from the chicken's own colour in the save. Ported from the old src/zombie.js makeHen.
+// facing +z). color: the feathers, from the chicken's own colour in the save.
 import { modelRoot, place } from './paint.js';
 import { chickenRank } from '../core/chickens.js';
 import { makeMilitaryHelmet } from './field-hats.js';

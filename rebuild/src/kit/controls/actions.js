@@ -60,7 +60,7 @@ export function addSteeringGestures(actions, start, follow = start) {
 }
 
 // The jetpack (S101, S121, S123), the same in every place. Press and hold (or press and slide) anywhere, on the floor or on
-// the player: while he stands still that only walks him after your finger, like the old farm, so a touch never forces
+// the player: while he stands still that only walks him after your finger, so a touch never forces
 // the jetpack on you. Your finger is faster than he is, so he is still going when you lift it; press and hold again
 // while he is moving and the jetpack lights and he flies after the finger. From a standstill, click and then click
 // again fast and hold it down (a press right after a click) lights it too. Letting go, wherever the finger is (even off

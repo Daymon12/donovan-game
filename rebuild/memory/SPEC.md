@@ -254,7 +254,7 @@ every planet is open from the station (Bird Words joins the list) and each conti
 
 ## 11. Open questions for the owner
 
-- Should the rebuild keep the old game's look, or get a new art style? (Leaning: a clean, stylised look like *Breath of the Wild*, one palette everywhere.)
+- Should the game keep its present look, or get a new art style? (Leaning: a clean, stylised look like *Breath of the Wild*, one palette everywhere.)
 - Which places does the player play most, and what would they be upset to lose in each?
 - How long does the player play at a time, and alone or with others?
 - Should every tap action also be a named command, so an AI helper, a test bot or voice could use it later?

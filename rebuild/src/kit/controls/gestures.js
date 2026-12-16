@@ -2,7 +2,7 @@
 // game plays the same on phone, tablet and PC: tap, double tap, hold (with its moves and its end), and drag (start,
 // move, end).
 // "Run into" is not a pointer gesture: places detect it with kit/walker.js. createGestures is plain logic (tested with
-// made-up times); attachGestures wires it to the canvas. Ported from the old per-game touch code in spirit only.
+// made-up times); attachGestures wires it to the canvas.
 
 import { AREAS, inArea } from './areas.js';
 

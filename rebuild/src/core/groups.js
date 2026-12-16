@@ -59,9 +59,9 @@ export const MEMBERS = Object.freeze({
   hay: 'item', // (a bundle of cut hay: into the pen's food trough, S314)
   'chicken-hay': 'crop', // (the first crop, S313, S314)
   chicken: 'chicken', // (every chicken in the save: on the farm, in the ship, on a planet)
-  'zombie-normal': 'zombie', // (the old slow one: shuffles)
+  'zombie-normal': 'zombie', // (the slow one: shuffles)
   'zombie-fast': 'zombie', // (thin, orange shirt, runs)
-  'zombie-medium': 'zombie', // (the medium boss: the old big zombie, 1.25 times as big)
+  'zombie-medium': 'zombie', // (the medium boss: 1.25 times as big)
   'zombie-boss': 'zombie', // (the big boss: 2.2 times as big, about jeep-sized)
 });
 

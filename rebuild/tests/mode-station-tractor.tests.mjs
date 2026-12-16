@@ -1,4 +1,4 @@
-// Tests the tractor (S218: the old farm's riding mower) and the trailer's ramp (S219): src/kit/site/tractor.js, the save's rules in
+// Tests the tractor (S218: a riding mower) and the trailer's ramp (S219): src/kit/site/tractor.js, the save's rules in
 // src/core/tractor.js, and the trailer carrying either its four boxes or the tractor, never both (S220).
 import { run, assert, enter, newSave, home, TUNING } from './helpers/station-world.mjs';
 import { trailerOf, packTrailer } from '../src/core/trailer.js';
@@ -63,7 +63,7 @@ run({
     const pad = s.layout.parkingOf('tractor');
     assert.deepEqual([s.tractor.node.position.x, s.tractor.node.position.z], [pad.x, pad.z], 'on its own parking space (S340)');
     assert.deepEqual(home.homeOf(save).tractor, { at: null });
-    assert.ok(scene.meshes.some(m => m.name === 'mower-seat'), 'it is the old farm\'s riding mower');
+    assert.ok(scene.meshes.some(m => m.name === 'mower-seat'), 'it is a riding mower');
     assert.ok(scene.meshes.some(m => m.name === 'trailer-ramp'));
     assert.equal(s.trailer.rampDown, true);
   },

@@ -1,7 +1,7 @@
 // The save: the one owner of storage on the device. One versioned save under one key. The first time, it is a brand-new
 // one (core/new-save.js). Every later version has an upgrade from the one before (guardrail G2: each has a test).
-// Saving happens only at home (S21): while a trip
-// is going, write() refuses, so quitting away can never keep what the rules say is lost.
+// Saving happens only at home (S21): while a trip is going, write() refuses, so quitting away can never keep what the rules say
+// is lost.
 import { RULES } from './rules.js';
 import { brandNewSave } from './new-save.js';
 import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
@@ -32,7 +32,7 @@ export const UPGRADES = {
   7: upgradeSixSlots,
   // 9 (S217): planets keep what is left on their docks: each dock that has been landed on is kept here by its id, like a station.
   8: s => ({ ...s, sites: s.sites ?? {} }),
-  // 10 (S218): the tractor, the old farm's riding mower, stands in his station (core/tractor.js).
+  // 10 (S218): the tractor, a riding mower, stands in his station (core/tractor.js).
   9: withTractor,
   // 11 (S250): no floor spots, on the station or a planet's dock: storages keep things now. What sat on them goes with them (the
   // owner's call, 2026-12-03); loose crates on the floor stay.

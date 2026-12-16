@@ -1,8 +1,7 @@
 // A zombie's model and what it leaves on the ground (S272, S273, S276): the four types, as tall as the player, arms stretched out
 // in front and bobbing, legs shuffling; flash(on) lights it white when hit; a hole with a ring of dug-up dirt that it climbs out
-// of; a burst of bits when it is knocked out. Ported from the old src/zombie.js (makeZombie, armsForward, bobZombieArms, makeHole)
-// with shapes like kit/person.js instead of the old game's model files: the normal one (green, torn blue shirt, shuffles), the
-// fast one (thin, orange shirt, runs), the medium boss (the old big zombie, 1.25 times as big, reddish) and the big boss (2.2
+// of; a burst of bits when it is knocked out. The types: the normal one (green, torn blue shirt, shuffles), the
+// fast one (thin, orange shirt, runs), the medium boss (1.25 times as big, reddish) and the big boss (2.2
 // times, about jeep-sized). Its weapons (S285): every zombie's are its hands, which reach what is on the ground, not the air.
 import { modelRoot, place, glow } from './paint.js';
 
@@ -11,7 +10,7 @@ export const ARMED = Object.freeze({ 'zombie-normal': ['hands'], 'zombie-fast': 
 // What an enemy's weapons can reach: 'ground' (on the land) or 'air' (a ship flying).
 export const reaches = (kind, where) => (ARMED[kind] ?? []).some(w => WEAPONS[w]?.reaches.includes(where));
 
-// Each type's look: skin, shirt and trousers, how thin, how big, and how fast its arms bob and legs swing (the old ARM_BOB_SPEED).
+// Each type's look: skin, shirt and trousers, how thin, how big, and how fast its arms bob and legs swing.
 export const LOOKS = Object.freeze({
   'zombie-normal': { skin: '#8fbf73', shirt: '#5a6f8a', pants: '#4a3b2e', thin: 1, size: 1, bob: 4, stride: 0.45 },
   'zombie-fast': { skin: '#9cc47d', shirt: '#e8792b', pants: '#3d3d4a', thin: 0.8, size: 1, bob: 9, stride: 0.7 },
@@ -61,7 +60,7 @@ export function flash(zombie, on) {
   for (const m of zombie.skins) m.emissiveColor = on ? new BABYLON.Color3(0.9, 0.9, 0.9) : new BABYLON.Color3(0, 0, 0);
 }
 
-// A hole in the ground: a dark pit with a ring of dug-up dirt and a few clumps round it (the old makeHole), for a zombie this big.
+// A hole in the ground: a dark pit with a ring of dug-up dirt and a few clumps round it, for a zombie this big.
 // Starts closed; open(k) opens it (0 to 1), fill(k) fills the pit in and fade(k) fades the dirt away.
 export function makeHole(scene, x, z, size = 1, scale = 0.77) {
   const hole = modelRoot('hole', scene), M = BABYLON.MeshBuilder, dirt = hole.material('#8a6a44'), dark = hole.material('#2a1d12');

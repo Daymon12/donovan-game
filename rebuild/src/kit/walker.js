@@ -4,7 +4,7 @@
 // the player flies toward the goal; kit/controls/actions.js addJetpack says when). It cuts out at jetHeight above the
 // spot it was lit from (S102): it sputters (the flame spits and flickers while they start to sink), then cuts out, and it
 // lights again only once they are on the ground (S107). Every fall speeds up like gravity: quick, never a float.
-// Blockers (kit/collide.js, S104) stop them like the old farm's canStep: straight on, else slide along x, else along z;
+// Blockers (kit/collide.js, S104) stop them: straight on, else slide along x, else along z;
 // a goal inside a solid (the ship) counts as reached as soon as they are touching it. The jetpack also builds
 // speed: up to double the walking speed, gradually while it burns (S116). goTo can route through waypoints.
 // Floors above the ground (S125): the blockers say how high the floor is under them (floorAt), so they walk up stairs and

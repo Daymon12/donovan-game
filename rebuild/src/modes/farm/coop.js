@@ -1,7 +1,7 @@
 // Chicken planet's pens make chickens (S316-S318, S320): a pen built from the barn takes care of its chickens as a whole, with its
 // own little coop, water pail and food trough, and nothing more to build. A chicken carried to a pen goes in through its gate and
-// lives there (saved as roaming the dock with roam.pen: the pen's id). The old farm's rules (src/chickenfarm.js updateHen, think,
-// finish): each gets hungry and thirsty as time goes; hungry it walks to the trough and eats while there is food, thirsty to the
+// lives there (saved as roaming the dock with roam.pen: the pen's id).
+// The rules: each gets hungry and thirsty as time goes; hungry it walks to the trough and eats while there is food, thirsty to the
 // pail; grown, fed and ready, it goes into the coop and lays an egg there; an egg hatches into a chick at the coop door, and a chick
 // grows up into a hen; between times it wanders about inside the fence. Chicks stay in the pen (S321): no penned chicken ever walks
 // out by itself. The pen's model shows how full its trough and pail are and its eggs. lifeStep and wants are the rules alone (tests

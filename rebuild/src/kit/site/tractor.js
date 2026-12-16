@@ -1,4 +1,4 @@
-// The tractor (S218): the old farm's riding mower (src/chickenfarm.js makeAtv, without its little trailer), a vehicle of its own on
+// The tractor (S218): a riding mower, a vehicle of its own on
 // every landing site. Tap it and he walks over, gets on and drives it like the jeep (S331, kit/jeep.js createSteering: tap a spot
 // and it drives there, press and hold and it follows the finger, tap behind it or on its back and it backs up); a long press gets
 // off, and on foot a long press lifts it with the Force. It goes into the trailer up the trailer's ramp, driven in from behind

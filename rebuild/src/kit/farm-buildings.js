@@ -1,5 +1,4 @@
-// Chicken planet's farm buildings (S309-S325), ported from the old src/chickenfarm.js (makeBarn, make_school, make_army, the hen
-// house, the trough and the water bowl): the big red barn (170 by 90, triangular roof, white door and loft), the small blue school
+// Chicken planet's farm buildings (S309-S325): the big red barn (170 by 90, triangular roof, white door and loft), the small blue school
 // and the small green military with its round bow-and-arrow targets beside it (each 90 by 60), and the pen: a fenced square with a
 // gate at its front, its own little coop built on at the back, a water pail and a food trough (S316, S317). Each faces -z (its door
 // towards you). SHAPES is each one's footprint (w across, d deep, h tall) and, for the pen, where its parts stand in its own frame.
@@ -127,7 +126,7 @@ function makePen(scene, grey) {
   return node;
 }
 
-// The pen's water pail (the old makePail): a grey bucket, its water inside (water.setEnabled: whether it holds any).
+// The pen's water pail: a grey bucket, its water inside (water.setEnabled: whether it holds any).
 export function makePail(scene, mat = null) {
   const node = modelRoot('pen-pail', scene), M = BABYLON.MeshBuilder, own = mat ?? (c => node.material(c));
   place(M.CreateCylinder('pail', { diameterTop: 22, diameterBottom: 16, height: 18, tessellation: 14 }, scene), own('#9aa3b2'), node, 0, 9, 0);

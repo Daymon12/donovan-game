@@ -90,7 +90,7 @@ export function createTerrainGround(scene, s, grid, map, ground) {
     surface: { x: 0, z: 0, w: 1, d: 1, top: height, contains: () => true, under: false },
     // Its cliffs and water as a solid (kit/collide.js): where the ground is steeper than T.steep it is a wall up to the ground's
     // height there, so he cannot walk up a cliff's face, while above it he jets over and lands on its top; water is a low wall he
-    // jets over, as the old stream was (S211).
+    // jets over (S211).
     cliffs: { x: map.x0 + (map.cols - 1) * map.step / 2, z: map.z0 + (map.rows - 1) * map.step / 2, w: (map.cols - 1) * map.step,
       d: (map.rows - 1) * map.step, h: (x, z) => {
         if (steepAt(map, x, z) > TUNING.terrain.steep) return height(x, z);

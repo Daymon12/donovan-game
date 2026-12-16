@@ -1,6 +1,5 @@
 // Materials for the kit's models: a plain coloured material, a glowing one (shared per colour within a scene, since
 // glow colours repeat), and a darker shade. Every model that makes plain materials disposes them with itself.
-// Ported from the old src/world.js (hex, glowMaterial).
 
 export const hex = color => BABYLON.Color3.FromHexString(color);
 

@@ -6,7 +6,7 @@ import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 
 const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
-// Each kind of crop: how long it takes to ripen once watered (the old farm's GROW_GRAIN_MS) and what cutting it gives.
+// Each kind of crop: how long it takes to ripen once watered and what cutting it gives.
 export const CROPS = Object.freeze({ 'chicken-hay': Object.freeze({ growMs: 30000, gives: 'hay' }) });
 // Which crop each seed bag plants (one kind of seed so far: chicken hay, S312).
 export const SEEDS = Object.freeze({ 'seed-bag': 'chicken-hay' });

@@ -1,4 +1,4 @@
-// Chicken planet's land (S211), ported from the old farm (src/chickenfarm.js: makeTrees, placeRock): the ground is the map made in
+// Chicken planet's land (S211): the ground is the map made in
 // Blender (S397, S410: kit/site/terrain-ground.js draws it as modelled and cuts it); here is what stands on it, the same every visit
 // (tileRandom): the trees and rocks as placed in Blender (S406), round the yard. landPlan() is where everything stands (plain data: tests
 // read it); buildLand(scene, plan, map) draws the trees and rocks at the map's height, as instances of a few shared shapes so a
@@ -22,7 +22,7 @@ import { mapBytes } from '../../core/maps.js';
 
 
 const T = TUNING, S = T.tile;
-// The same "random" number every time for a square (the old farm's tileRandom).
+// The same "random" number every time for a square.
 export const tileRandom = (i, j, n) => {
   const v = Math.sin(i * 127.1 + j * 311.7 + n * 74.7) * 43758.5453;
   return v - Math.floor(v);
@@ -104,7 +104,7 @@ function many(mesh, spots, kind = null) {
   return mesh;
 }
 
-// A pine like the old farm's (Kenney's graveyard pine): a trunk and three faceted tiers, 1 tall, in each shade of green.
+// A pine (S211): a trunk and three faceted tiers, 1 tall, in each shade of green.
 function plantForest(scene, root, trees, ground) {
   const M = BABYLON.MeshBuilder, at = t => ({ x: t.x, y: ground(t.x, t.z), z: t.z, sx: t.size, turn: t.turn * 6.28 });
   const shapes = []; // (each drawn shape with the trees it draws, in order: a chopped tree's place in it is hidden)

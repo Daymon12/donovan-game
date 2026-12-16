@@ -78,9 +78,9 @@ function buildChanging(scene) {
   return root;
 }
 
-// The co-op dock (S50, S95): the chicken farm's Ship Dock, ported from the old src/chickenfarm.js (make_dock): a metal
-// pad with a glowing landing ring, a metal fence round it and a sliding double gate with yellow stripes. Built at the
-// farm's size (DOCK_HALF 90, gate 50) and scaled to TUNING.dock.size; it turns so its gate faces into the station.
+// The co-op dock (S50, S95): a metal
+// pad with a glowing landing ring, a metal fence round it and a sliding double gate with yellow stripes. Built with
+// a half size of 90 and a gate of 50, and scaled to TUNING.dock.size; it turns so its gate faces into the station.
 // Empty until a guest's ship can land there (co-op, R9).
 const DOCK = { half: GATE.half, gate: GATE.width, metal: '#b9c2cc', dark: '#6f7884' };
 

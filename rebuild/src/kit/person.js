@@ -1,7 +1,7 @@
 // A person: The player (and later the other players and drivers), about 60 tall standing, facing +z, with a jetpack on
 // the back (person.flame switches and scales both blue jets together). person.arms and person.legs swing for walking and hang still in
 // the air; person.pointing holds one arm out at something floating (the force, S111). While person.carrying is
-// true both arms are held out in front, like the old farm's carry pose (S103); the carried thing is placed in front of
+// true both arms are held out in front (S103); the carried thing is placed in front of
 // the chest by whoever sets carrying. The jacket colour comes from the skin.
 // What is drawn is always Cruiser Kid (explorer.js), the only character: the arms and legs here are pivots with nothing on them,
 // holding the pose he takes, so nothing else is ever seen while his file loads.
@@ -13,7 +13,7 @@ const HIPS = 24;
 export const JET_TILT = Object.freeze({ back: 0.35 });
 export const HEIGHT = 60.8; // (to the top of his hair)
 export const UNITS_PER_INCH = HEIGHT / 68; // The standing player is 5 ft 8 in.
-const CARRY = -1.1; // (arms out in front, from the old farm)
+const CARRY = -1.1; // (arms out in front)
 const POINT = -1.5; // (one arm straight out at something floating, the force, S111)
 
 function limb(node, scene, x, y) {

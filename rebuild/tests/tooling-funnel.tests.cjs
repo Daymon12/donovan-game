@@ -44,7 +44,7 @@ run({
   'plan: the real plan reads clean': () => assert.deepEqual(details(plans.readPlan(REBUILD)), []),
   'guard: a rebuild commit holds only rebuild files and the wiring': () => {
     assert.deepEqual(guard.shapeProblems(['rebuild/a.js', '.claude/settings.json', '.gitignore'], ['M  rebuild/a.js']), []);
-    assert.match(guard.shapeProblems(['rebuild/a.js', 'src/zombie.js'], []).join(), /only rebuild\/ files.*src\/zombie\.js/);
+    assert.match(guard.shapeProblems(['rebuild/a.js', 'notes/other.js'], []).join(), /only rebuild\/ files.*notes\/other\.js/);
   },
   'guard: everything in rebuild/ must be staged': () => {
     assert.match(guard.shapeProblems(['rebuild/a.js'], [' M rebuild/b.js']).join(), /Stage all.*rebuild\/b\.js/);

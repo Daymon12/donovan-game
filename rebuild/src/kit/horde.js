@@ -5,8 +5,7 @@
 // them (S284); one that the camera sees follows the flying ship and crowds under it, and loses it out of view (S286). A hit takes
 // hp and flashes it; knocked out it bursts and is gone, and after a while another comes, from the ground or out of the trees.
 // The big boss rests deep in the trees and comes out every few minutes (S273). A building near one (within smash.sight) draws it
-// before anything else: it walks up to it and hits it with its hands, one hit every smash.hitMs (S307). Ported from the old src/zombie.js (spawnZombie,
-// updateDiggers, walkZombie, spreadZombies), reshaped for a place's land. A place gives its numbers (tuning), its open areas
+// before anything else: it walks up to it and hits it with its hands, one hit every smash.hitMs (S307). A place gives its numbers (tuning), its open areas
 // (rectangles, the first is home: the zombie area, each with a draw: how often wanderers head there) and the land's bounds.
 
 // The same numbers every run for the same seed (a test can follow one zombie).

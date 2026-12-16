@@ -1,5 +1,5 @@
-// Collision (S104), ported from the old farm's walkable / canStep / fenceBlocks (src/chickenfarm.js): solid things stop
-// the player, low things can be flown over (old OVER_FENCE: fly higher than they stand), tall ones and the room's edge
+// Collision (S104): solid things stop
+// the player, low things can be flown over (fly higher than they stand), tall ones and the room's edge
 // never, and a gate is a solid that turns off while it is open. Plain logic shared by every mode (the walker asks
 // blocked() before each step). A solid is a circle { x, z, r, h } or an upright box { x, z, w, d, h } (centre and
 // size), with an optional open() that makes it passable while it returns true, and an optional y0: it only stops what is

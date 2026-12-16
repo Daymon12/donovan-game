@@ -1,7 +1,6 @@
-// Chicken planet's numbers (S211): the land, ported from the old src/chickenfarm.js (TILE, the yard, the stream, the thick forest
-// with rocks in it, tileRandom). Change the land here, never in the code. Sizes are the old farm's, in ground units.
-// The zombies (S272-S292), from the old src/zombie.js in its units (x scale: the old zombie stood as tall as the old player, 80;
-// here the player is about 61), with the first wave's numbers (no waves here, S277): speed and turn (per second), hits to knock
+// Chicken planet's numbers (S211): the land (the yard, the stream, the thick forest with rocks in it). Change the
+// land here, never in the code. Sizes are in ground units.
+// The zombies (S272-S292), as tall as the player (about 61; no waves here, S277): speed and turn (per second), hits to knock
 // out, size (normal 1), and how many live on the planet. About 12 are in the open at once (S273): they pick spots in the open
 // this share of the time, else in the trees near it; the big boss rests deep in the trees and comes out every few minutes.
 import { HIT_MS } from '../../core/damage.js';
@@ -11,7 +10,7 @@ const ZOMBIES = Object.freeze({
   types: {
     'zombie-normal': { speed: [40, 60], turn: 1.6, hp: 1, size: 1, count: 10 },
     'zombie-fast': { speed: [110, 110], turn: 2.4, hp: 1, size: 1, count: 4 },
-    'zombie-medium': { speed: [45, 45], turn: 1.3, hp: 10, size: 1.25, count: 1 }, // (the old big zombie: half the boss's hits)
+    'zombie-medium': { speed: [45, 45], turn: 1.3, hp: 10, size: 1.25, count: 1 }, // (half the boss's hits)
     'zombie-boss': { speed: [32, 32], turn: 1.0, hp: 20, size: 2.2, count: 1 },
   },
   radius: 24, // (how much room one takes, times its size: they push apart, never one blob)
@@ -45,7 +44,7 @@ export const TUNING = Object.freeze({
   dock: { ship: { x: 310, z: 150, turn: 0 }, jeep: { x: -40, z: -150, turn: 0 }, trailer: { x: 80, z: -300, turn: 0 }, arrive: { x: -200, z: -250 } },
   dockId: 'chicken-planet-dock', // (the dock's name in the save, S217)
   stream: { gap: 30, width: 80, bank: 12, ripples: 14, flow: 0.04 }, // (down the yard's left side, flowing towards you)
-  // How many squares of forest stand round the yard each way (the old farm's land went on past the right and below the screen),
+  // How many squares of forest stand round the yard each way,
   // and how many of those you can walk into (none: the forest is thick; edge: squares past the last tree that are still land).
   forest: { left: 7, right: 98, back: 6, front: 16 },
   // Round the yard (S373): this many squares of dark brown dirt, then this many of open grass, before the trees start.
@@ -73,7 +72,7 @@ export const TUNING = Object.freeze({
   // The farm's buildings (S309-S325): the dock's workbench builds the barn here (S325); the barn opens onto what it builds (S312, S319,
   // S320); the pen, school and military are placed buildings too (kit/site/placed.js).
   bench: ['barn'],
-  // The chickens' life in a pen (S316-S318), the old farm's rules (src/chickenfarm.js updateHen, think, finish): how fast a chicken
+  // The chickens' life in a pen (S316-S318), how fast a chicken
   // gets hungry and thirsty and (grown and fed) ready to lay, a share a second; hungry or thirsty past `wants` it goes to the trough
   // or pail, past `sad` it lays no eggs; ready past `lay` it goes into the coop; an egg hatches after eggMs and a chick grows up in
   // growMs; a full trough or pail lasts `sips` meals or drinks; the coop warms `eggs` at once and a pen holds `perPen` chickens. How

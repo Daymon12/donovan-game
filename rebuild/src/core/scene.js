@@ -1,6 +1,6 @@
 // Scenes: the one owner of making a Babylon scene. Every place gets a fresh scene when you enter it and the whole
-// scene is thrown away when you leave, so nothing a place made can be left behind (the old game shared one scene,
-// which is where "Back froze after the Log Road" came from).
+// scene is thrown away when you leave, so nothing a place made can be left behind (one
+// scene shared by every place is how a game comes to freeze on Back).
 
 const SPACE = '#0f1230ff';
 

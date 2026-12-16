@@ -1,8 +1,7 @@
-// The jeep (S139), the same one in the station and on every planet: the model and how it drives, ported from the old Zombie
-// Jeep (src/zombie.js makeJeep and driveJeep) without the guns, shield, armour and blade, which belong to the Zombie Jeep
-// planet. It faces +z. makeJeep() gives the model with its wheels (jeep.wheels), a seat for a driver (jeep.setDriver) and
-// jeep.kind 'jeep'. createDrive() drives it like the old game: it turns toward where you point and speeds up, slowing as it
-// gets there, and stops when you let go (the same numbers; the old ones were in pixels per second, as here).
+// The jeep (S139), the same one in the station and on every planet: the model and how it drives. It faces +z.
+// makeJeep() gives the model with its wheels (jeep.wheels), a seat for a driver (jeep.setDriver) and jeep.kind 'jeep'.
+// createDrive() drives it: it turns toward where you point and speeds up, slowing as it
+// gets there, and stops when you let go (speeds are in units per second).
 import { modelRoot, place, glow } from './paint.js';
 import { seatedPerson, UNITS_PER_INCH } from './person.js';
 import { makeHen } from './hen.js';

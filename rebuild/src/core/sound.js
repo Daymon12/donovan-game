@@ -1,7 +1,7 @@
 // Sound: the one owner of audio. Sound files are loaded once and kept ready; the little sounds (drum, clap, boom, the
 // chickens' clucks and bawks, wing flaps) are made in code. iPads allow sound only after a touch, so unlock() runs on
 // every press (start-up wires it to the stage) and plays a tiny silent sound the first time. Before that, every sound
-// quietly does nothing: the game always works without sound. Ported from the old src/sound.js.
+// quietly does nothing: the game always works without sound.
 import { loadBytes, loadBlob } from './assets.js';
 
 // Sound files by name, each by its whole path so the offline copy holds it (core/assets.js).

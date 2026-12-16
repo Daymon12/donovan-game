@@ -1,6 +1,7 @@
-# Rebuild of Space Chickens
+# Space Chickens
 
-The game is rebuilt here, one plan step at a time, on a shared core and kit. Move the entire folder to run it on its own.
+The game is built here, one plan step at a time, on a shared core and kit. Everything it needs is inside this folder, so the
+folder can be moved or copied and runs on its own. "The rebuild" in the tools, hooks and commit names means this folder.
 The commands below run from this folder with Node.js and Git installed.
 
 ## Run, check and ship
@@ -12,10 +13,8 @@ The commands below run from this folder with Node.js and Git installed.
 - Run `node tools/ship.cjs R<n> "<what changed>"` with the active plan step. It refreshes the offline file list, stages the rebuild
   and commits through both Git hooks. To publish to a repository you control, configure its URL with `git remote add origin <url>`
   and run `git push -u origin main` for the first push. Git history and remotes are stored in the repository's `.git` directory.
-- With the original repo serving both games, open `/rebuild/?legacy=1` to enable the doors to original levels. The standalone
-  station offers the rebuilt farm. Browser saves use the site's origin, so changing the host or port starts with that origin's saves.
-- `memory/legacy.json` records the old revision, the plan's legacy paths and line counts, legacy save keys and completed steps.
-  The standalone checks use that inventory. Tracking later old-game changes requires the old checkout.
+- Browser saves belong to the address (host and port), so a new address starts with its own save.
+- `memory/shipped.json` lists the steps finished in an earlier repository, so a fresh one is not told they were never committed.
 
 ## The spec (what the game should be)
 
@@ -33,7 +32,7 @@ The funnel: owner's words -> inbox idea (raw -> shaped -> agreed) -> plan step -
 - Shape it (`want` in a line, `questions`), ask the questions a few at a time, biggest first. The owner's yes makes it `agreed`
   (with `seen_when`). A plan step that carries it makes it `planned` (`step: R5`).
 - Ideas that are rules ("never lose their chickens") also get a `guardrails` entry: the test or gate rule that keeps it true.
-- `pillars` are the promises every mode keeps; `modes` say what each mode *is* and what must survive its port.
+- `pillars` are the promises every mode keeps; `modes` say what each mode *is* and what it must keep.
 - `node tools/spec-file.cjs` shows it by area (`farm`, `space`, ...); `--open` lists what you still owe.
 - While the plan is active, the prompt hook reminds you on every message to catch ideas: the spec takes ideas during
   every step. Before a step starts, agree with the owner the spec ideas it carries (mark them agreed, then planned).
@@ -62,8 +61,8 @@ Nothing waits for a clean-up later. Each gate is code, not a promise:
 |---|---|---|
 | Review gate (`commit-guard.cjs`) | every commit | committing while a new kind of failure, or a test failing in a file you did not touch, is not reviewed (known gate rules and tests being written pass by themselves) |
 | Checks (`check.cjs`) | every commit | any gate rule or test failing |
-| Problem gate (`problems.cjs`) | every commit | a guard that points at nothing; an open problem whose step is done (found in old code = fix it now) |
-| Step gate (`gate-steps.cjs`) | marking a step done | a guard in its `guards:` not built; a spec idea it carries not built; a replaced old file not named in the code |
+| Problem gate (`problems.cjs`) | every commit | a guard that points at nothing; an open problem whose step is done (fix it now) |
+| Step gate (`gate-steps.cjs`) | marking a step done | a guard in its `guards:` not built; a spec idea it carries not built |
 | Deferral rule (`gate-steps.cjs`) | every commit | a guardrail not built that no step's `guards:` holds (deferring = moving it to a later step, in the diff) |
 | Stop hook | every turn | ending a turn with uncommitted rebuild work, unreviewed failures, or a done step with no commit |
 
@@ -119,10 +118,8 @@ area map to pass.
 
 ## The funnel
 
-1. **Start a step:** set it `doing` in the plan (one at a time). `node tools/plan-file.cjs` lists the old files it
-   replaces and the old-game commits since `legacy_base` that touched them: port those too.
-2. **Port in small pieces:** read the old code, copy it in, and reshape it to fit the layers and limits. Never import the old game.
-   Pull shared parts down to kit or core instead of copying them twice.
+1. **Start a step:** set it `doing` in the plan (one at a time). `node tools/plan-file.cjs` shows the step in hand and what is next.
+2. **Build in small pieces** that fit the layers and limits. Pull shared parts down to kit or core instead of copying them twice.
 3. **Test behaviour:** `tests/<area>-<topic>.tests.mjs` for game files (plain node, `node:assert`), named after the files they cover.
 4. **Check:** `node tools/check.cjs --quiet` (gate plus every test).
 5. **Ship:** `node tools/ship.cjs R<n> "<what changed>"`. It stages all of `rebuild/` and commits. The git hooks refuse a
@@ -130,8 +127,7 @@ area map to pass.
    `Rebuild R<n>: ...` for a step that is doing or done. A step may take many ships. Never `--no-verify`. Never push (the owner does).
 6. **See it:** for anything that renders, start the `game` preview server and open `http://localhost:8080/` at iPad size.
 7. **Finish the step (audit):** the done_when is met and seen; `check.cjs` passes; no file in the touched areas is near 800 lines
-   without a planned split; nothing duplicated across areas; nothing half-switched left behind; every old file in `replaces` is
-   fully covered. Then write `status: done`, the `audited:` line, any lessons and problems, and ship that as the step's last commit.
+   without a planned split; nothing duplicated across areas; nothing half-switched left behind. Then write `status: done`, the `audited:` line, any lessons and problems, and ship that as the step's last commit.
 
 The Stop hook (`harness/stop.cjs`) holds a turn once while `rebuild/` has uncommitted work or a done step has no commit.
 Answer it by shipping, or say in one line what is half done.
@@ -157,6 +153,6 @@ guardrail). Code that names kinds one by one (`item === 'log'`) is a sign of a m
 
 ## Never
 
-- Change old-game files in a rebuild commit. Fixes to the old game are their own commits, outside the funnel.
+- Put files from outside this folder in a rebuild commit. They are their own commits, outside the funnel.
 - Turn the hooks off or work around them. Set `core.hooksPath` to `tools/git-hooks` in a standalone clone or
-  `rebuild/tools/git-hooks` in the original repo.
+  `rebuild/tools/git-hooks` while it sits one folder down in a repository.

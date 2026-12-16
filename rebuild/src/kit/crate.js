@@ -16,7 +16,7 @@ function makeLog(scene, node) {
   return node;
 }
 
-// A bag of seeds (a green label) or a bundle of hay (golden, ears sticking out), the old farm's makeSack (S312, S314).
+// A bag of seeds (a green label) or a bundle of hay (golden, ears sticking out) (S312, S314).
 // A capsule (S441): an upright glowing pill that floats a little off the ground and bobs.
 function makeCapsule(scene, node) {
   const M = BABYLON.MeshBuilder, pill = M.CreateCapsule?.('capsule', { height: 30, radius: 8, tessellation: 12 }, scene)

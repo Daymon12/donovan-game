@@ -1,9 +1,9 @@
-// Chicken planet (S211), the first of the old levels moved into the new game, through its door on the station's left wall (S210).
+// Chicken planet (S211), reached by flying there or through its door on the station's back wall (S210, S328).
 // Its land (land.js): the dirt yard, the stream, the forest and its rocks. On the yard stands a dock (S212), a landing site like the
 // station's (kit/site/site.js, S213): he arrives flying his own ship over the land (arrival.js: the trip there and home, and the
 // dock kept in the save with what he leaves on it, S217), flies it with the same
-// taps as at the station and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home. Replaces the
-// land of the old src/chickenfarm.js; the rest of the farm comes in later pieces. Zombies live here (zombies.js, S272-S292): kept
+// taps as at the station and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home.
+// Zombies live here (zombies.js, S272-S292): kept
 // in the dock's save where they stand when he leaves. A strip cleared of trees runs from the yard to the zombie area, with a log to jump (logjump.js, S333).
 import { createSite, updateSite } from '../../kit/site/site.js';
 import { landPlan, buildLand } from './land.js';

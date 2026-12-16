@@ -1,7 +1,7 @@
 // Spaceship parts: a ship is a list of parts on a 7 x 7 grid, { id, col, row, color?, finish? } (col/row = the part's
 // top-left square; row 0 is the nose). Body parts (cockpit and hulls) make the shape; the rest sits on top, at the
 // back or on the sides. This is the data and grid geometry the model and the station need; placing rules, stats and
-// prices come with the ship builder (R7). Ported in part from the old src/shipparts.js (which R7 finishes).
+// prices come with the ship builder (R7).
 
 export const GRID = 7;
 export const CORE_AT = { col: 3, row: 3 };

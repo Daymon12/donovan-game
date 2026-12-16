@@ -5,7 +5,7 @@
 //   - the plan was edited so it no longer reads (the gate would refuse the next commit anyway);
 //   - checks failed since the problem log was last reviewed: log the real problems so they become guardrails.
 // Holds only once in a row (Claude Code's stop_hook_active), so it can never loop. Silent when the rebuild is clean, so
-// sessions about the old game are not touched. Wired in .claude/settings.json; tested by tests/tooling-harness.tests.cjs.
+// sessions about something else are not touched. Wired in .claude/settings.json; tested by tests/tooling-funnel.tests.cjs.
 const { readInput, uncommitted, committedSteps, ROOT } = require('./state.cjs');
 const { readPlan, planIssues } = require('../tools/plan-file.cjs');
 const { needsReview } = require('../tools/problems.cjs');

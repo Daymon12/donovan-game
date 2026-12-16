@@ -22,7 +22,7 @@ pillars:
     text: "No instructions: no pop-up text explaining how to do things; the game is played by looking and trying. Buttons are fine where they fit (Launch). A planet may choose to show text as part of its play (Bird Words), and other info appears only where the owner asks for it (S54, S80)"
     status: agreed
   - id: P2
-    text: "What is in your station is never lost: stars, ships, chickens, farm and levels carry over, including into the rebuild. What your ship carries is at risk only by the rules (ship explodes S36, quitting away S22, dropping S32), never by a bug"
+    text: "What is in your station is never lost: stars, ships, chickens, farm and levels carry over from one version to the next. What your ship carries is at risk only by the rules (ship explodes S36, quitting away S22, dropping S32), never by a bug"
     status: agreed
   - id: P3
     text: "Works offline on the iPad home screen"
@@ -87,7 +87,7 @@ ideas:
     area: whole-game
     kind: change
     status: planned
-    want: "One shared core and kit (controls, camera, characters, saving, Back) that every mode is rebuilt on"
+    want: "One shared core and kit (controls, camera, characters, saving, Back) that every mode is built on"
     questions: none
     seen_when: "every mode moves, saves and goes Back the same way, and no mode carries its own copy of the shared parts"
     step: R17
@@ -97,8 +97,8 @@ ideas:
     area: station
     kind: feature
     status: shaped
-    want: "Run to your ship in the station and tap it to work on it in the ship builder (today's Hangar and ship builder)"
-    questions: "Is the builder still the top-down parts editor it is today, and does it cost stars as now?"
+    want: "Run to your ship in the station and tap it to work on it in the ship builder (the ship builder)"
+    questions: "Is the builder a top-down parts editor, and does it cost stars?"
   - id: S4
     said: "swiping it left or right will scroll through your assets (the jeep and the tractor and anything else thats built that is a vehicle.)"
     date: 2026-12-02
@@ -106,7 +106,7 @@ ideas:
     kind: feature
     status: shaped
     want: "Swiping left or right in the lobby slides between your vehicles (ship, jeep, tractor, any future vehicle), one in view at a time"
-    questions: "Now that the station is a level you run around: are the jeep and tractor parked in the station so you run to them, instead of swiping? Is the tractor today's farm mower or a new vehicle?"
+    questions: "Now that the station is a level you run around: are the jeep and tractor parked in the station so you run to them, instead of swiping? Is the tractor the farm's mower or another vehicle?"
   - id: S5
     said: "Clicking the jeep and tractor should open a similar working on it settings page, where you see a top down version like the spaceship"
     date: 2026-12-02
@@ -121,7 +121,7 @@ ideas:
     area: chickens
     kind: feature
     status: shaped
-    want: "The station's chickens are your crew: the same chickens as today's chicken flight and the jeep's gunner chicken. Ship upgrades raise how many you can take (later)"
+    want: "The station's chickens are your crew: the same chickens that fly with you, the jeep's gunner chicken among them. Ship upgrades raise how many you can take (later)"
     questions: none
   - id: S9
     said: "Have a launch button on the bottom. when you launch you go to space from your space station."
@@ -163,7 +163,7 @@ ideas:
     area: planets
     kind: rule
     status: shaped
-    want: "Each contributor owns one folder (now a galaxy of planets, S24); they can change only that folder, and their code uses the game only through a kit (today's planets/ and planet-guard check, carried into the rebuild and made stricter, guardrail G5)"
+    want: "Each contributor owns one folder (now a galaxy of planets, S24); they can change only that folder, and their code uses the game only through a kit (checked by the gate, guardrail G5)"
     questions: "Do your own planets (zombie, mountain, farm, chicken) move into a galaxy folder too, so every planet is built the same way?"
   - id: S14
     said: "The lobby will show there assets that were approved inside the lobby, but if its not approved its only on that world. so shared assets folder. Im not sure how far i am going with what defines an asset right now, but give it the scaffolding to make that happen."
@@ -202,7 +202,7 @@ ideas:
     kind: feature
     status: shaped
     want: "Space has two levels: your galaxy (your planets, where you fly and warp today) and the universe view above it, showing your galaxy and the other galaxies at once"
-    questions: "Is the universe view reached by pinching out past your whole galaxy, or by a button? Is your galaxy all of today's planets (zombie, mountain, farm, chicken, bird)?"
+    questions: "Is the universe view reached by pinching out past your whole galaxy, or by a button? Which planets are in your galaxy at first?"
   - id: S20
     said: "where you can fly to the galaxy next to you by clicking it, then pressing the launch button that takes you there ... Clicking the galaxy goes to that area."
     date: 2026-12-02
@@ -266,7 +266,7 @@ ideas:
     kind: feature
     status: shaped
     want: "Space rocks are the first thing you can pick up: smashing an asteroid leaves rocks you fly through to collect into your ship's slots"
-    questions: "Do smashed asteroids still give stars as today, or rocks instead (or both)? What are rocks for: building planets (S26), ship parts, selling?"
+    questions: "Do smashed asteroids give stars, or rocks instead (or both)? What are rocks for: building planets (S26), ship parts, selling?"
   - id: S30
     said: "The type of spaceship depends on how much you can hold. This is shown as slots. ... the size of the hull determines the slots."
     date: 2026-12-02
@@ -290,14 +290,14 @@ ideas:
     kind: rule
     status: shaped
     want: "If your ship explodes, anywhere, your own galaxy included, everything in its slots is lost: chickens, rocks, and whatever you brought back from a planet (guardrails G9, G11)"
-    questions: "Do you keep the ship itself and restart at the station, or lose the ship too? How does a ship explode: hits from rocks and enemies, as today's 10-hit ship health?"
+    questions: "Do you keep the ship itself and restart at the station, or lose the ship too? How does a ship explode: hits from rocks and enemies, with 10 hits of ship health?"
   - id: S37
     said: "If you die on a planet, you just stay there. just if your are in a spaceship. So if you are playing jeep zombies and you die you just reset like it is."
     date: 2026-12-02
     area: planets
     kind: rule
     status: shaped
-    want: "Dying on a planet costs no cargo: the planet resets you its own way (Zombie Jeep restarts its wave as today). Only a ship exploding loses cargo"
+    want: "Dying on a planet costs no cargo: the planet resets you its own way (Zombie Jeep restarts its wave). Only a ship exploding loses cargo"
     questions: "Is that true in other people's galaxies too, so their planets can never take your cargo by killing you?"
   - id: S39
     said: "the beginning of the game is kinda a story. from zombie jeep, to log road, to mountain, to space, to chicken world. Once you leave chicken world. it will direct you to your space station."
@@ -306,7 +306,7 @@ ideas:
     kind: feature
     status: shaped
     want: "A new game starts as a story you play through in order: Zombie Jeep, Log Road, Mountain, space, chicken planet; leaving chicken planet brings you to your space station for the first time"
-    questions: "Does the story keep today's way in (Zombie Jeep wave 9 gives the spaceship, the mountain top has one), or new steps? Can you skip the story on a second save?"
+    questions: "How does the player get the spaceship in the story (the end of Zombie Jeep, the mountain top)? Can you skip the story on a second save?"
   - id: S40
     said: "once that first flow goes through. you can go to zombie jeep, log road, bird word, mountain, and any more. You just continue where you left off."
     date: 2026-12-02
@@ -329,7 +329,7 @@ ideas:
     area: mountain
     kind: feature
     status: shaped
-    want: "Mountain Climb keeps its growing list of peaks, as it does today; peaks are data so more can be added"
+    want: "Mountain Climb has a growing list of peaks; peaks are data so more can be added"
     questions: none
   - id: S43
     said: "log road will have another log road you drive on with a different finish, you just jump over and log that goes all the way across and you continue driving."
@@ -385,7 +385,7 @@ ideas:
     area: coop
     kind: feature
     status: shaped
-    want: "The player plays only on the tablet. Together, the PC hosts: the player joins your PC lobby, the PC runs both games (as today), and you stick together for now (owner 2026-12-02). Gains in a galaxy that is not your home count as a trip (S21, guardrail G11)"
+    want: "The player plays only on the tablet. Together, the PC hosts: the player joins your PC lobby, the PC runs both games, and you stick together for now (owner 2026-12-02). Gains in a galaxy that is not your home count as a trip (S21, guardrail G11)"
     questions: none
   - id: S57
     said: "Maybe the player can share a space station with me? (Join/leave a space station or create your galaxy. and what that actually means)"
@@ -409,7 +409,7 @@ ideas:
     area: planets
     kind: rule
     status: shaped
-    want: "When one player dies, they watch until the other saves (revives) them; when the last player standing dies, the planet starts over as it does today. Dying costs no cargo either way (S37, guardrail G17)"
+    want: "When one player dies, they watch until the other saves (revives) them; when the last player standing dies, the planet starts over. Dying costs no cargo either way (S37, guardrail G17)"
     questions: "How does the other player save you: run to where you fell, or something else?"
   - id: S60
     said: "You can play as long as you want, to leave you guys run to your spaceship and fly away. one person can stay on the planet."
@@ -568,7 +568,7 @@ ideas:
     kind: feel
     status: shaped
     want: "The game leans on exploring: the land itself matters. Planets are places worth going to and looking around, shaped so the way the land lies is part of the fun, not a flat floor behind the action"
-    questions: "Which planets should be the first to become places to explore: the ones being ported (Zombie Jeep, Log Road, Mountain, the farm), or new ones?; Is exploring on foot (running, the jetpack), in vehicles, or both?"
+    questions: "Which planets should be the first to become places to explore: the story planets (Zombie Jeep, Log Road, Mountain, the farm), or new ones?; Is exploring on foot (running, the jetpack), in vehicles, or both?"
   - id: S93
     said: "and the game mechanics. they just do what they should do without needing to learn to much. feels natural and smooth."
     date: 2026-12-02
@@ -585,14 +585,6 @@ ideas:
     status: shaped
     want: "The station is where the game's mechanics are defined: every gesture and move built there (tap, hold, carry, run into, jetpack) lives in kit/controls and works the same in every mode (backs pillar P4 and its one-action-map guardrail)"
     questions: "Should a test check that every mode uses the kit's action map, with no gestures of its own?"
-  - id: S106
-    said: "what i am concenred is alot of these things i already implemented in the old game. what can you bring over?"
-    date: 2026-12-02
-    area: whole-game
-    kind: rule
-    status: shaped
-    want: "Before building a mechanic new, look in the old game first and port what is there (carrying, collision, gates, jetpack, fuel); only invent what the old game does not have"
-    questions: "Should the rebuild's step brief list the old game's matching functions for each mechanic before it starts (a gate rule: a new kit mechanic names the old code it came from)?"
   - id: S119
     said: "the buildings and the ship doesnt move yet."
     date: 2026-12-02
@@ -628,14 +620,14 @@ ideas:
     status: shaped
     want: "After landing, the passenger walks out the cargo opening and down the ramp, or drives out if they boarded in the jeep. At destinations without a ramp, use a flat exit from the rear."
     questions: none
-    built: "The station runs the exit after landing and unloading. No additional destination mode exists in the rebuild yet."
+    built: "The station runs the exit after landing and unloading. No additional destination mode exists yet."
   - id: S162
     said: "the game doesnt reset in the space station. you either spawn into the space station or you start the story mode, for the first time player. This spawns  you direction into the zombie jeep level. With like a intro and what not, but thats not now. we are going to work at the point where you have finished the chicken wold and have flown to space and gotten your space station."
     date: 2026-12-03
     area: whole-game
     kind: change
     status: raw
-    want: "A first-time player starts the story: straight into the Zombie Jeep level, with an intro (later). Only a player who has been through the story and has a space station spawns in the station. The rebuild's work now is set at that later point: the chicken world done, flown to space, a station of their own"
+    want: "A first-time player starts the story: straight into the Zombie Jeep level, with an intro (later). Only a player who has been through the story and has a space station spawns in the station. The work now is set at that later point: the chicken world done, flown to space, a station of their own"
   - id: S163
     said: "but the levels go, you survive 5 waves at 5  you slowly spawn the difficulity of the zombies through resistance and speed enough zombies that they have to go through the entry to go to log road."
     date: 2026-12-03
@@ -666,7 +658,7 @@ ideas:
     step: R6
     want: "Jeep seats with more riders: the first person in drives, the second shoots (point and hold, bullets go out); with two people in nobody switches; a long press gets you out, and then the one left can switch and a newcomer takes whatever seat is free. A chicken riding along sits in the passenger seat and stays; a trained one takes the gun when it is free. When both people get out and walk away, the chicken follows"
     questions: none
-    seen_when: "the seat rules hold in tests now; seen in play once a second player (co-op, R9) and chickens that follow you are in the rebuild"
+    seen_when: "the seat rules hold in tests now; seen in play once a second player (co-op, R9) and chickens that follow you are in the game"
     built: "Built 2026-12-03 as the kit's seat rules (kit/jeep-seats.js), which the station's jeep now runs through for its one player. Not built yet: a second person in the jeep (co-op), a chicken riding with you and following you on foot, and the shooting itself"
   - id: S169
     said: "the main story is trying to populate the zombie jeep world with the chickens. the zombies will get difficult and more. with new bosses. The things you build will stay there, the chickens that you bring will stay there if you dont put them on your ship. The chickens and zombies will still be there and fighting even if you leave. If you dont come back, the zombies will eventually destroy what you built and the chickens on it."
@@ -791,15 +783,15 @@ ideas:
     area: farm
     kind: feature
     status: shaped
-    want: "Each zombie type has hp (hits to knock out), from the old game: slow = the wave number (wave 1: 1 hit, wave 2: 2, at most 8); fast = always 1; boss = 20 + 8 a wave; big = half the boss's; a gun bullet takes 1, a rocket 4 (and everything within its blast), a laser 2 and goes through, a mine 5"
-    questions: "Keep these numbers, or a fixed hp per type (no waves on chicken planet)?; Should zombies show a health bar (the old game showed one only for the boss) or just flash when hit?"
+    want: "Each zombie type has hp (hits to knock out): slow = the wave number (wave 1: 1 hit, wave 2: 2, at most 8); fast = always 1; boss = 20 + 8 a wave; big = half the boss's; a gun bullet takes 1, a rocket 4 (and everything within its blast), a laser 2 and goes through, a mine 5"
+    questions: "Keep these numbers, or a fixed hp per type (no waves on chicken planet)?; Should zombies show a health bar (perhaps only for the boss) or just flash when hit?"
   - id: S275
     said: "the next asset is zombies. ... i like how they function"
     date: 2026-12-04
     area: farm
     kind: feature
     status: shaped
-    want: "Zombie speeds keep the old feel, in the old game's units (the jeep's top speed is 300, the player walks at 165): slow 40-60, fast 110 in wave 1 +22 a wave up to 240, big 45, boss 32; fast ones catch a walking player from wave 3; zombies push apart so they never pile into one blob"
+    want: "Zombie speeds (in units where the jeep's top speed is 300, the player walks at 165): slow 40-60, fast 110 in wave 1 +22 a wave up to 240, big 45, boss 32; fast ones catch a walking player from wave 3; zombies push apart so they never pile into one blob"
     questions: "Keep these speeds (scaled to chicken planet's size)?; Should fast ones still get faster over time on chicken planet?"
   - id: S277
     said: "Or when they appear."
@@ -808,15 +800,15 @@ ideas:
     kind: feature
     status: shaped
     answered: "2026-12-04: no options for when and why yet; for now the zombies are simply there from the start, in their own area (S283). The rest below waits for later"
-    want: "When zombies appear on chicken planet. Old Zombie Jeep: 30-second waves, the first zombie after 1.2 s, one every 2 s in wave 1, 0.85 times as long each wave, never quicker than 0.5 s; from wave 2 three big ones halfway through; at 30 s the boss, and the next wave waits until it is knocked out, then a quiet break. Old Mountain: 15 s after arriving the sky goes dusky and the swarm comes, at most 20 chasing at once"
-    questions: "What brings them: night time, waves on a clock, or something he does (chopping trees, digging, a noise)?; Can he play chicken planet with no zombies at all (the old Mountain had an off switch at the start)?; Do they keep coming while he is away, as S169 says for the Zombie Jeep world, and wreck things if he never comes back?; How many at most at once on an iPad?"
+    want: "When zombies appear on chicken planet, two ways to choose from. Waves: 30 seconds each, the first zombie after 1.2 s, one every 2 s in wave 1, 0.85 times as long each wave, never quicker than 0.5 s; from wave 2 three big ones halfway through; at 30 s the boss, and the next wave waits until it is knocked out, then a quiet break. A swarm: 15 s after arriving the sky goes dusky and the swarm comes, at most 20 chasing at once"
+    questions: "What brings them: night time, waves on a clock, or something he does (chopping trees, digging, a noise)?; Can he play chicken planet with no zombies at all (an off switch at the start)?; Do they keep coming while he is away, as S169 says for the Zombie Jeep world, and wreck things if he never comes back?; How many at most at once on an iPad?"
   - id: S278
     said: "If they destroy buildings. How fast can they destroy a building."
     date: 2026-12-04
     area: farm
     kind: feature
     status: shaped
-    want: "Zombies may wreck buildings. In the old game they never touched buildings: they chased the nearest jeep or player, went for a turret trailer within 240 (10 health bars), walked round a parked jeep and only smashed it when it blocked their way (after 0.8 s stuck, one of its 10 bars every 0.9 s); the ship's safe pad and its fence keep them out (S63, G18)"
+    want: "Zombies may wreck buildings. Numbers to start from: they chase the nearest jeep or player, go for a turret trailer within 240 (10 health bars), walk round a parked jeep and only smash it when it blocks their way (after 0.8 s stuck, one of its 10 bars every 0.9 s); the ship's safe pad and its fence keep them out (S63, G18)"
     answered: "2026-12-04: yes, enemies hurt everything, buildings too, limited only by their weapons (S285); the ship has a life and is wrecked like a building (S286)"
     questions: "Do they wreck buildings at all?; Which ones (pen, storage, changing room, dock, fences, the barn later), and are some safe?; How fast: health bars like the jeep (10 bars, one every 0.9 s per zombie), or a set time?; Do they go for buildings on purpose, or only smash what is in their way, as with the parked jeep?; What happens to a wrecked building and what is in it (gone, a broken pile he repairs, the storage spills its logs)?"
   - id: S279
@@ -826,7 +818,7 @@ ideas:
     kind: feature
     status: agreed
     want: "Chickens flee zombies and run faster than them, so in the open they get away; a fence lets zombies corner them and then they cannot outrun them. Where they run: a chicken that is not an army chicken runs to the farm; rank 5 and up run into the barn; under rank 5 they run into the trees when there is no fence, or huddle scared in the fence's corners, but follow a rank-5 chicken near them into the barn"
-    questions: "answered 2026-12-04: as the want says (old game: zombies only chased chickens and never caught one); the farm is the pen; army chickens are taught in the military base (S290); held 2026-12-04: the owner said hold off, zombies come first and much is built before chickens (school, barn, more buildings); open for then: until the barn is built, where do rank-5 chickens run?; what happens to a caught chicken: blink then poof (S16)?"
+    questions: "answered 2026-12-04: as the want says; the farm is the pen; army chickens are taught in the military base (S290); held 2026-12-04: the owner said hold off, zombies come first and much is built before chickens (school, barn, more buildings); open for then: until the barn is built, where do rank-5 chickens run?; what happens to a caught chicken: blink then poof (S16)?"
     seen_when: "walk a zombie toward loose chickens: they run off faster than it; near a fence they bunch in a corner and it reaches them; a young hen next to a rank-5 chicken follows it to the barn"
   - id: S280
     said: "the next asset is zombies. ... i like how they function"
@@ -835,7 +827,7 @@ ideas:
     kind: feature
     status: shaped
     want: "How he fights zombies on chicken planet. Old game: the chicken gunner on the jeep's gun swings round by itself (range 380) and shoots the nearest, a shot every 0.65 s; tapping a zombie makes it the target (S185); on foot his gun swings 55 degrees either side; driving into a slow or fast one runs it over for one of the jeep's 10 bars; big ones and the boss are rammed (2 hits every 0.4 s above speed 60, a bar a second); the jetpack (fuel 2.2 s) lifts him over small ones; weapons from a box (machine gun, shotgun, rockets, laser), potions (speed, rapid fire, shield, bulldozer, mines, drum monkey), turret trailers, jeep parts (armor, big jeep, turbo, magnet)"
-    questions: "Which of these come to chicken planet: the jeep gun, the backpack weapon (S240, S256), running over and ramming, mines, the drum monkey, turret trailers, potions?; What happens when a zombie gets him on foot (old game: out of the game; old Mountain: knocked back and loses a coin)?; Does a wrecked jeep stay wrecked or come back?"
+    questions: "Which of these come to chicken planet: the jeep gun, the backpack weapon (S240, S256), running over and ramming, mines, the drum monkey, turret trailers, potions?; What happens when a zombie gets him on foot (out of the game, or knocked back and loses a coin)?; Does a wrecked jeep stay wrecked or come back?"
   - id: S282
     said: "4 planets should have variables you can add to them, like can they have a dock, do they have zombies."
     date: 2026-12-04
@@ -879,7 +871,7 @@ ideas:
     kind: rule
     status: agreed
     want: "Buildings and vehicles can be damaged: each has a life set by its size (a crate 20, a storage 50, a barn 200; a ship dock is big like a barn) that enemies' weapons take down; at none it blows up and nothing is left after the explosion; it is one group standard (can be damaged), so every building and every vehicle gets it in the same commit, trees later; being damaged in the sky (the ship flying) waits for an enemy that reaches the sky (S287)"
-    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; answered 2026-12-04: damage depends on size: crate 20, storage 50, barn 200; a wrecked building blows up and shows nothing after the explosion; answered 2026-12-04: a crate moves to buildings (S291), items are not damaged; a zombie's hands take 1 life every 0.9 s (as the old game's jeep bars); what is inside a wrecked storage or crate blows up with it; open: the life of the others (pen, changing room, co-op dock, jeep, trailer), from their size?"
+    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; answered 2026-12-04: damage depends on size: crate 20, storage 50, barn 200; a wrecked building blows up and shows nothing after the explosion; answered 2026-12-04: a crate moves to buildings (S291), items are not damaged; a zombie's hands take 1 life every 0.9 s; what is inside a wrecked storage or crate blows up with it; open: the life of the others (pen, changing room, co-op dock, jeep, trailer), from their size?"
     seen_when: "a test walks every building and vehicle through 'can be damaged': each loses life when hit and is wrecked at none; nothing in the sky loses life"
   - id: S290
     said: "army chickens can be tought in the military base to shoot. they where army hats. You can teach a chicken to help with chores by bring them to the barn. they get a straw hat. You have to water and feed the hay (all of this is in the code for the old game we will bring it over when it comes to chickens.)"
@@ -887,8 +879,8 @@ ideas:
     area: chickens
     kind: feature
     status: shaped
-    want: "Later, when chickens come over: chickens are taught jobs, from the old game: in the military base they learn to shoot and wear army hats (army chickens); brought to the barn they learn chores and wear straw hats; hay has to be watered and fed; chickens have a school and many buildings of their own"
-    questions: "Held 2026-12-04: focus is on zombies; ported from the old game when chickens are brought over"
+    want: "Later, when chickens come over: chickens are taught jobs: in the military base they learn to shoot and wear army hats (army chickens); brought to the barn they learn chores and wear straw hats; hay has to be watered and fed; chickens have a school and many buildings of their own"
+    questions: "Held 2026-12-04: focus is on zombies; taken up when chickens come over"
   - id: S291
     said: "move a crate to a building, crates can be built items cant."
     date: 2026-12-04
@@ -917,14 +909,14 @@ ideas:
     kind: feature
     status: raw
     want: "On Android Chrome the game installs as an app (its own icon, opens full screen), not only as a shortcut that opens in Chrome"
-    built: "Fixed 2026-12-04 (B56): rebuild/manifest.webmanifest with relative start_url ./?legacy=1, scope ./, fullscreen, 192/512 and maskable icons in assets/icons/, linked from index.html and kept offline by sw.js"
+    built: "Fixed 2026-12-04 (B56): rebuild/manifest.webmanifest with relative start_url ./, scope ./, fullscreen, 192/512 and maskable icons in assets/icons/, linked from index.html and kept offline by sw.js"
   - id: S333
     said: "something like the log road in the new game in chicken planet. up up a strip between the trees that goes from the chicken area to the zombie area. make it about the same size. and have logs going across with jumps. We will incorporate the zombies afterwards. / dont port anything thats why i said something like the log raod. i just wanted you to make a log with a jump on it and the jeep be able to jump it. clear out a strip of the trees from the chicken place to the zombie place"
     date: 2026-12-04
     area: farm
     kind: feature
     status: raw
-    want: "A strip cleared of trees runs from the yard to the zombie area; on it lies one log with a ramp, and the jeep driven up the ramp jumps the log. Nothing ported from the old log road; zombies on it come later"
+    want: "A strip cleared of trees runs from the yard to the zombie area; on it lies one log with a ramp, and the jeep driven up the ramp jumps the log. Made new, not copied from Log Road; zombies on it come later"
     built: "Built 2026-12-04: land.js plan.strip (5 squares wide, no trees, grass); logjump.js one log across it with a ramp on the yard side, the jeep jumps it (tests/mode-farm-logjump.tests.mjs)"
   - id: S338
     said: "also i dont want the person to be able to go into the woods. they have to cut a tree to get further into the woods"
@@ -968,7 +960,7 @@ ideas:
     kind: feature
     status: shaped
     want: "A developer command saves each asset as its own centred, named .glb (jeep, ship and its parts, each building, each hen type, zombie), at the same scale as the game"
-    questions: "Should the zombie come from the rebuild farm's zombies (they are there now), not the old game?"
+    questions: "none"
   - id: S377
     said: "Jeep, ship, buildings, chickens, zombies, spawn points: you place copies of the library models in Blender. A small Blender script saves a layout file (farm-layout.json) with each object's type, position, turn and size. The game then builds the real objects in those spots, so they keep their driving, shooting and collisions."
     date: 2026-12-09
@@ -1092,7 +1084,7 @@ ideas:
     area: farm
     kind: feel
     status: raw
-    note: "said of a screenshot of the map drawn from points in the game: stair-step river edges, smeared cliff faces, the old farm's trees, rocks and ship in the wrong places"
+    note: "said of a screenshot of the map drawn from points in the game: stair-step river edges, smeared cliff faces, the farm's trees, rocks and ship in the wrong places"
   - id: S411
     said: "can you make it so the spaceship can fly high enough ... make it so the walls are collisioin and that he can fly to the top landing spot. wher ethe blender dock has it placed"
     date: 2026-12-11
@@ -1344,12 +1336,6 @@ ideas:
     kind: change
     status: raw
     note: "Today a small metal barrel slides out of the wrist scanner when the gun pad is chosen (src/kit/wrist-gun.js)"
-  - id: S493
-    said: "remove the doors that go to the old game, and the code that ties it to the old game. Make it so i can move this rebuild to its own workspace and have zero ties to the old game. I dont want any ties to the old game, i feel i got everything we can use from it. Once we have zero ties we are going to rebuild the reference material and claude to remove anything that ties it to the old game. (later the same day) yes remove the old save ties, yes remove them off the plan. I already planned the incorporations that i need that pertain to those old levels in the plan."
-    date: 2026-12-16
-    area: whole-game
-    kind: remove
-    status: raw
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
@@ -1362,7 +1348,7 @@ questions:
     status: parked
     why: "owner will decide later (2026-12-02)"
   - id: Q8
-    ask: "Should the rebuild look like the old game, or is this the time for a new look? (being discussed: the art style, not only better graphics)"
+    ask: "Should the game keep its present look, or is this the time for a new look? (being discussed: the art style, not only better graphics)"
     area: whole-game
     status: open
   - id: Q9

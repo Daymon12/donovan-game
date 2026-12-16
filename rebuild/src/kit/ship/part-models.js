@@ -1,6 +1,6 @@
 // The 3D shape of each ship part that is not body: wings, boosters (with a flame), the hook, gas tanks, the repair
 // bot and guns. Each is centred with its front toward +z; side says which way a wing points. One small function per
-// kind, picked from a table, so a new kind of part is a new entry. Ported from the old src/shipparts.js makePart.
+// kind, picked from a table, so a new kind of part is a new entry.
 import { glow } from '../paint.js';
 import { PARTS } from './parts.js';
 

@@ -2,7 +2,6 @@
 // shape of the screen it starts on (the short side is always 834 board pixels, an iPad Pro 11" in points) and scales it
 // to fit, asks a phone to lock sideways, and covers the game with a turn-sideways picture while a touch screen is held
 // upright. It stops the iPad's magnifier and zoom gestures, and turns a swipe in from the left edge (or Escape) into Back.
-// Ported from the old src/main.js (fit) and src/touch.js (touch fixes, edge swipe).
 
 const SHORT_SIDE = 834;
 const ASPECT = { min: 1.3, max: 2.2 };

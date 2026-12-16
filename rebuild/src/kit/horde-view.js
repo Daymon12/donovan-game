@@ -1,6 +1,6 @@
 // Draws a place's zombies (kit/horde.js) and keeps it light (S288, S292): a zombie gets a model only while it is shown (on top in
 // the open, or climbing out of its hole), and the model goes as soon as it walks into the trees, where it is only a position.
-// Holes open, stay a while, fill in and fade (the old updateDiggers); a knocked-out zombie bursts (kit/zombie.js). A hit flashes.
+// Holes open, stay a while, fill in and fade; a knocked-out zombie bursts (kit/zombie.js). A hit flashes.
 // createHordeView(scene, horde, tuning) gives { models, update(dtMs), dispose() }; models is a Map from a zombie to its model.
 import { makeZombie, shuffle, flash, makeHole, makeBurst } from './zombie.js';
 
@@ -31,7 +31,7 @@ export function createHordeView(scene, horde, Z) {
       }
     }
   };
-  // A zombie climbing out rises from below the ground, rocking a little (the old climb).
+  // A zombie climbing out rises from below the ground, rocking a little.
   const pose = (z, model) => {
     model.position.set(z.x, 0, z.z);
     model.rotation.y = z.heading;

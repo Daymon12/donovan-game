@@ -1,6 +1,5 @@
 // The jeep's machine gun firing (S183), the same on every planet: the turret swings toward where it aims and fires rounds that
-// fly straight and go out after a while, with the old Zombie Jeep's starting gun numbers (src/zombie.js WEAPONS.gun, TURRET_TURN,
-// TURRET_RANGE). A person on the gun fires while a finger is held, aiming at it (hold(point), release()); a chicken on the gun
+// fly straight and go out after a while. A person on the gun fires while a finger is held, aiming at it (hold(point), release()); a chicken on the gun
 // fires by itself at the nearest target in range (auto: true, targets() lists { x, z, r, hit() } in the world). A round that
 // flies within r of a target hits it: it goes out and the target's hit() is called. focus(target) makes the chicken shoot that
 // one until it leaves targets() (destroyed) or another is focused, then the nearest again (S185).

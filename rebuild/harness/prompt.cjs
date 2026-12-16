@@ -3,7 +3,7 @@
 // turn as context. First prompt of a session: one line on where the rebuild stands. The first prompt that is about the
 // rebuild (it says "rebuild" or names a step like R3): the full brief, once per session: the step in hand, what is next,
 // the latest lessons and slips, and the rules to read. Never fails a prompt: errors print nothing.
-// Wired in the repo's .claude/settings.json; tested by tests/tooling-harness.tests.cjs.
+// Wired in the repo's .claude/settings.json; tested by tests/tooling-funnel.tests.cjs.
 const { readInput, touchSession, sessionRecord, ROOT } = require('./state.cjs');
 const { readPlan, currentStep, stepLine, statusText } = require('../tools/plan-file.cjs');
 const { readSpec, summary } = require('../tools/spec-file.cjs');
@@ -11,8 +11,8 @@ const { readProblems } = require('../tools/problems.cjs');
 
 const ABOUT_REBUILD = /\brebuild\b|\bR\d{1,2}\b|\bspec\b/i;
 // While the plan is active every prompt carries this (the spec takes ideas during every step), so none said in passing is lost.
-const SPEC_CATCH = 'Spec intake is open: if this message gives an idea, change, like or dislike for the game (not a request to ' +
-  'change the old game today), file it in rebuild/memory/spec.yaml as raw this turn, in the owner\'s words (rules at the top of that file).';
+const SPEC_CATCH = 'Spec intake is open: if this message gives an idea, change, like or dislike for the game, ' +
+  'file it in rebuild/memory/spec.yaml as raw this turn, in the owner\'s words (rules at the top of that file).';
 
 function shortLine(plan) {
   const now = currentStep(plan);

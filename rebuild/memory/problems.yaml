@@ -20,7 +20,7 @@ problems:
   - id: B43
     date: 2026-12-03
     step: R6
-    what: "In the desktop app's browser pane the station's camera, player, ship and jeep go to NaN in the first frames (the view goes blank), on a fresh save and at 67da874 before the tractor too; the old game's NaN never reaches a test because the fake Babylon has no real frame clock."
+    what: "In the desktop app's browser pane the station's camera, player, ship and jeep go to NaN in the first frames (the view goes blank), on a fresh save and at 67da874 before the tractor too; a NaN like this never reaches a test because the fake Babylon has no real frame clock."
     caught_by: preview
     sooner: "A smoke test that runs the real start-up for a few frames and checks the camera and player positions are numbers."
     status: open

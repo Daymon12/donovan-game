@@ -89,14 +89,14 @@ export const TUNING = Object.freeze({
     // jackknife); backAim, how hard it turns toward where he points; backHold, how fast the jeep corrects its swing (per second);
     // backArrive, how near its middle stops; backLead, how far ahead the jeep aims (it slows when near, or swung far).
     backBend: 0.8, backAim: 1.4, backHold: 5, backArrive: 12, backLead: 90 },
-  // The tractor (S218, the old farm's riding mower): how big a solid it is, how near its parking space it snaps onto it when let go
+  // The tractor (S218, a riding mower): how big a solid it is, how near its parking space it snaps onto it when let go
   // with the Force (S342), how fast it drives
   // (slower than the jeep; it turns as the jeep does, S331), and how near the middle of the trailer's ramp lane it has to be, and
   // how straight, to go up it (S219).
   tractor: { solid: 30, snap: 110, speed: 170, lane: 12, square: 0.8, boost: 1.25 }, // (boost: a little, S362)
   // The trailer's ramp (S219): how long it is, and how fast it swings down or up (per second).
   ramp: { length: 30, swing: 3 },
-  // Chopping a tree (S222): how far from it he stands to chop, how long a chop takes (the old farm's), and how far apart its logs fall.
+  // Chopping a tree (S222): how far from it he stands to chop, how long a chop takes, and how far apart its logs fall.
   chop: { reach: 55, ms: 900, logGap: 20 },
   // A storage (S230): how big it is (double a crate), how big a solid, and how far from it he stands to use it.
   storage: { w: 78, d: 42, h: 36, solid: 30, stand: 55 },

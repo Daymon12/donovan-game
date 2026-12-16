@@ -1,7 +1,7 @@
 // Tests the chickens' life on chicken planet (S316-S318, S320, S321): a pen built from the barn takes care of its chickens as a whole
 // (src/modes/farm/coop.js, set up by src/modes/farm/farmyard.js): a chicken let go on it with the Force goes in through its gate; it gets hungry and
 // thirsty and eats at the trough and drinks at the pail while they hold any; grown, fed and ready it goes into the coop and lays an
-// egg; the egg hatches into a chick, which stays in the pen and grows up there. The rules are the old farm's (src/chickenfarm.js).
+// egg; the egg hatches into a chick, which stays in the pen and grows up there.
 import { run, assert, visit, touch, steps, forceDrag } from './helpers/farm-world.mjs';
 
 const { lifeStep, wants, pennedIn, insidePen } = await import('../src/modes/farm/coop.js');

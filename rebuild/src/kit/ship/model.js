@@ -1,7 +1,7 @@
 // A built ship as one 3D model, centred on its middle, nose toward +z: the body squares join into one smooth shape
 // (rounded corners, a pointed nose at the front of the cockpit's column), then every other part is placed on top, at
 // the back or on the sides (kit/ship/part-models.js). cell: how many pixels one grid square is. model.parts lists each
-// part's node and offset. Ported from the old src/shipparts.js buildModel, makeBody and materials.
+// part's node and offset.
 import { hex, glow, darker } from '../paint.js';
 import { PARTS, CORE_AT, cellsOf, layers, bounds, wingSide, key } from './parts.js';
 import { makePart } from './part-models.js';

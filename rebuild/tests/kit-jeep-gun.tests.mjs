@@ -1,6 +1,6 @@
 // Tests the jeep's gun firing (kit/jeep-gun.js, S183): held, it swings toward the finger and fires rounds that fly that way and
 // go out after a while, and it stops when the finger lets go; on auto (a chicken on it) it fires by itself only at a target in
-// range, with the old Zombie Jeep's starting gun numbers. A round that reaches a target hits it; a focused target is shot until it
+// range. A round that reaches a target hits it; a focused target is shot until it
 // is gone, then the nearest again (S185).
 import fixture from './helpers/fixture.cjs';
 import { install } from './helpers/fake-babylon.mjs';

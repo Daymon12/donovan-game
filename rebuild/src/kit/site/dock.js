@@ -1,4 +1,4 @@
-// The co-op dock's sliding gate (S95): like the chicken farm's Ship Dock (old src/chickenfarm.js, updateDocks), the two
+// The co-op dock's sliding gate (S95): the two
 // gate panels slide apart when the player comes up to the gateway and shut again when they walk off, with a thump as
 // they start to move. createDockGate(dock, layout) gives update(dtMs, player, sound). The gateway is wherever the dock stands
 // and faces (layout.js, S122).

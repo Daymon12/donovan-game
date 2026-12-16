@@ -35,7 +35,7 @@ run({
     assert.equal(placedOf(s.station).length, 0);
     assert.equal(logsIn(s.station), RULES.barnLogs - 1, 'nothing paid');
   },
-  'with 50 logs the barn is dragged out onto dirt and a big red barn stands there, the size of the old farm’s (S309, S325)': () => {
+  'with 50 logs the barn is dragged out onto dirt and a big red barn stands there (S309, S325)': () => {
     const world = withBarn(), { s, scene } = world;
     const [barn] = placedOf(s.station);
     assert.deepEqual([barn.kind, barn.x, barn.z], ['barn', BARN_AT.x, BARN_AT.z]);

@@ -100,7 +100,7 @@ run({
     const jeep = roundTrip(() => makeJeep(scene));
     assert.equal(jeep.kind, 'jeep');
     assert.equal(jeep.wheels.length, 4);
-    assert.ok(jeep.turret && jeep.turret.parent === jeep, 'the machine gun on its post, as in the old game');
+    assert.ok(jeep.turret && jeep.turret.parent === jeep, 'the machine gun on its post');
     assert.ok(jeep.hen && jeep.hen.parent === jeep.turret && typeof jeep.henWorld === 'function', 'a chicken sits on the gun, as in the games');
     const bare = makeJeep(scene, { gunner: false });
     assert.ok(bare.turret && !bare.hen, 'the gun without its chicken is still there');
@@ -113,7 +113,7 @@ run({
     assert.equal(jeep.driver.enabled, false);
     jeep.dispose();
   },
-  'the jeep drives like the old Zombie Jeep: it turns toward the point, speeds up, slows as it gets there and stops, its wheels turn (S139)': () => {
+  'the jeep drives: it turns toward the point, speeds up, slows as it gets there and stops, its wheels turn (S139)': () => {
     const jeep = makeJeep(scene), drive = createDrive(jeep);
     drive.goTo({ x: 400, z: 0 }); // (off to its right: heading 0 faces +z)
     jeep.wheels.forEach(w => assert.equal(w.rotation.x, 0));
