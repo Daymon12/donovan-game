@@ -53,21 +53,19 @@ run({
     assert.match(doc.getElementById('stage').style.transform, /scale\(1\)/);
     assert.equal(stage.pixelRatio(), 2);
   },
-  'stage: landscape only; held upright, a turn-sideways picture covers the game, and the first press asks for a lock': () => {
-    const turn = doc.body.children.find(c => c.className.startsWith('turn-sideways'));
-    assert.ok(turn, 'the turn-sideways cover is on the page');
-    assert.equal(turn.className, 'turn-sideways', 'hidden while the window is landscape');
-    const locks = [];
+  'stage: landscape only; held upright the whole landscape board still shows, nothing covers it, and the first press asks for a lock': () => {
+    const locks = [], board = doc.getElementById('stage');
     win.screen = { orientation: { lock: o => { locks.push(o); return Promise.resolve(); } } };
     Object.assign(win, { innerWidth: 834, innerHeight: 1194 });
     fire(win, 'resize');
-    assert.equal(turn.className, 'turn-sideways show');
+    assert.match(board.style.transform, /scale\(0\.698/, 'as wide as the upright screen');
+    assert.equal(doc.body.children.find(c => /turn/.test(c.className)), undefined, 'no picture over the game');
     fire(win, 'pointerdown', { clientX: 400, clientY: 400, pointerId: 9, pointerType: 'touch' });
     fire(win, 'pointercancel', { pointerId: 9 });
     assert.deepEqual(locks, ['landscape']);
     Object.assign(win, { innerWidth: 1194, innerHeight: 834 });
     fire(win, 'resize');
-    assert.equal(turn.className, 'turn-sideways');
+    assert.match(board.style.transform, /scale\(1\)/, 'turned, it fills the screen');
   },
   'stage: Escape and a swipe in from the left edge are Back; a mouse at the edge is not': () => {
     let backs = 0;

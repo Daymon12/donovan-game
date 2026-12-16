@@ -1,7 +1,7 @@
 // The stage: the one place that knows the real screen. The game is landscape only: it sizes a landscape board to the
 // shape of the screen it starts on (the short side is always 834 board pixels, an iPad Pro 11" in points) and scales it
-// to fit, asks a phone to lock sideways, and covers the game with a turn-sideways picture while a touch screen is held
-// upright. It stops the iPad's magnifier and zoom gestures, and turns a swipe in from the left edge (or Escape) into Back.
+// to fit, also on a screen held upright (nothing asks the player to turn it), and asks a phone to lock sideways. It stops
+// the iPad's magnifier and zoom gestures, and turns a swipe in from the left edge (or Escape) into Back.
 
 const SHORT_SIDE = 834;
 const ASPECT = { min: 1.3, max: 2.2 };
@@ -15,24 +15,14 @@ export function boardSize(w, h) {
   return { W: long, H: SHORT_SIDE };
 }
 
-// Landscape only. Phones that can lock (Android, the installed app) are asked on each press until one lock holds; an
-// iPhone or iPad cannot be locked from a web page, so while a touch screen is upright a picture of a phone turning
-// sideways (drawn by the page's CSS, .turn-sideways; no words) covers the game.
-function keepLandscape(win, doc) {
-  const cover = doc.createElement('div');
-  cover.append(doc.createElement('div'));
-  doc.body.append(cover);
-  const touch = () => win.matchMedia?.('(pointer: coarse)').matches ?? true;
-  const check = () => {
-    cover.className = win.innerHeight > win.innerWidth && touch() ? 'turn-sideways show' : 'turn-sideways';
-  };
-  check();
-  win.addEventListener('resize', check);
+// Landscape only. Phones that can lock (Android, the installed app) are asked on each press until one lock holds. An iPhone or
+// iPad cannot be locked from a web page: held upright it shows the landscape board across the screen until it is turned.
+function keepLandscape(win) {
   let locked = false;
   win.addEventListener('pointerdown', () => {
     const lock = !locked && win.screen?.orientation?.lock;
     if (!lock) return;
-    // A browser that cannot lock refuses; the cover still asks the player to turn the phone.
+    // (a browser that cannot lock refuses, and the game goes on as it is)
     lock.call(win.screen.orientation, 'landscape').then(() => { locked = true; }, () => false);
   }, true);
 }
@@ -92,7 +82,7 @@ export function createStage(win = globalThis.window, doc = globalThis.document) 
   };
   fit();
   win.addEventListener('resize', fit);
-  keepLandscape(win, doc);
+  keepLandscape(win);
   stopIpadGestures(doc);
   const backs = [];
   const back = () => backs.forEach(fn => fn());
