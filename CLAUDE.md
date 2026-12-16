@@ -1,23 +1,20 @@
-# Donovan's Games
+# Space Chickens
 
-Browser games (Babylon.js, plain JS modules, no build step). Kept short on purpose: this file is re-read every turn.
+A browser game for children (Babylon.js, plain JS modules, no build step). Kept short on purpose: this file is re-read every turn.
 
 ## Where things are
-- **Everything outside `rebuild/` is reference only** (owner, 2026-12-03): read the old game to port from it, but new work
-  goes in `rebuild/`. Don't build features in the old files.
-- `index.html` + `src/` : the old game. `src/main.js` starts it; one file per game mode (`zombie.js`, `logroad.js`,
-  `mountain.js`, `chickenflight.js`, `rock.js`, `bird.js`), shared scene in `world.js`, UI in `screens.js`/`hud.js`.
-- `rebuild/` : the new game ("Space Chickens"), at http://localhost:8080/rebuild/?legacy=1. It has its own `rebuild/CLAUDE.md`
-  (test first, then fix; commit only with `rebuild/tools/ship.cjs`); read it before changing anything in `rebuild/`.
-- **"Chicken Planet 2" = the rebuild's farm: `rebuild/src/modes/farm/`** (`land.js` ground/dirt/stream, `tuning.js` numbers,
-  tests in `rebuild/tests/mode-farm.tests.mjs`). Not the old `src/chickenfarm.js` (that's the original Chicken Planet).
-  To jump there in the browser: `rebuild.places.go('farm')` in the console.
-- `lib/` : vendored Babylon.js. Never read or search it (huge, minified).
-- `sw.js` : offline cache. If a change doesn't show up, it's probably the cache.
+- `rebuild/` : the whole game, at http://localhost:8080/rebuild/. It has its own `rebuild/CLAUDE.md` (test first, then fix; commit
+  only with `rebuild/tools/ship.cjs`); read it before changing anything in `rebuild/`.
+  **What the game is: `rebuild/memory/SPEC.md`** (current facts only); ideas not built yet: `rebuild/memory/spec.yaml`.
+- **"Chicken Planet" = the farm: `rebuild/src/modes/farm/`** (`land.js` ground/dirt/stream, `tuning.js` numbers,
+  tests in `rebuild/tests/mode-farm.tests.mjs`). To jump there in the browser: `rebuild.places.go('farm')` in the console.
+- `rebuild/lib/` : vendored Babylon.js. Never read or search it (huge, minified).
+- `rebuild/sw.js` : offline cache. If a change doesn't show up, it's probably the cache.
+- Loose `.blend`, `.fbx` and `.glb` files beside `rebuild/` are the owner's Blender work. Never move or change them unasked.
 
 ## Running it
 Preview server: `.claude/launch.json` config `game` (`node rebuild/tools/serve.cjs 8080 .`). If port 8080 already
-answers, just open http://localhost:8080/ instead of starting another.
+answers, just open http://localhost:8080/rebuild/ instead of starting another.
 
 ## Connectors: off by default for game work
 Each connector adds its tool manuals to every turn, so keep off what the task doesn't need. Claude can't flip Blender,
@@ -35,8 +32,8 @@ For normal game coding none of them are needed: files + PowerShell + the built-i
 
 ## Keep context small
 - Go straight to the file for the mode in question; don't survey the repo.
-- Search with Grep and a `glob` limited to `src/` or `rebuild/`; read files with offset/limit, not whole.
-- Never read `lib/`, `assets/`, `.wrangler/`, `rebuild/memory/log/`, or minified/binary files.
+- Search with Grep and a `glob` limited to `rebuild/src/` or `rebuild/tests/`; read files with offset/limit, not whole.
+- Never read `rebuild/lib/`, `rebuild/assets/`, `rebuild/memory/log/`, or minified/binary files.
 - In the browser, prefer `get_page_text`/`read_page` with a `ref_id`; take screenshots only when looking is the point,
   and at `scale` 0.5.
 - Don't load skills, spawn agents, or run workflows unless asked.
