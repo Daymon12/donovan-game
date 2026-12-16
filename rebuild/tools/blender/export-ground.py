@@ -11,7 +11,8 @@ import bpy, bmesh, struct, os, math
 from mathutils import Vector
 
 LAND, BASE, SQUARE = 'landscape', 26.0, 60.0
-OUT = os.path.join(os.path.dirname(bpy.data.filepath), 'donovan game', 'rebuild', 'assets', 'maps', 'chicken-planet-ground.bin')
+# (written beside this script's own game folder: run it from its file, with runpy.run_path(path) or blender --python, not pasted in)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'maps', 'chicken-planet-ground.bin')
 NEVER = ('mountain-#6f7378', 'Material')  # (rock and water; any material with 'no-cut' in its name too)
 
 

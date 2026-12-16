@@ -1,6 +1,6 @@
 // Tests the universe rules (src/core/rules.js, guardrail G10): every rule has a test here named after it, each test
 // shows the game doing what the rule says (and, for the loss rules, doing something else when the rule says so), and no
-// game file outside rules.js sets a rule itself. Uses core/legacy.js, core/save.js, core/home.js, core/trip.js, core/trailer.js and core/force.js.
+// game file outside rules.js sets a rule itself. Uses core/new-save.js, core/save.js, core/home.js, core/trip.js, core/trailer.js and core/force.js.
 import fs from 'node:fs';
 import path from 'node:path';
 import fixture from './helpers/fixture.cjs';
@@ -9,7 +9,7 @@ import { RULES, LOSSES } from '../src/core/rules.js';
 import { createScannerStick } from '../src/kit/controls/scanner-stick.js';
 import { scanTimeOf } from '../src/core/known.js';
 import { stockLists } from '../src/core/lists.js';
-import { fromLegacy } from '../src/core/legacy.js';
+import { brandNewSave } from '../src/core/new-save.js';
 import { upgrade, write } from '../src/core/save.js';
 import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoShip } from '../src/core/home.js';
 import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventory.js';
@@ -27,7 +27,7 @@ import { buildDock, canShipBuild, docksOf, inCargo, moveToDock, weaponOf, choose
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
-const newSave = () => upgrade(fromLegacy({}, lists));
+const newSave = () => upgrade(brandNewSave());
 // What is left of a full Force bar after holding a thing of this weight for ms, a frame at a time.
 function holdsFor(weight, ms) {
   let bar = FULL;
@@ -104,7 +104,7 @@ const tests = {
   'startingCargo: a new ship comes with this cargo, and a save with crates already gets none': () => {
     const cargo = newSave().ship.slots.filter(Boolean);
     assert.deepEqual(cargo, RULES.startingCargo.map(c => ({ ...c })));
-    const busy = fromLegacy({}, lists);
+    const busy = brandNewSave();
     busy.ship.slots[3] = { item: 'rock', count: 1 };
     assert.deepEqual(upgrade(busy).ship.slots.filter(Boolean), [{ item: 'rock', count: 1 }]);
   },
@@ -160,7 +160,7 @@ const tests = {
     assert.equal(logsIn(station), 10 - RULES.gateLogs - RULES.fenceLogs - RULES.doubleGateLogs);
   },
   'knownAtFirst: a new save’s scanner knows these kinds, so crates, cargo slots and the pen lift from the start (S446)': () => {
-    const save = upgrade(fromLegacy({}, lists));
+    const save = upgrade(brandNewSave());
     assert.deepEqual(save.known, [...RULES.knownAtFirst]);
     for (const kind of ['crate', 'pen']) assert.ok(RULES.knownAtFirst.includes(kind), kind);
     assert.equal(save.known.includes('jeep'), false, 'the jeep is scanned first');

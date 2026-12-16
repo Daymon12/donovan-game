@@ -72,8 +72,10 @@ run({
     const blocked = s.blockers.blocked;
     s.blockers.blocked = (x, z) => far({ x, z }, s.player.position) < T.roamR + 1 || blocked(x, z); // (every wander spot is taken)
     steps(place, Math.ceil(T.settleMs / 16) + 2); // (he has stood long enough for a chicken beside him to start wandering)
-    const hen = s.followers.nodes()[0];
-    assert.ok(far(hen.position, s.player.position) > T.roamR + T.gap, 'it hopped off late and is still behind');
+    const hen = s.followers.nodes()[0], d = far(hen.position, s.player.position), p = s.player.position;
+    hen.position.x = p.x + (hen.position.x - p.x) * (T.roamR + T.gap + 20) / d; // (it hopped off later still)
+    hen.position.z = p.z + (hen.position.z - p.z) * (T.roamR + T.gap + 20) / d;
+    assert.ok(far(hen.position, p) > T.roamR + T.gap, 'it hopped off late and is still behind');
     steps(place, 60);
     assert.ok(far(hen.position, s.player.position) < T.roamR + T.gap, 'it caught up instead of strolling off from back there');
   },

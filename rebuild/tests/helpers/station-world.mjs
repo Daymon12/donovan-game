@@ -17,22 +17,27 @@ const { stationSignals } = await import('../../src/kit/site/touch.js');
 const { createLayout, IDS } = await import('../../src/kit/site/layout.js');
 const { ROOM_BUILDERS } = await import('../../src/modes/station/room.js');
 const { stockLists } = await import('../../src/core/lists.js');
-const { fromLegacy } = await import('../../src/core/legacy.js');
+const { brandNewSave } = await import('../../src/core/new-save.js');
 const { upgrade } = await import('../../src/core/save.js');
 const { RULES } = await import('../../src/core/rules.js');
-const { put } = await import('../../src/core/inventory.js');
+const { put, putChicken } = await import('../../src/core/inventory.js');
 const home = await import('../../src/core/home.js');
 const { trailerOf } = await import('../../src/core/trailer.js');
 const { MEMBERS } = await import('../../src/core/groups.js');
 
 // Every kind the Force can lift, as if all had been scanned (S446): the tests of what lifting does start from a scanner that knows
-// them all; a brand-new save (upgrade(fromLegacy(...))) knows only RULES.knownAtFirst, as a new player does.
+// them all; a brand-new save (upgrade(brandNewSave())) knows only RULES.knownAtFirst, as a new player does.
 export const everyKind = () => [...new Set([...Object.keys(MEMBERS), 'crate', ...lists.all('items').map(i => i.id)])];
 
 export const lists = stockLists();
 // A save with three chickens aboard the ship and a crate of rocks in it.
 export function newSave() {
-  const save = upgrade(fromLegacy({ 'g-chicken-passengers': '[{"color":1},{"color":2},{"color":3}]' }, lists));
+  const fresh = brandNewSave();
+  for (const color of [1, 2, 3]) {
+    fresh.chickens.push({ id: `c${color}`, color, xp: 0, age: 1, soldier: false, farmer: false, at: 'ship' });
+    putChicken(fresh.ship, lists, fresh.chickens, `c${color}`, { emptySlot: fresh.ship.slots.indexOf(null) });
+  }
+  const save = upgrade(fresh);
   save.ship = { slots: save.ship.slots.map(x => (x?.who ? x : null)) };
   put(save.ship, lists, 'rock', 4);
   save.known = everyKind();
@@ -51,12 +56,12 @@ export function rigAboard(save) {
 }
 
 // Enters the station with a fake canvas; tap(node) taps what is under the finger, then lets the player walk there.
-export function enter(save = newSave(), { legacyDoors = true, travel } = {}) {
+export function enter(save = newSave(), { travel } = {}) {
   const scene = new BABYLON.Scene({}), place = station.make(), ui = document.createElement('div');
   const listeners = {}, kept = [];
   const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
     addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener: t => { delete listeners[t]; } };
-  const game = { lists, save, legacyDoors, travel, keep: () => kept.push(structuredClone(save)), visited: [], visit: level => game.visited.push(level) };
+  const game = { lists, save, travel, keep: () => kept.push(structuredClone(save)), visited: [], visit: level => game.visited.push(level) };
   place.enter({ scene, canvas, ui, game, cleanup: () => {} });
   // The tests of what setting down does let go to set down, as before the hologram's check (S477); its own tests clear this.
   place.parts.dropOnRelease = true;
@@ -106,4 +111,4 @@ export function enter(save = newSave(), { legacyDoors = true, travel } = {}) {
 
 
 export { fire, station, TUNING, spotInPen, gatewayAt, stationBlockers, penRoute, standBy, stationSignals, createLayout, IDS, ROOM_BUILDERS };
-export { fromLegacy, upgrade, RULES, put, home };
+export { brandNewSave, upgrade, RULES, put, home };

@@ -10,7 +10,8 @@
 // Floors above the ground (S125): the blockers say how high the floor is under them (floorAt), so they walk up stairs and
 // land on a pad or a deck instead of the ground. A ladder ({ at, base, edge, top, bottom, height, r, face }) takes them
 // up or down: running into its foot (or the jetpack into its side) climbs up, running into its top edge climbs down.
-import { swing, dangle, HEIGHT } from './person.js';
+import { swing, hover, HEIGHT } from './person.js';
+import { aiming, createPush, sideways, turnToward } from './gait.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
@@ -22,6 +23,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   let goal = null, pace = 1, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
+  const push = tuning.upMs ? createPush(tuning) : null; // (the player builds up speed and swings round, gait.js; a hen just goes)
+  let last = null;
   const light = on => {
     jet = on;
     if (node.flame) node.flame.setEnabled(on);
@@ -70,8 +73,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     },
     // Pace (S382, the thumbstick): k times the walking speed (below 1 creeps); the jetpack's own speed wins when faster.
     pace(k) {
-      pace = k;
-      node.pace = k; // (the kid walks at a light push and runs at a full one, kit/explorer.js, S422)
+      pace = k; // (the kid walks when he goes slowly and runs when he goes fast, kit/explorer.js, S422)
     },
     get walking() {
       return !!goal;
@@ -134,47 +136,77 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       light(on && !spent);
     },
     update(dtMs) {
-      const p = node.position;
-      clock += dtMs;
-      if (climbing) return climbStep(dtMs);
-      grab();
-      if (hop > 0 && (hop -= dtMs) <= 0 && !held) light(false); // (the jump off a ladder is over)
-      build(dtMs);
-      burn();
-      const lit = sputter > 0 ? spit(dtMs) : false;
-      if (jet) {
-        fallV = 0;
-        const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity;
-        p.y = Math.max(floor(), Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs, overhead - HEIGHT));
-      } else {
-        // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
-        fallV = Math.min(num('fallMax'), fallV + num('gravity') * dtMs * (lit ? 1 - num('sputterThrust') : 1));
-        const g = floor();
-        p.y = Math.max(g, p.y - fallV * dtMs);
-        if (p.y === g) fallV = 0;
-      }
-      const pose = d => node.legs && (p.y > floor() + 0.5 ? dangle(node, clock) : swing(node, d)); // (in the air: dangle and kick, S100)
-      if (!goal) return pose(0);
-      const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
-      const step = tuning.speed * Math.max(pace, boost && 1 + boost * (num('jetSpeed') - 1)) * dtMs, mid = !!goal.via.length;
-      node.rotation.y = Math.atan2(dx, dz);
-      // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
-      const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
-      if (d <= Math.max(step, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);
-      if (!mid && !jet && d <= num('touch') && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
-      if (!d) return pose(0);
-      const stride = Math.min(d, step), nx = p.x + (dx / d) * stride, nz = p.z + (dz / d) * stride;
-      // Straight on, else slide along x, else along z; a slide that hardly moves them is not getting anywhere.
-      const slide = Math.abs(nx - p.x) > step * 0.1, along = Math.abs(nz - p.z) > step * 0.1;
-      if (free(nx, nz)) [p.x, p.z] = [nx, nz];
-      else if (slide && free(nx, p.z)) p.x = nx;
-      else if (along && free(p.x, nz)) p.z = nz;
-      else if (!around(dx, dz, stride, free)) return jet ? pose(walked) : stuck(pose);
-      p.y = Math.max(p.y, floor()); // (up a stair or onto a pad)
-      walked += step;
-      return pose(walked);
+      const { x, z } = node.position;
+      if (push && last && (last.x !== x || last.z !== z)) push.stop(); // (he was set down somewhere else)
+      step(dtMs);
+      last = { x: node.position.x, z: node.position.z };
     },
   };
+  // One frame: the ladder, the jetpack and the fall, then the way he goes.
+  function step(dtMs) {
+    const p = node.position;
+    clock += dtMs;
+    if (climbing) return climbStep(dtMs);
+    grab();
+    if (hop > 0 && (hop -= dtMs) <= 0 && !held) light(false); // (the jump off a ladder is over)
+    build(dtMs);
+    burn();
+    const lit = sputter > 0 ? spit(dtMs) : false;
+    if (jet) {
+      fallV = 0;
+      const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity;
+      p.y = Math.max(floor(), Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs, overhead - HEIGHT));
+    } else {
+      // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
+      fallV = Math.min(num('fallMax'), fallV + num('gravity') * dtMs * (lit ? 1 - num('sputterThrust') : 1));
+      const g = floor();
+      p.y = Math.max(g, p.y - fallV * dtMs);
+      if (p.y === g) fallV = 0;
+    }
+    const pose = d => node.legs && (p.y > floor() + 0.5 ? hover(node, clock) : swing(node, d));
+    // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
+    const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
+    if (!goal) return push?.speed ? coast(dtMs, free, pose) : pose(0);
+    const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
+    node.heading = Math.atan2(dx, dz); // (the way he goes, even when the laser turns him to face another)
+    const aside = push && aiming(node) && !jet ? sideways(node.heading - node.rotation.y) : 1, mid = !!goal.via.length;
+    const speed = tuning.speed * aside * Math.max(pace, boost && 1 + boost * (num('jetSpeed') - 1)), full = speed * dtMs;
+    if (!push) node.rotation.y = node.heading;
+    else if (!aiming(node)) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
+    if (d <= Math.max(full, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);
+    if (!mid && !jet && d <= num('touch') && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
+    if (!d) return pose(0);
+    const stride = Math.min(d, full), go = carry(dx / d, dz / d, d, speed, stride, dtMs), x0 = p.x, z0 = p.z, nx = p.x + go.x, nz = p.z + go.z;
+    // Straight on, else slide along x, else along z; a slide that hardly moves them is not getting anywhere.
+    const least = Math.hypot(go.x, go.z) * 0.1, slide = Math.abs(go.x) > least, along = Math.abs(go.z) > least;
+    if (free(nx, nz)) [p.x, p.z] = [nx, nz];
+    else if (slide && free(nx, p.z)) p.x = nx;
+    else if (along && free(p.x, nz)) p.z = nz;
+    else if (!around(dx, dz, stride, free)) return jet ? pose(walked) : stuck(pose);
+    p.y = Math.max(p.y, floor()); // (up a stair or onto a pad)
+    if (p.x !== x0 + go.x || p.z !== z0 + go.z) push?.was((dx / d) * push.speed, (dz / d) * push.speed); // (no drift left along a wall)
+    walked += full;
+    return pose(walked);
+  }
+  // This frame's move ({ x, z }): straight that way at full speed for a hen; the player's push carries him, and close to where he is
+  // going (not a spot ahead of the stick) he comes straight in, slowing, so he never overshoots it.
+  function carry(ux, uz, d, speed, stride, dtMs) {
+    if (!push) return { x: ux * stride, z: uz * stride };
+    if (d < 30 && !goal.via.length) {
+      const inward = Math.min(d, Math.min(speed, Math.max(push.speed, speed * 0.3)) * Math.max(0.35, d / 30) * dtMs);
+      return { x: ux * inward, z: uz * inward };
+    }
+    const v = push.toward(ux, uz, speed, dtMs);
+    return { x: v.x * dtMs, z: v.z * dtMs };
+  }
+  // Let go of, he eases to a stop where he was heading, or at once against something solid.
+  function coast(dtMs, free, pose) {
+    const p = node.position, v = push.toward(0, 0, 0, dtMs), x = p.x + v.x * dtMs, z = p.z + v.z * dtMs;
+    if (!push.speed || !free(x, z)) { push.stop(); return pose(0); }
+    [p.x, p.z, p.y] = [x, z, Math.max(p.y, floor())];
+    walked += push.speed * dtMs;
+    return pose(walked);
+  }
   // Ladders: running into the foot (or flying into the side of it, below the top) climbs up; running into the top edge
   // from the upper floor climbs down. Only while they are going somewhere, so landing at the top does not send them back.
   function grab() {
@@ -207,6 +239,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     sputter = 0;
     fallV = 0;
     boost = 0;
+    push?.stop();
     goal = null;
     if (node.flame) node.flame.setEnabled(false);
     climbing = { ladder, dir, to: null, then: afterClimb };
@@ -248,6 +281,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     }
     const { arrive } = goal;
     goal = null;
+    push?.stop();
     pose(0);
     if (arrive) arrive();
     return undefined;
@@ -256,6 +290,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   function finish(pose) {
     const { arrive } = goal;
     goal = null;
+    push?.stop();
     pose(0);
     if (arrive) arrive();
     return undefined;
@@ -263,6 +298,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   // Blocked every way: they stop there.
   function stuck(pose) {
     goal = null;
+    push?.stop();
     return pose(0);
   }
   return walker;

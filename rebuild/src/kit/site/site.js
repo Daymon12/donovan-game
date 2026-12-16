@@ -15,6 +15,7 @@
 // Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
 // a place with enemies sets s.enemies() for the turret to shoot.
 import { makePerson } from '../person.js';
+import { GAIT } from '../gait.js';
 import { buildShip } from '../ship/model.js';
 import { BAY, buildHangarShip } from '../ship/hangar.js';
 import { usable } from '../ship/parts.js';
@@ -79,7 +80,7 @@ function buildGround(scene, game, { ground, site }) {
   // A saved spot the ship no longer fits (it grew, S137): it goes back to its own place rather than half out of the room.
   if (station.layout?.ship && !layout.fits('ship', layout.get('ship'))) delete station.layout.ship;
   layout.apply('ship', ship);
-  const player = makePerson(scene, { jacket: jacketColor(lists, save), explorer: true });
+  const player = makePerson(scene, { jacket: jacketColor(lists, save) });
   player.position.set(TUNING.start.x, 0, TUNING.start.z);
   const pen = createPen(scene, save.chickens, { layout });
   pen.sync(station.pen, layout.shipFront()); // they walk home from the ship (S6)
@@ -134,12 +135,13 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (starter) addShuttleCollision(s.blockers, s);
   s.scaffold = starter ? buildScaffold(scene, s) : null;
   s.ladders = s.scaffold ? [s.scaffold.ladder.ladder] : []; // (a place's add-ons may add their own: the lab's, S454)
-  const walker = createWalker(s.player, { blockers: s.blockers, ladders: s.ladders });
+  const walker = createWalker(s.player, { tuning: GAIT, blockers: s.blockers, ladders: s.ladders });
   addParts(scene, game, s, walker, { targets, hensHop, placed });
   s.addOns = addOns(s);
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
-  // (aboard, the camera rises with the ship as it flies up, S176)
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : 0);
+  // (aboard, the camera rises with the ship as it flies up, S176; on foot or driving, with him: up a hill or on his jetpack, he
+  // stays in the middle, owner 2026-12-14)
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y);
   const tuning = { ...CAMERA, ...TUNING.camera };
   const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
   const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, frame: () => heldPoint(s) }); // (S475)

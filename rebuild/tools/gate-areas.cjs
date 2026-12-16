@@ -78,7 +78,7 @@ function importIssues(map, areas, areaOf, files, sources) {
       if (f.startsWith('tests/') && imp.spec.startsWith('node:')) continue; // tests may use node's own modules
       if (!imp.spec.startsWith('.')) { add(`"${imp.spec}": only relative imports of rebuild files (Babylon is the global BABYLON)`); continue; }
       const target = path.posix.normalize(path.posix.join(path.posix.dirname(f), imp.spec));
-      if (target.startsWith('..')) { add(`"${imp.spec}" leaves the rebuild: port the code in, do not import the old game`); continue; }
+      if (target.startsWith('..')) { add(`"${imp.spec}" leaves the rebuild: copy the code in, do not import from outside`); continue; }
       if (!known.has(target)) { add(`"${imp.spec}" is not a file in the rebuild`); continue; }
       const why = importIssue(map, areas, areaOf, f, target);
       if (why) add(why);

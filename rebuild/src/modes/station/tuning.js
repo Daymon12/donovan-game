@@ -4,8 +4,7 @@ import { TUNING as SITE } from '../../kit/site/tuning.js';
 
 export const TUNING = Object.freeze({
   ...SITE,
-  doors: { from: -660, gap: 100, w: 64, h: 124, fresh: 140 }, // (S208: along the back wall, left of the middle; fresh: the first new level's
-  // door, on the back wall too, right of the changing booth, S210, S328)
+  doors: { from: 140, gap: 100, w: 64, h: 124 }, // (from: the first door, on the back wall right of the changing booth, S210, S328)
   stars: 70,
   // The lab beside the station (lab.js, S454): door, the doorway's half width in the station's right wall; arena, the gridded area
   // (x0, x1 across, z0 front to z1 back), with grid lines every square; deck, the catwalk's floor height; ladderZ, where both

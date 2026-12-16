@@ -4,7 +4,7 @@
 // a capsule never goes into a storage, a crate's circle or the trailer (src/core/storage.js, src/core/trailer.js).
 import fixture from './helpers/fixture.cjs';
 import { stockLists } from '../src/core/lists.js';
-import { fromLegacy } from '../src/core/legacy.js';
+import { brandNewSave } from '../src/core/new-save.js';
 import { upgrade } from '../src/core/save.js';
 import { homeOf, looseOf, intoShip, fromFloor, ontoFloor } from '../src/core/home.js';
 import { capsulizeChicken, capsulizeLoose, capsulizeSlot, breakCapsule, isCapsule } from '../src/core/capsule.js';
@@ -15,7 +15,7 @@ const { run, assert } = fixture;
 const lists = stockLists();
 
 function world() {
-  const save = upgrade(fromLegacy({}, lists)), station = homeOf(save);
+  const save = upgrade(brandNewSave()), station = homeOf(save);
   save.chickens.push({ id: 'hen', color: 1, xp: 0, at: 'station', roam: { station: station.id, x: 10, z: -200 } },
     { id: 'penned', color: 2, xp: 0, at: 'pen' });
   station.pen = ['penned'];

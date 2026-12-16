@@ -245,6 +245,26 @@ run({
     tap({ x: 0, y: 0, z: 0 });
     assert.ok(Math.hypot(s.player.position.x, s.player.position.z) < 10, 'he walked to the middle of the yard');
   },
+  'up the mountain or up on his jetpack, the camera rises with him and keeps him in the middle (owner 2026-12-14)': () => {
+    const world = visit(), { place, s } = world;
+    dock(world);
+    if (s.aboard) s.climbInto(false);
+    steps(place, 300);
+    s.walker.stop();
+    let top = { x: 0, z: 0, y: -Infinity };
+    for (let x = -3000; x <= 3000; x += 50) {
+      for (let z = -3000; z <= 3000; z += 50) {
+        const y = s.ground.heightAt(x, z);
+        if (y > top.y) top = { x, y, z };
+      }
+    }
+    assert.ok(top.y > 50, `a mountain to climb (${top.y.toFixed(0)} high)`);
+    s.player.position.set(top.x, top.y, top.z);
+    steps(place, 600);
+    const p = s.player.position, look = place.camera.camera.target;
+    assert.ok(p.y > 50, `he is up the mountain (${p.y.toFixed(0)})`);
+    assert.ok(Math.abs(look.y - p.y) < 5, `the camera looks at him up there (${look.y.toFixed(0)} for ${p.y.toFixed(0)})`);
+  },
   'chicken planet is a place of the game (the station\'s door goes there and Back comes home)': () => {
     assert.equal(PLACES.farm, farm);
   },

@@ -5,7 +5,8 @@
 # the game's x is Blender's -x and its z Blender's -y (the farm came into Blender turned round). Nothing in the .blend changes.
 import bpy, json, os, math
 
-OUT = os.path.join(os.path.dirname(bpy.data.filepath), 'donovan game', 'rebuild', 'assets', 'maps', 'chicken-planet-things.json')
+# (written beside this script's own game folder: run it from its file, with runpy.run_path(path) or blender --python, not pasted in)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'maps', 'chicken-planet-things.json')
 TREE_TALL, ROCK_WIDE = 0.92, 24.0
 PLACES = ('barn', 'pen', 'school', 'military', 'storage', 'workbench', 'dock', 'ship', 'jeep', 'tractor', 'trailer')
 

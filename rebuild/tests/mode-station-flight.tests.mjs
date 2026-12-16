@@ -92,14 +92,14 @@ run({
     assert.equal(s.exiting, false, 'free to move at once');
     assert.equal(s.loading.busy, true, 'while the unloading still plays out');
     const before = { x: s.player.position.x, z: s.player.position.z };
-    const ahead = s.scaffold.boardingPoint(-1);
+    const at = s.scaffold.boardingPoint(-1), ahead = { x: at.x, z: at.z + 25 }; // (along the scaffold: he climbs out at the point itself)
     press('tap', ahead);
     step(40);
     assert.ok(Math.hypot(s.player.position.x - before.x, s.player.position.z - before.z) > 5, 'a tap walks him while it unloads');
     step(60);
     assert.equal(s.ship.bay.open, true, 'the landing opens the bay to unload');
     step(600);
-    assert.ok(place.camera.camera.target.y < 5, 'and back on the floor, the camera came down too');
+    assert.ok(Math.abs(place.camera.camera.target.y - s.player.position.y) < 5, 'out of the ship, the camera came down to him');
   },
   'walking up the ramp into the hold on foot gets him in: the boxes pack in, he takes his seat, the jeep stays out (S173)': () => {
     const { s, scene, place } = enter();

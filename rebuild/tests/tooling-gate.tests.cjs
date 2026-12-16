@@ -36,7 +36,8 @@ run({
   'empty catch block': () => expectRule({ ...BASE, 'src/core/scene.js': OK + 'try { ok(); } catch (e) {}\n' }, 'src/core/scene.js', 'empty-catch', true),
   'HTML built from a string': () => expectRule({ ...BASE, 'src/core/scene.js': OK + 'document.body.innerHTML = `<b>${ok}</b>`;\n' },
     'src/core/scene.js', 'html-string', true),
-  'import from the old game': () => expectRule({ ...BASE, 'src/core/scene.js': OK + "import '../../../src/hud.js';\n" }, 'src/core/scene.js', 'import', true),
+  'import from outside the rebuild': () =>
+    expectRule({ ...BASE, 'src/core/scene.js': OK + "import '../../../src/hud.js';\n" }, 'src/core/scene.js', 'import', true),
   'bare package import': () => expectRule({ ...BASE, 'src/core/scene.js': OK + "import * as T from 'three';\n" }, 'src/core/scene.js', 'import', true),
   'tests may import node built-ins, the game may not': () => {
     const found = gateFindings({ ...BASE, 'tests/core-scene.tests.mjs': PURPOSE + "import fs from 'node:fs';\n// core/scene.js\n" });

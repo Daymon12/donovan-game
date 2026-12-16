@@ -1,43 +1,29 @@
 // Tests R3's save and lists with no browser: core/lists.js (G8), core/inventory.js (G13, G9), core/wallet.js (G14),
-// core/trip.js (G11), core/members.js (G19), core/chickens.js, core/legacy.js and core/save.js (G2: the old game's saves import with
-// nothing lost, and every key the old game writes is known), and core/rules.js (the numbers come from one place).
-import fs from 'node:fs';
-import path from 'node:path';
+// core/trip.js (G11), core/members.js (G19), core/chickens.js, core/new-save.js and core/save.js (G2: every version
+// upgrades and nothing is lost), and core/rules.js (the numbers come from one place).
 import fixture from './helpers/fixture.cjs';
-import layout from '../tools/layout.cjs';
-import plans from '../tools/plan-file.cjs';
 import { fakeStorage } from './helpers/fake-storage.mjs';
 import { RULES } from '../src/core/rules.js';
 import { createLists, stockLists } from '../src/core/lists.js';
-import { makeContainer, put, drop, move, take, empty, isFull, count } from '../src/core/inventory.js';
+import { makeContainer, put, putChicken, drop, move, take, empty, isFull, count } from '../src/core/inventory.js';
 import { earn, spend, stars } from '../src/core/wallet.js';
 import { startTrip, earnAway, explode, dieOnPlanet, comeHome, quitAway } from '../src/core/trip.js';
 import { makeStation, mayAct, letIn, leave } from '../src/core/members.js';
-import { fromLegacy, LEGACY_NAMES, NOT_KEYS, isLegacyKey } from '../src/core/legacy.js';
+import { brandNewSave } from '../src/core/new-save.js';
 import { load, write, upgrade, UPGRADES, VERSION, SAVE_KEY } from '../src/core/save.js';
 import { chickenRank } from '../src/core/chickens.js';
 
-const { run, assert, REBUILD } = fixture;
+const { run, assert } = fixture;
 const lists = stockLists();
 
-function liveLegacyKeys(src) {
-  const text = fs.readdirSync(src).filter(f => f.endsWith('.js')).map(f => fs.readFileSync(path.join(src, f), 'utf8')).join('\n');
-  const prefix = (text.match(/localStorage\.(?:get|set)Item\(\s*['`]([a-z]+)-/) || [])[1];
-  assert.ok(prefix, 'found the old game\'s save prefix word');
-  return [...text.matchAll(new RegExp(`['\`](${prefix}-[a-z0-9-]+|bird[A-Z][a-zA-Z]+)`, 'g'))].map(m => m[1]);
+// A save that has been played: 412 stars and chicken c3 aboard the ship.
+function played() {
+  const save = brandNewSave();
+  save.wallet.stars = 412;
+  save.chickens.push({ id: 'c3', color: 3, xp: 90, age: 1, soldier: false, farmer: false, at: 'ship' });
+  putChicken(save.ship, lists, save.chickens, 'c3', { emptySlot: 0 });
+  return save;
 }
-
-// A realistic old save: every key the old game writes (under a made-up prefix word: the import must not depend on it).
-const OLD = {
-  'oldgame-stars': '412', 'oldgame-owned': '["hull4","armor"]', 'oldgame-jeep': '{"owned":["armor"],"on":["armor"]}',
-  'oldgame-ship2-blue': '[{"id":"core","col":2,"row":2},{"id":"hull4","col":1,"row":1}]',
-  'oldgame-ship2-orange': '[{"id":"core","col":1,"row":1}]',
-  'oldgame-chicken-farm': '{"v":4,"hens":[{"color":2,"xp":40,"age":1,"soldier":true},{"color":1,"xp":3,"age":0.4}],"fences":["a"]}',
-  'oldgame-chicken-passengers': '[{"color":3,"xp":90,"age":1}]', 'oldgame-chicken-planet': 'true',
-  'oldgame-planets': '{"zombie":{"wave":9},"mountain":{"peak":2}}', 'oldgame-settings': '{"birdFlying":1}',
-  'oldgame-mountain-zombies': 'off', birdWon: '3', birdPick: '2', birdSentence: '14', 'oldgame-trip': '{broken json',
-  'player:tab123:oldgame-stars': '55', 'oldgame-planet-lava': '{"score":3}',
-};
 
 run({
   'lists: the stock game has rocks (stack 5), chickens (stack 1, never deleted), the ship, jeep and tractor': () => {
@@ -92,7 +78,7 @@ run({
     assert.throws(() => earn(save, -3), /whole number/);
   },
   'trip: stars and things gained away reach the save only when you come home': () => {
-    const save = fromLegacy(OLD, lists);
+    const save = played();
     startTrip(save);
     earnAway(save, 7);
     put(save.trip.ship, lists, 'rock', 4);
@@ -103,14 +89,14 @@ run({
     assert.equal(count(save.ship, 'rock'), 4);
   },
   'trip: quitting away keeps the save exactly as it was when you left': () => {
-    const save = fromLegacy(OLD, lists), before = JSON.stringify(save);
+    const save = played(), before = JSON.stringify(save);
     startTrip(save);
     earnAway(save, 50);
     quitAway(save);
     assert.equal(JSON.stringify(save), before);
   },
   'trip: the ship exploding loses its slots and its chickens; dying on a planet loses nothing': () => {
-    const save = fromLegacy(OLD, lists);
+    const save = played();
     startTrip(save);
     put(save.trip.ship, lists, 'rock', 2);
     dieOnPlanet(save);
@@ -133,43 +119,26 @@ run({
     letIn(other, 'stranger', 'dad');
     assert.equal(leave([home, other], home, 'dad'), false);
   },
-  'legacy: the old saves import with nothing lost': () => {
-    const save = fromLegacy(OLD, lists);
-    assert.equal(save.wallet.stars, 412);
-    assert.deepEqual(save.ownedParts, ['hull4', 'armor']);
-    assert.deepEqual(save.garage.jeep, { owned: ['armor'], on: ['armor'] });
-    assert.equal(save.shipParts.length, 2, 'player one\'s ship is saved under <prefix>-ship2-blue in the old game');
-    assert.deepEqual(save.chickens.map(c => [c.id, c.at, c.xp, c.soldier]), [['c1', 'farm', 40, true], ['c2', 'farm', 3, false], ['c3', 'ship', 90, false]]);
-    assert.equal(save.ship.slots[0].who, 'c3');
-    assert.deepEqual(save.planets.bird, { won: 3, pick: 2, sentence: 14 });
-    assert.equal(save.planets.mountainZombies, false);
-    assert.deepEqual(save.legacy.keys, OLD);
-  },
-  'legacy: a new save with no old game starts with the starting stars and an empty ship': () => {
-    const save = fromLegacy({}, lists);
+  'a brand-new save starts with the starting stars and an empty ship': () => {
+    const save = brandNewSave();
     assert.equal(save.wallet.stars, RULES.startingStars);
     assert.equal(save.ship.slots.length, RULES.shipSlotsDefault);
     assert.deepEqual(save.stations[0].floor, { loose: [] }, 'no floor spots (S250)');
     assert.deepEqual(save.chickens, []);
   },
-  'every save key in the old game is imported': () => {
-    const captured = plans.readLegacySnapshot(REBUILD).saveKeys;
-    assert.ok(captured.length, 'the legacy save key inventory travels with the rebuild');
-    const repo = layout.legacyRoot(REBUILD);
-    const found = new Set(repo ? [...captured, ...liveLegacyKeys(path.join(repo, 'src'))] : captured);
-    const unknown = [...found].filter(k => !isLegacyKey(k) && !NOT_KEYS.includes(k));
-    assert.deepEqual(unknown, [], 'the old game saves a key the rebuild does not import: add it to core/legacy.js');
-  },
-  'save: the first load builds the save from the old game, writes it, and the old keys stay untouched': () => {
-    const storage = fakeStorage({ ...OLD, unrelated: 'x' });
-    const save = load(lists, storage);
-    assert.equal(save.wallet.stars, 412);
-    assert.equal(Object.keys(save.legacy.keys).includes('unrelated'), false);
-    assert.equal(storage.getItem('oldgame-stars'), '412');
+  'save: the first load makes a brand-new save and writes it; other keys on the device are neither read nor changed': () => {
+    const storage = fakeStorage({ 'someone-stars': '412' }), save = load(lists, storage);
+    assert.equal(save.wallet.stars, RULES.startingStars);
+    assert.equal(storage.getItem('someone-stars'), '412');
     save.wallet.stars = 1;
     write(save, storage);
     assert.equal(load(lists, storage).wallet.stars, 1);
-    assert.ok(storage.getItem(SAVE_KEY));
+  },
+  'save: one already on the device keeps loading with all it holds, also what nothing reads any more': () => {
+    const save = upgrade(played()), storage = fakeStorage();
+    save.legacy = { importedAt: '2026-12-02', keys: { 'someone-farm': '{"fences":["a"]}' } };
+    storage.setItem(SAVE_KEY, JSON.stringify(save));
+    assert.deepEqual(load(lists, storage), save);
   },
   'save: nothing is saved while away from home': () => {
     const storage = fakeStorage(), save = load(lists, storage);
@@ -182,12 +151,11 @@ run({
     assert.equal(Object.keys(UPGRADES).length, VERSION - 1);
     assert.equal(upgrade({ version: 1, x: 1 }).x, 1);
     assert.equal(upgrade({ version: 1 }).hands, null, 'version 2: the player carries nothing yet');
-    assert.equal(load(lists, fakeStorage()).version, VERSION, 'a save built from the old game is upgraded before it is written');
+    assert.equal(load(lists, fakeStorage()).version, VERSION, 'a brand-new save is upgraded before it is written');
     assert.throws(() => upgrade({ version: VERSION + 1 }), /newer game/);
     const old = upgrade({ version: 4, chickens: [{ id: 'c1', at: 'farm' }] });
     assert.deepEqual(old.chickens.map(c => [c.id, c.at]), [['c1', 'farm'], ['jeep', 'jeep']], "version 5: the jeep's own chicken is saved (S186)");
     assert.equal(upgrade(old).chickens.length, 2, 'once');
-    assert.ok(LEGACY_NAMES.length > 10);
   },
   'Chicken Planet XP determines rank and the old jeep hen upgrades in place': () => {
     assert.deepEqual([0, 2, 3, 6, 7, 11, 12, 17, 18].map(xp => chickenRank({ xp })), [1, 1, 2, 2, 3, 3, 4, 4, 5]);

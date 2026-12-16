@@ -102,10 +102,15 @@ Touching a thing makes it glow.
 
 ### On foot
 - Military chickens wear a faceted olive helmet with a dark rim and a light badge.
-- The on-foot player is the kid (made in Blender, kid.blend): brown hair, tan short-sleeved shirt and shorts, brown boots and a
-  jetpack with two grey tanks, a clear dome helmet (a part of its own, fitted round his head; its glass a light blue bubble with a shine, plainly seen) and the explorer's wrist scanner with its lit screen on his left forearm, the scanner's beam coming out of the round blue lens at its front; he is rigged; on arrival he faces the camera and waves once,
+- Cruiser Kid (cruiser-kid.blend) is the only character; nothing stands in for him while his file loads, and a load that fails is tried again. He has swept brown hair, a denim jacket, a gold scarf, cargo shorts,
+  blue and gold boots, a twin-tank jetpack and the explorer's wrist scanner on his left forearm; the scanner's beam comes out of
+  the blue lens at its front. On arrival he faces the camera and waves once,
   yielding immediately to movement or actions.
-- The kid carries named wave, idle, walk, run and scan skeletal clips (the walk and run are the owner's Mixamo clips); a light push on the left stick walks him, a strong one runs him, and in between the walk blends smoothly into the run with their steps kept in time; standing, he idles; ordinary controls keep their carry, point and flight poses.
+- The kid moves with his Mixamo locomotion pack: a light push on the left stick walks him, a strong one runs him, and the walk blends smoothly into the run with their steps kept in time. He can face one way and go another: while the laser or the Force turns him, he strafes left or right or goes backward, and blends between them on a diagonal.
+- His feet never skate: his steps go as fast as the ground he covers. From standing he builds up to his run in a little over a quarter of a second, through a walk, eases to a stop when let go, and swings round instead of snapping; going sideways or backward while he aims, he is a quarter slower.
+- Aiming (the laser, the Force or his wrist gun) he holds the device out in front on his left arm, the forearm along the aim, his right hand steadying it; his chest and head turn to the aim and his eyes narrow, whatever his legs are doing, standing, strafing or in the air.
+- Turned on the spot, he steps round, quickly for a quick turn. On the jetpack he stands upright with his legs still, going up, hovering, sputtering and coming down: no jump, kick or falling animation; landing, he eases straight into standing or running.
+- Left standing, he breathes, shifts his weight and looks left and right, from the start each time he stops; with his hands full, sitting or in the air he only stands. He blinks all the time, whatever he is doing, and his normal face has easy, only slightly lowered eyelids, a little white showing above the blue. Ordinary controls keep their carry, point and flight poses.
 - The player's jetpack fires two blue flames, one under each of its two tanks, each angled a little back, away from his body; they flicker, sputter and switch off together.
 - When the scanner locks onto anything, a hologram panel opens at the right of the screen, in words: HOLOGRAM along its top, a window
   with a live view of the thing, still, showing the way it faces (it never spins by itself; drag it to turn the view by hand), DRAG TO ROTATE, its name and framed rows of facts. A chicken
@@ -165,7 +170,7 @@ Touching a thing makes it glow.
 - Hold a thing: he stops and points, it floats and follows the finger, and drops where you let go.
 - A grid shows green where it can land, red where it cannot. A building or vehicle shows no emblems beside it: letting go of a drag or a push sets it down; a parking pad still has rotate (a quarter turn) and a check mark (set down).
 - He can use the Force from the jeep or the tractor while he drives it, on anything but a vehicle: the right stick's scanner works from the seat.
-- Whoever sits in the jeep, the tractor or the ship's cockpit is the kid, sitting, helmet on.
+- Whoever sits in the jeep, the tractor or the ship's cockpit is Cruiser Kid, seated.
 - The Force never deletes cargo and never deletes a chicken.
 - While it holds something, a finger put down in the bottom-right corner (about a quarter of the width and the bottom third of the height) brings up a second stick under it: a push moves the floating thing that way, faster further out, and letting go puts it down where it floats (never pushed, it stays floating). The arrow keys do the same on a PC.
 - While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (held cargo, a building, a vehicle or a parking pad). Held cargo keeps its orientation when redrawn or set down. R does the same on a PC.
@@ -184,7 +189,7 @@ Touching a thing makes it glow.
 - A co-op dock for a guest's ship.
 - The lab, a room as big as the station beside it on the right, on the same floor, through an open doorway in the station's right wall. At its far end, against its back wall, a gridded area with glass walls round it at ground level that nothing gets through; on top of the glass a catwalk wraps its left, right and front, a deck to look down in from and to walk beneath, with a ladder up on the outside of each side. On the back wall stand the terminal (two screens and a red spawn button on a scanner stand) and two screens for cameras watching the grid; they show nothing yet.
 - Parking spaces for the jeep, the trailer and the tractor; a vehicle stays wherever it was left, across trips and reloads.
-- Doors on the back wall: one to chicken planet, one to update the game, one to the controls, and (when the old game is beside it) one per old level.
+- Doors on the back wall: one to chicken planet, one to update the game and one to the controls.
 - The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
 - Practice targets the jeep's chicken gunner can shoot; they come back after a while.
 - Things are kept in storages built at the workbench; a few crates can also sit loose on the floor.
@@ -241,7 +246,7 @@ every planet is open from the station (Bird Words joins the list) and each conti
 
 ## 10. How it is built
 
-- Build order (plan.yaml): station (R6, now) → space and travel (R7) → planet kit (R8) → local co-op (R9) → Zombie Jeep, Log Road, Mountain, chicken planet, Bird Words (R10–R14) → galaxy kit and example galaxy (R15–R16) → friends release (R17).
+- Build order (plan.yaml): station (R6, now) → space and travel (R7) → planet kit (R8) → local co-op (R9) → galaxy kit and example galaxy (R15–R16) → friends release (R17).
 - Test first, then fix. Every bug gets a test that would have caught it.
 - Files: at most 800 lines, functions at most 60. No hint text, no `console.log`, no HTML strings.
 - For building maps in Blender: `rebuild.exportScene()` in the browser console saves the open place as a .glb at real scale (one unit is one metre). The farm saves as `chicken-planet.glb`. Cameras, lights and anything switched off are left out. Things drawn many times (trees, rocks, ground squares, the trail, cliffs) are baked into plain meshes, so any Blender shows them. An asset shelf stands on the farm's meadow in the file: one of every building, vehicle, hen colour and rank, zombie kind, tool and cargo item, each named after its kind.

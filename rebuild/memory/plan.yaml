@@ -15,6 +15,7 @@ decisions:
   - "The game is Space Chickens, for children 6 to 14; code, memory and docs say the player, never a real name (owner 2026-12-02)"
   - "Keep today's look while rebuilding; graphics changes come later as their own steps (proposed 2026-12-02, Q8)"
   - "Zombies pause at where they are; chickens come next on chicken planet: the barn, the pen and the chickens' life (owner 2026-12-04)"
+  - "No ties to the old game: its saves are not copied in, and its levels (Zombie Jeep, Log Road, Mountain, the old chicken planet, Bird Words) are off the plan; what the owner wants from them is already in the plan and the spec (owner 2026-12-16)"
 steps:
   - id: R0
     area: tooling
@@ -75,7 +76,7 @@ steps:
     area: space
     title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
     status: todo
-    replaces: src/world.js, src/game.js, src/explore.js, src/ship.js, src/rock.js, src/bullets.js, src/shipbuilder.js, src/shipparts.js, src/travel.js, src/hud.js
+    replaces: none
     guards: none
     done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
     first_slice: "S344–S346: overhead flight between the station and Chicken Planet, cockpit Launch, a destination readout and Land, built dock pins, and one inventory trip until touchdown at home."
@@ -93,41 +94,6 @@ steps:
     replaces: src/local-coop.js, src/local-coop.css, src/local-jeep.js, src/online-pairing.js, src/coop-config.js, src/wiimote.js, lan.html, src/profile.js
     guards: G23
     done_when: "G23 passes; the owner on the PC and the player on the tablet launch together from the station"
-  - id: R10
-    area: zombie
-    title: "Zombie Jeep on the planet kit (story step 1), its levels as data, the jeep workshop replacing the jeep shop"
-    status: todo
-    replaces: src/zombie.js, src/jeepshop.js
-    guards: none
-    done_when: "plays like today in the preview, alone and together; smoke page passes"
-  - id: R11
-    area: logroad
-    title: "Log Road on the planet kit (story step 2), plus the second road with the full-width log jump"
-    status: todo
-    replaces: src/logroad.js
-    guards: none
-    done_when: "plays like today plus the second road; smoke page passes"
-  - id: R12
-    area: mountain
-    title: "Mountain Climb on the planet kit (story step 3), peaks as data"
-    status: todo
-    replaces: src/mountain.js
-    guards: none
-    done_when: "plays like today in the preview; smoke page passes"
-  - id: R13
-    area: chickens
-    title: "Chicken planet and chicken flight (story step 5): the story runs from Zombie Jeep to your station for the first time"
-    status: todo
-    replaces: src/chickenfarm.js, src/chickenflight.js
-    guards: none
-    done_when: "a new save plays the whole story and arrives at the station; the old farm's care, hatching, school, training, farmer jobs, gates and building loop work with the shared chicken ranks, models and flocks (S193)"
-  - id: R14
-    area: bird
-    title: "Bird Words exactly as it is, as a planet that shows text"
-    status: todo
-    replaces: src/bird.js, src/settings.js
-    guards: none
-    done_when: "plays exactly like today; it is the only place that shows text"
   - id: R15
     area: universe
     title: "Galaxy kit: the starter galaxy folder with the funnel, the sandbox frame, the stock line contract, members in place of owner.txt, the avatar test, and the written definition of a galaxy"
@@ -148,7 +114,7 @@ steps:
     status: todo
     replaces: index.html, src/style.css
     guards: none
-    done_when: "the owner says yes after the player plays the story on the iPad; the save is imported again from the old game at switch-over, so play since the first import is not lost; the first friends are in"
+    done_when: "the owner says yes after the player plays the story on the iPad; the first friends are in"
 lessons:
   - "Check a new ground against what stands on it before switching: the Blender map drew right, but the game's yard, dock and zombie area did not fit it, so the switch waits until they come from the map (R6, S397)"
   - "Edit rebuild files with the Edit tool, never PowerShell Get-Content/Set-Content: Windows PowerShell 5.1 reads UTF-8 as ANSI (arrows and quotes garbled) and writes a byte-order mark (R6)"

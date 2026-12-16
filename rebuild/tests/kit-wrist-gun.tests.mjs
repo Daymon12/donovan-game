@@ -19,6 +19,7 @@ run({
     assert.equal(gun.opened, 1);
     assert.ok(gun.node.isEnabled());
     const ring = scene.meshes.find(m => m.name === 'wrist-gun-muzzle');
+    assert.equal(ring.parent.rotation.x, -Math.PI / 2, 'and forward is along his forearm (the lens\'s +y), not down at the floor');
     assert.equal(ring.position.z, WRIST_GUN.barrel, 'the muzzle at the barrel’s end, out in front (+z)');
     gun.update(WRIST_GUN.ms * 2, false);
     assert.equal(gun.opened, 0);

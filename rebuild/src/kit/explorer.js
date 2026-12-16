@@ -1,20 +1,15 @@
-// The Blender kid (S419, assets/characters/kid.blend, rigged on the explorer's bones and clips) replaces only the on-foot
-// player's drawing. Its GLB carries named skeletal clips; walking,
-// force/carry/tool poses, jet flame, skin changes and disposal still belong to the existing person and site controls.
+// Cruiser Kid uses the explorer's bones and clips for the player on foot and in vehicle seats.
 import { loadModel } from '../core/assets.js';
 import { createScannerEffect } from './scanner-effect.js';
 import { createWristGun } from './wrist-gun.js';
+import { GAIT, aiming, turnToward } from './gait.js';
+import { STANCE, createAimPose } from './aim-pose.js';
+import { BLEND, CLIPS, STRIDE, createTurnSense, easeHold, moveMix, strideMs } from './kid-moves.js';
 
-const MODEL = 'assets/characters/kid.glb';
-const CLIPS = { wave: 'Explorer_Wave', idle: 'Explorer_Idle', walk: 'Kid_Walk', run: 'Kid_Run' }; // (the owner's Mixamo walk and run)
-const MOVES = [CLIPS.idle, CLIPS.walk, CLIPS.run];
-// The walk turns into the run as the push on the stick goes from runFrom to runAt of his top pace (S422); fadeMs: how long a
-// change of clip takes to blend in, so he never snaps from one to another.
-// The helmet's glass (S423): see-through but plainly there, a light blue bubble with a shine and a faint glow.
-export const GLASS = Object.freeze({ alpha: 0.2, roughness: 0.25, glow: '#1d4a57' });
-export const BLEND = Object.freeze({ runFrom: 0.5, runAt: 0.9, fadeMs: 180 });
-// The kid in his file's units: from his boots' soles to the top of his hair, and the bottoms of his jetpack's two tanks
-// (up from the soles, back from his middle, out to each side; width: the flame's mouth), where person.js lights the jets.
+const MODEL = 'assets/characters/cruiser-kid.glb';
+const WAVE = 'Explorer_Wave', POSE = 'Explorer_Idle'; // (POSE: his arms and legs hanging: what the carry, point and seat poses turn from)
+const BLINK = 'Kid_Blink'; // (runs under every clip; as long as the look round and starts with it, so he blinks as he turns his head)
+// Model height in Blender units and the default offsets used before the loaded model's own nozzles take over.
 export const KID = Object.freeze({ height: 3.075, nozzle: Object.freeze({ up: 1.208, back: 0.488, side: 0.335, width: 0.2 }) });
 const MODEL_HEIGHT = KID.height;
 
@@ -26,58 +21,138 @@ export function faceCamera(person, camera) {
   if (Math.hypot(dx, dz) > 0.01) person.rotation.y = Math.atan2(dx, dz);
 }
 
+const STEPS = Object.keys(STRIDE);
+const findClip = (state, name) => state.groups.find(group => group.name === name);
+
+function stopClips(state) {
+  for (const group of state.groups) if (group.name !== BLINK) group.stop();
+}
+
 function play(state, name, loop = true) {
   if (state.current === name) return;
-  for (const group of state.groups) group.stop();
+  stopClips(state);
   state.current = name;
-  const clip = state.groups.find(group => group.name === name);
+  const clip = findClip(state, name);
   clip?.start(loop, 1, clip.from, clip.to);
 }
 
-// How much of the idle, the walk and the run he shows: standing, all idle; moving, the walk giving way to the run with the pace.
-export function moveWeights(moving, pace) {
-  if (!moving) return [1, 0, 0];
-  const run = Math.max(0, Math.min(1, (pace - BLEND.runFrom) / (BLEND.runAt - BLEND.runFrom)));
-  return [0, 1 - run, run];
+// How far into his stride he is (0 to 1), from a step clip already playing, so one that joins in starts on the same foot.
+function strideAt(state) {
+  for (const name of STEPS) {
+    const clip = state.weights[name] > 0 ? findClip(state, name) : null, at = clip?.animatables?.[0]?.masterFrame;
+    if (Number.isFinite(at)) return (at - clip.from) / (clip.to - clip.from);
+  }
+  return 0;
 }
 
-// The three loop together; each frame their weights ease toward the targets (they always add up to one), and the walk and
-// the run stretch to one shared stride so their feet stay in step while they blend.
-function locomote(state, targets, dtMs) {
-  const clips = MOVES.map(name => state.groups.find(group => group.name === name));
-  if (state.current !== 'move') {
-    for (const group of state.groups) group.stop();
+// Moves a clip to a frame without touching him: Babylon's goToFrame writes the whole clip onto his bones at once (a jolt for a
+// frame), or, told to mind the weight, puts it in the mix a second time (he flickered bigger, or vanished). So his pose is put back,
+// and the clip comes in with the next frame's mix, by its weight.
+function cueClip(clip, frame) {
+  const kept = (clip.targetedAnimations ?? []).map(({ target, animation }) => [target, animation.targetProperty, target[animation.targetProperty]]);
+  clip.goToFrame(frame);
+  for (const [target, property, value] of kept) target[property] = value;
+}
+
+function startClip(state, name) {
+  const clip = findClip(state, name), steps = name in STRIDE;
+  if (!clip) return;
+  const into = steps ? strideAt(state) : 0;
+  clip.start(true, 1, clip.from, clip.to);
+  cueClip(clip, clip.from + (clip.to - clip.from) * into);
+  if (name === CLIPS.look) { const blink = findClip(state, BLINK); if (blink) cueClip(blink, blink.from); }
+}
+
+// Each frame the clips' weights ease toward the mix ({ clip: share }); only clips that show are playing. The steps share one stride,
+// as long as the ground he is covering asks for, so his feet stay together while they blend and never skate.
+function locomote(state, mix, dtMs) {
+  const fresh = state.current !== 'move', stepping = STEPS.some(name => mix[name]);
+  const resting = mix[CLIPS.look] && state.weights[CLIPS.stand] > 0.3; // (from standing busy, or down from the jetpack)
+  const k = fresh ? 1 : Math.min(1, dtMs / (stepping ? BLEND.stepMs : resting ? BLEND.restMs : BLEND.fadeMs));
+  if (fresh) {
+    stopClips(state);
     state.current = 'move';
-    state.weights = [...targets];
-    for (const clip of clips) clip?.start(true, 1, clip.from, clip.to);
+    state.weights = {};
   }
-  const k = Math.min(1, dtMs / BLEND.fadeMs);
-  state.weights = state.weights.map((w, i) => w + (targets[i] - w) * k);
-  clips.forEach((clip, i) => { if (clip) clip.weight = state.weights[i]; });
-  const [, walk, run] = clips, [, ww, rw] = state.weights, share = rw / (ww + rw || 1);
-  const walkLen = walk ? walk.to - walk.from : 1, runLen = run ? run.to - run.from : 1, stride = walkLen * (1 - share) + runLen * share;
-  if (walk) walk.speedRatio = walkLen / stride;
-  if (run) run.speedRatio = runLen / stride;
+  const w = state.weights;
+  for (const name of new Set([...Object.keys(w), ...Object.keys(mix)])) {
+    if (!(name in w)) { startClip(state, name); w[name] = 0; }
+    w[name] += ((mix[name] ?? 0) - w[name]) * k;
+    if (!mix[name] && w[name] < 0.005) { findClip(state, name)?.stop(); delete w[name]; }
+  }
+  const sum = Object.values(w).reduce((a, b) => a + b, 0) || 1;
+  for (const name of Object.keys(w)) { w[name] /= sum; const clip = findClip(state, name); if (clip) clip.weight = w[name]; }
+  const ms = strideMs(w, state.speed);
+  for (const name of STEPS) if (w[name]) { const clip = findClip(state, name); if (clip) clip.speedRatio = STRIDE[name].ms / ms; }
+}
+
+// How fast he really goes over the ground (units a ms), evened out over a few frames: walls, stairs and the stick all count.
+function senseSpeed(person, state, dtMs) {
+  const { x, z } = person.position, was = state.at ?? { x, z }, now = Math.hypot(x - was.x, z - was.z) / Math.max(1, dtMs);
+  state.at = { x, z };
+  if (now < 1) state.speed += (now - state.speed) * Math.min(1, dtMs / 40); // (faster than that he was set down somewhere else)
+}
+
+function matchStrides(state) {
+  const share = names => names.reduce((sum, name) => sum + (state.weights[name] ?? 0), 0);
+  const length = name => { const clip = findClip(state, name); return clip ? clip.to - clip.from : 1; };
+  const walks = share(WALKS), runs = share(RUNS);
+  if (!walks && !runs) return;
+  const k = runs / (walks + runs), stride = length(CLIPS.walk) * (1 - k) + length(CLIPS.run) * k;
+  for (const name of [...WALKS, ...RUNS]) if (state.weights[name]) { const clip = findClip(state, name); if (clip) clip.speedRatio = length(name) / stride; }
+}
+
+function handsBusy(person, state) {
+  return !!(state.air || person.carrying || aiming(person) || person.using != null);
 }
 
 function interrupted(person, state) {
-  return state.moving || state.air || person.carrying || person.pointing || person.using != null || !person.isEnabled();
+  return state.moving || handsBusy(person, state) || !person.isEnabled();
 }
 
-// Setup returns immediately; while the file loads, the existing shape model remains usable. A late load after leaving
+// Whatever turns him at once (the laser, the Force, a wave), his body swings round after it.
+function swingRound(person, state, dtMs) {
+  const to = person.rotation.y;
+  state.facing = person.seated ? to : turnToward(state.facing ?? to, to, dtMs, GAIT.turn);
+  state.visual.rotation.y = state.facing - to;
+}
+
+// The way he goes against the way he faces (the laser and the Force turn him, S489), and his turns on the spot. In the
+// air he stands: no jump, kick or fall (S492).
+function showMoves(person, state, dtMs) {
+  const moving = state.moving && !state.air, busy = !!person.seated || handsBusy(person, state);
+  senseSpeed(person, state, dtMs);
+  const turn = state.turns.update(state.facing, dtMs);
+  const mix = moveMix({ moving, busy, speed: state.speed,
+    rel: aiming(person) ? (person.heading ?? state.facing) - state.facing : 0, turn: person.seated || state.air ? null : turn });
+  locomote(state, mix, dtMs);
+}
+
+// Nothing stands in for him, so a load that fails (the wifi dropped) is tried again before giving up.
+async function loadKid(scene, state, retryMs, tries = 3) {
+  try {
+    return await loadModel(MODEL, scene);
+  } catch (error) {
+    if (tries <= 1 || state.disposed) throw error;
+    await new Promise(done => setTimeout(done, retryMs));
+    return loadKid(scene, state, retryMs, tries - 1);
+  }
+}
+
+// Setup returns immediately; he appears once his file has loaded, and until then he can already move. A late load after leaving
 // the place is disposed, rather than adding meshes into a scene that the player already left.
-export function attachExplorer(person, scene, height) {
-  const state = { groups: [], current: null, moving: false, air: false, waving: false, greeted: false, disposed: false };
-  const fallback = person.getChildMeshes?.().filter(mesh => mesh !== person.flame && !person.jetFlames?.includes(mesh)) ?? [];
+export function attachExplorer(person, scene, height, { retryMs = 1500 } = {}) {
+  const state = { groups: [], current: null, moving: false, air: false, waving: false, greeted: false, disposed: false, weights: {},
+    turns: createTurnSense(), speed: 0, facing: null, at: null };
   const api = {
     state,
-    pose(moving, air, pace = 1) { Object.assign(state, { moving, air, pace }); },
+    pose(moving, air) { Object.assign(state, { moving, air }); },
     wave() {
       if (!state.container || interrupted(person, state)) return false;
       state.greeted = true;
       state.waving = true;
       faceCamera(person, scene.activeCamera);
-      play(state, CLIPS.wave, false);
+      play(state, WAVE, false);
       return true;
     },
     update(dtMs = 16) {
@@ -85,28 +160,28 @@ export function attachExplorer(person, scene, height) {
       if (!state.container || state.disposed) return;
       if (!state.greeted) { state.greeted = true; api.wave(); }
       if (state.waving && interrupted(person, state)) state.waving = false;
-      if (!state.waving) locomote(state, moveWeights(state.moving && !state.air, state.pace ?? 1), dtMs);
+      swingRound(person, state, dtMs);
+      if (!state.waving) showMoves(person, state, dtMs);
       syncJacket(person, state);
     },
   };
   person.onDisposeObservable.add(() => disposeExplorer(scene, state));
-  api.ready = loadModel(MODEL, scene).then(container => {
+  api.ready = loadKid(scene, state, retryMs).then(container => {
     if (!container) return false;
     if (state.disposed) { container.dispose(); return false; }
-    setupExplorer(person, scene, container, state, height, fallback);
+    setupExplorer(person, scene, container, state, height);
     return true;
   }).catch(error => {
     state.error = String(error.message ?? error);
     state.container?.dispose();
     state.visual?.dispose();
     state.container = null;
-    if (!state.disposed) for (const mesh of fallback) mesh.setEnabled(true);
     return false;
   });
   return api;
 }
 
-function setupExplorer(person, scene, container, state, height, fallback) {
+function setupExplorer(person, scene, container, state, height) {
   state.container = container;
   container.addAllToScene();
   state.groups = container.animationGroups;
@@ -118,11 +193,11 @@ function setupExplorer(person, scene, container, state, height, fallback) {
   for (const node of nodes) if (!node.parent) node.parent = model;
   state.visual = model;
   state.jacket = person.jacket.diffuseColor.toHexString();
-  const glass = container.materials.find(mat => mat.name === 'Explorer | Clear helmet dome');
-  if (glass) Object.assign(glass, { alpha: GLASS.alpha, roughness: GLASS.roughness, emissiveColor: BABYLON.Color3.FromHexString(GLASS.glow) });
   state.shirt = container.materials.find(mat => mat.name.startsWith('Explorer | Dusty blue shirt'));
-  for (const mesh of fallback) mesh.setEnabled(false);
-  const wave = state.groups.find(group => group.name === CLIPS.wave);
+  state.nozzles = ['Left', 'Right'].map(side => nodes.find(node => node.name === `Jet_Nozzle_${side}`));
+  const blink = findClip(state, BLINK);
+  blink?.start(true, 1, blink.from, blink.to);
+  const wave = findClip(state, WAVE);
   if (!wave) throw Error('Explorer_Wave is missing from the character asset');
   wave.onAnimationGroupEndObservable.add(() => { state.waving = false; });
   setupPoses(person, scene, state, nodes);
@@ -145,17 +220,24 @@ function syncJacket(person, state) {
 // The game already expresses carry, point and tool use as arm angles. Apply those over the idle pose after skeletal
 // animation, so swapping the drawing does not remove the existing controls. The old limb nodes stay as pose inputs.
 function setupPoses(person, scene, state, nodes) {
-  const idle = state.groups.find(group => group.name === CLIPS.idle);
+  const idle = findClip(state, POSE);
   idle?.start(true, 1, idle.from, idle.to);
   idle?.goToFrame(idle.from);
   const find = name => nodes.find(node => node.name === `mixamorig:${name}`);
   state.limbs = ['RightArm', 'LeftArm', 'RightUpLeg', 'LeftUpLeg'].map(name => {
     const node = find(name);
-    return { node, down: node?.rotationQuaternion?.clone() };
+    return { node, down: node?.rotationQuaternion?.clone(), hold: 0, posed: null };
   });
+  state.aim = createAimPose(find, state.visual);
+  state.lids = nodes.filter(node => node.morphTargetManager).map(({ morphTargetManager: all }) => {
+    const shape = name => Array.from({ length: all.numTargets }, (_, i) => all.getTarget(i)).find(t => t.name === name);
+    return { half: shape('Blink_Half'), closed: shape('Blink_Closed') };
+  }).filter(lid => lid.half && lid.closed);
   idle?.stop();
   state.poseObserver = scene.onAfterAnimationsObservable?.add(() => {
     applyPoses(person, state);
+    applyAim(person, state);
+    syncJetNozzles(person, state.nozzles);
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
       { scanning: !!person.scanning }); // (a scan fills the ring)
@@ -163,16 +245,41 @@ function setupPoses(person, scene, state, nodes) {
   });
 }
 
+function syncJetNozzles(person, nozzles) {
+  if (!person.flame?.isEnabled() || !nozzles.every(Boolean)) return;
+  // Convert animated nozzle positions into flame-local coordinates, including the current flicker scale.
+  const inverse = person.flame.computeWorldMatrix(true).clone().invert();
+  nozzles.forEach((nozzle, index) => {
+    nozzle.computeWorldMatrix(true);
+    BABYLON.Vector3.TransformCoordinatesToRef(nozzle.getAbsolutePosition(), inverse, person.jetFlames[index].parent.position);
+  });
+}
+
+// Aiming (kit/aim-pose.js): both arms, his chest and head go to the laser, the held thing or straight ahead for the gun; he narrows
+// his eyes (but still blinks).
+function applyAim(person, state) {
+  const at = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
+  const target = person.pointing && at ? (at.x === undefined ? at.getAbsolutePosition() : at) : null;
+  state.aim?.update(state.dtMs ?? 16, aiming(person) && !person.seated && !state.waving, target);
+  const squint = STANCE.squint * (state.aim?.k ?? 0);
+  if (!squint) return;
+  for (const { half, closed } of state.lids) half.influence = Math.max(half.influence, squint * (1 - closed.influence));
+}
+
+// Each arm and leg eases into its pose and back out to the clip, from wherever it was held, so letting go never snaps it.
 function applyPoses(person, state) {
-  if (state.waving || (!state.air && !person.seated && !person.carrying && !person.pointing && person.using == null)) return;
-  const axis = BABYLON.Vector3.TransformNormal(BABYLON.Axis.X, person.getWorldMatrix()).normalize();
-  for (let i = 0; i < state.limbs.length; i++) {
-    if (i > 1 && !state.air && !person.seated) continue; // (legs: in the air, or sitting)
-    const { node, down } = state.limbs[i];
-    if (!node || !down) continue;
+  const legs = person.seated, arms = legs || person.carrying || person.using != null;
+  const axis = BABYLON.Vector3.TransformNormal(BABYLON.Axis.X, state.visual.computeWorldMatrix(true)).normalize();
+  state.limbs.forEach((limb, i) => {
+    const { node, down } = limb, held = !state.waving && !!(i < 2 ? arms : legs);
+    if (!node || !down) return;
+    limb.hold = person.seated && held ? 1 : easeHold(limb.hold, held, state.dtMs ?? 16);
+    if (!limb.hold) return;
     const angle = (i < 2 ? person.arms[i] : person.legs[i - 2]).rotation.x;
-    node.rotationQuaternion.copyFrom(poseRotation(node.parent.computeWorldMatrix(true), axis, angle, down));
-  }
+    if (held || !limb.posed) limb.posed = poseRotation(node.parent.computeWorldMatrix(true), axis, angle, down);
+    const k = limb.hold * limb.hold * (3 - 2 * limb.hold);
+    node.rotationQuaternion.copyFrom(k < 1 ? BABYLON.Quaternion.Slerp(node.rotationQuaternion, limb.posed, k) : limb.posed);
+  });
 }
 
 // Convert the existing person's world-space limb rotation into the imported bone parent's coordinate system.

@@ -5,7 +5,6 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { repoLayout } = require('../tools/layout.cjs');
-const { readLegacySnapshot } = require('../tools/plan-file.cjs');
 
 const ROOT = path.resolve(__dirname, '..');
 const layout = repoLayout(ROOT);
@@ -53,9 +52,10 @@ const uncommitted = () => layout
   ? git(['status', '--porcelain', '--untracked-files=all', '--', layout.scope]).split('\n').filter(Boolean).map(l => l.slice(3))
   : [];
 
-// Step ids named by rebuild commits ("Rebuild R3: ...").
+// Step ids named by rebuild commits ("Rebuild R3: ..."), and those in memory/shipped.json: steps finished in an earlier repository,
+// whose commits a fresh one does not have.
 function committedSteps() {
-  const ids = new Set(layout?.prefix ? [] : readLegacySnapshot(ROOT)?.shippedSteps || []);
+  const ids = new Set(JSON.parse(fs.readFileSync(path.join(ROOT, 'memory', 'shipped.json'), 'utf8')).steps);
   if (!layout) return ids;
   for (const s of git(['log', '--format=%s', '--', layout.scope]).split('\n')) {
     const m = s.match(/^Rebuild (R\d+):/);

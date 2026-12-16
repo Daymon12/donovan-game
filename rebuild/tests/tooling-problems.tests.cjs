@@ -1,8 +1,7 @@
 'use strict';
 // Tests the problem log (tools/problems.cjs): entries need what each status needs, guards must point at a real
 // guardrail, test or gate rule, a done step cannot leave an open problem, failing check runs are counted and grouped,
-// the Stop hook (harness/stop.cjs) holds for unreviewed failures, hooks survive a byte-order mark, and the gate
-// refuses a plan step that replaces an old file which does not exist.
+// the Stop hook (harness/stop.cjs) holds for unreviewed failures, and hooks survive a byte-order mark.
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { REBUILD, run, assert, gateFindings } = require('./helpers/fixture.cjs');
@@ -114,28 +113,5 @@ run({
     const r = spawnSync(process.execPath, [path.join(REBUILD, 'harness/stop.cjs')], { input: '﻿{"stop_hook_active":true}', encoding: 'utf8' });
     assert.equal(r.status, 0);
     assert.equal(r.stdout, '');
-  },
-  'a done step names its replaced files in the code that ports them': () => {
-    const plan = 'goal: g\nstatus: active\nsteps:\n  - id: R1\n    area: core\n    title: t\n    status: done\n    done_when: d\n' +
-      '    audited: 2026-12-02 | clean\n    replaces: src/main.js\n';
-    const fs = require('node:fs'), os = require('node:os');
-    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rebuild-old-'));
-    const { analyze } = require('../tools/gate.cjs');
-    const root = path.join(dir, 'rebuild');
-    fs.mkdirSync(path.join(root, 'memory'), { recursive: true });
-    fs.mkdirSync(path.join(root, 'tools'));
-    fs.copyFileSync(path.join(REBUILD, 'tools/areas.json'), path.join(root, 'tools/areas.json'));
-    fs.writeFileSync(path.join(root, 'memory/plan.yaml'), plan);
-    fs.writeFileSync(path.join(root, 'memory/legacy.json'), JSON.stringify({ paths: { 'src/main.js': 1 } }));
-    const detail = () => analyze(root).issues.filter(i => i.rule === 'plan').map(i => i.detail).join();
-    assert.match(detail(), /R1 is done but no rebuild code says it ports src\/main\.js/);
-    fs.mkdirSync(path.join(root, 'src/core'), { recursive: true });
-    fs.writeFileSync(path.join(root, 'src/core/x.js'), '// Ported from the old src/main.js, which it replaces.\nexport const x = 1;\n');
-    assert.equal(detail(), '');
-    fs.rmSync(dir, { recursive: true, force: true });
-  },
-  'gate: a plan step that replaces an old file which does not exist is refused': () => {
-    const plan = 'goal: g\nstatus: active\nsteps:\n  - id: R1\n    area: core\n    title: t\n    status: todo\n    done_when: d\n    replaces: src/nope.js\n';
-    assert.ok(gateFindings({ 'memory/plan.yaml': plan }).includes('memory/plan.yaml [plan]'));
   },
 });

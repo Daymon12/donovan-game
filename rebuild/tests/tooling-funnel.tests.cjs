@@ -2,15 +2,18 @@
 // Tests the rest of the funnel without touching git: the plan reader (tools/plan-file.cjs), the commit guard's rules
 // (tools/commit-guard.cjs), the check runner's order (tools/check.cjs), the lexer (tools/gate-lex.cjs), and the Claude Code
 // hooks' decisions (harness/prompt.cjs, harness/stop.cjs, harness/state.cjs). ship.cjs is exercised by the R0 commit itself.
+const fs = require('node:fs');
+const os = require('node:os');
 const path = require('node:path');
 const { REBUILD, run, assert } = require('./helpers/fixture.cjs');
 const plans = require('../tools/plan-file.cjs');
 const guard = require('../tools/commit-guard.cjs');
 const { suites } = require('../tools/check.cjs');
+const { repoLayout } = require('../tools/layout.cjs');
 const { importsOf, jsFunctions } = require('../tools/gate-lex.cjs');
 const prompt = require('../harness/prompt.cjs');
 const stop = require('../harness/stop.cjs');
-require('../harness/state.cjs');
+const { committedSteps } = require('../harness/state.cjs');
 
 const PLAN = [
   'goal: Test plan', 'status: active', 'steps:',
@@ -71,6 +74,20 @@ run({
     assert.match(prompt.briefFor({ prompt: 'fix the farm' }, plan, { seen: 'x' }), /^Spec intake is open/);
     assert.match(prompt.briefFor({ prompt: 'carry on with the rebuild' }, plan, { seen: 'x' }), /^REBUILD BRIEF/);
     assert.match(prompt.briefFor({ prompt: 'now R1 again' }, plan, { seen: 'x', full: true }), /^Spec intake is open/);
+  },
+  'layout: the rebuild is its own repository, or sits one folder down in one, whatever the folders are called': () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'rebuild-layout-')), root = path.join(dir, 'space-chickens');
+    fs.mkdirSync(root);
+    assert.equal(repoLayout(root), null, 'no repository');
+    fs.mkdirSync(path.join(dir, '.git'));
+    assert.deepEqual(repoLayout(root), { repo: dir, prefix: 'space-chickens/', scope: 'space-chickens' });
+    fs.mkdirSync(path.join(root, '.git'));
+    assert.deepEqual(repoLayout(root), { repo: root, prefix: '', scope: '.' }, 'its own comes first');
+    fs.rmSync(dir, { recursive: true, force: true });
+  },
+  'stop hook: every done step counts as shipped, even in a fresh repository with none of the old commits': () => {
+    const done = plans.readPlan(REBUILD).steps.filter(s => s.status === 'done').map(s => s.id), ids = committedSteps();
+    for (const id of done) assert.ok(ids.has(id), id);
   },
   'stop hook: silent when clean, holds for uncommitted work or an unshipped done step': () => {
     const clean = { dirty: [], plan, planError: '', committed: new Set(['R0']) };

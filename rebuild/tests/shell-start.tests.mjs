@@ -12,13 +12,14 @@ const live = installBabylon();
 const { win, doc } = installDom({ width: 2000, height: 900 });
 const { start } = await import('../src/main.js');
 const { SAVE_KEY } = await import('../src/core/save.js');
+const { RULES } = await import('../src/core/rules.js');
 
 run({
   'start-up loads the save, opens the station and the render loop draws it': () => {
-    const storage = fakeStorage({ 'oldgame-stars': '77' });
+    const storage = fakeStorage();
     const game = start(win, doc, { storage });
     assert.equal(game.places.current, 'station');
-    assert.equal(game.game.save.wallet.stars, 77, 'the stars of the old game came in');
+    assert.equal(game.game.save.wallet.stars, RULES.startingStars, 'a brand-new save');
     assert.ok(storage.getItem(SAVE_KEY), 'the first load wrote the save');
     const before = live.renders;
     game.engine.engine.tick(3);
@@ -30,14 +31,14 @@ run({
     assert.equal(JSON.parse(storage.getItem(SAVE_KEY)).wallet.stars, 5);
     game.engine.stop();
   },
-  'the doors to the old levels show with ?legacy=1 or when the old game was found beside it, and not otherwise (S330)': () => {
-    for (const [search, beside] of [['', false], ['?legacy=1', false], ['', true]]) {
-      const visited = [];
-      const page = Object.assign(Object.create(win), { location: { search, assign: url => visited.push(url) } });
-      const game = start(page, doc, { storage: fakeStorage(), oldGame: beside }), shown = !!search || beside;
-      assert.equal(game.game.legacyDoors, shown);
+  'a door leads only to a place of this game: a name it does not know goes nowhere, whatever the address says': () => {
+    for (const search of ['', '?go=mountain']) {
+      const left = [];
+      const page = Object.assign(Object.create(win), { location: { search, assign: url => left.push(url) } });
+      const game = start(page, doc, { storage: fakeStorage() });
       game.game.visit('mountain');
-      assert.deepEqual(visited, shown ? ['../?play=mountain'] : []);
+      assert.equal(game.places.current, 'station', 'still here');
+      assert.deepEqual(left, [], 'the page is never left');
       game.game.visit('farm');
       assert.equal(game.places.current, 'farm');
       game.engine.stop();
@@ -54,14 +55,14 @@ run({
     game.engine.stop();
   },
   '?reset on the address starts over with a fresh save, straight into the station, and puts the address back (S168)': () => {
-    const storage = fakeStorage({ 'oldgame-stars': '12' });
+    const storage = fakeStorage();
     storage.setItem(SAVE_KEY, JSON.stringify({ version: 4, wallet: { stars: 999 } }));
     const replaced = [];
     const history = { replaceState: (a, b, url) => replaced.push(url) };
     const page = Object.assign(Object.create(win), { location: { search: '?reset', pathname: '/rebuild/' }, history });
     const game = start(page, doc, { storage });
     assert.equal(game.places.current, 'station', 'straight into the station');
-    assert.equal(game.game.save.wallet.stars, 12, 'a fresh save, not the old one');
+    assert.equal(game.game.save.wallet.stars, RULES.startingStars, 'a fresh save, not the old one');
     assert.deepEqual(replaced, ['/rebuild/'], 'the address is put back so a reload does not reset again');
     game.engine.stop();
   },

@@ -1,6 +1,6 @@
 'use strict';
 // The funnel's door: git runs this before every commit in the repo (tools/git-hooks/). Commits that touch nothing in rebuild/
-// pass straight through, so the old game keeps working as before. A commit that touches rebuild/ must:
+// pass straight through. A commit that touches rebuild/ must:
 //   1. hold only rebuild/ files (plus the harness wiring in WIRING), so each rebuild commit is about the rebuild alone;
 //   2. have everything in rebuild/ staged, so the checks see exactly what gets committed;
 //   3. pass node rebuild/tools/check.cjs (the gate and every test);

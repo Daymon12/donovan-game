@@ -1,6 +1,5 @@
 // The wallet (guardrail G14): one pile of stars for the whole game, kept in the save. Every place earns and spends
 // through these two functions, so no place can keep its own copy (S44). Stars are never bought with real money.
-// Ported from the old src/stars.js (its pile is imported by core/legacy.js).
 
 export function earn(save, n) {
   if (!Number.isInteger(n) || n < 0) throw Error(`earn takes a whole number of stars, 0 or more (got ${n})`);

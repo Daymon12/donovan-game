@@ -58,7 +58,7 @@ run({
       assert.ok(!/^(\/|https?:)/.test(url), `${url} is relative, so it works under a GitHub Pages folder`);
     }
     assert.equal(app.scope, './');
-    assert.ok(app.start_url.startsWith('./'), 'the start page is inside the scope');
+    assert.equal(app.start_url, './', 'it starts on the game page, with nothing added to the address');
     const size = file => { const b = fs.readFileSync(path.join(REBUILD, file)); return `${b.readUInt32BE(16)}x${b.readUInt32BE(20)}`; };
     for (const want of ['192x192', '512x512']) {
       const icon = app.icons.find(i => i.sizes === want && i.type === 'image/png' && (i.purpose || 'any') === 'any');

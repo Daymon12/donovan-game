@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S482, Q12, G34 (ids are never reused).
+#   - Next ids: S494, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -140,7 +140,7 @@ ideas:
     kind: change
     status: shaped
     want: "In space, pinching out zooms all the way out to see every planet; there is no zoom button and no map button"
-    questions: "The symbol to remove is the 🔍 button, right? How far out: the whole galaxy at once?"
+    questions: "The symbol to remove is the ðŸ” button, right? How far out: the whole galaxy at once?"
   - id: S11
     said: "clicking on a planet will just warp you there."
     date: 2026-12-02
@@ -707,8 +707,7 @@ ideas:
     date: 2026-12-03
     area: farm
     kind: feature
-    status: planned
-    step: R13
+    status: agreed
     want: "Carry Chicken Planet's care, egg delivery, hatching, growth, school ranks, army training, farmer chores, garden and building rules forward. Preserve glasses, cap, backpack and role hats, plus the waddle, peck and frightened run. S195 removes chicken jetpacks and hovering."
     questions: none
     seen_when: "raise a chick, work through the same five school ranks and gear, train a soldier or turn a rank-five chicken into a farmer, then load the flock."
@@ -1297,6 +1296,60 @@ ideas:
     want: "nothing is built, set down or planted in a no-cut zone (rivers, near cliffs)"
     questions: "answered 2026-12-11: nothing in no build zones; open: may a fence cross a no-cut zone?; how far from a cliff edge does it reach?"
     seen_when: "drag a building or a seed onto a no-cut square: it shows red and nothing happens"
+  - id: S482
+    said: "so what i think is missing in the controls, and it actually a fail on chicken planet. if you go up higher in the mountain in the back the camera doesnt follow you as you ascend. so what needs to change is the camera keeps the character in the center even if he uses the jetpack or goes up a grade."
+    date: 2026-12-14
+    area: whole-game
+    kind: change
+    status: raw
+  - id: S486
+    said: "lets do a lean to the left and lean to the right when he is driving. his shoulder should dip a little and the bike should lean with him. he should look that way slightly as well. yes that dismount looks good"
+    date: 2026-12-15
+    area: assets
+    kind: feature
+    status: raw
+    note: "Kid on the cruiser (Cruiser.blend): Lean_L and Lean_R clips (bike rolls, inside shoulder dips, head turns that way) alongside the Mount/Dismount clips of S485, exported to rebuild/assets/characters/cruiser-kid-bike.glb (its own rig, not the explorer rig of cruiser-kid.glb); not used by the game yet"
+  - id: S485
+    said: "What would a walk to the bike look like if he went from the other side. can he get on both ways will he walk around. make it so he can get on the other way. and explain how to sequence a walk to the bike to get on?"
+    date: 2026-12-15
+    area: assets
+    kind: feature
+    status: raw
+    note: "Kid on the cruiser (Cruiser.blend, 'Kid rig'): clips Mount_L, Mount_R, Dismount_L, Dismount_R made in Blender, each on its own NLA track, not yet exported to rebuild/assets/characters/cruiser-kid.glb or used by the game"
+  - id: S484
+    said: "No first move the full space station into the blender. I want to design that room as well. put the space dock thats it. the rest doesnt need to be in there. ... the other scene has the dock and spaceship, but the lab doesnt have it"
+    date: 2026-12-14
+    area: station
+    kind: change
+    status: raw
+    note: "The station room (floor, walls, its nine doors) and the dock exported from the game into the 'Lab Draft S483' Blender scene beside the lab draft, to be redesigned there; the ship, pen, crates, vehicles and changing room left out"
+  - id: S483
+    said: "maybe something like this. draft it in blender first. just the room. so you come directly onto the second level from the spacestation room? import the space station room and the new lab. have the pink area be closed off or something. ... ok so this keeps it all on one floor. clean it up so the rails and what not all are correct"
+    date: 2026-12-14
+    area: station
+    kind: change
+    status: raw
+    note: "Sent with a mockup (an upright console on a lower floor beside a railed walkway and the glowing grid, stairs down) and the lab drawn over: the doorway in the station's right wall marked pink (closed off), a raised landing drawn at the lab's back left. Owner's own Blender edit (scene 'Lab Draft S483' in untitled.blend): all on one floor with the station; the doorway at the front of the station's right wall; an L-shaped raised deck along the grid's left (the console on it) joining the catwalk round the front and right, stairs up at its left side"
+  - id: S488
+    said: "can you make this his like normal face. maybe a little more open. Leave the fully eyed for surprised or something. But yeah this or his eyeles slightly more open should be idle face"
+    date: 2026-12-15
+    area: assets
+    kind: feature
+    status: raw
+    note: "The normal face is in; left: when he looks surprised. The wide eyes are ready as the Eyes_Wide shape on Cruiser_Kid_Face in cruiser-kid.glb, used nowhere yet"
+  - id: S490
+    said: "But for when he is pointing the lazer it will be turning into a gun like a gun will morph out of the device like blue light that matches the lazer."
+    date: 2026-12-15
+    area: whole-game
+    kind: change
+    status: raw
+    note: "Today a small metal barrel slides out of the wrist scanner when the gun pad is chosen (src/kit/wrist-gun.js)"
+  - id: S493
+    said: "remove the doors that go to the old game, and the code that ties it to the old game. Make it so i can move this rebuild to its own workspace and have zero ties to the old game. I dont want any ties to the old game, i feel i got everything we can use from it. Once we have zero ties we are going to rebuild the reference material and claude to remove anything that ties it to the old game. (later the same day) yes remove the old save ties, yes remove them off the plan. I already planned the incorporations that i need that pertain to those old levels in the plan."
+    date: 2026-12-16
+    area: whole-game
+    kind: remove
+    status: raw
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
@@ -1331,11 +1384,11 @@ guardrails:
     status: built
     built_by: tools/areas.json owners (gate rule owner)
   - id: G2
-    rule: "Every save version has an upgrade test from a fixture of the real old save keys"
+    rule: "Every save version has an upgrade test, and a save already on the device keeps loading with all it holds"
     why: "nothing the player earned is lost"
     from: P2
     status: built
-    built_by: tests/core-save.tests.mjs: the old saves import with nothing lost; every save key in the old game is imported; every version upgrades (R3)
+    built_by: tests/core-save.tests.mjs: every version upgrades from the one before; one already on the device keeps loading with all it holds (R3)
   - id: G3
     rule: "The smoke page enters every mode, presses Back, and fails if it freezes or leaves anything behind"
     why: "Back always works"

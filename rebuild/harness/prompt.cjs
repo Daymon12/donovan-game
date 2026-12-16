@@ -2,7 +2,7 @@
 // Claude Code UserPromptSubmit hook: brings the rebuild's memory into the conversation. Whatever this prints is added to the
 // turn as context. First prompt of a session: one line on where the rebuild stands. The first prompt that is about the
 // rebuild (it says "rebuild" or names a step like R3): the full brief, once per session: the step in hand, what is next,
-// old-game changes to port, the latest lessons and slips, and the rules to read. Never fails a prompt: errors print nothing.
+// the latest lessons and slips, and the rules to read. Never fails a prompt: errors print nothing.
 // Wired in the repo's .claude/settings.json; tested by tests/tooling-harness.tests.cjs.
 const { readInput, touchSession, sessionRecord, ROOT } = require('./state.cjs');
 const { readPlan, currentStep, stepLine, statusText } = require('../tools/plan-file.cjs');

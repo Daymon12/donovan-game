@@ -1,9 +1,9 @@
-// The save: the one owner of storage on the device. One versioned save under one key. The first time, it is built
-// from the old game's saves (core/legacy.js), which stay untouched so the old game keeps working. Every later version
-// has an upgrade from the one before (guardrail G2: each has a test). Saving happens only at home (S21): while a trip
+// The save: the one owner of storage on the device. One versioned save under one key. The first time, it is a brand-new
+// one (core/new-save.js). Every later version has an upgrade from the one before (guardrail G2: each has a test).
+// Saving happens only at home (S21): while a trip
 // is going, write() refuses, so quitting away can never keep what the rules say is lost.
 import { RULES } from './rules.js';
-import { fromLegacy, isLegacyKey } from './legacy.js';
+import { brandNewSave } from './new-save.js';
 import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 import { chickenIds } from './inventory.js';
 import { withTractor } from './tractor.js';
@@ -123,26 +123,16 @@ export function upgrade(save) {
   return s;
 }
 
-// Every old-game key and its text, read from storage.
-function legacyKeys(storage) {
-  const keys = {};
-  for (let i = 0; i < storage.length; i++) {
-    const key = storage.key(i);
-    if (key && isLegacyKey(key)) keys[key] = storage.getItem(key);
-  }
-  return keys;
-}
-
-// The save on this device: the rebuild's own, upgraded; or a new one built from the old game's saves.
+// The save on this device: the rebuild's own, upgraded; or a brand-new one.
 export function load(lists, storage = globalThis.localStorage) {
   const raw = storage.getItem(SAVE_KEY);
   if (raw) return chickenOutOfHands(upgrade(JSON.parse(raw))); // (chickens move only with the Force, S418)
-  const save = upgrade(fromLegacy(legacyKeys(storage), lists));
+  const save = upgrade(brandNewSave());
   write(save, storage);
   return save;
 }
 
-// Forgets the save on this device (a reset while building: the next load starts again from the old game's saves, S168).
+// Forgets the save on this device (a reset while building: the next load starts a brand-new one, S168).
 export function forget(storage = globalThis.localStorage) {
   storage.removeItem(SAVE_KEY);
 }

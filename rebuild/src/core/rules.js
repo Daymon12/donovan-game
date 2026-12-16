@@ -71,7 +71,7 @@ export const RULES = Object.freeze({
   // Saving (S21): only at home, automatically.
   saveOnlyAtHome: true,
 
-  // Money (S44): one currency, stars, kept by core/wallet.js; a new save starts with a few to try things (as the old game did).
+  // Money (S44): one currency, stars, kept by core/wallet.js; a new save starts with a few to try things.
   startingStars: 30,
 });
 

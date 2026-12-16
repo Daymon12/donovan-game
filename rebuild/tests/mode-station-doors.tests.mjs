@@ -1,16 +1,14 @@
-// Tests the station's doors (src/modes/station/doors.js): the old game's levels on the back wall (S208), and the levels moved into
-// the new game beside them on the back wall (S210, moved there S328), which go to their own place, the update door and the
-// controls door (S386).
+// Tests the station's doors (src/modes/station/doors.js): on the back wall, one to each level (S210,
+// S328), which goes to its own place, then the update door (S326) and the controls door (S386).
 import { run, assert, enter, TUNING } from './helpers/station-world.mjs';
 
 run({
-  'a door for each old level stands on the back wall, and tapping one takes him to that level (S208)': () => {
-    const { s, tap } = enter(), went = [], doors = s.doors.nodes().filter(d => d.position.z > 0 && !['farm', 'update', 'controls'].includes(d.level));
-    assert.deepEqual(doors.map(d => d.level), ['zombie', 'logroad', 'mountain', 'chicken', 'rocks', 'bird']);
-    const open = s.doors.open;
+  'tapping a door opens it from wherever he stands, and he goes to that level (S208)': () => {
+    const { s, tap, game } = enter(), went = [], open = s.doors.open;
     s.doors.open = node => { went.push(node.level); return open(node); };
-    tap(doors[2]);
-    assert.deepEqual(went, ['mountain'], 'it opened and he went');
+    tap(s.doors.nodes().find(d => d.level === 'farm'));
+    assert.deepEqual(went, ['farm'], 'it opened');
+    assert.deepEqual(game.visited, ['farm'], 'and he went');
   },
   'the new chicken planet has its own door on the back wall, right of the changing booth, and opening it visits that level (S210, S328)': () => {
     const world = enter();
@@ -23,8 +21,8 @@ run({
     for (let i = 0; i < 40; i++) world.place.update(16);
     assert.deepEqual(game.visited, ['farm']);
   },
-  'the standalone station has only the door to the rebuild farm, the update door and the controls door': () => {
-    const { s } = enter(undefined, { legacyDoors: false });
+  'the station has only the door to the farm, the update door and the controls door': () => {
+    const { s } = enter();
     assert.deepEqual(s.doors.nodes().map(d => d.level), ['farm', 'update', 'controls']);
     for (const d of s.doors.nodes()) assert.ok(d.position.z > TUNING.room.depth / 2 - 20, ` on the back wall`);
   },

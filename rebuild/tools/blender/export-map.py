@@ -1,4 +1,4 @@
-# Blender map export (S397, S405): run inside Blender (Text editor > Run, or the Blender MCP) with the farm map open.
+# Blender map export (S397, S405): run inside Blender (runpy.run_path in its console or the Blender MCP) with the farm map open.
 # It walks a grid of points every STEP units over the object named LAND, looks straight down at each one and writes
 # assets/maps/chicken-planet.bin for src/kit/site/terrain.js: the height there and what the ground is (by its material).
 # Axes: the farm came into Blender turned round (the game's export), so the game's x is Blender's -x and the game's z is
@@ -13,7 +13,8 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 LAND, STEP, BASE, SQUARE = 'landscape', 20.0, 26.0, 60.0
-OUT = os.path.join(os.path.dirname(bpy.data.filepath), 'donovan game', 'rebuild', 'assets', 'maps', 'chicken-planet.bin')
+# (written beside this script's own game folder: run it from its file, with runpy.run_path(path) or blender --python, not pasted in)
+OUT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'assets', 'maps', 'chicken-planet.bin')
 TAN, BROWN, GRASS, ROCK, WATER, NONE, NOCUT = 0, 1, 2, 3, 4, 255, 8
 # Which kind each landscape material is (by name; a name with 'no-cut' in it is grass that can never be cut).
 MATERIALS = {'mountain-#d9a35a': TAN, 'Material.001': BROWN, 'mountain-#6fae48': GRASS, 'mountain-#6f7378': ROCK, 'Material': WATER}

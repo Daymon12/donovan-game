@@ -7,7 +7,6 @@ import { makeZombie, LOOKS } from './zombie.js';
 import { makeTool, TOOL_IDS } from './tools.js';
 import { makeCargoItem, makeCrate } from './crate.js';
 import { makeJeep } from './jeep.js';
-import { makePerson } from './person.js';
 import { makeTurret } from './ship-turret.js';
 import { makeTractor } from './site/tractor.js';
 import { makeTrailer } from './site/trailer.js';
@@ -27,7 +26,7 @@ export const SHELF = Object.freeze([
   ] },
   { row: 'vehicles', things: [
     thing('jeep', s => makeJeep(s, { gunner: false })), thing('tractor', s => makeTractor(s)),
-    thing('trailer', s => makeTrailer(s).node), thing('turret', s => makeTurret(s)), thing('person', s => makePerson(s)),
+    thing('trailer', s => makeTrailer(s).node), thing('turret', s => makeTurret(s)),
   ] },
   { row: 'chickens', things: [
     ...HEN_COLORS.map((_, color) => thing(`hen-${color}`, s => makeHen(s, { color }))),

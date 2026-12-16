@@ -13,7 +13,7 @@ const names = SHELF.flatMap(row => row.things.map(t => t.name));
 
 run({
   'every chicken building, vehicle and the turret is on the shelf'() {
-    for (const kind of [...FARM_KINDS, 'storage', 'dock', 'fence', 'metal-fence', 'pail', 'jeep', 'tractor', 'trailer', 'turret', 'person']) {
+    for (const kind of [...FARM_KINDS, 'storage', 'dock', 'fence', 'metal-fence', 'pail', 'jeep', 'tractor', 'trailer', 'turret']) {
       assert.ok(names.includes(kind), `${kind} missing`);
     }
   },

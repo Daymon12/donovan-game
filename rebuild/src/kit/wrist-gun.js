@@ -1,6 +1,6 @@
 // The wrist device as a gun (S473): with the gun chosen for the right thumbstick, his wrist scanner opens up: a barrel slides out
 // forward from its lens, a muzzle ring at its end and a sight on top fold up, and it closes again with the probe. Made in code on
-// the scanner's lens point (Scanner_Emitter, whose +z is where it fires), kept the same size in the world however the model is
+// the scanner's lens point (Scanner_Emitter, whose +y runs along his forearm to his hand), kept the same size in the world however the model is
 // scaled. createWristGun(scene, lens) gives { node, update(dtMs, open), get opened } (opened: 0 shut to 1 fully out).
 import { plain, glow } from './paint.js';
 
@@ -11,6 +11,7 @@ export function createWristGun(scene, lens) {
   const M = BABYLON.MeshBuilder, G = WRIST_GUN, metal = plain(scene, G.metal), light = glow(scene, G.glow);
   const node = new BABYLON.TransformNode('wrist-gun', scene);
   node.parent = lens;
+  node.rotation.x = -Math.PI / 2; // (its barrel, along its own +z, lies along his forearm; its sight is on top)
   const part = (mesh, material) => Object.assign(mesh, { parent: node, material, isPickable: false });
   const barrel = part(M.CreateCylinder('wrist-gun-barrel', { height: G.barrel, diameter: G.thick, tessellation: 10 }, scene), metal);
   barrel.rotation.x = Math.PI / 2;

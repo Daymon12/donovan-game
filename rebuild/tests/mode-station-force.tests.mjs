@@ -5,7 +5,7 @@
 // every player starts (S264, RULES.forceLevel), holding costs nothing. The hologram panel (src/kit/controls/hologram.js) showing
 // what the Force holds closes by itself when it is dropped, whatever it is. The Force lifts only kinds the scanner knows (S446,
 // src/core/known.js): a new save's crates and cargo slots, not the jeep or a box of chickens until they are scanned.
-import { run, assert, enter, RULES, upgrade, fromLegacy, lists, home } from './helpers/station-world.mjs';
+import { run, assert, enter, RULES, upgrade, brandNewSave, lists, home } from './helpers/station-world.mjs';
 
 const frames = s => Math.ceil(s * 1000 / 16);
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
@@ -59,7 +59,7 @@ run({
     assert.equal(s.force.power, 1);
   },
   'the hologram panel showing what the Force holds closes when it is dropped: the jeep, a crate, anything (owner 2026-12-13)': () => {
-    const { s, save, place, moveTo, setDown, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const { s, save, place, moveTo, setDown, byKind } = enter(upgrade(brandNewSave()));
     const facts = { title: 'THING', rows: [] }, jeep = s.jeepKit.jeep;
     learn(save, 'jeep'); // (scanned)
     s.hologram.open(jeep, facts);
@@ -77,7 +77,7 @@ run({
     assert.equal(s.hologram.isOpen, false, 'the crate dropped: the panel closes');
   },
   'a new player’s Force lifts crates and cargo slots, but not the jeep or a box of chickens until they are scanned (S446)': () => {
-    const { s, save, gesture, byKind } = enter(upgrade(fromLegacy({}, lists)));
+    const { s, save, gesture, byKind } = enter(upgrade(brandNewSave()));
     const crate = byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who);
     gesture('hold', crate);
     assert.ok(s.force.active, 'a crate is known from the start');

@@ -66,6 +66,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       keepZoom();
       player.gunMode = stickModeOf(save) === 'gun' && onFoot(); // (his wrist device opens into a gun, S473)
       gunStick.update();
+      player.gunAiming = player.gunMode && gunStick.active && gun.firing; // (his arm comes up and he faces where he shoots)
       gun.update(dtMs);
       parts.forEach(p => p.update?.());
     },
