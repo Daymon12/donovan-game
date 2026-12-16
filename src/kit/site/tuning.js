@@ -40,6 +40,7 @@ export const TUNING = Object.freeze({
   stationParking: { x: -52, z: -100, turn: 0 },
   trailerParking: { x: 72, z: -260, turn: 0, w: 84, d: 84 },
   tractorParking: { x: 300, z: -380, turn: 0, w: 70, d: 72 }, // (the tractor's own space, S340)
+  cruiserParking: { x: -240, z: -360, turn: 0, w: 52, d: 100 }, // (the cruiser's, S494)
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
   hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 1, henColumns: 5, henGap: 14, henScale: 0.48 },
@@ -94,6 +95,16 @@ export const TUNING = Object.freeze({
   // (slower than the jeep; it turns as the jeep does, S331), and how near the middle of the trailer's ramp lane it has to be, and
   // how straight, to go up it (S219).
   tractor: { solid: 30, snap: 110, speed: 170, lane: 12, square: 0.8, boost: 1.25 }, // (boost: a little, S362)
+  // The cruiser (S494): how big a solid it is and how near its space it snaps onto it; how it drives (faster than the jeep, in wider
+  // turns); leanAt: the turning (radians a second) that leans it right over, leanMs: how long it takes to; bob: how it floats up and
+  // down. stand: where he stands at the start of the owner's animation (right of its middle, ahead of it), beside and behind: the way he
+  // walks there; onMs, offMs: getting on and off; slideMs: how long he takes to be exactly where the animation starts;
+  // drivesAt: how far on he is when he can drive it: his foot is on the peg (the owner's Plant marker),
+  // and the rest comes as it goes.
+  // nose: how far its front lifts as it speeds up (radians), noseBoost: times that on a boost, noseMs: how long it takes to.
+  cruiser: { solid: 20, snap: 110, speed: 360, boost: 1.5, turn: 2.6, accel: 620, brake: 900, leanAt: 1.8, leanMs: 500, bob: 0.7, bobMs: 420,
+    stand: [-18.8, -16], beside: [-30, -16], behind: [-6, -70], onMs: 2300, offMs: 1500, slideMs: 350, drivesAt: 16 / 55,
+    nose: 0.13, noseBoost: 1.4, noseMs: 220 },
   // The trailer's ramp (S219): how long it is, and how fast it swings down or up (per second).
   ramp: { length: 30, swing: 3 },
   // Chopping a tree (S222): how far from it he stands to chop, how long a chop takes, and how far apart its logs fall.

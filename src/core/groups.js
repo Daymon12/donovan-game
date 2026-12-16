@@ -13,7 +13,7 @@
 // with no stars and no drop (S281); emerge: it comes up out of the ground or walks out of the trees (S276); chase: it follows
 // what it sees and wanders when there is nothing (S284, S286); keep: it is saved on the planet where it stands.
 // dirt: it is built and set down only on dirt (S298, G31): over grass, trees or the stream its squares show red and nothing is built
-// (a place with no land, the station's floor, is all floor). A vehicle (the ship, jeep, tractor, trailer) is lifted by the Force.
+// (a place with no land, the station's floor, is all floor). A vehicle (the ship, jeep, tractor, trailer, cruiser) is lifted by the Force.
 // parks: a vehicle has its own parking space at every place the ship takes it, the station and each planet's site (S340).
 // slides: run into something, it keeps going along it and loses only the part of its speed that went into it; head on it stops, and a
 // towed trailer swings aside past what it clips instead of stopping the jeep (S361). boosts: a double tap on it while it is driven
@@ -52,6 +52,7 @@ export const MEMBERS = Object.freeze({
   jeep: 'vehicle',
   tractor: 'vehicle',
   trailer: 'vehicle',
+  cruiser: 'vehicle', // (his hover bike, S494)
   turret: 'ship-weapon', // (the ship's first weapon, under its nose)
   log: 'item',
   rock: 'item',

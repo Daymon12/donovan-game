@@ -15,6 +15,7 @@ import { backpackOf, intoBackpack } from '../../core/tools.js';
 import { shovelTip, TIPS } from '../../core/ground.js';
 import { FENCES, makeFence } from './fences.js';
 import { TUNING } from './tuning.js';
+import { ridden } from './ridden.js';
 
 const B = TUNING.backpack;
 // The tools with a layer: what it shows, and which ring property names the choice (colour or fence).
@@ -111,7 +112,7 @@ export function createBackpack(scene, s, game) {
     },
     refresh: sync,
     update() {
-      if (rings.length && (s.jeepKit?.driving || s.tractor?.driving || s.aboard)) close();
+      if (rings.length && (s.jeepKit?.driving || ridden(s) || s.aboard)) close();
       follow();
       sync();
     },

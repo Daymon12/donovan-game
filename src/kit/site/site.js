@@ -43,6 +43,8 @@ import { createFlock } from './flock.js';
 import { createJeepFlock } from './jeep-flock.js';
 import { createStationTrailer } from './trailer.js';
 import { createSiteTractor } from './tractor.js';
+import { createSiteCruiser } from './cruiser.js';
+import { ridden } from './ridden.js';
 import { createStationParkingPads } from './parking-pads.js';
 import { createParking } from './jeep-park.js';
 import { createLoading } from './loading.js';
@@ -100,6 +102,7 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   s.flock = createFlock(s, game);
   s.trailer = createStationTrailer(scene, s, game);
   s.tractor = createSiteTractor(scene, s, game, walker, () => jacketColor(game.lists, game.save)); // (S218)
+  s.cruiser = createSiteCruiser(scene, s, game, walker); // (S494)
   s.jeepFlock = createJeepFlock(scene, s, game);
   s.loading = createLoading({ scene, s, game });
   s.flight = createFlight({ s, scene });
@@ -112,7 +115,8 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
   if (s.ground) s.blockers.surface(s.ground.surface);
   if (s.ground?.cliffs) s.blockers.add(s.ground.cliffs); // (a map's cliffs are walls he jets over, S372) // (he walks up and down the ground's layers, S373)
   s.standing = createStanding(s); // (what stands on the ground's layers rides up them, S373)
-  s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.trailer.node], () => s.followers?.nodes(), () => s.pen?.nodes());
+  s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.cruiser.node, s.trailer.node], () => (s.cruiser.driving ? [s.player] : []),
+    () => s.followers?.nodes(), () => s.pen?.nodes());
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
@@ -153,7 +157,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // claims its finger before the gestures see it.
   const mover = stickMover(s, walker);
   s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
-    canFly: () => !!(s.jeepKit?.driving || s.tractor?.driving) });
+    canFly: () => !!(s.jeepKit?.driving || ridden(s)) });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   // The hologram panel (S430): what the scanner locks on, if anything can say what it is (a chicken here; a place adds its own).
@@ -198,6 +202,7 @@ export function updateSite(s, follow, dtMs) {
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
   s.tractor.update(dtMs);
+  s.cruiser.update(dtMs);
   s.chop?.update(dtMs);
   s.workbench.update();
   s.backpack.update();

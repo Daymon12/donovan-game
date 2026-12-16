@@ -31,6 +31,7 @@ export function stationSignals(scene) {
     jeep: model,
     trailer: model,
     tractor: model,
+    cruiser: model,
     tree: () => {}, // (the forest is one mesh: nothing to light)
     rock: () => {}, // (and so are the rocks)
     storage: model,

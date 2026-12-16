@@ -79,7 +79,7 @@ group is always said to the owner first.
 |---|---|---|---|
 | building | — | lift, rotate, built only on dirt, can be damaged | pen, changing room, co-op dock, storage, school, military |
 | workshop | building | + has a workbench | dock frame (scaffold), barn |
-| vehicle | — | lift, rotate, has a parking space everywhere, slides along what it hits, boosts | ship, jeep, tractor, trailer |
+| vehicle | — | lift, rotate, has a parking space everywhere, slides along what it hits, boosts | ship, jeep, tractor, trailer, cruiser |
 | ship weapon | — | shoots by itself in range, or what is tapped | turret |
 | item | — | goes into a storage | log, rock, seed bag, hay |
 | crop | — | planted on dirt, watered, grows, cut when ripe | chicken hay |
@@ -145,7 +145,7 @@ Touching a thing makes it glow.
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
 - On a PC, W A S D walk him and Space holds the jetpack pad.
 - Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the probe pad (📡) and the gun pad (🎯) choose what the right thumbstick does, the chosen one glowing (kept on the device). Probe is the scanner and the Force; gun makes the right thumbstick his blaster: a push aims him that way and he fires glowing rounds, faster and a little bigger than the jeep gun's, that hit the practice targets and the enemies. As he raises his arm to aim the gun, a see-through blaster of blue light, the laser's colour, grows out of his wrist device, and it folds back in as he lowers his arm; the scanner stays the bare device. He fires once his arm is up: each round leaves from the blaster's muzzle with a flash and kicks his arm and chest back.
-- Vehicles the same way (the jeep, the tractor, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
+- Vehicles the same way (the jeep, the tractor, the cruiser, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
 - In the station, on the farm and in Space.
 - Where each stick, the zoom strip and each pad answer can be moved and resized behind the controls door; the places above are where they start.
 - Behind the controls door each control's box has a round button that steps how see-through it is: solid (●), two thirds (◕), a third (◑), hidden (○), kept on the device. The thumbsticks start hidden (they come up under a finger); set to show, a thumbstick rests in the middle of its box at that level when it can be used, and comes up solid under the finger.
@@ -157,20 +157,26 @@ Touching a thing makes it glow.
 | Jeep, driving | a spot: drive there; the jeep: get out; its back: reverse | boost | switch seats |
 | Tractor, on foot | walk to it, get on | — | lift with the Force |
 | Tractor, driving | a spot: drive there; its back: reverse | boost | get off |
+| Cruiser, on foot | walk round to its left side, get on | — | lift with the Force |
+| Cruiser, riding | a spot: ride there; the bike or him: get off; its back: reverse | boost | — |
 | Trailer | hitch it, or put in / take out | while driving the jeep: boost | lift with the Force |
 | Ship, at a dock | launch sequence (the back: open or shut the door) | — | lift with the Force |
 | Ship, aboard | climb out | — | open the ship's rings (weapons, building, thrusters) |
 | Ship, flying | a spot: fly there; an enemy: the turret shoots it | boost | rings |
 
-- Boost: jeep 1.45x for about 3 s, tractor 1.25x, ship 1.7x for about 5 s, then eases back.
+- Boost: jeep 1.45x for about 3 s, tractor 1.25x, cruiser 1.5x, ship 1.7x for about 5 s, then eases back.
 - The person sitting in a vehicle counts as the vehicle.
+- The cruiser is his hover bike: dark blue armour, brown saddle, two cannons that do not fire, amber lights, floating on two glowing blue pads and bobbing a little. It is faster than the jeep and turns wider.
+- He gets on it in the owner's animation, about two seconds: from its left he takes the grip, steps up on the peg, swings his leg over and sits, hands on both grips, feet on the pegs. He can drive it from the moment his foot is on the peg (0.7 seconds in) and finishes getting on as it goes. Getting off is the same backward, quicker.
+- Turning, the cruiser leans into the turn with him on it, up to 19 degrees in half a second, and he turns and tips his head that way, left and right alike; going straight it stands up again. Speeding up, its front lifts about 7 degrees, a little more on a boost, and settles at a steady speed.
+- The cruiser stays at the station: neither the ship nor the trailer carries it.
 - While driving or flying, the backpack is shut.
 
 ### The Force
 - Hold a thing: he stops and points, it floats and follows the finger, and drops where you let go.
 - A grid shows green where it can land, red where it cannot. A building or vehicle shows no emblems beside it: letting go of a drag or a push sets it down; a parking pad still has rotate (a quarter turn) and a check mark (set down).
-- He can use the Force from the jeep or the tractor while he drives it, on anything but a vehicle: the right stick's scanner works from the seat.
-- Whoever sits in the jeep, the tractor or the ship's cockpit is Cruiser Kid, seated.
+- He can use the Force from the jeep, the tractor or the cruiser while he drives it, on anything but a vehicle: the right stick's scanner works from the seat.
+- Whoever sits in the jeep, the tractor, the cruiser or the ship's cockpit is Cruiser Kid, seated.
 - The Force never deletes cargo and never deletes a chicken.
 - While it holds something, a finger put down in the bottom-right corner (about a quarter of the width and the bottom third of the height) brings up a second stick under it: a push moves the floating thing that way, faster further out, and letting go puts it down where it floats (never pushed, it stays floating). The arrow keys do the same on a PC.
 - While it holds something, a quick tap in that bottom-right corner (the finger may slide a little) turns the floating thing a quarter turn (held cargo, a building, a vehicle or a parking pad). Held cargo keeps its orientation when redrawn or set down. R does the same on a PC.
@@ -188,7 +194,7 @@ Touching a thing makes it glow.
 - A changing room for the player's look; looks are a list.
 - A co-op dock for a guest's ship.
 - The lab, a room as big as the station beside it on the right, on the same floor, through an open doorway in the station's right wall. At its far end, against its back wall, a gridded area with glass walls round it at ground level that nothing gets through; on top of the glass a catwalk wraps its left, right and front, a deck to look down in from and to walk beneath, with a ladder up on the outside of each side. On the back wall stand the terminal (two screens and a red spawn button on a scanner stand) and two screens for cameras watching the grid; they show nothing yet.
-- Parking spaces for the jeep, the trailer and the tractor; a vehicle stays wherever it was left, across trips and reloads.
+- Parking spaces for the jeep, the trailer, the tractor and the cruiser; a vehicle stays wherever it was left, across trips and reloads.
 - Doors on the back wall: one to chicken planet, one to update the game and one to the controls.
 - The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
 - Practice targets the jeep's chicken gunner can shoot; they come back after a while.

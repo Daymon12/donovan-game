@@ -1,4 +1,4 @@
-// Force placement for the vehicles' parking spaces (the jeep's, the trailer's, the tractor's, S340) away from the ship's ramp; a tap on
+// Force placement for the vehicles' parking spaces (the jeep's, the trailer's, the tractor's, the cruiser's, S340) away from the ship's ramp; a tap on
 // one sends its vehicle there.
 import { placeBuilding, looseOf } from '../../core/home.js';
 import { createGrid } from '../grid.js';
@@ -37,9 +37,10 @@ export function createStationParkingPads(scene, s) {
       });
     },
     tap(node) {
-      const [jeep, trailer] = PARKING_IDS;
+      const [jeep, trailer, tractor] = PARKING_IDS;
       if (node.parkingId === jeep) return s.jeepKit.park.parkJeep('station');
-      return node.parkingId === trailer ? s.trailer.park('station') : s.tractor.toPad();
+      if (node.parkingId === trailer) return s.trailer.park('station');
+      return (node.parkingId === tractor ? s.tractor : s.cruiser).toPad();
     },
     nodeOf: kind => nodes.find(node => node.parkingId === `station-${kind}-parking`),
     lift(node) {

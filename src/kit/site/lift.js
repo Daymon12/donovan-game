@@ -18,6 +18,7 @@ import { snapLoose } from './snap.js';
 import { chickenRank, LEADER_RANK } from '../../core/chickens.js';
 import { packTrailer, unpackTrailer, trailerOf } from '../../core/trailer.js';
 import { knows, kindOf } from '../../core/known.js';
+import { floatingRide, ridden } from './ridden.js';
 import { intoStorage } from '../../core/storage.js';
 import { can, groupOf } from '../../core/groups.js';
 import { intoBackpack, outOfBackpack } from '../../core/tools.js';
@@ -214,7 +215,7 @@ export function stationLifting({ game, s, scene = null }) {
       return;
     }
     grid?.hide();
-    if (building || jeeping || s.trailer.floating || s.tractor.floating || s.workbench.floating) return;
+    if (building || jeeping || s.trailer.floating || floatingRide(s) || s.workbench.floating) return;
     const box = at && save.hands && !save.hands.who && !save.hands.single;
     const show = box && !overTrailer(at) && !onShip(at);
     const clear = show && floorClear(at) && s.inspection.clearance(at, TUNING.crate.r);
@@ -234,7 +235,7 @@ export function stationLifting({ game, s, scene = null }) {
   // How heavy a thing is for the Force (S249, S255): the ship, a building or vehicle, painting, a storage, laying fences, or small.
   const forceWeight = ({ kind, id, node }) => {
     if (kind === 'building') return id === 'ship' ? 'ship' : 'building';
-    if (['jeep', 'trailer', 'tractor'].includes(kind)) return 'building';
+    if (groupOf(kind) === 'vehicle') return 'building';
     if (kind === 'storage') return 'storage';
     if (kind === 'blueprint') return node.building === 'storage' ? 'storage' : s.placed?.has(node.building) ? 'building' : 'small';
     if (s.placed?.has(kind)) return 'building';
@@ -260,7 +261,7 @@ export function stationLifting({ game, s, scene = null }) {
     return outOfBackpack(save, i, here);
   };
   function vehicle() { // (the vehicle in the air, S389: its node, and its drive when it has one)
-    const kit = jeeping ? jeepKit() : s.tractor.floating ? s.tractor : null;
+    const kit = jeeping ? jeepKit() : floatingRide(s);
     return kit ? { node: kit.jeep ?? kit.node, drive: kit.drive } : s.trailer.floating ? { node: s.trailer.node } : null;
   }
   function turnable() {
@@ -284,13 +285,13 @@ export function stationLifting({ game, s, scene = null }) {
       if (kind === 'ship-blueprint') return s.shipRings.lift(node); // (S297: from the flying ship, he aboard)
       if (s.loading?.busy || s.aboard) return null;
       if (!knows(save, kindOf({ kind, id, node }, boxAt(save, here, kind, node)))) return null; // (the Force lifts only scanned kinds, S446)
-      if ((jeepKit().driving || s.tractor.driving) && groupOf(kind) === 'vehicle') return null; // (in a vehicle, never a vehicle, S391)
+      if ((jeepKit().driving || ridden(s)) && groupOf(kind) === 'vehicle') return null; // (in a vehicle, never a vehicle, S391)
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
       if (s.floaters?.[kind]) return (floater = s.floaters[kind]).lift(node);
       if (keeperOf(s, kind)) return liftPlaced(kind, node);
       if (kind === 'building') return liftBuilding({ id, node });
       if (kind === 'trailer') return s.trailer.lift();
-      if (kind === 'tractor') return s.tractor.lift(); // (S219: onto the trailer, it parks inside)
+      if (['tractor', 'cruiser'].includes(kind)) return s[kind].lift(); // (the tractor onto the trailer: it parks inside, S219)
       if (kind === 'blueprint' && !node.seed) return s.workbench.lift(node); // (S234: a grey model cannot be lifted)
       if (kind === 'jeep') {
         const { jeep, park } = jeepKit(), p = jeep.position;
@@ -345,7 +346,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (working()) return settle(); // (the shovel or fence tool let go: back into its ring)
       if (s.parkingPads.active) return s.parkingPads.put(pt);
       if (s.trailer.floating) return s.trailer.placeLifted(pt);
-      if (s.tractor.floating) return s.tractor.placeLifted(pt);
+      if (floatingRide(s)) return floatingRide(s).placeLifted(pt);
       if (s.workbench.floating) return s.workbench.placeLifted(pt);
       if (s.shipRings.floating) return s.shipRings.placeLifted(pt);
       if (jeeping) {
@@ -374,7 +375,7 @@ export function stationLifting({ game, s, scene = null }) {
       if (s.parkingPads.active || working() || floater) return false;
       if (s.trailer.floating) return s.trailer.onSquare(pt, 12);
       if (s.tractor.floating) return s.trailer.acceptsPoint(pt);
-      if (s.workbench.floating || s.shipRings.floating) return false; // (dragged out and let go: a tap cancels)
+      if (s.cruiser.floating || s.workbench.floating || s.shipRings.floating) return false; // (dragged out and let go: a tap cancels)
       if (jeeping) return !!jeepKit().park.snapTarget(pt);
       if (building) return false; // (a building is set down by letting go of a drag or a push: a tap anywhere cancels, S390)
       const target = where(pt, thing);
@@ -384,7 +385,7 @@ export function stationLifting({ game, s, scene = null }) {
     settle() {
       if (s.parkingPads.active) return true;
       if (floater) return floater.settle();
-      if (s.trailer.floating || s.tractor.floating || s.workbench.floating || s.shipRings.floating) return true;
+      if (s.trailer.floating || floatingRide(s) || s.workbench.floating || s.shipRings.floating) return true;
       if (jeeping) {
         const { drive, park } = jeepKit();
         if (jeeping.parked) {
@@ -409,7 +410,7 @@ export function stationLifting({ game, s, scene = null }) {
       floater?.done();
       floater = null;
       if (s.trailer.floating) s.trailer.finishLift();
-      if (s.tractor.floating) s.tractor.finishLift();
+      floatingRide(s)?.finishLift();
       if (s.workbench.floating) s.workbench.finishLift();
       if (s.shipRings.floating) s.shipRings.finishLift();
       stroke?.end();

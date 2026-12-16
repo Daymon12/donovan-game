@@ -162,7 +162,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     get driving() { return driving; },
     get floating() { return floating; },
     board() {
-      if (driving || floating || !here() || s.jeepKit.driving || (save.ship.trailer && parked())) return false;
+      if (driving || floating || !here() || s.jeepKit.driving || s.cruiser?.driving || (save.ship.trailer && parked())) return false;
       if (parked()) unpark();
       driving = true;
       walker.stop();
@@ -174,6 +174,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     steer(point) {
       if (driving) steering.steer(point);
     },
+    boost: () => drive.boost(),
     reverseFromTail: point => driving && steering.reverseFromTail(point), // (a tap on its back backs it up, as on the jeep)
     // He gets off where it stands: still on the bed, it stays in the trailer.
     leave() {
@@ -244,7 +245,7 @@ export function addTractorTaps({ s, walker, on, force }) {
   const kit = s.tractor;
   const tap = ({ point }) => {
     if (kit.driving) return kit.reverseFromTail(point) || undefined;
-    if (s.jeepKit.driving) return undefined;
+    if (s.jeepKit.driving || s.cruiser?.driving) return undefined;
     return walker.goTo(kit.position(), () => kit.board());
   };
   on('tractor', {

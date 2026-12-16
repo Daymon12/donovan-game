@@ -10,6 +10,7 @@ import { createDrive } from '../jeep.js';
 import { createWarp } from './warp.js';
 import { TUNING } from './tuning.js';
 import { THRUSTERS, dockWaypoint, thrusterOf } from '../../core/docks.js';
+import { ridden } from './ridden.js';
 
 const ease = t => t * t * (3 - 2 * t);
 
@@ -232,13 +233,13 @@ export function flyingPilot(s) {
   return pilot;
 }
 
-// What the thumbstick moves (S382): him on foot, or the vehicle he is in (the jeep, the tractor, the ship aboard), the same
+// What the thumbstick moves (S382): him on foot, or the vehicle he is in (the jeep, the tractor, the cruiser, the ship aboard), the same
 // way: a push steers it (through flyingPilot) at a pace up to its top speed, and the stick's full reach is the vehicle's boost
 // where on foot it is the jetpack. Not while he gets out, nor on the jeep's gun.
 export function stickMover(s, walker) {
   const pilot = flyingPilot(s);
-  const vehicle = () => (s.aboard ? s.flight : s.tractor.driving ? s.tractor.drive : s.jeepKit.driving ? s.jeepKit.drive : null);
-  const boost = () => (s.aboard ? s.flight.boost() : s.tractor.driving ? s.tractor.drive.boost() : s.jeepKit.boost());
+  const vehicle = () => (s.aboard ? s.flight : ridden(s) ? ridden(s).drive : s.jeepKit.driving ? s.jeepKit.drive : null);
+  const boost = () => (s.aboard ? s.flight.boost() : ridden(s) ? (ridden(s).boost ?? ridden(s).drive.boost)() : s.jeepKit.boost());
   return {
     node: s.player,
     get ahead() {

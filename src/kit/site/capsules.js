@@ -8,6 +8,7 @@ import { looseOf } from '../../core/home.js';
 import { capsulizeChicken, capsulizeLoose, capsulizeSlot, breakCapsule, isCapsule } from '../../core/capsule.js';
 import { pickUpCapsule } from '../../core/tools.js';
 import { TUNING } from './tuning.js';
+import { ridden } from './ridden.js';
 
 const flat = p => ({ x: p.x, z: p.z });
 
@@ -41,7 +42,7 @@ export function createCapsules(s, game) {
     return done(capsulizeSlot(save, station, i));
   };
   // Him on foot (he picks a capsule up, S479), and the enemies (they break one).
-  const onFoot = () => (s.player.isEnabled?.() !== false && !s.aboard && !s.jeepKit?.driving && !s.tractor?.driving ? [s.player.position] : []);
+  const onFoot = () => (s.player.isEnabled?.() !== false && !s.aboard && !s.jeepKit?.driving && !ridden(s) ? [s.player.position] : []);
   const breakers = () => (s.enemies?.() ?? []).filter(Boolean);
   const near = (list, cap) => list.some(p => Math.hypot(p.x - cap.x, p.z - cap.z) < TUNING.capsule.touch + (p.r ?? 0));
   const picked = i => {

@@ -9,13 +9,14 @@ import { breakRock } from '../../core/ground.js';
 import { hasTool } from '../../core/tools.js';
 import { makeTool, useTool } from '../tools.js';
 import { TUNING } from './tuning.js';
+import { ridden } from './ridden.js';
 
 const C = TUNING.chop;
 
 // trees and rocks: { at(point), fell(thing) } each, or null.
 export function addChopping({ scene, s, game, walker, on, trees, rocks = null }) {
   let working = null;
-  const busy = () => s.jeepKit.driving || s.tractor.driving || s.aboard;
+  const busy = () => s.jeepKit.driving || !!ridden(s) || s.aboard;
   const JOBS = [
     { kind: 'tree', place: trees, tool: 'axe', done: chopTree },
     { kind: 'rock', place: rocks, tool: 'pickaxe', done: breakRock },

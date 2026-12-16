@@ -4,6 +4,7 @@ import { createScannerEffect } from './scanner-effect.js';
 import { createWristGun } from './wrist-gun.js';
 import { GAIT, aiming, turnToward } from './gait.js';
 import { STANCE, createAimPose } from './aim-pose.js';
+import { createRidePose } from './ride-pose.js';
 import { BLEND, CLIPS, STRIDE, createTurnSense, easeHold, moveMix, strideMs } from './kid-moves.js';
 
 const MODEL = 'assets/characters/cruiser-kid.glb';
@@ -115,8 +116,18 @@ function interrupted(person, state) {
 // Whatever turns him at once (the laser, the Force, a wave), his body swings round after it.
 function swingRound(person, state, dtMs) {
   const to = person.rotation.y;
+  if (person.riding || state.rode) return sitOnBike(person, state, to);
   state.facing = person.seated ? to : turnToward(state.facing ?? to, to, dtMs, GAIT.turn);
   state.visual.rotation.y = state.facing - to;
+}
+
+// On the cruiser (S494) he tips as it does, about the same points; getting on, he slides from where he walked up to where the clip starts.
+function sitOnBike(person, state, to) {
+  const { tip = { turn: 0, pitch: 0, x: 0, y: 0, z: 0 }, slide = null } = person.riding ?? {}, k = slide ? slide.k * slide.k * (3 - 2 * slide.k) : 0;
+  state.rode = !!person.riding;
+  state.facing = to;
+  state.visual.rotation.set(tip.pitch, k ? slide.turn * k : 0, tip.turn);
+  state.visual.position.set(tip.x + (k ? slide.x * k : 0), tip.y, tip.z + (k ? slide.z * k : 0));
 }
 
 // The way he goes against the way he faces (the laser and the Force turn him, S489), and his turns on the spot. In the
@@ -244,6 +255,7 @@ function setupPoses(person, scene, state, nodes) {
     const node = find(name);
     return { node, down: node?.rotationQuaternion?.clone(), hold: 0, posed: null };
   });
+  state.ride = createRidePose(state.groups);
   state.aim = createAimPose(find, state.visual, findClip(state, AIM));
   state.lids = nodes.filter(node => node.morphTargetManager).map(({ morphTargetManager: all }) => {
     const shape = name => Array.from({ length: all.numTargets }, (_, i) => all.getTarget(i)).find(t => t.name === name);
@@ -251,8 +263,9 @@ function setupPoses(person, scene, state, nodes) {
   }).filter(lid => lid.half && lid.closed);
   idle?.stop();
   state.poseObserver = scene.onAfterAnimationsObservable?.add(() => {
-    applyPoses(person, state);
+    if (!person.riding) applyPoses(person, state);
     applyAim(person, state);
+    state.ride?.update(state.dtMs ?? 16, person.riding);
     syncJetNozzles(person, state.nozzles);
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,

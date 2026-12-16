@@ -15,4 +15,7 @@ model from a COPY of it, and can save the prepared file too (blender/cruiser-kid
 6. Save, then export from a copy: blender -b copy.blend -P tools/blender/export-kid.py -- assets/characters/cruiser-kid.glb
    (NLA tracks and shape keys on, vertex colours off: old paint on a mesh reddened his face). Kid_Aim in the model is his held aiming
    pose and one shot's kick, taken from frames 44 to 53 of the owner's scene.
+   With ride.json as its last argument, export-kid.py also gives him the cruiser's clips (Kid_Ride...). Make it, and the bike's own
+   assets/vehicles/cruiser.glb, from a copy of blender/Cruiser.blend: blender -b copy.blend -P tools/blender/export-cruiser.py --
+   assets/vehicles/cruiser.glb ride.json. Export the kid with it every time, or he loses them.
 7. Name the clip in src/kit/explorer.js, run node tools/offline.cjs and the checks, and look at him moving in the game.

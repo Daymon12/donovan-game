@@ -1294,20 +1294,13 @@ ideas:
     area: whole-game
     kind: change
     status: raw
-  - id: S486
-    said: "lets do a lean to the left and lean to the right when he is driving. his shoulder should dip a little and the bike should lean with him. he should look that way slightly as well. yes that dismount looks good"
-    date: 2026-12-15
-    area: assets
-    kind: feature
-    status: raw
-    note: "Kid on the cruiser (blender/Cruiser.blend): Lean_L and Lean_R clips (bike rolls, inside shoulder dips, head turns that way) alongside the Mount/Dismount clips of S485, exported to assets/characters/cruiser-kid-bike.glb (its own rig, not the explorer rig of cruiser-kid.glb); not used by the game yet"
   - id: S485
     said: "What would a walk to the bike look like if he went from the other side. can he get on both ways will he walk around. make it so he can get on the other way. and explain how to sequence a walk to the bike to get on?"
     date: 2026-12-15
     area: assets
     kind: feature
     status: raw
-    note: "Kid on the cruiser (blender/Cruiser.blend, 'Kid rig'): clips Mount_L, Mount_R, Dismount_L, Dismount_R made in Blender, each on its own NLA track, not yet exported to assets/characters/cruiser-kid.glb or used by the game"
+    note: "Getting on from its left is in the game: he walks round to that side. Left: an animation of getting on from the right, which the owner's file no longer has (or his left one mirrored)"
   - id: S484
     said: "No first move the full space station into the blender. I want to design that room as well. put the space dock thats it. the rest doesnt need to be in there. ... the other scene has the dock and spaceship, but the lab doesnt have it"
     date: 2026-12-14

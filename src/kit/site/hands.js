@@ -9,6 +9,7 @@ import { attachPads, attachZoomBar } from '../controls/pads.js';
 import { areaOf, stickModeOf, setStickMode, opacityOf } from '../controls/areas.js';
 import { attachStick, attachKeys, createGunStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
 import { createJeepGun, GUN } from '../jeep-gun.js';
+import { ridden } from './ridden.js';
 import { TUNING } from './tuning.js';
 
 const GROUPS = Object.freeze({ foot: '🧑‍🚀', vehicle: '🚙', ship: '🚀' }); // (the emblem for each way he goes, S471)
@@ -22,7 +23,7 @@ export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 9, color: '#7d
 
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
   const save = game.save, player = s.player;
-  const onFoot = () => !s.aboard && !s.jeepKit?.driving && !s.tractor?.driving && !s.walker.climbing;
+  const onFoot = () => !s.aboard && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
   const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => [...(s.targets?.list?.() ?? []), ...(s.enemies?.() ?? [])],
     muzzle: () => player.explorer?.muzzle?.(), onFire: () => player.explorer?.shot?.() }); // (from his wrist, once his arm is up)
@@ -37,7 +38,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     { name: 'jet', icon: '🔥', area: area('jet'), alpha: () => opacityOf(save, 'jet'), down: jet(true), up: jet(false),
       lit: () => !!s.walker.jetting, shown: onFoot },
   ];
-  const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || s.tractor?.driving ? 'vehicle' : 'foot');
+  const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
   let zoomInShip = false; // (S472: false, the strip sets the ship's height; true, it zooms)
   const stripZooms = () => group() !== 'ship' || zoomInShip;
   const zooms = () => ((save.controls ??= {}).zooms ??= {});

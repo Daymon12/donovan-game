@@ -30,6 +30,9 @@ const benchOf = s => s.workbench?.node;
 const turning = (s, node) => (node === s.scaffold?.root ? s.ship : node);
 const flat = p => [Math.round(p.x), Math.round(p.z)];
 
+// Getting on the cruiser takes as long as the owner's animation: he is seated after it.
+const seat = (place, kit) => { for (let i = 0; i < 200 && !kit.riding; i++) place.update(16); };
+
 run({
   'every vehicle has its own parking space in the station, on the floor and clear of the rest (S340)': () => {
     const { s } = enter();
@@ -47,12 +50,14 @@ run({
   'a double tap on the driver sitting in a vehicle boosts the vehicle, as on its body (S362, B74)': () => {
     const ahead = node => ({ x: node.position.x + Math.sin(node.rotation.y) * 300, z: node.position.z + Math.cos(node.rotation.y) * 300 });
     const rider = (scene, node) => scene.nodes.find(n => n.kind === 'person' && n.parent === node);
-    for (const [kind, pick] of [['jeep', s => [s.jeepKit, s.jeepKit.jeep]], ['tractor', s => [s.tractor, s.tractor.node]]]) {
+    for (const [kind, pick] of [['jeep', s => [s.jeepKit, s.jeepKit.jeep]], ['tractor', s => [s.tractor, s.tractor.node]],
+      ['cruiser', s => [s.cruiser, s.cruiser.node]]]) {
       const { s, scene, gesture, place } = enter(), [kit, node] = pick(s);
       kit.board();
-      kit.drive.place(kind === 'jeep' ? 0 : -150, -380, 0);
+      if (kind === 'cruiser') seat(place, kit);
+      kit.drive.place(kind === 'jeep' ? 0 : -150, kind === 'cruiser' ? -350 : -380, 0); // (the cruiser is longer)
       for (let i = 0; i < 60; i++) { kit.steer(ahead(node)); place.update(16); }
-      const before = kit.drive.speed, driver = rider(scene, node);
+      const before = kit.drive.speed, driver = kind === 'cruiser' ? s.player : rider(scene, node);
       assert.ok(driver?.isEnabled(), `${kind}: someone sits at the wheel`);
       gesture('doubleTap', driver);
       assert.ok(kit.drive.speed > before * 1.15, `${kind}: boosted from ${before.toFixed(0)} to ${kit.drive.speed.toFixed(0)}`);
@@ -99,6 +104,15 @@ run({
         const { s, gesture, place } = enter(), kit = s.tractor;
         kit.board();
         kit.drive.place(-150, -380, 0);
+        run(place, kit.node, p => kit.steer(p), 60);
+        const before = kit.drive.speed;
+        gesture('doubleTap', kit.node);
+        return [before, kit.drive.speed, kit.driving];
+      },
+      cruiser: () => {
+        const { s, gesture, place } = enter(), kit = s.cruiser;
+        kit.board(); seat(place, kit);
+        kit.drive.place(-150, -350, 0);
         run(place, kit.node, p => kit.steer(p), 60);
         const before = kit.drive.speed;
         gesture('doubleTap', kit.node);
@@ -164,6 +178,13 @@ run({
         return past(place, { steer: p => kit.steer(p), blockers: s.blockers, drive: kit.drive }, kit.node,
           { x: -150 + TUNING.tractor.solid, z: -280, r: 8, h: 100 }, { x: -150, z: 400 }, 120);
       },
+      cruiser: () => {
+        const { s, place } = enter(), kit = s.cruiser;
+        kit.board(); seat(place, kit);
+        kit.drive.place(-150, -350, 0);
+        return past(place, { steer: p => kit.steer(p), blockers: s.blockers, drive: kit.drive }, kit.node,
+          { x: -150 + 20, z: -260, r: 8, h: 100 }, { x: -150, z: 400 });
+      },
       trailer: () => {
         const { s, place } = enter(), kit = s.jeepKit, spot = TUNING.trailerParking;
         kit.board();
@@ -211,7 +232,8 @@ run({
     }
   },
   'every vehicle in the station is lifted by the Force, turned a quarter by a tap on the right stick, and set down stays turned (S389)': () => {
-    const nodes = { ship: s => s.ship, jeep: s => s.jeepKit.jeep, tractor: s => s.tractor.node, trailer: s => s.trailer.node };
+    const nodes = { ship: s => s.ship, jeep: s => s.jeepKit.jeep, tractor: s => s.tractor.node, trailer: s => s.trailer.node,
+      cruiser: s => s.cruiser.node };
     for (const kind of membersOf('vehicle')) {
       assert.ok(can(kind, 'lift') && can(kind, 'rotate'), `${kind}: lifts and turns`);
       const { s, gesture, moveTo, place } = enter(), node = nodes[kind](s);
@@ -233,10 +255,10 @@ run({
     }
   },
   'in the jeep or on the tractor, a long press on a building still lifts it with the Force; never the vehicle he is in (S391)': () => {
-    for (const kind of ['jeep', 'tractor']) {
-      const { s, gesture, tap } = enter(), node = kind === 'jeep' ? s.jeepKit.jeep : s.tractor.node, kit = kind === 'jeep' ? s.jeepKit : s.tractor;
+    for (const kind of ['jeep', 'tractor', 'cruiser']) {
+      const { s, gesture, tap } = enter(), kit = kind === 'jeep' ? s.jeepKit : s[kind], node = kit.jeep ?? kit.node;
       if (kind === 'jeep') tap(node);
-      else assert.ok(s.tractor.board());
+      else assert.ok(kit.board());
       assert.ok(kit.driving, `${kind}: he drives`);
       assert.equal(s.force.begin({ kind, node }), false, `${kind}: not the vehicle he is in`);
       gesture('hold', s.rooms.pen);

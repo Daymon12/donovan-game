@@ -15,6 +15,7 @@ import { createSeats } from '../jeep-seats.js';
 import { createJeepGun } from '../jeep-gun.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { chickenRank } from '../../core/chickens.js';
+import { ridden } from './ridden.js';
 import { TUNING } from './tuning.js';
 import { TUNING as GESTURES } from '../controls/gestures.js';
 
@@ -169,19 +170,19 @@ export function createStationJeep(scene, s, walker, jacket) {
       }
     },
   };
-  // The walker as the controls see it: while he drives, a place to go and a finger held both steer the jeep (or the tractor, S331); on the gun with
+  // The walker as the controls see it: while he drives, a place to go and a finger held both steer the jeep (or the tractor or cruiser, S331); on the gun with
   // the chicken driving, a finger held fires the gun at it instead (S183), until it lets go.
   const pilot = Object.create(walker);
   Object.assign(pilot, {
     goTo: (point, arrive, via) => {
       if (shooting()) return gun.hold(point);
-      if (s.tractor?.driving) return s.tractor.steer(point); // (the tractor steers the jeep's way, S331)
+      if (ridden(s)) return ridden(s).steer(point); // (the tractor and the cruiser steer the jeep's way, S331)
       return driving ? api.steer(point) : walker.goTo(point, arrive, via);
     },
     jetpack: on => (driving ? null : walker.jetpack(on)),
     release: () => gun.release(),
   });
-  const tractorMoving = () => (s.tractor?.driving ? s.tractor.drive.moving : walker.walking);
+  const tractorMoving = () => (ridden(s) ? ridden(s).drive.moving : walker.walking);
   Object.defineProperty(pilot, 'walking', { get: () => (driving ? drive.moving : tractorMoving()) });
   api.pilot = pilot;
   return api;

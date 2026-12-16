@@ -1,11 +1,13 @@
 # Exports Cruiser Kid from the owner's aiming file to the game's model. Run Blender in the background on a COPY of that file:
-#   blender -b copy.blend -P tools/blender/export-kid.py -- assets/characters/cruiser-kid.glb [prepared.blend]
+#   blender -b copy.blend -P tools/blender/export-kid.py -- assets/characters/cruiser-kid.glb prepared.blend ride.json
 # The owner's file animates one long scene (raise, the blaster appears, five shots, lower); the game wants parts it can play itself:
 #   - Kid_Aim: a short clip, its first frame his held aiming pose and the rest one shot's recoil (src/kit/aim-pose.js reads it);
 #   - Cruiser_Wrist_Scanner: the device in one piece on his left forearm, with Scanner_Emitter at its laser;
 #   - Scanner_Blaster: the see-through blaster in one piece, its pivot where it grows from, and Scanner_Pulse, the flash at its muzzle.
+#   - Kid_Ride_On, Kid_Ride, Kid_Ride_Left and Kid_Ride_Right, from the cruiser's rider (ride.json, ride_clips.py).
 # He is set back to the place and the size of the other clips. Nothing is saved over the file it reads.
 import bpy
+import os
 import sys
 from mathutils import Matrix, Vector
 
@@ -129,9 +131,13 @@ track = rig.animation_data.nla_tracks.new()
 track.name = 'Kid_Aim'
 track.strips.new('Kid_Aim', 1, aim)
 track.mute = True
+rig.location.z = GROUND
+if len(args) > 2:
+    sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+    from ride_clips import add_clips
+    add_clips(rig, args[2], scene.render.fps)
 for bone in rig.pose.bones:
     bone.matrix_basis = Matrix()
-rig.location.z = GROUND
 scene.frame_set(1)
 
 wanted = {'Kid_Rig', 'Cruiser_Kid_Body', 'Cruiser_Kid_Face', 'Cruiser_Kid_Eyes', 'Cruiser_Wrist_Scanner', 'Scanner_Blaster', 'Scanner_Pulse',

@@ -19,6 +19,8 @@ import { stationLifting } from './lift.js';
 import { addLadderTaps } from './ladders.js';
 import { addJeepTaps } from './jeep.js';
 import { addTractorTaps } from './tractor.js';
+import { addCruiserTaps } from './cruiser.js';
+import { ridden } from './ridden.js';
 import { addTargetTaps } from './targets.js';
 import { addChopping } from './chop.js';
 import { addBuildTaps } from './workbench.js';
@@ -178,7 +180,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const route = (kind, action) => target => {
       if (s.exiting) return;
       if (kind === 'person' && s.backpack.layered) return s.backpack.back(); // (the colours shown: a tap on him, the tools again, S254)
-      if (s.tractor.driving && kind !== 'tractor') return s.tractor.steer(target.point ?? target.node.position); // (S218)
+      if (ridden(s) && kind !== ridden(s).node.kind) return ridden(s).steer(target.point ?? target.node.position); // (S218, S494)
       if (kind === 'ground' && target.point && !s.aboard) {
         const spot = s.trailer.onSquare(target.point);
         if (spot) return s.trailer.park(spot);
@@ -230,7 +232,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('parking-pad', { tap: ({ node }) => s.parkingPads.tap(node), hold: ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture) });
   // A tap on him (S364): with something in his hands he sets it down; with nothing, it opens or shuts his backpack (S236, once a long
   // press), unless he is aboard, driving or climbing.
-  const handsOrPack = () => putLeaderDown() || (!s.aboard && !s.jeepKit.driving && !s.tractor.driving && !walker.climbing && s.backpack.toggle());
+  const handsOrPack = () => putLeaderDown() || (!s.aboard && !s.jeepKit.driving && !ridden(s) && !walker.climbing && s.backpack.toggle());
   const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown: handsOrPack, lift: lifting('ship', s.ship) });
   if (!scaffoldControls) on('person', { tap: ({ point }) => handsOrPack() || walk(point) });
   on('cockpit', {
@@ -245,8 +247,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
     hold: target => (s.aboard ? s.shipRings.toggle() : lifting('ship', s.ship)(target)),
   });
   addShipTaps({ actions, on, s, force, floorTap });
-  addJeepTaps({ s, walker, on, force });
-  addTractorTaps({ s, walker, on, force });
+  for (const add of [addJeepTaps, addTractorTaps, addCruiserTaps]) add({ s, walker, on, force });
   addTargetTaps({ s, on, walk });
   s.chop = addChopping({ scene, s, game, walker, on, trees: s.trees, rocks: s.rocks });
   addBuildTaps({ s, on, go, force });
@@ -260,7 +261,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       return true;
     }),
   });
-  addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !s.tractor.driving }), force);
+  addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !ridden(s) }), force);
   // A long press on a ring lifts its tool with the Force; on a colour it lifts the shovel to paint with that colour (S255), on a fence
   // choice the fence tool to lay that kind (S260).
   const liftTool = ({ node, gesture }) => (node.colour ? force.begin({ kind: 'backpack-colour', node }, gesture)

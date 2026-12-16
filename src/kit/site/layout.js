@@ -11,10 +11,11 @@ import { BAY } from '../ship/hangar.js';
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;
 const cos = t => Math.round(Math.cos(t)), sin = t => Math.round(Math.sin(t)); // (exact for quarter-turns)
-// The vehicles' parking spaces (S340): the jeep's, the trailer's and the tractor's, in that order. A vehicle's is `station-<kind>-parking`.
-export const PARKING_IDS = ['station-jeep-parking', 'station-trailer-parking', 'station-tractor-parking'];
-const { jeep: JEEP, trailerParking: TRAILER, tractorParking: TRACTOR } = TUNING;
-const PARKING = { [PARKING_IDS[0]]: { ...TUNING.stationParking, w: JEEP.spotW, d: JEEP.spotD }, [PARKING_IDS[1]]: TRAILER, [PARKING_IDS[2]]: TRACTOR };
+// The vehicles' parking spaces (S340): the jeep's, the trailer's, the tractor's and the cruiser's, in that order. A vehicle's is `station-<kind>-parking`.
+export const PARKING_IDS = ['station-jeep-parking', 'station-trailer-parking', 'station-tractor-parking', 'station-cruiser-parking'];
+const { jeep: JEEP, trailerParking: TRAILER, tractorParking: TRACTOR, cruiserParking: CRUISER } = TUNING;
+const PARKING = { [PARKING_IDS[0]]: { ...TUNING.stationParking, w: JEEP.spotW, d: JEEP.spotD }, [PARKING_IDS[1]]: TRAILER, [PARKING_IDS[2]]: TRACTOR,
+  [PARKING_IDS[3]]: CRUISER };
 const jeepMid = h => -(h / 2 + TUNING.slots.ramp + JEEP.spotGap + JEEP.spotD / 2);
 const parkingDims = id => ({ w: PARKING[id].w, d: PARKING[id].d });
 const parkingDefault = (id, h) => ({ x: 0, z: jeepMid(h) - (id === PARKING_IDS[0] ? 0 : JEEP.spotD / 2 + JEEP.spotGap + TRAILER.d / 2), turn: 0 });

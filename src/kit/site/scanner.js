@@ -5,6 +5,7 @@ import { cameraAxes } from '../controls/stick.js';
 import { thingFacts } from './inspect.js';
 import { knows, learn, kindOf, scanTimeOf } from '../../core/known.js';
 import { trailerOf } from '../../core/trailer.js';
+import { ridden } from './ridden.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
 
@@ -29,8 +30,8 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
       mesh.isPickable && mesh.isEnabled() && mesh.isVisible && !mesh.isDescendantOf(player));
     return !hit?.hit || hit.pickedMesh === node || hit.pickedMesh.isDescendantOf(node);
   };
-  // While he drives, the Force reaches anything but a vehicle (SPEC: from the jeep or the tractor, on anything but a vehicle).
-  const driving = () => !!(s.jeepKit?.driving || s.tractor?.driving);
+  // While he drives, the Force reaches anything but a vehicle (SPEC: from any vehicle he drives, on anything but a vehicle).
+  const driving = () => !!(s.jeepKit?.driving || ridden(s));
   const eligible = node => node !== player && !node.isDescendantOf(player) && node.kind && !(driving() && membersOf('vehicle').includes(node.kind)) &&
     (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind] || membersOf('enemy').includes(node.kind)); // (zombies: a look)
   // The kind a node counts as for the scanner (core/known.js): a cargo slot or trailer box by what it holds.

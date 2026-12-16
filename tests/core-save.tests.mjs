@@ -10,6 +10,7 @@ import { earn, spend, stars } from '../src/core/wallet.js';
 import { startTrip, earnAway, explode, dieOnPlanet, comeHome, quitAway } from '../src/core/trip.js';
 import { makeStation, mayAct, letIn, leave } from '../src/core/members.js';
 import { brandNewSave } from '../src/core/new-save.js';
+import { placeCruiser } from '../src/core/cruiser.js';
 import { load, write, upgrade, UPGRADES, VERSION, SAVE_KEY } from '../src/core/save.js';
 import { chickenRank } from '../src/core/chickens.js';
 
@@ -26,10 +27,10 @@ function played() {
 }
 
 run({
-  'lists: the stock game has rocks (stack 5), chickens (stack 1, never deleted), the ship, jeep and tractor': () => {
+  'lists: the stock game has rocks (stack 5), chickens (stack 1, never deleted), the ship, jeep, tractor and cruiser': () => {
     assert.equal(lists.get('items', 'rock').stack, 5);
     assert.equal(lists.get('items', 'chicken').deletable, false);
-    assert.deepEqual(lists.all('vehicles').map(v => v.id), ['ship', 'jeep', 'tractor']);
+    assert.deepEqual(lists.all('vehicles').map(v => v.id), ['ship', 'jeep', 'tractor', 'cruiser']);
   },
   'lists: a new entry is added without changing any code, and a bad one fails at once': () => {
     const l = createLists().add('items', 'egg', { icon: '🥚', stack: 12, deletable: true });
@@ -221,6 +222,16 @@ run({
     const inTrailer = structuredClone(old);
     inTrailer.ship.trailer = { slots: [null, null, null, null], hitched: true, tractor: { turn: 0 } };
     assert.equal(upgrade(inTrailer).stations[0].tractor, undefined, 'it is already in the trailer');
+  },
+  'version 13 parks the cruiser in the station once (src/core/cruiser.js), and only its own players move it (S494)': () => {
+    const old = load(lists, fakeStorage());
+    old.version = 12;
+    delete old.stations[0].cruiser;
+    const save = upgrade(old), [station] = save.stations;
+    assert.deepEqual(station.cruiser, { at: null });
+    assert.ok(placeCruiser(save, station, { x: 1, z: 2, turn: 0 }));
+    assert.deepEqual(upgrade({ ...save, version: 12 }).stations[0].cruiser, { at: { x: 1, z: 2, turn: 0 } }, 'left where it is');
+    assert.equal(placeCruiser({ ...save, player: 'someone else' }, station, null), false);
   },
   'the stowed jeep direction survives old-save migration, serialization and a trip': () => {
     const old = load(lists, fakeStorage());

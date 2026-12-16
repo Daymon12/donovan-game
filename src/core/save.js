@@ -7,10 +7,11 @@ import { brandNewSave } from './new-save.js';
 import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 import { chickenIds } from './inventory.js';
 import { withTractor } from './tractor.js';
+import { withCruiser } from './cruiser.js';
 import { chickenOutOfHands } from './home.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 12;
+export const VERSION = 13;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -39,6 +40,8 @@ export const UPGRADES = {
   10: withoutFloorSpots,
   // 12 (S446): the scanner's known kinds: the Force lifts only those. Every save starts from the kinds a new one knows.
   11: s => ({ ...s, known: s.known ?? [...RULES.knownAtFirst] }),
+  // 13 (S494): the cruiser, his hover bike, stands in his station (core/cruiser.js).
+  12: withCruiser,
 };
 
 const noSpots = place => (place?.floor ? { ...place, floor: { loose: place.floor.loose ?? [] } } : place);
