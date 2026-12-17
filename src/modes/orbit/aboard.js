@@ -4,7 +4,8 @@
 // which he can walk on. There is no ground under the ship: off an edge he falls, and is back where he started (S514).
 // The site is in the kit's units, and everything in metres hangs from a node that scale makes big (K: metres in one of the kit's units),
 // its lowest floor (base) at the site's 0. createDecks(header, parts) gives { blockers, ladder, squares, base, start, toWorld(p), toMetres(p) }
-// for the site; parts: { projector, grid, underfoot(x, z) } as this place makes them (underfoot: how high the ground is there, or null).
+// and heightAt(x, z) (the lower rooms' floor there, in the site's units, for what stands on it) for the site; parts: { projector,
+// grid, underfoot(x, z) } as this place makes them (underfoot: how high the ground is there, or null).
 // createAboard(decks, s) then gives { player, walker, place(), put(point), walkTo(point), steer(point), sit(), seated, floorAt(x, z, y),
 // update(dtMs) } over the site's s.
 import { HEIGHT } from '../../kit/person.js';
@@ -63,7 +64,8 @@ export function createDecks({ decks, edge }, { projector, grid, underfoot }) {
   ladder.available = () => ladder.catches; // (it takes him when he runs into it, but not on his way to somewhere else by a tap)
   const toWorld = ({ x, y, z }) => ({ x: x / K, y: (y - base) / K, z: z / K });
   const toMetres = ({ x, y, z }) => ({ x: x * K, y: base + y * K, z: z * K });
-  return { blockers, ladder, squares, base, toWorld, toMetres, decks, start: toWorld({ x: A.start[0], y: A.start[1], z: A.start[2] }) };
+  const heightAt = (x, z) => { const q = squares.at('lower', x * K, z * K); return q && !q.solid ? (q.y - base) / K : 0; };
+  return { blockers, ladder, squares, base, toWorld, toMetres, decks, heightAt, start: toWorld({ x: A.start[0], y: A.start[1], z: A.start[2] }) };
 }
 
 export function createAboard({ decks, ladder, squares, base, blockers, toMetres, start }, s) {

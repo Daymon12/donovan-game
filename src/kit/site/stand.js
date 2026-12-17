@@ -2,7 +2,8 @@
 // chickens and zombies each keep their own height as if the ground were flat. So each frame starts with them put back down
 // (drop) and ends with each lifted by the ground's height where it stands (lift): their own code sees flat ground, the eye
 // sees them on the grass. sources are functions giving nodes; a node riding on something that moves (a hen in the jeep, the
-// towed trailer) goes with it and is not lifted twice. The player is not one: his walker stands him on the ground itself.
+// towed trailer) goes with it and is not lifted twice. The player is not one: his walker stands him on the ground itself. A place with
+// floors and no ground of its own gives s.heightAt(x, z) instead (the big ship's decks, S592).
 
 const atOrigin = node => !node || (!node.position || (node.position.x === 0 && node.position.y === 0 && node.position.z === 0));
 // Every node above it is a still root at the origin (a model root), so its position is where it stands.
@@ -22,11 +23,12 @@ export function createStanding(s) {
     },
     // Each lifted by the ground under it.
     lift() {
-      if (!s.ground) return;
+      const heightAt = s.ground?.heightAt ?? s.heightAt;
+      if (!heightAt) return;
       for (const source of this.sources) {
         for (const node of source() ?? []) {
           if (!node?.position || lifted.has(node) || !standsFree(node)) continue;
-          const h = s.ground.heightAt(node.position.x, node.position.z);
+          const h = heightAt(node.position.x, node.position.z);
           if (!h) continue;
           node.position.y += h;
           lifted.set(node, h);

@@ -22,7 +22,8 @@ export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 9, color: '#7d
 
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
   const save = game.save, player = s.player;
-  const onFoot = () => !s.aboard && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
+  // (not sat in a chair, nor gone inside another ship: the big ship's, S592)
+  const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
   const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => [...(s.targets?.list?.() ?? []), ...(s.enemies?.() ?? [])],
     muzzle: () => player.explorer?.muzzle?.(), onFire: () => player.explorer?.shot?.() }); // (from his wrist, once his arm is up)

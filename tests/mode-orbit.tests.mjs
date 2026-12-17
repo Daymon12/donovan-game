@@ -75,6 +75,56 @@ const cases = {
     assert.ok(site.blockers.floorAt(p.x, p.z - 2000, p.y) < -400, 'and nothing past the ship but space');
     scene.dispose();
   },
+  async 'the Force on board: a crate lifted off its slot floats over the deck, and is set down standing on the deck, not sunk in it (S591)'() {
+    const { s, frames, scene } = await ready(), site = s.site, save = site.save;
+    site.dropOnRelease = true; // (let go to set down, as the station's tests do)
+    const within = (mesh, node) => { for (let n = mesh; n; n = n.parent) if (n === node) return true; return false; };
+    const node = scene.nodes.find(n => n.kind === 'slot' && save.ship.slots[n.slot] && !save.ship.slots[n.slot].who);
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => within(m, node)), pickedPoint: node.position };
+    s.gesture({ type: 'hold', x: 5, y: 5 });
+    frames(30);
+    assert.ok(site.force.active && save.hands, 'the Force holds it');
+    const to = s.toWorld({ x: 8, y: -2.5, z: 1 }), ship = scene.meshes.find(m => m.name === 'ship'), floor = site.blockers.floorAt(to.x, to.z, 100);
+    for (const [x, z] of [[to.x + 40, to.z + 30], [to.x, to.z]]) { // (dragged over the right room's floor)
+      scene.pickResult = { hit: true, pickedMesh: ship, pickedPoint: new BABYLON.Vector3(x, floor, z) };
+      s.gesture({ type: 'holdMove', x: 5, y: 5 });
+      frames(120);
+    }
+    assert.ok(floor > 5, 'the room\'s floor is above the site\'s 0');
+    assert.ok(site.player.forceTarget.position.y > floor + 20, 'it floats over the deck');
+    s.gesture({ type: 'holdEnd', x: 5, y: 5 });
+    frames(60);
+    assert.equal(save.hands, null, 'put down');
+    const crate = scene.nodes.find(n => n.kind === 'crate' && Math.hypot(n.position.x - to.x, n.position.z - to.z) < 40);
+    assert.ok(crate && Math.abs(crate.position.y - floor) < 1, `standing on the deck (${crate?.position.y}, ${floor})`);
+    frames(60);
+    assert.ok(Math.abs(crate.position.y - floor) < 1, 'and stays there');
+    scene.dispose();
+  },
+  async 'on board the probe and gun pads choose the right stick: the scanner, or his blaster that fires; sat in the chair there is no jet pad (S466, S468)'() {
+    const { s, frames, scene } = await ready(), site = s.site, save = site.save, pad = name => site.hands.pads.find(p => p.name === name);
+    frames(5);
+    assert.ok(site.scannerStick.ready(), 'probe at first: the scanner');
+    pad('gun').down();
+    assert.equal(site.scannerStick.ready(), false);
+    assert.ok(site.hands.gunStick.ready(), 'the blaster');
+    const p = site.player.position;
+    for (let i = 0; i < 30; i++) { site.hands.gun.hold({ x: p.x + 200, z: p.z }); frames(1); }
+    assert.ok(scene.meshes.some(m => m.name.includes('round') || m.name.includes('bullet') || m.name.includes('shot')), 'it fires');
+    site.hands.gun.release();
+    pad('probe').down();
+    assert.equal(save.controls.stick, 'probe');
+    assert.equal(pad('jet').shown(), true, 'on foot, the jet pad');
+    const c = s.decks.chair;
+    s.tapAt({ x: (c.x0 + c.x1) / 2, y: c.y1 - 0.05, z: (c.z0 + c.z1) / 2 });
+    frames(1500);
+    assert.ok(s.aboard.seated);
+    assert.equal(pad('jet').shown(), false, 'in the chair, none');
+    pad('jet').down();
+    frames(30);
+    assert.equal(site.walker.jetting, false, 'and nothing lights');
+    scene.dispose();
+  },
   async 'the projector: the nubs come out, then the blue grid spreads sideways and away from the ship; a tap puts it all away (S524)'() {
     const { s, frames, scene } = await ready(), { nubs, floor } = s.projector.parts, P = TUNING.projector, edge = s.projector.edge();
     assert.ok(nubs.every(n => n.position.z > 1.5), 'in, under the rooms');
