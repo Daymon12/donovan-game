@@ -8,7 +8,8 @@
 // a goal inside a solid (the ship) counts as reached as soon as they are touching it. The jetpack also builds
 // speed: up to double the walking speed, gradually while it burns (S116). goTo can route through waypoints.
 // Floors above the ground (S125): the blockers say how high the floor is under them (floorAt), so they walk up stairs and
-// land on a pad or a deck instead of the ground. A ladder ({ at, base, edge, top, bottom, height, r, face }) takes them
+// land on a pad or a deck instead of the ground. A ladder ({ at, base, edge, top, bottom, height, r, face,
+// and low, the height of its foot when that is not the ground }) takes them
 // up or down: running into its foot (or the jetpack into its side) climbs up, running into its top edge climbs down.
 import { swing, hover, HEIGHT } from './person.js';
 import { aiming, createPush, sideways, turnToward } from './gait.js';
@@ -71,6 +72,15 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     stop() {
       goal = null;
     },
+    // The ground slid under him by dx, dz (S545, a hologram held in the middle of the land): he and where he is going move with it.
+    shift(dx, dz) {
+      node.position.x += dx;
+      node.position.z += dz;
+      if (last) last = { x: last.x + dx, z: last.z + dz }; // (he was not set down somewhere else: he keeps his speed, S567)
+      node.explorer?.shift?.(dx, dz); // (and his legs keep running, S569)
+      if (!goal) return;
+      Object.assign(goal, { x: goal.x + dx, z: goal.z + dz, via: goal.via.map(v => ({ ...v, x: v.x + dx, z: v.z + dz })) });
+    },
     // Pace (S382, the thumbstick): k times the walking speed (below 1 creeps); the jetpack's own speed wins when faster.
     pace(k) {
       pace = k; // (the kid walks when he goes slowly and runs when he goes fast, kit/explorer.js, S422)
@@ -94,7 +104,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     },
     climbTo(y, then = null) {
       if (!climbing) return;
-      climbing.to = Math.min(climbing.ladder.height, Math.max(0, y));
+      climbing.to = Math.min(climbing.ladder.height, Math.max(climbing.ladder.low ?? 0, y));
       if (then) climbing.then = then;
     },
     climbFast(on) {
@@ -217,7 +227,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     for (const l of ladders) {
       if (same(l) || l.available?.() === false) continue;
       const foot = Math.hypot(p.x - l.base.x, p.z - l.base.z) < l.r, edge = Math.hypot(p.x - l.edge.x, p.z - l.edge.z) < l.r;
-      if (foot && p.y < l.height - 30) return startClimb(l, 1);
+      if (foot && p.y < l.height - 30 && p.y >= (l.low ?? 0) - 5) return startClimb(l, 1);
       if (edge && p.y >= l.height - 5) return startClimb(l, -1);
     }
   }
@@ -251,20 +261,20 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     node.rotation.y = ladder.face;
   }
   function climbStep(dtMs) {
-    const c = climbing, { ladder } = c, p = node.position, step = tuning.climbSpeed * (quick ? tuning.climbFast : 1) * dtMs;
+    const c = climbing, { ladder } = c, low = ladder.low ?? 0, p = node.position, step = tuning.climbSpeed * (quick ? tuning.climbFast : 1) * dtMs;
     if (c.to !== null) {
       // Sent to a height: go towards it, and stop there (unless it is an end of the ladder, which gets him off).
       c.dir = Math.sign(c.to - p.y);
-      if (Math.abs(c.to - p.y) <= step && c.to > 0 && c.to < ladder.height) {
+      if (Math.abs(c.to - p.y) <= step && c.to > low && c.to < ladder.height) {
         [p.y, c.to, c.dir] = [c.to, null, 0];
         return undefined;
       }
     }
     p.y += c.dir * step;
     if (node.legs && c.dir) swing(node, clock * tuning.speed);
-    if (c.dir === 0 || (c.dir > 0 ? p.y < ladder.height : p.y > 0)) return undefined;
+    if (c.dir === 0 || (c.dir > 0 ? p.y < ladder.height : p.y > low)) return undefined;
     const off = c.dir > 0 ? ladder.top : ladder.bottom;
-    [p.x, p.z, p.y] = [off.x, off.z, c.dir > 0 ? ladder.height : 0];
+    [p.x, p.z, p.y] = [off.x, off.z, c.dir > 0 ? ladder.height : low];
     climbing = null;
     if (c.dir > 0) c.then?.();
     quick = false;

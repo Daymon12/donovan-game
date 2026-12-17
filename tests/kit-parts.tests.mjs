@@ -264,6 +264,14 @@ run({
     assert.ok(person.position.y <= WALK.jetHeight);
     person.dispose();
   },
+  'a floor with a step of its own takes him up higher than a plain step (S590)': () => {
+    const b = createBlockers();
+    b.surface({ x: 0, z: 0, w: 100, d: 100, top: 30 });
+    b.surface({ x: 300, z: 0, w: 100, d: 100, top: 30, step: 40 });
+    assert.equal(b.floorAt(0, 0, 0), 0, 'a plain one is too high');
+    assert.equal(b.floorAt(300, 0, 0), 30, 'that one he steps onto');
+    assert.equal(b.blocked(300, 0, 0), false);
+  },
   'floors above the ground: he walks up a ramp, lands on a pad, cannot step onto a high one, and walks beneath a deck (S125)': () => {
     const b = createBlockers();
     b.surface({ x: 0, z: 0, w: 100, d: 100, top: 36 });

@@ -160,6 +160,8 @@ export function attachExplorer(person, scene, height, { retryMs = 1500 } = {}) {
   const api = {
     state,
     pose(moving, air) { Object.assign(state, { moving, air }); },
+    // The ground slid under him (S569, kit/walker.js shift): how fast his legs go counts only his own steps.
+    shift(dx, dz) { if (state.at) state.at = { x: state.at.x + dx, z: state.at.z + dz }; },
     wave() {
       if (!state.container || interrupted(person, state)) return false;
       state.greeted = true;

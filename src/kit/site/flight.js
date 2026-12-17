@@ -144,14 +144,14 @@ export function createFlight({ s, scene = null }) {
       ship.position.y += (cruise - ship.position.y) * Math.min(1, dtMs * 0.006);
       s.player.position.set(ship.position.x, 0, ship.position.z);
     },
-    arriveAtDock(id, onLanded, { manual = false } = {}) {
+    arriveAtDock(id, onLanded, { manual = false, lightSpeed = !manual } = {}) {
       const current = dock(), built = s.builtDocks.spots();
       const index = built.findIndex(at => dockWaypoint(at) === id);
       if (!manual && index < 0 && dockWaypoint(current) !== id) return false;
       const pad = index < 0 ? current : built[index];
       const at = manual ? manualApproach(pad, [current, ...built], F) : dockApproach(pad, 580);
       ship.rotation.y = at.yaw;
-      api.arrive(at, { lightSpeed: !manual });
+      api.arrive(at, { lightSpeed });
       if (manual) {
         awaitingCourse = true;
         return true;

@@ -6,7 +6,8 @@
 // at or above that height (a railing round an upper floor). A surface (S125) is a floor above the ground: a pad, a flight
 // of stairs, an upper deck. It is a box like a solid with a top (a number, or a function of x and z for a ramp); floorAt()
 // is how high the floor is under a spot, for something y up: the highest top it can step onto. A surface also stops
-// something too low to step onto it, unless it is `under` (an upper deck is walked beneath).
+// something too low to step onto it, unless it is `under` (an upper deck is walked beneath). A surface may have a step of its own,
+// how much higher than their feet they can step onto it (rough ground at life size, S590).
 
 export const STEP = 18; // (how much higher than their feet they can step up)
 
@@ -40,7 +41,7 @@ export function createBlockers(limits = null) {
       let g = 0;
       for (const s of surfaces) {
         const t = !s.open?.() && inside(s, x, z) ? at(s.top, x, z) : 0;
-        if (t <= y + STEP && t > g) g = t;
+        if (t <= y + (s.step ?? STEP) && t > g) g = t;
       }
       return g;
     },
@@ -57,7 +58,7 @@ export function createBlockers(limits = null) {
     // solidOnly leaves out the surfaces: whether the spot is inside a solid thing, not just too high to step onto.
     blocked(x, z, y = 0, solidOnly = false) {
       if (limits && (x < limits.minX || x > limits.maxX || z < limits.minZ || z > limits.maxZ)) return true;
-      if (!solidOnly && surfaces.some(s => !s.under && !s.open?.() && inside(s, x, z) && at(s.top, x, z) > y + STEP)) return true;
+      if (!solidOnly && surfaces.some(s => !s.under && !s.open?.() && inside(s, x, z) && at(s.top, x, z) > y + (s.step ?? STEP))) return true;
       return solids.some(s => !s.open?.() && inside(s, x, z) && y < at(s.h, x, z) && y >= (at(s.y0, x, z) ?? -Infinity));
     },
     count: () => solids.length,

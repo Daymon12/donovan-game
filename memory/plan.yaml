@@ -103,6 +103,8 @@ steps:
     guards: none
     done_when: "the owner says yes after the player plays the story on the iPad; the first friends are in"
 lessons:
+  - "A node turned to go round the planet must turn about the planet's middle, not its own: the big ship span on the spot under the small one, and the test only checked that it turned; it now checks how far off the helipad goes (R6, S580, test: the small ship sits on the helipad)"
+  - "Walk the route the player really takes before trusting a tap-to-go: from the bridge roof he stopped under the helipad's edge and never got in; close by he now hops in (R6, S581, same test, from the bridge)"
   - "Check a new ground against what stands on it before switching: the Blender map drew right, but the game's yard, dock and zombie area did not fit it, so the switch waits until they come from the map (R6, S397)"
   - "Edit rebuild files with the Edit tool, never PowerShell Get-Content/Set-Content: Windows PowerShell 5.1 reads UTF-8 as ANSI (arrows and quotes garbled) and writes a byte-order mark (R6)"
   - "Open what you export in the tool that reads it: the farm .glb passed its tests, but Blender 3.5 dropped its glTF instancing, so trees, rocks, the trail and ground squares were missing; the export now bakes them (R6, B76, test: baking copies the shape once per instance)"

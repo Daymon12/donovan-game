@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S495, Q12, G34 (ids are never reused).
+#   - Next ids: S594, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -49,6 +49,10 @@ modes:
     is: "Space Rocks: fly your built ship around the galaxy, smash asteroids, land on planets to enter the other games"
     status: proposed
     keep: ask the owner
+  - name: orbit
+    is: "The big ship over the planet: look round it, open its projector; it never goes down to the planet"
+    status: proposed
+    keep: new
   - name: bird
     is: "Bird Words: read sight-word sentences, fly the bird to the tree, win birds"
     status: proposed
@@ -1322,6 +1326,527 @@ ideas:
     kind: feature
     status: raw
     note: "The normal face is in; left: when he looks surprised. The wide eyes are ready as the Eyes_Wide shape on Cruiser_Kid_Face in cruiser-kid.glb, used nowhere yet"
+  - id: S496
+    said: "on there are waypoints you can click on. its like destinations on the planet that you can go to"
+    date: 2026-12-16
+    area: space
+    kind: feature
+    status: raw
+  - id: S500
+    said: "the ship is sort of just thrown together. its not a finalized design"
+    date: 2026-12-16
+    area: station
+    kind: feel
+    status: raw
+    note: "The big ship in blender/untitled.blend"
+  - id: S501
+    said: "The left room is supposed to be the world map ... you are like looking at that square of land on that square ... see the location without going. so i got the inspiration from the lab. you click a white dot with you finger at the area where your building are will populate there. like a live progress of what is happening at that location"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "Sent with a picture of the farm (Chicken Planet) seen from above; the left room is the big ship's, the white dots are the soft light beams on the planet"
+  - id: S502
+    said: "Where you can build at that location ... where you can actually place buildings ... dropping a building there will actually build the building there"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+  - id: S503
+    said: "if zombies go in that area. you can actually shoot them at the ship you can play the level on the spaceship or use the ship and fly over there"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+  - id: S504
+    said: "You can only get down to the location with the smaller ship. whatever you put into the ship is what goes with you"
+    date: 2026-12-16
+    area: space
+    kind: rule
+    status: raw
+  - id: S505
+    said: "the limitations is that you can only play in that area. its a snip of the area. you cant play the whole part of the planet ... when you are in the ship your play area is only what can be on the square. you can move the square to a different location. Think of a fixed camera. you cant go off the square"
+    date: 2026-12-16
+    area: station
+    kind: rule
+    status: raw
+    note: "The map room's board (S501)"
+  - id: S506
+    said: "you get a notification in your ui you run to the map world to target the notification. If you dont fix the problem it can be destroyed"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+  - id: S507
+    said: "It costs the same [to build from the ship] ... you have to get material you can only store so much on the space station. So you have to gather material"
+    date: 2026-12-16
+    area: station
+    kind: rule
+    status: raw
+  - id: S508
+    said: "Trying to move something off the playboard will keep that thing inside the square. so once its on the board its there"
+    date: 2026-12-16
+    area: station
+    kind: rule
+    status: raw
+  - id: S509
+    said: "It costs alot to beam something to the ship ... to beam it up costs way more than what its worth to go get it ... To beam something you drag it to the ui screen. Not sure the dynamics of that yet or any of what i suggested"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+  - id: S510
+    said: "it will have a ui where you can find what you want to drop onto the board. you find it it shows on the screen you use the force to drag it from the screen to the playboard. This is where the cost happens ... the map room im not 100 percent sure"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "Like the lab's terminal screens, where a thing is dragged from one screen to the other"
+  - id: S511
+    said: "the ship needs to be finished. The right side of the ship is empty, most likely be used for chicken pen, but anything can be built there"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "The big ship in blender/untitled.blend (S500)"
+  - id: S512
+    said: "the ship needs to be flown from the dock on the top right. and this makes a big fire out the back. the space station is not that fast"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "The big ship in blender/untitled.blend; top right is its upper room with the console, at the nose end. The fire is now a soft engine glow (owner 2026-12-16: maybe just a glow emissions not fire), built; flying it is still open"
+  - id: S513
+    said: "the smaller ship can be used to fly around the planet"
+    date: 2026-12-16
+    area: space
+    kind: feature
+    status: raw
+  - id: S514
+    said: "the roaster bike and side by side cant be used in space, you can drive it around on the ship, if you drive off the side it just spawns back to its park spot you as well"
+    date: 2026-12-16
+    area: station
+    kind: rule
+    status: raw
+  - id: S515
+    said: "you can use the platform that the map uses for the board to land the ship or on top with the helipad"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "The board is the map room's (S501, S505)"
+  - id: S517
+    said: "the ui is on the left and the model that you populate goes on the right. You use the ui to find what model you want"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "Drawn on the left room's floor: an upright screen at the back left, a small square in front of it, a big square for the model at the back right. Rough version in Blender, picture mockups/ship-map-room-rough.png"
+  - id: S518
+    said: "The right [playboard] will prob be used to land the ship or im not qute sure yet"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+  - id: S521
+    said: "i kinda like this idea better. have two beams come out the side. like whats used to project what is shown. Have what is projected just display in that area"
+    date: 2026-12-16
+    area: station
+    kind: change
+    status: raw
+    note: "Replaces the two playboards. Built: two nubs, a wide blue grid with a border and named squares, the farm yard on it as a still model with faint blue mountains (owner 2026-12-16: just nubs that come out; the grid as big as you want; numbers 1 to x and a to z). Still to do: showing the farm as it is in the save, live, and picking what shows on the left room's screen"
+  - id: S529
+    said: "playing coop a player could be on the planet and show up on this map"
+    date: 2026-12-16
+    area: coop
+    kind: feature
+    status: raw
+    note: "The map is the land on the big ship's projector. Needs the map to show the real farm live, and co-op (R9)"
+  - id: S530
+    said: "Clicking on the coop player you can request to beam him up. That brings him from that location to the ship"
+    date: 2026-12-16
+    area: coop
+    kind: feature
+    status: raw
+    note: "A request: the player on the planet says yes or no. Open: what happens to what he carries or drives"
+  - id: S531
+    said: "The player on the ship can beam stuff to the ground, and beam stuff up"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "Goes with S509 (beaming up by dragging to the screen) and S510 (dragging from the screen down)"
+  - id: S532
+    said: "But it costs. Not sure how much"
+    date: 2026-12-16
+    area: station
+    kind: feature
+    status: raw
+    note: "Beaming things and players up and down. S509 says up costs way more than going to get it, S507 that building from the ship costs the same as on the planet; whether a player costs too is open"
+  - id: S533
+    said: "I want to see how you handle the controls of the main ship and the smaller ship ... you can stir the mother ship like the smaller ship. fly it left right down up and the planet reacts to it. you should be able to see the full ship if you fly it right"
+    date: 2026-12-16
+    area: space
+    kind: feature
+    status: raw
+    note: "Built for the big ship: he sits in the captain's chair and the left stick flies it (owner 2026-12-17). Still open: the smaller ship's flying round the planet (S513), and whether up and down on the stick should also raise and lower the big ship. Its top speed is a lap in 200 seconds (owner: the fastest it can go is what its currently going)"
+  - id: S541
+    said: "can you copy the guy over to the ship model so i can scale it for myself. the current scale is off still. i mean are you expecting him to sit in the chair or lay in that bed??"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "The game's kid stands on the big ship's bridge in blender/untitled.blend (collection 'Scale reference | player at game size'), 1175 tall. The exporter sizes the ship from his height. The owner set the size (2026-12-17: 'ok i think this is a good scale. including the vehicles'), by making the ship 1.555 times bigger, and the small ship so the buggy fits; built. Open: his spare pad, bike and buggy set out beside the ship stay out of the game"
+  - id: S545
+    said: "go to the center of the board and you can lock your player by long pressing the hand. the player stays in the middle he just runs but is locked to the middle. But the board interacts to him, this is like you spawning a hologram of yourself onto the planet. People can see you, things can hurt you, you can interact with things. Its as if you are down there"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "Limits answered by the owner 2026-12-17: S546 to S552"
+
+  - id: S546
+    said: "I think you should be a spectator you can beam stuff up or down with your lazer scanner. Things can harm you, but you cant harm anything"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+    note: "The hologram: seen, can be hurt, harms nothing; carrying is gone anyway, everything is moved with the Force"
+  - id: S547
+    said: "You can only beam stuff up if its in a capsule"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+  - id: S548
+    said: "you can ask someone if they want beamed up and they reply"
+    date: 2026-12-17
+    area: coop
+    kind: feature
+    status: raw
+  - id: S549
+    said: "Flying is fine"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+    note: "The hologram may fly (jetpack)"
+  - id: S550
+    said: "If someone hits it yeah it just breaks the hologram of him. You can beam down right afterwards, but it costs to beam yourself down"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+  - id: S551
+    said: "The small ship is worth flying because it doesnt cost anything, you dont have to beam. You can load up and just fly back"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+  - id: S552
+    said: "Capsules are the only thing that can be loaded into the spaceship. To get onto the main ship it must be first in a capsule"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+    note: "Owner added: \"accept for vehicles that fit\" (vehicles that fit can be loaded too)"
+
+  - id: S553
+    said: "the co-op friend is fine. Keep the logic that is current with the ship, the coop walks into the back like the chickens do"
+    date: 2026-12-17
+    area: coop
+    kind: rule
+    status: raw
+    note: "Capsules are for things like a barn, not for people"
+  - id: S554
+    said: "To bring a friend up with a beam you send them a notification and pressing yes will beam them up to the ship"
+    date: 2026-12-17
+    area: coop
+    kind: feature
+    status: raw
+  - id: S555
+    said: "Vehicles can either be driven into the small ship like currently, they can be capsolized as well, but there is only 6 capsoles that can be on a ship and one vehicle"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+  - id: S556
+    said: "Capsoles are for packing multiple items. A capsule can have the full barn scene. with the barn, pen, fences, farm, tractor, trailer. the chickens in it whatever your store"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "Owner sent a picture of the farm yard on the board as the example scene"
+  - id: S557
+    said: "You can build capsoles on the board, where its a blank board you build the scene like the barn. stick zombies chickens whatever. if the asset moves its frozen on the board. you can press play and the board becomes alive the zombies move the chickens move. turrents shoot. chickens harvest. You can do everything and the scene is real if is played"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+  - id: S558
+    said: "But nothing can come onto the ship, you can use the force and bring them on the ship, but they cant go off the board. They also cant see anything its just whatever is on the board"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+  - id: S559
+    said: "You can capsolize the scene and it doesnt stop. You can grow food inside the capsole or harvest chickens or whatever. a capsole is a wolrd in a jar basically. This is a whole nother step and it will be next after we get it functioning"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "Owner asked whether this is easier to work with than seeing the actual level on the board"
+  - id: S560
+    said: "the real planet is just for looking at the planet, beaming down or beaming up. Seeing it in real time. You cant touch or shoot or damage anything. Its just like a camera in the sky beaming is just sending a signal saying build here. Grab this"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+    note: "Board in Map view; the blank Build board (S557) is separate. Owner added: \"so it can work the same as a capsole\" (the planet board uses the same tools as a capsule board)"
+  - id: S561
+    said: "The locked to the center to walk around and all of that still works, but you are a ghost to the people or things"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+    note: "Owner then chose (S565): walking locked to the middle projects a real hologram that can be seen and destroyed; just looking stays a ghost camera"
+  - id: S562
+    said: "Throwing a turrent down and it shooting is real. Using a rocket from space to explode a full location with a nuclear bomb is real"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+  - id: S563
+    said: "But you are on the ship and that should be constant"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+    note: "The player stays on the ship while using the planet map"
+  - id: S564
+    said: "same as the capsole, they are in there world. You cant touch or do anything to them. you can place objects that interact with the things, but they cant see you or the ship. Because from there perspective, they are in a capsole and been shrunk to the size of the capsole. So you couldnt even fit in the capsole if you wanted too"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+  - id: S565
+    said: "i think for coop it would be cool to see the holgram of the person. So if you are down on the planet you can see the player when you are stuck in the middle and the world walks around you. I think that makes sense and is grounded. You are projecting yourself, so your hologram can be destroyed"
+    date: 2026-12-17
+    area: coop
+    kind: rule
+    status: raw
+  - id: S566
+    said: "yes the capsole is only as big as the board. so there really isnt a need to walk around it. you can see it all from where you are and you would see the other coop"
+    date: 2026-12-17
+    area: station
+    kind: rule
+    status: raw
+    note: "No hologram in a capsule; holograms are for real planets only. Co-op players aboard see each other at the board"
+  - id: S567
+    said: "he goes really slow, like the game is struggling to load or something"
+    date: 2026-12-17
+    area: station
+    kind: fix
+    status: raw
+    note: "In the hologram mode on the orbit board (S545)"
+  - id: S568
+    said: "when you are in the mode when he is in the middle. This is done by long pressing the stop hand and it turns purple, this make him walk to the middle and it goes to a 1 to 1 view of the location. You cant scale the map meaning making it not 1 to 1 ratio. Currently it lets you, and to get out of that mode you just click the hand. It goes to locked mode red with the next selection"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "Hand: long press = purple (hologram, 1 to 1, no scaling); a tap from purple goes to red (locked)"
+
+  - id: S569
+    said: "its getting better, but he cant run. and the walking isnt quite as natural as when he actually walks. figure out why"
+    date: 2026-12-17
+    area: station
+    kind: fix
+    status: raw
+    note: "Held in the middle as a hologram (S545)"
+
+  - id: S570
+    said: "and maybe lets make it so he needs to get to the edge almost to have it move. so give hime about 10 ft before it starts moving the map. i feel that will be more organic feeling"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "Hologram (S545): he walks freely within about 3 m of the middle; past that the land slides"
+
+  - id: S571
+    said: "also the floor of the playboard should be the same height. currently its like clipping him if you arent in the purple mode"
+    date: 2026-12-17
+    area: station
+    kind: fix
+    status: raw
+    note: "Owner's picture: out of purple mode, with the land at life size, he sinks into the yard's ground"
+
+  - id: S572
+    said: "there should be a little pod next to the interface that you set it the capsole in with the force, that capsole whatevr is in it is shown. pick it up off with the force if nothing is there its just the blue floor. I will let you decide what a capsole should look like"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "Owner's picture: the left lower room of the big ship, the build screen and the glass house spot beside it"
+
+  - id: S573
+    said: "the house is where the ui shows models that you can place onto the board. the ui is where you can sort through the assets. Maybe instead of the chair have a white circle on the ground like the other selection things like inside crates. have one. set the capsole inside and it projects it out. If the board isnt there it pops the board out automatically. The only way to get the thing to pop out is to put a capsole onto it. The square doesnt have the blue around it, the screen should be off. Putting the capsole into it is like turning it on"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "Refines S572. The glass house shows the model picked on the build screen; the screen sorts the assets; the capsule spot is one white ring on the floor"
+
+  - id: S574
+    said: "instead of the abcefg have circles these can be used to store assets that you are using. like favorites"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "The orbit board's border: the letter names down its side become circles, each a favourites slot for an asset"
+
+  - id: S575
+    said: "its a chair and the little thing in the front of the ui as well. both gone replaced with a circle in the front"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "Answers S573: the chair and the small stand in front of the build screen go; one white capsule ring in front of the screen"
+  - id: S576
+    said: "You have to find it on the planet. the white lights clicking on that you can turn on the map? Or do you think through the ui you see the full planet like a map clicking it drives you to that planet or opens it up onto the board?"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "How the live planet view reaches the board; the owner asked for Claude's thoughts"
+
+  - id: S577
+    said: "how about you have to explore the planet gather enough material and research then you get a physical orb that you can put in there. Loose the orb you cant spawn there. You can store it on the ship, see it on the ui. You have to obtain the possibilites to use it"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "Answers S576: a place's live view comes from an orb, earned by exploring, materials and research; it goes in the capsule ring"
+
+  - id: S578
+    said: "the orb is already on the ship for that location and there is one place on the planet the white light at the beginning of the game. Earn that location another will pop up"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "Answers S577: the farm's orb is on the ship from the start; one white light on the planet at the start"
+  - id: S579
+    said: "The research is like the goals to earn that location orb. Research 5 animals and a plant, you win that location a new one pops up that is harder"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+  - id: S580
+    said: "The white light will be used for notifications and what not for now do this. To fly down you have to get into the small ship and fly over the white spot. In that area a button will show clicking it brings you down"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "The next thing to build"
+
+  - id: S581
+    said: "tap the ship gets him in like the motorcycle. yes for two , yes you respond near the ship"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "Answers to S580: a tap on the small ship gets him in, as the hover bike; the fly-down button is a picture, no words; launching from the farm brings him back up by the mother ship"
+
+  - id: S582
+    said: "the old whiteship this new blue ship will be the same. accept this ship doesnt need a dock. you just click the helipad"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "The small blue ship on the big ship's helipad works like the station's white ship, without a dock: a click on the helipad"
+
+  - id: S583
+    said: "on the ground you build a helipad instead of the dock. the dock model isnt used anymore"
+    date: 2026-12-17
+    area: farm
+    kind: change
+    status: raw
+    note: "On a planet the small blue ship lands on a helipad you build; the old dock model goes"
+
+  - id: S584
+    said: "get close to the white light and in the ui the planet and its name popup. have a helipad built there already in the location the dock currently is"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+    note: "The fly-down button (S580) shows the planet and its name; the farm starts with a helipad where the dock is now"
+  - id: S585
+    said: "1 yes for now, there will be one more layer space where the main ship flys around and you can choose planets, bu thats later. 2 there is a story, the helipad that is built where the dock currently is. sounds good, build and test as syou go"
+    date: 2026-12-17
+    area: whole-game
+    kind: change
+    status: raw
+    note: "The old space view goes for now (a space layer where the big ship flies between planets comes later); first step: get in, fly, button, land on the farm's helipad, launch back up by the mother ship"
+
+  - id: S586
+    said: "the controls arent quite right. if you do this the ship should turn and start going towards the camera. if you went to the right you would see the right side of the ship. going forward does what it currently does. should control like the motorcycle"
+    date: 2026-12-17
+    area: station
+    kind: fix
+    status: raw
+    note: "The small ship in orbit (S580): the stick pulled down turned nothing; it should turn toward where the stick points, as the hover bike"
+  - id: S587
+    said: "and just driving near the helipad should start parking you like the dock used to do. Or you can click the helipad to land, both dont work righ tnow"
+    date: 2026-12-17
+    area: station
+    kind: feature
+    status: raw
+
+  - id: S588
+    said: "it should park where the backend is towards the front of the ship"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "The small ship on the big ship's helipad: its back toward the big ship's front"
+  - id: S589
+    said: "bring it back to the way it was controlling before just forwards, it doesnt do well going towards the camera"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "Undoes S586: the small ship flies as the big ship does, the view always behind"
+  - id: S590
+    said: "i dont like the ability to make it smaller just have it at 1 to 1 scale at all times. remove that logic and the button turning red. all that should do now is make it go to the center mode or not and adjust the size of the board"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "The orbit board: the land always at life size, no pinch scaling, no red lock (undoes S544, S527's scaling); the hand only resizes the board and turns the middle mode (S568) on or off"
+  - id: S591
+    said: "The force doesnt work yet, including getting into the utv as well and the bike i cant get on currently"
+    date: 2026-12-17
+    area: station
+    kind: fix
+    status: raw
+    note: "On the big ship in orbit: no Force, and the UTV and hover bike there cannot be got on"
+
+  - id: S592
+    said: "Yes, the whole kit"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "Answers S591: the big ship in orbit becomes a landing site built on the station's kit (kit/site), in steps, so the Force, every vehicle, crates and the rest work aboard as everywhere"
+
+  - id: S593
+    said: "the lock needs to be back for the panning. the scale is gone, but it still pans around. I want to be able to lock the panning. so bring the lock back to the board and it stops the panning that happen.s"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "Brings back S544's red lock (undone by S590): a tap on the hand locks the land's panning; the land stays one to one"
+
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"

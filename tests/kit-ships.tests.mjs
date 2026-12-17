@@ -187,6 +187,39 @@ run({
     jeep.dispose();
     still.dispose();
   },
+  'the ground slid under a walker takes him and where he is going with it (S545)': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    let there = false;
+    w.goTo({ x: 500, z: 0 }, () => { there = true; }, [{ x: 200, z: 0 }]);
+    w.shift(-100, 40);
+    assert.deepEqual([person.position.x, person.position.z], [-100, 40]);
+    for (let i = 0; i < 600 && !there; i++) w.update(16);
+    assert.equal(there, true);
+    const { x, z } = person.position;
+    assert.ok(Math.abs(x - 400) < 31 && Math.abs(z - 40) < 31, `got to where it moved to (${x}, ${z})`);
+    person.explorer.state.at = { x: 0, z: 0 };
+    w.shift(5, 5);
+    assert.deepEqual(person.explorer.state.at, { x: 5, z: 5 }, 'his legs count it as standing, not as running (S569)');
+    person.dispose();
+  },
+  'held in place by the ground sliding under him, he still gets up to his full speed (S567)': async () => {
+    const { GAIT } = await import('../src/kit/gait.js');
+    const run = slid => {
+      const person = makePerson(scene), w = createWalker(person, { tuning: GAIT });
+      let gone = 0;
+      for (let i = 0; i < 120; i++) {
+        w.goTo({ x: person.position.x + 500, z: 0 });
+        const x = person.position.x;
+        w.update(16);
+        gone += person.position.x - x;
+        if (slid) w.shift(x - person.position.x, 0);
+      }
+      person.dispose();
+      return gone;
+    };
+    const free = run(false), held = run(true);
+    assert.ok(held > free * 0.95, `as far as walking free (${held} of ${free})`);
+  },
   'a ladder: running into its foot climbs it, the top edge climbs down, and the jetpack to its side grabs it (S125)': () => {
     const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), height: 260, r: 24, face: 0 };
     const deck = createBlockers();
@@ -212,6 +245,25 @@ run({
     for (let i = 0; i < 60 && !w.climbing; i++) w.update(16);
     assert.equal(w.climbing, true, 'the jetpack grabs the ladder going up');
     assert.equal(w.jetting, false, 'and the flame goes out');
+    person.dispose();
+  },
+  'a ladder on an upper floor starts and ends at that floor (low), not at the ground (S534)': () => {
+    const at = z => ({ x: 0, z }), ladder = { at: at(10), base: at(-10), edge: at(40), top: at(70), bottom: at(-40), low: 300, height: 400, r: 24, face: 0 };
+    const decks = createBlockers();
+    decks.surface({ x: 0, z: -100, w: 200, d: 220, top: 300, under: true });
+    decks.surface({ x: 0, z: 100, w: 200, d: 150, top: 400, under: true });
+    const person = makePerson(scene), w = createWalker(person, { ladders: [ladder], blockers: decks });
+    person.position.set(0, 0, -10);
+    w.goTo({ x: 0, z: -12 });
+    for (let i = 0; i < 5; i++) w.update(16);
+    assert.equal(w.climbing, false, 'on the ground far under it, it is out of reach');
+    person.position.set(0, 300, -100);
+    w.goTo({ x: 0, z: -10 });
+    for (let i = 0; i < 400 && person.position.y < 400; i++) w.update(16);
+    assert.deepEqual([person.position.y, person.position.z], [400, 70], 'up');
+    w.goTo({ x: 0, z: 40 });
+    for (let i = 0; i < 400 && person.position.y > 300; i++) w.update(16);
+    assert.deepEqual([person.position.y, person.position.z], [300, -40], 'and down to the floor it stands on');
     person.dispose();
   },
   'on a ladder he can change his mind: reverse, climb faster, or let go and fall without being grabbed again (S125)': () => {

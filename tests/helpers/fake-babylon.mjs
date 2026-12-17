@@ -10,6 +10,9 @@ class Vector3 {
   setAll(v) { return this.set(v, v, v); }
   static Zero() { return new Vector3(); }
 }
+class Quaternion {
+  constructor(x = 0, y = 0, z = 0, w = 1) { Object.assign(this, { x, y, z, w }); }
+}
 class Color3 {
   constructor(r = 0, g = 0, b = 0) { Object.assign(this, { r, g, b, hex: '#000000' }); }
   static FromHexString(hex) { return Object.assign(new Color3(), { hex }); }
@@ -117,6 +120,6 @@ const MeshBuilder = { CreateGround: make, CreateBox: make, CreateSphere: make, C
 
 export function install() {
   globalThis.BABYLON = { Engine, Scene, Vector3, Color3, Color4, TransformNode, ArcRotateCamera, HemisphericLight,
-    StandardMaterial, Mesh, MeshBuilder, VertexData, Matrix };
+    StandardMaterial, Mesh, MeshBuilder, VertexData, Matrix, Quaternion };
   return live;
 }

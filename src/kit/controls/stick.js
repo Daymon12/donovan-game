@@ -49,7 +49,8 @@ export function cameraAxes(camera) {
 }
 
 // walker: kit/walker.js, or anything that moves the same way (a vehicle: kit/site/flight.js stickMover; walker.ahead: how
-// far ahead it aims). view(): cameraAxes of the camera now. canFly(): the jetpack may light. onFoot(): the stick works.
+// far ahead it aims). view(): cameraAxes of the camera now. canFly(): the jetpack may light. onFoot(x, y): the stick works (x, y: where a finger
+// lands, so a place can keep a spot of its own there).
 export function createStick(walker, { view, canFly = () => true, onFoot = () => true, tuning = TUNING } = {}) {
   let origin = null, push = null, stage = 'none', lit = false;
   const aim = () => {
@@ -64,7 +65,7 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
     walker.jetpack(on);
   };
   const stick = {
-    ready: () => onFoot(),
+    ready: (x, y) => onFoot(x, y),
     down(x, y) {
       origin = { x, y };
       push = [0, 0];
@@ -205,7 +206,7 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
   const on = {
     pointerdown: e => {
       const [x, y] = at(e);
-      if (id !== null || !stick.ready() || !inZone(x, y, target.clientWidth, target.clientHeight, tuning, area())) return;
+      if (id !== null || !stick.ready(x, y) || !inZone(x, y, target.clientWidth, target.clientHeight, tuning, area())) return;
       e.stopImmediatePropagation();
       id = e.pointerId;
       stick.down(x, y);

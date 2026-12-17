@@ -1,12 +1,12 @@
 // Doors on the station's back wall, right of the changing booth (S210, S328), each with a glowing frame: one to each level that has a
-// door (the farm), beside them the blue update door (S326), then the controls door (S386), where the player moves the thumbsticks' and
+// door (the farm, the big ship in orbit), beside them the blue update door (S326), then the controls door (S386), where the player moves the thumbsticks' and
 // the zoom strip's areas. A tap swings the door open from wherever he stands and he goes
 // (game.visit(level), set by main.js). createDoors(scene, game) gives { nodes, open(node), update(dtMs) }.
 import { modelRoot, place, glow } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 
 // Each level's place (shell/place-list.js), its door's colour and the picture on it.
-export const LEVELS = Object.freeze([['farm', '#3f8f3a', '🐔']]);
+export const LEVELS = Object.freeze([['farm', '#3f8f3a', '🐔'], ['orbit', '#1f7f9c', '\u{1F6F0}\u{FE0F}']]);
 // The update door (S326), beside them: going through it loads the newest version that was pushed (game.visit('update')).
 export const UPDATE_DOOR = Object.freeze(['update', '#2f6fe0', '\u{1F504}']);
 // The controls door (S386): going through it opens the control areas over the station (game.visit('controls')).

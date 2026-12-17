@@ -34,7 +34,7 @@ The code has four layers. Each layer may use only the layers below it.
 |---|---|---|
 | **core** | `src/core/` | engine, save, rules, groups, lists, wallet, sound, network, ui helpers |
 | **kit** | `src/kit/` | parts every place builds from: controls, camera, walker, jetpack, the Force, vehicles, people, chickens, zombies |
-| **mode** | `src/modes/<place>/` | one folder per place (station, space, farm). Only that place's rules and its numbers (`tuning.js`) |
+| **mode** | `src/modes/<place>/` | one folder per place (station, space, farm, orbit). Only that place's rules and its numbers (`tuning.js`) |
 | **shell** | `src/main.js`, `src/shell/` | start-up; reaches a place only through its `index.js` |
 
 **One owner file per job** (nobody else may do it):
@@ -188,14 +188,14 @@ Touching a thing makes it glow.
 ## 7. Places
 
 ### The space station (home)
-- The game opens straight into the station: no title screen. A first-time player will start the story instead (later).
+- The game opens straight into the big ship in orbit (see below): no title screen. The station is only reached from there by the console for now (`rebuild.places.go('station')`). A first-time player will start the story instead (later).
 - You run around it; your ship stands at its dock frame (scaffold with ladder and catwalk to the cockpit).
 - A chicken pen (5 chickens at first) where your chickens walk home by themselves.
 - A changing room for the player's look; looks are a list.
 - A co-op dock for a guest's ship.
 - The lab, a room as big as the station beside it on the right, on the same floor, through an open doorway in the station's right wall. At its far end, against its back wall, a gridded area with glass walls round it at ground level that nothing gets through; on top of the glass a catwalk wraps its left, right and front, a deck to look down in from and to walk beneath, with a ladder up on the outside of each side. On the back wall stand the terminal (two screens and a red spawn button on a scanner stand) and two screens for cameras watching the grid; they show nothing yet.
 - Parking spaces for the jeep, the trailer, the tractor and the cruiser; a vehicle stays wherever it was left, across trips and reloads.
-- Doors on the back wall: one to chicken planet, one to update the game and one to the controls.
+- Doors on the back wall: one to chicken planet, one to the big ship in orbit, one to update the game and one to the controls.
 - The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
 - Practice targets the jeep's chicken gunner can shoot; they come back after a while.
 - Things are kept in storages built at the workbench; a few crates can also sit loose on the floor.
@@ -215,6 +215,23 @@ Touching a thing makes it glow.
 - Launch: tap the cockpit in the overhead view, then the rocket emblem; fades out and continues in space on the same heading.
 - Tap a destination (your station, chicken planet) for its details; Land picks a dock pin and you arrive flying near it.
 - Arriving at a planet: out of light speed, then you fly in and land on a dock.
+
+### The big ship in orbit
+- The biggest ship, dark petrol blue, hangs over a low-poly planet with continents, seas and clouds. With its engines at rest the planet drifts by, only just seen to move; at its top speed it goes round in 200 seconds.
+- Flying it: a tap on the captain's chair on the bridge and he walks there (up the ladder if he must) and sits; then the left stick (W A S D) flies it the way it flies the small ship: pushed ahead it speeds up, pushed to a side it swings slowly round that way, let go it eases back to a drift. The ship stays put and the planet, its clouds and the stars turn round it. The view swings round behind the ship and pulls back to show it whole, as on the bike and in the jeep; when he gets up it goes back to where it was. A tap anywhere else gets him up and he goes there. The engines glow brighter the harder it flies. It never goes down to the planet. Its station door opens on it; Back returns.
+- The player is on board at his own size. A figure of him stands on the bridge in the Blender file at that size (collection 'Scale reference | player at game size'); the owner made the ship 1.555 times bigger round him there, small ship and vehicles too, and the exporter sizes the ship from the figure; starting in the left lower room. He walks with the left thumbstick (W A S D) or to where you tap, round walls and furniture and up or down the ladder by himself, and jets with his pad (Space): the lower rooms, the bridge, the top deck, the helipad up its steps, and the roof. Into the ladder with the stick he climbs; on it, in is up and out is down. Where he can go is read from the Blender model.
+- With the projector open a blue strip joins the ship's front to the grid between the nubs, so he walks straight out onto the blue grid and walks on it and on what it shows, his feet on its ground at any size (in every mode of the hand). Off an edge, or when the grid goes away, he falls and is back where he started.
+- The view always looks from the same side, as in the station; a drag on the floor walks him after the finger, a pinch (or the zoom strip, or the mouse wheel) comes nearer or goes farther: near by it follows him, from far it shows the whole ship.
+- Four round engines at its back with a soft blue glow that breathes, no fire.
+- One soft white light stands on the planet: chicken planet's farm. (More places light up later, S578.)
+- The small blue ship sits on the helipad on the roof. A tap on it or on the helipad and he walks over and gets in; it lifts off, turns its nose ahead, and the stick flies it from behind as the big ship flies: pushed ahead it goes on, pushed to a side it swings round that way, the view always behind it (S589). The planet turns under it, and the big ship stays where it was over the ground, left behind. Flown back near the helipad it parks itself; a tap on the helipad parks it from anywhere it can be seen: the world swings back until the big ship is where it was, the small ship settles on its pad, and he gets out beside it.
+- Flying over the white light, a card comes up low on the screen with the planet's picture and its name (Chicken Planet); a tap on it takes him down: the small ship lands by itself on the farm's dock (a helipad there instead comes next, S583).
+- Launching from the farm brings him back up to the big ship: it is over the farm's white light, he stands beside the small ship on the helipad, the trip is over and the game is saved. The old space view (light speed, the list of places) is not reached from the farm any more; a space layer where the big ship flies between planets comes later (S585).
+- A projector: two short nubs slide out from under the ends of its lower rooms when you arrive, and a see-through blue grid (14 by 8 squares of 1.2 metres at first) spreads from their tips. A blue border runs all round it and names its squares: 1, 2, 3 across, A, B, C from the ship outward. The white hand on its front left corner drags it bigger or smaller, a whole square at a time, from 6 by 4 to 20 by 12; it grows to both sides alike and away from the ship, and the view steps back to keep the hand in sight. A tap on the hand locks the land's panning: the hand goes red and a drag on the land no longer slides it (the board still resizes); another tap unlocks it (S593). What is projected grows up out of it; with nothing to show there is the grid alone. A tap on the screen in the left room puts it away or opens it.
+- It shows the chicken planet's farm yard, stream and part of its forest, cut out of the owner's Blender map by `tools/blender/cut-farm.py`, always at life size, one to one with him (S590). The mountains are only a faint see-through blue, and lower than they are. It is a still model, not the player's own farm. A drag on it slides it, never past its own edges, and it is always cut off at the square's edge; a pinch over it, or a pinch or drag anywhere else, is the view's. He walks on its ground and climbs its rough steps and cut edges up to 1 m; higher ones stop him.
+- The left lower room has an upright screen of things to build and a spot for a model; the right one holds the hover bike and buggy; the upper right room is the flight bridge; a helipad is on the roof, with the small ship on it, its back door toward the big ship's front (S588). The Force, the hover bike and the buggy do not work on board yet (S591). Besides the screen these do nothing yet.
+- A long press on the grid's hand turns it purple and sends him down as a hologram: he walks to the middle of the board (no resizing the square meanwhile), and he turns see-through. From then on he walks freely about 10 ft (3 m) round the middle; past that, as he runs (stick, drag or a tap on the land), the land slides under him the other way, his feet on its ground; where there is no more land to slide he walks on. Taps on the ship do nothing meanwhile. A tap or another long press on the hand brings him back solid and turns it white again, the land left as it is; he keeps his full running speed in the middle. Nothing down there knows he is there yet (the rules for what a hologram may do are ideas S546 to S566).
+- Ship and planet are made in Blender (`blender/untitled.blend`) and packed for the game by `tools/blender/export-orbit.py`.
 
 ### Chicken planet (the farm)
 - Land: grass, a dirt yard with a dock, a stream, trees, rocks, and a zombie area cut out of the trees.

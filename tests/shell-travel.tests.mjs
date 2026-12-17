@@ -47,7 +47,7 @@ run({
     assert.equal(calls[1].args.dock, target.id);
     assert.ok(save.trip);
   },
-  'the round trip lands at each selected physical dock and saves only after touchdown at home': () => {
+  'the trip lands at the chosen dock, comes back up to the big ship in orbit and saves then; from orbit it lands by itself (S585)': () => {
     const storage = fakeStorage(), { game, places, engine } = start(window, document, { storage });
     const { save, travel } = game, farm = newDock();
     farm.docks = [{ x: 800, z: 540, turn: Math.PI / 2 }];
@@ -72,28 +72,31 @@ run({
       frame(320);
       assert.equal(flight.state, 'docked');
     };
+    places.go('station'); // (the game opens into the big ship now, S539: the trip starts from the station)
     travel.launch('station');
     const trip = save.trip;
     travel.land('farm', '800,540');
     manualLanding(800, 540, Math.PI / 2);
     assert.equal(save.trip, trip);
     assert.equal(trip.site.layout.ship.x, 800);
-    travel.launch('farm');
-    assert.equal(save.trip, trip);
-    travel.land('farm', '310,150');
-    manualLanding(310, 150, 0);
-    assert.equal(trip.site.layout.ship.x, 310);
-    travel.launch('farm');
-    const homePad = travel.destinations().find(d => d.id === 'station').docks[0];
-    travel.land('station', homePad.id);
-    assert.equal(game.keep(), false);
-    assert.equal(storage.getItem(SAVE_KEY), snapshot);
-    frame(320);
+    assert.equal(storage.getItem(SAVE_KEY), snapshot, 'nothing saved while away');
+    travel.launch('farm'); // (back up to the big ship in orbit, S585: the trip is over and the game saved)
+    assert.equal(places.current, 'orbit');
     assert.equal(save.trip, null);
     const committed = JSON.parse(storage.getItem(SAVE_KEY));
     assert.equal(committed.ship.slots[0].count, 4);
     assert.equal(home.homeOf(committed).jeep.at, 'station');
-    assert.equal(committed.sites[farm.id].docks[0].x, 800);
+    assert.equal(committed.sites[farm.id].layout.ship.x, 800);
+    // Down again from orbit (S580): it lands by itself on the farm's helipad.
+    assert.equal(travel.down('farm'), true);
+    assert.equal(places.current, 'farm');
+    assert.ok(save.trip, 'a trip again');
+    const { flight } = sceneMode.parts;
+    for (let i = 0; i < 2000 && flight.state !== 'docked'; i++) frame(1);
+    assert.equal(flight.state, 'docked', 'landed by itself');
+    travel.launch('farm');
+    assert.equal(places.current, 'orbit');
+    assert.equal(save.trip, null);
     engine.stop();
   },
 });

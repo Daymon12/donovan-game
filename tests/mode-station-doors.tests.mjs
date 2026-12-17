@@ -21,9 +21,15 @@ run({
     for (let i = 0; i < 40; i++) world.place.update(16);
     assert.deepEqual(game.visited, ['farm']);
   },
-  'the station has only the door to the farm, the update door and the controls door': () => {
+  'the orbit door goes to the big ship over the planet (S520)': () => {
+    const world = enter();
+    world.s.doors.open(world.s.doors.nodes().find(d => d.level === 'orbit'));
+    for (let i = 0; i < 40; i++) world.place.update(16);
+    assert.deepEqual(world.game.visited, ['orbit']);
+  },
+  'the station has only the doors to the farm and the orbit view, the update door and the controls door': () => {
     const { s } = enter();
-    assert.deepEqual(s.doors.nodes().map(d => d.level), ['farm', 'update', 'controls']);
+    assert.deepEqual(s.doors.nodes().map(d => d.level), ['farm', 'orbit', 'update', 'controls']);
     for (const d of s.doors.nodes()) assert.ok(d.position.z > TUNING.room.depth / 2 - 20, ` on the back wall`);
   },
   'the update door stands on the back wall beside the farm door, and going through it visits update (S326, S328)': () => {
