@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S594, Q12, G34 (ids are never reused).
+#   - Next ids: S597, Q12, G34 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1846,6 +1846,34 @@ ideas:
     kind: change
     status: raw
     note: "Brings back S544's red lock (undone by S590): a tap on the hand locks the land's panning; the land stays one to one"
+
+  - id: S594
+    said: "so there is some stuff locked onto the design. The jeep wont be used anymore."
+    date: 2026-12-17
+    area: kit
+    kind: remove
+    status: shaped
+    want: "There is no jeep anywhere (big ship, station, farm), and no chicken gunner or practice targets with it"
+    questions: none
+    note: "Seen on the big ship in orbit: the site's jeep (and its parking squares, targets, workbench, cargo circles) float in space behind the ship. Owner 2026-12-17: gone everywhere; the gunner and the targets go too"
+
+  - id: S595
+    said: "i will create a new trailer for the utv in blender. but the trailer will be for the tractor so keep it."
+    date: 2026-12-17
+    area: assets
+    kind: change
+    status: raw
+    note: "The trailer stays, as the tractor's; the owner makes a new trailer for the UTV in Blender"
+
+  - id: S596
+    said: "So the thing that goes now is the jeep. Stick all the vehicles onto a capsole like a parking garage. ... yes all the vehicles can be in a capsole and carried with you. You put it on the ui white circle on it populates the 'garage' or whatever is inside that capsole. We will be using this one for a garage."
+    date: 2026-12-17
+    area: kit
+    kind: feature
+    status: shaped
+    want: "A capsule holds all his vehicles and goes with him; set on a white circle it opens into a garage with every vehicle that is in it"
+    questions: "Which white circle: one of his backpack rings on the screen, or a white circle on the floor (the ship's right lower room)? Does each vehicle go back into the capsule by a long press, or by driving it into the garage?"
+    note: "Vehicles group change: every vehicle (hover bike, UTV, tractor, trailer) gains the standard of riding in the garage capsule"
 
 questions:
   - id: Q2
