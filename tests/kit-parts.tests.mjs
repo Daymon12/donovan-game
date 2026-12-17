@@ -272,6 +272,20 @@ run({
     assert.equal(b.floorAt(300, 0, 0), 30, 'that one he steps onto');
     assert.equal(b.blocked(300, 0, 0), false);
   },
+  'with no ground under it (the big ship in orbit, S592) off every floor is a long way down, and a floor below 0 is still a floor': () => {
+    const b = createBlockers(null, { ground: -400 });
+    b.surface({ x: 0, z: 0, w: 100, d: 100, top: 0, under: true });
+    b.surface({ x: 300, z: 0, w: 100, d: 100, top: -20, under: true });
+    assert.equal(b.floorAt(0, 0, 0), 0, 'on the deck');
+    assert.equal(b.floorAt(300, 0, 0), -20, 'a lower one');
+    assert.equal(b.floorAt(150, 0, 0), -400, 'between them, nothing');
+    assert.equal(createBlockers().floorAt(150, 0, 0), 0, 'elsewhere the ground is at 0, as ever');
+    const person = makePerson(scene), w = createWalker(person, { blockers: b });
+    w.goTo({ x: 150, z: 0 });
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.ok(person.position.y < -100, `he falls off (${person.position.y})`);
+    person.dispose();
+  },
   'floors above the ground: he walks up a ramp, lands on a pad, cannot step onto a high one, and walks beneath a deck (S125)': () => {
     const b = createBlockers();
     b.surface({ x: 0, z: 0, w: 100, d: 100, top: 36 });

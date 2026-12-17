@@ -1,38 +1,40 @@
-// Looking at the ship from where it always looks from, as in the station: a pinch brings it nearer or farther, easing there (a drag
-// walks him, S543). Flying, it swings round behind the ship, as on the bike and in the jeep. From near by
-// it follows the player; from farther it looks at the whole ship.
-// createView(scene, whom) (whom(): where the player is) gives { camera, handle(gesture) (true when the gesture was the view's), fit(size),
-// flying(on), follow(what), axes(), update(dtMs) }; axes(): the ground's ways for the screen's up and right, from where it looks
-// from; follow(() => place) keeps the small ship in the middle from behind (S580), follow(null) stops.
+// The view while the ship flies (on foot the site's own camera follows him, S592): sat in the captain's chair it swings round behind the
+// big ship and looks at all of it, as on the bike and in the jeep (S543); while the small ship flies it keeps that one in the middle from
+// behind (S580). A pinch brings it nearer or farther, easing there. It thinks in metres; its camera is in the site's units (toWorld).
+// createView(scene, toWorld, k) gives { camera, look (alpha, beta, radius in metres), handle(gesture) (true when it was the view's),
+// fit(size) (how far back to see a grid of that size whole, in metres), flying(on), follow(what), axes(), update(dtMs) };
+// follow(() => place) keeps the small ship in the middle, follow(null) stops.
 import { TUNING } from './tuning.js';
 
 const within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function createView(scene, whom) {
-  const V = TUNING.view, want = { alpha: V.alpha, beta: V.beta, radius: V.distance };
-  const camera = new BABYLON.ArcRotateCamera('orbit-view', V.alpha, V.beta, V.distance, new BABYLON.Vector3(...V.target), scene);
-  Object.assign(camera, { fov: V.fov, minZ: 0.5, maxZ: 2000 });
-  let flying = false, following = null;
+export function createView(scene, toWorld = p => p, k = 1) {
+  const V = TUNING.view, want = { alpha: V.chase.alpha, beta: V.chase.beta, radius: V.whole + 2 };
+  const look = { ...want, target: { x: V.target[0], y: V.target[1], z: V.target[2] } };
+  const camera = new BABYLON.ArcRotateCamera('orbit-view', V.alpha, V.beta, V.distance / k, new BABYLON.Vector3(0, 0, 0), scene);
+  Object.assign(camera, { fov: V.fov, minZ: 0.5 / k, maxZ: V.sees / k });
+  let following = null;
+  const show = () => {
+    const t = toWorld(look.target);
+    Object.assign(camera, { alpha: look.alpha, beta: look.beta, radius: look.radius / k });
+    camera.target.set(t.x, t.y, t.z);
+  };
+  show();
   return {
-    camera,
+    camera, look,
     handle(gesture) {
-      if (gesture.type === 'pinch') {
-        want.radius = within(want.radius / gesture.scale, V.near, V.far);
-        return true;
-      }
-      return false; // (a drag is his, as in the station: S543)
+      if (gesture.type !== 'pinch') return false;
+      want.radius = within(want.radius / gesture.scale, V.near, V.far);
+      return true;
     },
-    // Far enough back to see a grid of this many squares, with the hand on its corner; never nearer than it is.
+    // Far enough back to see a grid of this many squares, with the hand on its corner.
     fit({ across, deep }) {
       const more = Math.max(0, across - V.fits.across) * V.fits.wide + Math.max(0, deep - V.fits.deep) * V.fits.long;
-      want.radius = within(Math.max(want.radius, V.whole + more), V.near, V.far);
+      return within(V.whole + more, V.near, V.far);
     },
-    // Flying, it looks at the whole ship from behind and far enough back; on foot, at him from near by again, from where it was.
+    // Flying, it looks at the whole ship from behind and far enough back.
     flying(on) {
-      if (on === flying) return;
-      flying = on;
-      want.radius = on ? Math.max(want.radius, V.whole + 2) : V.distance;
-      Object.assign(want, on ? V.chase : { alpha: V.alpha, beta: V.beta });
+      if (on && !following) Object.assign(want, V.chase, { radius: Math.max(want.radius, V.whole + 2) });
     },
     axes() {
       const fx = -Math.cos(camera.alpha), fz = -Math.sin(camera.alpha);
@@ -40,22 +42,14 @@ export function createView(scene, whom) {
     },
     follow(what) {
       following = what;
-      if (what) Object.assign(want, V.chase, { radius: TUNING.shuttle.chase });
-      else Object.assign(want, { alpha: V.alpha, beta: V.beta, radius: V.distance });
+      Object.assign(want, V.chase, { radius: what ? TUNING.shuttle.chase : V.whole + 2 });
     },
     update(dtMs) {
-      const k = Math.min(1, V.ease * dtMs);
-      if (following) {
-        for (const way of ['alpha', 'beta', 'radius']) camera[way] += (want[way] - camera[way]) * k;
-        const p = following();
-        camera.target.set(p.x, p.y, p.z);
-        return;
-      }
-      for (const way of ['alpha', 'beta', 'radius']) camera[way] += (want[way] - camera[way]) * k;
-      const him = flying ? null : whom?.(), inness = within((V.whole - camera.radius) / (V.whole - V.distance), 0, 1);
-      const to = him && [him.x, him.y + V.chest, him.z];
-      const [x, y, z] = V.target.map((from, i) => from + ((to?.[i] ?? from) - from) * inness);
-      camera.target.set(x, y, z);
+      const ease = Math.min(1, V.ease * dtMs);
+      for (const way of ['alpha', 'beta', 'radius']) look[way] += (want[way] - look[way]) * ease;
+      const p = following?.();
+      Object.assign(look.target, p ? { x: p.x, y: p.y, z: p.z } : { x: V.target[0], y: V.target[1], z: V.target[2] });
+      show();
     },
   };
 }

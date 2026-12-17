@@ -8,6 +8,7 @@
 // is how high the floor is under a spot, for something y up: the highest top it can step onto. A surface also stops
 // something too low to step onto it, unless it is `under` (an upper deck is walked beneath). A surface may have a step of its own,
 // how much higher than their feet they can step onto it (rough ground at life size, S590).
+// The ground under everything is at 0, unless a place has none (the big ship in orbit: ground, how far down he falls, S592).
 
 export const STEP = 18; // (how much higher than their feet they can step up)
 
@@ -21,7 +22,7 @@ export function clearExit(blockers, origin, yaw, side, along) {
   return null;
 }
 
-export function createBlockers(limits = null) {
+export function createBlockers(limits = null, { ground = 0 } = {}) {
   const solids = [], surfaces = [];
   const at = (value, x, z) => (typeof value === 'function' ? value(x, z) : value);
   const inside = (s, x, z) => s.contains?.(x, z) ?? (s.r === undefined
@@ -36,11 +37,12 @@ export function createBlockers(limits = null) {
       surfaces.push(s);
       return s;
     },
-    // How high the floor is at (x, z) for something y up in the air: 0, or the top of the highest surface it can step onto.
+    // How high the floor is at (x, z) for something y up in the air: the ground, or the top of the highest surface it can step onto.
     floorAt(x, z, y = 0) {
-      let g = 0;
+      let g = ground;
       for (const s of surfaces) {
-        const t = !s.open?.() && inside(s, x, z) ? at(s.top, x, z) : 0;
+        if (s.open?.() || !inside(s, x, z)) continue;
+        const t = at(s.top, x, z);
         if (t <= y + (s.step ?? STEP) && t > g) g = t;
       }
       return g;

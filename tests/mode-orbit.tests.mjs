@@ -3,16 +3,22 @@
 // src/modes/orbit/aboard.js, src/modes/orbit/squares.js, src/modes/orbit/flight.js, src/modes/orbit/hologram.js,
 // src/modes/orbit/shuttle.js, src/kit/controls/place-card.js and
 // src/modes/orbit/tuning.js): the planet turns under the ship, the
-// projector opens by itself and shuts with a tap, the engines glow, and looking round stays where there is planet to see.
+// projector opens by itself and shuts with a tap, the engines glow, and looking round stays where there is planet to see. The ship is a
+// landing site (kit/site/site.js, S592): he walks with the site's walker, stick and camera, in its units; what is in metres is K times them.
 import { readFileSync } from 'node:fs';
 import { assert, lists, newSave } from './helpers/station-world.mjs';
 import { makeOrbit } from '../src/modes/orbit/index.js';
 import { BIG, TUNING } from '../src/modes/orbit/tuning.js';
+import { K } from '../src/modes/orbit/aboard.js';
 
 // (the ship is drawn BIG times its file's size, S540: places here are written as in the file)
 const m = v => v * BIG;
 const small = q => ({ x: q.x / BIG, y: q.y / BIG, z: q.z / BIG });
 const big = q => ({ x: q.x * BIG, y: q.y * BIG, z: q.z * BIG });
+// (a spot in metres as the scene has it, in the site's units, for what a finger lands on)
+const spot = (s, { x, y = s.farm.position.y, z }) => { const w = s.toWorld({ x, y, z }); return new BABYLON.Vector3(w.x, w.y, w.z); };
+// (the stick's view: looking along the ground this way)
+const looking = (camera, x, z) => { camera.getTarget = () => ({ x: 0, z: 0 }); camera.position = { x: -x, z: -z }; };
 
 const fromDisk = async url => {
   const b = readFileSync(new URL(`../${url}`, import.meta.url));
@@ -20,7 +26,7 @@ const fromDisk = async url => {
 };
 async function enter(load = fromDisk, { args = {}, travel } = {}) {
   const scene = new BABYLON.Scene({}), place = makeOrbit(load);
-  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save: newSave(), lists, travel }, args, cleanup() {} });
+  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save: newSave(), lists, travel, keep() {} }, args, cleanup() {} });
   const s = place.parts, frames = n => { for (let i = 0; i < n; i++) place.update(16); };
   const loaded = await s.loading;
   return { scene, place, s, frames, loaded };
@@ -52,6 +58,21 @@ const cases = {
     assert.ok(Math.abs(gone(100) - lap) < lap * 0.01, 'at full power, a lap as fast as it ever goes');
     assert.ok(s.planet.land.rotationQuaternion && s.planet.clouds.rotationQuaternion, 'the planet and its clouds turn');
     assert.deepEqual(Object.keys(s.sites), ['Farmstead', 'Pine Ridge', 'Coastal Relay']);
+    scene.dispose();
+  },
+  async 'the ship is a landing site: the site\'s player, walker and camera on its decks, with no white ship, scaffold or dock (S592)'() {
+    const { s, frames, scene } = await ready();
+    frames(20);
+    const site = s.site, p = site.player.position;
+    assert.ok(site && site.walker && site.stick && site.force, 'the site\'s walker, thumbstick and the Force');
+    assert.equal(site.walker.node, s.aboard.player);
+    assert.equal(scene.activeCamera, s.follow.camera, 'on foot, the site\'s camera');
+    assert.equal(site.ship.isEnabled(), false, 'no white ship');
+    assert.equal(site.scaffold, null, 'and no scaffold');
+    assert.ok(site.ladders.length === 1 && site.ladders[0].height > 200, 'the ship\'s ladder up to the top deck');
+    const first = small(s.aboard.place());
+    assert.ok(Math.abs(first.y - -1) < 0.02 && Math.abs(site.blockers.floorAt(p.x, p.z, p.y) - p.y) < 1e-6, `on the deck's floor (${first.y})`);
+    assert.ok(site.blockers.floorAt(p.x, p.z - 2000, p.y) < -400, 'and nothing past the ship but space');
     scene.dispose();
   },
   async 'the projector: the nubs come out, then the blue grid spreads sideways and away from the ship; a tap puts it all away (S524)'() {
@@ -101,7 +122,7 @@ const cases = {
     scene.dispose();
   },
   async 'a drag never turns the view, as in the station; a pinch moves it, never past where the planet is'() {
-    const { s, frames, scene } = await ready(), { camera } = s.view, V = TUNING.view;
+    const { s, frames, scene } = await ready(), { camera } = s.follow, V = TUNING.view;
     frames(50);
     const alpha = camera.alpha, beta = camera.beta;
     s.gesture({ type: 'dragStart', x: 0, y: 0 });
@@ -111,7 +132,8 @@ const cases = {
     assert.ok(Math.abs(camera.alpha - alpha) < 1e-6 && Math.abs(camera.beta - beta) < 1e-6);
     s.gesture({ type: 'pinch', scale: 0.01 });
     frames(300);
-    assert.ok(camera.radius <= V.far + 1e-6);
+    assert.ok(camera.radius <= V.far / K + 1e-6 && camera.radius > V.far / K - 1, 'the site\'s camera, as far as it goes');
+    assert.equal(scene.activeCamera, camera);
     const high = 518 - 450 + V.far, seen = Math.acos(450 / (450 + high)) * 180 / Math.PI;
     assert.ok(seen < 42, `the belt in the file reaches past the edge (${seen.toFixed(1)} degrees)`);
     scene.dispose();
@@ -120,7 +142,7 @@ const cases = {
     const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place());
     frames(5);
     const to = big({ x: -2.9, y: -1, z: -2.2 });
-    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'ship'), pickedPoint: new BABYLON.Vector3(to.x, to.y, to.z) };
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'ship'), pickedPoint: spot(s, to) };
     s.gesture({ type: 'dragStart', x: 0, y: 0 });
     s.gesture({ type: 'drag', x: 5, y: 5 });
     frames(150);
@@ -128,22 +150,23 @@ const cases = {
     assert.ok(Math.hypot(at().x + 2.9, at().z + 2.2) < 0.15, JSON.stringify(at()));
     scene.dispose();
   },
-  async 'near by the view follows the player; pulled back it looks at the whole ship (S534)'() {
-    const { s, frames, scene } = await ready(), { camera } = s.view, V = TUNING.view;
-    frames(10);
-    assert.ok(Math.abs(camera.target.x - s.aboard.place().x) < 1e-6);
+  async 'on foot the site\'s camera follows him, from where the orbit always looked, and pulled back it sees the whole ship (S534, S592)'() {
+    const { s, frames, scene } = await ready(), { camera } = s.follow, V = TUNING.view, p = s.aboard.player.position;
+    frames(600);
+    assert.ok(Math.hypot(camera.target.x - p.x, camera.target.z - p.z) < 1, 'on him');
+    assert.ok(Math.abs(camera.alpha - V.alpha) < 1e-6 && Math.abs(camera.radius - V.distance / K) < 1, 'from where it always looked');
     s.gesture({ type: 'pinch', scale: 0.01 });
-    frames(300);
-    assert.ok(Math.abs(camera.target.x - V.target[0]) < 1e-6 && Math.abs(camera.target.z - V.target[2]) < 1e-6);
+    frames(600);
+    assert.ok(camera.radius * K > V.whole, 'farther back than the whole ship');
     scene.dispose();
   },
   async 'the land is always one to one with him: a pinch on it moves the view instead, and a drag slides it, never past its own edges (S590)'() {
-    const { s, frames, scene } = await ready(), { land, view } = s, P = TUNING.projector;
+    const { s, frames, scene } = await ready(), { land } = s, view = s.follow, P = TUNING.projector;
     frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 2);
     const touch = scene.meshes.find(m => m.name === 'land-touch'), far = view.camera.radius, [w, d] = land.half, { cell } = s.grid;
     const halfWide = s.grid.size.across * cell / 2, deep = s.grid.size.deep * cell;
     const at = (x, z) => { scene.pickResult = { hit: true, pickedMesh: touch,
-      pickedPoint: new BABYLON.Vector3(s.farm.position.x + x, 0, s.farm.position.z + z) }; };
+      pickedPoint: spot(s, { x: s.farm.position.x + x, z: s.farm.position.z + z }) }; };
     assert.ok(Math.abs(land.node.scaling.x - land.life) < 1e-6 && land.life > 2 && land.life < 2.5, 'at life size from the start');
     at(3, -5);
     s.gesture({ type: 'pinch', scale: 0.5, x: 5, y: 5 });
@@ -187,9 +210,9 @@ const cases = {
     const { s, frames, scene } = await ready(), { grid, land } = s, P = TUNING.projector, { cell } = grid;
     frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 2);
     assert.deepEqual({ ...grid.size }, { across: 14, deep: 8 });
-    const corner = () => ({ x: grid.hand.position.x, z: grid.hand.position.z }), first = corner(), alpha = s.view.camera.alpha;
+    const corner = () => ({ x: grid.hand.position.x, z: grid.hand.position.z }), first = corner(), alpha = s.follow.camera.alpha;
     const on = (name, { x, z }) => { scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === name),
-      pickedPoint: new BABYLON.Vector3(x, 0, z) }; };
+      pickedPoint: spot(s, { x, z }) }; };
     const drag = (dx, dz) => {
       const from = corner();
       on('grid-hand-touch', from);
@@ -208,10 +231,10 @@ const cases = {
     assert.deepEqual({ ...grid.size }, { across: 20, deep: 12 }, 'as far as there is land');
     assert.ok(land.half[0] * 2 > 19.9 * cell && land.half[1] * 2 > 11.9 * cell);
     frames(300);
-    assert.ok(s.view.camera.radius > TUNING.view.whole + 10, 'the view steps back, to keep the hand in sight');
+    assert.ok(s.follow.camera.radius * K > TUNING.view.whole + 10, 'the view steps back, to keep the hand in sight');
     drag(99, 99);
     assert.deepEqual({ ...grid.size }, { across: TUNING.grid.least[0], deep: TUNING.grid.least[1] }, 'never too small to hold');
-    assert.equal(s.view.camera.alpha, alpha, 'the view did not turn');
+    assert.equal(s.follow.camera.alpha, alpha, 'the view did not turn');
     scene.dispose();
   },
   async 'he stands in the left room, walks about it, and the walls, the screen and the far side of them stop him (S534)'() {
@@ -219,7 +242,8 @@ const cases = {
     frames(5);
     const first = at();
     assert.ok(Math.abs(first.y - -1) < 0.02, `on the floor (${first.y})`);
-    assert.ok(Math.abs(aboard.player.position.y * 0 + aboard.root.scaling.y * 60.8 - TUNING.aboard.tall) < 1e-6, 'his own size');
+    assert.ok(Math.abs(K * 60.8 - TUNING.aboard.tall) < 1e-6 && Math.abs(s.metres.scaling.y * K - 1) < 1e-9, 'his own size, the ship at his');
+    assert.equal(aboard.player, s.site.player, 'the site\'s player');
     aboard.walkTo(big({ x: -2.9, y: -1, z: -1.9 }));
     frames(200);
     assert.ok(Math.hypot(at().x + 2.9, at().z + 1.9) < 0.1, 'he went there');
@@ -239,7 +263,7 @@ const cases = {
   },
   async 'a tap on the bridge takes him up the ladder and there, and one below brings him down again (S534)'() {
     const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place());
-    aboard.walker.node.position.x = 4 / aboard.root.scaling.x;
+    aboard.walker.node.position.x = 4 / K;
     frames(5);
     aboard.walkTo(big({ x: 4.2, y: 1.9, z: -1 }));
     frames(900);
@@ -250,7 +274,7 @@ const cases = {
     scene.dispose();
   },
   async 'he goes through the door between the bridge and the bunk room (S538)'() {
-    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), k = aboard.root.scaling.x, p = aboard.player.position;
+    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), k = K, p = aboard.player.position;
     p.x = m(4) / k; p.z = m(0.3) / k; p.y += m(1.95 - at().y) / k;
     frames(20);
     aboard.walkTo(big({ x: 1.5, y: 1.9, z: 0.3 }));
@@ -259,34 +283,32 @@ const cases = {
     scene.dispose();
   },
   async 'the thumbstick walks him, and into the ladder it takes him up (S534)'() {
-    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), k = aboard.root.scaling.x;
+    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), k = K;
     aboard.player.position.x = m(2.942) / k;
     aboard.player.position.z = m(-2.45) / k;
-    s.view.camera.alpha = -Math.PI / 2; // (seen from the front: up on the screen is into the ship)
-    s.view.camera.getTarget = () => s.view.camera.target;
-    s.view.camera.position = { x: s.view.camera.target.x, z: s.view.camera.target.z - 10 };
-    s.stick.down(0, 0);
-    s.stick.move(0, -30);
+    looking(s.follow.camera, 0, 1); // (seen from the front: up on the screen is into the ship)
+    s.site.stick.down(0, 0);
+    s.site.stick.move(0, -30);
     frames(150);
-    s.stick.up();
+    s.site.stick.up();
     frames(60);
     assert.ok(at().y > 1.7, JSON.stringify(at()));
     aboard.player.position.x = m(2.942) / k;
     aboard.player.position.z = m(-1.5) / k;
-    s.stick.down(0, 0);
-    s.stick.move(0, 30);
+    s.site.stick.down(0, 0);
+    s.site.stick.move(0, 30);
     for (let i = 0; i < 200 && (i < 20 || aboard.walker.climbing); i++) frames(1);
-    s.stick.up();
+    s.site.stick.up();
     assert.ok(at().y < -1 && at().y > -1.3, `and pulled back, down ${JSON.stringify(at())}`);
     scene.dispose();
   },
   async 'he jets from the lower front up onto the top deck, and the steps take him up to the helipad (S534)'() {
-    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), k = aboard.root.scaling.x, p = aboard.player.position;
+    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), k = K, p = aboard.player.position;
     frames(5);
-    s.jet(true);
+    aboard.walker.jetpack(true);
     frames(60);
     assert.ok(at().y + TUNING.aboard.tall / BIG < 1.62, 'the deck over him stops him');
-    s.jet(false);
+    aboard.walker.jetpack(false);
     frames(120);
     p.x = m(-0.4) / k; p.z = m(0) / k; p.y += m(1.95 - at().y) / k;
     frames(20);
@@ -298,7 +320,7 @@ const cases = {
     scene.dispose();
   },
   async 'the grid reaches back to the ship between the nubs: he walks straight out onto it, and never falls through (S537)'() {
-    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), P = TUNING.projector, k = aboard.root.scaling.x;
+    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), P = TUNING.projector, k = K;
     frames(Math.ceil((P.first + P.ms) / 16) + 5);
     aboard.player.position.x = m(2) / k;
     aboard.player.position.z = m(-2.4) / k;
@@ -335,26 +357,26 @@ const cases = {
     assert.ok(aboard.seated, `in the chair, from the room downstairs he started in (${JSON.stringify(at())})`);
     assert.ok(Math.hypot(at().x - mid.x, at().z - mid.z) < 0.05 && aboard.player.seated, 'sitting, on it');
     frames(300);
-    assert.ok(view.camera.radius >= TUNING.view.whole - 0.5, 'the view pulls back to the whole ship');
+    assert.ok(view.look.radius >= TUNING.view.whole - 0.5 && scene.activeCamera === view.camera, 'the view pulls back to the whole ship');
     assert.ok(Math.abs(view.camera.alpha - Math.PI) < 0.01, 'from behind it, as on the bike and in the jeep (S543)');
     const ahead = () => flight.heading, gone = flight.flown;
-    view.axes = () => ({ forward: { x: 1, z: 0 }, right: { x: 0, z: -1 } }); // (looking from behind it)
-    s.stick.down(0, 0);
-    s.stick.move(0, -40); // (straight ahead, as seen from behind)
+    looking(view.camera, 1, 0); // (looking from behind it)
+    s.site.stick.down(0, 0);
+    s.site.stick.move(0, -40); // (straight ahead, as seen from behind)
     frames(400);
     assert.ok(flight.power > 0.9, `full power (${flight.power})`);
     assert.ok(flight.flown - gone > 0.01 && Math.abs(ahead()) < 1e-3, `it flies on, not turning (${ahead()})`);
-    view.axes = () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }); // (seen from its right side, up on the stick is to its left)
+    looking(view.camera, 0, 1); // (seen from its right side, up on the stick is to its left)
     frames(200);
     assert.ok(ahead() > 0.2, `it turns to the left (${ahead()})`);
-    s.stick.up();
+    s.site.stick.up();
     frames(600);
     assert.ok(flight.power < 0.05, 'let go, it slows to a drift');
     s.tapAt(big({ x: 4, y: 1.9, z: -0.9 }));
     frames(200);
     assert.ok(!aboard.seated && !aboard.player.seated && Math.hypot(at().x - 4, at().z + 0.9) < 0.2, 'a tap elsewhere gets him up and goes there');
     frames(300);
-    assert.ok(Math.abs(view.camera.alpha - TUNING.view.alpha) < 0.01, 'and the view is back as it was');
+    assert.equal(scene.activeCamera, s.follow.camera, 'and the view is back on him');
     scene.dispose();
   },
   async 'a tap on the hand locks the land\'s panning: the hand goes red and a drag no longer slides it; tapped again it unlocks (S593)'() {
@@ -363,7 +385,7 @@ const cases = {
     const colour = () => scene.meshes.find(m => m.name === 'grid-hand-shape').vertexData.colors.slice(-4), white = colour();
     const hand = () => ({ x: grid.hand.position.x, z: grid.hand.position.z });
     const on = (name, x, z) => { scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === name),
-      pickedPoint: new BABYLON.Vector3(x, 0, z) }; };
+      pickedPoint: spot(s, { x, z }) }; };
     const slide = () => {
       const from = { ...land.node.position };
       on('land-touch', s.farm.position.x, s.farm.position.z - 4);
@@ -405,12 +427,12 @@ const cases = {
     assert.ok(Math.abs(land.node.scaling.x - land.life) < 1e-3, 'the land at life size');
     const before = { ...land.node.position }, room = TUNING.hologram.room, off = q => Math.hypot(q.x - mid.x, q.z - mid.z);
     const slid = () => Math.hypot(land.node.position.x - before.x, land.node.position.z - before.z);
-    s.stick.down(0, 0);
-    s.stick.move(30, 0);
+    s.site.stick.down(0, 0);
+    s.site.stick.move(30, 0);
     frames(15);
     assert.ok(off(aboard.place()) > 0.5 && slid() < 1e-6, `a few steps from the middle, the land stays put (S570: ${off(aboard.place())})`);
     frames(120);
-    s.stick.up();
+    s.site.stick.up();
     frames(5);
     const now = aboard.place();
     assert.ok(slid() > 0.3, `farther, the land slid under him (${slid()})`);
@@ -446,13 +468,14 @@ const cases = {
     assert.ok(shuttle.bottom() > pad.y + 1, 'up off the pad');
     const ship = () => s.fleet.rotationQuaternion ?? BABYLON.Quaternion.Identity();
     const away = () => { const p = shuttle.padNow(), h = shuttle.place(); return Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z); };
-    s.stick.down(0, 0);
-    s.stick.move(0, -60);
+    looking(s.view.camera, 1, 0); // (from behind it)
+    s.site.stick.down(0, 0);
+    s.site.stick.move(0, -60);
     frames(300);
-    s.stick.up();
+    s.site.stick.up();
     assert.ok(Math.abs(ship().w) < 0.99999, 'the big ship is left behind: it goes by with the planet');
     assert.ok(away() > 30, `the helipad is far off now, round the planet (${away()} m)`);
-    assert.ok(Math.abs(s.view.camera.target.x - shuttle.place().x) < 0.5, 'the view follows the small ship');
+    assert.ok(Math.abs(s.view.look.target.x - shuttle.place().x) < 0.5 && scene.activeCamera === s.view.camera, 'the view follows the small ship');
 
     for (let i = 0; i < 4000 && shuttle.state === 'flying'; i++) { // (flown at the helipad)
       const p = shuttle.padNow(), h = shuttle.place();
@@ -467,10 +490,10 @@ const cases = {
     assert.equal(aboard.player.isEnabled(), true, 'and he gets out beside it');
     shuttle.board();
     for (let i = 0; i < 3000 && shuttle.state !== 'flying'; i++) frames(1);
-    s.stick.down(0, 0);
-    s.stick.move(0, -60);
+    s.site.stick.down(0, 0);
+    s.site.stick.move(0, -60);
     frames(300);
-    s.stick.up();
+    s.site.stick.up();
     s.tapAt(shuttle.padNow());
     assert.equal(shuttle.state, 'docking', 'or a tap on the helipad, from as far off as it can be seen (S587)');
     scene.dispose();

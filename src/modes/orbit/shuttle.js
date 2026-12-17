@@ -6,7 +6,7 @@
 // (S587): the world swings back until the big ship is where it was, the small ship settles on its pad, and he gets out beside it.
 // createShuttle(scene, header, parts) gives { node, inner, pad, state (parked, boarding, lifting, flying, docking), claims(point),
 // tap(point), board(), place(), padNow(), bottom(), spot(), update(dtMs) };
-// header: the ship file's { shuttle, helipad }; parts: { fleet (what the big ship is), flight, aboard }.
+// header: the ship file's { shuttle, helipad }; parts: { fleet (what the big ship is), flight, aboard, metres (what holds what is in metres) }.
 import { TUNING } from './tuning.js';
 
 // v turned by the quaternion q: v + 2w(q x v) + 2 q x (q x v).
@@ -15,7 +15,7 @@ function turned({ x: qx, y: qy, z: qz, w: qw }, { x, y, z }) {
   return { x: x + 2 * (qw * c[0] + cc[0]), y: y + 2 * (qw * c[1] + cc[1]), z: z + 2 * (qw * c[2] + cc[2]) };
 }
 
-export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboard }) {
+export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboard, metres = null }) {
   const T = TUNING.shuttle, [mx, low, mz] = shuttle.middle, [w, , d] = shuttle.size;
   const node = new BABYLON.TransformNode('shuttle', scene), inner = new BABYLON.TransformNode('shuttle-model', scene);
   inner.parent = node;
@@ -105,7 +105,7 @@ export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboa
       node.position.y = pad.y + T.up * ease;
       node.rotation.y = T.parked + (T.nose - T.parked) * ease; // (its nose round to ahead, the way the stick flies it)
       if (k < 1) return;
-      node.parent = null; // (from now it stays where it is, and the big ship goes with the planet; till now that one had not moved)
+      node.parent = metres; // (from now it stays where it is, and the big ship goes with the planet; till now that one had not moved)
       flight.carry(fleet);
       state = 'flying';
     },

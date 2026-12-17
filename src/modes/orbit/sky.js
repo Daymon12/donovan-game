@@ -49,17 +49,19 @@ void main() {
   gl_FragColor = vec4(0.30, 0.66, 1.0, haze);
 }`;
 
-// The air, round a planet of this radius in the middle given. (Nothing where there is no card to draw it, as in the tests.)
-export function addAir(scene, middle, radius, camera) {
+// The air, round a planet of this radius in the middle given (in metres; the card sees it in the site's units: toWorld, k).
+// (Nothing where there is no card to draw it, as in the tests.)
+export function addAir(scene, middle, radius, camera, toWorld = ([x, y, z]) => ({ x, y, z }), k = 1) {
   if (!BABYLON.ShaderMaterial) return null;
   const root = modelRoot('orbit-air', scene);
   root.position.set(...middle);
   const ball = BABYLON.MeshBuilder.CreateSphere('orbit-air', { diameter: (radius + TUNING.air) * 2.004, segments: 48 }, scene);
   const paint = new BABYLON.ShaderMaterial('orbit-air', scene, { vertexSource: VERTEX, fragmentSource: FRAGMENT },
     { attributes: ['position'], uniforms: ['world', 'worldViewProjection', 'eye', 'middle', 'land', 'air'], needAlphaBlending: true });
-  paint.setVector3('middle', new BABYLON.Vector3(...middle));
-  paint.setFloat('land', radius);
-  paint.setFloat('air', TUNING.air);
+  const mid = toWorld(middle);
+  paint.setVector3('middle', new BABYLON.Vector3(mid.x, mid.y, mid.z));
+  paint.setFloat('land', radius / k);
+  paint.setFloat('air', TUNING.air / k);
   paint.onBindObservable.add(() => paint.setVector3('eye', camera.globalPosition));
   paint.disableDepthWrite = true;
   Object.assign(ball, { material: paint, parent: root, isPickable: false });

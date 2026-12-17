@@ -8,10 +8,11 @@ const m = v => Math.round(v * BIG * 1000) / 1000;
 export const TUNING = Object.freeze({
   // The view: where it looks from (as the owner's camera in Blender), and how near and far a pinch may go.
   // It looks at the player (chest: how high on him) from near by, and at target, the ship with its grid, from whole and farther.
+  // On foot the site's own camera follows him from there (S592), at distance, between near and far.
   // chase: where it looks from while he flies the ship: behind it (S543). fits: the grid it shows whole from there, and how much
   // farther back each square more, across or deep, takes it. (farther than far would show past the belt of the planet in the file)
   view: { alpha: -2.056, beta: 1.12, distance: 20, near: 4, far: 75, target: [m(-0.6), 0, m(-5)], whole: 58, chest: 0.9, fov: 0.895,
-    chase: { alpha: Math.PI, beta: 1.2 }, ease: 0.01, fits: { across: 14, deep: 8, wide: m(1.1), long: m(2.4) } },
+    chase: { alpha: Math.PI, beta: 1.2 }, ease: 0.01, fits: { across: 14, deep: 8, wide: m(1.1), long: m(2.4) }, sees: 2000 },
   // (ms for one time round the planet: at the ship's top speed, and adrift, with its engines at rest: only just seen to move)
   lap: 200000, drift: 5000000,
   // Flying it (flight.js): turn, how fast it swings round at most (radians a ms); fullTurn, how far the stick from straight ahead
@@ -48,5 +49,6 @@ export const TUNING = Object.freeze({
   land: { ease: 0.014, hold: 300, faint: 0.6, every: 0.1, earth: '#54391f' },
   // (their glow breathes, a slow swell and a small quick one; at rest it is this bright, flown hard, all of it)
   engines: { slow: 2600, fast: 900, deep: 0.1, flicker: 0.04, rest: 0.85 },
+  site: { minX: -563, maxX: 563, minZ: -225, maxZ: 210 }, // (the ship's floors, in the site's units: where its layout may put things, S592)
   perFrame: 4, // (parts made each frame while it loads, so it never freezes)
 });

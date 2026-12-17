@@ -1,18 +1,21 @@
 // The land on the projector (S527): always one to one with him, at life size (S590: no scaling it; a pinch on it is the view's), and a
 // drag slides it about. It never leaves the square: what is past the edge is not drawn, and the cut sides are closed with earth up to
 // the ground there. The square is any size (S528): the root is the middle of its back edge, and the land reaches from there away from
-// the ship. createLand(scene, root, header, table, locked()) gives { add(part), handle(gesture) (true when it was the land's),
-// open(half, deep), node, sides, half, life, update(dtMs), and for the hologram middle(), slide(dx, dz), groundAt(x, z) }.
+// the ship. createLand(scene, root, header, table, locked(), toWorld) (toWorld: a spot in metres as the scene has it, S592) gives
+// { add(part), handle(gesture) (true when it was the land's), open(half, deep), node, sides, half, life, update(dtMs), and for the
+// hologram middle(), slide(dx, dz), groundAt(x, z) }.
 import { createPainter } from '../../kit/packed.js';
 import { plain } from '../../kit/paint.js';
 import { TUNING } from './tuning.js';
 
 const within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-// Nothing is drawn past the square's four edges, or under the grid. (Nothing to do where there is no card, as in the tests.)
-function keepInside(materials, { x, y, z }, { w, d }) {
+// Nothing is drawn past the square's four edges, or under the grid (the planes are the scene's: toWorld). (Nothing to do where there
+// is no card, as in the tests.)
+function keepInside(materials, { x, y, z }, { w, d }, toWorld) {
   if (!BABYLON.Plane) return;
-  const planes = [[1, 0, 0, -x - w], [-1, 0, 0, x - w], [0, 0, 1, -z], [0, 0, -1, z - d], [0, -1, 0, y]].map(p => new BABYLON.Plane(...p));
+  const lo = toWorld({ x: x - w, y, z: z - d }), hi = toWorld({ x: x + w, y, z });
+  const planes = [[1, 0, 0, -hi.x], [-1, 0, 0, lo.x], [0, 0, 1, -hi.z], [0, 0, -1, lo.z], [0, -1, 0, lo.y]].map(p => new BABYLON.Plane(...p));
   for (const m of materials) ['clipPlane', 'clipPlane2', 'clipPlane3', 'clipPlane4', 'clipPlane5'].forEach((name, i) => { m[name] = planes[i]; });
 }
 
@@ -26,7 +29,7 @@ function groundHeight({ cols, step, unit, heights }, [w, d], x, z) {
   return ((four[0] * (1 - fx) + four[1] * fx) * (1 - fz) + (four[2] * (1 - fx) + four[3] * fx) * fz) * unit;
 }
 
-export function createLand(scene, root, { half, life, ground }, table, locked = () => false) {
+export function createLand(scene, root, { half, life, ground }, table, locked = () => false, toWorld = p => p) {
   const T = TUNING.land, [w, d] = half, square = { w: 1, d: 1 }, // (square: half its width, and its depth)
     painter = createPainter(scene), node = new BABYLON.TransformNode('land', scene);
   const now = { k: life, x: 0, z: 0 }, want = { ...now };
@@ -108,7 +111,7 @@ export function createLand(scene, root, { half, life, ground }, table, locked = 
       Object.assign(square, { w: wide, d: deep });
       touch.scaling.set(wide * 2, 1, deep);
       touch.position.set(0, 0.08, -deep / 2);
-      keepInside([lit, glass], root.position, square);
+      keepInside([lit, glass], root.position, square, toWorld);
       keepOver();
       put();
     },

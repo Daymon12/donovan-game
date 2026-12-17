@@ -12,6 +12,11 @@
 //   (placed.js: chicken planet's barn and what it builds, S309); bench: what else the dock's workbench builds there (the barn, S325);
 //   vehicleRoom(x, z, heading, box): whether the jeep's body has room there among a planet's trees (S337); reach: { minX, maxX,
 //   minZ, maxZ }, how far one can go when it is more than the layout's bounds (the station's lab, S454).
+// A site that is not a flat floor with a dock (the big ship in orbit, S592) gives its own: blockers(), its floors and walls in place of
+// the room's; hangar: false, no white ship, scaffold or dock (the ship is still there, out of sight, for what asks for it); start
+// { x, z }, where he stands at first; camera, its own distances; firstGesture(g), its own gestures first (true when taken);
+// mover(base), the thumbstick's mover wrapped (sat in a chair, it flies). s.groundTap(target), when a place sets it, takes a tap on the
+// ground first (true when taken), and s.seated keeps his walker still.
 // Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
 // a place with enemies sets s.enemies() for the turret to shoot.
 import { makePerson } from '../person.js';
@@ -69,7 +74,7 @@ import { createShipTurret } from '../ship-turret.js';
 import { weaponsOf } from '../../core/docks.js';
 import { TUNING } from './tuning.js';
 
-function buildGround(scene, game, { ground, site }) {
+function buildGround(scene, game, { ground, site, hangar = true, start = TUNING.start }) {
   const { lists, save } = game, station = homeOf(save);
   let ship = null; // (built below: the layout asks how long it is)
   const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 },
@@ -79,11 +84,12 @@ function buildGround(scene, game, { ground, site }) {
   ship = usable(save.shipParts || []) ? buildShip(scene, save.shipParts, { cell: TUNING.ship.cell })
     : buildHangarShip(scene, { cell: TUNING.ship.cell, drop: TUNING.ship.y + BAY.hinge * TUNING.ship.cell / 40 });
   ship.position.y = TUNING.ship.y;
+  if (!hangar) ship.setEnabled(false);
   // A saved spot the ship no longer fits (it grew, S137): it goes back to its own place rather than half out of the room.
   if (station.layout?.ship && !layout.fits('ship', layout.get('ship'))) delete station.layout.ship;
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
-  player.position.set(TUNING.start.x, 0, TUNING.start.z);
+  player.position.set(start.x, 0, start.z);
   const pen = createPen(scene, save.chickens, { layout });
   pen.sync(station.pen, layout.shipFront()); // they walk home from the ship (S6)
   ship.bay.set(true, true); // (the bin starts open: a new player sees the circles)
@@ -131,11 +137,12 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
-  const s = buildGround(scene, game, { ground, site });
+  const s = buildGround(scene, game, { ground, site, hangar: options.hangar !== false, start: options.start });
   Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null, benchBuilds: options.bench ?? [] });
   s.vehicleRoom = options.vehicleRoom ?? null;
-  const starter = s.ship.parts.length === 0;
-  s.blockers = stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids, options.reach);
+  const starter = s.ship.parts.length === 0 && options.hangar !== false;
+  s.blockers = options.blockers?.() ?? stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, starter, solids, options.reach);
+  s.player.position.y = s.blockers.floorAt(s.player.position.x, s.player.position.z, 0);
   if (starter) addShuttleCollision(s.blockers, s);
   s.scaffold = starter ? buildScaffold(scene, s) : null;
   s.ladders = s.scaffold ? [s.scaffold.ladder.ladder] : []; // (a place's add-ons may add their own: the lab's, S454)
@@ -146,7 +153,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // (aboard, the camera rises with the ship as it flies up, S176; on foot or driving, with him: up a hill or on his jetpack, he
   // stays in the middle, owner 2026-12-14)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y);
-  const tuning = { ...CAMERA, ...TUNING.camera };
+  const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
   const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
   const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, frame: () => heldPoint(s) }); // (S475)
   if (ui && options.origin && game.travel) {
@@ -155,7 +162,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const actions = stationTaps(scene, game, s, walker, { ui, canvas });
   // The bottom-left thumbstick (S382) walks him (his jetpack is its own pad now, S468), or drives what he is in and boosts it; it
   // claims its finger before the gestures see it.
-  const mover = stickMover(s, walker);
+  const mover = (options.mover ?? (base => base))(stickMover(s, walker));
   s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
     canFly: () => !!(s.jeepKit?.driving || ridden(s)) });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
@@ -176,7 +183,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const jk = s.jeepKit;
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim, from: () => jk.jeep.position });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
-  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
+  const first = options.firstGesture ?? (() => false);
+  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => first(g) || actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
   actions.pinch(g => (g.strip && s.hands && !s.hands.stripZooms() ? s.flight.raise(g.scale) : follow.zoom(g.scale)));
@@ -189,7 +197,7 @@ export function updateSite(s, follow, dtMs) {
   s.actions?.touch.update(dtMs);
   s.stick?.update();
   s.gunStick?.update();
-  if (!s.aboard && !s.exiting) s.walker.update(dtMs);
+  if (!s.aboard && !s.exiting && !s.seated) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);
   s.hands?.update(dtMs);
   s.restSticks?.();
@@ -219,7 +227,7 @@ export function updateSite(s, follow, dtMs) {
   s.scaffold?.update();
   s.fences?.update(dtMs); // (gates swing open for him, S260)
   s.standing?.lift();
-  follow.reach(s.aboard ? TUNING.camera.flying : TUNING.camera.farthest);
+  follow.reach(s.aboard ? s.camera.flying : s.camera.farthest);
   if (s.ship.pilot) { // (he sits in the cockpit while he is aboard, in his own jacket, S174)
     s.ship.pilot.setEnabled(!!s.aboard);
     s.ship.pilot.jacket.diffuseColor = s.player.jacket.diffuseColor;

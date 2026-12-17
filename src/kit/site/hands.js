@@ -10,7 +10,6 @@ import { areaOf, stickModeOf, setStickMode, opacityOf } from '../controls/areas.
 import { attachStick, attachKeys, createGunStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
 import { createJeepGun, GUN } from '../jeep-gun.js';
 import { ridden } from './ridden.js';
-import { TUNING } from './tuning.js';
 
 const GROUPS = Object.freeze({ foot: '🧑‍🚀', vehicle: '🚙', ship: '🚀' }); // (the emblem for each way he goes, S471)
 // Where each starts before it was ever zoomed (on foot the place's own start; a vehicle and the ship a little and far farther out).
@@ -44,9 +43,9 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const zooms = () => ((save.controls ??= {}).zooms ??= {});
   const keepZoom = () => {
     if (!follow?.use) return;
-    follow.reach(s.aboard ? TUNING.camera.flying : TUNING.camera.farthest);
+    follow.reach(s.aboard ? s.camera.flying : s.camera.farthest); // (the site's own distances: the big ship's, S592)
     const g = group();
-    follow.use(g, zooms(), TUNING.camera.distance * (START[g] ?? 1));
+    follow.use(g, zooms(), s.camera.distance * (START[g] ?? 1));
   };
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) {

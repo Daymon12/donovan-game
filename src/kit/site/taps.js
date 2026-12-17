@@ -203,7 +203,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const { floorTap, putLeaderDown } = addCarryTaps({ on, save, s, walker, done, walk });
   // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
-  on('ground', { tap: target => !scaffoldControls?.nearLadderTap(target) && floorTap(target.point) });
+  on('ground', { tap: target => s.groundTap?.(target) || (!scaffoldControls?.nearLadderTap(target) && floorTap(target.point)) }); // (a place's own first)
   on('pen', {
     tap: ({ point }) => walk(point),
     hold: ({ gesture }) => lifting('pen')({ gesture }), // (a long press on the pen's fence or floor lifts the pen, S122)

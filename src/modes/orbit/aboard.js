@@ -1,23 +1,30 @@
-// The player on board the big ship (S534): he walks, climbs and jets about it as everywhere (kit/walker.js), at his own size. Where he
-// can go is a map of squares read from the model (tools/blender/export-orbit.py): the lower rooms, the top deck with the bridge, the
-// helipad, and the roof; and, while the projector is open, its nubs and the blue grid, which he can walk on. Off an edge he falls, and
-// is back where he started (S514). The walker thinks in the kit's units: a node of that size holds him, its ground far under the ship.
-// createAboard(scene, { decks, edge, grid }, parts) gives { player, walker, place(), put(point), walkTo(point), steer(point), follow(point), slide(dx, dz),
-// sit(), seated,
-// floorAt(x, z, y), update(dtMs) };
-// parts: { projector, grid, jacket, underfoot(x, z) } as this place makes them (underfoot: how high the ground is there, or null for the grid).
-import { HEIGHT, makePerson } from '../../kit/person.js';
-import { GAIT } from '../../kit/gait.js';
+// The player on board the big ship (S534), now a landing site (S592): the site's own player and walker (kit/site/site.js) walk, climb
+// and jet about it as everywhere, at his own size. Where he can go is a map of squares read from the model (tools/blender/export-orbit.py):
+// the lower rooms, the top deck with the bridge, the helipad, and the roof; and, while the projector is open, its nubs and the blue grid,
+// which he can walk on. There is no ground under the ship: off an edge he falls, and is back where he started (S514).
+// The site is in the kit's units, and everything in metres hangs from a node that scale makes big (K: metres in one of the kit's units),
+// its lowest floor (base) at the site's 0. createDecks(header, parts) gives { blockers, ladder, squares, base, start, toWorld(p), toMetres(p) }
+// for the site; parts: { projector, grid, underfoot(x, z) } as this place makes them (underfoot: how high the ground is there, or null).
+// createAboard(decks, s) then gives { player, walker, place(), put(point), walkTo(point), steer(point), sit(), seated, floorAt(x, z, y),
+// update(dtMs) } over the site's s.
+import { HEIGHT } from '../../kit/person.js';
 import { STEP, createBlockers } from '../../kit/collide.js';
-import { createWalker } from '../../kit/walker.js';
 import { createSquares } from './squares.js';
 import { TUNING } from './tuning.js';
 
-const K = TUNING.aboard.tall / HEIGHT; // (metres to one of the kit's units)
+export const K = TUNING.aboard.tall / HEIGHT; // (metres in one of the kit's units)
+export const FALL = -TUNING.aboard.drop / K; // (how far down he falls, off the ship, before he is put back)
 
-// The floors, walls and ceilings for the walker, in its own units (base: how high its ground is, in metres).
+// The lowest of the lower rooms' floors, in metres.
+export function baseOf(decks) {
+  let low = Infinity;
+  for (const v of decks.lower) if (v !== decks.none && v < decks.solid / 2) low = Math.min(low, v / 1000);
+  return low;
+}
+
+// The floors, walls and ceilings for the walker, in its own units (base: where its 0 is, in metres).
 function buildDecks(decks, squares, base, { projector, grid, edge, underfoot }) {
-  const blockers = createBlockers(), A = TUNING.aboard;
+  const blockers = createBlockers(null, { ground: FALL }), A = TUNING.aboard;
   const up = y => (y - base) / K, square = (level, x, z) => squares.at(level, x * K, z * K);
   for (const level of ['lower', 'upper']) {
     const top = (x, z) => up(square(level, x, z).y);
@@ -48,36 +55,36 @@ function buildDecks(decks, squares, base, { projector, grid, edge, underfoot }) 
   return blockers;
 }
 
-export function createAboard(scene, { decks, edge }, { projector, grid, jacket, underfoot }) {
-  const A = TUNING.aboard, l = decks.ladder, base = l.low - A.drop, at = z => ({ x: l.x / K, z: z / K });
-  const root = new BABYLON.TransformNode('aboard', scene);
-  root.position.y = base;
-  root.scaling.setAll(K);
-  const player = makePerson(scene, { jacket });
-  player.parent = root;
-  if (player.explorer) player.explorer.state.greeted = true; // (no wave: the ship is what there is to see)
-  let catches = true; // (the ladder takes him when he runs into it, but not on his way to somewhere else by a tap)
-  const ladder = { at: at(l.at), base: at(l.foot), edge: at(l.edge), top: at(l.off), bottom: at(l.away), low: (l.low - base) / K,
-    height: (l.high - base) / K, r: A.ladder / K, face: 0, available: () => catches };
+export function createDecks({ decks, edge }, { projector, grid, underfoot }) {
+  const A = TUNING.aboard, l = decks.ladder, base = baseOf(decks), at = z => ({ x: l.x / K, z: z / K });
   const squares = createSquares(decks), blockers = buildDecks(decks, squares, base, { projector, grid, edge, underfoot });
-  const walker = createWalker(player, { tuning: GAIT, blockers, ladders: [ladder] });
+  const ladder = { at: at(l.at), base: at(l.foot), edge: at(l.edge), top: at(l.off), bottom: at(l.away), low: (l.low - base) / K,
+    height: (l.high - base) / K, r: A.ladder / K, face: 0, catches: true };
+  ladder.available = () => ladder.catches; // (it takes him when he runs into it, but not on his way to somewhere else by a tap)
+  const toWorld = ({ x, y, z }) => ({ x: x / K, y: (y - base) / K, z: z / K });
+  const toMetres = ({ x, y, z }) => ({ x: x * K, y: base + y * K, z: z * K });
+  return { blockers, ladder, squares, base, toWorld, toMetres, decks, start: toWorld({ x: A.start[0], y: A.start[1], z: A.start[2] }) };
+}
+
+export function createAboard({ decks, ladder, squares, base, blockers, toMetres, start }, s) {
+  const A = TUNING.aboard, l = decks.ladder, { player, walker } = s;
+  if (player.explorer) player.explorer.state.greeted = true; // (no wave: the ship is what there is to see)
   const home = () => {
     walker.stop();
     walker.jetpack(false);
-    const [x, y, z] = A.start;
-    player.position.set(x / K, (y - base) / K, z / K);
+    player.position.set(start.x, start.y + 1, start.z);
     player.position.y = blockers.floorAt(player.position.x, player.position.z, player.position.y);
   };
   home();
-  let after = null, seated = false; // (where he goes once he is off the ladder; in the captain's chair)
+  let after = null, was = false; // (where he goes once he is off the ladder; was he climbing, last frame)
+  const seat = on => { s.seated = on; player.seated = on; };
   const stand = () => {
     const c = decks.chair;
-    seated = false;
-    player.seated = false;
+    seat(false);
     player.position.set((c.x0 - A.behind) / K, (c.y0 - base) / K, (c.z0 + c.z1) / 2 / K);
     player.position.y = blockers.floorAt(player.position.x, player.position.z, player.position.y + 1);
   };
-  const place = () => ({ x: player.position.x * K, y: base + player.position.y * K, z: player.position.z * K });
+  const place = () => toMetres(player.position);
   const isUp = y => y > (l.low + l.high) / 2;
   // The way there round what stands on his floor (out on the grid, straight).
   const go = (to, arrive = null) => {
@@ -85,23 +92,23 @@ export function createAboard(scene, { decks, edge }, { projector, grid, jacket, 
     if (out(p)) way.push(to);
     else if (out(to)) way.push(...(squares.way(level, p, { x: to.x, z: A.front + 0.15 }) ?? []), to);
     else way.push(...(squares.way(level, p, to) ?? [to]));
-    catches = false;
+    ladder.catches = false;
     const spots = way.map(({ x, z }) => ({ x: x / K, z: z / K }));
     walker.goTo(spots.pop(), arrive, spots);
   };
+  seat(false);
   return {
-    player, walker, place, root,
+    player, walker, place,
     floorAt: (x, z, y) => base + blockers.floorAt(x / K, z / K, (y - base) / K) * K,
     get seated() {
-      return seated;
+      return !!s.seated;
     },
     // Into the captain's chair (S535): he walks round behind it, and sits facing the console.
     sit() {
       const c = decks.chair, x = (c.x0 + c.x1) / 2, z = (c.z0 + c.z1) / 2;
       this.walkTo({ x: c.x0 - A.behind, y: c.y0, z }, () => {
-        seated = true;
+        seat(true);
         walker.stop();
-        player.seated = true;
         player.position.set(x / K, (c.y0 + A.seat - base) / K, z / K);
         player.rotation.y = Math.PI / 2;
       });
@@ -109,7 +116,7 @@ export function createAboard(scene, { decks, edge }, { projector, grid, jacket, 
     // A tap: he goes there, by the ladder when it is on the other floor (getting up first, if he sits). (point: in metres;
     // arrive(): what he does there)
     walkTo(point, arrive = null) {
-      if (seated) stand();
+      if (s.seated) stand();
       const rung = Math.abs(point.x - l.x) < A.ladder && Math.abs(point.z - l.at) < A.ladder, high = isUp(place().y);
       after = null;
       if (walker.climbing) { after = rung ? null : { point, arrive }; return walker.climbWay(rung || isUp(point.y) ? 1 : -1); }
@@ -127,24 +134,18 @@ export function createAboard(scene, { decks, edge }, { projector, grid, jacket, 
     slide(dx, dz) {
       walker.shift(dx / K, dz / K);
     },
-    // A drag on the floor (S543): he goes after the finger, as the thumbstick takes him. (point: in metres)
-    follow(point) {
-      this.steer({ x: point.x / K, z: point.z / K });
-    },
-    // The thumbstick's way (in the walker's units): into the ladder, he climbs it, and on it
-    // in is up and out is down.
+    // The thumbstick's way (in the walker's units): into the ladder, he climbs it, and on it in is up and out is down.
     steer(point) {
-      catches = true;
+      ladder.catches = true;
       after = null;
       if (walker.climbing) walker.climbWay(point.z >= player.position.z ? 1 : -1);
       else walker.goTo(point);
     },
-    update(dtMs) {
-      const climbing = walker.climbing;
-      if (!seated) walker.update(dtMs);
-      if (climbing && !walker.climbing && after) { go(after.point, after.arrive); after = null; }
-      if (player.position.y <= 1) home(); // (he fell off)
-      player.explorer?.update(dtMs);
+    // (the site's walker has moved him this frame)
+    update() {
+      if (was && !walker.climbing && after) { go(after.point, after.arrive); after = null; }
+      was = walker.climbing;
+      if (player.position.y <= FALL + 1) home(); // (he fell off)
     },
   };
 }

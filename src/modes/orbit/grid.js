@@ -12,15 +12,16 @@ import { TUNING } from './tuning.js';
 
 const within = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 
-export function createTable(scene, height) {
+export function createTable(scene, height, { parent = null, toMetres = p => p } = {}) {
   const plane = BABYLON.MeshBuilder.CreateGround('orbit-table', { width: 160, height: 160 }, scene);
+  plane.parent = parent; // (in metres, under the node that makes them the site's size: toMetres gives a spot on it back in metres)
   plane.position.y = height;
   plane.visibility = 0;
   plane.isPickable = false; // (only asked for by name)
   return {
     at({ x, y }) {
       const hit = scene.pick(x, y, mesh => mesh === plane);
-      return hit?.hit ? hit.pickedPoint : null;
+      return hit?.hit ? toMetres(hit.pickedPoint) : null;
     },
   };
 }
