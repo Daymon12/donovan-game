@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S614, Q12, G35 (ids are never reused).
+#   - Next ids: S616, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1911,21 +1911,13 @@ ideas:
     status: raw
     note: "The big ship's roof helipad gets bigger; till then the small ship is drawn 7.72 m across so it fits with its back door down (S606)"
 
-  - id: S611
-    said: "also when you are done create a scene in the untitled blender file that has the main ship, small ship, and all the vehicles. This will be scale reference for now on. If we make a model it will be in this scene for now on. the other scenes can be references for doing animations or locations on the planet. But this scene will always be the scale ... have the character as well."
-    date: 2026-12-17
-    area: kit
-    kind: feature
-    status: raw
-    note: "A scale scene in blender/untitled.blend: the big ship, the small blue ship, every vehicle and the character, each at the game's size; every new model is made in it; the other scenes are references for animation or places on the planet"
-
   - id: S612
     said: "i dont want something deciding what size the utv is? if that is a must. have everything scaled to the person"
     date: 2026-12-18
     area: kit
     kind: feature
     status: raw
-    note: "The person sets every size: each vehicle, ship and building is so many times his height, never fitted to a bay, a door or a parking place. The UTV is (2.53 times his height); the rest to check against him, in the scale scene (S611)"
+    note: "The person sets every size: each vehicle, ship and building is so many times his height, never fitted to a bay, a door or a parking place. The UTV is (2.53 times his height); the rest to check against him, in the scene 'Assets | game size'"
 
   - id: S613
     said: "the trailer is for the tractor for now on. so the utv and trailer arent relivant."
@@ -1934,6 +1926,14 @@ ideas:
     kind: change
     status: raw
     note: "The trailer hitches to the tractor, not to the UTV: the UTV never tows, and rides in the small ship's hold by itself (kit/site/trailer.js, tractor.js, jeep-flock.js, loading.js)"
+
+  - id: S614
+    said: "ok so if i adjust the size in the blender file you can adjust it into the game to match it?"
+    date: 2026-12-18
+    area: kit
+    kind: feature
+    status: raw
+    note: "The owner scales a thing in the scene 'Assets | game size' (its '<name> | game size' handle) and says so; Claude reads its new size there and changes the game to match. The person stays 1.65 m. Read the sizes before build-scale-scene.py is run again: it puts the game's sizes back"
 
 questions:
   - id: Q2
