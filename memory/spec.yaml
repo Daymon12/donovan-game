@@ -1922,6 +1922,30 @@ ideas:
     questions: "How far from the ship may the board go?"
     note: "Changes S593 (the lock on the hand) and S528 (the hand resizing the board)"
 
+  - id: S606
+    said: "yeah scaling is a problem. i like the size of the utv that the charcter is next to now. make the ship larger to fit it the way it is. the ship needs a little tweaking anyhow. the  small ship needs to fit up there with the hull back door open. so make the utv that is bigger the correct scale for the utv and scale the small ship enough to fit it in"
+    date: 2026-12-17
+    area: kit
+    kind: change
+    status: raw
+    note: "The UTV at its true size (as in the big ship's right room, 4.66 m long beside the 1.65 m kid); the small ship grown to fit it in its hold, and still fitting on the big ship's upper deck with its back door open. Replaces the fit-to-the-old-jeep scaling of S597. Owner 2026-12-17: the small ship meant is the blue one on the helipad"
+
+  - id: S607
+    said: "the grey ship wont be used anymore. its only the blue one in the game for now on."
+    date: 2026-12-17
+    area: kit
+    kind: remove
+    status: raw
+    note: "The grey starter ship (kit/ship/hangar.js, the dock ship at the station and the farm, that the UTV drives into) leaves the game; the blue small ship from the big ship's helipad is the only small ship. Owner, same day: 'is the grey ship you speak of the white one i thought that was deleted' (it is the white one)"
+
+  - id: S608
+    said: "the utv used to be a jeep. so the driving into it was just the code that the jeep used to have. the new blue ship needs to be able to drive into the back just like the jeep used to with the white one."
+    date: 2026-12-17
+    area: kit
+    kind: change
+    status: raw
+    note: "The UTV drives up the blue small ship's back ramp into its hold, as the jeep drove into the white ship (kit/site/jeep-park.js, loading.js), with S607"
+
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
