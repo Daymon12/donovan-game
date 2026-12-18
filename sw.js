@@ -122,7 +122,6 @@ const FILES = [
   'src/kit/site/stand.js',
   'src/kit/site/storage.js',
   'src/kit/site/taps.js',
-  'src/kit/site/targets.js',
   'src/kit/site/terrain-ground.js',
   'src/kit/site/terrain.js',
   'src/kit/site/touch.js',

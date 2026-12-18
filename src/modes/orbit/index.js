@@ -113,8 +113,8 @@ function board(world, s, decks) {
     hangar: false, blockers: () => decks.blockers, start: decks.start, camera, firstGesture: g => s.first(g), mover }));
   Object.assign(s.follow.camera, { fov: V.fov, maxZ: V.sees / K });
   s.site.ladders.push(decks.ladder);
-  s.site.heightAt = decks.heightAt; // (what stands on the lower rooms' floors: crates, targets, vehicles, chickens)
-  s.site.standing.sources.push(() => s.site.cargo.nodes(), () => s.site.targets.nodes());
+  s.site.heightAt = decks.heightAt; // (what stands on the lower rooms' floors: crates, vehicles, chickens)
+  s.site.standing.sources.push(() => s.site.cargo.nodes());
   s.aboard = createAboard(decks, s.site);
   s.aboard.player.setEnabled(false); // (till the ship is all there)
   s.hologram = createHologram({ aboard: s.aboard, land: s.land });

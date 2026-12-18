@@ -1,6 +1,6 @@
 // What his hands do on a landing site (S465, S466, S468): the jetpack pad lights the jetpack while held (the left thumbstick only
 // walks now); the probe and gun pads choose what the right thumbstick does (kept in the save): probe, the scanner and the Force; gun,
-// it aims and fires his blaster at the practice targets and the enemies (the jeep's gun, kit/jeep-gun.js, with him as the turret: he
+// it aims and fires his blaster at the enemies (the jeep's gun, kit/jeep-gun.js, with him as the turret: he
 // turns to aim). The zoom bar shows how far in the view is. The zoom is kept apart on foot, in a vehicle and in the ship (S471), the
 // bar's emblem saying which; in the ship the zoom strip sets the height it flies at, until a tap on the emblem makes it zoom (and
 // another makes it the height again, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives
@@ -25,7 +25,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   // (not sat in a chair, nor gone inside another ship: the big ship's, S592)
   const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
-  const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => [...(s.targets?.list?.() ?? []), ...(s.enemies?.() ?? [])],
+  const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => s.enemies?.() ?? [],
     muzzle: () => player.explorer?.muzzle?.(), onFire: () => player.explorer?.shot?.() }); // (from his wrist, once his arm is up)
   const gunStick = createGunStick(gun, { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
     ready: () => stickModeOf(save) === 'gun' && onFoot() && !s.force?.active });

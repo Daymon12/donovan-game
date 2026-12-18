@@ -21,7 +21,6 @@ import { addJeepTaps } from './jeep.js';
 import { addTractorTaps } from './tractor.js';
 import { addCruiserTaps } from './cruiser.js';
 import { ridden } from './ridden.js';
-import { addTargetTaps } from './targets.js';
 import { addChopping } from './chop.js';
 import { addBuildTaps } from './workbench.js';
 import { flyingPilot } from './flight.js';
@@ -85,7 +84,7 @@ function nearThings(s, point) {
   const parking = !s.jeepKit.driving && s.parkingPads.at(point);
   if (parking) return [parking];
   const cargo = s.cargo.nodes().filter(n => n.kind && n.kind !== 'held');
-  return [...s.pen.nodes(), ...s.followers.nodes(), ...s.targets.nodes(), ...cargo];
+  return [...s.pen.nodes(), ...s.followers.nodes(), ...cargo];
 }
 
 const floorPoint = (scene, x, y) => {
@@ -189,7 +188,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
         const where = ['square', 'station'].find(id => s.layout.inJeepSquare(target.point, 0, id));
         if (where) return s.jeepKit.park.parkJeep(where);
       }
-      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'target', 'trailer', 'trailer-box', 'parking-pad'].includes(kind);
+      const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'trailer', 'trailer-box', 'parking-pad'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
       const dock = kind === 'scaffold' || kind === 'ladder';
       if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
@@ -248,7 +247,6 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   });
   addShipTaps({ actions, on, s, force, floorTap });
   for (const add of [addJeepTaps, addTractorTaps, addCruiserTaps]) add({ s, walker, on, force });
-  addTargetTaps({ s, on, walk });
   s.chop = addChopping({ scene, s, game, walker, on, trees: s.trees, rocks: s.rocks });
   addBuildTaps({ s, on, go, force });
   on('door', { tap: ({ node }) => !s.jeepKit.driving && s.doors.open(node) }); // (it opens from anywhere: testing, S208)

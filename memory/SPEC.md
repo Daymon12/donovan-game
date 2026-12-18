@@ -88,7 +88,7 @@ group is always said to the owner first.
 | zombie | enemy | + hit points, flashes when hit, bursts, comes out of the ground or trees, chases, saved where it stands | normal, fast, medium boss, big boss |
 
 **Touchable things with no group yet:** crate, ship slot, trailer box, loose item, held item, cockpit, ramp, ladder,
-door, parking pad, practice target, workbench, pail, bench tool, blueprint, job choice, backpack ring, ship rings, the
+door, parking pad, workbench, pail, bench tool, blueprint, job choice, backpack ring, ship rings, the
 player, space destinations. *(Giving these groups is the next clean-up; see section 12.)*
 
 ## 6. Controls
@@ -197,7 +197,6 @@ Touching a thing makes it glow.
 - Parking spaces for the jeep, the trailer, the tractor and the cruiser; a vehicle stays wherever it was left, across trips and reloads.
 - Doors on the back wall: one to chicken planet, one to the big ship in orbit, one to update the game and one to the controls.
 - The controls door opens the control areas over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
-- Practice targets the jeep's chicken gunner can shoot; they come back after a while.
 - Things are kept in storages built at the workbench; a few crates can also sit loose on the floor.
 
 ### The ship
@@ -252,7 +251,7 @@ Touching a thing makes it glow.
 - Chickens have no jetpacks. The player never picks up or carries a chicken: every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
 - A save that still has a chicken in his hands puts it back: the jeep's own to the jeep, any other into the station's pen while it has room, else onto the station floor.
 - A rank-5 chicken leads up to five young hens on foot or behind the jeep, and can take the jeep's wheel.
-- The jeep's chicken gunner shoots the nearest target, or the one you tap; it follows you if you walk away and hops back on when you return.
+- The jeep's chicken gunner shoots the nearest enemy; it follows you if you walk away and hops back on when you return.
 - While he drives with the chicken on the gun, a finger in the bottom-right corner brings up a stick that takes the gun over: a push points the turret that way and it fires; letting go hands it back and the chicken shoots by itself again. The arrow keys do the same on a PC.
 
 ## 8. Story and planets still to come

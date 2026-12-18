@@ -3,8 +3,7 @@
 // in view in front of it (tap a slot to take out a crate, S52; crates are set down on the floor or kept in storages, S250; the pen keeps
 // up to five chickens (pick one up, put it down and it walks home, S6, S35), the changing room changes their look
 // (S55) and the co-op dock waits empty with its gate sliding open as you come up (S50, S95).
-// Three practice targets stand on the floor for the jeep's chicken to shoot
-// (S189). Every move goes through core/home.js and is saved at once (home saves by itself,
+// Every move goes through core/home.js and is saved at once (home saves by itself,
 // S21). What each tap does is in kit/site/taps.js. The station's own parts: its room (room.js), the doors to the levels
 // (doors.js), the lab beside it (lab.js). Launch is shared with the farm through the landing-site kit.
 import { homeOf } from '../../core/home.js';

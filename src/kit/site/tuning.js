@@ -75,8 +75,6 @@ export const TUNING = Object.freeze({
   // dig: the fence tool's tilt as it lays one (S248); gather: how near a log or rock the bundle passes to take it in (S262).
   force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14, dig: 0.35, gather: 34 },
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
-  // Practice targets for the jeep's chicken gunner (S189): where the three stand (x, z), how wide and tall, how many hits break one,
-  // how long it stays broken before it comes back, and how long it jumps when hit.
   // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
   // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
@@ -144,5 +142,4 @@ export const TUNING = Object.freeze({
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
   // leaves swing (radians) and how fast.
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008 },
-  targets: { at: [[-170, -430], [190, -440], [620, -390]], r: 22, tall: 52, hits: 4, backMs: 8000, popMs: 160 },
 });

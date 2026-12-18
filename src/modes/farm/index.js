@@ -40,7 +40,7 @@ export default {
         };
         ({ s, follow } = createSite({ ...world, game }, { ground, origin: 'farm',
           site: { ids: ['ship'], bounds: plan.limits }, solids: woodsSolids(plan), vehicleRoom: vehicleRoom(plan), map, // (the woods, S337, S338)
-          targets: [], addOns: () => [land], hensHop: true,
+          addOns: () => [land], hensHop: true,
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid,
           placed: TUNING.placed, bench: TUNING.bench }));

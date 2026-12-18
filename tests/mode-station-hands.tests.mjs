@@ -1,6 +1,6 @@
 // Tests his hands in the station (src/kit/site/hands.js, S466, S468): the jetpack pad lights the jetpack while held, and the left
 // thumbstick pushed all the way only walks now; the probe and gun pads choose what the right thumbstick does: in gun mode it aims and
-// fires his blaster, which hits and breaks a practice target, and the scanner does not take the finger; probe mode is the scanner.
+// fires his blaster, which hits an enemy (there are no practice targets, S601), and the scanner does not take the finger; probe mode is the scanner.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
 import { run, assert, enter } from './helpers/station-world.mjs';
 import { BLASTER } from '../src/kit/site/hands.js';
@@ -27,24 +27,31 @@ run({
     assert.equal(s.walker.jetting, false, 'a full push walks him, it never lights the jetpack');
     s.stick.up();
   },
-  'the gun pad makes the right stick his blaster: it fires at a practice target and breaks it; probe gives the scanner back (S466)': () => {
+  'the gun pad makes the right stick his blaster: it fires at an enemy and hits it; probe gives the scanner back (S466)': () => {
     const { s, save, place } = enter();
     assert.ok(s.scannerStick.ready(), 'probe at first: the scanner takes the right stick');
     pad(s, 'gun').down();
     assert.equal(save.controls.stick, 'gun');
     assert.equal(s.scannerStick.ready(), false, 'not the scanner now');
     assert.ok(s.hands.gunStick.ready(), 'the blaster');
-    const target = s.targets.list()[0];
-    s.player.position.set(target.x, 0, target.z - 200);
-    for (let i = 0; i < 400 && s.targets.list().includes(target); i++) {
-      s.hands.gun.hold({ x: target.x, z: target.z });
+    let hits = 0;
+    const enemy = { x: s.player.position.x, z: s.player.position.z + 200, r: 22, kind: 'zombie', hit: () => { hits++; } };
+    s.enemies = () => [enemy];
+    for (let i = 0; i < 400 && !hits; i++) {
+      s.hands.gun.hold({ x: enemy.x, z: enemy.z });
       place.update(16);
     }
-    assert.equal(s.targets.list().includes(target), false, 'hit until it broke');
+    assert.ok(hits > 0, 'it hit the enemy');
     s.hands.gun.release();
     pad(s, 'probe').down();
     assert.equal(save.controls.stick, 'probe');
     assert.ok(s.scannerStick.ready());
+  },
+  'there are no practice targets anywhere (S601)': () => {
+    const { s, scene } = enter();
+    assert.equal(s.targets, undefined, 'no targets in the place');
+    const all = [...(scene.transformNodes ?? []), ...(scene.meshes ?? []), ...(scene.nodes ?? [])];
+    assert.equal(all.filter(n => n.kind === 'target').length, 0, 'none on the floor');
   },
   'his blaster’s rounds fly faster and are bigger than the jeep gun’s, and the gun makes his wrist device a gun (S473, S474)': () => {
     assert.ok(BLASTER.speed > GUN.speed && BLASTER.size > GUN.size);

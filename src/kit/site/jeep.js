@@ -6,8 +6,8 @@
 // swaps it to the wheel and him to the gun (S183): then a tap still drives there and a press and hold fires the gun at the finger.
 // While he is in it the camera follows the jeep (the player node travels with it, hidden) and at the wheel every tap or hold is a
 // steer. createStationJeep(scene, s, walker) gives { jeep, drive, driving, seat, switchSeat, board, leave, pilot, update }: pilot
-// is the walker as the controls should see it, steering the jeep while he drives. The chicken shoots the station's targets
-// (targets.js): the nearest, or the one he tapped (gun.focus(target), S185). Out of the jeep, the chicken follows him once he walks
+// is the walker as the controls should see it, steering the jeep while he drives. The chicken shoots the place's enemies
+// (s.enemies()): the nearest, or one focused (gun.focus(target), S185). Out of the jeep, the chicken follows him once he walks
 // off (follower.js, S186), and hops back in when he comes back or gets in.
 import { makeJeep, createDrive, createSteering, SIZE, DOORS } from '../jeep.js';
 import { clearExit } from '../collide.js';
@@ -60,7 +60,7 @@ export function createStationJeep(scene, s, walker, jacket) {
     jeep.henAt(seats.seatOf('hen'));
   };
   settle();
-  const gun = createJeepGun(scene, jeep, { targets: () => s.targets?.list() ?? [] });
+  const gun = createJeepGun(scene, jeep, { targets: () => s.enemies?.() ?? [] });
   const chickenDrives = () => driving && seats.rider('driver')?.kind === 'chicken';
   const shooting = () => driving && seat === 'gunner' && seats.shoots(); // (he is on the gun and someone drives: a hold fires)
   // He cannot walk through the jeep, and the jeep does not stop itself while he drives it.

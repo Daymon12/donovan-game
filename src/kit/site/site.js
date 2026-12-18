@@ -4,7 +4,7 @@
 // updateSite(s, follow, dtMs) runs it each frame. options:
 //   ground(layout): builds the floor and what stands on it, giving { rooms } (the station's room, or a planet's land);
 //   site: { ids, bounds } for the layout (layout.js); solids: what else blocks the way (a planet's trees and rocks);
-//   targets: where the jeep's practice targets stand; addOns(s): the place's own extras, each with update(dtMs) (the station's doors);
+//   addOns(s): the place's own extras, each with update(dtMs) (the station's doors);
 //   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216);
 //   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks and the
 //   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243); map: { points, model }, a place made in Blender, its
@@ -42,7 +42,6 @@ import { stationBlockers } from './solids.js';
 import { addShuttleCollision } from './ship-physics.js';
 import { createLayout } from './layout.js';
 import { createStationJeep } from './jeep.js';
-import { createTargets } from './targets.js';
 import { createFollowers, jeepHen } from './follower.js';
 import { createFlock } from './flock.js';
 import { createJeepFlock } from './jeep-flock.js';
@@ -97,9 +96,8 @@ function buildGround(scene, game, { ground, site, hangar = true, start = TUNING.
   return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
 }
 
-function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
+function addParts(scene, game, s, walker, { hensHop, placed }) {
   s.walker = walker; // (the landing sends him along the scaffold, loading.js)
-  s.targets = createTargets(scene, s.blockers, targets); // (for the jeep's chicken to shoot, S189)
   s.followers = createFollowers(scene, s); // (chickens following him on foot, S186)
   s.jeepKit = createStationJeep(scene, s, walker, () => jacketColor(game.lists, game.save));
   s.jeepKit.park = createParking({ scene, s, game, kit: s.jeepKit });
@@ -136,7 +134,7 @@ function addParts(scene, game, s, walker, { targets, hensHop, placed }) {
 
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
-  const { ground, site, solids = [], targets = TUNING.targets.at, addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
+  const { ground, site, solids = [], addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
   const s = buildGround(scene, game, { ground, site, hangar: options.hangar !== false, start: options.start });
   Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null, benchBuilds: options.bench ?? [] });
   s.vehicleRoom = options.vehicleRoom ?? null;
@@ -147,7 +145,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.scaffold = starter ? buildScaffold(scene, s) : null;
   s.ladders = s.scaffold ? [s.scaffold.ladder.ladder] : []; // (a place's add-ons may add their own: the lab's, S454)
   const walker = createWalker(s.player, { tuning: GAIT, blockers: s.blockers, ladders: s.ladders });
-  addParts(scene, game, s, walker, { targets, hensHop, placed });
+  addParts(scene, game, s, walker, { hensHop, placed });
   s.addOns = addOns(s);
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
   // (aboard, the camera rises with the ship as it flies up, S176; on foot or driving, with him: up a hill or on his jetpack, he
@@ -216,7 +214,7 @@ export function updateSite(s, follow, dtMs) {
   s.backpack.update();
   s.turret.update(dtMs);
   s.parkingPads.update();
-  for (const part of [s.flight, s.loading, s.hatch, s.pen, s.targets, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
+  for (const part of [s.flight, s.loading, s.hatch, s.pen, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
   s.shipRings.update(dtMs);
   s.jeepHen.update();
   for (const part of [s.flock, s.jeepFlock, s.followers]) part.update(dtMs);
