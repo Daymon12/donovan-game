@@ -76,7 +76,7 @@ steps:
     area: kit
     title: "Planet kit: safe pad with a drop box, joining and reviving, crew and cargo in and out, co-op declared, the inventory bar"
     status: todo
-    guards: G7, G15, G17, G18, G28
+    guards: G7, G15, G17, G18, G28, G34
     done_when: "a test planet built only with the kit passes G7, G15, G17 and G18"
   - id: R9
     area: core

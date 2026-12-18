@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S600, Q12, G34 (ids are never reused).
+#   - Next ids: S601, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1893,6 +1893,15 @@ ideas:
     want: "A board capsule holds a place: on the blue circle its board shows it, he moves things onto it with the Force or drives them on, and everything there (vehicles, crates, a chicken, even a chicken on the motorcycle) stays where it was left, kept inside the capsule as it was when the capsule is taken off the circle"
     questions: "How does he get a new, empty board capsule to start a garage?"
 
+  - id: S600
+    said: "anything alive cant be moved onto the ship by itself you have to use the force to move it to the ship. The only acception is a coop player. You can drive a vehicle because you are in control of it. basically how the chicken pen works, whatever is alive and is inside stays there, unless you move it out."
+    date: 2026-12-17
+    area: kit
+    kind: rule
+    status: shaped
+    want: "Nothing alive gets onto or off the ship, or onto or off a board capsule's board, by itself: only the Force moves it across, as with the chicken pen; a co-op player walks on and off, and he drives a vehicle on and off because he is in control of it"
+    questions: none
+
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
@@ -2102,3 +2111,8 @@ guardrails:
     why: "the owner's rule (2026-12-11, S401, S404): brown dirt is the only place you can plant seed"
     from: S401, S404
     status: agreed
+  - id: G34
+    rule: "Nothing alive (a chicken, a zombie) crosses onto or off the ship, or onto or off a board capsule's board, under its own steam: a test walks every living kind at each edge and finds it stays on its side; only the Force carries it across; a co-op player and a vehicle he drives cross"
+    why: "the owner's rule (2026-12-17, S600): like the chicken pen, what is alive and inside stays there unless you move it out"
+    from: S600
+    status: proposed
