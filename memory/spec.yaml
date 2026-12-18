@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S605, Q12, G35 (ids are never reused).
+#   - Next ids: S606, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1939,6 +1939,16 @@ ideas:
     want: "On the board's front border, in place of the squares' names 1 and 2, a plus and a minus raise and lower the board, up to a highest it may go"
     questions: "How high may it go, and how much does one tap move it?"
     note: "A first step toward several boards at once (later)"
+
+  - id: S605
+    said: "also the lock will be moved to the h. and the hand will become how you move the board around. if you are on the board you will move with the board. so the board can go up down left right forward backward (cant run into the ship or go behind the ship)"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: shaped
+    want: "The lock is a tap on the board's H square name; dragging the hand moves the whole board up, down, left, right, forward and back, carrying him and what stands on it, never into the ship or behind it"
+    questions: "With the hand moving the board, what resizes it now: the plus and minus (S604), or something else?"
+    note: "Changes S593 (the lock on the hand) and S528 (the hand resizing the board)"
 
 questions:
   - id: Q2
