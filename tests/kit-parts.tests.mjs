@@ -43,7 +43,7 @@ const roundTrip = build => {
 const everyPart = () => [{ id: 'core', col: 0, row: 0 }, ...Object.keys(PARTS).filter(id => id !== 'core').map((id, i) => ({ id, col: 2 + i * 2, row: 2 }))];
 
 run({
-  'models: a hen, the player, a crate and the starter ship are built and leave nothing behind': () => {
+  'models: a hen, the player, a crate and a builder ship are built and leave nothing behind': () => {
     assert.equal(roundTrip(() => makeHen(scene, { color: 2 })).kind, 'chicken');
     const person = roundTrip(() => makePerson(scene, { jacket: '#ff7a45' }));
     assert.equal(person.kind, 'person');

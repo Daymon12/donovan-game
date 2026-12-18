@@ -10,6 +10,7 @@ import { assert, lists, newSave } from './helpers/station-world.mjs';
 import { makeOrbit } from '../src/modes/orbit/index.js';
 import { BIG, TUNING } from '../src/modes/orbit/tuning.js';
 import { K } from '../src/modes/orbit/aboard.js';
+import { SIZE } from '../src/kit/jeep.js';
 
 // (the ship is drawn BIG times its file's size, S540: places here are written as in the file)
 const m = v => v * BIG;
@@ -60,15 +61,14 @@ const cases = {
     assert.deepEqual(Object.keys(s.sites), ['Farmstead', 'Pine Ridge', 'Coastal Relay']);
     scene.dispose();
   },
-  async 'the ship is a landing site: the site\'s player, walker and camera on its decks, with no white ship, scaffold or dock (S592)'() {
+  async 'the ship is a landing site: the site\'s player, walker and camera on its decks, with no small ship or dock of the site\'s own (S592)'() {
     const { s, frames, scene } = await ready();
     frames(20);
     const site = s.site, p = site.player.position;
     assert.ok(site && site.walker && site.stick && site.force, 'the site\'s walker, thumbstick and the Force');
     assert.equal(site.walker.node, s.aboard.player);
     assert.equal(scene.activeCamera, s.follow.camera, 'on foot, the site\'s camera');
-    assert.equal(site.ship.isEnabled(), false, 'no white ship');
-    assert.equal(site.scaffold, null, 'and no scaffold');
+    assert.equal(site.ship.isEnabled(), false, 'no ship of the site\'s own');
     assert.ok(site.ladders.length === 1 && site.ladders[0].height > 200, 'the ship\'s ladder up to the top deck');
     const first = small(s.aboard.place());
     assert.ok(Math.abs(first.y - -1) < 0.02 && Math.abs(site.blockers.floorAt(p.x, p.z, p.y) - p.y) < 1e-6, `on the deck's floor (${first.y})`);
@@ -502,6 +502,24 @@ const cases = {
     assert.ok(Math.abs(land.node.scaling.x - land.life) < 1e-3, 'the land stays one to one');
     const feet = aboard.place(), ground = land.groundAt(feet.x, feet.z);
     assert.ok(ground !== null && Math.abs(feet.y - ground) < 0.05, `out of the purple too, he stands on its ground (S571: ${feet.y}, ${ground})`);
+    scene.dispose();
+  },
+  async 'the UTV and the hover bike are parked in the right lower room, clear of its walls and each other, and the UTV can drive out (S610)'() {
+    const { s, frames, scene } = await ready(), site = s.site, { jeep, drive } = site.jeepKit, bike = site.cruiser.node;
+    const spots = { jeep: TUNING.parking['station-jeep-parking'], bike: TUNING.parking['station-cruiser-parking'] };
+    assert.ok(Math.hypot(jeep.position.x - spots.jeep.x, jeep.position.z - spots.jeep.z) < 1, 'the UTV on its spot');
+    assert.ok(Math.hypot(bike.position.x - spots.bike.x, bike.position.z - spots.bike.z) < 1, 'the bike on its spot');
+    const inRoom = (x, z) => { const p = s.toMetres({ x, y: 0, z }); return p.x > 6.4 && p.x < 13 && p.z < 0 && p.z > -6.2; };
+    for (const [u, v] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
+      const x = jeep.position.x + u * SIZE.w / 2, z = jeep.position.z + v * SIZE.l / 2;
+      assert.ok(inRoom(x, z), `its corner is in the room (${x.toFixed(0)}, ${z.toFixed(0)})`);
+    }
+    assert.ok(Math.abs(bike.position.x - jeep.position.x) > SIZE.w / 2 + 18, 'room between them');
+    const from = jeep.position.z;
+    site.jeepKit.board();
+    drive.goTo({ x: jeep.position.x, z: from - 300 });
+    frames(150);
+    assert.ok(jeep.position.z < from - 200, `it drives out of the room (${(from - jeep.position.z).toFixed(0)})`);
     scene.dispose();
   },
   async 'the owner\'s spare bike and buggy are gone from the right lower room: the floor where they stood is free (S610)'() {

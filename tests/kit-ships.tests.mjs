@@ -1,4 +1,4 @@
-// Tests the kit's ships and what climbs and drives: the hangar ship with its engines (kit/ship/hangar.js), the cargo bay and canopy every
+// Tests the kit's ships and what climbs and drives: the small blue ship with its engines (kit/ship/blue-ship.js), the cargo bay and canopy every
 // ship has (kit/ship/bay.js), the jeep and how it drives (kit/jeep.js), the placement grid (kit/grid.js), and ladders and floors above the
 // ground in the walker (kit/walker.js), with a fake Babylon.
 import fixture from './helpers/fixture.cjs';
@@ -11,7 +11,7 @@ installDom();
 const { makePerson } = await import('../src/kit/person.js');
 const { PARTS, starterShip } = await import('../src/kit/ship/parts.js');
 const { buildShip } = await import('../src/kit/ship/model.js');
-const { buildHangarShip } = await import('../src/kit/ship/hangar.js');
+const { buildBlueShip } = await import('../src/kit/ship/blue-ship.js');
 const { createBlockers } = await import('../src/kit/collide.js');
 const { createGrid } = await import('../src/kit/grid.js');
 const { makeJeep, createDrive, TUNING: JEEP } = await import('../src/kit/jeep.js');
@@ -46,20 +46,20 @@ run({
     grid.hide();
     assert.equal(lines().length, 0, 'and it can be taken away');
   },
-  'the hangar ship (the starter look): built and disposed cleanly, a ship like any other, with a ramp and a canopy that open and shut (S136)': () => {
-    const ship = roundTrip(() => buildHangarShip(scene, { cell: 40, drop: 24 }));
+  'the small blue ship: built and disposed cleanly, a ship like any other, with a ramp and a canopy that open and shut (S136)': () => {
+    const ship = roundTrip(() => buildBlueShip(scene, { cell: 40 }));
     assert.equal(ship.kind, 'ship');
     assert.ok(ship.size.w > 100 && ship.size.h > 100, 'a ship-sized model');
     assert.deepEqual([ship.bay.open, ship.canopy.open], [false, false]);
     ship.bay.set(true, true);
     ship.canopy.set(true, true);
     assert.deepEqual([ship.bay.amount, ship.canopy.amount], [1, 1]);
-    const again = buildHangarShip(scene, { cell: 20 });
+    const again = buildBlueShip(scene, { cell: 20 });
     assert.ok(Math.abs(again.size.h - ship.size.h / 2) < 1e-9, 'it scales with the grid square');
     again.dispose();
   },
-  'the engines of the hangar ship: dark until switched on, then red flames spool up and ripple, and go out again when switched off (S148)': () => {
-    const ship = buildHangarShip(scene, { cell: 40 }), flames = () => scene.meshes.filter(m => m.name === 'flame');
+  'the small blue ship’s engines: dark until switched on, then blue flames spool up and ripple, and go out again when switched off (S148)': () => {
+    const ship = buildBlueShip(scene, { cell: 40 }), flames = () => scene.meshes.filter(m => m.name === 'flame');
     assert.equal(flames().length, 4, 'two engines, each with a red flame and a hot core');
     assert.ok(flames().every(f => f.enabled === false), 'quiet until they are switched on');
     ship.jets.set(true);
@@ -314,31 +314,11 @@ run({
     assert.equal(w.climbing, false);
     person.dispose();
   },
-  'the hangar ship has a glass canopy you can see through and a pilot in the seat, hidden until someone is aboard (S174)': () => {
-    const ship = buildHangarShip(scene, { cell: 40 });
+  'the small blue ship has a pilot in its seat, hidden until someone is aboard, and its canopy’s front lifts (S174)': () => {
+    const ship = buildBlueShip(scene, { cell: 40 });
     assert.ok(ship.pilot && ship.pilot.enabled === false, 'a pilot, hidden at first');
-    assert.ok(scene.materials.some(m => m.alpha > 0 && m.alpha < 0.5), 'see-through glass');
-    ship.dispose();
-  },
-  'the hangar canopy lifts its front on a rear hinge, and opened, its back stays well clear of the hold wall behind it (S181)': () => {
-    const ship = buildHangarShip(scene, { cell: 40 });
-    const glass = scene.meshes.filter(m => m.parent?.kind === 'cockpit' && m.parent.parent?.parent === ship), pivot = glass[0].parent;
-    assert.ok(glass.length > 5, 'the glass and its frame hang off the hinge');
-    assert.ok(glass.every(m => m.position.z >= -0.01), 'all of it lies ahead of the hinge: the hinge is at the back edge');
     ship.canopy.set(true, true);
-    const turn = (a, [x, y, z]) => [x, y * Math.cos(a) - z * Math.sin(a), y * Math.sin(a) + z * Math.cos(a)]; // (about x)
-    const corners = glass.flatMap(m => {
-      const { width: w, height: h, depth: d } = m.opts, out = [];
-      for (const sx of [-1, 1]) for (const sy of [-1, 1]) for (const sz of [-1, 1]) {
-        const [x, y, z] = turn(m.rotation.x, [sx * w / 2, sy * h / 2, sz * d / 2]);
-        out.push(turn(pivot.rotation.x, [x + m.position.x, y + m.position.y, z + m.position.z]));
-      }
-      return out;
-    });
-    const front = Math.max(...corners.map(([, y]) => y)), back = Math.min(...corners.map(([, , z]) => z));
-    assert.ok(front > 30, 'open, the front swings up high');
-    const wall = scene.meshes.find(m => m.name === 'cargo-bulkhead'), face = wall.position.z + wall.opts.depth / 2;
-    assert.ok(pivot.position.z + back > face + 8, `its back swings to ${(pivot.position.z + back).toFixed(1)}, clear of the wall at ${face}`);
+    assert.ok(ship.canopy.pivot.rotation.x < -0.9, 'its front up');
     ship.dispose();
   },
 

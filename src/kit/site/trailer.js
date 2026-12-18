@@ -58,7 +58,7 @@ export function createStationTrailer(scene, s, game) {
   let bend = 0, axle = null;
   // From the hitch at the back of the jeep to the trailer's middle: its long drawbar, slid short in the ship's hold (S339).
   const longReach = offset - SIZE.rear, shortReach = T.stowed * jeep.scaling.z;
-  const stowing = () => !!save.ship.trailer || s.jeepKit.park.inside || s.jeepKit.park.phase === 'in';
+  const stowing = () => !!save.ship.trailer || s.jeepKit.park.inside; // (slid short once the jeep is in: on the ramp it hangs long)
   let reach = stowing() ? shortReach : longReach;
   const hitchPoint = ({ x, z } = jeep.position, yaw = jeep.rotation.y) =>
     ({ x: x - Math.sin(yaw) * SIZE.rear, z: z - Math.cos(yaw) * SIZE.rear });

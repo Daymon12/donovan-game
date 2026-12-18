@@ -54,5 +54,8 @@ export const TUNING = Object.freeze({
   // (their glow breathes, a slow swell and a small quick one; at rest it is this bright, flown hard, all of it)
   engines: { slow: 2600, fast: 900, deep: 0.1, flicker: 0.04, rest: 0.85 },
   site: { minX: -563, maxX: 563, minZ: -225, maxZ: 210 }, // (the ship's floors, in the site's units: where its layout may put things, S592)
+  // Where the vehicles are parked aboard (S610): in the right lower room, the UTV and the hover bike where the owner's own stood there,
+  // the UTV nose out (the site's units).
+  parking: { 'station-jeep-parking': { x: 310, z: -120, turn: Math.PI }, 'station-cruiser-parking': { x: 422, z: -105, turn: 0 } },
   perFrame: 4, // (parts made each frame while it loads, so it never freezes)
 });

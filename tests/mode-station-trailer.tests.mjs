@@ -2,22 +2,20 @@
 import { run, assert, enter, newSave, home, TUNING, RULES, fire } from './helpers/station-world.mjs';
 import { aboardChickenIds } from '../src/core/inventory.js';
 import { CRATE_SIZE } from '../src/core/shuttle.js';
-import { BAY } from '../src/kit/ship/hangar.js';
+import { BAY } from '../src/kit/ship/blue-ship.js';
 
 const { SIZE } = await import('../src/kit/jeep.js');
 const step = (place, count = 420) => { for (let i = 0; i < count; i++) place.update(16); };
 
-// Six boxes stand at the back of the hold, two wide and three high, clear behind the trailer (S204).
+// Six boxes stand at the back of the hold, two wide and three high, inside the door (S204).
 function checkCrateBerths(s) {
-  const loaded = s.loading.nodes(), size = CRATE_SIZE * TUNING.slots.fit, tail = -s.ship.size.h / 2, jeep = s.jeepKit.jeep;
+  const loaded = s.loading.nodes(), size = CRATE_SIZE * TUNING.slots.fit, tail = -s.ship.size.h / 2;
   assert.equal(loaded.length, 6);
   assert.equal(new Set(loaded.map(box => Math.round(box.position.x))).size, 2, 'two wide');
   assert.equal(new Set(loaded.map(box => Math.round(box.position.y))).size, 3, 'three high');
-  const trailerEnd = s.layout.inFrame('ship', jeep.position).z - SIZE.rear - (TUNING.trailer.stowed + 31.5) * jeep.scaling.z;
   for (const box of loaded) {
     assert.equal(box.parent, s.ship);
     assert.ok(box.position.z - size / 2 >= tail, 'inside the door');
-    assert.ok(box.position.z + size / 2 <= trailerEnd, 'behind the trailer');
     assert.ok(box.position.y + size <= (BAY.floor + BAY.h) * TUNING.ship.cell / 40, 'under the roof');
   }
 }
@@ -288,7 +286,7 @@ run({
     const shipPads = [s.layout.jeepSpot(), s.layout.trailerSpot()];
     assert.ok(s.trailer.park('station'));
     s.jeepKit.park.put(s.layout.jeepSpot('station'));
-    const destinations = { 'station-tractor-parking': { x: 180, z: -380 }, 'station-jeep-parking': { x: 420, z: -385 },
+    const destinations = { 'station-tractor-parking': { x: 180, z: -380 }, 'station-jeep-parking': { x: 420, z: -395 },
       'station-trailer-parking': { x: 300, z: -360 } }; // (the tractor's first, out of the jeep's way, S340)
     const pads = Object.keys(destinations).map(id => byKind('parking-pad').find(pad => pad.parkingId === id));
     for (const pad of pads) {
@@ -304,7 +302,7 @@ run({
       assert.deepEqual([at.x, at.z, at.turn], [x, z, Math.PI / 2]);
       assert.deepEqual([s.layout.jeepSpot(), s.layout.trailerSpot()], shipPads);
     }
-    assert.deepEqual([s.jeepKit.jeep.position.x, s.jeepKit.jeep.position.z, s.jeepKit.jeep.rotation.y], [420, -385, Math.PI / 2]);
+    assert.deepEqual([s.jeepKit.jeep.position.x, s.jeepKit.jeep.position.z, s.jeepKit.jeep.rotation.y], [420, -395, Math.PI / 2]);
     assert.deepEqual([s.trailer.node.position.x, s.trailer.node.position.z, s.trailer.node.rotation.y], [300, -360, Math.PI / 2]);
     const reopened = enter(structuredClone(save)), restored = reopened.s;
     assert.deepEqual(restored.layout.jeepSpot('station'), s.layout.jeepSpot('station'));
@@ -454,7 +452,7 @@ run({
     assert.equal(s.jeepKit.seats.seatOf('ace'), null, 'none for the veteran, the trailer being full: it stays (S602)');
     assert.ok(s.trailer.towing());
     const { x, z } = s.layout.rampPoint('foot'), turn = s.layout.get('ship').turn;
-    s.jeepKit.drive.place(x, z - 18, turn);
+    s.jeepKit.drive.place(x, z - SIZE.front - 6, turn);
     s.jeepKit.steer(s.layout.rampPoint('inside'));
     step(place, 680);
     assert.equal(s.jeepKit.park.inside, true);

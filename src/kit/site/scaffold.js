@@ -1,6 +1,5 @@
-// The shuttle's boarding scaffold surrounds the cockpit and follows the ship during station placement (S141). The dock's frame
-// (drawScaffold) is drawn the same for a dock built from the flying ship that stands on its own (S294, built-docks.js).
-import { modelRoot, place } from '../paint.js';
+// The metal frame of a built dock (S294, built-docks.js): catwalks on legs, with gangways and rails.
+import { place } from '../paint.js';
 import { TUNING } from './tuning.js';
 
 const D = TUNING.scaffold;
@@ -9,7 +8,7 @@ const box = (x, z, w, d) => ({ x, z, w, d });
 const strip = (x0, x1, z0, z1) => box((x0 + x1) / 2, (z0 + z1) / 2, Math.abs(x1 - x0), Math.abs(z1 - z0));
 const decks = [strip(-D.inner, D.inner, D.bow, D.front)];
 const gangways = [];
-const legs = []; // (exported for a built dock's solid legs)
+const legs = []; // (solid, built-docks.js)
 const rails = [strip(-D.outer, D.outer, D.front - 3, D.front), strip(-D.inner, D.inner, D.bow, D.bow + 3)];
 for (const side of [-1, 1]) {
   const outer = side * D.outer, inner = side * D.inner;
@@ -23,27 +22,6 @@ for (const side of [-1, 1]) {
   const outerRail = (from, to) => strip(outer, outer - side * 3, from, to);
   if (side < 0) rails.push(outerRail(D.aft, D.ladderZ - halfGap), outerRail(D.ladderZ + halfGap, D.front));
   else rails.push(outerRail(D.aft, D.front));
-}
-
-function makeLadder(scene, root, part, mat, layout, available) {
-  const node = modelRoot('boarding-ladder', scene);
-  node.parent = root;
-  node.position.set(-D.outer, 0, D.ladderZ);
-  node.kind = 'ladder';
-  const at = offset => layout.local('ship', [-D.outer + offset, D.ladderZ]);
-  node.ladder = {
-    get at() { return at(0); },
-    get base() { return at(-26); },
-    get edge() { return at(10); },
-    get top() { return at(28); },
-    get bottom() { return at(-44); },
-    get face() { return layout.get('ship').turn + Math.PI / 2; },
-    height: D.height, r: 14, available,
-  };
-  part(node, mat.dark, box(2, 0, 1.5, 28), (D.height + 16) / 2, D.height + 16);
-  for (const z of [-16, 16]) part(node, mat.metal, box(0, z, 4, 4), (D.height + 27) / 2, D.height + 27);
-  for (let y = 10; y <= D.height + 1; y += 13) part(node, mat.trim, box(-1, 0, 5, 32), y, 3);
-  return node;
 }
 
 // The frame's decks, gangways, legs and rails under root; gives { mat, part } to add more.
@@ -73,28 +51,4 @@ export function drawScaffold(scene, root, { grey = false } = {}) {
   return { mat, part };
 }
 
-export function buildScaffold(scene, s) {
-  const root = modelRoot('boarding-scaffold', scene);
-  root.kind = 'scaffold';
-  root.parent = s.ship;
-  root.position.y = -TUNING.ship.y;
-  const { mat, part } = drawScaffold(scene, root);
-  const ladder = makeLadder(scene, root, part, mat, s.layout, () => !s.shipFloating);
-  const collision = area => (x, z) => {
-    const p = s.layout.inFrame('ship', { x, z });
-    return Math.abs(p.x - area.x) <= area.w / 2 && Math.abs(p.z - area.z) <= area.d / 2;
-  };
-  for (const area of [...decks, ...gangways]) {
-    s.blockers.surface({ contains: collision(area), top: D.height, under: true, open: () => !!s.shipFloating });
-  }
-  for (const area of legs) s.blockers.add({ contains: collision(area), h: D.height, open: () => !!s.shipFloating });
-  for (const area of rails) {
-    s.blockers.add({ contains: collision(area), y0: D.height - 3, h: D.height + D.rail + 2, open: () => !!s.shipFloating });
-  }
-  return {
-    root, ladder,
-    boardingPoint: side => s.layout.local('ship', [side * (D.sill + 4), D.gangwayZ]),
-    update() { if (root.parent === s.ship) root.position.y = s.shipFloating ? -TUNING.ship.y : -s.ship.position.y; }, // (left at the dock while it flies)
-  };
-}
 export const SCAFFOLD_LEGS = legs;

@@ -6,16 +6,22 @@
 import { createGrid } from '../grid.js';
 import { SIZE } from '../jeep.js';
 import { jeepOf, jeepOnShip, jeepHere, placeJeep } from '../../core/home.js';
-import { BAY } from '../ship/hangar.js';
+import { BAY } from '../ship/blue-ship.js';
 import { TUNING } from './tuning.js';
 import { PARKING_IDS } from './layout.js';
 
 const PULSE_MS = 700;
 const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// Moves the jeep along points { x, z, y } at `speed`, its height following the points (a ramp); wheels turn as it goes (back:
-// reversing). done() runs at the last point.
-function createPath(jeep) {
+// Moves the jeep along points { x, z } at `speed`, resting on the ground at its front and its back (ground(x, z): the floor, the ramp, the
+// bay), so it tips over the ramp's foot and its top and neither end goes into it; back: reversing. done() runs at the last point.
+function createPath(jeep, ground) {
+  const rest = () => {
+    const { x, z } = jeep.position, sin = Math.sin(jeep.rotation.y), cos = Math.cos(jeep.rotation.y);
+    const front = ground(x + sin * SIZE.front, z + cos * SIZE.front), rear = ground(x - sin * SIZE.rear, z - cos * SIZE.rear);
+    jeep.rotation.x = -Math.atan2(front - rear, SIZE.l);
+    jeep.position.y = Math.max(rear + (front - rear) * SIZE.rear / SIZE.l, ground(x, z));
+  };
   let points = [], at = 0, back = false, done = null, along = 0;
   return {
     get active() {
@@ -23,15 +29,16 @@ function createPath(jeep) {
     },
     start(list, then, reverse = false) {
       [points, at, back, done, along] = [list, 0, reverse, then, 0];
-      jeep.position.set(list[0].x, list[0].y, list[0].z);
+      jeep.position.set(list[0].x, 0, list[0].z);
+      rest();
     },
     update(dtMs) {
       if (!points.length) return;
       const from = points[at], to = points[at + 1], len = dist(from, to) || 1;
       along = Math.min(len, along + (TUNING.jeep.speed * dtMs) / 1000);
       const t = along / len;
-      jeep.position.set(from.x + (to.x - from.x) * t, from.y + (to.y - from.y) * t, from.z + (to.z - from.z) * t);
-      jeep.rotation.x = (back ? 1 : -1) * Math.atan2(to.y - from.y, len);
+      jeep.position.set(from.x + (to.x - from.x) * t, 0, from.z + (to.z - from.z) * t);
+      rest();
       for (const w of jeep.wheels) w.rotation.x += ((back ? -1 : 1) * TUNING.jeep.speed * dtMs) / 12000;
       if (along < len) return;
       along = 0;
@@ -43,8 +50,12 @@ function createPath(jeep) {
   };
 }
 
+// How far off the ship's middle line the jeep may be and still drive in (S612: its size never shuts it out of the ship).
+const LINED = 6;
+
 export function createParking({ scene, s, game, kit }) {
-  const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station, grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep);
+  const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station;
+  const grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep, (x, z) => api.groundAt(x, z));
   const stationGrid = createGrid(scene, 'stationJeepSquare');
   let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
   let pulse = 0, pulsing = null, parking = null, parkMs = 0;
@@ -157,11 +168,12 @@ export function createParking({ scene, s, game, kit }) {
       if (absent || inside || phase || s.shipFloating || s.ship.parts.length || !s.ship.bay.open || s.ship.bay.amount < 0.96) return;
       const frame = point => L.inFrame('ship', point);
       const p = frame(jeep.position), foot = frame(at('foot')).z;
-      const linedUp = Math.abs(p.x) <= (BAY.w * TUNING.ship.cell / 40 - SIZE.w) / 2;
+      const linedUp = Math.abs(p.x) <= Math.max(LINED, (BAY.w * TUNING.ship.cell / 40 - SIZE.w) / 2);
       const alignment = Math.cos(jeep.rotation.y - L.get('ship').turn);
       if (s.trailer?.towing() && alignment < 0) return;
       const entering = p.z > frame(before).z && Math.abs(alignment) > 0.95;
-      if (linedUp && entering && p.z >= foot - 3 && p.z <= foot + 20) s.loading.rampEntry(alignment < 0);
+      const end = p.z + (alignment < 0 ? SIZE.rear : SIZE.front); // (its end that goes in first: a little way up, the ship takes it on)
+      if (linedUp && entering && end >= foot + 12 && p.z <= foot + 20) s.loading.rampEntry(alignment < 0);
     },
     leaveAtStation() {
       if (absent || inside || parked) return;

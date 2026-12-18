@@ -1,8 +1,8 @@
 // The blue small ship's model (S606, S608): the owner's Roaster Tilt-Jet Shuttle from his Blender file (tools/blender/export-shuttle.py),
 // in metres at the size it is designed, nose ahead (+z), centred over its node, which is the ground it stands over (it hovers SHUTTLE.hover
 // over it, as in the file, its ramp reaching down to it). makeShuttleModel(scene) gives
-// { node, ramp, canopy, ready, door(k) } at once; its model comes in when its file has loaded (ready), until then, and in tests, the
-// node is empty. door(k) opens its back door, the ramp: 0 shut, standing up at its back; 1 down behind it to the floor, for driving in.
+// { node, ramp, canopy, ready, door(k), lid(k) } at once; its model comes in when its file has loaded (ready), until then, and in tests, the
+// node is empty. door(k) opens its back door, the ramp: 0 shut, standing up at its back; 1 down behind it to the floor, for driving in; lid(k) its canopy.
 import { loadModel } from '../core/assets.js';
 
 const MODEL = 'assets/vehicles/shuttle.glb';
@@ -20,7 +20,10 @@ export function makeShuttleModel(scene) {
     const h = hinges[name];
     if (h) h.node.rotationQuaternion = h.shut.multiply(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Z, -SHUTTLE.opens[name] * k));
   };
-  api.door = k => turn('ramp', Math.max(0, Math.min(1, k)));
+  // How far open each is, kept for when its model has come in.
+  const at = { ramp: 0, canopy: 0 }, set = name => k => turn(name, at[name] = Math.max(0, Math.min(1, k)));
+  api.door = set('ramp');
+  api.lid = set('canopy');
   let gone = false, container = null;
   node.onDisposeObservable.add(() => { gone = true; container?.dispose(); });
   api.ready = loadModel(MODEL, scene).then(loaded => {
@@ -36,6 +39,7 @@ export function makeShuttleModel(scene) {
       hinge.rotationQuaternion ??= BABYLON.Quaternion.FromEulerVector(hinge.rotation);
       hinges[name] = { node: hinge, shut: hinge.rotationQuaternion.clone() };
       api[name] = hinge;
+      turn(name, at[name]);
     }
     return true;
   }).catch(error => { api.error = String(error.message ?? error); return false; });

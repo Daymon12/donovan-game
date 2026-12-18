@@ -31,8 +31,8 @@ import { TUNING } from './tuning.js';
 const T = TUNING.force;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// Whether a floating building has to stand on dirt (S298): a building, or the ship with its dock (the scaffold) round it.
-const dirtBound = (s, building) => can(building.id, 'dirt') || (building.id === 'ship' && !!s.scaffold);
+// Whether a floating building has to stand on dirt (S298): a building, or the ship where it parks.
+const dirtBound = (s, building) => can(building.id, 'dirt') || (building.id === 'ship');
 // The squares a floating storage or a building from the bench or the ship would take at at, or null.
 function floatingFoot(s, building, at) {
   if (s.shipRings?.floating) return s.shipRings.cells(at);

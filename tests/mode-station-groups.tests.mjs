@@ -24,10 +24,9 @@ function withStorage() {
   return world;
 }
 // The node for each kind of building in the station.
-const nodeOf = (s, kind) => ({ storage: s.storages.nodes()[0], scaffold: s.scaffold?.root })[kind] ?? s.rooms[kind];
+const nodeOf = (s, kind) => ({ storage: s.storages.nodes()[0], scaffold: s.ship })[kind] ?? s.rooms[kind];
 const benchOf = s => s.workbench?.node;
-// What turns when it is lifted: the dock stands on the ship and turns with it (lifting the dock lifts the ship, S141).
-const turning = (s, node) => (node === s.scaffold?.root ? s.ship : node);
+const turning = (s, node) => node; // (what turns when it is lifted)
 const flat = p => [Math.round(p.x), Math.round(p.z)];
 
 // Getting on the cruiser takes as long as the owner's animation: he is seated after it.

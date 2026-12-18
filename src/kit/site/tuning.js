@@ -1,13 +1,13 @@
-// A landing site's numbers (S213): the dock (the ship's spot, its scaffold, circles and parking squares), the jeep, the trailer,
+// A landing site's numbers (S213): the dock (the ship's spot, its circles and parking squares), the jeep, the trailer,
 // the crates and the chickens round them, and the station's own buildings where they stand by default (ground units, the player is
 // about 60 tall). The station is the first site; a planet's site moves the ship's spot and leaves out what it has not built.
 // Change the layout here, never in the code.
 import { SIZE as JEEP } from '../jeep.js';
-import { BAY, SHELL } from '../ship/hangar.js';
+import { BAY, SHELL } from '../ship/blue-ship.js';
 import { CARGO_SCALE, SHUTTLE_CELL } from '../../core/shuttle.js';
 
-const CELL = SHUTTLE_CELL, k = CELL / 40, reach = SHELL.stretch * k; // (the nose stretched forward, S181: what stands by the cockpit moves with it)
-const SHIP = { x: 520, z: 220, y: 30, cell: CELL, nose: 190 + reach, lift: 70 };
+const CELL = SHUTTLE_CELL, k = CELL / 40;
+const SHIP = { x: 520, z: 220, y: 30, cell: CELL, nose: SHELL.nose.to * k + 25, lift: 70 };
 const rampRun = Math.sqrt((BAY.ramp * k) ** 2 - (SHIP.y + BAY.hinge * k) ** 2);
 
 export const TUNING = Object.freeze({
@@ -25,9 +25,9 @@ export const TUNING = Object.freeze({
   // gap apart (one grid square each); stand: how far beside a pad he stands to use it; ramp: how far the cargo ramp reaches behind
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.
   slots: { gap: 50, pad: 44, stand: 50, ramp: rampRun, fit: CARGO_SCALE },
-  // Boarding scaffold: two catwalks joined ahead of the nose, with a ladder and short gangways to either cockpit sill.
-  scaffold: { inner: 42, outer: 103, aft: 69, bow: 157 + reach, front: 207 + reach, height: 72, rail: 30, ladderZ: 174 + reach, gap: 38,
-    gangwayZ: 106 + reach, sill: 31 },
+  // A built dock's metal frame (scaffold.js, S294): two catwalks joined ahead, with short gangways.
+  scaffold: { inner: 42, outer: 103, aft: 69, bow: 179, front: 229, height: 72, rail: 30, ladderZ: 196, gap: 38,
+    gangwayZ: 128, sill: 31 },
   pen: { x: -440, z: 160, width: 380, depth: 300 },
   // A crate on the floor (S111): how far off he stands to pick one up, and how wide a solid it is.
   crate: { stand: 50, r: 20 },
@@ -36,14 +36,14 @@ export const TUNING = Object.freeze({
   // The jeep (S139): how big a solid it is, how far from it he climbs out, its chicken's rank (a veteran: it can drive, S183),
   // how fast it drives into and out of the ship, and its parking square behind the ship (how wide and long, how far past the
   // circles, how near it snaps to it when moved with the force).
-  jeep: { solid: 40, exit: 60, speed: 130, spotW: Math.ceil(JEEP.w) + 14, spotD: Math.ceil(JEEP.l) + 16, spotGap: 6, snap: 130 },
+  jeep: { solid: 40, exit: 60, speed: 130, spotW: Math.ceil(JEEP.w) + 2, spotD: Math.ceil(JEEP.l) + 2, spotGap: 2, snap: 130 },
   stationParking: { x: -52, z: -100, turn: 0 },
   trailerParking: { x: 72, z: -260, turn: 0, w: 84, d: 84 },
   tractorParking: { x: 300, z: -380, turn: 0, w: 70, d: 72 }, // (the tractor's own space, S340)
   cruiserParking: { x: -240, z: -360, turn: 0, w: 52, d: 100 }, // (the cruiser's, S494)
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
-  hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front - 1, henColumns: 5, henGap: 14, henScale: 0.48 },
+  hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front + 9, henColumns: 5, henGap: 14, henScale: 0.48 },
   // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
   dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
   // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.
@@ -82,7 +82,7 @@ export const TUNING = Object.freeze({
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
   // The trailer: offset, how far its middle hangs behind the jeep's back on its long drawbar (S336); stowed, how far once the drawbar
   // has slid short in the ship's hold, so the crates fit behind it (S339); slide, how fast the drawbar slides (per second).
-  trailer: { snapOn: 14, offset: 55, stowed: 41, slide: 40, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
+  trailer: { snapOn: 14, offset: 55, stowed: 20, slide: 40, capacity: 5, boardReach: 155, hopReach: 35, boardSpeed: 0.045, far: 165, giveUpMs: 6500,
     trot: 0.108, catchUp: 0.15, hopMs: 280, hopHeight: 14, hitchReach: 175, approach: 50, boxScale: CARGO_SCALE,
     // Backing up with it on (S360): the trailer steers and the jeep follows. backBend, the most it may swing (well short of a
     // jackknife); backAim, how hard it turns toward where he points; backHold, how fast the jeep corrects its swing (per second);

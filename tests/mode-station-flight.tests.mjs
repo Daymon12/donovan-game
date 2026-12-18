@@ -1,11 +1,10 @@
 // Tests flying the ship round the station (src/kit/site/flight.js, src/kit/site/departure.js) with the station test world: a finger flies
-// the ship up and out over the walls, its scaffold stays at the dock, a tap on the ship in mid-flight does not climb out, and
+// the ship up and out over the walls, a tap on the ship in mid-flight does not climb out, and
 // flying back to its docking spot lines it up, lands it on its spot and runs the landing (the bay opens, the cargo comes out).
 // Walking up the ramp into the hold on foot gets him in: the cargo packs in and he takes his seat, the jeep stays out (S173,
 // src/kit/site/loading.js). Aboard he is seen in the cockpit, and a pinch pulls back further (S174).
-// At the dock he always gets out by the cockpit and walks to the ladder; walking to the cockpit gets him in (S178).
-// A tap on the scaffold takes him all the way in; he sits down while the hold loads, and it lifts off only once both are done;
-// lifted off at the dock, a tap on the dock lands it again (S179).
+// Landed, he comes out down the ramp, driving if he came in driving. A tap on the ship takes him in; he sits down while the hold loads,
+// and it lifts off only once both are done; lifted off at the dock, a tap on the ship lands it again (S179).
 import { run, assert, TUNING, enter, newSave, fire } from './helpers/station-world.mjs';
 
 run({
@@ -74,7 +73,6 @@ run({
     assert.ok(Math.hypot(s.ship.position.x - dock.x, s.ship.position.z - dock.z) > 600, 'it flew out, away from its dock');
     assert.ok(s.ship.position.y > TUNING.room.tall, 'up over the walls');
     assert.ok(place.camera.camera.target.y > TUNING.room.tall * 0.6, 'and the camera rose with it (S176)');
-    assert.equal(s.scaffold.root.parent, null, 'its scaffold stays standing at the dock');
     place.parts.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     tap(s.ship);
     assert.equal(s.aboard, true, 'a tap on the ship in mid-flight does not climb out');
@@ -84,20 +82,11 @@ run({
     assert.ok(Math.hypot(s.ship.position.x - dock.x, s.ship.position.z - dock.z) < 1, 'right on its spot');
     assert.ok(Math.abs(s.ship.rotation.y - dock.turn) < 1e-6, 'lined up the way it was parked');
     assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'landed');
-    assert.equal(s.scaffold.root.parent, s.ship, 'the scaffold is back round it');
     assert.equal(s.aboard, false, 'and he is out of his seat');
-    step(2);
-    assert.equal(s.player.enabled, true, 'at the dock he climbs out of the cockpit onto the scaffold (S177)');
-    assert.ok(Math.abs(s.player.position.y - TUNING.scaffold.height) < 2, 'standing up on the scaffold');
-    assert.equal(s.exiting, false, 'free to move at once');
-    assert.equal(s.loading.busy, true, 'while the unloading still plays out');
-    const before = { x: s.player.position.x, z: s.player.position.z };
-    const at = s.scaffold.boardingPoint(-1), ahead = { x: at.x, z: at.z + 25 }; // (along the scaffold: he climbs out at the point itself)
-    press('tap', ahead);
-    step(40);
-    assert.ok(Math.hypot(s.player.position.x - before.x, s.player.position.z - before.z) > 5, 'a tap walks him while it unloads');
-    step(60);
     assert.equal(s.ship.bay.open, true, 'the landing opens the bay to unload');
+    for (let i = 0; i < 1500 && s.exiting; i++) place.update(16);
+    assert.equal(s.player.enabled, true, 'he walked out down the ramp');
+    assert.equal(s.player.position.y, 0, 'onto the floor');
     step(600);
     assert.ok(Math.abs(place.camera.camera.target.y - s.player.position.y) < 5, 'out of the ship, the camera came down to him');
   },
@@ -126,7 +115,7 @@ run({
     assert.ok(place.camera.distance > TUNING.camera.farthest, 'pinched out, the camera goes further back than on foot');
     assert.ok(place.camera.distance <= TUNING.camera.flying);
   },
-  'at the dock he always gets out by the cockpit, even after driving the jeep in, and walks to the ladder; the jeep drives out (S178)': () => {
+  'driven in, the UTV drives him out again down the ramp when the ship has landed (S160, S608)': () => {
     const { s, scene, place, tap } = enter();
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };
     const space = scene.meshes.find(m => m.name === 'space'), dock = s.layout.get('ship');
@@ -144,32 +133,17 @@ run({
     place.parts.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     press('tap', dock);
     for (let i = 0; i < 3000 && s.flight.state !== 'docked'; i++) place.update(16);
-    step(3);
-    assert.equal(s.jeepKit.driving, false, 'he is not in the jeep');
-    assert.ok(Math.abs(s.player.position.y - TUNING.scaffold.height) < 2, 'he climbed out of the cockpit onto the scaffold');
-    const top = s.scaffold.ladder.ladder.top, gap = () => Math.hypot(s.player.position.x - top.x, s.player.position.z - top.z);
-    const start = gap();
-    step(200);
-    assert.ok(gap() < start && gap() < 10, 'and walked along it to the top of the ladder');
-    for (let i = 0; i < 4000 && s.loading.busy; i++) place.update(16);
-    assert.equal(s.jeepKit.park.inside, false, 'the jeep drove out by itself');
+    for (let i = 0; i < 4000 && (s.loading.busy || s.exiting); i++) place.update(16);
+    assert.equal(s.jeepKit.park.inside, false, 'the UTV drove out');
+    assert.equal(s.jeepKit.driving, true, 'with him at the wheel');
   },
-  'walking up the scaffold to the cockpit gets him in, like tapping the ship (S178)': () => {
-    const { s, place } = enter();
-    const gangway = s.scaffold.boardingPoint(-1), top = s.scaffold.ladder.ladder.top;
-    s.player.position.set(top.x, TUNING.scaffold.height, top.z);
-    place.update(16);
-    s.walker.goTo(gangway);
-    for (let i = 0; i < 5000 && !s.aboard; i++) place.update(16);
-    assert.equal(s.aboard, true, 'he walked up to the cockpit and took his seat');
-  },
-  'a tap on the scaffold gets him in; he sits down while the hold loads, and it lifts off only once both are done (S179)': () => {
-    const { s, place, tap } = enter();
+  'a tap on the ship gets him in; he sits down while the hold loads, and it lifts off only once both are done (S179)': () => {
+    const { s, place, gesture } = enter();
     const n = s.save.ship.slots.filter(Boolean).length;
     assert.ok(n > 0, 'boxes on the circles to load');
-    tap(s.scaffold.root);
+    gesture('tap', s.ship);
     for (let i = 0; i < 4000 && !s.aboard; i++) place.update(16);
-    assert.equal(s.aboard, true, 'up the ladder, along to the cockpit and into his seat');
+    assert.equal(s.aboard, true, 'into his seat');
     assert.equal(s.loading.busy, true, 'the hold is still loading beside him');
     place.update(16);
     assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'it waits on the ground while the hold loads');
@@ -179,14 +153,14 @@ run({
     for (let i = 0; i < 400; i++) place.update(16);
     assert.ok(s.ship.position.y > TUNING.ship.y + TUNING.ship.lift / 2, 'both done: it lifts off');
   },
-  'lifted off at the dock, a tap on the dock lands it and he climbs back out (S179)': () => {
+  'lifted off at the dock, a tap on the ship lands it and he comes back out (S179)': () => {
     const { s, place, tap } = enter();
     tap(s.ship, s.layout.local('ship', [0, 40]));
     for (let i = 0; i < 4000 && (!s.aboard || s.loading.busy); i++) place.update(16);
     assert.equal(s.aboard, true);
     assert.equal(s.flight.state, 'docked', 'hovering over its dock');
-    tap(s.scaffold.root);
-    assert.equal(s.aboard, false, 'the tap on the dock lands it');
+    tap(s.ship);
+    assert.equal(s.aboard, false, 'the tap lands it');
     for (let i = 0; i < 600; i++) place.update(16);
     assert.ok(Math.abs(s.ship.position.y - TUNING.ship.y) < 1, 'back down on its spot');
   },

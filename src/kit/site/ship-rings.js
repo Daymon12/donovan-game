@@ -6,7 +6,7 @@
 // takes it out). A tap on the ship takes a layer back to the first circles; another long press shuts them. A long press on a coloured building
 // lifts it full size with the Force, like the fence tool: dragged out over the land its squares show (red where it cannot be built:
 // not on dirt, S298, or blocked), and let go where they are all white it appears there, paid from the cargo, as if spawned there.
-// The starter ship unfolds a six-slot selection deck with the overhead view. Custom hulls use floating circles.
+// The small blue ship unfolds a six-slot selection deck with the overhead view. Custom hulls use floating circles.
 import { modelRoot, place, glow } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeTurret } from '../ship-turret.js';

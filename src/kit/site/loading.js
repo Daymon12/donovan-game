@@ -10,7 +10,7 @@ import { scoopLoose } from '../../core/home.js';
 import { chickenIds } from '../../core/inventory.js';
 import { leadsFlock } from '../../core/chickens.js';
 import { CRATE_SIZE, STACK_WIDE } from '../../core/shuttle.js';
-import { BAY } from '../ship/hangar.js';
+import { BAY } from '../ship/blue-ship.js';
 import { swing } from '../person.js';
 import { TUNING } from './tuning.js';
 
@@ -96,18 +96,6 @@ export function createLoading({ scene, s, game }) {
     s.player.position.set(start.x, start.y, start.z);
     s.player.rotation.y = L.get('ship').turn + Math.PI;
     s.player.setEnabled(true);
-  };
-  // Landed at its dock (S177, S178): he always climbs out of the cockpit onto the scaffold beside it (the jeep, if he came in
-  // driving it, drives out on its own) and is free to move at once, while the unloading plays out behind him; he sets off
-  // along the scaffold to the top of its ladder. (Somewhere with no dock he walks out down the ramp instead: walkOut.)
-  const ontoScaffold = () => {
-    const p = s.scaffold.boardingPoint(-1); // (the ladder's side)
-    s.player.position.set(p.x, TUNING.scaffold.height, p.z);
-    s.player.setEnabled(true);
-    s.exiting = false;
-    s.boardedInJeep = false;
-    cockpitAway = false; // (he is at the cockpit now: walking back to it only counts once he has left it)
-    s.walker?.goTo(s.scaffold.ladder.ladder.top);
   };
   const finish = () => {
     mode = null;
@@ -213,20 +201,14 @@ export function createLoading({ scene, s, game }) {
   };
   // Walking up the ramp into the hold on foot is getting in (S173): the cargo on the circles packs in and he takes his seat; the
   // jeep stays out. It counts only when he comes in from outside (so walking out after a landing never sends him back in).
-  let outside = true, cockpitAway = true;
+  let outside = true;
   const inHold = p => {
     const k = TUNING.ship.cell / 40, q = L.inFrame('ship', p);
     const low = Math.abs(p.y - (s.ship.position.y + BAY.floor * k)) < 8; // (standing on the hold's floor: not jetting over it or on the roof)
     return low && Math.abs(q.x / k) < BAY.w / 2 && q.z / k > -BAY.d + 4 && q.z / k < -4;
   };
-  // Walking up the scaffold to the cockpit is getting in too (S178): the same as tapping the ship.
-  const atCockpit = p => !!s.scaffold && Math.abs(p.y - TUNING.scaffold.height) < 8
-    && [-1, 1].some(side => { const g = s.scaffold.boardingPoint(side); return Math.hypot(p.x - g.x, p.z - g.z) < 16; });
   const walkedIn = () => {
     if (s.ship.parts?.length || s.aboard || s.exiting || s.jeepKit.driving || s.flight?.active || s.force?.active) return void (outside = true);
-    const there = atCockpit(s.player.position);
-    if (there && cockpitAway && !mode && !s.jeepKit.park.busy) api.launch();
-    cockpitAway = !there;
     const inside = inHold(s.player.position);
     if (inside && outside && !mode && !s.jeepKit.park.busy && s.ship.bay.open && !save.hands) load({ board: true, withoutJeep: true });
     outside = !inside;
@@ -278,7 +260,6 @@ export function createLoading({ scene, s, game }) {
       if (!s.force?.active && !s.flight?.active) s.ship.position.y += (hover - s.ship.position.y) * Math.min(1, dtMs * 0.004);
       if (mode === 'landing' && s.ship.position.y <= TUNING.ship.y + 1) {
         s.ship.position.y = TUNING.ship.y;
-        if (s.scaffold) ontoScaffold(); // (at a dock he always gets out by the cockpit, even if he came in driving the jeep)
         openToUnload();
       }
       if (mode === 'door-opening' && s.ship.bay.amount === 1) floatOut();

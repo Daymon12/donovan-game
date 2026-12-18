@@ -86,7 +86,7 @@ function builder(scene, s, world) {
   };
 }
 
-// The site on board (S592): its floors are the ship's decks, with no white ship, scaffold or dock; its camera looks from where the
+// The site on board (S592): its floors are the ship's decks, with no small ship or dock of the site's own; its camera looks from where the
 // orbit's always did; its thumbstick flies the ship from the captain's chair (S535) and the small ship (S589); a tap on the ground is
 // the ship's first (the chair, the small ship, the ladder).
 function board(world, s, decks) {
@@ -109,8 +109,8 @@ function board(world, s, decks) {
     jetpack: on => (flying() ? undefined : base.jetpack(on)),
   });
   const camera = { alpha: V.alpha, beta: V.beta, distance: V.distance / K, closest: V.near / K, farthest: V.far / K, flying: V.far / K };
-  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => ({ rooms: {} }), site: { ids: ['ship'], bounds: TUNING.site },
-    hangar: false, blockers: () => decks.blockers, start: decks.start, camera, firstGesture: g => s.first(g), mover }));
+  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => ({ rooms: {} }), site: { ids: ['ship'], bounds: TUNING.site, parking: TUNING.parking },
+    docked: false, blockers: () => decks.blockers, start: decks.start, camera, firstGesture: g => s.first(g), mover }));
   Object.assign(s.follow.camera, { fov: V.fov, maxZ: V.sees / K });
   s.site.ladders.push(decks.ladder);
   s.site.heightAt = decks.heightAt; // (what stands on the lower rooms' floors: crates, vehicles, chickens)

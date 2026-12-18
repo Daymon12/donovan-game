@@ -96,9 +96,6 @@ run({
   'flying, a long press opens the ship circles and tilts overhead; another shuts them and restores the flight angle (S293)': () => {
     const world = flying(), { s, place } = world;
     const camera = place.camera.camera, flightAngle = camera.beta;
-    const wings = world.scene.meshes.filter(n => n.name === 'wing-panel');
-    const jets = world.scene.nodes.filter(n => n.name === 'sliding-jet');
-    const jetGap = jets[1].position.x - jets[0].position.x;
     const { deck, mounts } = s.ship.flightDeck;
     touch(world, 'hold', s.ship, s.ship.position, 0);
     const slots = s.shipRings.nodes();
@@ -108,13 +105,10 @@ run({
     assert.equal(camera.beta, flightAngle, 'the hold starts an animation');
     steps(place, 10);
     assert.ok(camera.beta > 0.03 && camera.beta < flightAngle, 'partway into the overhead view');
-    assert.equal(wings.length, 2);
-    assert.ok(wings.every(n => n.parent === s.ship && n.rotation.y === 0), 'the wings stay in their original flight pose');
     assert.ok(deck.scaling.z < 1, 'only the deck is still extending');
     steps(place, 10);
     assert.ok(camera.beta < 0.03, 'looking almost straight down');
-    assert.ok(jets[1].position.x - jets[0].position.x > jetGap, 'jets are wider apart');
-    assert.equal(mounts.filter(n => n.isEnabled()).length, 3, 'one nose and two wing sockets');
+    assert.equal(mounts.filter(n => n.isEnabled()).length, 3, 'one on its nose and two on its front jets');
     assert.equal(s.ship.flightDeck.jetMounts.filter(n => n.isEnabled()).length, 2, 'a socket on each jet (S304)');
     assert.equal(s.ship.scaling.z, 1, 'the hull has its flight dimensions');
     assert.equal(deck.scaling.z, 1, 'the roof deck is fully extended');
@@ -128,7 +122,6 @@ run({
     assert.ok(camera.beta > 0.03 && camera.beta < flightAngle, 'partway back to the flight view');
     steps(place, 10);
     assert.ok(Math.abs(camera.beta - flightAngle) < 0.001, 'back to the original angle');
-    assert.equal(jets[1].position.x - jets[0].position.x, jetGap);
     assert.ok(!deck.isEnabled() && mounts.every(n => !n.isEnabled()));
   },
   'landed, a long press on the ship does not open its circles (only while flying, S293)': () => {
@@ -251,7 +244,7 @@ run({
     assert.equal(s.ground.dirt(box), false, 'brown is for planting, not building (S401)');
     s.ground.brush(box);
     assert.ok(s.ground.dirt(box), 'cut down to tan: a building may stand there');
-    forceDrag(world, s.scaffold.root, squareOf(s, 'green', { x: yard.right + 600, z: 0 }));
+    forceDrag(world, s.ship, squareOf(s, 'green', { x: yard.right + 600, z: 0 }));
     touch(world, 'tap', 'yard', grass, 60);
     assert.deepEqual([s.layout.get('ship').x, s.layout.get('ship').z], [was.x, was.z], 'the dock stays off the grass');
   },

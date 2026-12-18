@@ -228,7 +228,7 @@ run({
     assert.ok(Math.hypot(loose[0].x - spot.x, loose[0].z - spot.z) < 5, `where he let go (${loose[0].x}, ${loose[0].z})`);
     assert.equal(s.station.trailer.slots.filter(Boolean).length, 3, 'out of the trailer');
   },
-  'landed, he climbs down the dock’s ladder onto the dirt and a tap on the yard walks him there': () => {
+  'landed, he comes down the ramp onto the dirt and a tap on the yard walks him there': () => {
     const world = visit(), { scene, place, s } = world;
     dock(world);
     for (let i = 0; i < 400 && s.hatch.busy; i++) place.update(16);
@@ -238,10 +238,10 @@ run({
       s.actions.handle({ type: 'tap', x: 5, y: 5 });
       steps(place, 900);
     };
-    const top = s.scaffold.ladder.ladder.top;
-    tap({ x: top.x - 300, y: 0, z: top.z });
+    const foot = s.layout.rampPoint('foot');
+    tap({ x: foot.x - 200, y: 0, z: foot.z - 40 });
     const p = s.player.position;
-    assert.ok(p.y < s.ground.heightAt(p.x, p.z) + 1, `down the ladder (${p.x.toFixed(0)}, ${p.y.toFixed(1)}, ${p.z.toFixed(0)})`);
+    assert.ok(p.y < s.ground.heightAt(p.x, p.z) + 1, `on the ground (${p.x.toFixed(0)}, ${p.y.toFixed(1)}, ${p.z.toFixed(0)})`);
     tap({ x: 0, y: 0, z: 0 });
     assert.ok(Math.hypot(s.player.position.x, s.player.position.z) < 10, 'he walked to the middle of the yard');
   },

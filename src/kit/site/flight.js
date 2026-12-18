@@ -1,9 +1,9 @@
 // Flying the ship round the station (S172). The room is out in space: once he is aboard and it has lifted off, a tap or a held
 // finger flies the ship there, the same finger controls as the jeep (kit/jeep.js's drive, with nothing in the way), and as it
 // leaves its docking spot it climbs up over the walls and out into space; coming back it sinks again. Flown back to its docking
-// spot (where it is parked, by its scaffold and ladder), it docks: it lines up, settles down onto its spot and lands, and then
+// spot (where it is parked, by its circles), it docks: it lines up, settles down onto its spot and lands, and then
 // the landing runs as it does when he climbs out (station/loading.js exitShip: the bay opens and the cargo and the jeep come out).
-// While it flies, its scaffold stays at the dock, the jeep in its hold rides along out of sight, and what is solid round the dock
+// While it flies, the jeep in its hold rides along out of sight, and what is solid round the dock
 // is not there (s.shipFloating), as when the force lifts it. Flown to a dock built from the ship (S294, built-docks.js) it docks
 // there the same way, and that dock becomes its spot (the two swap).
 import { createDrive } from '../jeep.js';
@@ -69,27 +69,11 @@ export function createFlight({ s, scene = null }) {
   const away = () => nearest().d;
   const goalSpot = () => (goal < 0 ? dock() : s.builtDocks.spots()[goal]);
   const hover = () => TUNING.ship.y + TUNING.ship.lift;
-  // The scaffold belongs to the dock while the ship is away: it is left standing where the ship was parked.
-  const scaffold = on => {
-    const root = s.scaffold?.root;
-    if (!root) return;
-    if (on) {
-      root.parent = ship;
-      root.position.set(0, -ship.position.y, 0);
-      root.rotation.y = 0;
-    } else {
-      const at = dock();
-      root.parent = null;
-      root.position.set(at.x, 0, at.z);
-      root.rotation.y = at.turn;
-    }
-  };
   const ride = on => { if (s.jeepKit?.park.inside) s.jeepKit.jeep.setEnabled(on); }; // (in the hold, it goes with the ship)
   const launch = () => {
     state = 'flying';
     out = false;
     s.shipFloating = true;
-    scaffold(false);
     ride(false);
     drive.place(ship.position.x, ship.position.z, ship.rotation.y);
   };
@@ -105,7 +89,6 @@ export function createFlight({ s, scene = null }) {
     goal = -1;
     state = 'docked';
     s.shipFloating = false;
-    scaffold(true);
     ride(true);
     s.loading.exitShip(); // (landed: the bay opens and the cargo and the jeep come out)
     const landed = arrival?.onLanded;

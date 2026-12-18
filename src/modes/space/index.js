@@ -1,6 +1,6 @@
 // The local space mode: overhead flight between visible destinations, with landing pins on their surfaces.
 import { el, setText } from '../../core/ui.js';
-import { buildHangarShip } from '../../kit/ship/hangar.js';
+import { buildBlueShip } from '../../kit/ship/blue-ship.js';
 import { buildShip } from '../../kit/ship/model.js';
 import { usable } from '../../kit/ship/parts.js';
 import { glow, modelRoot, place } from '../../kit/paint.js';
@@ -100,7 +100,7 @@ function play({ scene, ui, W, H, canvas, cleanup, game, args }) {
   const ground = BABYLON.MeshBuilder.CreateGround('space-steering-plane', { width: 16000, height: 16000 }, scene);
   ground.visibility = 0;
   const parts = game.save.shipParts ?? [];
-  const ship = usable(parts) ? buildShip(scene, parts, { cell: 64 }) : buildHangarShip(scene, { cell: 64 });
+  const ship = usable(parts) ? buildShip(scene, parts, { cell: 64 }) : buildBlueShip(scene, { cell: 64 });
   ship.position.y = 14;
   ship.jets?.set(true);
   ship.pilot?.setEnabled(true);

@@ -39,7 +39,7 @@ export function starterShip() {
     { id: 'wing', col: 2, row: 3 }, { id: 'wing', col: 4, row: 3 }, { id: 'thrust', col: 3, row: 4 }];
 }
 
-// A saved design is usable when it has a cockpit and every part is known; anything else gets the starter ship.
+// A saved design is usable when it has a cockpit and every part is known; anything else gets the small blue ship.
 export const usable = parts => Array.isArray(parts) && parts.some(p => p.id === 'core') && parts.every(p => PARTS[p.id]);
 
 export function cellsOf(p) {

@@ -1,6 +1,6 @@
 // Docks built from the flying ship (S294, S297), standing on their own: each is the dock's metal frame (scaffold.js drawScaffold)
 // where it was let go, with solid legs. The flying ship lands at the nearest dock (flight.js): at a built one the two swap, so the
-// ship's own spot (its scaffold, ladder, workbench, circles and parking squares) is there and the dock it left stands on its own
+// ship's own spot (its workbench, circles and parking squares) is there and the dock it left stands on its own
 // (core/docks.js moveToDock). createBuiltDocks(scene, s, game) gives { nodes(), spots(), refresh(), swapTo(i) }.
 import { modelRoot } from '../paint.js';
 import { docksOf, moveToDock } from '../../core/docks.js';

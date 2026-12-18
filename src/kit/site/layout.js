@@ -6,7 +6,7 @@
 import { TUNING } from './tuning.js';
 import { RULES } from '../../core/rules.js';
 import { CRATES_PER_SIDE } from '../../core/shuttle.js';
-import { BAY } from '../ship/hangar.js';
+import { BAY } from '../ship/blue-ship.js';
 
 export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
 const QUARTER = Math.PI / 2;
@@ -23,7 +23,7 @@ const contains = (box, point, margin) => Math.abs(point.x - box.x) <= box.w / 2 
 const overlaps = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 && Math.abs(a.z - b.z) < (a.d + b.d) / 2;
 
 // Where slot i is in the ship's own frame (S132, S142): the circles stand on either side of the jeep's parking square, which is
-// directly behind the cargo opening. Each starter shuttle row mirrors the berths on its own side of the hull.
+// directly behind the cargo opening. Each row mirrors the berths on its own side of the hull.
 function slotAt(i, h, rows, out = 0) {
   const { gap, pad } = TUNING.slots, side = i % 2 === 0 ? -1 : 1, index = Math.floor(i / 2);
   const col = Math.floor(index / rows), row = index % rows;
@@ -32,20 +32,15 @@ function slotAt(i, h, rows, out = 0) {
 
 // The size of each one's footprint on the floor, in its own frame (x across, z along), at turn 0, and where its middle is
 // from its origin: the room it takes up, for keeping them apart. The ship's includes its circles and the jeep's square behind it.
-function footprint(id, slots, ship, scaffold) {
+function footprint(id, slots, ship) {
   if (id === 'pen') return { w: TUNING.pen.width, d: TUNING.pen.depth, ox: 0, oz: 0 };
   if (id === 'dock') return { w: TUNING.dock.size, d: TUNING.dock.size, ox: 0, oz: 0 };
   if (id === 'changing-room') return { w: 110, d: 100, ox: 0, oz: 0 };
   const half = TUNING.slots.pad / 2, bodyX = ship.w / 2, bodyZ = ship.h / 2, J = TUNING.jeep;
   const spotMid = -(bodyZ + TUNING.slots.ramp + J.spotGap + J.spotD / 2);
-  const pts = Array.from({ length: slots }, (_, i) => slotAt(i, ship.h, scaffold ? CRATES_PER_SIDE : 3));
+  const pts = Array.from({ length: slots }, (_, i) => slotAt(i, ship.h, CRATES_PER_SIDE));
   const xs = [-bodyX, bodyX, -J.spotW / 2, J.spotW / 2, ...pts.flatMap(p => [p.x - half, p.x + half])];
   const zs = [bodyZ, spotMid - J.spotD / 2, ...pts.flatMap(p => [p.z - half, p.z + half])]; // (the ship, circles, the jeep's square)
-  if (scaffold) {
-    const D = TUNING.scaffold;
-    xs.push(-D.outer - 46, D.outer + 2); // clearance to approach the ladder
-    zs.push(D.front + 2);
-  }
   const [x0, x1, z0, z1] = [Math.min(...xs), Math.max(...xs), Math.min(...zs), Math.max(...zs)];
   return { w: x1 - x0, d: z1 - z0, ox: (x0 + x1) / 2, oz: (z0 + z1) / 2 };
 }
@@ -58,10 +53,11 @@ export const roomBounds = () => {
 
 // shipSize(): how wide and long the ship is on the floor (its model's size), which sets its footprint and how far behind it the
 // arc of slots starts. site: what this landing site has built (S213), { ids: the buildings that stand there, bounds: the edge
-// of its floor }; the station has them all, in its room. Neither has floor spots any more (S250): things are kept in storages.
+// of its floor, parking: its own places for the vehicles ({ x, z, turn } by PARKING_IDS), the jeep's being its only one }; the
+// station has them all, in its room. Neither has floor spots any more (S250): things are kept in storages.
 export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefault,
   shipSize = () => ({ w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 }),
-  jeepDepth = () => TUNING.hold.jeepDepth, hasScaffold = () => true, { ids = IDS, bounds = roomBounds() } = {}) {
+  jeepDepth = () => TUNING.hold.jeepDepth, { ids = IDS, bounds = roomBounds(), parking = {} } = {}) {
   const m = TUNING.solid.margin;
   const within = box => box.x - box.w / 2 >= bounds.minX + m && box.x + box.w / 2 <= bounds.maxX - m
     && box.z - box.d / 2 >= bounds.minZ + m && box.z + box.d / 2 <= bounds.maxZ - m;
@@ -75,7 +71,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     const { w, d } = parkingDims(id), odd = sin(at.turn) !== 0;
     return { ...at, w: odd ? d : w, d: odd ? w : d };
   };
-  const cargoAt = (i, out) => slotAt(i, shipSize().h, hasScaffold() ? CRATES_PER_SIDE : 3, out);
+  const cargoAt = (i, out) => slotAt(i, shipSize().h, CRATES_PER_SIDE, out);
   const shipParking = id => {
     const ship = L.get('ship'), local = parkingDefault(id, shipSize().h);
     return parkingBox(id, { ...L.local('ship', [local.x, local.z], ship), turn: L.snapTurn(ship.turn) });
@@ -106,10 +102,10 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     // The jeep's parking square directly behind the cargo opening, past the end of the ramp, as { x, z, w, d, turn } on the floor: w
     // and d are as it lies on the floor (they swap when the ship is turned a quarter), turn is the way a jeep parked there faces.
     jeepSpot(where = 'square') {
-      return where === 'station' ? L.parkingSpot(PARKING_IDS[0]) : shipParking(PARKING_IDS[0]);
+      return where === 'station' || parking[PARKING_IDS[0]] ? L.parkingSpot(PARKING_IDS[0]) : shipParking(PARKING_IDS[0]);
     },
     trailerSpot: (where = 'ship') => where === 'station' ? L.parkingSpot(PARKING_IDS[1]) : shipParking(PARKING_IDS[1]),
-    parkingSpot: id => parkingBox(id, station.layout?.[id] ?? PARKING[id]),
+    parkingSpot: id => parkingBox(id, station.layout?.[id] ?? parking[id] ?? PARKING[id]),
     // Where a vehicle kind parks here (S340): its own parking space, or the spot it stands on in the layout (the ship).
     parkingOf: kind => (PARKING[`station-${kind}-parking`] ? L.parkingSpot(`station-${kind}-parking`) : L.has(kind) ? L.box(kind) : null),
     parkingBox,
@@ -149,7 +145,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     shipFront: () => L.local('ship', [0, -(shipSize().h / 2 + TUNING.slots.ramp + TUNING.jeep.spotGap + TUNING.jeep.spotD + 40)]),
     // The floor a building takes up as an upright box, when it stands at `at` ({ x, z, turn }): { x, z, w, d }.
     box(id, at = L.get(id)) {
-      const f = footprint(id, slotCount(), shipSize(), hasScaffold()), odd = sin(at.turn) !== 0, c = cos(at.turn), s = sin(at.turn);
+      const f = footprint(id, slotCount(), shipSize()), odd = sin(at.turn) !== 0, c = cos(at.turn), s = sin(at.turn);
       return {
         x: at.x + f.ox * c + f.oz * s, z: at.z - f.ox * s + f.oz * c,
         w: odd ? f.d : f.w, d: odd ? f.w : f.d,

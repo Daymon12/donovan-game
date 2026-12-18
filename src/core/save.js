@@ -29,7 +29,7 @@ export const UPGRADES = {
   5: upgradeVeterans,
   // 7: ten shuttle slots and the packed rig's passenger limits. Excess hens wait in the station.
   6: upgradeStockRig,
-  // 8 (S204): the starter ship holds six boxes: what was in a slot past that is set down in the station, never lost.
+  // 8 (S204): the ship holds six boxes: what was in a slot past that is set down in the station, never lost.
   7: upgradeSixSlots,
   // 9 (S217): planets keep what is left on their docks: each dock that has been landed on is kept here by its id, like a station.
   8: s => ({ ...s, sites: s.sites ?? {} }),

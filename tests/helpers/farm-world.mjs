@@ -25,7 +25,7 @@ export function visit(save = rigAboard(newSave())) { // (he brings the jeep and 
   if (s.aboard) s.climbInto(false);
   steps(place, 600);
   s.walker.stop();
-  s.player.position.set(s.plan.yard.right - 120, 0, 0); // (down off the scaffold, on the yard near its right edge)
+  s.player.position.set(s.plan.yard.right - 120, 0, 0); // (out on the yard near its right edge)
   steps(place, 10);
   const emblem = id => ui.children.find(c => c.className.split(' ').pop() === id); // (the Force's rotate and confirm buttons)
   // A tap on the right thumbstick (S387): turns what the Force holds. setDown: the finger that dragged it comes up, and it is set

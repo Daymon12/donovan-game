@@ -395,7 +395,7 @@ run({
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     for (let i = 0; i < 200; i++) place.update(16);
     assert.equal(s.player.position.y, 0);
-    const floorMesh = scene.meshes.find(m => m.name === 'floor'), to = { x: -100, y: 0, z: -150 };
+    const floorMesh = scene.meshes.find(m => m.name === 'floor'), to = { x: -200, y: 0, z: -150 };
     scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: { x: 500, y: 0, z: -400 } };
     s.actions.handle({ type: 'tap', x: 5, y: 5 }); // (going again)
     scene.pickResult = { hit: true, pickedMesh: floorMesh, pickedPoint: to };
@@ -781,7 +781,7 @@ run({
     assert.equal(s.ship.position.y, TUNING.ship.y, 'and it hovers where it did');
     assert.ok(Math.abs(slotZ() - (rowBefore - 130)) < 1e-6, 'the row of slots moved with it');
     assert.equal(s.blockers.blocked(520, 90), true, 'and it is solid where it is now');
-    assert.equal(s.blockers.blocked(585, 150), false, 'the old pod position is clear');
+    assert.equal(s.blockers.blocked(600, 300), false, 'where its front jet was is clear');
     assert.ok(gatewayAt(s.layout).x !== undefined, 'the dock gate still finds its gateway');
   },
   'leaving the station leaves nothing behind': () => {

@@ -16,7 +16,6 @@ import { createForce, addForce } from '../controls/force.js';
 import { forceLevelOf } from '../../core/force.js';
 import { createChoices } from '../controls/choices.js';
 import { stationLifting } from './lift.js';
-import { addLadderTaps } from './ladders.js';
 import { addJeepTaps } from './jeep.js';
 import { addTractorTaps } from './tractor.js';
 import { addCruiserTaps } from './cruiser.js';
@@ -190,8 +189,6 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       }
       const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'trailer', 'trailer-box', 'parking-pad'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);
-      const dock = kind === 'scaffold' || kind === 'ladder';
-      if (s.aboard && dock && s.flight.state === 'docked') return climb(false); // (hovering at the dock, a tap on it lands, S179)
       if (s.aboard && kind !== 'ship' && kind !== 'cockpit') { // (a tap flies the ship there; on an enemy the turret shoots it, S295)
         return (can(kind, 'weapons') && s.turret.focus(target.node)) || s.flight.goTo(target.point);
       }
@@ -202,7 +199,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const { floorTap, putLeaderDown } = addCarryTaps({ on, save, s, walker, done, walk });
   // A long press on a building or the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node = s.rooms[id]) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
-  on('ground', { tap: target => s.groundTap?.(target) || (!scaffoldControls?.nearLadderTap(target) && floorTap(target.point)) }); // (a place's own first)
+  on('ground', { tap: target => s.groundTap?.(target) || floorTap(target.point) }); // (a place's own first)
   on('pen', {
     tap: ({ point }) => walk(point),
     hold: ({ gesture }) => lifting('pen')({ gesture }), // (a long press on the pen's fence or floor lifts the pen, S122)
@@ -232,16 +229,14 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   // A tap on him (S364): with something in his hands he sets it down; with nothing, it opens or shuts his backpack (S236, once a long
   // press), unless he is aboard, driving or climbing.
   const handsOrPack = () => putLeaderDown() || (!s.aboard && !s.jeepKit.driving && !ridden(s) && !walker.climbing && s.backpack.toggle());
-  const scaffoldControls = addLadderTaps({ scene, s, walker, on, walk, putLeaderDown: handsOrPack, lift: lifting('ship', s.ship) });
-  if (!scaffoldControls) on('person', { tap: ({ point }) => handsOrPack() || walk(point) });
+  on('person', { tap: ({ point }) => handsOrPack() || walk(point) });
   on('cockpit', {
     tap: () => {
       if (s.aboard) {
         if (s.departure?.offer()) return;
         return s.flight.active ? void s.shipRings.back() : climb(false);
       }
-      if (s.jeepKit.driving || !scaffoldControls) return s.loading.launch();
-      if (!save.hands) return scaffoldControls.reachCockpit(() => s.loading.launch());
+      return s.loading.launch();
     },
     hold: target => (s.aboard ? s.shipRings.toggle() : lifting('ship', s.ship)(target)),
   });

@@ -46,7 +46,7 @@ run({
   },
   'on the planet every workshop stands with its workbench: the dock its bench, the barn its own spots in front of its door (S271, S312)': () => {
     for (const kind of membersOf('workshop')) {
-      const world = withFarm(), { s } = world, node = { scaffold: s.scaffold?.root }[kind] ?? s.placed.nodes().find(n => n.kind === kind);
+      const world = withFarm(), { s } = world, node = { scaffold: s.ship }[kind] ?? s.placed.nodes().find(n => n.kind === kind);
       assert.ok(node, `${kind}: on the planet`);
       if (kind === 'scaffold') assert.equal(s.workbench?.node?.kind, 'workbench', `${kind}: has its workbench`);
       else {

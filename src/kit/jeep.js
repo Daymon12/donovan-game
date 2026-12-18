@@ -16,9 +16,10 @@ export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, coast: 2
 const SLIDES = [0.2, 0.4, 0.6, 0.8, 1, 1.2]; // (the turns it tries, in radians, each way, nearest first)
 const MODEL = 'assets/vehicles/utv.glb';
 const LONG = 4.66; // (metres, from its nose to its turret's gun at rest)
-// It is as long as the jeep was (the Willys, 132.25 in, S154), so it fits the ship's bay, hold, parking squares and trailer as the
-// jeep did: about 0.69 of the owner's true size beside the kid.
-const K = (132.25 * HEIGHT / 68) / LONG;
+// Its size comes from the person and nothing else (S612): BESIDE times as long as he is tall, as the owner's own UTV stood beside him in
+// the big ship (S606, S610). A bay, a door or a parking place is made to fit it, never the other way.
+const BESIDE = 2.53;
+const K = (BESIDE * HEIGHT) / LONG;
 // Where things are on it (world units, its own frame), as export-utv.py prints them: the seats' cushions (the wheel on the left),
 // the gunner's mat on the open deck behind them, and the turret's swivel at the back, its gun reaching `reach` from it at `high`.
 const SEAT = [-0.479 * K, 0.95 * K, 0.337 * K];
