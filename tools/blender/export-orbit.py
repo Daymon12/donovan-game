@@ -56,8 +56,13 @@ def kid_height():
 
 
 bpy.context.view_layer.update()
-KID = kid_height()
+# Without his figure in the file (the owner's untitled.blend as saved), the ship is drawn as big as the game draws it now: GAME_BIG, the
+# pack's 'big' (src/modes/orbit/tuning.js BIG), game metres to the file's first units.
+GAME_BIG = 1.65 / 1.175 * (19984 / 12849)
+KID = kid_height() if REFERENCE in D.collections else 1.65 / (UNIT * GAME_BIG / GROWN)
 BIG = 1.65 / (KID * UNIT)
+# The floor map's numbers below are in units of a file where he is 1175 tall; FEW of them make one here (1 when he is).
+FEW = KID / 1175
 SHIP = UNIT * BIG
 print(f'the player is {KID:.0f} tall in the file: the ship is drawn {BIG:.3f} times its size')
 SLICES, BELT, LIMIT = 24, math.sin(math.radians(42)), 65000
@@ -180,6 +185,15 @@ def aboard(o):
     return all(lo[k] < mid[k] < hi[k] for k in range(3))
 
 
+# The owner's spare hover bike and buggy in the right lower room, set there to size them by (S610): left out, the game's own drivable
+# ones are the only ones.
+SPARE = ('02  Roaster bike.001', '03  Hover UTV.001')
+
+
+def spare():
+    return {o for name in SPARE if name in D.collections for o in D.collections[name].all_objects}
+
+
 def export_ship():
     pack, out = Pack(), Matrix.Scale(SHIP, 4) @ Matrix.Translation(-MIDDLE)
     pack.extra['big'] = round(BIG * GROWN, 4)  # (game metres to the file's first ones: src/modes/orbit/tuning.js BIG)
@@ -203,7 +217,7 @@ def export_ship():
             for v in t.vertices:
                 part.corner(game(mesh.vertices[v].co * SHIP), None, (225, 251, 255, 242))
         o.to_mesh_clear()
-    world = set(D.collections['Orbit world'].all_objects) | set(D.collections['Orbit exterior'].all_objects) | set(D.collections[REFERENCE].all_objects)
+    world = spare() | set(D.collections['Orbit world'].all_objects) | set(D.collections['Orbit exterior'].all_objects) | (set(D.collections[REFERENCE].all_objects) if REFERENCE in D.collections else set())
     small = {o for o in D.collections[SHUTTLE].all_objects if o.visible_get() and aboard(o)} if SHUTTLE in D.collections else set()
     seen = [o for o in scene.objects if o not in world and o not in small and o.visible_get() and aboard(o)]
     pack.extra['decks'] = decks([o for o in seen if o.name not in (PICTURE, 'Projection | farm yard', FLOOR)], deps)
@@ -240,8 +254,8 @@ FLOORS = re.compile('Inset lower deck panel|Lower deck structural slab|Dark roof
 THROUGH = re.compile('Ladder|Model spot|floor lights|you are here|Mockup|stair|Projector|Projection|Engine glow|Shuttle lane|Coolant', re.I)
 # The ladder between them: across, then how deep its foot, its rungs and where he steps off at the top are, and its bottom and top.
 LADDER = {'x': 1242, 'foot': -23120, 'at': -23010, 'away': -23480, 'edge': -22860, 'off': -22350, 'low': 42362, 'high': 45278}
-SQUARE, REACH, NONE, SOLID = 100, 150, -99999, 100000
-LOWEST, HEAD = 520, 1000  # (from his knees, over sills and stripes he steps over, to just under his head: he is 1175 tall here)
+SQUARE, REACH, NONE, SOLID = 100 * FEW, 150 * FEW, -99999, 100000
+LOWEST, HEAD = round(520 * FEW), round(1000 * FEW)  # (from his knees, over sills and stripes he steps over, to just under his head: he is 1175 tall here)
 STAIR = tuple(tuple(fit((v, v, v))[k] for v, k in zip(pair, axes)) for pair, axes in
               (((-2941, 45890), (0, 2)), ((-2138, 45402), (0, 2)), ((-21331, -20788), (1, 1))))  # (from the helipad down to the bridge: across from and to, and how deep)
 
@@ -263,7 +277,7 @@ def decks(objects, deps):
     pad = set(D.collections['01  Rooftop helipad'].all_objects)  # (its height alone stops him)
     things = tree_of([o for o in shape if o not in pad and not FLOORS.search(o.name) and not THROUGH.search(o.name)], deps)
     corner = fit((-8700, -23800, 0))
-    x0, y0, cols, rows, out = corner.x, corner.y, math.ceil(139 * GROWN), math.ceil(54 * GROWN), {}
+    x0, y0, cols, rows, out = corner.x, corner.y, math.ceil(139 * GROWN / FEW), math.ceil(54 * GROWN / FEW), {}
     (sx0, sz0), (sx1, sz1), (sy0, sy1) = STAIR
     for level, top in LEVELS.items():
         squares = []
@@ -278,7 +292,7 @@ def decks(objects, deps):
                 if z is None:
                     squares.append(NONE)
                     continue
-                stands = not stair and any(things.find_nearest(Vector((x, y, z + up)), REACH)[0] for up in range(LOWEST, HEAD + 1, 175))
+                stands = not stair and any(things.find_nearest(Vector((x, y, z + up)), REACH)[0] for up in range(LOWEST, HEAD + 1, round(175 * FEW)))
                 squares.append(round((z - MIDDLE.z) * BIG) + (SOLID if stands else 0))
         out[level] = squares
     deep = {k: round((fit((0, LADDER[k], 0)).y - MIDDLE.y) * SHIP, 4) for k in ('foot', 'at', 'away', 'edge', 'off')}

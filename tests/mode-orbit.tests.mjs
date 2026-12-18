@@ -504,6 +504,14 @@ const cases = {
     assert.ok(ground !== null && Math.abs(feet.y - ground) < 0.05, `out of the purple too, he stands on its ground (S571: ${feet.y}, ${ground})`);
     scene.dispose();
   },
+  async 'the owner\'s spare bike and buggy are gone from the right lower room: the floor where they stood is free (S610)'() {
+    const { s, scene } = await ready(), d = s.decks, at = (i, j) => d.lower[j * d.cols + i];
+    let solid = 0, floor = 0;
+    for (let j = 8; j <= 34; j += 2) for (let i = 163; i <= 193; i += 2) { floor += at(i, j) !== d.none; solid += at(i, j) >= d.solid / 2; }
+    assert.ok(floor > 150, `the room's floor is there (${floor})`);
+    assert.ok(solid < floor * 0.15, `and almost all of it free to walk (${solid} of ${floor} blocked)`);
+    scene.dispose();
+  },
   async 'the small ship is drawn about the size it was designed, which fits the full-size UTV, and fits the helipad with its back door open (S606)'() {
     const { s, scene } = await ready(), { shuttle } = s, T = TUNING.shuttle;
     assert.ok(Math.abs(shuttle.width - T.designed.wide) < 0.01, `as wide as designed (${shuttle.width.toFixed(2)} m)`);

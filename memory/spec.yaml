@@ -1962,6 +1962,14 @@ ideas:
     status: raw
     note: "On the big ship the owner's spare hover bike and buggy in the right lower room (part of the ship's model, S591) go; the drivable UTV and hover bike are the only ones, the UTV the size of the room's (larger) one"
 
+  - id: S611
+    said: "also when you are done create a scene in the untitled blender file that has the main ship, small ship, and all the vehicles. This will be scale reference for now on. If we make a model it will be in this scene for now on. the other scenes can be references for doing animations or locations on the planet. But this scene will always be the scale ... have the character as well."
+    date: 2026-12-17
+    area: kit
+    kind: feature
+    status: raw
+    note: "A scale scene in blender/untitled.blend: the big ship, the small blue ship, every vehicle and the character, each at the game's size; every new model is made in it; the other scenes are references for animation or places on the planet"
+
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"
