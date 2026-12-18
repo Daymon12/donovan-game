@@ -1946,6 +1946,22 @@ ideas:
     status: raw
     note: "The UTV drives up the blue small ship's back ramp into its hold, as the jeep drove into the white ship (kit/site/jeep-park.js, loading.js), with S607"
 
+  - id: S609
+    said: "dont worry about it we are going to make the helipad bigger anyhow."
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "The big ship's roof helipad gets bigger; till then the small ship is drawn 7.72 m across so it fits with its back door down (S606)"
+
+  - id: S610
+    said: "there are two motorcycles and two utv. remove the ones that cant drive. the larger utv is supposed to be the one that drives for scale. i dont care what one you use, just make it one and be the size of the bigger utv. only one motorcycle"
+    date: 2026-12-17
+    area: station
+    kind: change
+    status: raw
+    note: "On the big ship the owner's spare hover bike and buggy in the right lower room (part of the ship's model, S591) go; the drivable UTV and hover bike are the only ones, the UTV the size of the room's (larger) one"
+
 questions:
   - id: Q2
     ask: "Which modes does the player play most, which do they skip, and why do you think?"

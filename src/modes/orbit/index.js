@@ -43,7 +43,7 @@ function builder(scene, s, world) {
   let air = null;
   const jobs = {
     ship: part => {
-      if (part.name === 'shuttle') return solid(painter.mesh(part, s.shuttle.inner));
+      if (part.name === 'shuttle') return null; // (the small ship is drawn from its own file, kit/shuttle-model.js, S606)
       return projector.holds(part.name) ? projector.add(painter.mesh(part, ship)) : solid(painter.mesh(part, ship));
     },
     planet: part => painter.mesh(part, part.name.startsWith('cloud') ? planet.clouds : planet.land),

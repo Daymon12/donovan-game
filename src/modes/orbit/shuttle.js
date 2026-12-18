@@ -1,13 +1,15 @@
 // The small ship on the big ship's helipad (S580 to S582): it needs no dock. A tap on it or on the helipad and he walks over and gets
 // in, as on the hover bike; it lifts off the pad, turns its nose ahead, and the stick flies it as the big ship flies (flight.js): the
-// world turns round it, and the big ship stays where it was over the ground, carried off with the planet. It sits on the pad in the
-// game (in the owner's file it hovers over it: tools/blender/export-orbit.py writes both). It flies as the big ship does, straight on ahead
+// world turns round it, and the big ship stays where it was over the ground, carried off with the planet. It is its own file
+// (kit/shuttle-model.js, S606), its back door a part that opens; it sits on the pad in the game (in the owner's file it hovers).
+// It flies as the big ship does, straight on ahead
 // (S589). Flown back near the helipad it parks itself, as at the old dock; a tap on the helipad parks it from anywhere it can be seen
 // (S587): the world swings back until the big ship is where it was, the small ship settles on its pad, and he gets out beside it.
-// createShuttle(scene, header, parts) gives { node, inner, pad, width, long, state (parked, boarding, lifting, flying, docking), claims(point),
+// createShuttle(scene, header, parts) gives { node, inner, model, pad, width, long, state (parked, boarding, lifting, flying, docking), claims(point),
 // tap(point), board(), place(), padNow(), bottom(), spot(), update(dtMs) };
-// header: the ship file's { shuttle, helipad }; parts: { fleet (what the big ship is), flight, aboard, metres (what holds what is in metres) }.
+// header: the ship file's { helipad }; parts: { fleet (what the big ship is), flight, aboard, metres (what holds what is in metres) }.
 import { TUNING } from './tuning.js';
+import { makeShuttleModel, SHUTTLE } from '../../kit/shuttle-model.js';
 
 // v turned by the quaternion q: v + 2w(q x v) + 2 q x (q x v).
 function turned({ x: qx, y: qy, z: qz, w: qw }, { x, y, z }) {
@@ -15,12 +17,13 @@ function turned({ x: qx, y: qy, z: qz, w: qw }, { x, y, z }) {
   return { x: x + 2 * (qw * c[0] + cc[0]), y: y + 2 * (qw * c[1] + cc[1]), z: z + 2 * (qw * c[2] + cc[2]) };
 }
 
-export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboard, metres = null }) {
-  const T = TUNING.shuttle, [mx, low, mz] = shuttle.middle, [drawn, , drawnLong] = shuttle.size;
+export function createShuttle(scene, { helipad }, { fleet, flight, aboard, metres = null }) {
+  const T = TUNING.shuttle, drawn = SHUTTLE.wide, drawnLong = SHUTTLE.long;
   const grow = T.designed.wide / drawn, w = drawn * grow, d = drawnLong * grow; // (drawn at about its designed size, S606)
-  const node = new BABYLON.TransformNode('shuttle', scene), inner = new BABYLON.TransformNode('shuttle-model', scene);
-  inner.parent = node;
-  inner.position.set(-mx, -low, -mz); // (the model's own places: node is the middle of its underside)
+  const node = new BABYLON.TransformNode('shuttle', scene), model = makeShuttleModel(scene), inner = model.node;
+  inner.parent = node; // (node is the pad's top under its middle: its belly sits on it)
+  inner.position.y = -SHUTTLE.hover;
+  model.ready.then(ok => ok && inner.getChildMeshes(false).forEach(m => { m.isPickable = m.isGround = true; }));
   node.parent = fleet;
   node.scaling.setAll(grow);
   const pad = { x: helipad[0], y: helipad[1], z: helipad[2] }, rest = { x: pad.x + T.at, y: pad.y, z: pad.z }; // (rest: where it parks)
@@ -65,7 +68,7 @@ export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboa
   // (beside it on the pad, where he gets in and out)
   const spot = () => ({ x: rest.x + d / 2 + T.aside, y: pad.y, z: pad.z }); // (turned on its pad, its long side lies along x: he stands at its back door)
   return {
-    node, inner, pad, spot, padNow,
+    node, inner, model, pad, spot, padNow,
     width: w, long: d, drawn, drawnLong, at: T.at, // (its size now and in the file, in metres; at: its middle from the pad's, S606)
     get state() {
       return state;

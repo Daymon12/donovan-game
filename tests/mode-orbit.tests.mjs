@@ -507,7 +507,8 @@ const cases = {
   async 'the small ship is drawn about the size it was designed, which fits the full-size UTV, and fits the helipad with its back door open (S606)'() {
     const { s, scene } = await ready(), { shuttle } = s, T = TUNING.shuttle;
     assert.ok(Math.abs(shuttle.width - T.designed.wide) < 0.01, `as wide as designed (${shuttle.width.toFixed(2)} m)`);
-    assert.ok(Math.abs(shuttle.node.scaling.x - shuttle.width / shuttle.drawn) < 1e-6 && shuttle.node.scaling.x > 1.05, 'grown from the file');
+    assert.ok(Math.abs(shuttle.node.scaling.x - shuttle.width / shuttle.drawn) < 1e-6 && shuttle.node.scaling.x < 1,
+      'its own file, in metres at its designed size, drawn a touch smaller');
     const k = shuttle.node.scaling.x, back = shuttle.at + shuttle.long / 2 + T.designed.ramp; // (its ramp drawn at its designed size too)
     assert.ok(Math.abs(shuttle.long - shuttle.drawnLong * k) < 1e-6, 'its length grown alike');
     assert.ok(shuttle.at - shuttle.long / 2 >= T.padTop.front - 0.05 && back <= T.padTop.back + 0.05,

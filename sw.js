@@ -82,6 +82,7 @@ const FILES = [
   'src/kit/ship/model.js',
   'src/kit/ship/part-models.js',
   'src/kit/ship/parts.js',
+  'src/kit/shuttle-model.js',
   'src/kit/site/backpack.js',
   'src/kit/site/built-docks.js',
   'src/kit/site/capsules.js',
@@ -189,6 +190,7 @@ const FILES = [
   'assets/orbit/planet.bin',
   'assets/orbit/ship.bin',
   'assets/vehicles/cruiser.glb',
+  'assets/vehicles/shuttle.glb',
   'assets/vehicles/utv.glb',
   'manifest.webmanifest',
 ];
