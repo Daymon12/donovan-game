@@ -1941,13 +1941,13 @@ ideas:
     note: "A first step toward several boards at once (later)"
 
   - id: S605
-    said: "also the lock will be moved to the h. and the hand will become how you move the board around. if you are on the board you will move with the board. so the board can go up down left right forward backward (cant run into the ship or go behind the ship)"
+    said: "also the lock will be moved to the h. and the hand will become how you move the board around. if you are on the board you will move with the board. so the board can go up down left right forward backward (cant run into the ship or go behind the ship) ... so hold the hand and you can freely move it like using the force. have a limit of how far away the board can go. have a button on the k that toggles doing the size of the board vs moving it ... oh the k is gone my bad. i mean the g. its just going to be above the lock button is all i was saying"
     date: 2026-12-17
     area: station
     kind: change
     status: shaped
-    want: "The lock is a tap on the board's H square name; dragging the hand moves the whole board up, down, left, right, forward and back, carrying him and what stands on it, never into the ship or behind it"
-    questions: "With the hand moving the board, what resizes it now: the plus and minus (S604), or something else?"
+    want: "The lock is a tap on the board's H square name; held, the hand moves the whole board freely as the Force moves things (up, down, left, right, forward, back), carrying him and what stands on it, never into the ship, behind it, or farther than a set distance away; a button on the G square name, above the lock, switches the hand between moving the board and sizing it"
+    questions: "How far from the ship may the board go?"
     note: "Changes S593 (the lock on the hand) and S528 (the hand resizing the board)"
 
 questions:
