@@ -295,22 +295,20 @@ run({
     assert.equal(force.active, true, 'and it keeps floating');
     off();
   },
-  'right stick in the jeep: a push points the gun that way and it fires; letting go hands it back to the chicken (S388)': () => {
+  'right stick in the jeep: a push points the UTV’s turret that way and it fires; letting go stops it (S388, S602)': () => {
     const scene = new BABYLON.Scene(new BABYLON.Engine()), jeep = makeJeep(scene);
-    const target = { x: -200, z: 0, r: 1 }, gun = createJeepGun(scene, jeep, { targets: () => [target] });
+    const gun = createJeepGun(scene, jeep);
     let can = false;
     const stick = createGunStick(gun, { view, ready: () => can, from: () => jeep.position });
     const step = n => { for (let i = 0; i < n; i++) { stick.update(); gun.update(16); } };
-    assert.equal(stick.ready(), false, 'not in the jeep with a gunner: the stick does not come up');
+    assert.equal(stick.ready(), false, 'not at the wheel: the stick does not come up');
     can = true;
-    gun.auto = true;
     step(80);
-    assert.ok(gun.rounds.length && gun.rounds.every(r => r.vx < 0), 'the chicken shoots the target on its left by itself');
-    gun.dispose();
+    assert.equal(gun.rounds.length, 0, 'untouched, it never fires by itself');
     stick.down(1000, 600);
     stick.move(1000 + RIGHT.dead / 2, 600);
     step(10);
-    assert.ok(gun.rounds.every(r => r.vx < 0), 'a finger inside the dead spot does not take the gun yet');
+    assert.equal(gun.rounds.length, 0, 'a finger inside the dead spot does not take the gun yet');
     stick.move(1000 + R, 600);
     jeep.position.z += 100;
     step(120);
@@ -320,9 +318,7 @@ run({
     stick.up();
     gun.dispose();
     step(120);
-    gun.dispose();
-    step(80);
-    assert.ok(gun.rounds.length && gun.rounds.every(r => r.vx < 0), 'let go: the chicken shoots the target again');
+    assert.equal(gun.rounds.length, 0, 'let go: it stops');
   },
   'right stick on the canvas: a finger tap in the bottom-right corner turns what the Force holds, with the gun stick wired too (S387)': () => {
     const node = { position: { x: 0, y: 0, z: 0, set(x, y, z) { Object.assign(this, { x, y, z }); } }, scaling: { setAll() {} }, parent: null };

@@ -1,10 +1,12 @@
-// The jeep (S139), the same one in the station and on every planet: the model and how it drives. It faces +z.
-// makeJeep() gives the model with its wheels (jeep.wheels), a seat for a driver (jeep.setDriver) and jeep.kind 'jeep'.
-// createDrive() drives it: it turns toward where you point and speeds up, slowing as it
-// gets there, and stops when you let go (speeds are in units per second).
-import { modelRoot, place, glow } from './paint.js';
-import { seatedPerson, UNITS_PER_INCH } from './person.js';
+// The jeep (S139), the same one in the station and on every planet: the owner's UTV (S597, tools/blender/export-utv.py), and how it
+// drives. It faces +z, its middle on the floor. makeJeep() gives the node at once, with its turret (jeep.turret: the UTV's own, which
+// swings its modelled gun, S602), a seat for a driver (jeep.setDriver), jeep.kind 'jeep' and no wheels (it floats on four lift pods);
+// its model comes in when its file has loaded (jeep.ready), until then, and in tests, only its touch box is there. createDrive() drives
+// it: it turns toward where you point and speeds up, slowing as it gets there, and stops when you let go (speeds in units per second).
+import { modelRoot } from './paint.js';
+import { seatedPerson, HEIGHT } from './person.js';
 import { makeHen } from './hen.js';
+import { loadModel } from '../core/assets.js';
 
 // boost (S362): a double tap on the vehicle being driven lifts its top speed to `boost` times over boostUp ms, holds it boostHold
 // ms and eases back over boostEase ms. slide (S361): run into something and it slides along it, losing only the part of its speed
@@ -12,146 +14,107 @@ import { makeHen } from './hen.js';
 export const TUNING = Object.freeze({ speed: 300, turn: 5, brake: 1400, coast: 260, accel: 900, radius: 34, near: 6, slowBy: 4,
   boost: 1.45, boostUp: 250, boostHold: 1300, boostEase: 1500, slide: 1.2 });
 const SLIDES = [0.2, 0.4, 0.6, 0.8, 1, 1.2]; // (the turns it tries, in radians, each way, nearest first)
-const SEAT = [-11, 0, 9]; // (where the driver sits, in the jeep's own frame: his feet are at the floor and his hips on the seat)
-const GUNNER = [0, 23, -42]; // (where he stands on the gun: on the bed's floor behind the post, S164)
-// Match the Willys MB's length using a single scale for the original model.
-const FRONT = 53.5, REAR = 56.3;
-const SCALE = (132.25 * UNITS_PER_INCH) / (FRONT + REAR);
-// Clearance includes the spare tire and the chicken gunner.
-export const SIZE = Object.freeze({ w: 61 * SCALE, h: 77 * SCALE, l: (FRONT + REAR) * SCALE, front: FRONT * SCALE, rear: REAR * SCALE });
-const GUN_Z = -28.5; // (the gun's post: the middle of the truck bed)
+const MODEL = 'assets/vehicles/utv.glb';
+const LONG = 4.66; // (metres, from its nose to its turret's gun at rest)
+// It is as long as the jeep was (the Willys, 132.25 in, S154), so it fits the ship's bay, hold, parking squares and trailer as the
+// jeep did: about 0.69 of the owner's true size beside the kid.
+const K = (132.25 * HEIGHT / 68) / LONG;
+// Where things are on it (world units, its own frame), as export-utv.py prints them: the seats' cushions (the wheel on the left),
+// the gunner's mat on the open deck behind them, and the turret's swivel at the back, its gun reaching `reach` from it at `high`.
+const SEAT = [-0.479 * K, 0.95 * K, 0.337 * K];
+const GUNNER = [0, 0.75 * K, -0.91 * K];
+const TURRET = [0, 0.752 * K, -1.548 * K];
+const SITS = 10.7; // (how far over the cushion his hips are, seated)
+// The floor it takes: as wide as its lift pods, from its nose to its turret's gun at rest.
+export const SIZE = Object.freeze({ w: 2.84 * K, h: 1.733 * K, l: LONG * K, front: 2.32 * K, rear: 2.34 * K });
 // Which side he climbs out on, from each seat (S182): -1 left, 1 right, and how far along the jeep (its own frame, world units).
 export const DOORS = Object.freeze({
-  driver: { side: Math.sign(SEAT[0]), along: SEAT[2] * SCALE },
-  passenger: { side: -Math.sign(SEAT[0]), along: SEAT[2] * SCALE },
-  gunner: { side: 1, along: GUNNER[2] * SCALE }, // (the gun stands in the middle: he climbs down on the right, by the gun)
+  driver: { side: Math.sign(SEAT[0]), along: SEAT[2] },
+  passenger: { side: -Math.sign(SEAT[0]), along: SEAT[2] },
+  gunner: { side: 1, along: GUNNER[2] }, // (he climbs down off the deck on the right)
 });
 
+// Where a chicken riding in it sits (never on the gun, S602): on a seat's cushion, or standing on the open deck ('gunner').
 export function placeJeepChicken(jeep, hen, seat) {
-  const positions = { driver: [SEAT[0], 23.5, SEAT[2]], passenger: [-SEAT[0], 23.5, SEAT[2]], gunner: [0, -11.75, -11] };
-  hen.parent = seat === 'gunner' ? jeep.turret : jeep;
-  hen.position.set(...positions[seat]);
-  hen.scaling.setAll(0.85);
+  const at = { driver: SEAT, passenger: [-SEAT[0], SEAT[1], SEAT[2]], gunner: GUNNER }[seat];
+  hen.parent = jeep;
+  hen.position.set(...at);
+  hen.scaling.setAll(0.95);
 }
 
-const PAINT = { green: '#4f7a32', orange: '#e07b1a' };
-
-// The box and cylinder helpers for building one jeep's parts.
-function parts(scene, jeep) {
-  const M = BABYLON.MeshBuilder;
-  return {
-    box: (w, h, d, material, x, y, z, parent = jeep) => {
-      return place(M.CreateBox('jeepPart', { width: w, height: h, depth: d }, scene), material, parent, x, y, z);
-    },
-    cyl: (dia, h, material, x, y, z, parent = jeep) => {
-      return place(M.CreateCylinder('jeepPart', { diameter: dia, height: h, tessellation: 18 }, scene), material, parent, x, y, z);
-    },
-  };
-}
-
-// The body: the underside and bumpers, the hood and grille, the open cab, the truck bed, fenders, windscreen, seats and wheel.
-function buildBody(scene, jeep, { box, cyl }, m) {
-  box(40, 6, 96, m.dark, 0, 12, 0);
-  box(54, 5, 4, m.dark, 0, 14, 51.5);
-  box(52, 5, 4, m.dark, 0, 15, -51);
-  box(38, 11, 22, m.body, 0, 29, 37.5);
-  box(36, 21, 3, m.body, 0, 25, 48);
-  for (let i = 0; i < 7; i++) box(2.2, 14, 1, m.black, -9 + i * 3, 24, 49.8);
-  for (const x of [-13.5, 13.5]) cyl(7, 2, m.lamp, x, 30, 49.9).rotation.x = Math.PI / 2;
-  box(46, 3, 33, m.body, 0, 18, 9.5);
-  for (const x of [-21.5, 21.5]) box(3, 17, 33, m.body, x, 25, 9.5);
-  box(46, 20, 3, m.body, 0, 26, 26.5);
-  box(46, 22, 3, m.body, 0, 30, -7.5);
-  box(46, 3, 41, m.dark, 0, 21.5, -28.5);
-  for (const x of [-21.5, 21.5]) box(3, 13, 41, m.body, x, 28, -28.5);
-  box(46, 13, 3, m.body, 0, 28, -49.5);
-  for (const x of [-25, 25]) {
-    box(11, 3, 28, m.body, x, 27, 34);
-    box(10, 3, 26, m.body, x, 36, -30);
-  }
-  const screen = new BABYLON.TransformNode('windscreen', scene);
-  screen.parent = jeep;
-  screen.position.set(0, 35, 26);
-  screen.rotation.x = -0.2;
-  for (const x of [-20, 20]) box(2, 20, 2, m.dark, x, 10, 0, screen);
-  box(42, 2, 2, m.dark, 0, 20, 0, screen);
-  box(38, 18, 0.6, m.glass, 0, 10, 0, screen);
-  for (const x of [-11, 11]) {
-    box(14, 4, 14, m.seat, x, 21.5, 9);
-    box(14, 14, 3, m.seat, x, 29, 1.5).rotation.x = -0.15;
-  }
-  const wheel = new BABYLON.TransformNode('steering', scene);
-  wheel.parent = jeep;
-  wheel.position.set(-11, 36, 20);
-  wheel.rotation.x = -1.0;
-  place(BABYLON.MeshBuilder.CreateTorus('steer', { diameter: 11, thickness: 1.4, tessellation: 18 }, scene), m.black, wheel, 0, 0, 0);
-  cyl(20, 5, m.tyre, 0, 28, -53.5).rotation.x = Math.PI / 2; // (a spare wheel on the tailgate)
-  cyl(9, 5.6, m.dark, 0, 28, -53.5).rotation.x = Math.PI / 2;
-}
-
-// The machine gun on a post in the middle of the truck bed, over the top of the cab. jeep.turret swings to aim (it points
-// forward to start with; the planets that shoot turn it).
-function buildGun(scene, jeep, { box, cyl }, m, gunner, chicken) {
-  cyl(4, 38, m.gunDark, 0, 42, GUN_Z);
+// The turret on its swivel: jeep.turret turns about y (0 aims ahead) and carries the UTV's gun once it has loaded; it rests as
+// modelled, pointing back. Its rounds leave from jeep.gunReach ahead of the swivel, jeep.gunHigh over the floor (jeep-gun.js).
+function addTurret(scene, jeep) {
   const turret = new BABYLON.TransformNode('turret', scene);
   turret.parent = jeep;
-  turret.position.set(0, 61, GUN_Z);
-  cyl(8, 4, m.gun, 0, 0, 0, turret);
-  box(7, 7, 18, m.gunDark, 0, 4, 7.5, turret);
-  box(3, 3, 36, m.gunDark, 0, 5, 32.5, turret);
-  box(5, 5, 4, m.gun, 0, 5, 49.5, turret);
-  box(7, 6, 9, m.dark, 6, 3, 5.5, turret); // (the ammo box)
+  turret.position.set(...TURRET);
+  turret.rotation.y = Math.PI;
   jeep.turret = turret;
-  // A chicken mans the gun: it sits on a little seat on an arm off the post, its head just over the gun, and spins round with
-  // it (jeep.hen; jeep.henWorld() is where it sits, for the hop in and out that the planets with zombies play).
-  if (gunner) {
-    box(3, 3, 11, m.body, 0, -13, -5.5, turret);
-    box(11, 2.5, 11, m.body, 0, -13, -11, turret);
-    const hen = makeHen(scene, chicken);
-    hen.parent = turret;
-    hen.position.set(0, -11.75, -11);
-    hen.scaling.setAll(0.85);
-    jeep.hen = hen;
-    jeep.henWorld = () => {
-      hen.computeWorldMatrix(true);
-      return hen.getAbsolutePosition().clone();
-    };
-    // Which seat the chicken is in (S183): on its arm at the gun, sitting at the wheel or in the passenger seat, or out (null).
-    jeep.henAt = seat => {
-      hen.setEnabled(!!seat);
-      if (seat) placeJeepChicken(jeep, hen, seat);
-      jeep.henSeat = seat;
-    };
-    jeep.henSeat = 'gunner';
-  }
+  jeep.gunReach = 0.8 * K;
+  jeep.gunHigh = 1.53 * K;
 }
 
-// gunner: a chicken sits on the gun (the Zombie Jeep and Mountain games' jeep, which the station keeps).
-export function makeJeep(scene, { paint = 'green', gunner = true, chicken } = {}) {
-  const jeep = modelRoot('jeep', scene), p = parts(scene, jeep), mat = (color, opts) => jeep.material(color, opts);
-  jeep.scaling.setAll(SCALE);
-  const m = { body: mat(PAINT[paint] || paint), dark: mat(paint === 'orange' ? '#9c5a1a' : '#3f5a28'), black: mat('#1c2216'), seat: mat('#cdb37a'),
-    tyre: mat('#26282b'), lamp: glow(scene, '#fff4c2'), glass: mat('#cfe8ff', { shine: 0.6 }), gun: mat('#8a8f9c', { shine: 0.5 }),
-    gunDark: mat('#3a3f46') };
-  buildBody(scene, jeep, p, m);
-  buildGun(scene, jeep, p, m, gunner, chicken);
-  jeep.wheels = []; // (they spin as it drives)
-  for (const z of [34, -30]) {
-    for (const x of [-25, 25]) {
-      const w = new BABYLON.TransformNode('wheel', scene);
-      w.parent = jeep;
-      w.position.set(x, 12, z);
-      p.cyl(24, 8, m.tyre, 0, 0, 0, w).rotation.z = Math.PI / 2;
-      p.cyl(12, 8.6, m.dark, 0, 0, 0, w).rotation.z = Math.PI / 2;
-      jeep.wheels.push(w);
+// Its chicken (S183, S186): jeep.hen, and jeep.henAt(seat) puts it in a seat ('driver', 'passenger', or standing on the deck) or
+// takes it out (null); jeep.henWorld() is where it is, for the hop in and out.
+function addHen(scene, jeep, chicken) {
+  const hen = makeHen(scene, chicken);
+  jeep.hen = hen;
+  jeep.henWorld = () => {
+    hen.computeWorldMatrix(true);
+    return hen.getAbsolutePosition().clone();
+  };
+  jeep.henAt = seat => {
+    hen.setEnabled(!!seat);
+    if (seat) placeJeepChicken(jeep, hen, seat);
+    jeep.henSeat = seat;
+  };
+  jeep.henAt('passenger');
+}
+
+// Loads the UTV's file under the node, its gun onto the turret. The gun is baked in the swivel's own frame, its projector along
+// the file's +x: flipped the way the file's root flips the rest (z mirrored) and turned so that +x is ahead, the turret at 0 aims it
+// ahead.
+function loadUtv(scene, jeep) {
+  let gone = false, container = null;
+  jeep.onDisposeObservable.add(() => { gone = true; container?.dispose(); });
+  return loadModel(MODEL, scene).then(loaded => {
+    if (!loaded) return false;
+    if (gone) { loaded.dispose(); return false; }
+    container = loaded;
+    const model = new BABYLON.TransformNode('utv-model', scene), aim = new BABYLON.TransformNode('utv-gun-frame', scene);
+    model.parent = jeep;
+    model.scaling.setAll(K);
+    aim.parent = jeep.turret;
+    aim.rotation.y = -Math.PI / 2;
+    aim.scaling.set(K, K, -K);
+    loaded.addAllToScene();
+    for (const part of [...loaded.transformNodes, ...loaded.meshes]) if (!part.parent) part.parent = model;
+    const gun = [...loaded.meshes, ...loaded.transformNodes].find(m => m.name === 'UTV_Gun');
+    if (gun) {
+      gun.parent = aim;
+      gun.rotationQuaternion = null;
+      gun.position.setAll(0);
+      gun.rotation.setAll(0);
+      gun.scaling.setAll(1);
     }
-  }
+    return true;
+  }).catch(error => { jeep.error = String(error.message ?? error); return false; });
+}
+
+// hen: its own chicken rides in it (the station's and the planets' jeep; the shelf's has none).
+export function makeJeep(scene, { hen = true, chicken } = {}) {
+  const jeep = modelRoot('jeep', scene);
+  const touch = BABYLON.MeshBuilder.CreateBox('jeep-touch', { width: SIZE.w * 0.9, height: SIZE.h * 0.8, depth: SIZE.l * 0.95 }, scene);
+  touch.parent = jeep;
+  touch.position.set(0, SIZE.h * 0.4, (SIZE.front - SIZE.rear) / 2);
+  touch.visibility = 0; // (what a finger finds, never drawn)
+  addTurret(scene, jeep);
+  if (hen) addHen(scene, jeep, chicken);
+  jeep.wheels = []; // (it has none: it floats)
   // The driver: a person sitting at the wheel, shown only while someone drives.
   const driver = seatedPerson(scene, { jacket: '#2ec4ff' });
   driver.parent = jeep;
-  driver.scaling.setAll(1 / SCALE);
   const hips = driver.legs[0].position.y;
-  driver.position.set(SEAT[0], SEAT[1] + hips * (1 - 1 / SCALE), SEAT[2]);
   driver.setEnabled(false);
   driver.rider = true; // (a tap on him is a tap on the jeep, kit/controls/actions.js, B75)
   jeep.driver = driver;
@@ -159,17 +122,19 @@ export function makeJeep(scene, { paint = 'green', gunner = true, chicken } = {}
     driver.setEnabled(!!jacket);
     if (jacket) driver.jacket.diffuseColor = BABYLON.Color3.FromHexString(jacket);
   };
-  // Which seat he is in (S164): 'driver', sitting at the wheel, or 'gunner', standing on the bed at the gun, hands on it.
+  // Which seat he is in (S164): 'driver', sitting at the wheel, or 'gunner', standing on the deck at the turret, facing it.
   jeep.seatAt = seat => {
     const gun = seat === 'gunner', spot = gun ? GUNNER : SEAT;
-    driver.position.set(spot[0], spot[1] + (gun ? 0 : hips * (1 - 1 / SCALE)), spot[2]);
+    driver.position.set(spot[0], gun ? spot[1] : spot[1] + SITS - hips, spot[2]);
+    driver.rotation.y = gun ? Math.PI : 0;
     driver.legs.forEach(leg => { leg.rotation.x = gun ? 0 : -1.3; });
     driver.arms.forEach(arm => { arm.rotation.x = gun ? -1.4 : -1.0; });
     jeep.seat = seat;
   };
-  jeep.seat = 'driver';
+  jeep.seatAt('driver');
   jeep.kind = 'jeep';
   jeep.radius = TUNING.radius;
+  jeep.ready = loadUtv(scene, jeep);
   return jeep;
 }
 

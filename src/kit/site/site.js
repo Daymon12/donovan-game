@@ -177,9 +177,10 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.hands = createHands(scene, s, game, { canvas, ui, follow }); // (the jetpack, probe and gun pads, the zoom bar: S465-S468)
   cleanup?.(() => s.hands.dispose());
   s.capsules = createCapsules(s, game); // (S441, S447)
-  // In the jeep with the chicken on the gun, the same corner takes the gun over (S388; the arrow keys on a PC).
-  const jk = s.jeepKit;
-  s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim, from: () => jk.jeep.position });
+  // At the jeep's wheel in gun mode, the same corner aims and fires the UTV's turret (S388, S602; the arrow keys on a PC).
+  const jk = s.jeepKit, gunMode = () => stickModeOf(game.save) === 'gun';
+  s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim && gunMode(),
+    from: () => jk.jeep.position });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
   const first = options.firstGesture ?? (() => false);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => first(g) || actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));

@@ -1865,16 +1865,6 @@ ideas:
     questions: none
     note: "Vehicles group change (needs the owner's yes): every vehicle gains the standard of riding on a board capsule's board"
 
-  - id: S597
-    said: "the jeep can be the new utv it will be doing everything so yes just jmake the new utv the jeep"
-    date: 2026-12-17
-    area: kit
-    kind: change
-    status: shaped
-    want: "The jeep is the UTV: the owner's UTV model from the ship's right room, doing everything the jeep does"
-    questions: none
-    note: "Replaces S594 (the jeep leaving the game). Owner 2026-12-17: the practice targets go (S601) and the UTV's own turret replaces the jeep's turret and chicken gunner (S602)"
-
   - id: S598
     said: "circle on the floor in front of the ui lets make it blue like the chairs circle. remove the chair put a blue circle on the ground. Move the capsole to the circle and the garage populates on the grid instead of the farm"
     date: 2026-12-17
@@ -1902,15 +1892,6 @@ ideas:
     status: shaped
     want: "Nothing alive gets onto or off the ship, or onto or off a board capsule's board, by itself: only the Force moves it across, as with the chicken pen; a co-op player walks on and off, and he drives a vehicle on and off because he is in control of it"
     questions: none
-
-  - id: S602
-    said: "the utv has a turrent on it, that will replace the turrent and chicken using it."
-    date: 2026-12-17
-    area: kit
-    kind: change
-    status: shaped
-    want: "The UTV's own turret, part of its model, is its gun: no jeep turret and no chicken gunner on it"
-    questions: "Who fires the UTV's turret: he does from the driver's seat, or a second player?"
 
   - id: S603
     said: "for now he gets 4 capsoles. they are stored in the bottom right room in a storage."

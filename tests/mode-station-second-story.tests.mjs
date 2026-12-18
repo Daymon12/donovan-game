@@ -554,21 +554,18 @@ run({
     assert.deepEqual(pose(enter(structuredClone(save)).s.jeepKit.jeep), expected);
     assert.ok(scene.meshes.some(m => m.name === 'stationJeepSquare' && m.enabled));
   },
-  'the jeep preserves its shape at the Willys length and has room behind it for the crate stack (S154)': () => {
+  'the jeep, the UTV, is the Willys length and has room behind it for the crate stack (S154, S597)': () => {
     const { s } = enter();
     const inches = HEIGHT / 68, scale = TUNING.ship.cell / 40;
     assert.ok(Math.abs(SIZE.l / inches - 132.25) < 1e-9);
     const { jeep } = s.jeepKit;
     const axes = ['x', 'y', 'z'];
-    assert.ok(jeep.scaling.x > 1);
-    assert.ok(axes.every(axis => jeep.scaling[axis] === jeep.scaling.x));
-    assert.deepEqual([jeep.wheels[0].position.z, jeep.wheels[2].position.z], [34, -30]);
-    assert.ok(axes.every(axis => Math.abs(jeep.driver.scaling[axis] * jeep.scaling[axis] - 1) < 1e-9));
+    assert.ok(axes.every(axis => jeep.scaling[axis] === 1 && jeep.driver.scaling[axis] === 1), 'its parts in world units, the driver his size');
     const { layout } = s;
     const tail = layout.inFrame('ship', layout.rampPoint('hinge')).z;
     const center = layout.inFrame('ship', layout.rampPoint('inside')).z;
     assert.ok(center + SIZE.front < tail + BAY.d * scale, 'the hood clears the front wall');
-    assert.ok(center - SIZE.rear > tail + 34 * TUNING.slots.fit + 2, 'one row of crates clears the spare tire');
+    assert.ok(center - SIZE.rear > tail + 34 * TUNING.slots.fit + 2, 'one row of crates clears its turret');
     for (const where of ['station', 'square']) {
       const spot = layout.jeepSpot(where);
       assert.ok(spot.w > SIZE.w && spot.d > SIZE.l, `the ${where} rectangle fits the jeep`);
@@ -582,8 +579,8 @@ run({
     const stackWidth = columns * 34 * TUNING.slots.fit + (columns - 1) * 3;
     const { s } = enter(), trailerLength = (TUNING.trailer.offset + 32) * s.jeepKit.jeep.scaling.z;
     assert.ok(BAY.d * scale > SIZE.l + trailerLength, 'the rear ramp can shut behind the hitched trailer');
-    assert.ok(sideGap > 4 && sideGap < 8, 'the jeep clears both side walls with a narrow gap');
-    assert.ok(lampGap > 2 && lampGap < 6, 'the chicken gunner clears the ceiling light');
+    assert.ok(sideGap > 2 && sideGap < 8, 'the jeep clears both side walls with a narrow gap');
+    assert.ok(lampGap > 2, 'and the ceiling light');
     assert.ok(BAY.w * scale > stackWidth, 'three crates still fit across the hold');
   },
   'the ramp toggles from the driver seat and steering into the open ramp boards the shuttle': () => {
@@ -693,9 +690,10 @@ run({
     gesture('tap', s.ship);
     for (let i = 0; i < 600 && park.inside; i++) step(1);
     assert.equal(kit.driving, false, 'at the dock he gets out by the cockpit, not in the jeep (S178)');
-    const wheel = jeep.wheels[0].rotation.x;
+    const was = jeep.position.clone?.() ?? { ...jeep.position }, yaw = jeep.rotation.y;
     step(15);
-    assert.ok(jeep.wheels[0].rotation.x > wheel, 'the jeep drives out nose first, its wheels rolling forward on the ramp');
+    const ahead = (jeep.position.x - was.x) * Math.sin(yaw) + (jeep.position.z - was.z) * Math.cos(yaw);
+    assert.ok(ahead > 0, 'the jeep drives out nose first, forward down the ramp');
     step(400);
     assert.equal(park.inside, false);
     assert.equal(s.exiting, false);
@@ -708,7 +706,7 @@ run({
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };
     tap(jeep);
     assert.equal(kit.seat, 'driver', 'he gets in at the wheel');
-    kit.seats.rider('gunner').rank = 0; // (a young chicken on the gun: it cannot take the wheel, S183)
+    kit.seats.rider('passenger').rank = 0; // (a young chicken beside him: it cannot take the wheel, S183)
     const ahead = { x: jeep.position.x + Math.sin(jeep.rotation.y) * -300, z: jeep.position.z + Math.cos(jeep.rotation.y) * -300 };
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: ahead.x, y: 0, z: ahead.z } };
     s.actions.handle({ type: 'hold', x: 5, y: 5 });

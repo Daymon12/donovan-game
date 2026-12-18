@@ -123,7 +123,7 @@ export function createJeepFlock(scene, s, game) {
         node.kind = null;
         stowed.set(who, node);
       }
-      placeJeepChicken(jeep, stowed.get(who), i === 0 ? 'gunner' : 'passenger');
+      placeJeepChicken(jeep, stowed.get(who), i === 0 ? 'passenger' : 'gunner'); // (the second stands on the deck)
     });
   }
 

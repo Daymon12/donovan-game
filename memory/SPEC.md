@@ -144,7 +144,7 @@ Touching a thing makes it glow.
 - It steers him like the held finger: a push walks him that way, his speed ramping with the push up to walking speed (no run); it never lights the jetpack (in a vehicle, its full reach boosts it).
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
 - On a PC, W A S D walk him and Space holds the jetpack pad.
-- Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the probe pad (📡) and the gun pad (🎯) choose what the right thumbstick does, the chosen one glowing (kept on the device). Probe is the scanner and the Force; gun makes the right thumbstick his blaster: a push aims him that way and he fires glowing rounds, faster and a little bigger than the jeep gun's, that hit the practice targets and the enemies. As he raises his arm to aim the gun, a see-through blaster of blue light, the laser's colour, grows out of his wrist device, and it folds back in as he lowers his arm; the scanner stays the bare device. He fires once his arm is up: each round leaves from the blaster's muzzle with a flash and kicks his arm and chest back.
+- Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the probe pad (📡) and the gun pad (🎯) choose what the right thumbstick does, the chosen one glowing (kept on the device). Probe is the scanner and the Force; gun makes the right thumbstick his blaster: a push aims him that way and he fires glowing rounds, faster and a little bigger than the jeep gun's, that hit the enemies. As he raises his arm to aim the gun, a see-through blaster of blue light, the laser's colour, grows out of his wrist device, and it folds back in as he lowers his arm; the scanner stays the bare device. He fires once his arm is up: each round leaves from the blaster's muzzle with a flash and kicks his arm and chest back.
 - Vehicles the same way (the jeep, the tractor, the cruiser, the ship aboard in the station, and the ship in Space): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the jeep's gun.
 - In the station, on the farm and in Space.
 - Where each stick, the zoom strip and each pad answer can be moved and resized behind the controls door; the places above are where they start.
@@ -166,6 +166,8 @@ Touching a thing makes it glow.
 
 - Boost: jeep 1.45x for about 3 s, tractor 1.25x, cruiser 1.5x, ship 1.7x for about 5 s, then eases back.
 - The person sitting in a vehicle counts as the vehicle.
+- The jeep is the owner's Roaster UTV, the same everywhere (the station, chicken planet, the big ship): dark armour with ochre stripes, two seats under a hoop with the wheel on the left, an open deck behind them with its turret on a swivel at the back, floating on four lift pods. It is as long as the old jeep was, so it fits the ship's bay, hold and parking squares.
+- The UTV's turret is its gun: at the wheel, in gun mode, the right thumbstick aims and fires it; a long press on the UTV moves him onto the deck at the turret, where a held finger fires it while someone else drives. It never fires by itself; its rounds hit enemies.
 - The cruiser is his hover bike: dark blue armour, brown saddle, two cannons that do not fire, amber lights, floating on two glowing blue pads and bobbing a little. It is faster than the jeep and turns wider.
 - He gets on it in the owner's animation, about two seconds: from its left he takes the grip, steps up on the peg, swings his leg over and sits, hands on both grips, feet on the pegs. He can drive it from the moment his foot is on the peg (0.7 seconds in) and finishes getting on as it goes. Getting off is the same backward, quicker.
 - Turning, the cruiser leans into the turn with him on it, up to 19 degrees in half a second, and he turns and tips his head that way, left and right alike; going straight it stands up again. Speeding up, its front lifts about 7 degrees, a little more on a boost, and settles at a steady speed.
@@ -251,7 +253,7 @@ Touching a thing makes it glow.
 - Chickens have no jetpacks. The player never picks up or carries a chicken: every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
 - A save that still has a chicken in his hands puts it back: the jeep's own to the jeep, any other into the station's pen while it has room, else onto the station floor.
 - A rank-5 chicken leads up to five young hens on foot or behind the jeep, and can take the jeep's wheel.
-- The jeep's chicken gunner shoots the nearest enemy; it follows you if you walk away and hops back on when you return.
+- The jeep's own chicken rides in the seat beside the wheel, never on the gun; only one chicken rides in the jeep, others in the trailer. It follows you if you walk away and hops back in when you return.
 - While he drives with the chicken on the gun, a finger in the bottom-right corner brings up a stick that takes the gun over: a push points the turret that way and it fires; letting go hands it back and the chicken shoots by itself again. The arrow keys do the same on a PC.
 
 ## 8. Story and planets still to come

@@ -189,6 +189,7 @@ const FILES = [
   'assets/orbit/planet.bin',
   'assets/orbit/ship.bin',
   'assets/vehicles/cruiser.glb',
+  'assets/vehicles/utv.glb',
   'manifest.webmanifest',
 ];
 

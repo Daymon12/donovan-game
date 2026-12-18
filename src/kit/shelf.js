@@ -25,7 +25,7 @@ export const SHELF = Object.freeze([
     thing('fence', s => makeFence(s)), thing('metal-fence', s => makeFence(s, { metal: true })), thing('pail', s => makePail(s)),
   ] },
   { row: 'vehicles', things: [
-    thing('jeep', s => makeJeep(s, { gunner: false })), thing('tractor', s => makeTractor(s)),
+    thing('jeep', s => makeJeep(s, { hen: false })), thing('tractor', s => makeTractor(s)),
     thing('trailer', s => makeTrailer(s).node), thing('turret', s => makeTurret(s)),
   ] },
   { row: 'chickens', things: [

@@ -130,8 +130,8 @@ export function createFlock(s, game, rand = Math.random) {
     update,
     putDown,
     take(who) {
-      const onGun = s.jeepKit.jeep.hen?.who === who && s.jeepKit.jeep.henSeat && !s.jeepKit.driving && !s.jeepKit.park.busy;
-      if (!(followers.has(who) || onGun) || !takeWalkingChicken(save, who, station)) return false;
+      const inJeep = s.jeepKit.jeep.hen?.who === who && s.jeepKit.jeep.henSeat && !s.jeepKit.driving && !s.jeepKit.park.busy;
+      if (!(followers.has(who) || inJeep) || !takeWalkingChicken(save, who, station)) return false;
       followers.remove(who);
       s.jeepKit.settle();
       return true;

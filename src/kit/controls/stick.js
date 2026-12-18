@@ -143,7 +143,7 @@ export function createForceStick(force, { view, tuning = RIGHT, now = () => perf
   };
 }
 
-// The right stick in the jeep (S388): gun is kit/jeep-gun.js. ready(): he drives with a chicken on the gun. from(): where the jeep
+// The right stick in the jeep (S388): gun is kit/jeep-gun.js. ready(): he may fire it (at the wheel, S602). from(): where the jeep
 // is. Past the dead spot, the gun aims that way (a point ahead of the jeep, kept there as it moves) and fires; letting go releases it.
 export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) {
   let origin = null, dir = null;

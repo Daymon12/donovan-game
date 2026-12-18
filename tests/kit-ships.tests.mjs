@@ -96,16 +96,17 @@ run({
       assert.equal(bay.amount, 0, 'and shut again');
     }
   },
-  'the jeep: built and disposed cleanly, a driver sits in it only while someone drives (S139)': () => {
+  'the jeep, the UTV: built and disposed cleanly, no wheels, its turret, a driver in it only while someone drives (S139, S597, S602)': () => {
     const jeep = roundTrip(() => makeJeep(scene));
     assert.equal(jeep.kind, 'jeep');
-    assert.equal(jeep.wheels.length, 4);
-    assert.ok(jeep.turret && jeep.turret.parent === jeep, 'the machine gun on its post');
-    assert.ok(jeep.hen && jeep.hen.parent === jeep.turret && typeof jeep.henWorld === 'function', 'a chicken sits on the gun, as in the games');
-    const bare = makeJeep(scene, { gunner: false });
-    assert.ok(bare.turret && !bare.hen, 'the gun without its chicken is still there');
+    assert.equal(jeep.wheels.length, 0, 'it floats on its lift pods');
+    assert.ok(jeep.turret && jeep.turret.parent === jeep, 'its turret on its swivel');
+    assert.ok(jeep.hen && jeep.hen.parent === jeep && typeof jeep.henWorld === 'function', 'its chicken rides in it, not on the gun');
+    const bare = makeJeep(scene, { hen: false });
+    assert.ok(bare.turret && !bare.hen, 'the shelf’s has no chicken');
     bare.dispose();
-    assert.ok(jeep.driver.position.y < 5, 'the driver sits on the seat, his feet low, not floating above it');
+    const hips = jeep.driver.position.y + jeep.driver.legs[0].position.y;
+    assert.ok(hips > 28 && hips < 50, `the driver sits on the seat, not floating above it (${hips.toFixed(1)})`);
     assert.equal(jeep.driver.enabled, false, 'nobody in it');
     jeep.setDriver('#ff0000');
     assert.equal(jeep.driver.enabled, true);
@@ -113,10 +114,9 @@ run({
     assert.equal(jeep.driver.enabled, false);
     jeep.dispose();
   },
-  'the jeep drives: it turns toward the point, speeds up, slows as it gets there and stops, its wheels turn (S139)': () => {
+  'the jeep drives: it turns toward the point, speeds up, slows as it gets there and stops (S139)': () => {
     const jeep = makeJeep(scene), drive = createDrive(jeep);
     drive.goTo({ x: 400, z: 0 }); // (off to its right: heading 0 faces +z)
-    jeep.wheels.forEach(w => assert.equal(w.rotation.x, 0));
     let fastest = 0, turned = false;
     for (let i = 0; i < 600 && drive.moving; i++) {
       drive.update(16);
@@ -126,7 +126,6 @@ run({
     assert.ok(turned, 'it swung round toward the point');
     assert.ok(fastest > 100 && fastest <= JEEP.speed + 1e-9, 'it sped up, never past the top speed');
     assert.ok(Math.hypot(jeep.position.x - 400, jeep.position.z) < 40, 'and stopped near it');
-    assert.ok(jeep.wheels[0].rotation.x > 0, 'the wheels spun');
     assert.ok(Math.abs(jeep.rotation.y - drive.heading) < 1e-9, 'it faces where it is going');
     const walls = createBlockers();
     walls.add({ x: 200, z: 0, w: 20, d: 4000, h: 100 }); // (long: a short one it would slide round the end of, S361)

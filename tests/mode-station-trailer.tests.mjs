@@ -450,7 +450,8 @@ run({
     }
     driveUpToTrailer(s);
     tap(s.trailer.node);
-    assert.equal(s.jeepKit.seats.seatOf('ace'), 'passenger');
+    assert.equal(s.jeepKit.seats.seatOf('hen'), 'passenger', 'the jeep\'s own chicken has the one chicken seat');
+    assert.equal(s.jeepKit.seats.seatOf('ace'), null, 'none for the veteran, the trailer being full: it stays (S602)');
     assert.ok(s.trailer.towing());
     const { x, z } = s.layout.rampPoint('foot'), turn = s.layout.get('ship').turn;
     s.jeepKit.drive.place(x, z - 18, turn);
@@ -461,11 +462,11 @@ run({
     assert.equal(s.trailer.node.parent, s.jeepKit.jeep);
     assert.equal(s.aboard, true);
     assert.equal(s.ship.jets.on, true);
-    assert.deepEqual(save.ship.jeep.crew, ['jeep', 'ace']);
+    assert.deepEqual(save.ship.jeep.crew, ['jeep']);
     assert.deepEqual(save.ship.trailer.slots.map(box => box.count), [5, 5, 5, 3]);
     assert.equal(s.trailer.boxes().length, 4);
     checkCrateBerths(s);
-    assert.equal(aboardChickenIds(save.ship).length, 12);
+    assert.equal(aboardChickenIds(save.ship).length, 11);
     s.flight.goTo({ x: 520, z: -950 });
     step(place, 200);
     assert.ok(s.ship.position.y > TUNING.ship.y + TUNING.ship.lift);
