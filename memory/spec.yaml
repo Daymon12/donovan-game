@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S616, Q12, G35 (ids are never reused).
+#   - Next ids: S618, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -1934,6 +1934,22 @@ ideas:
     kind: feature
     status: raw
     note: "The owner scales a thing in the scene 'Assets | game size' (its '<name> | game size' handle) and says so; Claude reads its new size there and changes the game to match. The person stays 1.65 m. Read the sizes before build-scale-scene.py is run again: it puts the game's sizes back"
+
+  - id: S616
+    said: "the tools will just be the force. I will be making animations for the tools instead of having them. Like a ax is formed from the device on his arm. So the logic can stay, the models and there animations wont be used."
+    date: 2026-12-18
+    area: kit
+    kind: change
+    status: raw
+    note: "No axe, shovel, pickaxe or fence tool as a thing he finds or keeps: what each does stays, and the owner's animation forms it from his wrist device. Open: where the shovel's colours and the fence choices are picked, now on the tools' backpack rings; whether he can do all four from the start"
+
+  - id: S617
+    said: "the things i have selected wont be in the game anymore. ... So find out what logic gets kept or deleted. Tell me for the tools and the other models. WHat ties to the game when it comes to code, what can you delete."
+    date: 2026-12-18
+    area: station
+    kind: remove
+    status: raw
+    note: "Selected: the four tools (S616), the dock frame, the co-op dock, the lab and the station's room. Nothing deleted yet: the owner asked first what is kept and what goes"
 
 questions:
   - id: Q2
