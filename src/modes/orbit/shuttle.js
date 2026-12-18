@@ -4,7 +4,7 @@
 // game (in the owner's file it hovers over it: tools/blender/export-orbit.py writes both). It flies as the big ship does, straight on ahead
 // (S589). Flown back near the helipad it parks itself, as at the old dock; a tap on the helipad parks it from anywhere it can be seen
 // (S587): the world swings back until the big ship is where it was, the small ship settles on its pad, and he gets out beside it.
-// createShuttle(scene, header, parts) gives { node, inner, pad, state (parked, boarding, lifting, flying, docking), claims(point),
+// createShuttle(scene, header, parts) gives { node, inner, pad, width, long, state (parked, boarding, lifting, flying, docking), claims(point),
 // tap(point), board(), place(), padNow(), bottom(), spot(), update(dtMs) };
 // header: the ship file's { shuttle, helipad }; parts: { fleet (what the big ship is), flight, aboard, metres (what holds what is in metres) }.
 import { TUNING } from './tuning.js';
@@ -16,15 +16,17 @@ function turned({ x: qx, y: qy, z: qz, w: qw }, { x, y, z }) {
 }
 
 export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboard, metres = null }) {
-  const T = TUNING.shuttle, [mx, low, mz] = shuttle.middle, [w, , d] = shuttle.size;
+  const T = TUNING.shuttle, [mx, low, mz] = shuttle.middle, [drawn, , drawnLong] = shuttle.size;
+  const grow = T.designed.wide / drawn, w = drawn * grow, d = drawnLong * grow; // (drawn at about its designed size, S606)
   const node = new BABYLON.TransformNode('shuttle', scene), inner = new BABYLON.TransformNode('shuttle-model', scene);
   inner.parent = node;
   inner.position.set(-mx, -low, -mz); // (the model's own places: node is the middle of its underside)
   node.parent = fleet;
-  const pad = { x: helipad[0], y: helipad[1], z: helipad[2] };
+  node.scaling.setAll(grow);
+  const pad = { x: helipad[0], y: helipad[1], z: helipad[2] }, rest = { x: pad.x + T.at, y: pad.y, z: pad.z }; // (rest: where it parks)
   const park = () => {
     node.parent = fleet;
-    node.position.set(pad.x, pad.y, pad.z);
+    node.position.set(rest.x, rest.y, rest.z);
     node.rotationQuaternion = null;
     node.rotation.set(0, T.parked, 0); // (its back door toward the big ship's front, S588)
   };
@@ -32,7 +34,7 @@ export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboa
   let state = 'parked', t = 0, armed = false, from = null; // (armed: it has been far enough off to park by coming near; from: where docking began)
   // The helipad where it is now: the big ship goes round with the planet while the small one flies.
   const padNow = () => {
-    const q = fleet.rotationQuaternion, p = q ? turned(q, pad) : pad;
+    const q = fleet.rotationQuaternion, p = q ? turned(q, rest) : rest;
     return { x: p.x + fleet.position.x, y: p.y + fleet.position.y, z: p.z + fleet.position.z };
   };
   const far = () => { const p = padNow(), h = node.position; return Math.hypot(p.x - h.x, p.y - h.y, p.z - h.z); };
@@ -51,7 +53,7 @@ export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboa
   const settle = dtMs => { // (it goes to where its pad will be once the world has swung back)
     t += dtMs;
     const k = Math.min(1, t / T.dockMs), e = k * k * (3 - 2 * k), up = Math.sin(Math.PI * k) * T.up * 0.5;
-    node.position.set(from.x + (pad.x - from.x) * e, from.y + (pad.y - from.y) * e + up, from.z + (pad.z - from.z) * e);
+    node.position.set(from.x + (rest.x - from.x) * e, from.y + (rest.y - from.y) * e + up, from.z + (rest.z - from.z) * e);
     node.rotation.y = from.yaw + Math.atan2(Math.sin(T.parked - from.yaw), Math.cos(T.parked - from.yaw)) * e;
   };
   const getIn = () => {
@@ -61,9 +63,10 @@ export function createShuttle(scene, { shuttle, helipad }, { fleet, flight, aboa
     t = 0;
   };
   // (beside it on the pad, where he gets in and out)
-  const spot = () => ({ x: pad.x + d / 2 + T.aside, y: pad.y, z: pad.z }); // (turned on its pad, its long side lies along x: he stands at its back door)
+  const spot = () => ({ x: rest.x + d / 2 + T.aside, y: pad.y, z: pad.z }); // (turned on its pad, its long side lies along x: he stands at its back door)
   return {
     node, inner, pad, spot, padNow,
+    width: w, long: d, drawn, drawnLong, at: T.at, // (its size now and in the file, in metres; at: its middle from the pad's, S606)
     get state() {
       return state;
     },

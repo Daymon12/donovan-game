@@ -504,6 +504,16 @@ const cases = {
     assert.ok(ground !== null && Math.abs(feet.y - ground) < 0.05, `out of the purple too, he stands on its ground (S571: ${feet.y}, ${ground})`);
     scene.dispose();
   },
+  async 'the small ship is drawn about the size it was designed, which fits the full-size UTV, and fits the helipad with its back door open (S606)'() {
+    const { s, scene } = await ready(), { shuttle } = s, T = TUNING.shuttle;
+    assert.ok(Math.abs(shuttle.width - T.designed.wide) < 0.01, `as wide as designed (${shuttle.width.toFixed(2)} m)`);
+    assert.ok(Math.abs(shuttle.node.scaling.x - shuttle.width / shuttle.drawn) < 1e-6 && shuttle.node.scaling.x > 1.05, 'grown from the file');
+    const k = shuttle.node.scaling.x, back = shuttle.at + shuttle.long / 2 + T.designed.ramp; // (its ramp drawn at its designed size too)
+    assert.ok(Math.abs(shuttle.long - shuttle.drawnLong * k) < 1e-6, 'its length grown alike');
+    assert.ok(shuttle.at - shuttle.long / 2 >= T.padTop.front - 0.05 && back <= T.padTop.back + 0.05,
+      `its nose and its open ramp on the helipad (${(shuttle.at - shuttle.long / 2).toFixed(2)} to ${back.toFixed(2)})`);
+    scene.dispose();
+  },
   async 'the small ship sits on the helipad; tapped, he gets in, it lifts off, and the stick flies it, the big ship left behind (S580 to S582)'() {
     const { s, frames, scene } = await ready(), { shuttle, aboard } = s, pad = shuttle.pad;
     assert.ok(Math.abs(shuttle.bottom() - pad.y) < 0.05, `it sits on the helipad (${shuttle.bottom()}, ${pad.y})`);

@@ -44,7 +44,11 @@ export const TUNING = Object.freeze({
   // between moves; faint: how much fainter the mountains get as it grows (a power of its size); every: how fine its cut sides are.
   sites: { Farmstead: { place: 'farm', name: 'Chicken Planet', color: '#77bd53' } }, // (the places with a white light: one at the start, S578)
   shuttle: { parked: -Math.PI / 2, aside: 0.5, near: 0.6, reach: 3, pad: 4.5, liftMs: 2200, up: 6, nose: Math.PI / 2, light: 0.1, chase: 16,
-    dock: 14, dockMs: 2600 }, // (S580: the small ship)
+    dock: 14, dockMs: 2600, // (S580: the small ship)
+    // How big it is drawn (S606): 7.72 m across its nacelles, a little under the 7.84 m it is designed at in the owner's file (its hold
+    // made for the full-size UTV), so that with its back door down (its ramp then reaching `ramp` past its back) it still lies on the
+    // helipad's top (padTop: from the pad's middle along the ship, nose to back, in metres); at: how far its middle sits from the pad's.
+    designed: { wide: 7.72, ramp: 2.3 }, padTop: { front: -5.86, back: 7.47 }, at: -0.3 },
   hologram: { see: 0.55, room: 3 }, // (how see-through he is down on the land, S545; how far he walks from the middle before it slides, S570)
   land: { ease: 0.014, hold: 300, faint: 0.6, every: 0.1, earth: '#54391f' },
   // (their glow breathes, a slow swell and a small quick one; at rest it is this bright, flown hard, all of it)
