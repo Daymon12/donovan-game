@@ -1944,12 +1944,12 @@ ideas:
     note: "No axe, shovel, pickaxe or fence tool as a thing he finds or keeps: what each does stays, and the owner's animation forms it from his wrist device. Open: where the shovel's colours and the fence choices are picked, now on the tools' backpack rings; whether he can do all four from the start"
 
   - id: S617
-    said: "the things i have selected wont be in the game anymore. ... So find out what logic gets kept or deleted. Tell me for the tools and the other models. WHat ties to the game when it comes to code, what can you delete."
+    said: "the things i have selected wont be in the game anymore. ... So find out what logic gets kept or deleted. Tell me for the tools and the other models. WHat ties to the game when it comes to code, what can you delete. ... also the station pen wont be used anymore as well"
     date: 2026-12-18
     area: station
     kind: remove
     status: raw
-    note: "Selected: the four tools (S616), the dock frame, the co-op dock, the lab and the station's room. Nothing deleted yet: the owner asked first what is kept and what goes"
+    note: "Selected: the four tools (S616), the dock frame, the co-op dock, the lab, the station's room, and the station's pen (not chicken planet's pens). Nothing deleted yet: the owner asked first what is kept and what goes"
 
 questions:
   - id: Q2
