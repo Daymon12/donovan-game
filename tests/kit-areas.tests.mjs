@@ -80,14 +80,14 @@ run({
     const save = {}, ui = layer();
     openAreaEditor({ ui, get: n => AREAS[n], set() {}, onClose() {},
       see: { get: n => opacityOf(save, n), step: n => stepOpacity(save, n) } });
-    const dial = find(ui, 'area-see-jet');
+    const dial = find(ui, 'area-see-right');
     assert.ok(dial && find(ui, 'area-see-left'), 'a button in the boxes');
     assert.equal(find(ui, 'area-see-holo'), undefined, 'none on the hologram');
     assert.equal(dial.textContent, '●');
     let stopped = false;
     fire(dial, 'pointerup', { stopPropagation() { stopped = true; } });
     assert.ok(stopped, 'a finger on it never moves the box');
-    assert.equal(opacityOf(save, 'jet'), 2 / 3);
+    assert.equal(opacityOf(save, 'right'), 2 / 3);
     assert.equal(dial.textContent, '◕');
   },
 });

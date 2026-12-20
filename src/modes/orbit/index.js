@@ -151,7 +151,6 @@ function capsulePod(world, s, { pod, edge }) {
   const size = grid.cell / K / 2; // (the land's squares: four to each of the board's)
   s.turf = createTurf(world.scene, site, { origin: { x: origin.x, z: origin.z - grid.border / K }, size, y: origin.y,
     squares: () => ({ across: grid.size.across * 2, deep: grid.size.deep * 2 }) });
-  site.standing.sources.push(() => site.fences.nodes());
   s.garage = createGarage(site, { projector, decks: s.floors, turf: s.turf });
   grid.needs = () => s.garage.needs(origin, grid.cell / K);
   s.pod = site.pod = createPod(world.scene, { site, projector, grid, garage: s.garage, turf: s.turf, origin, at, time: () => s.time }, world.game);

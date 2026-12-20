@@ -197,10 +197,13 @@ export function flyingPilot(s) {
 // What the thumbstick moves (S382): him on foot, or the vehicle he is in (the jeep, the tractor, the cruiser, the ship aboard), the same
 // way: a push steers it (through flyingPilot) at a pace up to its top speed, and the stick's full reach is the vehicle's boost
 // where on foot it is the jetpack. Not while he gets out, nor on the jeep's gun.
+// What boosts what he drives or flies now (S362, S710), or null on foot.
+export const boostOf = s => (s.aboard ? () => s.flight.boost() : ridden(s) ? () => (ridden(s).boost ?? ridden(s).drive.boost)()
+  : s.jeepKit?.driving ? () => s.jeepKit.boost() : null);
+
 export function stickMover(s, walker) {
   const pilot = flyingPilot(s);
   const vehicle = () => (s.aboard ? s.flight : ridden(s) ? ridden(s).drive : s.jeepKit.driving ? s.jeepKit.drive : null);
-  const boost = () => (s.aboard ? s.flight.boost() : ridden(s) ? (ridden(s).boost ?? ridden(s).drive.boost)() : s.jeepKit.boost());
   return {
     node: s.player,
     get ahead() {
@@ -210,6 +213,6 @@ export function stickMover(s, walker) {
     goTo: point => pilot.goTo(point),
     stop: () => (vehicle() ? vehicle().stop() : walker.stop()),
     pace: k => (vehicle() ? vehicle().throttle(k) : walker.pace(k)),
-    jetpack: on => (vehicle() ? on && boost() : walker.jetpack(on)),
+    jetpack: on => (vehicle() ? on && boostOf(s)?.() : walker.jetpack(on)),
   };
 }

@@ -42,6 +42,25 @@ function scanning() {
   return { ...w, stick, saw, learned, known };
 }
 run({
+  'a tap looks at what is in front of him and lifts nothing: a known thing’s panel opens, an unknown one is scanned by itself to the end (S710)': () => {
+    const w = scanning(), crate = w.picked();
+    w.stick.down(1000, 700);
+    w.stick.up();
+    assert.ok(w.stick.active, 'unknown: it goes on with no finger');
+    for (let i = 0; i < 11; i++) w.stick.update(1000);
+    assert.deepEqual([w.learned, w.saw], [['crate'], [crate]]);
+    assert.ok(!w.stick.active && !w.player.pointing && !w.player.scanning, 'done, his arm comes down');
+    w.stick.down(1000, 700);
+    w.stick.up();
+    assert.deepEqual(w.saw, [crate, crate], 'known now: its panel at once');
+    assert.ok(!w.stick.active && !w.force.active);
+    w.known.clear();
+    w.stick.down(1000, 700);
+    w.stick.up();
+    w.pick(null);
+    w.stick.update(16);
+    assert.ok(!w.stick.active, 'he turned away: it stops');
+  },
   'an unknown kind is scanned, not lifted: its scan time of aim fills the ring, looking away pauses it, then the whole kind is known (S444, S453)': () => {
     const w = scanning(), crate = w.picked();
     w.stick.down(1000, 700);
@@ -113,7 +132,7 @@ run({
   'changing or losing the target resets the lock; release cancels aiming': () => {
     const w = setup(); w.stick.down(0, 0); w.stick.update(600);
     w.pick(null); w.stick.update(100); assert.equal(w.player.scanProgress, 0);
-    w.pick({ kind: 'crate' }); w.stick.update(600); assert.equal(w.force.active, false);
+    w.pick({ kind: 'crate', position: { x: 0, z: 90 } }); w.stick.update(600); assert.equal(w.force.active, false);
     w.stick.up(); assert.equal(w.player.pointing, false); assert.equal(w.player.scanPoint, null);
   },
   'equipping something else cancels scanning without lifting': () => {

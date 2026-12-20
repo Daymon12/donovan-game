@@ -145,22 +145,27 @@ export function createForceStick(force, { view, tuning = RIGHT, now = () => perf
 
 // The right stick in the jeep (S388): gun is kit/jeep-gun.js. ready(): he may fire it (at the wheel, S602). from(): where the jeep
 // is. Past the dead spot, the gun aims that way (a point ahead of the jeep, kept there as it moves) and fires; letting go releases it.
-export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) {
-  let origin = null, dir = null;
+// facing(): which way it works the moment it is pressed, { x, z } (S710): the way he faces, until the finger moves. Let go, the gun is told
+// whether that was only a tap (a short press that did not slide). hold's push is the finger's own { x, z } on the ground, up to 1 long, or
+// null while it rests in the middle: what glides over the ground (the shadow fence, S711) goes by it.
+export function createGunStick(gun, { view, ready, from, tuning = RIGHT, facing = null, now = () => performance.now() } = {}) {
+  let origin = null, dir = null, since = 0, slid = 0, far = 0;
   const aim = () => {
     const p = from();
-    gun.hold({ x: p.x + dir.x * tuning.ahead, z: p.z + dir.z * tuning.ahead });
+    gun.hold({ x: p.x + dir.x * tuning.ahead, z: p.z + dir.z * tuning.ahead }, far ? { x: dir.x * far, z: dir.z * far } : null);
   };
   return {
     ready: () => ready(),
     down(x, y) {
-      origin = { x, y };
-      dir = null;
+      [origin, since, slid, far, dir] = [{ x, y }, now(), 0, 0, facing?.() ?? null];
+      if (dir) aim();
     },
     move(x, y) {
       if (!origin) return { x: 0, y: 0 };
       const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
-      if (d >= tuning.dead) {
+      slid = Math.max(slid, d);
+      far = d >= tuning.dead ? Math.min(1, d / tuning.radius) : 0;
+      if (far) {
         const { forward, right } = view();
         dir = { x: (right.x * sx - forward.x * sy) / d, z: (right.z * sx - forward.z * sy) / d };
         aim();
@@ -174,7 +179,7 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) 
     up() {
       if (!origin) return;
       origin = dir = null;
-      gun.release();
+      gun.release(slid < tuning.slop && now() - since <= tuning.tap);
     },
     get active() {
       return !!origin;
@@ -186,17 +191,22 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) 
 // under it in the ui layer. area(): where it answers now (the player's, from the save, S386). Returns a function that unwires it.
 // rest(): how see-through it is when no finger is on it (S481): 0 hidden, as before; above 0 it rests in the middle of its box at
 // that opacity (when it can be used: stick.ready()). The cleanup it gives has refresh(), to call each frame.
-export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box, rest = () => 0 } = {}) {
-  const knob = el('div', { class: 'stick-knob' }), base = el('div', { class: 'stick' }, knob);
+// look: a class of its own ('walk': the big round one with arrows, S710), which stays where it rests while a finger is on it.
+export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box, rest = () => 0, look = '' } = {}) {
+  const knob = el('div', { class: 'stick-knob' }), plain = `stick ${look}`.trim(), base = el('div', { class: plain }, knob);
+  const stays = () => !!look && rest() > 0;
   ui.append(base);
   let id = null;
   const resting = () => {
     if (id !== null) return;
     const k = rest(), b = area(), W = target.clientWidth, H = target.clientHeight;
-    if (!(k > 0) || !stick.ready()) { base.className = 'stick'; return; }
-    Object.assign(base.style, { left: `${W * (b.l + b.r) / 2}px`, top: `${H * (b.t + b.b) / 2}px`, opacity: String(k) });
+    if (!(k > 0) || !stick.ready()) { base.className = plain; return; }
+    const size = look ? Math.max(0.62, Math.min(1, H / 820)) : 1, half = look ? 98 * size : 0; // (whole on the screen)
+    const within = (v, most) => Math.max(half, Math.min(most - half, v));
+    Object.assign(base.style, { left: `${within(W * (b.l + b.r) / 2, W)}px`, top: `${within(H * (b.t + b.b) / 2, H)}px`, opacity: String(k) });
+    if (look) base.style.transform = `translate(-50%, -50%) scale(${size})`;
     knob.style.transform = 'translate(-50%, -50%)';
-    base.className = 'stick show rest';
+    base.className = `${plain} show rest`;
   };
   const at = e => {
     const r = target.getBoundingClientRect();
@@ -210,9 +220,9 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
       e.stopImmediatePropagation();
       id = e.pointerId;
       stick.down(x, y);
-      Object.assign(base.style, { left: `${x}px`, top: `${y}px`, opacity: '1' });
+      Object.assign(base.style, stays() ? { opacity: '1' } : { left: `${x}px`, top: `${y}px`, opacity: '1' });
       knob.style.transform = 'translate(-50%, -50%)';
-      base.className = 'stick show';
+      base.className = `${plain} show`;
       target.setPointerCapture?.(id); // (last: it refuses a finger the browser no longer knows, and nothing may hang on that)
     },
     pointermove: e => {
@@ -224,7 +234,7 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
       if (!mine(e)) return;
       id = null;
       stick.up();
-      base.className = 'stick';
+      base.className = plain;
       resting();
     },
   };

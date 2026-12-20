@@ -1,99 +1,128 @@
-// Tests the pads and the zoom bar (src/kit/controls/pads.js, S465, S466, S468, S469): a finger put down in a pad is the pad's
-// alone (the game behind never sees it), down() and up() follow it; each pad sits in its box and glows while lit; Space holds the
-// jetpack pad; the zoom bar's marker shows how far in the view is. The areas' defaults and the right thumbstick's mode
-// (src/kit/controls/areas.js): the zoom strip starts at the left edge, the pads at the right, probe is the mode until changed.
+// Tests the round controls at the bottom right (src/kit/controls/main-button.js, src/kit/controls/tool-panel.js, src/kit/controls/tool-icons.js,
+// S710) and the zoom bar (src/kit/controls/pads.js, S465): where each piece is on any screen; the main button is the right thumbstick, told of
+// its finger alone; a tap on a favourite swaps it with the tool in his hand and a long press opens the panel that changes it; the small
+// button is the jetpack's, and Space; and the tools in the save (src/kit/controls/areas.js), never one in two places.
 import fixture from './helpers/fixture.cjs';
 import { install as installDom, fire as press } from './helpers/fake-dom.mjs';
 const { run, assert } = fixture;
 installDom();
-const { attachPads, attachZoomBar } = await import('../src/kit/controls/pads.js');
-const { createToolPanel, TOOL_ICONS } = await import('../src/kit/controls/tool-panel.js');
-const { AREAS, toolOf, equip, equippedOf, stickModeOf, setStickMode, opacityOf, stepOpacity } = await import('../src/kit/controls/areas.js');
+const { attachZoomBar } = await import('../src/kit/controls/pads.js');
+const { attachMainButton, wheelLayout, hitWheel } = await import('../src/kit/controls/main-button.js');
+const { createToolPanel } = await import('../src/kit/controls/tool-panel.js');
+const { toolIcon } = await import('../src/kit/controls/tool-icons.js');
+const { AREAS, TOOLS, toolOf, equip, equippedOf, opacityOf, stepOpacity } = await import('../src/kit/controls/areas.js');
 
+const W = 1180, H = 820, at = (slot, l = wheelLayout(AREAS.right, W, H)) => { // (a spot on a piece)
+  const [angle, far] = { main: [0, 0], one: [145, 115], two: [95, 115], jet: [200, 123] }[slot], a = angle * Math.PI / 180;
+  return [l.x + Math.cos(a) * far * l.k, l.y - Math.sin(a) * far * l.k];
+};
 function world() {
-  const listeners = {}, ui = document.createElement('div'), log = [];
-  const target = { clientWidth: 1000, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
-    addEventListener: (t, fn) => { (listeners[t] ??= []).push(fn); }, removeEventListener: (t, fn) => { listeners[t] = listeners[t].filter(f => f !== fn); } };
+  const listeners = {}, ui = document.createElement('div'), log = [], save = {}, w = { ui, log, save, clock: 0, usable: true, grabs: false, flies: true };
+  const target = { clientWidth: W, clientHeight: H, getBoundingClientRect: () => ({ left: 0, top: 0, width: W, height: H }),
+    addEventListener: (t, fn) => { (listeners[t] ??= []).push(fn); },
+    removeEventListener: (t, fn) => { listeners[t] = listeners[t].filter(f => f !== fn); } };
   const win = { addEventListener: (t, fn) => { (listeners['win-' + t] ??= []).push(fn); }, removeEventListener() {} };
-  let lit = false;
-  const pads = [{ name: 'jet', icon: 'J', area: () => AREAS.jet, down: () => { lit = true; log.push('down'); }, up: () => { lit = false; log.push('up'); },
-    lit: () => lit }];
-  const fire = (type, x, y, id = 1) => {
+  const stick = { down: () => log.push('press'), move: (x, y) => (log.push('aim'), { x: 12, y: -5 }), up: () => log.push('let go') };
+  const wheel = attachMainButton(target, ui, { area: () => AREAS.right, stick: () => (w.usable ? stick : null), grabs: () => w.grabs,
+    tool: slot => equippedOf(save, slot), swap: slot => equip(save, 'main', equippedOf(save, slot)), open: slot => { log.push('panel'); panel.open(slot); },
+    jet: { shown: () => w.flies, down: () => log.push('jet on'), up: () => log.push('jet off'), lit: () => false } }, { win, now: () => w.clock });
+  const panel = createToolPanel(target, ui, { place: wheel.layout, current: slot => equippedOf(save, slot), pick: (slot, tool) => equip(save, slot, tool) });
+  const fire = (type, [x, y], id = 1) => {
     let stopped = false;
-    for (const fn of listeners[type] ?? []) fn({ pointerId: id, clientX: x, clientY: y, stopImmediatePropagation: () => { stopped = true; } });
+    for (const fn of [...listeners[type] ?? []]) if (!stopped) fn({ pointerId: id, clientX: x, clientY: y, stopImmediatePropagation() { stopped = true; } });
     return stopped;
   };
   const key = (type, code) => (listeners['win-' + type] ?? []).forEach(fn => fn({ code, repeat: false, preventDefault() {} }));
-  return { ui, log, fire, key, pads: attachPads(target, ui, pads, { win }) };
+  const worn = () => ['main', 'one', 'two'].map(slot => equippedOf(save, slot));
+  return Object.assign(w, { wheel, panel, fire, key, worn });
 }
-const inJet = [(AREAS.jet.l + AREAS.jet.r) / 2 * 1000, (AREAS.jet.t + AREAS.jet.b) / 2 * 800];
 
 run({
-  'a long press on a pad opens the panel of tools to its left; a tap on an emblem equips the pad with it and shuts it (S708, S709)': () => {
-    const listeners = {}, ui = document.createElement('div'), save = {}, log = [];
-    const target = { clientWidth: 1000, clientHeight: 800, getBoundingClientRect: () => ({ left: 0, top: 0, width: 1000, height: 800 }),
-      addEventListener: (t, fn) => (listeners[t] ??= []).push(fn), removeEventListener() {} };
-    let clock = 0;
-    const tool = () => equippedOf(save, 'gun');
-    const panel = createToolPanel(target, ui, { area: pad => AREAS[pad], current: pad => equippedOf(save, pad),
-      pick: (pad, t) => { equip(save, pad, t); log.push(`${pad} ${t}`); } });
-    const pads = attachPads(target, ui, [{ name: 'gun', area: () => AREAS.gun, down: () => log.push('down'), long: () => panel.open('gun'),
-      face: () => ({ icon: TOOL_ICONS[tool()], look: `tool-${tool()}` }) }], { win: null, now: () => clock });
-    const fire = type => (listeners[type] ?? []).forEach(fn => fn({ pointerId: 1, clientX: 940, clientY: 320, stopImmediatePropagation() {} }));
-    const icon = () => ui.children.find(c => c.className.startsWith('pad pad-gun')).children[0];
-    fire('pointerdown'); clock = 200; pads.update(); fire('pointerup'); clock = 900; pads.update();
-    assert.equal(panel.isOpen, false, 'a short press only chooses the pad');
-    fire('pointerdown'); clock = 1500; pads.update();
-    assert.equal(panel.isOpen, true);
-    fire('pointerup');
-    const node = ui.children.find(c => c.className.startsWith('tool-panel'));
-    assert.ok(parseFloat(node.style.right) > (1 - AREAS.gun.l) * 100, 'left of the pad');
-    assert.deepEqual(panel.buttons.map(b => b.name), ['scanner', 'blaster', 'dig', 'fence']);
-    press(panel.buttons[3].node, 'click', { stopPropagation() {} });
-    pads.update();
-    assert.equal(tool(), 'fence');
-    assert.ok(!panel.isOpen && icon().className.includes('tool-fence'), 'the pad shows it');
-    panel.open('probe');
-    assert.equal(node.style.top, `${AREAS.probe.t * 100}%`, 'beside the pad it was opened from');
-    fire('pointerdown');
-    assert.ok(!panel.isOpen && tool() === 'fence', 'a finger anywhere else shuts it and changes nothing');
-    assert.deepEqual(log, ['down', 'down', 'gun fence', 'down']);
+  'the pieces are whole on every screen, and a finger finds the one under it; beside them the game has it': () => {
+    for (const [w, h] of [[1180, 820], [1024, 768], [812, 375], [667, 375], [1920, 1080]]) {
+      const l = wheelLayout(AREAS.right, w, h);
+      assert.ok(l.x + 82 * l.k < w && l.y + 82 * l.k < h && l.x - 160 * l.k >= 0 && l.y - 142 * l.k >= 0, `${w} x ${h}: whole`);
+      for (const slot of ['main', 'one', 'two', 'jet']) assert.equal(hitWheel(l, ...at(slot, l)), slot, `${w} x ${h}`);
+      assert.equal(hitWheel(l, l.x - 260 * l.k, l.y), null);
+    }
   },
-  'each pad is equipped with a tool: the scanner and the blaster at first; one already on the other pad swaps, so no tool is on both (S709)': () => {
-    const save = {}, both = () => ['probe', 'gun'].map(pad => equippedOf(save, pad));
-    assert.deepEqual([both(), toolOf(save)], [['scanner', 'blaster'], 'scanner']);
-    equip(save, 'probe', 'dig');
-    assert.deepEqual([both(), toolOf(save)], [['dig', 'blaster'], 'dig'], 'the pad in use says what is in his hand');
-    equip(save, 'gun', 'dig');
-    assert.deepEqual(both(), ['blaster', 'dig'], 'swapped');
-    setStickMode(save, 'gun');
-    assert.equal(toolOf(save), 'dig');
-    equip(save, 'gun', 'banana');
-    equip(save, 'jet', 'fence');
-    assert.deepEqual(both(), ['blaster', 'dig'], 'only tools, and only on those two');
-    save.controls.equipped = { probe: 'fence', gun: 'fence' };
-    assert.deepEqual(both(), ['scanner', 'blaster'], 'a broken save starts over');
+  'the round controls are in their place and wear their emblems from the start, before the first frame': () => {
+    const { wheel, ui } = world(), { x, k } = wheel.layout(), node = ui.children[0];
+    assert.equal(node.style.left, `${x - 170 * k}px`);
+    assert.ok(JSON.stringify(node.children[0].children.at(-1).children.map(c => c.children.length)).includes('1'), 'the tool in his hand is on it');
   },
-  'a finger in a pad is its own: down when it lands, up when it lifts, and the game never sees it (S468)': () => {
+  'the main button is the right stick: pressed, moved and let go are the stick’s, the knob goes with it, and the game never sees the finger': () => {
+    const w = world(), knob = () => w.ui.children[0].children[0].children.at(-1);
+    assert.equal(w.fire('pointerdown', at('main')), true, 'claimed');
+    w.wheel.update();
+    assert.ok(knob().attrs.class.includes('lit'));
+    w.fire('pointermove', [at('main')[0] + 40, at('main')[1]]);
+    assert.equal(knob().attrs.transform, 'translate(12.0 -5.0)');
+    w.fire('pointerup', at('main'));
+    assert.deepEqual(w.log, ['press', 'aim', 'let go']);
+    assert.equal(knob().attrs.transform, 'translate(0.0 0.0)', 'back to the middle');
+    assert.equal(w.fire('pointerdown', [500, 400], 2), false, 'a finger elsewhere is the game’s');
+    w.usable = false;
+    w.wheel.update();
+    assert.ok(knob().attrs.class.includes('dim'), 'nothing to do with it now');
+    assert.equal(w.fire('pointerdown', at('main'), 3), false);
+  },
+  'while the Force holds a thing the whole corner is the button': () => {
+    const w = world(), corner = [W - 20, H - 250];
+    assert.equal(w.fire('pointerdown', corner), false);
+    w.grabs = true;
+    assert.equal(w.fire('pointerdown', corner), true);
+    assert.deepEqual(w.log, ['press']);
+  },
+  'a tap on a favourite puts it on the main button and what was there in its place; the drawing follows': () => {
     const w = world();
-    assert.equal(w.fire('pointerdown', ...inJet), true, 'claimed');
-    assert.deepEqual(w.log, ['down']);
-    assert.equal(w.fire('pointermove', ...inJet), true);
-    assert.equal(w.fire('pointerup', ...inJet), true);
-    assert.deepEqual(w.log, ['down', 'up']);
-    assert.equal(w.fire('pointerdown', 500, 400, 2), false, 'a finger elsewhere is the game’s');
+    assert.deepEqual(w.worn(), ['scanner', 'blaster', 'dig']);
+    w.fire('pointerdown', at('two')); w.clock += 100; w.fire('pointerup', at('two'));
+    assert.deepEqual(w.worn(), ['dig', 'blaster', 'scanner']);
+    w.wheel.update();
+    const icon = node => (node.attrs.class ?? '').match(/^icon icon-(\w+)$/)?.[1];
+    const icons = node => [icon(node), ...node.children.flatMap(icons)].filter(Boolean);
+    assert.deepEqual(icons(w.ui.children[0]).sort(), ['blaster', 'dig', 'jet', 'scanner']);
+    assert.deepEqual(w.log, [], 'the stick and the jetpack know nothing of it');
   },
-  'each pad sits in its box and glows while lit; Space holds the jetpack pad': () => {
+  'held, a favourite opens the panel of all the tools; a tap on one makes it that favourite; a finger elsewhere only shuts it': () => {
     const w = world();
-    w.pads.update();
-    const node = w.ui.children.find(c => c.className.startsWith('pad pad-jet'));
-    assert.equal(node.style.left, `${AREAS.jet.l * 100}%`);
-    assert.ok(!node.className.includes('lit'));
-    w.key('keydown', 'Space');
-    w.pads.update();
-    assert.ok(node.className.includes('lit'), 'held by Space');
-    w.key('keyup', 'Space');
-    assert.deepEqual(w.log, ['down', 'up']);
+    w.fire('pointerdown', at('one')); w.clock += 500; w.wheel.update(); w.fire('pointerup', at('one'));
+    assert.ok(w.panel.isOpen);
+    assert.deepEqual(w.worn(), ['scanner', 'blaster', 'dig'], 'a long press swaps nothing');
+    assert.deepEqual(w.panel.buttons.map(b => b.name), [...TOOLS]);
+    press(w.panel.buttons[3].node, 'click', { stopPropagation() {} });
+    assert.ok(!w.panel.isOpen);
+    assert.deepEqual(w.worn(), ['scanner', 'fence', 'dig']);
+    w.panel.open('two');
+    w.fire('pointerdown', [300, 300]);
+    assert.ok(!w.panel.isOpen);
+    assert.deepEqual(w.worn(), ['scanner', 'fence', 'dig']);
+  },
+  'the small button is the jetpack’s while held, and so is Space; where it has no use it is not there': () => {
+    const w = world();
+    w.fire('pointerdown', at('jet')); w.fire('pointerup', at('jet'));
+    w.key('keydown', 'Space'); w.key('keyup', 'Space');
+    assert.deepEqual(w.log, ['jet on', 'jet off', 'jet on', 'jet off']);
+    w.flies = false;
+    assert.equal(w.fire('pointerdown', at('jet')), false);
+  },
+  'two fingers: he aims with one while the other holds the jetpack': () => {
+    const w = world();
+    w.fire('pointerdown', at('main'), 1); w.fire('pointerdown', at('jet'), 2); w.fire('pointerup', at('main'), 1); w.fire('pointerup', at('jet'), 2);
+    assert.deepEqual(w.log, ['press', 'jet on', 'let go', 'jet off']);
+  },
+  'the tools in the save: no tool in two places; only tools, only in the three slots; a broken save starts over; the two pads of before carry over': () => {
+    const save = {}, worn = () => ['main', 'one', 'two'].map(slot => equippedOf(save, slot));
+    equip(save, 'one', 'scanner');
+    assert.deepEqual([worn(), toolOf(save)], [['blaster', 'scanner', 'dig'], 'blaster'], 'swapped');
+    equip(save, 'main', 'banana'); equip(save, 'jet', 'fence');
+    assert.deepEqual(worn(), ['blaster', 'scanner', 'dig']);
+    save.controls = { equipped: { main: 'dig', one: 'dig', two: 'fence' } };
+    assert.deepEqual(worn(), ['scanner', 'blaster', 'dig']);
+    save.controls = { equipped: { probe: 'fence', gun: 'dig' }, stick: 'gun' };
+    assert.deepEqual(worn(), ['dig', 'fence', 'blaster']);
+    for (const name of [...TOOLS, 'jet']) assert.ok(toolIcon(name).children.length, `${name} has an emblem`);
   },
   'the zoom bar’s marker shows how far in the view is: top all the way in, bottom all the way out (S465)': () => {
     const ui = document.createElement('div');
@@ -105,29 +134,16 @@ run({
     k = 0.25; bar.update();
     assert.equal(mark.style.top, '75%');
   },
-  'the zoom strip starts at the left edge and the pads at the right; the right thumbstick probes until changed (S466, S469)': () => {
+  'the zoom strip starts at the left edge, and the hologram’s small square inside its big one, clear of the round controls (S469, S470)': () => {
     assert.ok(AREAS.zoom.r <= 0.15, 'left edge');
-    for (const n of ['probe', 'gun', 'jet']) assert.ok(AREAS[n].l > 0.8, n);
-    const { holo: big, holoSmall: small } = AREAS; // (S470: the hologram's small square starts inside its big one)
+    const { holo: big, holoSmall: small } = AREAS, l = wheelLayout(AREAS.right, W, H);
     assert.ok(small.l >= big.l && small.r <= big.r && small.t >= big.t && small.b <= big.b, 'small inside big');
-    const save = {};
-    assert.equal(stickModeOf(save), 'probe');
-    setStickMode(save, 'gun');
-    assert.equal(stickModeOf(save), 'gun');
-    setStickMode(save, 'banana');
-    assert.equal(stickModeOf(save), 'gun', 'only the known modes');
+    assert.ok(big.b * H < l.y - 142 * l.k);
   },
-  'each box has a see-through level, stepped by the controls door: solid, two thirds, a third, hidden; sticks start hidden until used (S480, S481)': () => {
-    const save = {};
-    assert.equal(opacityOf(save, 'jet'), 1, 'a pad starts solid');
-    assert.equal(opacityOf(save, 'left'), 0, 'a stick starts hidden until a finger is on it');
-    const seen = [];
-    for (let i = 0; i < 4; i++) { stepOpacity(save, 'jet'); seen.push(opacityOf(save, 'jet')); }
+  'each box has a see-through level, stepped by the controls door: solid, two thirds, a third, hidden (S480, S481)': () => {
+    const save = {}, seen = [];
+    for (const name of ['left', 'right', 'zoom']) assert.equal(opacityOf(save, name), 1, 'solid at first');
+    for (let i = 0; i < 4; i++) { stepOpacity(save, 'right'); seen.push(opacityOf(save, 'right')); }
     assert.deepEqual(seen.map(v => Math.round(v * 100)), [67, 33, 0, 100], 'steps round');
-    stepOpacity(save, 'left');
-    assert.equal(opacityOf(save, 'left'), 1, 'a stick shown solid');
-    const w = world();
-    w.pads.update();
-    assert.ok(true);
   },
 });

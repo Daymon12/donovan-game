@@ -74,16 +74,16 @@ run({
   },
   'at the wheel in gun mode, the right thumbstick fires the UTV’s turret; not on foot, not in probe mode, nor with a person on it (S388, S602)': () => {
     const { s, tap } = enter();
-    const kit = s.jeepKit, jeep = kit.jeep, pad = name => s.hands.pads.find(p => p.name === name);
-    pad('gun').down();
+    const kit = s.jeepKit, jeep = kit.jeep;
+    s.hands.pick('main', 'blaster');
     assert.equal(s.gunStick.ready(), false, 'on foot: no turret stick');
     tap(jeep);
     assert.equal(kit.seat, 'driver');
     assert.equal(s.gunStick.ready(), true, 'at the wheel: the right stick aims the turret');
     assert.equal(s.forceStick.ready(), false, 'and the Force stick stays down');
-    pad('probe').down();
+    s.hands.pick('main', 'scanner');
     assert.equal(s.gunStick.ready(), false, 'probe mode: the right stick is the scanner');
-    pad('gun').down();
+    s.hands.pick('main', 'blaster');
     kit.seats.board('guest');
     assert.equal(s.gunStick.ready(), false, 'a second player on the gun fires it instead');
   },

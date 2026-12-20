@@ -66,7 +66,8 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     scanTime: node => scanTimeOf(kindHere(node)),
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
       (player.isEnabled() || driving()) && !s.chop?.working, // (from the seat too, S427)
-    target: direction => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible),
+    target: (direction, cone = SCAN.cone) => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible,
+      { ...SCAN, cone }),
     point: (direction, node) => node ? center(node) : from().add(new BABYLON.Vector3(direction.x * SCAN.range, 0, direction.z * SCAN.range)),
   });
 }

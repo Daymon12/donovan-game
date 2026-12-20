@@ -7,7 +7,7 @@ import { visit } from './helpers/farm-world.mjs';
 import { makeOrbit } from '../src/modes/orbit/index.js';
 import { TUNING } from '../src/modes/orbit/tuning.js';
 import { turfArrays } from '../src/kit/site/turf.js';
-import { equip, setStickMode } from '../src/kit/controls/areas.js';
+import { equip } from '../src/kit/controls/areas.js';
 import { LAYERS } from '../src/core/ground.js';
 
 const fromDisk = async url => {
@@ -35,8 +35,7 @@ async function aboard(save = grassy()) {
 }
 // He stands at (x, z), and points the tool along (dx, dz) for a while.
 function point(w, tool, at, [dx, dz], n) {
-  setStickMode(w.save, 'gun');
-  equip(w.save, 'gun', tool);
+  equip(w.save, 'main', tool);
   const p = w.site.player.position;
   w.site.walker.stop();
   Object.assign(p, { x: at.x, z: at.z, y: w.site.blockers.floorAt(at.x, at.z, 60) });
@@ -61,7 +60,7 @@ run({
   },
   async 'pointing the dig tool takes the grass off first, then the brown, and stops at tan; he steps down with it'() {
     const w = await aboard(), { site, station } = w, at = spot(w), before = site.blockers.floorAt(at.x, at.z - 60, 60);
-    point(w, 'dig', at, [0, -1], 30);
+    point(w, 'dig', at, [0, -1], 20);
     assert.equal(Object.keys(station.land.cuts).length, 1, 'a square');
     point(w, 'dig', at, [0, -1], 60);
     assert.ok(Object.values(station.land.cuts).every(c => c === 1) && Object.keys(station.land.cuts).length > 1, 'all the grass ahead before any brown');
@@ -72,12 +71,27 @@ run({
     assert.ok(site.blockers.floorAt(at.x, at.z - 60, 60) < before - 5);
     assert.equal(site.player.pointing, false, 'let go, his arm comes down');
   },
+  async 'a tap digs one layer off one square the way he faces, however short it is; with nothing to dig his arm soon comes down'() {
+    const w = await aboard(), { site, station } = w, at = spot(w), stick = site.hands.gunStick;
+    equip(w.save, 'main', 'dig');
+    Object.assign(site.player.position, { x: at.x, z: at.z, y: site.blockers.floorAt(at.x, at.z, 60) });
+    site.player.rotation.y = Math.PI;
+    const tap = () => { stick.down(0, 0); w.frames(1); stick.up(); w.frames(100); };
+    tap();
+    assert.deepEqual(Object.values(station.land.cuts), [1]);
+    tap();
+    assert.equal(Object.values(station.land.cuts).reduce((a, b) => a + b), 2, 'another tap, another');
+    assert.equal(site.player.pointing, false);
+    Object.assign(site.player.position, { x: -160, z: -150, y: 26 });
+    tap();
+    assert.ok(!site.player.pointing && !site.hands.tools.firing);
+  },
   async 'a fence goes only between two layers, for a log; with none left nothing is laid'() {
     const w = await aboard(), { site, station } = w, at = spot(w);
     const logs = () => station.floor.loose.filter(c => c.item === 'log').reduce((n, c) => n + c.count, 0), had = logs();
     point(w, 'fence', at, [0, -1], 120);
     assert.equal(station.fences.length, 0, 'grass all round: no edge');
-    point(w, 'dig', at, [0, -1], 30);
+    point(w, 'dig', at, [0, -1], 20);
     point(w, 'fence', at, [0, -1], 40);
     assert.equal(station.fences.length, 1);
     assert.equal(logs(), had - 1);
@@ -95,7 +109,7 @@ run({
   },
   async 'lifted off, the land, its holes and fences go into the capsule and the board is bare; back on, and after a reload, they are there'() {
     const w = await aboard(), { s, site, station, save } = w, at = spot(w);
-    point(w, 'dig', at, [0, -1], 30);
+    point(w, 'dig', at, [0, -1], 20);
     point(w, 'fence', at, [0, -1], 40);
     const cuts = { ...station.land.cuts }, fences = structuredClone(station.fences), again = await w.reload();
     assert.deepEqual([again.station.land.cuts, again.station.fences], [cuts, fences]);
@@ -127,8 +141,7 @@ run({
     assert.equal(s.ground.brush(at), false, 'its crop keeps its dirt');
     s.station.crops = {};
     Object.assign(s.player.position, { x: at.x, z: at.z + 60 });
-    setStickMode(save, 'gun');
-    equip(save, 'gun', 'dig');
+    equip(save, 'main', 'dig');
     for (let i = 0; i < 200; i++) { s.hands.tools.hold({ x: at.x, z: at.z - 300 }); place.update(16); }
     assert.equal(s.ground.colourAt(at), 'tan');
   },

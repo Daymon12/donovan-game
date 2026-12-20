@@ -13,6 +13,14 @@ export function el(tag, { class: className, style = {}, on = {}, attrs = {} } = 
   return node;
 }
 
+// svg('path', { d: 'M0 0', class: 'icon' }, child, ...): a drawing's part, its attributes as given.
+export function svg(tag, attrs = {}, ...children) {
+  const node = document.createElementNS('http://www.w3.org/2000/svg', tag);
+  for (const [name, value] of Object.entries(attrs)) node.setAttribute(name, value);
+  for (const child of children) if (child) node.append(child);
+  return node;
+}
+
 // Buttons normally show icons. Land has its approved action label. onPress runs on a tap or click.
 export function button(icon, onPress, { class: className = '' } = {}) {
   const node = el('button', { class: `btn ${className}`.trim(), attrs: { type: 'button', 'aria-label': icon } });

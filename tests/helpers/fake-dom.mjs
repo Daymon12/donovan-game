@@ -43,6 +43,7 @@ export function install({ width = 1194, height = 834, ratio = 2 } = {}) {
   const doc = Object.assign(target(), {
     body: new FakeElement('body'),
     createElement: tag => new FakeElement(tag),
+    createElementNS: (ns, tag) => new FakeElement(tag),
     getElementById: id => byId[id] || null,
   });
   for (const [id, tag] of [['stage', 'div'], ['view', 'canvas'], ['ui', 'div']]) {

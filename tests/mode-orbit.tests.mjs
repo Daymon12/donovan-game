@@ -155,26 +155,25 @@ const cases = {
     assert.ok(Math.abs(crate.position.y - floor) < 1, 'and stays there');
     scene.dispose();
   },
-  async 'on board the probe and gun pads choose the right stick: the scanner, or his blaster that fires; sat in the chair there is no jet pad (S466, S468)'() {
-    const { s, frames, scene } = await ready(), site = s.site, save = site.save, pad = name => site.hands.pads.find(p => p.name === name);
+  async 'on board the main button is his tool: the scanner, or his blaster that fires; sat in the chair there is no jetpack button (S468, S710)'() {
+    const { s, frames, scene } = await ready(), site = s.site;
     frames(5);
     assert.ok(site.scannerStick.ready(), 'probe at first: the scanner');
-    pad('gun').down();
+    site.hands.pick('main', 'blaster');
     assert.equal(site.scannerStick.ready(), false);
     assert.ok(site.hands.gunStick.ready(), 'the blaster');
     const p = site.player.position;
     for (let i = 0; i < 30; i++) { site.hands.gun.hold({ x: p.x + 200, z: p.z }); frames(1); }
     assert.ok(scene.meshes.some(m => m.name.includes('round') || m.name.includes('bullet') || m.name.includes('shot')), 'it fires');
     site.hands.gun.release();
-    pad('probe').down();
-    assert.equal(save.controls.stick, 'probe');
-    assert.equal(pad('jet').shown(), true, 'on foot, the jet pad');
+    site.hands.pick('main', 'scanner');
+    assert.equal(site.hands.jet.shown(), true, 'on foot, the jet pad');
     const c = s.decks.chair;
     s.tapAt({ x: (c.x0 + c.x1) / 2, y: c.y1 - 0.05, z: (c.z0 + c.z1) / 2 });
     frames(1500);
     assert.ok(s.aboard.seated);
-    assert.equal(pad('jet').shown(), false, 'in the chair, none');
-    pad('jet').down();
+    assert.equal(site.hands.jet.shown(), false, 'in the chair, none');
+    site.hands.jet.down();
     frames(30);
     assert.equal(site.walker.jetting, false, 'and nothing lights');
     scene.dispose();

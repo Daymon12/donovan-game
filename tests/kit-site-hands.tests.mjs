@@ -1,24 +1,23 @@
-// Tests his hands in the station (src/kit/site/hands.js, S466, S468): the jetpack pad lights the jetpack while held, and the left
-// thumbstick pushed all the way only walks now; the probe and gun pads choose what the right thumbstick does: in gun mode it aims and
-// fires his blaster, which hits an enemy (there are no practice targets, S601), and the scanner does not take the finger; probe mode is the scanner.
+// Tests his hands in the station (src/kit/site/hands.js, src/kit/site/hand-tools.js, S468, S710): the small button lights the jetpack while
+// held, or boosts what he drives, and the left thumbstick only walks him; the tool on the main button says what the right thumbstick does:
+// the scanner, or his blaster, which hits an enemy (there are no practice targets, S601), a shot for a tap and more while held.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
 import { run, assert, enter } from './helpers/site-world.mjs';
 import { BLASTER } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
-import { stepOpacity } from '../src/kit/controls/areas.js';
+import { stepOpacity, toolOf } from '../src/kit/controls/areas.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
-const pad = (s, name) => s.hands.pads.find(p => p.name === name);
 
 run({
-  'the jetpack pad lights the jetpack while held; the left stick pushed all the way only walks (S468)': () => {
+  'the small button lights the jetpack while held; the left stick pushed all the way only walks (S468)': () => {
     const { s, place, scene } = enter();
     scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } }; // (a camera behind him)
-    pad(s, 'jet').down();
+    s.hands.jet.down();
     steps(place, 20);
     assert.ok(s.walker.jetting, 'lit while held');
     assert.ok(s.player.position.y > 5, 'up he goes');
-    pad(s, 'jet').up();
+    s.hands.jet.up();
     steps(place, 200);
     assert.equal(s.walker.jetting, false);
     s.stick.down(0, 0);
@@ -27,11 +26,11 @@ run({
     assert.equal(s.walker.jetting, false, 'a full push walks him, it never lights the jetpack');
     s.stick.up();
   },
-  'the gun pad makes the right stick his blaster: it fires at an enemy and hits it; probe gives the scanner back (S466)': () => {
+  'with the blaster in his hand the right stick is it: it fires at an enemy and hits it; the scanner comes back (S466)': () => {
     const { s, save, place } = enter();
     assert.ok(s.scannerStick.ready(), 'probe at first: the scanner takes the right stick');
-    pad(s, 'gun').down();
-    assert.equal(save.controls.stick, 'gun');
+    s.hands.pick('main', 'blaster');
+    assert.equal(toolOf(save), 'blaster');
     assert.equal(s.scannerStick.ready(), false, 'not the scanner now');
     assert.ok(s.hands.gunStick.ready(), 'the blaster');
     let hits = 0;
@@ -43,22 +42,49 @@ run({
     }
     assert.ok(hits > 0, 'it hit the enemy');
     s.hands.gun.release();
-    pad(s, 'probe').down();
-    assert.equal(save.controls.stick, 'probe');
+    s.hands.pick('main', 'scanner');
     assert.ok(s.scannerStick.ready());
   },
-  'a tool equipped on the scanner pad works from there: that pad fires the blaster, and the other, with the scanner, scans (S709)': () => {
+  'a favourite goes on the main button and back: the right stick is the tool’s that is there (S710)': () => {
     const { s, save, place } = enter();
-    s.hands.pick('probe', 'blaster');
+    s.hands.swap('one');
     steps(place, 2);
-    assert.equal(save.controls.stick, 'probe', 'picked, it is the pad in use');
-    assert.ok(s.hands.gunStick.ready() && !s.scannerStick.ready() && s.player.gunMode);
-    pad(s, 'gun').down();
-    steps(place, 2);
-    assert.ok(s.scannerStick.ready() && !s.hands.gunStick.ready() && !s.player.gunMode, 'the scanner moved to the gun pad');
-    s.hands.pick('gun', 'dig');
+    assert.ok(s.hands.gunStick.ready() && !s.scannerStick.ready() && s.player.gunMode, 'the blaster');
+    s.hands.swap('two');
     steps(place, 2);
     assert.ok(!s.scannerStick.ready() && s.hands.gunStick.ready() && !s.player.gunMode, 'digging: neither scans nor shoots');
+    s.hands.swap('one');
+    assert.ok(s.scannerStick.ready() && toolOf(save) === 'scanner', 'the scanner waited where the blaster was');
+  },
+  'a tap on the main button fires one shot the way he faces, and held it goes on firing (S710)': () => {
+    const { s, place } = enter(), stick = s.hands.gunStick, { gun } = s.hands;
+    s.hands.pick('main', 'blaster');
+    s.player.rotation.y = Math.PI / 2;
+    let shots = 0;
+    const seen = new Set();
+    const count = n => { for (let i = 0; i < n; i++) { place.update(16); gun.rounds.forEach(r => seen.add(r)); shots = seen.size; } };
+    stick.down(0, 0);
+    count(2);
+    stick.up();
+    count(150);
+    assert.equal(shots, 1, 'one tap, one shot');
+    const [round] = seen;
+    assert.ok(round.vx > 0 && Math.abs(round.vz) < Math.abs(round.vx) * 0.2, 'the way he faces');
+    assert.equal(gun.firing, false);
+    stick.down(0, 0);
+    count(150);
+    stick.up();
+    assert.ok(shots > 3, `held: over and over (${shots})`);
+  },
+  'in the UTV the small button boosts it, and on foot it is the jetpack (S710)': () => {
+    const { s, tap, place } = enter();
+    assert.ok(s.hands.jet.shown());
+    tap(s.jeepKit.jeep);
+    assert.ok(s.jeepKit.driving && s.hands.jet.shown());
+    s.hands.jet.down();
+    steps(place, 2);
+    assert.ok(s.jeepKit.drive.boosting && !s.walker.jetting);
+    s.hands.jet.up();
   },
   'there are no practice targets anywhere (S601)': () => {
     const { s, scene } = enter();
@@ -69,10 +95,10 @@ run({
   'his blaster’s rounds fly faster and are bigger than the jeep gun’s, and the gun makes his wrist device a gun (S473, S474)': () => {
     assert.ok(BLASTER.speed > GUN.speed && BLASTER.size > GUN.size);
     const { s, place } = enter();
-    pad(s, 'gun').down();
+    s.hands.pick('main', 'blaster');
     steps(place, 2);
     assert.equal(s.player.gunMode, true);
-    pad(s, 'probe').down();
+    s.hands.pick('main', 'scanner');
     steps(place, 2);
     assert.equal(s.player.gunMode, false);
   },
@@ -107,15 +133,18 @@ run({
     s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
     assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
   },
-  'a thumbstick hidden at first shows only under a finger; shown, it rests in its box at its see-through level (S481)': () => {
+  'the walking stick is always on the screen, at its see-through level; hidden, it shows only under a finger (S481, S710)': () => {
     const { save, place, ui } = enter();
     steps(place, 1);
-    const resting = () => ui.children.filter(c => c.className === 'stick show rest');
-    assert.equal(resting().length, 0, 'hidden until used');
-    stepOpacity(save, 'left'); // (solid)
+    const resting = () => ui.children.filter(c => c.className === 'stick walk show rest');
+    assert.equal(resting()[0].style.opacity, '1', 'there from the start');
     stepOpacity(save, 'left'); // (two thirds)
     steps(place, 1);
     assert.equal(resting().length, 1, 'the left stick rests in its box');
     assert.equal(resting()[0].style.opacity, String(2 / 3));
+    stepOpacity(save, 'left'); // (a third)
+    stepOpacity(save, 'left'); // (hidden)
+    steps(place, 1);
+    assert.equal(resting().length, 0, 'hidden');
   },
 });

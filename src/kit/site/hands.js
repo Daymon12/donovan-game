@@ -1,16 +1,19 @@
-// What his hands do on a landing site (S465, S466, S468): the jetpack pad lights the jetpack while held (the left thumbstick only
-// walks now); the two pads above it are slots for the tools of his device, and choose what the right thumbstick does (S709, kept in the save): the scanner
-// and the Force, digging or fences (hand-tools.js), or the blaster:
-// it aims and fires his blaster at the enemies (the jeep's gun, kit/jeep-gun.js, with him as the turret: he
-// turns to aim). The zoom bar shows how far in the view is. The zoom is kept apart on foot, in a vehicle and in the ship (S471), the
+// What his hands do on a landing site (S465, S468, S710): the round controls at the bottom right (controls/main-button.js). The main button
+// is the right thumbstick with the tool in his hand: the scanner and the Force (scanner.js), digging or fences (hand-tools.js), or his
+// blaster, which is the jeep's gun (kit/jeep-gun.js) with him as the turret: he turns to aim. A tap on one of the two favourites puts its
+// tool there instead; held, a panel changes the favourite. The small button is always the jetpack, lit while held, or boosts what he drives.
+// The zoom bar shows how far in the view is. The zoom is kept apart on foot, in a vehicle and in the ship (S471), the
 // bar's emblem saying which; in the ship the zoom strip sets the height it flies at, until a tap on the emblem makes it zoom (and
 // another makes it the height again, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives
-// { gun, gunStick, update(dtMs), dispose() }; without a canvas the pads are not drawn (tests drive gun and gunStick).
-import { attachPads, attachZoomBar } from '../controls/pads.js';
-import { STICK_MODES, areaOf, stickModeOf, setStickMode, opacityOf, toolOf, equip, equippedOf } from '../controls/areas.js';
-import { createToolPanel, TOOL_ICONS } from '../controls/tool-panel.js';
+// { gun, gunStick, jet, swap(slot), pick(slot, tool), wire(stick), update(dtMs), dispose() }; wire(stick()) draws the round controls, told
+// which right stick is the one to use now; without a canvas nothing is drawn (tests drive the rest).
+import { attachZoomBar } from '../controls/pads.js';
+import { attachMainButton } from '../controls/main-button.js';
+import { areaOf, opacityOf, toolOf, equip, equippedOf } from '../controls/areas.js';
+import { createToolPanel } from '../controls/tool-panel.js';
+import { boostOf } from './flight.js';
 import { createHandTools } from './hand-tools.js';
-import { attachStick, attachKeys, createGunStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
+import { attachKeys, createGunStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
 import { createJeepGun, GUN } from '../jeep-gun.js';
 import { ridden } from './ridden.js';
 
@@ -29,22 +32,17 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
   const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => s.enemies?.() ?? [],
-    muzzle: () => player.explorer?.muzzle?.(), onFire: () => player.explorer?.shot?.() }); // (from his wrist, once his arm is up)
-  const tools = createHandTools(scene, s, game, gun); // (S708: what the gun pad is now, the blaster, digging or fences)
+    muzzle: () => player.explorer?.muzzle?.(), onFire: () => { tools.worked(); player.explorer?.shot?.(); } }); // (from his wrist, once his arm is up)
+  const tools = createHandTools(scene, s, game, gun); // (S708: the blaster, digging or fences)
   const gunStick = createGunStick(tools, { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
-    ready: () => toolOf(save) !== 'scanner' && onFoot() && !s.force?.active });
-  const choose = mode => () => { if (stickModeOf(save) !== mode) { setStickMode(save, mode); game.keep(); } };
-  const jet = on => () => (on ? onFoot() && s.walker.jetpack(true) : s.walker.jetpack(false));
+    ready: () => toolOf(save) !== 'scanner' && onFoot() && !s.force?.active,
+    facing: () => ({ x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) }) });
   const area = name => () => areaOf(save, name);
-  let panel = null;
-  // A pad that is a slot for a tool (S709): a tap makes it the one in use, a long press opens the panel to equip it.
-  const slot = name => ({ name, area: area(name), alpha: () => opacityOf(save, name), down: choose(name), lit: () => stickModeOf(save) === name,
-    long: () => onFoot() && panel?.open(name), face: () => ({ icon: TOOL_ICONS[equippedOf(save, name)], look: `tool-${equippedOf(save, name)}` }) });
-  const pads = [
-    ...STICK_MODES.map(slot),
-    { name: 'jet', icon: '🔥', area: area('jet'), alpha: () => opacityOf(save, 'jet'), down: jet(true), up: jet(false),
-      lit: () => !!s.walker.jetting, shown: onFoot },
-  ];
+  // The small button: the jetpack on foot; driving or flying, a boost.
+  const jet = { shown: () => onFoot() || !!boostOf(s), lit: () => !!s.walker.jetting,
+    down: () => (onFoot() ? s.walker.jetpack(true) : boostOf(s)?.()), up: () => s.walker.jetpack(false) };
+  const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); };
+  const swap = slot => pick('main', equippedOf(save, slot));
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
   let zoomInShip = false; // (S472: false, the strip sets the ship's height; true, it zooms)
   const stripZooms = () => group() !== 'ship' || zoomInShip;
@@ -56,30 +54,33 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     follow.use(g, zooms(), s.camera.distance * (START[g] ?? 1));
   };
   const parts = [];
-  const pick = (pad, tool) => { equip(save, pad, tool); setStickMode(save, pad); game.keep(); };
   if (canvas?.getBoundingClientRect && ui) {
-    panel = createToolPanel(canvas, ui, { area: pad => areaOf(save, pad), current: pad => equippedOf(save, pad), pick });
-    parts.push(attachPads(canvas, ui, pads), panel);
     if (follow) parts.push(attachZoomBar(ui, { area: area('zoom'), inness: () => (stripZooms() ? follow.inness : s.flight.height),
       emblem: () => ({ icon: GROUPS[group()], lit: group() === 'ship' && zoomInShip }),
       onEmblem: () => { if (group() === 'ship') zoomInShip = !zoomInShip; }, alpha: () => opacityOf(save, 'zoom') }));
-    const off = [attachStick(canvas, ui, gunStick, RIGHT, { area: area('right'), rest: () => opacityOf(save, 'right') }),
-      attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null })];
-    parts.push({ update: () => off[0].refresh(), dispose: () => off.forEach(f => f()) });
+    parts.push({ dispose: attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null }) });
+  }
+  function wire(stick) {
+    const wheel = attachMainButton(canvas, ui, { area: area('right'), alpha: () => opacityOf(save, 'right'), stick, grabs: () => !!s.force?.active,
+      tool: slot => equippedOf(save, slot), swap, open: slot => panel.open(slot), jet });
+    const panel = createToolPanel(canvas, ui, { place: wheel.layout, current: slot => equippedOf(save, slot), pick });
+    parts.push(wheel, panel);
   }
   return {
     gun,
     tools,
     pick,
     gunStick,
-    pads,
+    jet,
+    swap,
+    wire,
     stripZooms,
     flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
       keepZoom();
       player.gunMode = toolOf(save) === 'blaster' && onFoot(); // (the gun is chosen, S473)
       gunStick.update();
-      player.gunAiming = player.gunMode && gunStick.active && gun.firing; // (his arm comes up, the blaster grows out of the device, S490)
+      player.gunAiming = player.gunMode && gun.firing; // (his arm comes up, the blaster grows out of the device, S490)
       gun.update(dtMs);
       tools.update(dtMs);
       parts.forEach(p => p.update?.());

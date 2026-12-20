@@ -115,6 +115,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
   s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.cruiser.node, s.trailer.node], () => (s.cruiser.driving ? [s.player] : []),
     () => s.followers?.nodes());
   s.fences = createFences(scene, s, game); // (S229, S248)
+  s.standing.sources.push(() => s.fences.nodes());
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
   s.seedSpots = createSeedSpots(scene, s); // (the barn's, S312)
@@ -165,13 +166,16 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
   const probing = s.scannerStick.ready; // (the right thumbstick scans only in probe mode, S466; what the Force holds it still moves)
   s.scannerStick.ready = () => (s.force.active || toolOf(game.save) === 'scanner') && probing();
-  s.hands = createHands(scene, s, game, { canvas, ui, follow }); // (the jetpack, probe and gun pads, the zoom bar: S465-S468)
+  s.hands = createHands(scene, s, game, { canvas, ui, follow }); // (the round controls and the zoom bar: S465, S710)
   cleanup?.(() => s.hands.dispose());
   s.capsules = createCapsules(s, game); // (S441, S447)
   // At the jeep's wheel in gun mode, the same corner aims and fires the UTV's turret (S388, S602; the arrow keys on a PC).
-  const jk = s.jeepKit, gunMode = () => toolOf(game.save) !== 'scanner'; // (whatever else his pad holds: digging is for on foot)
+  const jk = s.jeepKit, gunMode = () => toolOf(game.save) !== 'scanner'; // (whatever else is in his hand: digging is for on foot)
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim && gunMode(),
-    from: () => jk.jeep.position });
+    from: () => jk.jeep.position, facing: () => {
+      const way = jk.jeep.rotation.y + jk.jeep.turret.rotation.y;
+      return { x: Math.sin(way), z: Math.cos(way) };
+    } });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
   const first = options.firstGesture ?? (() => false);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => first(g) || actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
@@ -230,9 +234,9 @@ export function updateSite(s, follow, dtMs) {
 function attachSticks(canvas, ui, s, game, cleanup) {
   const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
   const rest = name => () => opacityOf(game.save, name); // (shown resting in their box, or hidden till used, S481)
-  const sticks = [attachStick(canvas, ui, s.stick, STICK, { area: area('left'), rest: rest('left') }),
-    attachStick(canvas, ui, s.scannerStick, RIGHT, { area: area('right'), rest: rest('right') }),
-    attachStick(canvas, ui, s.gunStick, RIGHT, { area: area('right'), rest: rest('right') })];
+  const sticks = [attachStick(canvas, ui, s.stick, STICK, { area: area('left'), rest: rest('left'), look: 'walk' })];
+  s.hands.wire(() => [s.scannerStick, s.gunStick, s.hands.gunStick].find(stick => stick.ready()) ?? null); // (the round controls, S710)
+
   sticks.forEach(off => cleanup(off));
   s.restSticks = () => sticks.forEach(off => off.refresh());
   cleanup(attachKeys(globalThis.window, s.stick));
@@ -241,7 +245,7 @@ function attachSticks(canvas, ui, s, game, cleanup) {
 }
 
 // What the Force holds, for the view to keep in sight with him (S475), or null.
-const heldPoint = s => (s.force?.active ? s.player.forceTarget?.position ?? null : null);
+const heldPoint = s => (s.force?.active ? s.player.forceTarget?.position ?? null : s.hands?.tools.spot ?? null);
 
 // The hologram panel's boxes (S470), and its held buttons (S477): rotate left and right, and its X turned into the check that sets
 // it down.
