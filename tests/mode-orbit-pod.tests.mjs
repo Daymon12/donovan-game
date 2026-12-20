@@ -19,7 +19,9 @@ const fromDisk = async url => {
 await loadCapsule(fromDisk);
 const P = TUNING.projector, OUT = Math.ceil((P.first + P.ms + TUNING.garage.riseMs + 1500) / 16);
 
-async function aboard(save = upgrade(brandNewSave())) {
+// (a new game without its grass capsule, which has tests of its own: mode-orbit-land.tests.mjs)
+const fresh = () => { const save = upgrade(brandNewSave()); save.stations[0].floor.loose = []; return save; };
+async function aboard(save = fresh()) {
   const scene = new BABYLON.Scene({}), place = makeOrbit(fromDisk), kept = [];
   const game = { save, lists, keep() { kept.push(JSON.stringify(save)); } };
   place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game, args: {}, cleanup() {} });
@@ -170,7 +172,7 @@ run({
     assert.ok(!save.hands && station.floor.loose.length === 1);
   },
   async 'a thing found lying out in space with no board is brought back aboard when the ship loads'() {
-    const save = upgrade(brandNewSave()), station = save.stations[0], { pod } = station;
+    const save = fresh(), station = save.stations[0], { pod } = station;
     delete station.pod;
     station.floor.loose.push({ ...pod, x: -183, z: -217 });
     const w = await aboard(save), [cap] = station.floor.loose;
@@ -221,7 +223,7 @@ run({
     assert.ok(jeep.position.x > mid - half, 'still on it');
   },
   async 'a chicken\'s capsule opens the board too: the chicken walks out on it, and goes back in when it is lifted off'() {
-    const save = upgrade(brandNewSave()), station = save.stations[0], garage = station.pod;
+    const save = fresh(), station = save.stations[0], garage = station.pod;
     save.chickens.push({ id: 'hen', color: 1, xp: 0, age: 1, at: 'station', roam: { station: station.id, x: 0, z: 0 } });
     capsulizeChicken(save, station, 'hen', { x: 0, z: 0 });
     const { x, z, ...cap } = station.floor.loose.pop();

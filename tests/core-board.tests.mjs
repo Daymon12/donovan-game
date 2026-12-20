@@ -11,9 +11,16 @@ import { intoBackpack, outOfBackpack, backpackOf } from '../src/core/backpack.js
 import { breakCapsule, capsulizeChicken, capsulizeLoose } from '../src/core/capsule.js';
 import { VEHICLES, podOf, ontoPod, openBoard, closeBoard, emblemOf } from '../src/core/board.js';
 import { capsulesOf, stowed } from '../src/core/stowed.js';
+import { digLand, layerAt } from '../src/core/ground.js';
+import { buildFence } from '../src/core/storage.js';
 const { run, assert } = fixture;
 const lists = stockLists(), origin = { x: 54, z: -350 }, inside = (x, z) => z < -200;
-const world = (change = s => s) => { const save = upgrade(change(brandNewSave())); return { save, station: homeOf(save) }; };
+// (without the grass capsule, which has tests of its own below)
+const world = () => {
+  const save = upgrade(brandNewSave()), station = homeOf(save);
+  station.floor.loose = [];
+  return { save, station };
+};
 // What stands on the board, each vehicle where its record says.
 const on = station => ({ inside, vehicles: Object.fromEntries(VEHICLES.filter(k => station[k]).map(k => {
   const { x, z, turn } = k === 'jeep' ? station.jeep : station[k].at;
@@ -129,6 +136,30 @@ run({
     assert.equal(breakCapsule(save, station, 0), null);
     each(save);
     assert.deepEqual(backpackOf(save).filter(Boolean), []);
+  },
+  'the grass capsule lies by the pod in every save; open, its land is out on the board, and what was dug and fenced goes back into it (S707)': () => {
+    const save = upgrade(brandNewSave()), station = homeOf(save);
+    assert.deepEqual(upgrade({ ...upgrade(brandNewSave()), version: 17, stations: [{ ...station, floor: { loose: [] } }] }).stations[0].floor.loose.length, 1);
+    const { x, z, ...grass } = station.floor.loose.pop();
+    delete station.pod;
+    save.hands = grass;
+    assert.ok(ontoPod(save, station));
+    openBoard(save, station, origin);
+    assert.equal(layerAt(station, '0,0'), 'green');
+    for (const layer of ['brown', 'tan']) { assert.ok(digLand(save, station, '0,0', 'tan')); assert.equal(layerAt(station, '0,0'), layer); }
+    assert.equal(digLand(save, station, '0,0', 'tan'), false, 'no deeper than tan');
+    const logs = () => looseOf(station).filter(c => c.item === 'log').reduce((n, c) => n + c.count, 0), had = logs();
+    assert.ok(buildFence(save, station, { x: 60, z: -400, turn: 0, kind: 'fence', len: 48, short: true }));
+    assert.equal(logs(), had - 1, 'paid with a log lying on the board');
+    const again = reload(save), here = homeOf(again);
+    assert.equal(layerAt(here, '0,0'), 'tan');
+    closeBoard(again, here, origin, { inside, vehicles: {} });
+    assert.ok(!here.land && !here.fences.length && again.hands.emblem === 'globe');
+    assert.equal(digLand(again, here, '0,0', 'tan'), false, 'no land, nothing to dig');
+    ontoPod(again, here);
+    openBoard(again, here, origin);
+    assert.deepEqual([layerAt(here, '0,0'), layerAt(here, '1,0')], ['tan', 'green']);
+    assert.deepEqual(here.fences, [{ x: 60, z: -400, turn: 0, len: 48 }]);
   },
   'version 17: the vehicles at home go into the garage, one in the small ship there too with its crew let out; one left on a planet stays': () => {
     const old = { ...upgrade(brandNewSave()), version: 16 }, home = old.stations[0];

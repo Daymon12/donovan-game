@@ -1,12 +1,14 @@
 // The board a capsule opens (S697, S705, S706): a capsule set on the pod (station.pod) opens, and everything in it stands out on the board;
 // taken off, everything on the board goes back into it, like a briefcase. It does not choose. A capsule that held a whole board holds
-// { kind: 'board', vehicles: { jeep, cruiser, tractor, trailer }, loose: [things], hens: [{ who, x, z }], size }, each vehicle its own
+// { kind: 'board', vehicles: { jeep, cruiser, tractor, trailer }, loose: [things], hens: [{ who, x, z }], fences: [fences], land (its grass and
+// what was dug of it, core/ground.js, when it has any), size }, each vehicle its own
 // record with its place, all measured from the middle of the board's back edge (origin, in the station's own units). One that holds a
 // single chicken or thing (core/capsule.js) opens the same way, and what is left single goes back that way. While it is open the pod's
 // capsule holds nothing: each thing is in one place only, so nothing is ever lost or there twice (a test follows each vehicle about).
 import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 import { can } from './groups.js';
+import { fencesOf } from './storage.js';
 import { makeContainer } from './inventory.js';
 import { RULES } from './rules.js';
 
@@ -22,7 +24,7 @@ export const isBoard = capsule => capsule?.holds?.kind === 'board';
 
 // What a capsule holds, as things on a board, whatever kind it is.
 export function contentsOf({ holds } = {}) {
-  const { kind, ...was } = holds ?? {}, none = { vehicles: {}, loose: [], hens: [] }, middle = { x: 0, z: -230 };
+  const { kind, ...was } = holds ?? {}, none = { vehicles: {}, loose: [], hens: [], fences: [], land: null }, middle = { x: 0, z: -230 };
   if (kind === 'board') return { ...none, ...was };
   if (kind === 'chicken') return { ...none, hens: [{ ...middle, ...was }] };
   if (kind === 'item') return { ...none, loose: [{ ...middle, ...was }] };
@@ -49,9 +51,11 @@ export function ontoPod(save, station) {
 export function openBoard(save, station, origin) {
   const capsule = podOf(station);
   if (!canAct(save, station) || !capsule?.holds) return null;
-  const { vehicles, loose, hens, size } = contentsOf(capsule);
+  const { vehicles, loose, hens, fences, land, size } = contentsOf(capsule);
   for (const [kind, record] of Object.entries(vehicles)) station[kind] = out(kind, record, origin);
   looseOf(station).push(...loose.map(thing => moved(thing, origin, 1)));
+  if (fences.length) fencesOf(station).push(...fences.map(fence => moved(fence, origin, 1)));
+  if (land) station.land = land;
   const free = hens.map(hen => moved(hen, origin, 1));
   for (const { who, x, z } of free) {
     const hen = save.chickens.find(c => c.id === who);
@@ -95,11 +99,15 @@ function gathered(save, station, origin, { vehicles: standing = {}, inside }, si
     hen.at = 'capsule';
     delete hen.roam;
   }
-  if (!Object.keys(vehicles).length && loose.length + hens.length === 1) {
+  const standsHere = station.fences?.filter(f => inside(f.x, f.z)) ?? [], fences = standsHere.map(f => moved(f, origin, -1));
+  if (fences.length) station.fences = station.fences.filter(f => !standsHere.includes(f));
+  const { land } = station;
+  delete station.land;
+  if (!land && !fences.length && !Object.keys(vehicles).length && loose.length + hens.length === 1) {
     if (hens.length) return { kind: 'chicken', ...hens[0] };
     if (loose[0].item !== 'capsule') return { kind: 'item', ...loose[0] };
   }
-  return { kind: 'board', vehicles, loose, hens, ...(size ? { size } : {}) };
+  return { kind: 'board', vehicles, loose, hens, ...(fences.length ? { fences } : {}), ...(land ? { land } : {}), ...(size ? { size } : {}) };
 }
 
 // The save's garage capsule, first time (save version 17): the vehicles at home, those in the small ship there too, are in it, and it is
@@ -118,4 +126,16 @@ export function withGarage(save) {
     : c.id === 'jeep' ? { ...c, at: 'jeep' } : { ...c, at: 'station', roam: { station: station.id, x: 0, z: 0 } }));
   const pod = { item: 'capsule', count: 1, single: true, emblem: 'wheel', holds: { kind: 'board', vehicles, loose: [], hens: [] } };
   return { ...save, ...(chickens ? { chickens } : {}), ship, stations: save.stations.map(s => (s === station ? { ...kept, pod } : s)) };
+}
+
+// The save's grass capsule, first time (save version 18, S707): it lies by the pod, its board all grass, with logs to build fences with.
+const BY_POD = Object.freeze({ x: -400, z: -120 });
+export function withGrass(save) {
+  const station = save.stations?.find(s => s.members?.includes(save.player));
+  if (!station?.floor || !save.ship) return save;
+  const loose = [-1, 1].map(k => ({ item: 'log', count: 5, x: 420 + k * 25, z: -110 }));
+  const capsule = { item: 'capsule', count: 1, single: true, emblem: 'globe', ...BY_POD,
+    holds: { kind: 'board', vehicles: {}, loose, hens: [], land: { cuts: {} } } };
+  const floor = { ...station.floor, loose: [...(station.floor.loose ?? []), capsule] };
+  return { ...save, stations: save.stations.map(s => (s === station ? { ...s, floor } : s)) };
 }

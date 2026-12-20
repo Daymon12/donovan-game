@@ -1,14 +1,15 @@
 // What stands on the board (S697, S705): the vehicles the capsule on the pod holds, life size, and things and chickens set down there. They
 // show once the board is out, growing up out of it, and shrink away when the capsule is lifted off. Only how they are drawn is touched, and
-// only between the site's own updates (before, after). createGarage(site, { projector, decks }) (decks: aboard.js createDecks) gives
+// only between the site's own updates (before, after). createGarage(site, { projector, decks, turf })
+// (decks: aboard.js createDecks; turf: the board's land, which grows and sinks with them) gives
 // { standing() (the vehicles on the board, { kind: { x, z, turn } }), inside(x, z) (is a spot the board's, not the ship's), needs(origin, cell)
 // (the fewest squares that hold them), room(x, z, heading, box) (a vehicle stays on the ship's floors and the board), appear(), vanish(),
 // before(), after(dtMs) }.
 import { TUNING } from './tuning.js';
 
-export function createGarage(site, { projector, decks }) {
+export function createGarage(site, { projector, decks, turf }) {
   const T = TUNING.garage, { station } = site;
-  let rise = 0, hidden = [], ghosts = []; // (hidden: [node, its own scale]; ghosts: what has just gone into the capsule)
+  let rise = 0, land = 0, hidden = [], ghosts = []; // (hidden: [node, its own scale]; ghosts: what has just gone into the capsule)
   const inside = (x, z) => decks.outside(x, z);
   const where = {
     jeep: () => {
@@ -27,7 +28,7 @@ export function createGarage(site, { projector, decks }) {
     .filter(([kind, at]) => at && (inside(at.x, at.z) || (kind === 'trailer' && site.trailer.towing()))));
   const nodes = () => ({ jeep: site.jeepKit.jeep, cruiser: site.cruiser.node, tractor: site.tractor.node, trailer: site.trailer.node });
   const vehicles = () => Object.keys(standing()).map(kind => nodes()[kind]).filter(node => !node.parent);
-  const things = () => [...site.cargo.nodes().filter(n => n.loose !== undefined), ...site.followers.nodes()]
+  const things = () => [...site.cargo.nodes().filter(n => n.loose !== undefined), ...site.followers.nodes(), ...site.fences.nodes()]
     .filter(n => inside(n.position.x, n.position.z));
   const copy = ({ x, y, z }) => ({ x, y, z });
   const shrink = (node, own, k) => node.scaling.set(own.x * k, own.y * k, own.z * k);
@@ -62,6 +63,8 @@ export function createGarage(site, { projector, decks }) {
       ghosts = ghosts.filter(g => g.left > 0);
     },
     after(dtMs) {
+      land = projector.out >= 1 && site.ground ? Math.min(1, land + dtMs / T.riseMs) : Math.max(0, land - dtMs / T.goneMs);
+      turf.grow(1 - (1 - land) ** 3);
       rise = projector.out >= 1 ? Math.min(1, rise + dtMs / T.riseMs) : 0;
       if (rise < 1) {
         for (const node of [...vehicles(), ...things()]) {

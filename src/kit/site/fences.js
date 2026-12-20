@@ -52,7 +52,7 @@ export function createFences(scene, s, game) {
     for (; solids < list().length; solids++) { // (each is solid; he walks round it, or through a gate as it opens)
       const i = solids, f = () => list()[i];
       s.blockers.add({ get x() { return f()?.x ?? 0; }, get z() { return f()?.z ?? 0; }, get r() { return T.solid * ((f()?.len ?? T.w) / T.w); },
-        h: T.h, open: () => !!f() && GATES.includes(f().kind) && near(f()) });
+        h: (x, z) => T.h + (s.ground?.heightAt(x, z) ?? 0), open: () => !!f() && GATES.includes(f().kind) && near(f()) });
     }
   };
   // The edges a fence covers: one for a fence or gate, two side by side for a double gate.
@@ -66,7 +66,7 @@ export function createFences(scene, s, game) {
   const spot = (point, kind) => {
     const edge = s.ground?.edgeNear(point);
     if (!edge) return null;
-    const at = { x: edge.x, z: edge.z, turn: edge.turn, kind, len: S() };
+    const at = { x: edge.x, z: edge.z, turn: edge.turn, kind, len: S(), ...(S() === T.w ? {} : { short: true }) };
     if (kind !== 'double-gate') return at;
     const dx = Math.cos(edge.turn) * S(), dz = -Math.sin(edge.turn) * S();
     for (const k of [1, -1]) {
@@ -81,6 +81,7 @@ export function createFences(scene, s, game) {
   return {
     refresh,
     nodes: () => shown,
+    freeAt: edge => !taken({ ...edge, len: S() }), // (does no fence stand on that edge?)
     // Lays one of kind at point: it goes on the colour edge there, if nothing stands on it. One it cannot pay
     // for, or a gate touching a gate, shakes what lays it (held), once for each edge.
     lay(point, held, kind = 'fence') {

@@ -16,6 +16,7 @@ const lists = stockLists();
 
 function world() {
   const save = upgrade(brandNewSave()), station = homeOf(save);
+  looseOf(station).length = 0; // (without the grass capsule he starts with: core-board.tests.mjs)
   save.chickens.push({ id: 'hen', color: 1, xp: 0, at: 'station', roam: { station: station.id, x: 10, z: -200 } },
     { id: 'penned', color: 2, xp: 0, at: 'station', roam: { station: station.id, x: 0, z: 0, pen: 'pen-1' } });
   return { save, station, hen: id => save.chickens.find(c => c.id === id) };

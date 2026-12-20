@@ -26,6 +26,9 @@ function played() {
   return save;
 }
 
+// What lies on a floor, but for the grass capsule version 18 puts there (core-board.tests.mjs).
+const noGrass = loose => loose.filter(c => !c.holds?.land);
+
 run({
   'lists: the stock game has rocks (stack 5), chickens (stack 1, never deleted), the ship, jeep, tractor and cruiser': () => {
     assert.equal(lists.get('items', 'rock').stack, 5);
@@ -186,7 +189,7 @@ run({
     const save = upgrade(old), floor = save.stations[0].floor;
     const total = list => list.filter(Boolean).reduce((n, c) => n + c.count, 0);
     assert.equal(save.ship.slots.length, 6);
-    assert.equal(total(save.ship.slots) + total(floor.loose), total(old.ship.slots));
+    assert.equal(total(save.ship.slots) + total(noGrass(floor.loose)), total(old.ship.slots));
   },
   'version 9 keeps the planets’ docks, none at first (S217)': () => {
     const old = load(lists, fakeStorage());
@@ -203,7 +206,8 @@ run({
     old.stations[0].floor = spotted();
     old.sites = { dock: { id: 'dock', floor: spotted() } };
     const save = upgrade(old), loose = [{ item: 'log', count: 1, x: 5, z: 6, single: true }];
-    assert.deepEqual(save.stations[0].floor, { loose });
+    assert.deepEqual(Object.keys(save.stations[0].floor), ['loose']);
+    assert.deepEqual(noGrass(save.stations[0].floor.loose), loose);
     assert.deepEqual(save.sites.dock.floor, { loose });
     assert.equal(save.version, VERSION);
   },
@@ -261,7 +265,7 @@ run({
     const now = upgrade(structuredClone(old));
     assert.equal(now.hands, null);
     assert.deepEqual(now.backpack, [null, cap, null, null, null], 'a capsule stays in its ring');
-    for (const p of [now.stations[0], now.sites.farm]) assert.deepEqual(p.floor.loose, [{ ...rock, x: 2, z: 2 }]);
+    for (const p of [now.stations[0], now.sites.farm]) assert.deepEqual(noGrass(p.floor.loose), [{ ...rock, x: 2, z: 2 }]);
     const garage = now.stations[0].pod.holds.vehicles; // (version 17 puts the one at home in the garage capsule)
     for (const t of [garage.trailer, now.sites.farm.trailer]) assert.deepEqual(t.slots, [null, rock, null, null]);
     assert.equal(now.ship.trailer, undefined, 'the one in the ship is the one in the garage');

@@ -13,6 +13,7 @@ import { loadBytes } from '../../core/assets.js';
 import { createPainter, readPack } from '../../kit/packed.js';
 import { createPlaceCard } from '../../kit/controls/place-card.js';
 import { createSite, updateSite } from '../../kit/site/site.js';
+import { createTurf } from '../../kit/site/turf.js';
 import { changeLook } from '../../kit/site/taps.js';
 import { K, baseOf, createAboard, createDecks, standPod } from './aboard.js';
 import { createDoor } from './door.js';
@@ -70,9 +71,11 @@ function builder(scene, s, world) {
       const table = createTable(scene, farmPack.middle[1], { parent: s.metres, toMetres: s.toMetres });
       s.land = createLand(scene, farm, farmPack, table, () => !!s.grid?.locked, s.toWorld);
       const moded = mode => (mode === 'hologram' ? s.hologram.start() : s.hologram.stop()); // (the hand's purple mode, S568)
-      s.grid = createGrid(scene, projector.parts.floor, shipPack, shipPack.parts.filter(named), table, s.land.open, moded);
+      const sized = (...box) => { s.land.open(...box); s.turf?.refresh(); };
+      s.grid = createGrid(scene, projector.parts.floor, shipPack, shipPack.parts.filter(named), table, sized, moded);
       s.grid.pans = () => s.landShown;
-      const underfoot = (x, z) => (s.landShown ? s.land.groundAt(x, z) : null); // (he stands on the land's ground, S571)
+      // (he stands on the ground there: the farm's land, S571, or the capsule's grass, S707)
+      const underfoot = (x, z) => (s.landShown ? s.land.groundAt(x, z) : grassUnder(s, x, z));
       s.decks = shipPack.decks;
       s.flight = createFlight({ planet, middle: planetPack.middle, turned: [s.stars] });
       standPod(shipPack.decks, shipPack.pod);
@@ -136,13 +139,22 @@ function board(world, s, decks) {
   s.look = () => changeLook(s.site, world.game);
 }
 
+const grassUnder = (s, x, z) => {
+  const top = s.turf?.top(x / K, z / K) ?? null;
+  return top === null ? null : s.toMetres({ x: 0, y: top, z: 0 }).y;
+};
+
 // The pod and what stands on the board while a capsule is on it (S705). A chicken let walk about stays on the side it is on, the ship's or
 // the board's, with a floor under it (G34).
 function capsulePod(world, s, { pod, edge }) {
   const { site, grid, projector } = s, [at, origin] = [pod, edge].map(([x, y, z]) => s.toWorld({ x, y, z }));
-  s.garage = createGarage(site, { projector, decks: s.floors });
+  const size = grid.cell / K / 2; // (the land's squares: four to each of the board's)
+  s.turf = createTurf(world.scene, site, { origin: { x: origin.x, z: origin.z - grid.border / K }, size, y: origin.y,
+    squares: () => ({ across: grid.size.across * 2, deep: grid.size.deep * 2 }) });
+  site.standing.sources.push(() => site.fences.nodes());
+  s.garage = createGarage(site, { projector, decks: s.floors, turf: s.turf });
   grid.needs = () => s.garage.needs(origin, grid.cell / K);
-  s.pod = site.pod = createPod(world.scene, { site, projector, grid, garage: s.garage, origin, at, time: () => s.time }, world.game);
+  s.pod = site.pod = createPod(world.scene, { site, projector, grid, garage: s.garage, turf: s.turf, origin, at, time: () => s.time }, world.game);
   s.pod.node.setEnabled(false);
   site.dropAt = s.pod.dropAt;
   const out = ({ x, z }) => s.floors.outside(x, z);

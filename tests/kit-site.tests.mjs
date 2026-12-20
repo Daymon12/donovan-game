@@ -8,6 +8,9 @@ import {
   lists, newSave, enter, brandNewSave, upgrade, RULES, put, home,
 } from './helpers/site-world.mjs';
 
+// A new player's save, without the grass capsule lying on his floor (mode-orbit-land.tests.mjs).
+const starting = () => { const save = upgrade(brandNewSave()); save.stations[0].floor.loose = []; return save; };
+
 run({
   'a site parks the ship, with no Launch button on foot': () => {
     const { s, ui, byKind } = enter();
@@ -16,7 +19,7 @@ run({
     assert.equal(ui.children.some(c => c.className.includes('launch') && !c.hidden), false);
   },
   'a brand-new save: crates wait in view by the ship, and one picked up is set down on the floor with a tap on him (S250)': () => {
-    const { s, save, tap, doubleTap, byKind } = enter(upgrade(brandNewSave()));
+    const { s, save, tap, doubleTap, byKind } = enter(starting());
     const slots = byKind('slot');
     assert.equal(slots.length, save.ship.slots.length, 'the slots are in view without tapping the ship first');
     const full = slots.find(n => save.ship.slots[n.slot]);
@@ -66,7 +69,7 @@ run({
     assert.equal(home.ontoFloor(save, { x: 0, z: 0 }), false);
   },
   'tap the ship with empty hands to climb in; tapping the ship again climbs back out': () => {
-    const { s, tap } = enter(upgrade(brandNewSave()));
+    const { s, tap } = enter(starting());
     tap(s.ship);
     assert.equal(s.aboard, true);
     assert.equal(s.player.enabled, false, 'the player is inside the ship');
@@ -75,7 +78,7 @@ run({
     assert.equal(s.aboard, false, 'tapping the ship again climbs out (a tap elsewhere flies it, S172)');
   },
   'a Force-held crate has no delete choice and tapping it restores the crate': () => {
-    const { s, save, place, gesture, byKind, ui } = enter(upgrade(brandNewSave()));
+    const { s, save, place, gesture, byKind, ui } = enter(starting());
     const i = save.ship.slots.findIndex(x => x && !x.who);
     gesture('hold', byKind('slot').find(n => n.slot === i));
     assert.ok(s.force.active && save.hands && !save.hands.who, 'lifted out of the ship');
@@ -97,7 +100,7 @@ run({
     assert.equal(ui.children.filter(c => c.className.includes('choice')).length, 0, 'and the emblem is gone');
   },
   'tapping the floating crate itself puts it down where it is, not deletes it (S117)': () => {
-    const { s, save, place, gesture, byKind } = enter(upgrade(brandNewSave()));
+    const { s, save, place, gesture, byKind } = enter(starting());
     gesture('hold', byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who));
     s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
     for (let k = 0; k < 120; k++) place.update(16);
@@ -107,7 +110,7 @@ run({
     assert.ok(crates + save.ship.slots.filter(x => x && !x.who).length >= 2, 'the crate is still there');
   },
   'hold a crate on the floor, then tap an empty circle of the ship: it goes in without him walking (S111)': () => {
-    const { s, save, scene, place, tap, doubleTap, gesture, byKind } = enter(upgrade(brandNewSave()));
+    const { s, save, scene, place, tap, doubleTap, gesture, byKind } = enter(starting());
     const i = save.ship.slots.findIndex(x => x && !x.who);
     doubleTap(byKind('slot').find(n => n.slot === i));
     tap(s.player);
@@ -185,7 +188,7 @@ run({
     assert.ok(second > 0, 'the second one does');
   },
   'a lifted crate starts floating exactly where it was, whether it sat in a slot or loose: no jump to a default place first (S115)': () => {
-    const { s, save, scene, gesture, byKind } = enter(upgrade(brandNewSave()));
+    const { s, save, scene, gesture, byKind } = enter(starting());
     const slot = byKind('slot').find(n => save.ship.slots[n.slot] && !save.ship.slots[n.slot].who);
     const world = { x: slot.position.x, z: slot.position.z }, i = slot.slot;
     gesture('hold', slot);
@@ -212,7 +215,7 @@ run({
     assert.ok(Math.hypot(again.position.x - loose.position.x, again.position.z - loose.position.z) < 5 && lay, 'a loose crate floats up from where it lay');
   },
   'a dragged crate can land on the floor or in the ship, and dropping off the room returns it to its slot': () => {
-    const { s, save, scene, gesture, byKind } = enter(upgrade(brandNewSave()));
+    const { s, save, scene, gesture, byKind } = enter(starting());
     const slot = () => byKind('slot').find(n => save.ship.slots[n.slot]);
     const floor = scene.meshes.find(m => m.name === 'floor');
     const at = (x, z) => { scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } }; };
@@ -266,7 +269,7 @@ run({
     assert.equal(save.ship.slots[i]?.who, who, 'it is back in its slot');
   },
   'long press a crate and let go: it floats; a tap on bare floor settles it back exactly where it was; a tap on a circle sends it there (S118)': () => {
-    const { s, save, scene, place, tap, doubleTap, gesture, byKind } = enter(upgrade(brandNewSave()));
+    const { s, save, scene, place, tap, doubleTap, gesture, byKind } = enter(starting());
     const before = structuredClone(save.ship.slots), floor = scene.meshes.find(m => m.name === 'floor');
     const slotIndex = save.ship.slots.findIndex(x => x && !x.who);
     gesture('hold', byKind('slot').find(n => n.slot === slotIndex));
@@ -295,7 +298,7 @@ run({
     assert.ok(save.ship.slots[slotIndex] && !home.looseOf(home.homeOf(save)).length, 'a tap on a circle of the ship sends it there');
   },
   'a move that cannot happen shakes what refused it: a full ship': () => {
-    const save = upgrade(brandNewSave());
+    const save = starting();
     save.ship.slots = save.ship.slots.map(() => ({ item: 'rock', count: 5 }));
     save.hands = { item: 'rock', count: 2 };
     const { s, scene, place } = enter(save);
@@ -336,7 +339,7 @@ run({
     assert.equal(s.player.position.y, 0, 'down again');
   },
   'the slots and the floor spots are only rings floating on the ground, nothing filling the middle, and nothing is blue (S105, S114)': () => {
-    const { byKind, scene } = enter(upgrade(brandNewSave()));
+    const { byKind, scene } = enter(starting());
     assert.equal(scene.meshes.filter(m => m.name === 'padRing').length, byKind('slot').length + byKind('spot').length);
     assert.equal(scene.meshes.filter(m => m.name === 'padMiddle').length, 0, 'the ground shows through the middle');
     assert.equal(scene.meshes.filter(m => m.name === 'padRing' && m.material.emissiveColor.r !== m.material.emissiveColor.b).length, 0, 'white, never tinted');
@@ -364,7 +367,7 @@ run({
     assert.equal(slot.ring.material.emissiveColor.r, before, 'and back to resting dim');
   },
   'a lifted crate over a circle turns its ring white, and only that one; letting go puts it back (S114)': () => {
-    const { s, save, scene, place, gesture, byKind } = enter(upgrade(brandNewSave()));
+    const { s, save, scene, place, gesture, byKind } = enter(starting());
     const i = save.ship.slots.findIndex(x => x && !x.who);
     gesture('hold', byKind('slot').find(n => n.slot === i));
     const circle = () => byKind('slot').find(n => n.slot === i), other = () => byKind('slot').find(n => n.slot !== i);

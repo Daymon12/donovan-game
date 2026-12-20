@@ -120,6 +120,11 @@ export const TUNING = Object.freeze({
   // grass is over its dirt; how far above a square the one a stroke cuts next floats (S255); how near an edge a fence let go has
   // to be to snap onto it (S244), and how long (ms) a stroke holds still on a square before moving cuts (S255).
   ground: { layers: { tan: 0, brown: 6, green: 10 }, turf: 5, preview: 0.6, snap: 26, still: 300 },
+  // A capsule's grass (turf.js, S707): how thick the tan under it all is, its layers' colours, and how much darker every other square is.
+  turf: { base: 4, paint: { tan: '#c9a46b', brown: '#6b4a2b', green: '#7cb850' }, checker: 0.95 },
+  // Digging and fencing with the device on his arm (hand-tools.js, S707, S708): how near and far ahead of him it reaches, a look every step;
+  // how long before the first, and between two of each (ms).
+  handTools: { near: 22, far: 130, step: 9, firstMs: 260, ms: { dig: 260, fence: 420 } },
   // A map's land (S405, S410): its ground model drawn in chunks this many squares across (ground-mesh.js); a building fits where
   // its points' heights differ by at most flat (terrain.js); ground rising more than steep units per unit is a cliff he cannot
   // walk up (a cut's step rises 0.5 a unit at most); water stops him like a wall this high, which he jets over; water is fetched

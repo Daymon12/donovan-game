@@ -33,7 +33,10 @@ export function buildCost(station, kind) {
   if (kind === 'storage' && !station.freeStorageUsed) return 0; // (the first storage at each dock is free)
   return RULES[COSTS[kind][1]];
 }
-export const canBuild = (station, kind) => itemsIn(station, paidIn(kind)) >= buildCost(station, kind);
+// On an open capsule's board the pieces and crates lying there pay too (S707): the big ship has no storages.
+const lying = (station, item) => (station.pod ? looseOf(station).filter(c => c.item === item && c.count > 0) : []);
+const onBoard = (station, item) => lying(station, item).reduce((n, c) => n + c.count, 0);
+export const canBuild = (station, kind) => itemsIn(station, paidIn(kind)) + onBoard(station, paidIn(kind)) >= buildCost(station, kind);
 
 // Tree key is chopped down: its logs drop at the given spots ({ x, z } each). False when it was down already.
 export function chopTree(save, station, key, spots) {
@@ -64,6 +67,12 @@ function pay(save, station, kind) {
     const paid = Math.min(owed, box.count);
     owed -= paid;
     Object.assign(box, box.count > paid ? { count: box.count - paid } : { item: null, count: 0 });
+  }
+  for (const thing of lying(station, paidIn(kind))) {
+    const paid = Math.min(owed, thing.count);
+    owed -= paid;
+    thing.count -= paid;
+    if (!thing.count) looseOf(station).splice(looseOf(station).indexOf(thing), 1);
   }
   return true;
 }
@@ -127,6 +136,6 @@ export function buildFence(save, station, at) {
   if (gate && gateTouches(station, at)) return false;
   if (!pay(save, station, gate || metal ? at.kind : 'fence')) return false;
   const extra = gate ? { kind: at.kind, len: at.len } : metal ? { metal: true } : {};
-  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...extra });
+  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...(at.short ? { len: at.len } : {}), ...extra }); // (short: its own length)
   return true;
 }

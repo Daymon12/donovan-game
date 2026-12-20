@@ -19,6 +19,17 @@ export const shovelTip = save => (TIPS.includes(save.shovelTip) ? save.shovelTip
 // The tip turns colour (one of TIPS); false for any other.
 export const chooseTip = (save, colour) => TIPS.includes(colour) && !!(save.shovelTip = colour);
 
+// The land a capsule's board has (S707): grass all over but for what was dug, { cuts: { 'i,j': layers } } by its squares, kept in the
+// capsule and, while it is open, at station.land; null when the board has none.
+export const landOf = station => station.land ?? null;
+export const layerAt = (station, key) => LAYERS[station.land.cuts[key] ?? 0];
+// Square key goes one layer down under tip: true when it did.
+export function digLand(save, station, key, tip) {
+  if (!canAct(save, station) || !landOf(station) || !cutTo(layerAt(station, key), tip)) return false;
+  station.land.cuts[key] = (station.land.cuts[key] ?? 0) + 1;
+  return true;
+}
+
 // Rock key is broken: its rocks drop at the given spots ({ x, z } each). False when it was broken already.
 export function breakRock(save, station, key, spots) {
   if (!canAct(save, station) || brokenOf(station).includes(key)) return false;

@@ -1,0 +1,143 @@
+// Tests the grass capsule on the board (src/kit/site/turf.js, src/kit/site/hand-tools.js, src/modes/orbit/pod.js, S707, S708): its board is
+// all grass he walks on; with the dig tool the right thumbstick takes it off a layer at a time, grass, brown, tan; a fence goes between
+// two layers for a log; and all of it goes into the capsule and comes back, across a reload too. Digging works on chicken planet as well.
+import { readFileSync } from 'node:fs';
+import { assert, run, lists, brandNewSave, upgrade } from './helpers/site-world.mjs';
+import { visit } from './helpers/farm-world.mjs';
+import { makeOrbit } from '../src/modes/orbit/index.js';
+import { TUNING } from '../src/modes/orbit/tuning.js';
+import { turfArrays } from '../src/kit/site/turf.js';
+import { equip, setStickMode } from '../src/kit/controls/areas.js';
+import { LAYERS } from '../src/core/ground.js';
+
+const fromDisk = async url => {
+  const b = readFileSync(new URL(`../${url}`, import.meta.url));
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+};
+const OUT = Math.ceil((TUNING.projector.first + TUNING.projector.ms + TUNING.garage.riseMs + 1500) / 16);
+
+// A save with the grass capsule on the pod (the garage capsule put by in its place).
+function grassy() {
+  const save = upgrade(brandNewSave()), [station] = save.stations, { x, z, ...grass } = station.floor.loose.pop();
+  station.floor.loose.push({ ...station.pod, x, z });
+  station.pod = grass;
+  return save;
+}
+async function aboard(save = grassy()) {
+  const scene = new BABYLON.Scene({}), place = makeOrbit(fromDisk), kept = [];
+  const game = { save, lists, keep() { kept.push(JSON.stringify(save)); } };
+  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game, args: {}, cleanup() {} });
+  const s = place.parts, frames = n => { for (let i = 0; i < n; i++) place.update(16); };
+  await s.loading;
+  frames(40 + OUT);
+  const { site } = s, station = save.stations[0];
+  return { s, site, save, station, frames, kept, reload: () => aboard(upgrade(JSON.parse(kept.at(-1)))) };
+}
+// He stands at (x, z), and points the tool along (dx, dz) for a while.
+function point(w, tool, at, [dx, dz], n) {
+  setStickMode(w.save, 'gun');
+  equip(w.save, 'gun', tool);
+  const p = w.site.player.position;
+  w.site.walker.stop();
+  Object.assign(p, { x: at.x, z: at.z, y: w.site.blockers.floorAt(at.x, at.z, 60) });
+  for (let i = 0; i < n; i++) { w.site.hands.tools.hold({ x: p.x + dx * 300, z: p.z + dz * 300 }); w.frames(1); }
+  w.site.hands.tools.release();
+  w.frames(2);
+}
+const spot = w => { const m = w.site.ground.middle(0, 6); return { x: m.x, z: m.z }; };
+
+run({
+  async 'the board is all grass, and he, and what stands there, stand on top of it; off the board he is on the ship\'s floor'() {
+    const w = await aboard(), { s, site } = w, at = spot(w);
+    assert.equal(s.projector.out, 1);
+    assert.ok(s.turf.node.isEnabled() && s.turf.node.scaling.y === 1, 'grown out of the board');
+    for (const [i, j] of [[0, 0], [-14, 0], [13, 15]]) assert.equal(site.ground.colourAt(site.ground.middle(i, j)), 'green');
+    assert.equal(site.ground.colourAt(site.ground.middle(14, 0)), null, 'and no farther than the board');
+    const floor = site.blockers.floorAt(at.x, at.z, 60);
+    assert.ok(Math.abs(floor - s.turf.top(at.x, at.z)) < 0.01 && floor > s.turf.node.position.y + 10, 'a thick turf');
+    const crate = site.cargo.nodes().find(n => n.item === 'log');
+    assert.ok(Math.abs(crate.position.y - floor) < 1, 'the logs stand on it');
+    assert.ok(Math.abs(site.blockers.floorAt(-160, -150, 60) - site.ground.heightAt(-160, -150)) < 1, 'indoors, the deck');
+  },
+  async 'pointing the dig tool takes the grass off first, then the brown, and stops at tan; he steps down with it'() {
+    const w = await aboard(), { site, station } = w, at = spot(w), before = site.blockers.floorAt(at.x, at.z - 60, 60);
+    point(w, 'dig', at, [0, -1], 30);
+    assert.equal(Object.keys(station.land.cuts).length, 1, 'a square');
+    point(w, 'dig', at, [0, -1], 60);
+    assert.ok(Object.values(station.land.cuts).every(c => c === 1) && Object.keys(station.land.cuts).length > 1, 'all the grass ahead before any brown');
+    point(w, 'dig', at, [0, -1], 400);
+    const cuts = Object.values(station.land.cuts);
+    assert.ok(cuts.length >= 2 && cuts.length <= 4 && cuts.every(c => c === 2), `to tan, only within reach (${cuts})`);
+    assert.equal(site.ground.colourAt({ x: at.x, z: at.z - 60 }), 'tan');
+    assert.ok(site.blockers.floorAt(at.x, at.z - 60, 60) < before - 5);
+    assert.equal(site.player.pointing, false, 'let go, his arm comes down');
+  },
+  async 'a fence goes only between two layers, for a log; with none left nothing is laid'() {
+    const w = await aboard(), { site, station } = w, at = spot(w);
+    const logs = () => station.floor.loose.filter(c => c.item === 'log').reduce((n, c) => n + c.count, 0), had = logs();
+    point(w, 'fence', at, [0, -1], 120);
+    assert.equal(station.fences.length, 0, 'grass all round: no edge');
+    point(w, 'dig', at, [0, -1], 30);
+    point(w, 'fence', at, [0, -1], 40);
+    assert.equal(station.fences.length, 1);
+    assert.equal(logs(), had - 1);
+    const [f] = station.fences, node = site.fences.nodes()[0];
+    assert.ok(Math.abs(f.len - site.ground.size) < 1e-6 && node.position.y > 10, 'as long as a square, standing on the ground');
+    point(w, 'fence', at, [0, -1], 200);
+    assert.equal(station.fences.length, 1, 'that edge has its fence');
+    point(w, 'fence', at, [1, 0], 40);
+    const laid = station.fences.length;
+    assert.ok(laid === 2 && logs() === had - laid, 'the edge at his side');
+    station.floor.loose = station.floor.loose.filter(c => c.item !== 'log');
+    point(w, 'fence', at, [-1, 0], 200);
+    point(w, 'fence', at, [0, 1], 200);
+    assert.equal(station.fences.length, laid, 'no log, no fence');
+  },
+  async 'lifted off, the land, its holes and fences go into the capsule and the board is bare; back on, and after a reload, they are there'() {
+    const w = await aboard(), { s, site, station, save } = w, at = spot(w);
+    point(w, 'dig', at, [0, -1], 30);
+    point(w, 'fence', at, [0, -1], 40);
+    const cuts = { ...station.land.cuts }, fences = structuredClone(station.fences), again = await w.reload();
+    assert.deepEqual([again.station.land.cuts, again.station.fences], [cuts, fences]);
+    assert.equal(again.site.fences.nodes().length, 1);
+    site.force.begin({ kind: 'capsule', node: s.pod.capsule });
+    w.frames(60);
+    assert.deepEqual(save.hands.holds.land.cuts, cuts);
+    assert.ok(!station.land && !site.ground && !s.turf.node.isEnabled() && !site.fences.nodes().length);
+    assert.ok(s.pod.put());
+    w.frames(OUT);
+    assert.deepEqual([station.land.cuts, station.fences], [cuts, fences]);
+    assert.ok(s.turf.node.isEnabled() && site.fences.nodes()[0].isEnabled());
+  },
+  async 'the garage capsule has no land: nothing to dig there, and the tool does nothing'() {
+    const w = await aboard(upgrade(brandNewSave()));
+    assert.equal(w.site.ground, null);
+    point(w, 'dig', { x: 54, z: -500 }, [0, -1], 60);
+    assert.equal(w.station.land, undefined);
+  },
+  'on chicken planet the same tool digs the ground, but never under a crop'() {
+    const { s, place } = visit(), { save } = s, { grid } = s.plan; // (the save as the farm has it)
+    let at = null;
+    for (let i = 0; i < 80 && !at; i++) for (let j = 0; j < 80 && !at; j++) {
+      const m = grid.middle(i, j);
+      if (s.ground.colourAt(m) === 'green' && grid.paintable(i, j) && s.ground.brush(m)) at = { ...m, i, j };
+    }
+    assert.ok(at && s.ground.colourAt(at) === 'brown');
+    s.station.crops = { [`${at.i},${at.j}`]: { kind: 'chicken-hay', wet: false, ms: 0 } };
+    assert.equal(s.ground.brush(at), false, 'its crop keeps its dirt');
+    s.station.crops = {};
+    Object.assign(s.player.position, { x: at.x, z: at.z + 60 });
+    setStickMode(save, 'gun');
+    equip(save, 'gun', 'dig');
+    for (let i = 0; i < 200; i++) { s.hands.tools.hold({ x: at.x, z: at.z - 300 }); place.update(16); }
+    assert.equal(s.ground.colourAt(at), 'tan');
+  },
+  'the land\'s shape: a flat top for each square, and walls in the colours of the layers only where the ground steps'() {
+    const box = (i, j) => ({ x0: i, x1: i + 1, z0: j, z1: j + 1 }), quads = ({ positions }) => positions.length / 18;
+    const flat = quads(turfArrays({ across: 2, deep: 2 }, (i, j) => (i >= -1 && i < 1 && j >= 0 && j < 2 ? 'green' : null), box));
+    assert.equal(flat, 4 + 8 * 3, 'four tops, and eight sides of three layers each');
+    const dug = quads(turfArrays({ across: 2, deep: 2 }, (i, j) => (i >= -1 && i < 1 && j >= 0 && j < 2 ? (i || j ? 'green' : 'tan') : null), box));
+    assert.equal(dug, 4 + 6 * 3 + 2 * 1 + 2 * 2, 'a hole: low outer sides, and two walls of two layers inside');
+    assert.deepEqual(LAYERS, ['green', 'brown', 'tan']);
+  },
+});

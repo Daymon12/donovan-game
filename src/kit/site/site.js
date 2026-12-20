@@ -29,7 +29,7 @@ import { createHologram } from '../controls/hologram.js';
 import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
-import { areaOf, stickModeOf, opacityOf } from '../controls/areas.js';
+import { areaOf, toolOf, opacityOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
@@ -164,12 +164,12 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (s.hologram) wireHologram(s, game);
   s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
   const probing = s.scannerStick.ready; // (the right thumbstick scans only in probe mode, S466; what the Force holds it still moves)
-  s.scannerStick.ready = () => (s.force.active || stickModeOf(game.save) === 'probe') && probing();
+  s.scannerStick.ready = () => (s.force.active || toolOf(game.save) === 'scanner') && probing();
   s.hands = createHands(scene, s, game, { canvas, ui, follow }); // (the jetpack, probe and gun pads, the zoom bar: S465-S468)
   cleanup?.(() => s.hands.dispose());
   s.capsules = createCapsules(s, game); // (S441, S447)
   // At the jeep's wheel in gun mode, the same corner aims and fires the UTV's turret (S388, S602; the arrow keys on a PC).
-  const jk = s.jeepKit, gunMode = () => stickModeOf(game.save) === 'gun';
+  const jk = s.jeepKit, gunMode = () => toolOf(game.save) !== 'scanner'; // (whatever else his pad holds: digging is for on foot)
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim && gunMode(),
     from: () => jk.jeep.position });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);

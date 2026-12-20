@@ -28,11 +28,27 @@ export function stepOpacity(save, name) {
   return next;
 }
 
-// What the right thumbstick does (S466): 'probe' (the scanner and the Force) or 'gun'. Kept in the save with the areas.
+// Which pad the right thumbstick follows (S466): 'probe' or 'gun', named for what each holds at first. Kept in the save with the areas.
 export const STICK_MODES = Object.freeze(['probe', 'gun']);
 export const stickModeOf = save => (STICK_MODES.includes(save?.controls?.stick) ? save.controls.stick : 'probe');
 export function setStickMode(save, mode) {
   if (STICK_MODES.includes(mode)) save.controls = { ...save.controls, stick: mode };
+}
+// The tools of the device on his arm (S708, S709): the scanner (with the Force), the blaster, digging and laying fences. The two pads are
+// slots, each equipped with one of them; the pad in use (stickModeOf) says which is in his hand. No tool is on both: equipping one
+// that is on the other pad swaps the two.
+export const TOOLS = Object.freeze(['scanner', 'blaster', 'dig', 'fence']);
+const EQUIPPED = Object.freeze({ probe: 'scanner', gun: 'blaster' });
+const slotsOf = save => {
+  const { probe, gun } = save?.controls?.equipped ?? EQUIPPED;
+  return TOOLS.includes(probe) && TOOLS.includes(gun) && probe !== gun ? { probe, gun } : EQUIPPED;
+};
+export const equippedOf = (save, pad) => slotsOf(save)[pad];
+export const toolOf = save => equippedOf(save, stickModeOf(save));
+export function equip(save, pad, tool) {
+  const now = slotsOf(save), other = pad === 'probe' ? 'gun' : 'probe';
+  if (!TOOLS.includes(tool) || !now[pad]) return;
+  save.controls = { ...save.controls, equipped: { [pad]: tool, [other]: now[other] === tool ? now[pad] : now[other] } };
 }
 // The smallest a box may be made, as a share of the screen each way.
 export const MIN = 0.08;

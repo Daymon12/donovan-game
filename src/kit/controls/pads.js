@@ -2,7 +2,8 @@
 // controls door like the sticks, S469) with an icon, lit while it is the one in use. A finger put down in a pad is the pad's
 // alone (the game behind it never sees it): down() when it lands, up() when it lifts. The jetpack pad lights the jetpack while
 // held; the gun and probe pads choose what the right thumbstick does. On a PC, Space holds the jetpack pad.
-// attachPads(target, ui, pads) wires them: pads is [{ name, icon, area(), down(), up?(), lit?(), shown?() }]; it gives
+// attachPads(target, ui, pads) wires them: pads is [{ name, icon, area(), down(), up?(), lit?(), shown?(), long?() (held LONG_MS),
+// face?() (an emblem that changes) }]; it gives
 // { update(), dispose() }: update() moves each pad to its box and lights it. The zoom bar (attachZoomBar) is a track in the zoom
 // strip with a marker that shows how far in the view is: at the top all the way in, at the bottom all the way out.
 import { el, setText } from '../../core/ui.js';
@@ -11,15 +12,17 @@ import { inArea } from './areas.js';
 const place = (node, box) => Object.assign(node.style, { left: `${box.l * 100}%`, top: `${box.t * 100}%`,
   width: `${(box.r - box.l) * 100}%`, height: `${(box.b - box.t) * 100}%` });
 
-export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = globalThis.window } = {}) {
+const LONG_MS = 450; // (a finger held on a pad this long is a long press, S708)
+
+export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = globalThis.window, now = () => performance.now() } = {}) {
   const drawn = pads.map(pad => {
     const icon = el('div', { class: 'pad-icon' });
-    setText(icon, pad.icon);
+    if (!pad.face) setText(icon, pad.icon);
     const node = el('div', { class: `pad pad-${pad.name}` }, icon);
     ui.append(node);
-    return { pad, node };
+    return { pad, node, icon };
   });
-  const held = new Map(); // (finger -> pad)
+  const held = new Map(), since = new Map(); // (finger -> pad, and when it landed on one with a long press)
   const at = e => {
     const r = target.getBoundingClientRect();
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
@@ -33,6 +36,7 @@ export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = gl
       e.stopImmediatePropagation();
       held.set(e.pointerId, hit);
       hit.down();
+      if (hit.long) since.set(e.pointerId, now());
     },
     pointermove: e => { if (held.has(e.pointerId)) e.stopImmediatePropagation(); },
     pointerup: e => {
@@ -40,6 +44,7 @@ export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = gl
       if (!pad) return;
       e.stopImmediatePropagation();
       held.delete(e.pointerId);
+      since.delete(e.pointerId);
       pad.up?.();
     },
   };
@@ -54,7 +59,14 @@ export function attachPads(target, ui, pads, { keys = { Space: 'jet' }, win = gl
   for (const [type, fn] of Object.entries(key)) win?.addEventListener?.(type, fn);
   return {
     update() {
-      for (const { pad, node } of drawn) {
+      for (const [id, at] of since) {
+        if (now() - at < LONG_MS) continue;
+        since.delete(id);
+        held.get(id)?.long();
+      }
+      for (const { pad, node, icon } of drawn) {
+        const face = pad.face?.(); // (a pad whose emblem changes: { icon, look })
+        if (face && icon.className !== `pad-icon ${face.look}`) { icon.className = `pad-icon ${face.look}`; setText(icon, face.icon); }
         place(node, pad.area());
         node.className = `pad pad-${pad.name}${pad.lit?.() ? ' lit' : ''}${shown(pad) ? '' : ' hide'}`;
         node.style.opacity = String(pad.alpha?.() ?? 1); // (how see-through, set behind the controls door, S480)

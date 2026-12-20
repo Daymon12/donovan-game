@@ -47,6 +47,19 @@ run({
     assert.equal(save.controls.stick, 'probe');
     assert.ok(s.scannerStick.ready());
   },
+  'a tool equipped on the scanner pad works from there: that pad fires the blaster, and the other, with the scanner, scans (S709)': () => {
+    const { s, save, place } = enter();
+    s.hands.pick('probe', 'blaster');
+    steps(place, 2);
+    assert.equal(save.controls.stick, 'probe', 'picked, it is the pad in use');
+    assert.ok(s.hands.gunStick.ready() && !s.scannerStick.ready() && s.player.gunMode);
+    pad(s, 'gun').down();
+    steps(place, 2);
+    assert.ok(s.scannerStick.ready() && !s.hands.gunStick.ready() && !s.player.gunMode, 'the scanner moved to the gun pad');
+    s.hands.pick('gun', 'dig');
+    steps(place, 2);
+    assert.ok(!s.scannerStick.ready() && s.hands.gunStick.ready() && !s.player.gunMode, 'digging: neither scans nor shoots');
+  },
   'there are no practice targets anywhere (S601)': () => {
     const { s, scene } = enter();
     assert.equal(s.targets, undefined, 'no targets in the place');

@@ -2,7 +2,8 @@
 // above it, both light up as if switched on, and the board opens with all the capsule holds standing on it (garage.js shows the
 // vehicles). Lifted off with the Force, all on the board goes back into it and the board shuts; he carries it off, in his backpack too.
 // With no capsule on the pod there is no board. What is where is the save's (core/board.js), so it is the same after a reload.
-// createPod(scene, { site, projector, grid, garage, origin, at, time() }, game) (at: the pod's foot, origin: the middle of the board's back
+// createPod(scene, { site, projector, grid, garage, turf, origin, at, time() }, game)
+// (turf: the board's land, kit/site/turf.js; at: the pod's foot, origin: the middle of the board's back
 // edge, both in the site's units) gives { node, capsule (on it, or null), take(), put(), dropAt(pt), hover(at), sized(), update(dtMs) }.
 import { podInto } from '../../kit/capsule-model.js';
 import { makeCargoItem } from '../../kit/crate.js';
@@ -15,7 +16,7 @@ import { TUNING } from './tuning.js';
 const smooth = t => t * t * (3 - 2 * t);
 const clamp = t => Math.max(0, Math.min(1, t));
 
-export function createPod(scene, { site, projector, grid, garage, origin, at, time = () => Infinity }, game) {
+export function createPod(scene, { site, projector, grid, garage, turf, origin, at, time = () => Infinity }, game) {
   const T = TUNING.pod, { save } = game, { station } = site;
   const node = podInto(scene, new BABYLON.TransformNode('capsule-pod', scene));
   node.position.set(at.x, at.y, at.z);
@@ -28,6 +29,9 @@ export function createPod(scene, { site, projector, grid, garage, origin, at, ti
   };
   // The kit's parts see what the save says now: which vehicles are here, what is in the trailer, which chickens walk about.
   const sync = hens => {
+    site.fences.refresh();
+    turf.refresh();
+    site.ground = turf.ground; // (the land, while there is any: dug, fenced and stood on as a planet's)
     site.jeepKit.park.restore();
     site.trailer.refresh();
     for (const { who, x, z } of hens) site.followers.add(who, { x, z });
@@ -38,7 +42,7 @@ export function createPod(scene, { site, projector, grid, garage, origin, at, ti
     const hens = openBoard(save, station, origin), size = podOf(station)?.size;
     if (size) grid.set(size.across, size.deep);
     garage.appear();
-    if (hens) sync(hens);
+    sync(hens ?? []);
     draw();
   };
   const driving = () => site.jeepKit.driving || site.jeepKit.park.busy || !!ridden(site);

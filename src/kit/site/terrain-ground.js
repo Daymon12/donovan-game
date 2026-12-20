@@ -56,8 +56,13 @@ export function createTerrainGround(scene, s, grid, map, ground) {
     return p < 0 ? null : surfaceAt(map, p);
   };
   const colour = (i, j) => colourAt(grid.middle(i, j));
+  // (not under a standing tree or rock, nor a crop, nor on no-cut ground)
+  const canDig = (i, j) => {
+    const m = grid.middle(i, j), p = pointNear(map, m.x, m.z);
+    return grid.paintable(i, j) && !station.crops?.[`${i},${j}`] && p >= 0 && !noCut(map, p);
+  };
   const cut = ({ i, j }, tip) => {
-    if (!mayAct(station, save.player) || save.trip || !grid.paintable(i, j) || !['brown', 'tan'].includes(tip)) return false;
+    if (!mayAct(station, save.player) || save.trip || !grid.paintable(i, j) || station.crops?.[`${i},${j}`] || !['brown', 'tan'].includes(tip)) return false;
     const m = grid.middle(i, j), changed = cutShape(map, corners(m, S / 2), tip);
     if (!changed.length) return false;
     station.cuts ??= {};
@@ -83,6 +88,7 @@ export function createTerrainGround(scene, s, grid, map, ground) {
     map, view,
     size: S,
     middle: grid.middle,
+    squareOf: ({ x, z }) => grid.square(x, z),
     nodes: () => [...view.meshes.values()],
     heightAt: height,
     // The ground as a floor he walks on (kit/collide.js surface): up and down gentle slopes and a cut's steps; a rise steeper than a
@@ -97,6 +103,7 @@ export function createTerrainGround(scene, s, grid, map, ground) {
         return colourAt({ x, z }) === 'water' ? Math.max(0, height(x, z)) + TUNING.terrain.wade : -Infinity;
       } },
     colourAt,
+    canDig,
     brush: point => cut(grid.square(point.x, point.z), shovelTip(save)),
     stroke: tip => strokeOf(grid, sq => cut(sq, tip), sq => show(sq, tip)),
     // A building's box ({ x, z, w, d }) stands only on flat tan, never no-cut (G31, S404).
