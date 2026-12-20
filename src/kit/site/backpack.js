@@ -4,7 +4,7 @@
 // the save's (core/backpack.js), so it goes with him everywhere. createBackpack(scene, s, game) gives it.
 import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
-import { makeCrate } from '../crate.js';
+import { makeCargoItem } from '../crate.js';
 import { backpackOf } from '../../core/backpack.js';
 import { TUNING } from './tuning.js';
 import { ridden } from './ridden.js';
@@ -20,14 +20,14 @@ export function createBackpack(scene, s, game) {
     const held = backpackOf(save)[i];
     if (ring.holding === held) return;
     ring.capsule?.dispose();
-    ring.capsule = held ? Object.assign(makeCrate(scene, { item: 'capsule' }), { parent: ring, kind: null }) : null;
+    ring.capsule = held ? Object.assign(makeCargoItem(scene, held.item, held), { parent: ring, kind: null }) : null;
     ring.capsule?.scaling.setAll(B.model);
     ring.holding = held;
     ring.occupied = !!held;
   });
   const follow = () => rings.forEach((ring, i) => {
     const a = ((i + 0.5) / rings.length) * Math.PI * 2, p = s.player.position; // (none hidden right behind him)
-    ring.position.set(p.x + Math.sin(a) * B.r, 0, p.z + Math.cos(a) * B.r);
+    ring.position.set(p.x + Math.sin(a) * B.r, p.y, p.z + Math.cos(a) * B.r); // (round his feet, whatever floor he is on)
   });
   function open() {
     close();

@@ -50,10 +50,11 @@ export const roomBounds = () => {
 // shipSize(): how wide and long the ship is on the floor (its model's size), which sets its footprint and how far behind it the
 // arc of slots starts. site: what this landing site has built (S213), { ids: the buildings that stand there, bounds: the edge
 // of its floor, parking: its own places for the vehicles ({ x, z, turn } by PARKING_IDS), the jeep's being its only one }; the
+// unparked: the kinds with no parking place here, so none is drawn or snapped to (the big ship's tractor and trailer, S705). The
 // station has them all, in its room. Neither has floor spots any more (S250): things are kept in storages.
 export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefault,
   shipSize = () => ({ w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 }),
-  jeepDepth = () => TUNING.hold.jeepDepth, { ids = IDS, bounds = roomBounds(), parking = {} } = {}) {
+  jeepDepth = () => TUNING.hold.jeepDepth, { ids = IDS, bounds = roomBounds(), parking = {}, unparked = [] } = {}) {
   const m = TUNING.solid.margin;
   const within = box => box.x - box.w / 2 >= bounds.minX + m && box.x + box.w / 2 <= bounds.maxX - m
     && box.z - box.d / 2 >= bounds.minZ + m && box.z + box.d / 2 <= bounds.maxZ - m;
@@ -97,6 +98,7 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     // Where a vehicle kind parks here (S340): its own parking space, or the spot it stands on in the layout (the ship).
     parkingOf: kind => (PARKING[`station-${kind}-parking`] ? L.parkingSpot(`station-${kind}-parking`) : L.has(kind) ? L.box(kind) : null),
     parkingBox,
+    parks: kind => !unparked.includes(kind),
     parkingFits(id, at) {
       const mine = parkingBox(id, at);
       if (!within(mine)) return false;

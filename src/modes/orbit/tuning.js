@@ -30,10 +30,17 @@ export const TUNING = Object.freeze({
   stars: 520, starsAway: 1300,
   // The projector: how long it takes to open, how long after arriving it does, and which stretch of that each part moves in;
   // rise: how long what is shown takes to grow out of the floor;
-  // touch: the screen in the left room, which a tap on opens and shuts it (x0, x1, y0, y1, z0, z1)
   // (wide: the line of light to both sides, line: how deep it is, a share of the whole; deep: the grid spreading away)
-  projector: { ms: 3600, first: 900, rise: 1500, nubs: [0, 0.35], wide: [0.36, 0.62], deep: [0.58, 1], line: 0.006,
-    touch: [-4.55, -2.45, -1, 0.7, -1.5, -0.9].map(m) },
+  projector: { ms: 3600, first: 900, rise: 1500, nubs: [0, 0.35], wide: [0.36, 0.62], deep: [0.58, 1], line: 0.006 },
+  // The pod (pod.js, the site's units): how near its middle a capsule let go is caught, how high over its foot one floats (its own foot
+  // and bob come on top), how far above that it starts, how long it takes down (ms) and to switch on, and how bright it is waiting, with a
+  // capsule held over it, and how much brighter it flashes; seams: the least light of the capsule's on it; solid: how far round it stops him (metres);
+  // aside: how far from where he starts a thing found out in space is put.
+  pod: { catches: 60, sits: 1, lift: 50, dropMs: 320, onMs: 900, idle: 0.35, near: 0.75, flash: 0.9, seams: 0.7, ease: 0.008, solid: 0.62,
+    aside: 60 },
+  // What stands on the board (garage.js): how long it takes to grow out of it and to shrink away (ms), and how far round each vehicle's
+  // middle the board has to reach.
+  garage: { riseMs: 700, goneMs: 350, round: 85 },
   // The grid (grid.js): its colours (red, green, blue, how solid), how thick it and its lines are, and the fewest squares across and
   // deep; pad, hand: the colours of the corner to drag it by (locked, lockedPad: while it is locked); swell (ms): how quickly the hand grows under the finger.
   grid: { fill: [0.15, 0.58, 0.93, 0.16], line: [0.54, 0.96, 1, 0.5], pad: [0.35, 0.85, 1, 0.55], hand: [1, 1, 1, 0.95],
@@ -57,6 +64,7 @@ export const TUNING = Object.freeze({
   // Where the vehicles are parked aboard (S610): in the right lower room, the UTV and the hover bike where the owner's own stood there,
   // the UTV nose out (the site's units).
   parking: { 'station-jeep-parking': { x: 310, z: -120, turn: Math.PI }, 'station-cruiser-parking': { x: 422, z: -105, turn: 0 } },
+  unparked: ['tractor', 'trailer'], // (they have no place of their own aboard: the garage capsule is it, S705)
   // The doors (door.js): where each one's foot is (metres), which way it is turned, and where it goes. Chicken planet's is on the end
   // wall of the right lower room (S617); the controls' (S386) and the update's (S326) stand at the back of the left one, where he starts,
   // facing the camera, which always looks from the front: its end wall is behind the hull from there.

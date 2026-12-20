@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S705, Q12, G35 (ids are never reused).
+#   - Next ids: S707, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -204,14 +204,6 @@ ideas:
     kind: feature
     status: raw
     note: "Asked what is in the slots at the sides of the board: favourites, things put away, or both"
-
-  - id: S697
-    said: "the very next thing i want to build is the capsole and how it interacts with the board. The first thing will be a garage. Then i want to start implementing the rest of the things. vehicles are available and it can show it being placed and taken off stored in the backpack then back onto it to make the board show the vehicles. Having it open and close the board. Then after that the facorites on the side of the board that will replace the current numbers."
-    date: 2026-12-19
-    area: board
-    kind: feature
-    status: raw
-    note: "Asked what to build first. Picture: mockups/capsule-garage-emblem.png (the garage capsule: a faceted dark blue and teal pill with cyan seams and an off-white wheel emblem on its front)"
 
   - id: S700
     said: "Beside the hand (asked: the slots take the place of the G and H names, so where do the hand's lock and its move or size button go? Two small signs on the front border next to the white hand)"

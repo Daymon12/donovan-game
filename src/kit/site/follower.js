@@ -75,7 +75,7 @@ export function jeepHen({ s, kit, followers }) {
   const own = () => s.save?.chickens?.find(c => c.id === who);
   return {
     update() {
-      if (own()?.at !== 'jeep' || kit.driving || kit.park?.busy || kit.park?.inside) return;
+      if (own()?.at !== 'jeep' || kit.driving || kit.park?.busy || kit.park?.inside || kit.park?.absent) return; // (no jeep here: it stays)
       const jeep = kit.jeep.position, d = far(s.player.position, jeep);
       if (!followers.has(who)) {
         if (d > T.leave && kit.jeep.henSeat && kit.gotOut) { // (he got out and walked off: it hops down beside the jeep and follows)

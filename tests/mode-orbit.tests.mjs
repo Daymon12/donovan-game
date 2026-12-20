@@ -25,9 +25,16 @@ const fromDisk = async url => {
   const b = readFileSync(new URL(`../${url}`, import.meta.url));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 };
+// The vehicles in their places and an empty capsule on the pod, so the board opens with nothing on it (the garage: mode-orbit-pod.tests.mjs).
+const podded = () => {
+  const save = newSave(), [station] = save.stations;
+  delete station.tractor;
+  station.pod = { item: 'capsule', count: 1, single: true, holds: { kind: 'board', vehicles: {}, loose: [], hens: [] } };
+  return save;
+};
 async function enter(load = fromDisk, { args = {}, travel, visit } = {}) {
   const scene = new BABYLON.Scene({}), place = makeOrbit(load);
-  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save: newSave(), lists, travel, visit, keep() {} }, args, cleanup() {} });
+  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save: podded(), lists, travel, visit, keep() {} }, args, cleanup() {} });
   const s = place.parts, frames = n => { for (let i = 0; i < n; i++) place.update(16); };
   const loaded = await s.loading;
   return { scene, place, s, frames, loaded };
@@ -172,7 +179,7 @@ const cases = {
     assert.equal(site.walker.jetting, false, 'and nothing lights');
     scene.dispose();
   },
-  async 'the projector: the nubs come out, then the blue grid spreads sideways and away from the ship; a tap puts it all away (S524)'() {
+  async 'the projector: the nubs come out, then the blue grid spreads sideways and away from the ship; shut, it all goes away (S524)'() {
     const { s, frames, scene } = await ready(), { nubs, floor } = s.projector.parts, P = TUNING.projector, edge = s.projector.edge();
     assert.ok(nubs.every(n => n.position.z > 1.5), 'in, under the rooms');
     assert.equal(floor.isEnabled(), false, 'and no grid');
@@ -187,26 +194,25 @@ const cases = {
     }
     assert.ok(!early && line, 'the nubs first, then a line, then the grid');
     assert.ok(nubs.every(n => Math.abs(n.position.z) < 1e-6) && floor.scaling.x === 1 && floor.scaling.z === 1);
-    const mesh = scene.meshes.find(m => m.name === 'projector-touch');
-    scene.pickResult = { hit: true, pickedMesh: mesh, pickedPoint: new BABYLON.Vector3() };
-    s.gesture({ type: 'tap', x: 10, y: 10 });
+    s.projector.shut();
     frames(Math.ceil((P.ms + P.rise) / 16) + 2);
     assert.ok(nubs.every(n => n.position.z > 1.5) && !floor.isEnabled(), 'all away again');
     scene.dispose();
   },
   async 'the farm yard stands on the open floor: it grows up out of it, goes down before the floor does, and fits on it (S523)'() {
     const { s, frames, scene } = await ready(), { floor } = s.projector.parts, P = TUNING.projector, { farm } = s;
+    s.showLand(true);
     assert.equal(farm.isEnabled(), false, 'not before the floor');
     let early = false;
     const all = Math.ceil((P.first + P.ms + P.rise) / 16) + 2;
     for (let i = 0; i < all; i++) { frames(1); early ||= farm.isEnabled() && floor.scaling.z < 1; }
     assert.ok(!early && farm.isEnabled() && farm.scaling.y === 1);
-    s.projector.toggle();
+    s.projector.shut();
     early = false;
     for (let i = 0; i < all; i++) { frames(1); early ||= farm.isEnabled() && floor.scaling.z < 1; }
     assert.ok(!early && !farm.isEnabled() && !floor.isEnabled());
     s.projector.show(null);
-    s.projector.toggle();
+    s.projector.open();
     frames(all);
     assert.ok(!farm.isEnabled() && floor.isEnabled(), 'nothing shown: the blue floor alone');
     scene.dispose();
@@ -259,6 +265,7 @@ const cases = {
   },
   async 'the land is always one to one with him: a pinch on it moves the view instead, and a drag slides it, never past its own edges (S590)'() {
     const { s, frames, scene } = await ready(), { land } = s, view = s.follow, P = TUNING.projector;
+    s.showLand(true);
     frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 2);
     const touch = scene.meshes.find(m => m.name === 'land-touch'), far = view.camera.radius, [w, d] = land.half, { cell } = s.grid;
     const halfWide = s.grid.size.across * cell / 2, deep = s.grid.size.deep * cell;
@@ -289,6 +296,7 @@ const cases = {
   async 'the cut sides of the land are closed with earth wherever it is slid, up to the ground there (S527)'() {
     const { s, frames, scene } = await ready(), { land } = s, P = TUNING.projector, w = s.grid.size.across * s.grid.cell / 2,
       d = s.grid.size.deep * s.grid.cell;
+    s.showLand(true);
     frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 2);
     for (const [x, z] of [[0, 0], [-3, 4]]) {
       land.slide(x, z);
@@ -435,9 +443,9 @@ const cases = {
     const first = at();
     aboard.walkTo(big({ x: -2, y: -1.17, z: -8 }));
     frames(700);
-    const there = aboard.place(), ground = s.land.groundAt(there.x, there.z) ?? m(-1.17); // (on the grid, or on what it shows, S571)
+    const there = aboard.place(), ground = m(-1.17); // (on the grid)
     assert.ok(Math.abs(there.y - ground) < 0.05 && Math.hypot(at().x + 2, at().z + 8) < 0.2, JSON.stringify(at()));
-    s.projector.toggle();
+    s.projector.shut();
     frames(Math.ceil((P.ms + P.rise) / 16) + 200);
     assert.ok(Math.hypot(at().x - first.x, at().z - first.z) < 0.3 && Math.abs(at().y - first.y) < 0.05, 'the floor went from under him');
     aboard.walker.goTo({ x: aboard.player.position.x, z: aboard.player.position.z - 200 });
@@ -478,6 +486,7 @@ const cases = {
   },
   async 'a tap on the hand locks the land\'s panning: the hand goes red and a drag no longer slides it; tapped again it unlocks (S593)'() {
     const { s, frames, scene } = await ready(), { grid, land } = s, P = TUNING.projector;
+    s.showLand(true);
     frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 2);
     const colour = () => scene.meshes.find(m => m.name === 'grid-hand-shape').vertexData.colors.slice(-4), white = colour();
     const hand = () => ({ x: grid.hand.position.x, z: grid.hand.position.z });
@@ -508,6 +517,7 @@ const cases = {
   },
   async 'a long press on the hand: a hologram, in the middle of the land at life size, which slides under him as he runs (S545, S568, S570)'() {
     const { s, frames, scene } = await ready(), { grid, land, aboard } = s, P = TUNING.projector;
+    s.showLand(true);
     frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 2);
     const hand = { x: grid.hand.position.x, z: grid.hand.position.z };
     const touch = scene.meshes.find(m => m.name === 'grid-hand-touch');
@@ -563,6 +573,7 @@ const cases = {
     }
     assert.ok(Math.abs(bike.position.x - jeep.position.x) > SIZE.w / 2 + 18, 'room between them');
     const from = jeep.position.z;
+    frames(Math.ceil((TUNING.projector.first + TUNING.projector.ms) / 16) + 2); // (onto the board: there is no driving out into space, S705)
     site.jeepKit.board();
     drive.goTo({ x: jeep.position.x, z: from - 300 });
     frames(150);

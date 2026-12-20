@@ -87,6 +87,7 @@ steps:
     guards: none
     done_when: "it is visited from the station alone and together, and it needed no change outside its folder"
 lessons:
+  - "Play a new thing on the big ship with real presses: its floor is raised and ends in space, so the backpack rings lay under the deck and a capsule could be set down in thin air while every test passed (R6, test: nothing is set down past the ship's floor)"
   - "When a place leaves the game, list what only it led to before it goes: the station took the controls and the update doors with it, and nothing failed (R6, B77, test: the controls and update doors at the back of the left room)"
   - "Look at a new thing in the real game from the camera it is seen with: two doors passed their tests on a wall the camera never sees (R6, B77)"
   - "A node turned to go round the planet must turn about the planet's middle, not its own: the big ship span on the spot under the small one, and the test only checked that it turned; it now checks how far off the helipad goes (R6, S580, test: the small ship sits on the helipad)"

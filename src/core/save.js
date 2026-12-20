@@ -8,10 +8,11 @@ import { chickenRank, RANK_XP, LEADER_RANK } from './chickens.js';
 import { chickenIds } from './inventory.js';
 import { withTractor } from './tractor.js';
 import { withCruiser } from './cruiser.js';
+import { withGarage } from './board.js';
 import { chickenOutOfHands } from './home.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 16;
+export const VERSION = 17;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -50,6 +51,8 @@ export const UPGRADES = {
   // 16 (S617): no pen in the station: the chickens in it live in chicken planet's pen now (modes/farm/arrival.js finds them by at: 'pen'
   // when he next lands there); no other building of the station's is kept either.
   15: withoutStationPen,
+  // 17 (S697, S705): the vehicles at home are in the garage capsule, on the pod in the big ship's left room (core/board.js).
+  16: withGarage,
 };
 
 function withoutStationPen(s) {

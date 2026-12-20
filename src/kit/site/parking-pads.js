@@ -10,6 +10,7 @@ export function createStationParkingPads(scene, s) {
   const nodes = PARKING_IDS.map(id => Object.assign(new BABYLON.TransformNode(id, scene), { kind: 'parking-pad', parkingId: id }));
   const grid = createGrid(scene, 'parkingPlacement');
   let lifted = null;
+  const kindAt = node => node.parkingId.split('-')[1];
   const pose = (node, at) => ({ x: at.x, z: at.z, turn: layout.snapTurn(node.rotation.y) });
   function sync() {
     for (const node of nodes) {
@@ -32,12 +33,15 @@ export function createStationParkingPads(scene, s) {
     get active() { return !!lifted; },
     at(point) {
       return nodes.find(node => {
+        if (!layout.parks(kindAt(node))) return false;
         const box = layout.parkingBox(node.parkingId, pose(node, node.position));
         return Math.abs(point.x - box.x) <= box.w / 2 && Math.abs(point.z - box.z) <= box.d / 2;
       });
     },
     tap(node) {
       const [jeep, trailer, tractor] = PARKING_IDS;
+      const gone = { [jeep]: s.jeepKit.park.absent, 'station-cruiser-parking': !station.cruiser }[node.parkingId];
+      if (gone) return s.walker.goTo(node.position); // (nothing to park)
       if (node.parkingId === jeep) return s.jeepKit.park.parkJeep('station');
       if (node.parkingId === trailer) return s.trailer.park('station');
       return (node.parkingId === tractor ? s.tractor : s.cruiser).toPad();

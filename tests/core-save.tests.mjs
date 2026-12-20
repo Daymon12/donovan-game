@@ -261,11 +261,10 @@ run({
     const now = upgrade(structuredClone(old));
     assert.equal(now.hands, null);
     assert.deepEqual(now.backpack, [null, cap, null, null, null], 'a capsule stays in its ring');
-    for (const p of [now.stations[0], now.sites.farm]) {
-      assert.deepEqual(p.floor.loose, [{ ...rock, x: 2, z: 2 }]);
-      assert.deepEqual(p.trailer.slots, [null, rock, null, null]);
-    }
-    assert.deepEqual(now.ship.trailer.slots, [null, rock, null, null]);
+    for (const p of [now.stations[0], now.sites.farm]) assert.deepEqual(p.floor.loose, [{ ...rock, x: 2, z: 2 }]);
+    const garage = now.stations[0].pod.holds.vehicles; // (version 17 puts the one at home in the garage capsule)
+    for (const t of [garage.trailer, now.sites.farm.trailer]) assert.deepEqual(t.slots, [null, rock, null, null]);
+    assert.equal(now.ship.trailer, undefined, 'the one in the ship is the one in the garage');
     assert.deepEqual(upgrade({ ...structuredClone(old), hands: rock }).hands, rock, 'what else he holds he keeps');
   },
   'version 15 and 16 take away the built docks and the station’s pen and rooms; every chicken and the ship’s spot stay (S617, G9)': () => {

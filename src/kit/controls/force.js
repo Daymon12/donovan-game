@@ -16,6 +16,7 @@
 //                           rules.rotateEmblem() says not (it is turned by a tap on the right thumbstick instead, S390).
 //   rules.canConfirm()      optional: true when a check mark shows beside it that sets it down where it floats (a building or the
 //                           ship); a tap anywhere else then cancels.
+//   rules.catches(at)       optional: true when letting go there sets it down at once, even where a check is asked for (confirm).
 //   rules.hover(at, dtMs)   optional: called each frame with where it floats, so the mode can mark where it would land.
 //   rules.letGoOnRelease()  optional: true when the finger coming up without moving it settles it back too (a tool that works only
 //                           while it is held, S255), instead of leaving it floating.
@@ -66,6 +67,8 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     const pt = g && pickFloor(g.x, g.y);
     state.offset = pt ? { x: at.x - pt.x, z: at.z - pt.z } : { x: 0, z: 0 };
   };
+  // Let go over a place that takes it by itself (the pod, S706): it is set down there without the check.
+  const caught = () => state.moved && !!rules.catches?.(state.at);
   const canRotate = () => !!rules.rotate && (rules.canRotate?.() ?? true);
   // The emblems beside him: rotate when the mode can turn it, an X when it may be deleted.
   const showChoices = () => {
@@ -135,6 +138,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       state.grab = false;
       if (!state.moved) return rules.letGoOnRelease?.() ? settle() : undefined; // (a thing that works only while held: back it goes)
       if (rules.letGoOnRelease?.()) return settle();
+      if (caught()) return void put(state.at, null);
       if (confirm()) return; // (it floats where it was dragged until the check, S477)
       if (pickFloor(g.x, g.y)) put(state.at, null); // (where the thing is, not where the finger is)
       else if (rules.canDiscard?.() === false) settle();
@@ -146,6 +150,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       const thing = find(g), pt = pickFloor(g.x, g.y);
       if (confirm()) { // (S477: a tap on a place moves it there; only the check sets it down)
         if (pt && thing?.node !== state.node) Object.assign(state, { at: { x: pt.x, z: pt.z }, moved: true });
+        if (caught()) put(state.at, null);
         return;
       }
       if (thing?.node === state.node) return state.moved ? put(state.at, null) : settle();
@@ -189,7 +194,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     // The thumbstick let go: a thing it pushed is put down where it floats; one it never pushed stays floating.
     drop() {
       if (state) state.remote = null;
-      if (state?.pushed && !confirm()) put(state.at, null);
+      if (state?.pushed && (!confirm() || caught())) put(state.at, null);
     },
     // Each frame: the floating thing drifts to where it is going, bobbing, and the player turns to point at it.
     update(dtMs) {

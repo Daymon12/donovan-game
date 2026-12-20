@@ -14,7 +14,7 @@ import { chickenIds } from '../../core/inventory.js';
 // A model of what a slot holds: a hen for a chicken, a crate for anything else.
 export function thing(scene, lists, save, slot) {
   const node = slot.who ? makeHen(scene, save.chickens.find(c => c.id === slot.who))
-    : slot.single ? makeCargoItem(scene, slot.item)
+    : slot.single ? makeCargoItem(scene, slot.item, slot)
       : makeCrate(scene, { item: slot.item ? lists.get('items', slot.item) : null, count: slot.count });
   if (slot.who) node.who = slot.who;
   node.rotation.y = Number.isFinite(slot.turn) ? slot.turn : 0;

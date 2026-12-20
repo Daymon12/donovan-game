@@ -20,6 +20,8 @@
 // the jeep towing it).
 // damage: it has a life by its size that enemies' weapons take down, and at none it blows up and is gone (S289, S307, core/damage.js).
 // shoots: a ship weapon rides on the flying ship and shoots by itself at every enemy in range, or at the one tapped (S295, S296).
+// A capsule (S705): lift: the Force lifts it, with no scan; rotate: it turns there, always upright; pack: it goes into his backpack; opens: set on
+// the pod it opens the board with what it holds (core/board.js).
 // A crop (S313, S314): plant: planted only on dirt, a square at a time, by a seed bag the Force drags over it; water: it grows only
 // once watered (from the pen's pail, or by itself beside the stream); grow: it grows green and turns gold when ripe; cut: ripe, he
 // cuts it into what it gives (hay: a hay bundle).
@@ -31,6 +33,7 @@ export const GROUPS = Object.freeze({
   'ship-weapon': Object.freeze({ parent: null, can: Object.freeze(['shoots']) }),
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
   enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),
+  capsule: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'pack', 'opens']) }),
   crop: Object.freeze({ parent: null, can: Object.freeze(['plant', 'water', 'grow', 'cut']) }),
   chicken: Object.freeze({ parent: null, can: Object.freeze(['grow', 'school', 'job']) }),
   zombie: Object.freeze({ parent: 'enemy', can: Object.freeze(['hp', 'flash', 'burst', 'emerge', 'chase', 'keep']) }),
@@ -53,6 +56,7 @@ export const MEMBERS = Object.freeze({
   rock: 'item',
   'seed-bag': 'item', // (chicken hay seeds from the barn: the Force drags it over dirt to plant, S313)
   hay: 'item', // (a bundle of cut hay: into the pen's food trough, S314)
+  capsule: 'capsule', // (the one kind of capsule: it holds a chicken, a thing or a whole board, S705)
   'chicken-hay': 'crop', // (the first crop, S313, S314)
   chicken: 'chicken', // (every chicken in the save: on the farm, in the ship, on a planet)
   'zombie-normal': 'zombie', // (the slow one: shuffles)

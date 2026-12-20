@@ -2,9 +2,10 @@
 // station and the farm (kit/site/site.js, S592): the site is in the kit's units, and all in metres hangs from s.metres, which makes it
 // big. The ship stays still and the planet turns under it, its clouds a little faster, so it flies round; adrift, only just to be
 // seen. Sat in the captain's chair, the thumbstick flies it (S535, flight.js). Soft white beams stand where you can go (S499). The
-// engines glow (S520). He walks with the site's thumbstick, a tap or a drag, and jets with its pad; a pinch comes nearer. A tap on
-// the screen in the left room opens or shuts the projector (S521, S524), which shows the farm yard, cut out of chicken planet by
-// tools/blender/cut-farm.py (S523), always at life size (S590, land.js), and the hand on the grid's corner resizes that square (S528,
+// engines glow (S520). He walks with the site's thumbstick, a tap or a drag, and jets with its pad; a pinch comes nearer. A capsule
+// on the pod in the left room opens the projector's board with what it holds (S705, pod.js, garage.js); the farm yard, cut out of chicken
+// planet by tools/blender/cut-farm.py (S523), always at life size (S590, land.js), shows on it only when asked (showLand: its orb will,
+// later), and the hand on the grid's corner resizes that square (S528,
 // grid.js); a long press on the hand turns it purple and sends him down on the land as a hologram (S545, S568, hologram.js). Ship
 // and planet are the owner's Blender file, packed by tools/blender/export-orbit.py; they come in while the stars are up, a few parts
 // a frame.
@@ -13,13 +14,15 @@ import { createPainter, readPack } from '../../kit/packed.js';
 import { createPlaceCard } from '../../kit/controls/place-card.js';
 import { createSite, updateSite } from '../../kit/site/site.js';
 import { changeLook } from '../../kit/site/taps.js';
-import { K, baseOf, createAboard, createDecks } from './aboard.js';
+import { K, baseOf, createAboard, createDecks, standPod } from './aboard.js';
 import { createDoor } from './door.js';
 import { createFlight } from './flight.js';
+import { createGarage } from './garage.js';
 import { createGrid, createTable } from './grid.js';
 import { createHologram } from './hologram.js';
 import { createShuttle } from './shuttle.js';
 import { createLand } from './land.js';
+import { createPod } from './pod.js';
 import { createProjector } from './projector.js';
 import { addAir, addLight, addStars } from './sky.js';
 import { createView } from './view.js';
@@ -68,11 +71,13 @@ function builder(scene, s, world) {
       s.land = createLand(scene, farm, farmPack, table, () => !!s.grid?.locked, s.toWorld);
       const moded = mode => (mode === 'hologram' ? s.hologram.start() : s.hologram.stop()); // (the hand's purple mode, S568)
       s.grid = createGrid(scene, projector.parts.floor, shipPack, shipPack.parts.filter(named), table, s.land.open, moded);
-      projector.show(farm);
-      const underfoot = (x, z) => s.land.groundAt(x, z); // (he stands on the land's ground at every size, S571)
+      s.grid.pans = () => s.landShown;
+      const underfoot = (x, z) => (s.landShown ? s.land.groundAt(x, z) : null); // (he stands on the land's ground, S571)
       s.decks = shipPack.decks;
       s.flight = createFlight({ planet, middle: planetPack.middle, turned: [s.stars] });
+      standPod(shipPack.decks, shipPack.pod);
       board(world, s, createDecks(shipPack, { projector, grid: s.grid, underfoot }));
+      capsulePod(world, s, shipPack);
       s.sites = planetPack.sites;
       s.shuttle = createShuttle(scene, shipPack, { fleet: s.fleet, flight: s.flight, aboard: s.aboard, metres: s.metres });
       s.shuttle.node.setEnabled(false);
@@ -82,7 +87,7 @@ function builder(scene, s, world) {
     step() {
       if (!queue.length) return false;
       for (const make of queue.splice(0, TUNING.perFrame)) make();
-      const hidden = [ship, planet.land, planet.clouds, air, s.aboard.player, s.shuttle.node, ...s.doors.map(d => d.node)];
+      const hidden = [ship, planet.land, planet.clouds, air, s.aboard.player, s.shuttle.node, s.pod.node, ...s.doors.map(d => d.node)];
       if (!queue.length) for (const node of hidden) node?.setEnabled(true);
       return queue.length === 0;
     },
@@ -113,9 +118,12 @@ function board(world, s, decks) {
     jetpack: on => (flying() ? undefined : base.jetpack(on)),
   });
   const camera = { alpha: V.alpha, beta: V.beta, distance: V.distance / K, closest: V.near / K, farthest: V.far / K, flying: V.far / K };
-  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => {}, site: { ids: ['ship'], bounds: TUNING.site, parking: TUNING.parking },
+  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => {},
+    site: { ids: ['ship'], bounds: TUNING.site, parking: TUNING.parking, unparked: TUNING.unparked },
+    vehicleRoom: (...at) => s.garage?.room(...at) ?? true,
     docked: false, blockers: () => decks.blockers, start: decks.start, camera, firstGesture: g => s.first(g), mover }));
   Object.assign(s.follow.camera, { fov: V.fov, maxZ: V.sees / K });
+  s.floors = decks;
   s.site.ladders.push(decks.ladder);
   s.site.heightAt = decks.heightAt; // (what stands on the lower rooms' floors: crates, vehicles, chickens)
   s.site.standing.sources.push(() => s.site.cargo.nodes());
@@ -123,10 +131,26 @@ function board(world, s, decks) {
   s.aboard.player.setEnabled(false); // (till the ship is all there)
   s.hologram = createHologram({ aboard: s.aboard, land: s.land });
   s.site.groundTap = ({ point }) => !world.game.save.hands && !!point && (s.tapAt(s.toMetres(point)), true);
-  s.site.actions.on('projector', { tap: () => s.projector.toggle() });
   s.doors = createDoors(scene, decks);
   s.site.actions.on('door', { tap: ({ node }) => onFoot(s) && throughDoor(s, world.game, s.doors.find(door => door.node === node)) });
   s.look = () => changeLook(s.site, world.game);
+}
+
+// The pod and what stands on the board while a capsule is on it (S705). A chicken let walk about stays on the side it is on, the ship's or
+// the board's, with a floor under it (G34).
+function capsulePod(world, s, { pod, edge }) {
+  const { site, grid, projector } = s, [at, origin] = [pod, edge].map(([x, y, z]) => s.toWorld({ x, y, z }));
+  s.garage = createGarage(site, { projector, decks: s.floors });
+  grid.needs = () => s.garage.needs(origin, grid.cell / K);
+  s.pod = site.pod = createPod(world.scene, { site, projector, grid, garage: s.garage, origin, at, time: () => s.time }, world.game);
+  s.pod.node.setEnabled(false);
+  site.dropAt = s.pod.dropAt;
+  const out = ({ x, z }) => s.floors.outside(x, z);
+  site.hasFloor = pt => !out(pt) || s.floors.floorOut(pt.x, pt.z);
+  site.stays = (from, to) => out(from) === out(to)
+    && (out(to) ? s.floors.floorOut(to.x, to.z) : !!s.floors.heightAt(to.x, to.z));
+  site.actions.on('capsule', { tap: ({ node }) => site.feel.shake(node),
+    hold: ({ node, gesture }) => site.force.begin({ kind: 'capsule', node }, gesture) });
 }
 
 // Its doors (S617, S326, S386), each with its foot on the deck, hidden till the ship is all there.
@@ -194,6 +218,8 @@ function play(world, load) {
   s.overLight = () => !!s.sites?.[lightName] && s.flight.over(s.sites[lightName]) < TUNING.shuttle.light;
   s.view = createView(scene, p => s.toWorld?.(p) ?? p, K);
   s.projector = createProjector(scene, s.ship);
+  s.landShown = false;
+  s.showLand = on => { s.landShown = on; s.projector.show(on ? s.farm : null); };
   addLight(scene);
   s.stars = addStars(scene);
   s.stars.parent = s.metres;
@@ -208,24 +234,26 @@ function play(world, load) {
   const sizing = gesture => {
     if (!s.grid?.handle(gesture)) return false;
     if (gesture.type === 'dragEnd') { // (far enough back to keep the hand in sight)
+      s.pod.sized();
       const goal = s.view.fit(s.grid.size) / K;
       if (goal > s.follow.distance) s.follow.zoom(s.follow.distance / goal);
     }
     return true;
   };
-  s.first = gesture => s.ready && (sizing(gesture) || s.land.handle(gesture) || (flies(s) && s.view.handle(gesture)));
+  s.first = gesture => s.ready && (sizing(gesture) || (s.landShown && s.land.handle(gesture)) || (flies(s) && s.view.handle(gesture)));
   s.gesture = gesture => s.first(gesture) || (s.ready && s.site.actions.handle(gesture));
 
   s.update = dtMs => {
     if (parts.step()) s.ready = true;
     if (!s.ready) return s.view.update(dtMs);
-    const before = s.time;
     s.time += dtMs;
     s.flight.update(dtMs);
     glowEngines(s);
-    if (before < TUNING.projector.first && s.time >= TUNING.projector.first) s.projector.open();
     s.projector.update(dtMs);
+    s.garage.before();
     updateSite(s.site, s.follow, dtMs);
+    s.garage.after(dtMs);
+    s.pod.update(dtMs);
     s.aboard.update(dtMs);
     s.shuttle.update(dtMs);
     s.doors.forEach(door => door.update(dtMs));

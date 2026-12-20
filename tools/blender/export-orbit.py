@@ -1,21 +1,18 @@
 # Exports the orbit view (S495, S520, S521, S524): the big ship and the low-poly planet under it. Run Blender in the background on a COPY of
 # the owner's untitled.blend:
 #   blender -b copy.blend -P tools/blender/export-orbit.py -- assets/orbit
-# It writes ship.bin, farm.bin (the land on its projector) and planet.bin for src/kit/packed.js; nothing is saved over the file it
+# (add the word ship after it to write ship.bin alone). It writes ship.bin, farm.bin (the land on its projector) and planet.bin for src/kit/packed.js; nothing is saved over the file it
 # reads. The ship's middle is the game's 0, one game unit is 1000 Blender units (712 for the ship, BIG), game x, y, z are Blender x, z, y. Of the planet
 # only the belt that can be seen from the ship's path goes in (it turns under the ship and never tips), cut like an orange into slices
 # so the far ones are not drawn.
 #
-# File (little-endian): 'PAK1', int32 header length, the header (JSON, padded with spaces to 4 bytes), then the parts' arrays, each at a
-# multiple of 4: places int16 x4 (x, y, z, 0; times the part's scale, plus its middle), normals int8 x4 (only where the header says
-# so), colours uint8 x4 (sRGB and alpha; one a place, or one a triangle where the header says faces), corners uint16 x3 a triangle.
-# A part: { name, kind (lit, glow, glass or add), middle, scale, verts, corners, normals, faces, at }.
-import bpy, json, math, os, re, struct, sys
-from array import array
+import bpy, math, os, re, sys
 from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from pack import Pack, add_mesh, game, srgb  # (the file's layout is written there)
 
-OUT = sys.argv[sys.argv.index('--') + 1]
+OUT, ONLY = (sys.argv[sys.argv.index('--') + 1:] + [None])[:2]  # (ONLY: 'ship', to write the ship's file alone)
 D = bpy.data
 scene = D.scenes['Lab Draft S483']  # (the file has other scenes, and may be saved with one of those open)
 bpy.context.window.scene = scene
@@ -65,7 +62,7 @@ BIG = 1.65 / (KID * UNIT)
 FEW = KID / 1175
 SHIP = UNIT * BIG
 print(f'the player is {KID:.0f} tall in the file: the ship is drawn {BIG:.3f} times its size')
-SLICES, BELT, LIMIT = 24, math.sin(math.radians(42)), 65000
+SLICES, BELT = 24, math.sin(math.radians(42))
 CLOUD_KEEP = 0.3  # (how much of a cloud's detail stays)
 # The projector's own parts: its two nubs. The blue grid the game draws itself, at any size, from the floor's numbers and the names of
 # its squares.
@@ -73,107 +70,8 @@ MOVING = {'Projector | nub left': 'nub-left', 'Projector | nub right': 'nub-righ
 SHUTTLE = '04  Tilt-jet shuttle — hangar approach.001'  # (the small ship parked on the helipad: a part of its own, it flies off, S580)
 FLOOR, MOST = 'Projector | floor', (20, 12)  # (the most squares across and deep)
 PICTURE = 'Projection | whole cut (for the game)'  # (what is projected: cut-farm.py makes it; it has a file of its own)
-METAL = 0.35  # (how much darker bare metal is drawn: the game has no reflections)
 SOFT = 0.75  # (the engines' glow: the game adds light straight on the screen's colours, which is harsher than Blender's way)
 OPEN, SHUT = 250, 1
-
-
-def srgb(c):
-    c = max(0.0, min(1.0, c))
-    return round(255 * (12.92 * c if c <= 0.0031308 else 1.055 * c ** (1 / 2.4) - 0.055))
-
-
-def game(v):
-    return (v[0], v[2], v[1])
-
-
-class Part:
-    def __init__(self, name, kind, normals, faces):
-        self.name, self.kind, self.normals, self.faces = name, kind, normals, faces
-        self.seen, self.rows, self.corners, self.paint = {}, [], [], []
-
-    def corner(self, at, normal, colour):
-        key = (round(at[0], 3), round(at[1], 3), round(at[2], 3), normal, None if self.faces else colour)
-        if key not in self.seen:
-            self.seen[key] = len(self.rows)
-            self.rows.append((at, normal, colour))
-        if self.faces and len(self.corners) % 3 == 0:
-            self.paint.append(colour)
-        self.corners.append(self.seen[key])
-
-
-class Pack:
-    def __init__(self):
-        self.parts, self.extra = {}, {}
-
-    def part(self, name, kind, normals=False, faces=False):
-        n = 0
-        while True:
-            p = self.parts.setdefault((name, kind, n), Part(name, kind, normals, faces))
-            if len(p.rows) < LIMIT:
-                return p
-            n += 1
-
-    def write(self, file):
-        head, body = [], b''
-        for p in self.parts.values():
-            if not p.corners:
-                continue
-            lo = [min(r[0][k] for r in p.rows) for k in range(3)]
-            hi = [max(r[0][k] for r in p.rows) for k in range(3)]
-            mid, scale = [(a + b) / 2 for a, b in zip(lo, hi)], max(b - a for a, b in zip(lo, hi)) / 2 / 32767
-            head.append({'name': p.name, 'kind': p.kind, 'middle': [round(m, 5) for m in mid], 'scale': scale, 'verts': len(p.rows),
-                         'corners': len(p.corners), 'normals': p.normals, 'faces': p.faces, 'at': len(body)})
-            body += array('h', [q for at, _, _ in p.rows for q in (*(max(-32767, min(32767, round((at[k] - mid[k]) / scale)))
-                                                                     for k in range(3)), 0)]).tobytes()
-            if p.normals:
-                body += array('b', [q for _, n, _ in p.rows for q in (*n, 0)]).tobytes()
-            body += bytes(q for c in (p.paint if p.faces else [r[2] for r in p.rows]) for q in c)
-            corners = array('H', p.corners).tobytes()
-            body += corners + b'\0' * (-len(corners) % 4)
-        text = json.dumps({**self.extra, 'parts': head}, separators=(',', ':')).encode()
-        text += b' ' * (-len(text) % 4)
-        open(os.path.join(OUT, file), 'wb').write(b'PAK1' + struct.pack('<i', len(text)) + text + body)
-        print(file, len(text) + len(body) + 8, 'bytes,', sum(h['corners'] for h in head) // 3, 'triangles,', len(head), 'parts')
-
-
-# What a material is in the game: its kind, its colour, and the name of the colours painted on the mesh when it uses those.
-def look(m):
-    node = next((n for n in m.node_tree.nodes if n.type == 'BSDF_PRINCIPLED'), None) if m and m.node_tree else None
-    if not node:
-        c = m.diffuse_color if m else (0.5, 0.5, 0.5, 1)
-        return 'lit', tuple(srgb(c[k]) for k in range(3)) + (255,), None
-    get = lambda name: node.inputs[name].default_value
-    base, shine, power, alpha = get('Base Color'), get('Emission'), get('Emission Strength'), get('Alpha')
-    glows = power > 0.5 and max(shine[:3]) > 0.001
-    if glows:
-        rgb = [shine[k] * power + base[k] * 0.2 for k in range(3)]
-    else:
-        rgb = [base[k] * (1 - METAL * get('Metallic')) for k in range(3)]
-    painted = next((n.layer_name for n in m.node_tree.nodes if n.type == 'VERTEX_COLOR'), None) if node.inputs['Base Color'].is_linked else None
-    kind = 'glass' if alpha < 0.99 else 'glow' if glows else 'lit'
-    return kind, tuple(srgb(c) for c in rgb) + (round(alpha * 255),), painted
-
-
-def add_mesh(pack, obj, name_of, to, deps):
-    shown = obj.evaluated_get(deps)
-    mesh = shown.to_mesh()
-    mesh.calc_normals_split()
-    mesh.calc_loop_triangles()
-    turn, looks = to.to_3x3().inverted().transposed(), [look(m) for m in mesh.materials] or [look(None)]
-    flip = to.to_3x3().determinant() < 0
-    for t in mesh.loop_triangles:
-        kind, flat, painted = looks[min(t.material_index, len(looks) - 1)]
-        layer = mesh.color_attributes.get(painted) if painted else None
-        part = pack.part(name_of, kind, True)
-        for loop in (reversed(t.loops) if flip else t.loops):
-            at = to @ mesh.vertices[mesh.loops[loop].vertex_index].co
-            n = (turn @ mesh.loops[loop].normal).normalized()
-            c = flat
-            if layer:
-                c = tuple(srgb(q) for q in layer.data[loop if layer.domain == 'CORNER' else mesh.loops[loop].vertex_index].color[:3]) + (255,)
-            part.corner(game(at), tuple(round(127 * q) for q in game(n)), c)
-    shown.to_mesh_clear()
 
 
 # What is aboard: not the owner's spare things set out beside or under the ship to size it by (a landing pad, bikes and buggies, S542).
@@ -190,13 +88,26 @@ def aboard(o):
 SPARE = ('02  Roaster bike.001', '03  Hover UTV.001')
 
 
+# In the left lower room the capsule's pod stands where the chair and its round platform do (S705): the game draws it from its own file
+# (build-capsule.py), so those two are left out, and the ship's file says where the pod's foot is.
+SEAT, PLATFORM = "Bridge | captain's chair.001", 'Bridge | pilot platform.001'
+
+
 def spare():
-    return {o for name in SPARE if name in D.collections for o in D.collections[name].all_objects}
+    return {o for name in SPARE if name in D.collections for o in D.collections[name].all_objects} | {D.objects[n] for n in (SEAT, PLATFORM) if n in D.objects}
+
+
+def pod_at(out):
+    spots = [game(out @ D.objects[PLATFORM].matrix_world @ v.co) for v in D.objects[PLATFORM].data.vertices]
+    lo, hi = [min(p[k] for p in spots) for k in range(3)], [max(p[k] for p in spots) for k in range(3)]
+    return [round((lo[0] + hi[0]) / 2, 4), round(lo[1], 4), round((lo[2] + hi[2]) / 2, 4)]
 
 
 def export_ship():
+    D.objects['Engine glow'].hide_set(False)  # (the owner may have hidden it to work on the ship: the game always shows it)
     pack, out = Pack(), Matrix.Scale(SHIP, 4) @ Matrix.Translation(-MIDDLE)
     pack.extra['big'] = round(BIG * GROWN, 4)  # (game metres to the file's first ones: src/modes/orbit/tuning.js BIG)
+    pack.extra['pod'] = pod_at(out)
     scene.frame_set(SHUT)
     shut = {o: D.objects[o].matrix_world.translation.copy() for o in MOVING}
     scene.frame_set(OPEN)
@@ -242,7 +153,7 @@ def export_ship():
                     part.corner(game(to @ o.data.vertices[v].co), None, tuple(round(255 * min(1, q) ** SOFT) for q in paint[v].color[:3]) + (255,))
             continue
         add_mesh(pack, o, 'shuttle' if o in small else MOVING.get(o.name, 'ship'), out @ o.matrix_world, deps)
-    pack.write('ship.bin')
+    pack.write(os.path.join(OUT, 'ship.bin'))
 
 
 # Where he can go aboard (S534): for each level a map of squares, seen from above, read from the model itself so it follows any change to
@@ -331,7 +242,7 @@ def export_farm():
         part = pack.part('farm', 'lit' if c[3] == 255 else 'glass', faces=True)
         for v in t.vertices:
             part.corner(game(turn @ mesh.vertices[v].co * SHIP), None, c)
-    pack.write('farm.bin')
+    pack.write(os.path.join(OUT, 'farm.bin'))
 
 
 # Which slice of the planet a spot is in (None: out of the belt). at: from the planet's middle, its pole Blender's y.
@@ -403,9 +314,10 @@ def export_planet():
         foot = out @ D.objects[f'Beam base | {name}'].matrix_world.translation
         pack.extra['sites'][name] = [round(q, 4) for q in game(foot)]
         beam(pack, name, foot, foot.normalized())
-    pack.write('planet.bin')
+    pack.write(os.path.join(OUT, 'planet.bin'))
 
 
 export_ship()
-export_farm()
-export_planet()
+if ONLY != 'ship':
+    export_farm()
+    export_planet()

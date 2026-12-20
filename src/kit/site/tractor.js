@@ -60,7 +60,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
   let driving = false, floating = false, checking = false, homing = 0; // (homing: ms left driving itself to its space, S340)
   const pad = () => s.layout.parkingOf('tractor'), outline = createGrid(scene, 'tractorSquare');
   // Is (x, z) within reach of its parking space's middle? There it snaps square onto it, like the jeep (S342).
-  const nearPad = (x, z, reach) => { const to = pad(); return Math.hypot(x - to.x, z - to.z) <= reach; };
+  const nearPad = (x, z, reach) => { const to = pad(); return s.layout.parks('tractor') && Math.hypot(x - to.x, z - to.z) <= reach; };
   const trailer = () => trailerOf(save, station), parked = () => tractorIn(trailer());
   const here = () => !!station.tractor || !!parked();
   // A point on the floor in the trailer's own frame (trailer units, z towards its drawbar), with the trailer's turn.
@@ -218,7 +218,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     },
     update(dtMs) {
       if (homing) home(dtMs);
-      if (s.parkingPads?.moving(`station-tractor-parking`)) outline.hide();
+      if (s.parkingPads?.moving(`station-tractor-parking`) || !s.layout.parks('tractor')) outline.hide();
       else outline.show([{ ...pad(), bad: false }]);
       if (driving) {
         drive.update(dtMs);

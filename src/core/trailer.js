@@ -3,13 +3,14 @@ import { mayAct } from './members.js';
 import { makeContainer, aboardChickenIds, chickenIds, takeChicken } from './inventory.js';
 import { chickenRank, LEADER_RANK } from './chickens.js';
 import { RULES } from './rules.js';
+import { stowed } from './stowed.js';
 
 export const newTrailer = () => ({ ...makeContainer(RULES.trailerBoxes), hitched: false });
 // The trailer at this place: in the ship, or standing here, or null when it is somewhere else (S343: it stays where it was left, a
 // planet's dock too). His own station makes the first one, unless a dock holds it.
 export function trailerOf(save, station) {
   if (save.ship.trailer || station.trailer) return save.ship.trailer ?? station.trailer;
-  if (station.open || Object.values(save.sites ?? {}).some(site => site.trailer)) return null;
+  if (station.open || stowed(save, 'trailer') || Object.values(save.sites ?? {}).some(site => site.trailer)) return null;
   return (station.trailer = newTrailer());
 }
 const mayLoad = (save, station) => mayAct(station, save.player) && !save.trip && !save.ship.trailer && !!trailerOf(save, station);

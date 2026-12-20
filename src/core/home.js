@@ -7,6 +7,7 @@ import { RULES } from './rules.js';
 import { chickenIds, put, take, drop, putChicken, takeChicken } from './inventory.js';
 import { mayAct } from './members.js';
 import { chickenRank, LEADER_RANK } from './chickens.js';
+import { stowed } from './stowed.js';
 
 // The station the player belongs to (their home), or null when they are homeless.
 export const homeOf = save => save.stations.find(s => mayAct(s, save.player)) || null;
@@ -25,7 +26,8 @@ export function fromShip(save, i, station = homeOf(save)) {
 // Puts what the player carries into the ship (a chicken becomes crew). False if the ship has no room for it.
 export function intoShip(save, lists, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held?.item) return false; // (an empty crate stays where it was built, S231)
+  if (!canAct(save, station) || !held?.item || held.holds?.kind === 'board') return false; // (an empty crate stays where it was built, S231;
+  // and the small ship, which can be lost, takes no capsule with a board in it: no vehicle is ever lost, S705)
   if (held.who) {
     if (!putChicken(save.ship, lists, save.chickens, held.who)) return false;
     putChickenAt(chicken(save, held.who), 'ship');
@@ -101,7 +103,7 @@ export function scoopLoose(save, lists, near, station = homeOf(save)) {
   const loose = looseOf(station);
   for (let i = loose.length - 1; i >= 0; i--) {
     const { item, count, x, z, single, holds } = loose[i];
-    if (!item || !near(x, z) || put(structuredClone(save.ship), lists, item, count, { single, holds }) !== 0) continue;
+    if (!item || holds?.kind === 'board' || !near(x, z) || put(structuredClone(save.ship), lists, item, count, { single, holds }) !== 0) continue;
     put(save.ship, lists, item, count, { single, holds });
     loose.splice(i, 1);
     n++;
@@ -142,7 +144,7 @@ export const jeepOnShip = ship => ship.jeep ?? null;
 const onGround = place => !!place?.jeep && place.jeep.at !== 'ship';
 export function jeepHere(save, station) {
   if (save.ship.jeep || onGround(station)) return true;
-  return !station.open && !Object.values(save.sites ?? {}).some(onGround);
+  return !station.open && !Object.values(save.sites ?? {}).some(onGround) && !stowed(save, 'jeep'); // (put away in a capsule, S705)
 }
 
 export function placeJeep(save, where, station = homeOf(save)) {
@@ -172,7 +174,7 @@ export function flingAway(save, station = homeOf(save)) {
 // intoShip it never joins another stack. False when the slot is taken or nothing is carried.
 export function backIntoShip(save, i, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held?.item || save.ship.slots[i] !== null) return false;
+  if (!canAct(save, station) || !held?.item || held.holds?.kind === 'board' || save.ship.slots[i] !== null) return false;
   if (held.who) {
     if (!putChicken(save.ship, null, save.chickens, held.who, { emptySlot: i })) return false;
     putChickenAt(chicken(save, held.who), 'ship');
@@ -185,7 +187,7 @@ export function backIntoShip(save, i, station = homeOf(save)) {
 // that does not fit stays where it is).
 export function looseIntoShip(save, lists, i, station = homeOf(save)) {
   const crate = looseOf(station)[i];
-  if (!canAct(save, station) || !crate?.item) return false;
+  if (!canAct(save, station) || !crate?.item || crate.holds?.kind === 'board') return false;
   const how = { single: crate.single, holds: crate.holds };
   if (put(structuredClone(save.ship), lists, crate.item, crate.count, how) !== 0) return false;
   put(save.ship, lists, crate.item, crate.count, how);

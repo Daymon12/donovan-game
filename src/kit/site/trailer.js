@@ -143,7 +143,8 @@ export function createStationTrailer(scene, s, game) {
   };
   const set = (hitched, at = null, parking = null) => changed(placeTrailer(save, station, { hitched, at, parking }));
   const position = () => towing() ? towPoint() : node.position;
-  const onSquare = (point, margin = 0) => ['ship', 'station'].find(where => s.layout.inTrailerSquare(point, margin, where)) ?? null;
+  const spaces = s.layout.parks('trailer') ? ['ship', 'station'] : [];
+  const onSquare = (point, margin = 0) => spaces.find(where => s.layout.inTrailerSquare(point, margin, where)) ?? null;
   // It hitches itself (S209): when the jeep and trailer come to be on the ship's two squares, however they got there, and when
   // the back of the jeep is backed onto the trailer's drawbar. Unhitched where they stand, they stay apart until one moves again.
   let together = false;
@@ -239,9 +240,9 @@ export function createStationTrailer(scene, s, game) {
       reach = s.jeepKit.park.busy ? reach + Math.max(-slide, Math.min(slide, want - reach)) : want;
       drag(gap(previous, jeep.position));
       if (!floating) pose();
-      if (s.parkingPads?.moving(PARKING_IDS[1])) grid.hide();
+      if (s.parkingPads?.moving(PARKING_IDS[1]) || !s.layout.parks('trailer')) grid.hide();
       else grid.show([{ ...s.layout.trailerSpot('station'), bad: false }]);
-      if (save.ship.trailer) shipGrid.hide();
+      if (save.ship.trailer || !s.layout.parks('trailer')) shipGrid.hide();
       else shipGrid.show([{ ...s.layout.trailerSpot(), bad: false }]);
       const travel = gap(previous, jeep.position);
       if (towing()) wheels.forEach(wheel => { wheel.rotation.x += travel / 11; });

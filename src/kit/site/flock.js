@@ -26,7 +26,7 @@ export function createFlock(s, game, rand = Math.random) {
     rests.set(who, time + T.roamMs * (0.65 + rand()));
     const angle = rand() * 2 * Math.PI, radius = T.roamR * (0.35 + rand() * 0.65);
     const at = { x: anchor.x + Math.sin(angle) * radius, z: anchor.z + Math.cos(angle) * radius };
-    const safe = penAt(at) === penAt(from) && !s.blockers.blocked(at.x, at.z);
+    const safe = penAt(at) === penAt(from) && !s.blockers.blocked(at.x, at.z) && (s.stays?.(from, at) ?? true); // (s.stays: a place's own, G34)
     followers.guide(who, safe ? at : null, { pace: TUNING.hen.speed });
   };
 

@@ -1,8 +1,8 @@
 // The projector (S521, S524): two nubs slide out from under the ends of the ship's lower rooms, and a wide blue see-through grid spreads
 // from their tips: first a line of light to both sides, then away from the ship. Its border names its squares (S526). What is projected
-// (show) grows up out of it, and goes down again before the grid does; with nothing to show there is the grid alone. A tap on
-// the screen in the left room opens or shuts it. createProjector(scene, root) gives { holds(name), add(mesh), set(header), show(node),
-// toggle(), open(), edge(), out (how far open, 0 to 1), parts, update(dtMs) }.
+// (show) grows up out of it, and goes down again before the grid does; with nothing to show there is the grid alone. The
+// capsule on the pod opens and shuts it (pod.js). createProjector(scene, root) gives { holds(name), add(mesh), set(header), show(node),
+// open(), shut(), edge(), out (how far open, 0 to 1), parts, update(dtMs) }.
 import { TUNING } from './tuning.js';
 
 const smooth = t => t * t * (3 - 2 * t);
@@ -17,11 +17,6 @@ export function createProjector(scene, root) {
     nodes[name] = new BABYLON.TransformNode(name, scene);
     nodes[name].parent = base;
   }
-  const [x0, x1, y0, y1, z0, z1] = P.touch;
-  const touch = BABYLON.MeshBuilder.CreateBox('projector-touch', { width: x1 - x0, height: y1 - y0, depth: z1 - z0 }, scene);
-  Object.assign(touch, { kind: 'projector', parent: base });
-  touch.position.set((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2);
-  touch.visibility = 0;
   const parts = { nubs: [nodes['nub-left'], nodes['nub-right']], floor: nodes.floor };
   // (slide: how far each nub goes in; edge: the middle of the grid's back edge; up: how far what is shown has grown out of it)
   let slide = {}, edge = [0, 0, 0], out = 0, want = 0, shown = null, up = 0;
@@ -60,11 +55,11 @@ export function createProjector(scene, root) {
       if (node) node.parent = base;
       put();
     },
-    toggle() {
-      want = want ? 0 : 1;
-    },
     open() {
       want = 1;
+    },
+    shut() {
+      want = 0;
     },
     update(dtMs) {
       const rise = shown && want && out === 1 ? 1 : 0;

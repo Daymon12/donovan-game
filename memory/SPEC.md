@@ -79,6 +79,7 @@ group is always said to the owner first.
 | building | — | lift, rotate, built only on dirt, can be damaged | pen, storage, barn, school, military |
 | vehicle | — | lift, rotate, has a parking space everywhere, slides along what it hits, boosts | ship, UTV, tractor, trailer, hover bike |
 | ship weapon | — | shoots by itself in range, or what is tapped | turret |
+| capsule | — | lifted and turned by the Force with no scan, goes into the backpack, opens the board on the pod | capsule |
 | item | — | goes into a storage | log, rock, seed bag, hay |
 | crop | — | planted on dirt, watered, grows, cut when ripe | chicken hay |
 | chicken | — | grows up, goes to school, gets a job | chicken |
@@ -191,7 +192,9 @@ Touching a thing makes it glow.
 
 ### Capsules
 - A chicken of his (in a pen or walking about), a loose thing on the ground or a crate in a ship slot can be capsulized: the panel showing it offers EXIT (closes the panel, as the X does) and CAPSULIZE (pressed while the Force holds it, it is put back first). Nothing else can be capsulized yet, and a zombie, the boss too, never can.
-- A capsule is an upright glowing pill that floats a little and bobs, holding what it was. It lies where the thing was, moves with the Force (no scan needed) or goes into his backpack when he runs over it, and rides in a ship slot or one of his five backpack rings, which are his person slots; it never goes into a storage, a crate or the trailer. A chicken in a capsule is still someone: lost with the ship, it is lost by name.
+- There is one kind of capsule: a faceted dark blue and teal pill with glowing cyan seams, always upright, floating a little and bobbing, also while the Force holds it. The emblem on its front shows what is in it: a wheel when most of it is vehicles, a globe when nothing stands out; the game picks it as the capsule comes off the pod.
+- A capsule holds one chicken, thing or crate, or all that stood on the board. It lies where it was set down, moves with the Force (no scan needed) or goes into his backpack when he runs over it, and rides in one of his five backpack rings, which are his person slots; it never goes into a storage, a crate or the trailer. One with a single chicken or thing in it also rides in a ship slot; that chicken is still someone: lost with the ship, it is lost by name.
+- One that holds a board is never lost: it does not go into the small ship's slots and no zombie breaks it. It opens only on the pod, so on a planet it stays shut.
 - A capsule on the ground, once nothing is touching it: when he runs over it on foot it goes into a free ring of his backpack (with none free it stays), and a long press on that ring lifts it out with the Force; a zombie coming up to it breaks it, and it becomes what it was, where it lay. Vehicles and chickens leave it be.
 
 ### Moving the controls
@@ -210,9 +213,9 @@ Touching a thing makes it glow.
 - The engines glow brighter the harder it flies. It never goes down to the planet.
 - The ship is a landing site like the farm, built from the same kit: on board he is the same player with the same walker, thumbsticks, pads (scanner, gun, jet), Force and camera as there, and the ship's decks are its floors.
 - It has no dock and no ground: under and round the ship is only space.
-- The Force lifts things on board as everywhere: what floats rides over the deck, and what is set down (a crate, a vehicle, a chicken) stands on the lower room's floor where it lands. A vehicle stays wherever it was left, across trips and reloads.
+- The Force lifts things on board as everywhere: what floats rides over the deck, and what is set down (a crate, a vehicle, a chicken) stands on the lower room's floor where it lands. Nothing is set down out past the ship's floor unless the board is there: it shakes and floats on. A vehicle stays wherever it was left, across trips and reloads.
 - The probe and gun pads give the right stick the scanner or his blaster; the jet pad is gone while he sits in the captain's chair or rides in the small ship.
-- The UTV and the hover bike are parked in the right lower room, the UTV nose out, and drive from there. The tractor and the trailer have no places of their own on board yet.
+- The UTV, the hover bike, the tractor and the trailer are in the **garage capsule**, which stands on the pod in a new game (an older save's vehicles at home go into it too). The UTV and the hover bike also have parking places in the right lower room; the tractor and the trailer have no other place aboard. A vehicle drives on the ship's floor and the board, never off into space.
 - A door on the end wall of the right lower room goes to chicken planet: a tap and he walks over, it opens, and the small ship lands him on the farm.
 - Two more doors stand at the back of the left lower room, where he starts, and work the same way: the purple one (🕹️) opens the controls, the blue one (🔄) saves the game and loads its newest version.
 - A tap on the bunk bed on the bridge and he walks over and changes his look; looks are a list.
@@ -228,16 +231,18 @@ Touching a thing makes it glow.
 - The planet turns under it, and the big ship stays where it was over the ground, left behind. Flown back near the helipad it parks itself; a tap on the helipad parks it from anywhere it can be seen: the world swings back until the big ship is where it was, the small ship settles on its pad, and he gets out beside it.
 - Flying over the white light, a card comes up low on the screen with the planet's picture and its name (Chicken Planet); a tap on it takes him down: the small ship lands by itself on the farm's dock.
 - To leave the farm he taps the flying ship's cockpit, then the rocket emblem: the ship folds, speeds ahead and the view fades. That brings him back up to the big ship: it is over the farm's white light, he stands beside the small ship on the helipad, the trip is over and the game is saved.
-- A projector: two short nubs slide out from under the ends of its lower rooms when you arrive, and a see-through blue grid, **the board** (14 by 8 squares of 1.2 metres at first), spreads from their tips. A blue border runs all round it and names its squares: 1, 2, 3 across, A, B, C from the ship outward.
+- A projector: two short nubs slide out from under the ends of its lower rooms when a capsule is on the pod, and a see-through blue grid, **the board** (14 by 8 squares of 1.2 metres at first), spreads from their tips. A blue border runs all round it and names its squares: 1, 2, 3 across, A, B, C from the ship outward.
 - The white hand on its front left corner drags it bigger or smaller, a whole square at a time, from 6 by 4 to 20 by 12; it grows to both sides alike and away from the ship, and the view steps back to keep the hand in sight.
-- A tap on the hand locks the land's panning: the hand goes red and a drag on the land no longer slides it (the board still resizes); another tap unlocks it.
-- What is projected grows up out of it; with nothing to show there is the grid alone. A tap on the screen in the left room puts it away or opens it.
-- It shows the chicken planet's farm yard, stream and part of its forest, cut out of the owner's Blender map by `tools/blender/cut-farm.py`, always at life size, one to one with him.
+- With land on the board, a tap on the hand locks its panning: the hand goes red and a drag on the land no longer slides it (the board still resizes); another tap unlocks it. With no land on it the hand only resizes.
+- The **pod**, a low round metal plate with one glowing blue circle and four small readers round its middle, stands on the left lower room's floor in front of the build screen. Let go over it with the Force, a capsule settles above it by itself (no check mark), both light up and the capsule turns once as if switched on, the board opens, and all the capsule holds grows up out of it and stands there at life size. The pod brightens while a capsule is held over it. It takes one capsule, of any contents.
+- Lifted off the pod with the Force, all that is out on the board (vehicles, things, chickens) goes back into the capsule and the board shuts: with no capsule on the pod there is no board. What was driven into the ship stays there. He cannot lift it off while he sits in a vehicle.
+- On the pod again the same things stand where they stood, the board as big as it was; a reload changes nothing. Each thing is in one place only, so none is ever lost or doubled. The board never gets smaller than the vehicles on it, and a chicken on it does not walk off it.
+- The chicken planet's farm yard is put away until its orb is built (section 8): the stream, the yard and part of its forest, cut out of the owner's Blender map by `tools/blender/cut-farm.py`, at life size, one to one with him.
 - The mountains are only a faint see-through blue, and lower than they are. It is a still model, not the player's own farm.
 - A drag on it slides it, never past its own edges, and it is always cut off at the square's edge; a pinch over it, or a pinch or drag anywhere else, is the view's.
 - He walks on its ground and climbs its rough steps and cut edges up to 1 m; higher ones stop him.
 - The left lower room has an upright screen of things to build and a spot for a model; the right one is where the UTV and the hover bike are parked; the upper right room is the flight bridge; a helipad is on the roof, with the small ship on it, its back door toward the big ship's front. The spot for a model does nothing yet.
-- A long press on the grid's hand turns it purple and sends him down as a hologram: he walks to the middle of the board (no resizing the square meanwhile), and he turns see-through.
+- With land on the board, a long press on the grid's hand turns it purple and sends him down as a hologram: he walks to the middle of the board (no resizing the square meanwhile), and he turns see-through.
 - From then on he walks freely about 10 ft (3 m) round the middle; past that, as he runs (stick, drag or a tap on the land), the land slides under him the other way, his feet on its ground; where there is no more land to slide he walks on. Taps on the ship do nothing meanwhile.
 - A tap or another long press on the hand brings him back solid and turns it white again, the land left as it is; he keeps his full running speed in the middle. Nothing down there knows he is there yet (section 8 says what a hologram will do).
 
@@ -309,15 +314,15 @@ Touching a thing makes it glow.
 - He builds in three ways, all the same building: on the board in a capsule set on the blue circle; on the board through an orb, which builds on the real land; and down on the planet in the area of a capsule he has opened there, with only his favourites to pick from.
 - Capsules are the only thing that stores anything: crates and the storage building leave the game.
 - There is **one kind of capsule**, and it holds anything from one chicken up to a whole place the size of the board: a barn with its pen, fences, crops, vehicles and chickens.
-- It looks like a faceted dark blue and teal pill with glowing cyan seams, and an emblem on its front shows the main things in it: a wheel for vehicles, a globe when nothing stands out. The game picks it when the capsule is taken off the board; picking one himself may come later.
+- Picking a capsule's emblem himself may come later.
 - It works like a briefcase: opened, everything in it stands on the ground; closed, everything in its area goes with him. It does not choose: zombies and boils come along too.
 - Building is paid with logs and rocks, on the board too. All the capsules on the ship count as one total, so one capsule can be just materials; the ones lying in an open capsule's area count.
 - An opened capsule on the planet looks and works like the board on the ship: while he uses the Force its squares and the slots at its sides show, and the white hand sizes it.
 - What he leaves standing stays there for good, and the empty capsule can be picked up and used again. To take the things along, he closes it over them.
 - A zombie that reaches a closed capsule breaks it: what fits on the ground there comes out, and the rest is lost.
 - Logs and rocks go into a capsule by being put in the area of an open one with the Force; closing it takes them all along.
-- He starts with four empty capsules, kept in the right lower room. Finishing a set of research goals gives another one. His garage is simply a capsule with his vehicles in it.
-- In the left room, the chair and the small stand in front of the build screen are replaced by one blue circle on the floor. A capsule set on it with the Force turns the board on and fills it with what it holds. Taken off, the board is off, and the capsule can go into his backpack and back onto the circle later.
+- He starts with four empty capsules, kept in the right lower room. Finishing a set of research goals gives another one.
+- Wherever this says the blue circle, it is the pod's (section 7).
 - The build screen and the spot beside it are how things get onto the board: the screen sorts everything he has scanned, the one picked shows as a model on the spot, and the Force drags it onto the board.
 - The right thumbstick brings up a screen's interface. A tap zooms in on it, though it never fills the whole view; moving him leaves it.
 - On the board he builds a place by moving things on with the Force or driving them on. While he builds, everything stands still; pressed play, it comes alive: zombies and chickens move, turrets shoot, chickens harvest.
@@ -434,6 +439,7 @@ Touching a thing makes it glow.
 - Models live in three Blender scenes in `blender/untitled.blend`, all at 1 Blender unit = 1 m with the person 1.65 m tall (60.8 game units, so 1 m is 36.848). "Assets | game size" has him and every asset at exactly the size the game draws it, and every new model is made there; the big ship (with its deck, the projector's board, and all aboard but a UTV or hover bike), the small ship, the UTV and the hover bike are there in their real parts, each under a handle named like `utv | game size`. "World | game size" is the planet (about 900 m across). "Farm | game size" is chicken planet's farm with its land, stream, forest, rocks, fences and crops, and the buildings and vehicles on it. `tools/blender/build-scale-scene.py` builds all three again and prints each size beside the game's; what the game draws by code comes out of the running game with `tools/blender/scale-things.js`. The file's other scenes are the owner's originals.
 - A save that still has a chicken in his hands puts it back: the UTV's own to the UTV, any other onto the big ship's floor.
 - The big ship and its planet are made in Blender (`blender/untitled.blend`) and packed for the game by `tools/blender/export-orbit.py`, which sizes the ship from a figure of the player on its bridge (collection 'Scale reference | player at game size'); the ship, with the small ship and vehicles, was made 1.555 times bigger to fit him.
+- The capsule and its pod are made by `tools/blender/build-capsule.py` (into `blender/capsule.blend`) and packed by `export-capsule.py`; `export-orbit.py` leaves the copied chair and round platform in the left lower room out of the ship and puts the pod where they stand.
 - Commit only with `tools/ship.cjs`; the checks must pass.
 
 ## 11. Open questions for the owner

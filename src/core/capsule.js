@@ -6,6 +6,7 @@
 // is lost the chicken is lost by name (inventory.js counts it aboard).
 import { mayAct } from './members.js';
 import { looseOf } from './home.js';
+import { isBoard } from './board.js';
 
 export const CAPSULE = 'capsule';
 export const isCapsule = thing => thing?.item === CAPSULE;
@@ -40,11 +41,12 @@ export function capsulizeSlot(save, station, i) {
   return true;
 }
 
-// Loose capsule i breaks (S445, S447): it becomes what it was, where it lay. Gives { kind, who } for a chicken (it walks about the
+// Loose capsule i breaks (S445, S447; one holding a whole board, core/board.js, never does: it opens only on the pod).
+// It becomes what it was, where it lay. Gives { kind, who } for a chicken (it walks about the
 // station from there), { kind: 'item' } for a thing, or null when there is no capsule there.
 export function breakCapsule(save, station, i) {
   const loose = looseOf(station), cap = loose[i];
-  if (!isCapsule(cap)) return null;
+  if (!isCapsule(cap) || isBoard(cap)) return null;
   const { kind, ...was } = cap.holds ?? {};
   if (kind === 'chicken') {
     loose.splice(i, 1);

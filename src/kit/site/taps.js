@@ -185,7 +185,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
       }
       if (!['jeep', 'ship', 'cockpit', 'held', 'person', 'chicken'].includes(kind) && target.point) {
         const where = ['square', 'station'].find(id => s.layout.inJeepSquare(target.point, 0, id));
-        if (where) return s.jeepKit.park.parkJeep(where);
+        if (where && !s.jeepKit.park.absent) return s.jeepKit.park.parkJeep(where);
       }
       const steering = s.jeepKit.driving && !['jeep', 'ship', 'ramp', 'cockpit', 'trailer', 'trailer-box', 'parking-pad'].includes(kind);
       if (steering) return s.jeepKit.steer(target.point ?? target.node.position);

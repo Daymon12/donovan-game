@@ -1,5 +1,6 @@
 // A crate: what a slot becomes when you take it out of your ship and carry it (S52).
 import { modelRoot, place } from './paint.js';
+import { capsuleInto } from './capsule-model.js';
 import { CRATE_SIZE as SIZE } from '../core/shuttle.js';
 
 // A log (S222): a short brown trunk lying on its side, with paler cut ends.
@@ -16,25 +17,6 @@ function makeLog(scene, node) {
 }
 
 // A bag of seeds (a green label) or a bundle of hay (golden, ears sticking out) (S312, S314).
-// A capsule (S441): an upright glowing pill that floats a little off the ground and bobs.
-function makeCapsule(scene, node) {
-  const M = BABYLON.MeshBuilder, pill = M.CreateCapsule?.('capsule', { height: 30, radius: 8, tessellation: 12 }, scene)
-    ?? M.CreateCylinder('capsule', { height: 30, diameter: 16, tessellation: 12 }, scene);
-  const glass = node.material('#7fe9ff'), band = node.material('#e6f7ff');
-  glass.emissiveColor = BABYLON.Color3.FromHexString('#2a8fb0');
-  glass.alpha = 0.85;
-  place(pill, glass, node, 0, 24, 0);
-  place(M.CreateCylinder('capsule-band', { height: 3, diameter: 17, tessellation: 12 }, scene), band, node, 0, 24, 0);
-  let t = Math.random() * 6;
-  const bob = scene.onBeforeRenderObservable?.add(() => {
-    t += (scene.getEngine?.().getDeltaTime?.() ?? 16) / 1000;
-    pill.position.y = 24 + Math.sin(t * 2) * 3;
-  });
-  node.onDisposeObservable?.add(() => scene.onBeforeRenderObservable?.remove(bob));
-  node.item = 'capsule';
-  return node;
-}
-
 function makeSack(scene, node, item) {
   const M = BABYLON.MeshBuilder, hay = item === 'hay';
   place(M.CreateSphere('sack', { diameter: 28, segments: 8 }, scene), node.material(hay ? '#e3c159' : '#d8c08a'), node, 0, 13, 0).scaling.set(0.9, 1.1, 0.7);
@@ -48,10 +30,10 @@ function makeSack(scene, node, item) {
   return node;
 }
 
-// One piece of cargo out of its crate, lying on the ground.
-export function makeCargoItem(scene, item = 'rock') {
+// One piece of cargo out of its crate, lying on the ground. emblem: the picture on a capsule's front.
+export function makeCargoItem(scene, item = 'rock', { emblem } = {}) {
   const node = modelRoot('cargo-item', scene);
-  if (item === 'capsule') return makeCapsule(scene, node);
+  if (item === 'capsule') return capsuleInto(scene, node, emblem); // (S441, S705)
   if (item === 'log') return makeLog(scene, node);
   if (item === 'hay' || item === 'seed-bag') return makeSack(scene, node, item);
   const egg = item === 'egg', sphere = BABYLON.MeshBuilder.CreateSphere(`unpacked-${item}`, { diameter: egg ? 17 : 23, segments: egg ? 10 : 3 }, scene);

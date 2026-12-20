@@ -100,15 +100,17 @@ export function createGrid(scene, floor, { edge, grid }, names, table, sized, mo
     s.to(mesh);
     hand.position.set(x0 + b / 2, top + 0.02, z0 + b / 2);
   };
+  const api = { needs: () => [0, 0], pans: () => true }; // (the place's: the fewest squares it may have, and is there land on it to pan)
   // (across is always even: one square more or less on each side)
   const set = (across, deep) => {
-    const next = { across: within(Math.round(across / 2) * 2, T.least[0], most[0]), deep: within(Math.round(deep), T.least[1], most[1]) };
+    const [a, d] = api.needs(); // (never smaller than what stands on it)
+    const next = { across: within(Math.round(across / 2) * 2, Math.min(most[0], Math.max(T.least[0], a)), most[0]),
+      deep: within(Math.round(deep), Math.min(most[1], Math.max(T.least[1], d)), most[1]) };
     if (next.across === size.across && next.deep === size.deep) return;
     Object.assign(size, next);
     draw();
     sized(size.across * cell / 2, size.deep * cell);
   };
-  set(grid.across, grid.deep);
   let held = null, glowing = 0, mode = 'free', pressed = false; // (held: how far the finger is from the corner it drags)
   const to = next => {
     if (next === mode) return;
@@ -118,18 +120,14 @@ export function createGrid(scene, floor, { edge, grid }, names, table, sized, mo
     moded(mode, was);
   };
   const onHand = ({ x, y }) => { const hit = scene.pick(x, y); return !!hit?.hit && hit.pickedMesh === touch; };
-  return {
+  // Locked (red, S593) the land keeps its place; in the hologram's mode (S568) it moves only as he runs, and the board keeps its size
+  // (land.js asks).
+  Object.defineProperties(api, { mode: { get: () => mode }, locked: { get: () => mode !== 'free' } });
+  Object.assign(api, {
     set, size, hand, cell, border, to,
     holds: (x, y) => onHand({ x, y }),
-    // Locked (red, S593) the land keeps its place; in the hologram's mode (S568) it moves only as he runs, and the board keeps its size
-    // (land.js asks).
-    get locked() {
-      return mode !== 'free';
-    },
-    get mode() {
-      return mode;
-    },
     handle(gesture) {
+      if (!api.pans() && (gesture.type === 'tap' || gesture.type.startsWith('hold')) && onHand(gesture)) return true; // (nothing to lock)
       if (gesture.type === 'hold' && onHand(gesture)) { // (a long press on the hand: the hologram, S545)
         pressed = true;
         to(mode === 'hologram' ? 'free' : 'hologram');
@@ -162,5 +160,7 @@ export function createGrid(scene, floor, { edge, grid }, names, table, sized, mo
       glowing = want ? Math.min(1, glowing + dtMs / T.swell) : Math.max(0, glowing - dtMs / T.swell);
       shape.scaling.setAll(1 + 0.35 * glowing);
     },
-  };
+  });
+  set(grid.across, grid.deep);
+  return api;
 }

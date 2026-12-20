@@ -4,6 +4,7 @@
 import fixture from './fixture.cjs';
 import { install as installBabylon } from './fake-babylon.mjs';
 import { install as installDom, fire } from './fake-dom.mjs';
+import { vehiclesOut } from './vehicles-out.mjs';
 
 export const { run, assert } = fixture;
 installBabylon();
@@ -54,7 +55,7 @@ export function newSave() {
   save.ship = { slots: save.ship.slots.map(x => (x?.who ? x : null)) };
   put(save.ship, lists, 'rock', 4);
   save.known = everyKind();
-  return save;
+  return vehiclesOut(save);
 }
 
 // The jeep and the hitched trailer driven into the ship's hold at his station, as he packs them to take them away (S343: only what is

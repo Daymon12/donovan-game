@@ -124,6 +124,7 @@ export function stationLifting({ game, s, scene = null }) {
   const where = (pt, thing) => {
     const own = s.dropAt?.(pt, thing); // (a place's own: hay into a pen's trough, a chicken into a pen, S314, S316)
     if (own) return own;
+    if (s.hasFloor?.(pt) === false) return null; // (nothing to stand on: out in space past the big ship's floor, S705)
     const circle = thing?.kind === 'crate-item' ? thing.node : s.inspection.at(pt);
     if (circle && bundle()) return null; // (a crate's circle takes one at a time)
     if (circle) return { kind: 'crate', move: () => {
@@ -145,6 +146,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (o.kind === 'loose') return setDown(o.at);
     if (o.kind === 'trailer-box') return loadTrailer(o.i);
     if (o.kind === 'backpack-ring') return intoBackpack(save, o.i);
+    if (o.kind === 'capsule') return s.pod.put(); // (back onto the pod)
     if (o.kind === 'crate-item' && o.source.trailer && save.hands?.who) return loadTrailer(o.source.index); // (a trailer's chicken, S418)
     if (o.kind === 'crate-item') {
       const ok = returnBoxItem(save, o.source, here);
@@ -170,6 +172,7 @@ export function stationLifting({ game, s, scene = null }) {
   let hot = null, floater = null; // (floater: a place's own floating thing, s.floaters: a pen's pail)
   const grid = scene ? createGrid(scene) : null;
   const hover = (at, dtMs) => {
+    s.pod?.hover(at);
     if (floater) return at && floater.over(at, dtMs); // (a place's own floating thing: a pen's pail, S314)
     s.floatOver?.(at, dtMs); // (what floats works the land under it: a seed bag plants, S313; null: let go)
     if (at && gather(save, here, at, T.gather)) { // (S262: it took in the logs or rocks it passed over)
@@ -224,6 +227,7 @@ export function stationLifting({ game, s, scene = null }) {
   }
   return {
     hover,
+    catches: pt => !!s.dropAt?.(pt, null)?.catches, // (a capsule over the pod, S706)
     weight: () => bundleWeight(save) ?? undefined, // (a bundle weighs what its pieces do, S262)
     // source: { kind: 'slot' | 'crate' | 'chicken', node }. What it gives says too how heavy it is for the Force (S249).
     lift(source) {
@@ -265,6 +269,9 @@ export function stationLifting({ game, s, scene = null }) {
       } else if (kind === 'backpack-ring') {
         origin = { kind, i: node.ring };
         ok = outOfBackpack(save, node.ring);
+      } else if (kind === 'capsule') { // (the one on the big ship's pod, S705: the board goes into it)
+        origin = { kind };
+        ok = !!s.pod?.take();
       } else if (kind === 'seed-spot') { // (a seed bag, free from the barn's spot, S312)
         origin = { kind: 'free' };
         ok = fromBarn(save, here, node.seed);

@@ -1,6 +1,7 @@
 // Tests the universe rules (src/core/rules.js, guardrail G10): every rule has a test here named after it, each test
 // shows the game doing what the rule says (and, for the loss rules, doing something else when the rule says so), and no
 // game file outside rules.js sets a rule itself. Uses core/new-save.js, core/save.js, core/home.js, core/trip.js, core/trailer.js and core/force.js.
+import { vehiclesOut } from './helpers/vehicles-out.mjs';
 import fs from 'node:fs';
 import path from 'node:path';
 import fixture from './helpers/fixture.cjs';
@@ -27,7 +28,7 @@ import { weaponOf, chooseWeapon } from '../src/core/docks.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
-const newSave = () => upgrade(brandNewSave());
+const newSave = () => vehiclesOut(upgrade(brandNewSave()));
 // What is left of a full Force bar after holding a thing of this weight for ms, a frame at a time.
 function holdsFor(weight, ms) {
   let bar = FULL;
