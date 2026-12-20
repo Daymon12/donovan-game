@@ -3,16 +3,19 @@
 // goes on till it has worked once, or finds nothing to work on. Digging takes the ground's top layer off, a square at a time (S707): of
 // the squares ahead of him within reach the highest first, then the nearest, so a push along the ground peels it layer by layer, down to
 // tan. Fencing lays a fence on the nearest edge between two layers ahead of him (S662), a log each; with no log he shakes;
-// a see-through fence shows where, and a push glides it anywhere over the land: let go or held still there, it is laid (fence-shadow.js,
-// S711); hold's push is how the finger pushes, { x, z } up to 1 long, or null. Pointing, he faces that way with his arm up, the device's beam on the spot.
-// createHandTools(scene, s, game, blaster) gives { hold, release, worked(), firing, target, tool, update(dtMs), dispose() }.
+// a see-through fence shows where (fence-shadow.js, S711). A finger that slides drags that fence anywhere over the land, and it snaps onto
+// the edge nearest it (fence-snap.js): held there a moment, or let go, the fence is laid; and from then on, till he lets go, each edge it
+// is moved along gets its fence at once. Pointing, he faces that way with his arm up, the device's beam on the spot.
+// createHandTools(scene, s, game, blaster) gives { hold(point, finger), release, worked(), firing, target, tool, spot, update(dtMs),
+// dispose() } (finger: createGunStick's, controls/stick.js).
 import { toolOf } from '../controls/areas.js';
 import { glow, modelRoot, place } from '../paint.js';
 import { LAYERS } from '../../core/ground.js';
 import { createFenceShadow } from './fence-shadow.js';
+import { nearestEdge } from './fence-snap.js';
 import { TUNING } from './tuning.js';
 
-const T = TUNING.handTools;
+const T = TUNING.handTools, F = TUNING.fenceShadow;
 const samples = Array.from({ length: Math.round((T.far - T.near) / T.step) + 1 }, (_, k) => T.near + k * T.step);
 
 export function createHandTools(scene, s, game, blaster) {
@@ -22,7 +25,8 @@ export function createHandTools(scene, s, game, blaster) {
   mark.visibility = 0.45;
   mark.setEnabled(false);
   const shadow = createFenceShadow(scene, s); // (where the next fence goes, S711)
-  let push = null, aim = null, wait = T.firstMs, target = null, was = null, did = 0, left = 0; // (did: worked since pressed; left: ms to go on after a tap)
+  let latest = null, over = false; // (latest: where it last worked; over: the fence is dragged onto one that stands there)
+  let finger = null, aim = null, wait = T.firstMs, target = null, was = null, did = 0, left = 0; // (did: worked since pressed; left: ms to go on after a tap)
   const ahead = () => {
     const p = player.position, d = Math.hypot(aim.x - p.x, aim.z - p.z) || 1;
     return samples.map(r => ({ x: p.x + (aim.x - p.x) / d * r, z: p.z + (aim.z - p.z) / d * r }));
@@ -39,9 +43,15 @@ export function createHandTools(scene, s, game, blaster) {
       return best && { ...s.ground.middle(best.i, best.j), key: `${best.key}:${best.layer}`, w: s.ground.size, d: s.ground.size, turn: 0 };
     },
     fence() {
-      for (const point of shadow.spot ? [shadow.spot] : ahead()) {
-        const edge = s.ground.edgeNear(point);
-        if (edge && s.fences.freeAt(edge)) return { ...edge, key: `${edge.x},${edge.z}`, w: s.ground.size };
+      const free = edge => (edge && s.fences.freeAt(edge) ? { ...edge, key: `${edge.x},${edge.z}`, w: s.ground.size } : null);
+      if (shadow.spot) {
+        const edge = nearestEdge(s.ground, shadow.spot, F.snap * s.ground.size), found = free(edge);
+        over = !!edge && !found;
+        return found;
+      }
+      for (const point of ahead()) {
+        const found = free(s.ground.edgeNear(point));
+        if (found) return found;
       }
       return null;
     },
@@ -50,34 +60,42 @@ export function createHandTools(scene, s, game, blaster) {
     dig: at => s.ground.brush(at),
     fence: at => s.fences.lay(at, player) && (s.cargo.refresh(), true), // (the log it cost is gone from where it lay)
   };
-  const work = () => {
+  const work = (at = target) => {
     const { tool } = api;
-    if (!WORK[tool]?.(target)) return;
+    if (!WORK[tool]?.(at)) return;
     did++;
+    latest = at;
+    shadow.rest();
     game.sound?.drum?.(tool === 'fence', 0.2);
     game.keep();
+  };
+  // Once one is laid, the edge he moves along gets its fence as he comes to it, if it lies on from the last one; not one that only
+  // crosses his way, nor one beside him as he leaves.
+  const along = (spot, way) => {
+    const edge = did && nearestEdge(s.ground, spot, F.snap * s.ground.size, way);
+    if (edge && s.fences.freeAt(edge) && (edge.x - latest.x) * way.x + (edge.z - latest.z) * way.z > 1) work(edge);
   };
   const still = () => {
     if (was !== null) Object.assign(player, { pointing: false, scanPoint: null });
     mark.setEnabled(false);
     shadow.hide();
-    [was, target, wait] = [null, null, T.firstMs];
+    [was, target, wait, over] = [null, null, T.firstMs, false];
   };
   const api = {
     get tool() { return toolOf(save); },
     get target() { return target; },
     get firing() { return this.tool === 'blaster' ? blaster.firing : !!aim; },
-    hold(point, pushed = null) {
+    hold(point, sliding = null) {
       if (!aim || left) [did, left] = [0, 0];
       aim = { x: point.x, z: point.z };
-      push = pushed;
+      finger = sliding;
       if (this.tool === 'blaster') blaster.hold(point);
       else blaster.release();
     },
     release(tapped = false) {
-      if (tapped && aim && !did) return void (left = T.tapMs);
+      if (tapped && aim && !did) return void ([left, wait] = [T.tapMs, Math.min(wait, T.tapWait)]);
       blaster.release();
-      if (shadow.spot && target && aim) work(); // (glided there: let go, it is laid, as the Force sets a thing down)
+      if (shadow.spot && target && aim && !did) work(); // (dragged there: let go, it is laid, as the Force sets a thing down)
       shadow.hide();
       [aim, left] = [null, 0];
     },
@@ -88,9 +106,10 @@ export function createHandTools(scene, s, game, blaster) {
       if (left && (did || (left -= dtMs) <= 0)) this.release();
       if (!aim || tool === 'blaster' || s.force?.active) return still();
       const p = player.position;
-      const fencing = tool === 'fence', gliding = fencing && shadow.glide(push, dtMs, aim, FIND.fence);
+      const fencing = tool === 'fence';
+      if (fencing) shadow.glide(finger, dtMs, aim, FIND.fence, along);
       target = s.ground ? FIND[tool]() : null;
-      const shown = fencing ? shadow.show(target, aim) : shadow.hide();
+      const shown = fencing ? shadow.show(target, aim, !target && over && did > 0) : shadow.hide();
       const at = target ?? shown ?? ahead()[0], y = s.ground?.heightAt(at.x, at.z) ?? p.y;
       Object.assign(player, { pointing: true, scanPoint: new BABYLON.Vector3(at.x, y + 1, at.z) });
       const facing = shadow.spot ?? aim;
@@ -101,8 +120,7 @@ export function createHandTools(scene, s, game, blaster) {
         mark.rotation.y = target.turn;
         mark.scaling.set(target.w * 0.96, 1, target.d);
       }
-      if (gliding) wait = T.ms.fence; // (nothing is laid on the way)
-      if (target?.key !== was) wait = Math.max(wait, was === null && !fencing ? T.firstMs : T.ms[tool]);
+      if (target?.key !== was) wait = fencing ? (left ? T.tapWait : T.ms.fence) : Math.max(wait, was === null ? T.firstMs : T.ms[tool]);
       was = target?.key ?? '';
       if ((wait -= dtMs) > 0 || !target) return;
       wait = T.ms[tool];

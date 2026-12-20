@@ -123,11 +123,13 @@ export const TUNING = Object.freeze({
   // A capsule's grass (turf.js, S707): how thick the tan under it all is, its layers' colours, and how much darker every other square is.
   turf: { base: 4, paint: { tan: '#c9a46b', brown: '#6b4a2b', green: '#7cb850' }, checker: 0.95 },
   // Digging and fencing with the device on his arm (hand-tools.js, S707, S708): how near and far ahead of him it reaches, a look every step;
-  // how long before the first, and between two of each (ms); tapMs: how long after a tap it may take to do its one.
-  handTools: { near: 22, far: 130, step: 9, firstMs: 180, tapMs: 900, ms: { dig: 260, fence: 420 } },
+  // how long before the first, and between two of each (ms); tapMs: how long after a tap it may take to do its one,
+  // and tapWait the longest it waits once tapped.
+  handTools: { near: 22, far: 130, step: 9, firstMs: 180, tapMs: 900, tapWait: 350, ms: { dig: 260, fence: 1000 } },
   // The shadow fence (fence-shadow.js, S711): how far ahead of him it stands with no edge in reach, how see-through it is, how
-  // fast a full push glides it (units a ms, as the Force's) and how far from him it may be while it is not over the land yet.
-  fenceShadow: { ahead: 60, see: 0.5, push: 0.3, off: 400 },
+  // fast the keys or a finger at the screen's edge glide it (units a ms, as the Force's), how far from him it may be while it is not over
+  // the land yet, and how near an edge it snaps onto it (in squares).
+  fenceShadow: { ahead: 60, see: 0.5, push: 0.3, off: 400, snap: 0.9 },
   // A map's land (S405, S410): its ground model drawn in chunks this many squares across (ground-mesh.js); a building fits where
   // its points' heights differ by at most flat (terrain.js); ground rising more than steep units per unit is a cliff he cannot
   // walk up (a cut's step rises 0.5 a unit at most); water stops him like a wall this high, which he jets over; water is fetched

@@ -92,14 +92,14 @@ run({
     point(w, 'fence', at, [0, -1], 120);
     assert.equal(station.fences.length, 0, 'grass all round: no edge');
     point(w, 'dig', at, [0, -1], 20);
-    point(w, 'fence', at, [0, -1], 40);
+    point(w, 'fence', at, [0, -1], 70);
     assert.equal(station.fences.length, 1);
     assert.equal(logs(), had - 1);
     const [f] = station.fences, node = site.fences.nodes()[0];
     assert.ok(Math.abs(f.len - site.ground.size) < 1e-6 && node.position.y > 10, 'as long as a square, standing on the ground');
     point(w, 'fence', at, [0, -1], 200);
     assert.equal(station.fences.length, 1, 'that edge has its fence');
-    point(w, 'fence', at, [1, 0], 40);
+    point(w, 'fence', at, [1, 0], 70);
     const laid = station.fences.length;
     assert.ok(laid === 2 && logs() === had - laid, 'the edge at his side');
     station.floor.loose = station.floor.loose.filter(c => c.item !== 'log');
@@ -110,7 +110,7 @@ run({
   async 'lifted off, the land, its holes and fences go into the capsule and the board is bare; back on, and after a reload, they are there'() {
     const w = await aboard(), { s, site, station, save } = w, at = spot(w);
     point(w, 'dig', at, [0, -1], 20);
-    point(w, 'fence', at, [0, -1], 40);
+    point(w, 'fence', at, [0, -1], 70);
     const cuts = { ...station.land.cuts }, fences = structuredClone(station.fences), again = await w.reload();
     assert.deepEqual([again.station.land.cuts, again.station.fences], [cuts, fences]);
     assert.equal(again.site.fences.nodes().length, 1);
