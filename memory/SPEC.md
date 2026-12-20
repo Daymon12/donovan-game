@@ -18,7 +18,7 @@ Numbers live in code (`src/core/rules.js`, each `tuning.js`); this page names th
 ## 2. Pillars (every part keeps these)
 
 1. **No instructions.** No pop-up text explaining things; you learn by looking and trying. Buttons only where approved (Launch, Land, the Force's choices, the hologram panel). A planet may show text as part of its play.
-2. **What is at home is never lost.** The small ship's cargo is at risk only by the rules (the ship explodes, quitting while away), never by a bug.
+2. **What is at home is never lost.** The small ship's cargo is at risk only by the rules, never by a bug.
 3. **Works offline** on the iPad home screen.
 4. **Tap things to make things happen**, the same way everywhere, on every device. A mouse click is a tap.
 5. **Back always works**, from anywhere, and never freezes.
@@ -284,85 +284,107 @@ Touching a thing makes it glow.
 *None of this is in the game. When a line is built, it moves up to sections 1 to 7. Where the owner changed their mind, only the latest word is here.*
 
 ### The whole game
-- It looks clean, stylised and pretty, not realistic, in the spirit of *Breath of the Wild*. The big ship, space and every planet share one colour palette and one amount of detail. Things still drawn by code (the barn, the pen, the zombies) become the owner's own Blender models over time.
+- It looks clean, stylised and pretty, not realistic, in the spirit of *Breath of the Wild*. The big ship, space and every planet are drawn in the same style with the same amount of detail; each planet has its own mood: its own colours, light and weather. Things still drawn by code (the barn, the pen, the zombies) become the owner's own Blender models over time.
+- **The goal is to explore and unlock:** he finds things, scans them and researches them, and that opens new places and new abilities.
+- He can research and further any species: for now chickens and zombies, either or both, his choice; more to discover comes later. The chickens are the underdog, so a hero will naturally save them, but nothing makes him.
+- The planet itself shows how it is going: seen from the ship, green spreads where he holds the zombies back, black patches show where they win, and white lights show the places he has opened. There is no score.
+- The game saves all the time, on a planet too: closed in the middle of a trip, it opens again where he stood, with everything he had.
+- Upgrades, for vehicles, the small ship and the board, are opened by research and paid for with logs and rocks.
+- Saves are cleared once, when capsules replace crates and storages. After that no update ever loses anything.
+- There is no money: logs and rocks, the only materials for now, pay for building (more kinds come later; a price not set yet gets a starting one when the thing is built, and the owner tunes it), and scanning and research open new things. Stars leave the game.
 - It leans on exploring: the way the land lies is part of the fun, not a flat floor behind the action.
 - Controls do what you expect without learning much.
-- The first goal is a friends release: the game plays over local wifi, and close friends play it and help find its limits.
+- The first goal is a friends release: about five close friends play it and help find its limits. They get a private web link, opened on an iPad, phone or computer and added to the home screen. From that link they can also play together on the same wifi: one hosts, the others join.
 
 ### The big ship
 - Its design is not final. The right side is empty for now: most likely a chicken pen, though anything can be built there.
 - The helipad on the roof gets bigger. The small ship can also land on the board.
 - The UTV and the hover bike cannot be used in space: driven off the edge of the ship, they and he are back where they park.
 - Nothing alive gets on or off the ship, or on or off the board, by itself: only the Force moves it across. A co-op player walks on and off, and a vehicle crosses because someone drives it.
-- Research happens here, from what he has scanned. It makes chickens smarter (they are easier to research than zombies) and earns new places. There are upgrades too.
+- **Research** is done by scanning. Each species has a short list of goals, shown on the ship as pictures (scan 5 kinds, see one lay an egg); a finished list opens the next ability, then come harder goals.
+- Researching chickens opens a new job or skill for all his chickens at each step. They are easier to research than zombies.
+- Researching zombies first makes him better at holding them back; later he can tame those he has caught in capsules, and they work for him.
 
 ### Capsules and the board
+- He builds in three ways, all the same building: on the board in a capsule set on the blue circle; on the board through an orb, which builds on the real land; and down on the planet in the area of a capsule he has opened there, with only his favourites to pick from.
 - Capsules are the only thing that stores anything: crates and the storage building leave the game.
 - There is **one kind of capsule**, and it holds anything from one chicken up to a whole place the size of the board: a barn with its pen, fences, crops, vehicles and chickens.
-- It works like a briefcase: opened, everything in it stands on the ground; closed, everything in its area goes with him.
+- It looks like a faceted dark blue and teal pill with glowing cyan seams, and an emblem on its front shows the main things in it: a wheel for vehicles, a globe when nothing stands out. The game picks it when the capsule is taken off the board; picking one himself may come later.
+- It works like a briefcase: opened, everything in it stands on the ground; closed, everything in its area goes with him. It does not choose: zombies and boils come along too.
 - Building is paid with logs and rocks, on the board too. All the capsules on the ship count as one total, so one capsule can be just materials; the ones lying in an open capsule's area count.
-- He starts with four empty capsules, kept in the right lower room. His garage is simply a capsule with his vehicles in it.
-- In the left room, the chair and the small stand in front of the build screen are replaced by one blue circle on the floor. A capsule set on it with the Force turns the board on and fills it with what it holds. Taken off, the board is off.
+- An opened capsule on the planet looks and works like the board on the ship: while he uses the Force its squares and the slots at its sides show, and the white hand sizes it.
+- What he leaves standing stays there for good, and the empty capsule can be picked up and used again. To take the things along, he closes it over them.
+- A zombie that reaches a closed capsule breaks it: what fits on the ground there comes out, and the rest is lost.
+- Logs and rocks go into a capsule by being put in the area of an open one with the Force; closing it takes them all along.
+- He starts with four empty capsules, kept in the right lower room. Finishing a set of research goals gives another one. His garage is simply a capsule with his vehicles in it.
+- In the left room, the chair and the small stand in front of the build screen are replaced by one blue circle on the floor. A capsule set on it with the Force turns the board on and fills it with what it holds. Taken off, the board is off, and the capsule can go into his backpack and back onto the circle later.
 - The build screen and the spot beside it are how things get onto the board: the screen sorts everything he has scanned, the one picked shows as a model on the spot, and the Force drags it onto the board.
 - The right thumbstick brings up a screen's interface. A tap zooms in on it, though it never fills the whole view; moving him leaves it.
 - On the board he builds a place by moving things on with the Force or driving them on. While he builds, everything stands still; pressed play, it comes alive: zombies and chickens move, turrets shoot, chickens harvest.
-- Opened on a planet, a capsule sets everything in it down at once. The ground must be cleared first, as big as what it lays down: trees, then grass, then dark brown dirt, down to tan.
+- Opened on a planet, a capsule sets everything in it down at once. Opening, it destroys everything wild in its area to make room, down to tan ground: trees, rocks, grass, zombies, boils. What cannot be destroyed, such as the stream, and his own buildings, vehicles, chickens and people show red, and it stays shut.
 - A capsule is a world in a jar, only as big as the board. It keeps going when it is put away: crops grow and chickens lay. What is in it cannot see him or the ship and cannot leave the board.
-- Slots down the sides of the board, in place of its letters, hold his favourites. A plus and a minus on its front border raise and lower the board.
-- Locked by a tap on the H square's name, the hand moves the whole board about, never into or behind the ship, and only a little way: about one ship's height up or down and one board's length out. A button on the G square's name switches the hand between moving the board and sizing it.
+- Slots down the sides of the board, in place of the squares' names there, hold two things. A **favourite** is dim: it can be built again and again, paid with logs and rocks. A **real thing** put away there, such as a fence, is fully lit: it is off the ground and cannot be used, and it costs nothing to put back. A slot can be empty, and a real thing can cover a favourite.
+- A plus and a minus on its front border raise and lower the board.
+- Two small signs sit on the front border beside the white hand: one locks it, the other switches it between sizing the board and moving it. Moving, the hand takes the whole board about, never into or behind the ship, and only a little way: about one ship's height up or down and one board's length out.
 
 ### Seeing the planet from the ship
-- A place on the planet is seen live through its **orb**, set on the blue circle like a capsule. The farm's orb is on the ship from the start. A lost orb means no more view of that place.
-- Orbs are earned by exploring, gathering material and reaching research goals (such as five animals and a plant). Each one earned lights another white light on the planet, with harder goals.
+- A place on the planet is seen live through its **orb**, set on the blue circle like a capsule. The farm's orb is on the ship from the start. Orbs are never lost: a place he has opened stays open.
+- The next orb is earned by finishing a set of research goals, such as scanning five animals and a plant. It appears on the ship and lights another white light on the planet: he can look at that place or fly there, and the next set of goals is harder.
 - The board shows only the square of land that fits on it, and the square can be moved. It is a camera in the sky: he sees what happens there but cannot touch, shoot or harm anything by hand.
 - **Beaming down:** what he drops on that square with the Force is really built there. A turret beamed down really shoots; a rocket from space really blows a place up.
 - **Beaming up:** only what is in a capsule.
 - Beaming is free for now, up and down.
 - **Just looking,** he is a ghost nobody notices. **Walking in the middle of the board,** he is a hologram on the planet: he can be seen, fly and beam things with his scanner, but harms nothing. A hit breaks the hologram, not him; he can go down again at once.
 - He himself is always on the ship while he uses the board.
-- A notice tells him when a place is in trouble. Left alone, it can be destroyed.
+- Chickens that are smart enough, left at a place, report to him when it is in trouble: the hologram panel on his arm tells him. On the ship he can open the board to see what is happening. Left alone, a place can be destroyed.
+- The infestation goes on at places he has left while he plays. With the game closed, everything waits.
 
 ### The small ship
 - It is the only way to go down in person, and it is free: what is loaded goes with him.
-- It carries 6 capsules and one vehicle, and nothing else: whatever goes aboard is in a capsule, except a vehicle that fits. A vehicle is driven in, or goes in a capsule too. People and chickens walk on as they do now.
-- On a planet it lands on a **helipad** he builds, and the dock goes. The farm starts with one where the dock is. There can be several, such as on the summit and in the meadow.
+- It carries 6 capsules and one vehicle, and nothing else: whatever goes aboard is in a capsule, except a vehicle that fits. A vehicle is driven in, or goes in a capsule too. Players walk on. Chickens ride in a capsule, or one in the UTV, on its gun or beside the driver.
+- On a planet it lands on a **helipad**, and the dock goes. The farm starts with one where the dock is. Anywhere else the helipad is part of a capsule opened there; a capsule without one builds one, or shows red wherever he tries to put it. Flying over a place, he opens the ship's slots and drags a capsule down onto the ground; then he can land on it. There can be several, such as on the summit and in the meadow.
 - A landing place is fenced and safe: no enemy gets in. What he wants to leave, he leaves in a capsule.
 - It can be changed and upgraded later; its weapons are the first of that.
-- Wrecked, it explodes: all its cargo is lost, and he wakes on the big ship with no cargo.
+- Wrecked, it explodes: its capsules and all in them are lost, and he wakes on the big ship. A plain new small ship stands on the helipad, free; the old one's upgrades are lost with it. If he has fewer than four capsules left, he gets empty ones up to four.
 
 ### Vehicles
-- The trailer is the tractor's. The UTV never tows, and rides in the small ship's hold by itself.
+- The tractor is for farm work: it digs, plants and cuts hay in wide strips, faster than by hand. The trailer is the tractor's, and carries chickens and loose logs and rocks. The UTV never tows, and rides in the small ship's hold by itself.
 - Every size comes from the person: each vehicle, ship and building is so many times his height, never made to fit a bay or a door.
 - With two people in the UTV, the first drives and the second has the gun, and nobody switches. When one gets out, the other can switch, and a newcomer takes the free place.
+- Getting off is the same on every vehicle: a tap on it. Holding a finger on it moves him to its other seat, if it has a free one.
 - He can get on the hover bike from its right side too.
 - Every vehicle gets a workshop: a view from above where it is changed and upgraded.
 
 ### Him
-- His tools are abilities of the device on his arm, not things he finds. Aimed at a tree he knows, it chops; a rock, it breaks; ripe hay, it cuts. Digging and laying fences work from it too. Each tool is formed from the device in the owner's own animations. The digging colour and the kind of fence are picked from rings round him.
+- His tools are abilities of the device on his arm, not things he finds. Aimed at a tree he knows, it chops; a rock, it breaks; ripe hay, it cuts. It digs too, square by square, anywhere on the land. Fences and gates are laid from it too, only on the edges where grass, brown dirt and tan meet. Each tool is formed from the device in the owner's own animations. The digging colour and the kind of fence are picked from rings round him.
+- The thumbstick alone moves him. A tap on a thing still uses it: he walks there by himself and gets in the UTV, or chops the tree; pushing the stick stops him. A tap on bare ground does nothing. Vehicles and ships are the same: the stick alone moves them.
 - His eyes open wide when he is surprised.
-- What he carries and what is in the ship is always on screen on a planet, as a small bar of pictures, and he can drop from it at any time. What he collects goes aboard when he boards; if it does not fit, he drops something first.
+- The capsules he carries and those in the ship are always on screen on a planet, as a small bar of pictures, and he can drop one from it at any time. The ones he carries go aboard when he boards; if they do not fit, he drops one first.
 
 ### Chickens and animals
-- A chicken ranks up by going to a planet with him and coming back alive. It can die: it blinks, then poof. New ones come only from chicken planet.
-- Jobs give abilities, such as opening gates, and more jobs come.
+- A chicken ranks up by going to a planet with him and coming back alive, in a capsule or in the UTV. It can die: it blinks, then poof. The first ones come from chicken planet; after that eggs hatch in any pen with food and water, also one in a capsule.
+- Jobs give abilities, such as opening gates; research opens more of them.
 - Chickens flee zombies and outrun them in the open, but a fence can corner them. They run to the pen; rank 5 and up run into the barn and lead the younger ones near them; with no fence, the young run into the trees. Military chickens do not flee.
-- A small screen with a chicken's head pops up in a corner to say how things stand on a planet.
-- A plague is eating chicken planet's land. He can teach the chickens to cope, or bring them to the big ship and let the plague have the planet; research finds out what it is.
+- The zombie infestation is eating chicken planet's land. He can teach the chickens to cope, or bring them to the big ship and let it have the planet.
 - Other animals come later, such as lambs.
 
 ### Zombies and damage
-- Zombies are an **infestation** that starts in random places and never goes away for good; he can only hold it back.
+- Zombies are chicken planet's **infestation**. It starts in random places and can never be destroyed, only held back: he can destroy every boil, but one always shows up again in the end.
 - It shows before it starts: trees turn black and collapse, then the grass round them turns to bare dirt, then purple boils come up. Zombies come out of the boils, and an opened boil is a pit.
-- Popping a closed boil spreads the infestation faster. Waiting until its zombies are out and then destroying it stops it, from the very first boil on.
+- Popping a closed boil spreads the infestation faster. Waiting until its zombies are out and then destroying it keeps it from spreading, from the very first boil on.
+- A capsule that covers the whole infested area when it opens destroys every boil there. If any infested land is left, a new boil is more likely right there.
+- The first version only shows how it happens, on the ship's board: healthy land, trees and ground dying, boils, zombies. When and where it strikes is settled later.
 - The biggest zombie rips trees out to make the area bigger. It hits 5 times as hard as a small one, and the medium boss 3 times.
-- Zombies chase and hit him when he comes near. If he dies he wakes on the big ship.
+- Zombies chase and hit him when he comes near. He can take about 10 hits from a small one, and heals slowly when left alone for a few seconds; his life shows on the device on his arm.
 - Enemies hurt everything: him, chickens, vehicles, buildings and the ship on the ground. What each can reach depends on its weapons; today's have only their hands.
-- Every vehicle has a life by its size, as buildings do. At none it blows up and nothing is left.
-- Dying costs him no cargo.
+- Every vehicle has a life by its size, as buildings do. At none it blows up and nothing is left; he builds another on the board, as with anything he has scanned.
+- A damaged building or vehicle is mended by holding the Force on it, for a few logs or rocks from his capsules.
+- If he dies he wakes on the big ship, and the small ship flies home by itself with what is on board. What he left standing on the planet stays there.
 - A turret is one of the buildings. With the UTV's gun and his blaster, that is all that fights zombies for now.
 - Later, a zombie that throws rocks can hit the ship in the air.
 
 ### Chicken planet
+- A lost farm can be won back: its buildings are gone and the land is bare, but he can land, beat the zombies and build again. A few wild chickens always survive in the trees.
 - Trees do not grow back by themselves; seeds for them come later. So does a factory.
 - The trail is tan with a green edge, the cliffs look like real rock in a stylised low-poly way, and bridges cross the gaps.
 - The summit is dirt that can be built on.
@@ -371,19 +393,19 @@ Touching a thing makes it glow.
 ### Space
 - A space layer, where the big ship flies between planets. Pinching out shows every planet, with no zoom or map button.
 - A tap on a planet takes the ship there: a light-speed jump, a quick fly-in, and the arrival follows with no pause.
-- Smashed asteroids leave rocks to collect by flying through them.
+- Smashed asteroids leave rocks to collect by flying through them: the same rocks he builds with.
 
 ### Playing together
-- On local wifi the PC hosts and the tablet joins; for now the two stay together. An online server may come later.
+- On the same wifi, one player hosts from the game link and the others join, up to four in all. The host's screen shows a short code of pictures or numbers, and a friend taps in the same one; that moment needs the internet, the play after it does not. An online server may come later.
 - A planet starts when the first player lands. Anyone after joins beside them, without a restart. There is no timer, and one can leave for the big ship while the other stays.
-- A player who dies watches until the other saves them. When the last one dies, the planet starts over.
+- A player who dies lies there as a blue hologram and watches until the other, aiming the Force at them for a few seconds, brings them back. When all are dead, all wake on the big ship and the planet stays just as it was.
 - The ship leaves once everyone aboard is ready.
 - A player on the planet shows on the ship's board, and the one on the ship shows there as a hologram. The one on the ship can ask to beam the other up, and it happens on a yes: their capsules come with them, and what they were driving stays. Nobody goes in a capsule.
 - A home can have several members, who share everything in it, and a member has to let you in. Someone who leaves goes back to their own home or makes a new one; with neither they have only their small ship and nowhere to save.
 - Every planet says whether two can play there. Where they cannot, it says so instead of breaking.
 
 ### New planets
-- Chicken planet is the only planet. Each new one is open from the big ship and continues where you left it.
+- Chicken planet is the only planet for now. Every other planet has its own story; the infestation is only chicken planet's. Each new one is open from the big ship and continues where you left it.
 - A planet is made by choosing what it has (zombies, a stream, a helipad), and gives back the chickens and things you bring.
 
 ## 9. Galaxies (for creators, later)
@@ -395,6 +417,8 @@ Touching a thing makes it glow.
 - The one standard every galaxy meets: your avatar can come in, play, and leave. Taking your cargo is a choice; where a galaxy does not, your ship and cargo wait safely outside.
 - Planets cost resources, and each galaxy has a most it can hold.
 - **Shared assets:** a planet's own assets exist only on that planet; once approved they move to the shared assets folder and work everywhere.
+- A galaxy opens for others only after the computer's checks pass and the owner says yes.
+- A parent makes a child's account: no real name, no chat, no photo.
 - The stock game never needs an account or the internet. Going online does: a *member* joins someone's home; a *creator* also gets a folder. A community's server could pay for itself through its users.
 
 ---
@@ -403,7 +427,7 @@ Touching a thing makes it glow.
 
 ## 10. How it is built
 
-- Build order (plan.yaml): home, the big ship (R6, now) → space and travel (R7) → planet kit (R8) → local co-op (R9) → galaxy kit and example galaxy (R15–R16) → friends release (R17).
+- Build order (plan.yaml): home, the big ship, with the garage capsule on the board and then the slots at its sides (R6, now) → chickens and their buildings on the board (R18) → the infestation on the board (R19) → capsules and the small ship on the planet (R8) → fighting the infestation there (R20) → research (R21) → playing together (R9) → friends release (R17) → space (R7) → galaxy kit and example galaxy (R15–R16).
 - Test first, then fix. Every bug gets a test that would have caught it.
 - Files: at most 800 lines, functions at most 60. No hint text, no `console.log`, no HTML strings.
 - For building maps in Blender: `rebuild.exportScene()` in the browser console saves the open place as a .glb at real scale (one unit is one metre). The farm saves as `chicken-planet.glb`. Cameras, lights and anything switched off are left out. Things drawn many times (trees, rocks, ground squares, the trail, cliffs) are baked into plain meshes, so any Blender shows them. An asset shelf stands on the farm's meadow in the file: one of every building, vehicle, hen colour and rank, zombie kind and cargo item, each named after its kind.
@@ -414,16 +438,12 @@ Touching a thing makes it glow.
 
 ## 11. Open questions for the owner
 
-- **Look:** may each planet have its own mood within the one palette?
-- **Space:** what are asteroid rocks for, and do asteroids give stars?
-- **Together:** how do you save a player who died?
-- **Galaxies:** does anyone review one before it opens? Who looks after a child's account? How do friends get the game, and how many?
-- Should every tap action also be a named command, so an AI helper, a test bot or voice could use it later? (Maybe later.)
-- Which places does the player play most, how long at a time, and alone or with others? (Parked.)
+- Exactly when and where the infestation strikes, and how much likelier a destroyed boil makes the next one there. (Parked by the owner until it can be seen on the board.)
+- Should every tap action also be a named command, so an AI helper, a test bot or voice could use it later? (Parked by the owner.)
 
 ## 12. Known tangles to straighten (before more features)
 
-1. Long press means something different on each vehicle (UTV: switch seats, tractor: get off, ship: rings). Getting off differs too: the tractor with a long press, the UTV with a tap. Should they match?
+1. Getting off differs: the tractor with a long press, the UTV and the hover bike with a tap. Section 8 makes it a tap on all of them.
 2. The tap router (`kit/site/taps.js`) checks hand-written lists of kinds; it should ask group standards.
 3. Lifting with the Force is wired building by building, though the groups already say buildings and vehicles lift.
 4. The player has no single state (on foot, carrying, driving, aboard, flying, climbing); flags are checked in many files.

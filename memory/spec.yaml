@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S640, Q12, G35 (ids are never reused).
+#   - Next ids: S705, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -23,7 +23,7 @@ pillars:
     text: "No instructions: no pop-up text explaining how to do things; the game is played by looking and trying. Buttons only where the owner approves them"
     status: agreed
   - id: P2
-    text: "What is at home is never lost: stars, ships, chickens, the farm and levels carry over from one version to the next. What the small ship carries is at risk only by the rules, never by a bug"
+    text: "What is at home is never lost: ships, chickens, the farm and levels carry over from one version to the next. What the small ship carries is at risk only by the rules, never by a bug"
     status: agreed
   - id: P3
     text: "Works offline on the iPad home screen"
@@ -61,6 +61,110 @@ modes:
 
 ideas:
 
+  # ===== WHOLE-GAME =====
+
+  - id: S640
+    said: "explore and unlock. you can research and further any species. for now chickens and zombies. You can choose to research zombies or chickens or both. Currently the underdog is the chicken though, naturally the hero of the story will save the chickens. There will be more things to disover of course"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+    note: "Asked what the player is mainly trying to do"
+
+  - id: S641
+    said: "No money at all (asked: what are stars for? Logs and rocks pay for building, scanning and research open new things, stars leave the game)"
+    date: 2026-12-19
+    area: whole-game
+    kind: remove
+    status: raw
+
+  - id: S644
+    said: "Scan to fill goals (asked: how does he research a species? Each has a short list of goals shown as pictures on the ship, such as scan 5 kinds, or see one lay an egg; finishing a list opens the next ability, then harder goals)"
+    date: 2026-12-19
+    area: whole-game
+    kind: feature
+    status: raw
+
+  - id: S648
+    said: "The planet itself (asked: how does the game show that things go well or badly? From the ship, green spreads where he holds the zombies back, black patches show where they win, white lights show the places he has opened)"
+    date: 2026-12-19
+    area: whole-game
+    kind: feature
+    status: raw
+
+  - id: S652
+    said: "No, everything waits (asked: with the game closed, does the infestation keep growing?)"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+
+  - id: S660
+    said: "Start fresh (asked: when crates, storages and trailer boxes leave the game, what happens to what old saves hold? Old saves are cleared and everyone starts a new game)"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+    note: "Goes against pillar P2, guardrail G2 and step R6's done_when, which keep old saves"
+
+  - id: S664
+    said: "One time only (asked: starting fresh clashes with never losing what is at home, which holds? Saves are cleared once, when the capsule game is ready; from then on no update ever loses anything)"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+
+  - id: S676
+    said: "He carries on where he was (asked: the game is closed in the middle of a trip, is the trip thrown away? No: the game saves all the time, on the planet too, and opening it again puts him back where he stood with everything he had)"
+    date: 2026-12-19
+    area: whole-game
+    kind: change
+    status: raw
+    note: "Changes guardrails G10 and G11 and the universe rules, which save only at home and throw a trip away on quitting"
+
+  - id: S677
+    said: "Research, then materials (asked: how does he get upgrades? Finishing research goals opens an upgrade, and logs and rocks pay for making it)"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+
+  - id: S680
+    said: "Yes, same style (asked: may each planet have its own mood? Its own colours, light and weather, drawn the same way with the same amount of detail)"
+    date: 2026-12-19
+    area: whole-game
+    kind: feel
+    status: raw
+
+  - id: S681
+    said: "A web link, about 5 (asked: how do friends get the first release? A private link, opened on an iPad, phone or computer and added to the home screen)"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+
+  - id: S698
+    said: "Claude picks, you tune (asked: how are prices not set yet chosen? Sensible starting prices in logs and rocks go in as each thing is built, and the owner changes them after playing)"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+
+  - id: S699
+    said: "chickens, and there building to fully show the chicken flow. then zombies on the board on the ship will be after that to show from zero infection to the ground to the boils to the zombie."
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+    note: "Asked what order to build in after the garage capsule and the favourites slots"
+
+  - id: S702
+    said: "Planet, then friends (asked: what comes after zombies on the board? Taking capsules down to the planet and fighting the infestation there, then research, then playing together, then the friends release; space travel and galaxies come after it)"
+    date: 2026-12-19
+    area: whole-game
+    kind: rule
+    status: raw
+
   # ===== BOARD =====
 
   - id: S630
@@ -85,10 +189,70 @@ ideas:
     kind: rule
     status: raw
 
+  - id: S642
+    said: "for now its just the boards ship. it will be on the land later"
+    date: 2026-12-19
+    area: board
+    kind: rule
+    status: raw
+    note: "Asked where the player builds: only on the big ship's board for now"
+
+  - id: S665
+    said: "the favorite is kinda dim but visible. if its a actual thing that was placed already its fully lit. so it does both. you can cover a favorite or place something there. like fences. you can drag it to a favorite slot and it doesnt have to cost anything to place again."
+    date: 2026-12-19
+    area: board
+    kind: feature
+    status: raw
+    note: "Asked what is in the slots at the sides of the board: favourites, things put away, or both"
+
+  - id: S697
+    said: "the very next thing i want to build is the capsole and how it interacts with the board. The first thing will be a garage. Then i want to start implementing the rest of the things. vehicles are available and it can show it being placed and taken off stored in the backpack then back onto it to make the board show the vehicles. Having it open and close the board. Then after that the facorites on the side of the board that will replace the current numbers."
+    date: 2026-12-19
+    area: board
+    kind: feature
+    status: raw
+    note: "Asked what to build first. Picture: mockups/capsule-garage-emblem.png (the garage capsule: a faceted dark blue and teal pill with cyan seams and an off-white wheel emblem on its front)"
+
+  - id: S700
+    said: "Beside the hand (asked: the slots take the place of the G and H names, so where do the hand's lock and its move or size button go? Two small signs on the front border next to the white hand)"
+    date: 2026-12-19
+    area: board
+    kind: change
+    status: raw
+
   # ===== PLANET-VIEW =====
 
   - id: S621
     said: "Free for now (asked: what does beaming cost, down and up?)"
+    date: 2026-12-19
+    area: planet-view
+    kind: rule
+    status: raw
+
+  - id: S645
+    said: "Research earns the orb (asked: how does he open a new place? Finishing a set of goals, such as scanning 5 animals and a plant, gives him the next orb on the ship; a new light comes on, and he can look at it or fly there)"
+    date: 2026-12-19
+    area: planet-view
+    kind: feature
+    status: raw
+
+  - id: S649
+    said: "the ui on your arm will notify you (the scanner ui that currently shows models and there research), when the chickens get smart enough. They will report to you if you leave them there. You can open the board to see what is happening if you are at the ship"
+    date: 2026-12-19
+    area: planet-view
+    kind: feature
+    status: raw
+    note: "Asked when the infestation grows. Replaces the small corner screen with a chicken's head"
+
+  - id: S653
+    said: "Yes, through the board (asked: does what he puts on the board through an orb really get built down there? With a capsule on the blue circle he builds in the capsule, with an orb on it he builds on the real land)"
+    date: 2026-12-19
+    area: planet-view
+    kind: rule
+    status: raw
+
+  - id: S688
+    said: "Orbs are never lost (asked: how does he lose an orb, and how does he get it back? They stay on the ship; a place he has opened stays open)"
     date: 2026-12-19
     area: planet-view
     kind: rule
@@ -103,6 +267,80 @@ ideas:
     kind: remove
     status: raw
 
+  - id: S656
+    said: "The capsules and all in them (asked: what is lost when the small ship explodes? Everything on board; he always gets empty capsules back up to four, so he is never stuck)"
+    date: 2026-12-19
+    area: small-ship
+    kind: rule
+    status: raw
+
+  - id: S668
+    said: "Ship comes home, rest stays (asked: he dies alone on the planet, what happens to what he left? The small ship flies home by itself with what is on board; what he left standing on the planet stays there, at the mercy of the zombies)"
+    date: 2026-12-19
+    area: small-ship
+    kind: rule
+    status: raw
+
+  - id: S678
+    said: "Beams one down first (asked: how does he land at a new place with no helipad? Its orb shows it on the board, he puts a helipad there from the ship, then flies down)"
+    date: 2026-12-19
+    area: small-ship
+    kind: rule
+    status: raw
+
+  - id: S684
+    said: "A free one is waiting (asked: the small ship explodes, how does he get another? A plain new one stands on the helipad when he wakes; only the capsules and the upgrades on the old one are lost)"
+    date: 2026-12-19
+    area: small-ship
+    kind: rule
+    status: raw
+
+  - id: S689
+    said: "A helipad needs to be on a capsole to be able to land. If the capsole doesnt have a helipad it will build one or it will be red wherever you try to put it."
+    date: 2026-12-19
+    area: small-ship
+    kind: rule
+    status: raw
+    note: "Asked how the first helipad gets onto a new, overgrown place"
+
+  - id: S693
+    said: "you can access your inventory while flying you drag from the ship slot down to the ground. Capsoles and vehicles and coop players are the only things that can enter the ship."
+    date: 2026-12-19
+    area: small-ship
+    kind: feature
+    status: raw
+    note: "Asked how the capsule with the helipad gets down to a new place"
+
+  # ===== VEHICLES =====
+
+  - id: S666
+    said: "Yes, stick only (asked: do vehicles and the small ship also move only with the thumbstick? Taps are only for using things)"
+    date: 2026-12-19
+    area: vehicles
+    kind: change
+    status: raw
+
+  - id: S672
+    said: "Build it on the board (asked: a vehicle blows up, how does he get another? He has scanned it, so it is on the build screen, paid with logs and rocks)"
+    date: 2026-12-19
+    area: vehicles
+    kind: rule
+    status: raw
+
+  - id: S673
+    said: "Yes, a tap gets off (asked: should getting off work the same on every vehicle? A tap on what he is riding gets him off; holding a finger on it moves him to its other seat, if it has one)"
+    date: 2026-12-19
+    area: vehicles
+    kind: change
+    status: raw
+
+  - id: S679
+    said: "Farm work (asked: what are the tractor and trailer for? The tractor digs, plants and cuts hay in wide strips, faster than by hand; the trailer carries chickens and loose logs and rocks)"
+    date: 2026-12-19
+    area: vehicles
+    kind: rule
+    status: raw
+
   # ===== PLAYER =====
 
   - id: S620
@@ -110,6 +348,43 @@ ideas:
     date: 2026-12-19
     area: player
     kind: feature
+    status: raw
+
+  - id: S657
+    said: "By hand with his arm (asked: how does he clear ground for a capsule? The device on his arm chops trees, breaks rocks and digs grass and brown dirt away square by square, anywhere on the land)"
+    date: 2026-12-19
+    area: player
+    kind: rule
+    status: raw
+
+  - id: S661
+    said: "so moving the guy is with the thumbstick. you can still tap things like the utv to enter it. Or a tree to use the force on"
+    date: 2026-12-19
+    area: player
+    kind: change
+    status: raw
+    note: "Asked: tap to walk, the stick, or both"
+
+  - id: S662
+    said: "fences can be placed on the edges of the grass, brown \"mud\" and tan. Not anywhere."
+    date: 2026-12-19
+    area: player
+    kind: rule
+    status: raw
+    note: "Asked where fences can be laid"
+
+  - id: S667
+    said: "He goes there and does it (asked: what does a tap on something far away do? He walks to it by himself and gets in or chops; pushing the stick stops him)"
+    date: 2026-12-19
+    area: player
+    kind: rule
+    status: raw
+
+  - id: S669
+    said: "About 10 small hits (asked: how much can he take? The medium boss takes 3 at once, the biggest 5; left alone a few seconds he slowly heals; his life shows on the device on his arm)"
+    date: 2026-12-19
+    area: player
+    kind: rule
     status: raw
 
   # ===== ITEMS =====
@@ -153,10 +428,128 @@ ideas:
     status: raw
     note: "Asked whether putting a barn on the board uses up logs and rocks: yes, from this total"
 
+  - id: S654
+    said: "you can build on land, you open up the capsule and do the same building that you have on the ship. accept you can only use the favorites that are on the side of the board."
+    date: 2026-12-19
+    area: items
+    kind: feature
+    status: raw
+    note: "Asked what he can do by hand on the planet. Replaces S642's 'on the land later'"
+
+  - id: S655
+    said: "Red squares, stays shut (asked: what if the ground is too small or not cleared? Its area shows green where it fits and red where something is in the way; it opens only when all of it is green)"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+
+  - id: S658
+    said: "Laid in an open capsule (asked: how do logs and rocks get into a capsule? He opens one on the ground and puts them in its area with the Force; closing it takes them all along)"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+
+  - id: S659
+    said: "Research earns them (asked: how does he get more than four capsules? Finishing a set of research goals gives a new one)"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+
+  - id: S663
+    said: "the way the board is on the ship is what is shown if he uses the force. The favorites can be empty, putting the object inside the area will go into the favorites spots, so you can move them out of the way. They wont show on the ground anymore, and cant be used. They are stored."
+    date: 2026-12-19
+    area: items
+    kind: feature
+    status: raw
+    note: "Asked how big an area an empty capsule opens on the planet"
+
+  - id: S674
+    said: "With the Force, for materials (asked: how are damaged things mended? He holds the Force on it and it mends, using a few logs or rocks from his capsules)"
+    date: 2026-12-19
+    area: items
+    kind: feature
+    status: raw
+
+  - id: S675
+    said: "there will be more types of materials but for now if it makes it easy lets just build the game with wood and rocks. Then we can tweak and add?"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+    note: "Asked what the rocks from smashed asteroids are for"
+
+  - id: S685
+    said: "Yes, empty (asked: he opens a capsule on the planet and leaves what was in it standing there, does he get the capsule back? He can pick it up and use it again; to take the things along he closes it over them)"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+
+  - id: S686
+    said: "It breaks and things spill out (asked: what happens when a zombie reaches a closed capsule? What fits on the ground there comes out and stands at the mercy of the zombies; the rest is lost)"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+
+  - id: S690
+    said: "when a capsole opens it destroys everything to make room for it. accept for things that can be destroyed like streams."
+    date: 2026-12-19
+    area: items
+    kind: change
+    status: raw
+    note: "Read as: except things that can't be destroyed. Replaces clearing the ground first (S626, S655, part of S657)"
+
+  - id: S691
+    said: "yeah they come. the capsole pulls eveyrthing in its capsole. it doesnt choose if its ok or not."
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+    note: "Asked what happens to zombies and boils in the area when he closes a capsule"
+
+  - id: S694
+    said: "Only wild things (asked: does an opening capsule destroy his own things too? Trees, rocks, grass, zombies and boils are destroyed; his own buildings, vehicles, chickens and people show red, and it will not open there)"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+
+  - id: S701
+    said: "a sounds good accept picking one himself. that might come later."
+    date: 2026-12-19
+    area: items
+    kind: feature
+    status: raw
+    note: "Asked how a capsule gets its emblem. Option a: the game picks it from the main things inside, a wheel for vehicles, a globe when there is no clear winner, and it changes only when the capsule is taken off the board"
+
   # ===== CHICKENS =====
 
   - id: S629
     said: "Surviving a trip (asked: how does a chicken rank up? It goes to a planet with you and comes back alive)"
+    date: 2026-12-19
+    area: chickens
+    kind: rule
+    status: raw
+
+  - id: S646
+    said: "New jobs and smarter (asked: what does researching chickens give? Each step opens a new job or skill for all his chickens, such as opening gates, hiding in time, building or fighting)"
+    date: 2026-12-19
+    area: chickens
+    kind: feature
+    status: raw
+
+  - id: S650
+    said: "Any pen, even in capsules (asked: where can new chickens come from? Wherever a pen has food and water, eggs hatch; the first ones come from chicken planet)"
+    date: 2026-12-19
+    area: chickens
+    kind: rule
+    status: raw
+
+  - id: S687
+    said: "In capsules, plus the UTV (asked: how do chickens travel in the small ship? In a capsule, or one in the UTV, on its gun or beside the driver; both count as a trip for ranking up)"
     date: 2026-12-19
     area: chickens
     kind: rule
@@ -208,6 +601,60 @@ ideas:
     kind: rule
     status: raw
 
+  - id: S643
+    said: "Same thing (asked: is the plague eating chicken planet's land the same as the zombie infestation? One danger, and research teaches him to hold it back)"
+    date: 2026-12-19
+    area: zombies
+    kind: rule
+    status: raw
+
+  - id: S647
+    said: "Fight and tame (asked: what does researching zombies give? First he holds them back better; later he can capture them in capsules and make zombies that work for him)"
+    date: 2026-12-19
+    area: zombies
+    kind: feature
+    status: raw
+
+  - id: S703
+    said: "if the capsole can take up the full area of the zombie infestation yes it would destroy it. but if there is any land it is more likely that a boil will happen right there. Destroying a boil no matter how makes that area where the infection random will happen. We can determine this later. for now we are just showing how it happens not when and how"
+    date: 2026-12-19
+    area: zombies
+    kind: rule
+    status: raw
+    note: "Asked whether a capsule opened on closed boils wipes them out or spreads them"
+
+  - id: S704
+    said: "a infection cant be destroyed it can only be mitigated. You can destroy every boil, but one will always show eventually. This rule is only for chicken planet. and this is the only planet for now. Other planets have there own story."
+    date: 2026-12-19
+    area: zombies
+    kind: rule
+    status: raw
+
+  # ===== FARM =====
+
+  - id: S651
+    said: "He can win it back (asked: what if the infestation takes the whole farm? The buildings are gone and the land is bare, but he can land, beat the zombies and build again; a few wild chickens always survive in the trees)"
+    date: 2026-12-19
+    area: farm
+    kind: rule
+    status: raw
+
+  # ===== GALAXIES =====
+
+  - id: S682
+    said: "You approve each one (asked: does anyone check a galaxy before children can fly to it? The computer checks it is safe and works, then the owner says yes)"
+    date: 2026-12-19
+    area: galaxies
+    kind: rule
+    status: raw
+
+  - id: S683
+    said: "A parent (asked: who looks after a child's account? A parent makes it and adds the child, with no real name, no chat and no photo; playing at home never needs one)"
+    date: 2026-12-19
+    area: galaxies
+    kind: rule
+    status: raw
+
   # ===== COOP =====
 
   - id: S637
@@ -224,6 +671,42 @@ ideas:
     kind: rule
     status: raw
 
+  - id: S670
+    said: "Hold him with the Force (asked: how does one player save the other? The friend lies there as a blue hologram, and the other aims the Force at them for a few seconds)"
+    date: 2026-12-19
+    area: coop
+    kind: feature
+    status: raw
+
+  - id: S671
+    said: "Both wake on the ship (asked: both die, does the planet start over? No, it stays just as it was, the same as dying alone)"
+    date: 2026-12-19
+    area: coop
+    kind: rule
+    status: raw
+
+  - id: S692
+    said: "i want to make it so the game link makes it so they can play locally one as the host and the others can join."
+    date: 2026-12-19
+    area: coop
+    kind: change
+    status: raw
+    note: "Asked whether the first friends release includes playing together. Replaces the PC as the only host"
+
+  - id: S695
+    said: "Up to 4 (asked: how many players can be in one game together?)"
+    date: 2026-12-19
+    area: coop
+    kind: rule
+    status: raw
+
+  - id: S696
+    said: "A short code (asked: how does a friend join the host? The host's screen shows a few pictures or numbers and the friend taps in the same; a tiny online helper connects them, so joining needs internet for a moment, then play stays on the wifi)"
+    date: 2026-12-19
+    area: coop
+    kind: feature
+    status: raw
+
   # ===== MODELS =====
 
   - id: S635
@@ -234,25 +717,6 @@ ideas:
     status: raw
 
 questions:
-  - id: Q2
-    ask: "Which modes does the player play most, which do they skip, and why do you think?"
-    area: whole-game
-    status: parked
-    why: "owner will decide later (2026-12-02)"
-  - id: Q3
-    ask: "In each mode, what is the one thing the player would be upset to lose? (fills each mode's keep)"
-    area: whole-game
-    status: parked
-    why: "owner will decide later (2026-12-02)"
-  - id: Q8
-    ask: "Should the game keep its present look, or is this the time for a new look? (being discussed: the art style, not only better graphics)"
-    area: whole-game
-    status: open
-  - id: Q9
-    ask: "How long does the player play at a time, and do they play alone? (sets saving, checkpoints, and anything online)"
-    area: whole-game
-    status: parked
-    why: "owner will decide later (2026-12-02)"
   - id: Q10
     ask: "Agents and voice (S353-S359): should every action a tap can do also be a named command (do('enter','jeep')), as a group standard, so an AI, a test bot or a voice parser can use it later without a rewrite?"
     area: whole-game
@@ -267,7 +731,7 @@ guardrails:
     status: built
     built_by: tools/areas.json owners (gate rule owner)
   - id: G2
-    rule: "Every save version has an upgrade test, and a save already on the device keeps loading with all it holds"
+    rule: "Every save version has an upgrade test, and a save already on the device keeps loading with all it holds; the one exception is the single clearing when capsules replace crates and storages (owner 2026-12-19)"
     why: "nothing the player earned is lost"
     from: P2
     status: built
@@ -319,7 +783,7 @@ guardrails:
     built_by: core/rules.js (the loss rules now drive core/trip.js); tests/core-rules.tests.mjs has a test named after every rule, refuses a rule with no test, and fails if game code sets a rule itself (R6). Planet costs and the max per galaxy join the file with the galaxy kit (R15, G12)
   - id: G11
     rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save; a ship explosion empties the ship's slots; dying on a planet changes nothing. Tests: quit mid-trip and reload gives the pre-trip save; explode and the slots are recorded lost; die on a planet and the cargo is untouched"
-    why: "save only at home; quitting away or exploding costs exactly what the rules say, no more and no less"
+    why: "save only at home; quitting away or exploding costs exactly what the rules say, no more and no less. Decided 2026-12-19, not built: the game saves all the time, so quitting away loses nothing; the rule and its tests change when that is built"
     from: S21, S22, S36, S37, P2
     status: built
     built_by: src/core/trip.js and save.js; tests: gains reach the save only at home, quitting away, exploding, dying on a planet, no saving away (R3)
@@ -352,7 +816,7 @@ guardrails:
     status: built
     built_by: tools/areas.json owner rule 'on-screen text'; src/core/ui.js has no hint helper (R2)
   - id: G17
-    rule: "Planet session contract: the planet kit runs joining and dying, not each planet. Test with two fake players on every co-op planet: the second lands mid-play and appears beside the first; one dies and watches until revived; the last dies and the planet restarts; cargo is untouched throughout"
+    rule: "Planet session contract: the planet kit runs joining and dying, not each planet. Test with two fake players on every co-op planet: the second lands mid-play and appears beside the first; one dies and watches until revived; the last dies, all wake on the big ship and the planet stays as it was; cargo is untouched throughout"
     why: "every planet plays together the same way"
     from: S58, S59, S37
     status: proposed

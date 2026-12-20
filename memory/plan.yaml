@@ -2,7 +2,7 @@
 # What the game IS lives in SPEC.md; ideas not built yet wait in spec.yaml. Game facts never go in decisions, only how we work.
 # Shape: top-level "key: value"; lists as "  - item" or "  - key: value" maps continued with "    key: value".
 # Quote a list item that starts with "word:" so it stays text. Steps: one doing at a time; done needs an audited: line.
-goal: "Space Chickens, for children 6 to 14. A friends release: the stock game built on a shared core (the big ship and chicken planet first, then space and local co-op), plus the galaxy kit so a friend can build a galaxy; local wifi now, an online server later"
+goal: "Space Chickens, for children 6 to 14. A friends release: the big ship, its board and capsules, chicken planet, the infestation, research and playing together on the same wifi, from one web link; then space and the galaxy kit so a friend can build a galaxy; an online server later"
 status: active
 decisions:
   - "The game runs, checks and ships from its own folder, wherever that folder is (owner 2026-12-03)"
@@ -16,13 +16,57 @@ decisions:
   - "Zombies pause at where they are; chickens come next on chicken planet: the barn, the pen and the chickens' life (owner 2026-12-04)"
   - "The game stands on its own: no code, save, tool or plan step points at another game; levels are built new from the ideas in the spec (owner 2026-12-16)"
   - "The whole game is the repository's main folder; Blender files live in blender/, out of Git unless added by name (owner 2026-12-16)"
+  - "Build order: the garage capsule and the board, the slots at its sides, chickens and their buildings, the infestation shown on the board; then the planet, research, playing together and the friends release; space and galaxies after it (owner 2026-12-19)"
+  - "Saves are cleared once, when capsules replace crates and storages; after that no update loses anything (owner 2026-12-19)"
 steps:
   - id: R6
     area: station
     title: "Home is the big ship in orbit: walk its decks, the Force and scanner, the projector board and its capsules, the UTV and hover bike, the small ship on the helipad to chicken planet and back, chickens in the farm's pen; the station room, lab, docks and tools leave the game"
     status: doing
     guards: G8, G10, G29, G30, G31, G33
-    done_when: "the owner and the player play it on the iPad: the game opens straight into the big ship with no title and no hint text, loading the save (core/save.js) at start-up; the small ship takes him to chicken planet and back with the game saved at home; an old save loads with nothing of the station lost (its chickens and storages); the guards above are built"
+    done_when: "the owner and the player play it on the iPad: the game opens straight into the big ship with no title and no hint text, loading the save (core/save.js) at start-up; the small ship takes him to chicken planet and back with the game saved at home; a capsule set on the blue circle opens the board with the garage's vehicles on it, goes into the backpack and back, and the board closes and opens with it; favourites and things put away sit in the slots at the board's sides; the guards above are built"
+  - id: R18
+    area: station
+    title: "Chickens and their buildings on the board: barn, pen, school and military built there with logs and rocks, and the whole life of a chicken shown"
+    status: todo
+    guards: none
+    done_when: "the owner sees a chick hatch, go to school, get a job and do it, all on the ship's board"
+  - id: R19
+    area: station
+    title: "The infestation on the board: from healthy land to dying trees and bare ground, to boils, to zombies"
+    status: todo
+    guards: none
+    done_when: "the owner watches all of it happen on the ship's board"
+  - id: R8
+    area: kit
+    title: "Planet kit: capsules opened and closed on the land, the small ship landing on a helipad inside one, safe pad, joining and reviving, crew and cargo in and out, co-op declared, the inventory bar"
+    status: todo
+    guards: G7, G15, G17, G18, G28, G34
+    done_when: "a test planet built only with the kit passes G7, G15, G17 and G18"
+  - id: R20
+    area: farm
+    title: "The infestation on chicken planet: zombies attack him, chickens, vehicles and buildings; mending, dying and winning land back"
+    status: todo
+    guards: none
+    done_when: "he can lose the farm and win it back, and wakes on the big ship when he dies"
+  - id: R21
+    area: whole-game
+    title: "Research: goals per species shown as pictures on the ship, new jobs and skills for chickens, holding zombies back, the next orb, capsules and upgrades"
+    status: todo
+    guards: none
+    done_when: "finishing a set of goals by scanning opens the next ability and the next place"
+  - id: R9
+    area: core
+    title: "One connection layer and playing together on the same wifi: net.js with the local plug and a fake plug; one hosts from the game link, up to three join with a short code"
+    status: todo
+    guards: G23
+    done_when: "G23 passes; the owner and the player, each on their own device, join by code from the game link and play on the big ship and chicken planet together"
+  - id: R17
+    area: whole-game
+    title: "Friends release: the rebuild becomes the game at the root, deployed, friends invited"
+    status: todo
+    guards: none
+    done_when: "the owner says yes after the player plays it on the iPad; the first friends are in"
   - id: R7
     area: space
     title: "Space and travel: your galaxy, pinch zoom, tap a planet to warp with light speed, rocks to collect, slots under the ship, explosions lose cargo, ship builder, universe view"
@@ -30,18 +74,6 @@ steps:
     guards: none
     done_when: "Launch from the station reaches space and a planet warp lands on a test planet; explosion and quitting follow the trip rules in tests"
     first_slice: "S344–S346: overhead flight between the station and Chicken Planet, cockpit Launch, a destination readout and Land, built dock pins, and one inventory trip until touchdown at home."
-  - id: R8
-    area: kit
-    title: "Planet kit: safe pad, joining and reviving, crew and cargo in and out, co-op declared, the inventory bar"
-    status: todo
-    guards: G7, G15, G17, G18, G28, G34
-    done_when: "a test planet built only with the kit passes G7, G15, G17 and G18"
-  - id: R9
-    area: core
-    title: "One connection layer and local co-op: net.js with the local wifi plug and a fake plug, the PC hosts and the tablet joins, the guest's ship at the dock, Ready and Launch together"
-    status: todo
-    guards: G23
-    done_when: "G23 passes; the owner on the PC and the player on the tablet launch together from the station"
   - id: R15
     area: universe
     title: "Galaxy kit: the starter galaxy folder with the funnel, the sandbox frame, the stock line contract, members in place of owner.txt, the avatar test, and the written definition of a galaxy"
@@ -54,12 +86,6 @@ steps:
     status: todo
     guards: none
     done_when: "it is visited from the station alone and together, and it needed no change outside its folder"
-  - id: R17
-    area: whole-game
-    title: "Friends release: the rebuild becomes the game at the root, deployed, friends invited"
-    status: todo
-    guards: none
-    done_when: "the owner says yes after the player plays it on the iPad; the first friends are in"
 lessons:
   - "When a place leaves the game, list what only it led to before it goes: the station took the controls and the update doors with it, and nothing failed (R6, B77, test: the controls and update doors at the back of the left room)"
   - "Look at a new thing in the real game from the camera it is seen with: two doors passed their tests on a wall the camera never sees (R6, B77)"
