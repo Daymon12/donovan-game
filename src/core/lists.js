@@ -1,4 +1,4 @@
-// The lists the game reads (guardrail G8): items you can carry, vehicles, skins and station rooms. Adding a new one is
+// The lists the game reads (guardrail G8): items you can carry, vehicles and skins. Adding a new one is
 // adding an entry, never changing the code that shows or uses them. The stock entries are here; galaxies and later
 // steps add their own with add(). Every entry is checked when it is added, so a bad one fails at once, not in play.
 
@@ -6,7 +6,6 @@ const SHAPES = {
   items: { icon: 'string', stack: 'number', deletable: 'boolean' },
   vehicles: { icon: 'string', kind: 'string' },
   skins: { icon: 'string', jacket: 'string' },
-  rooms: { icon: 'string' },
 };
 
 function checked(listName, id, entry) {
@@ -46,20 +45,12 @@ export function stockLists() {
     .add('items', 'log', { icon: '🪵', stack: 5, deletable: true }) // (a chopped tree's, S222)
     .add('items', 'seed-bag', { icon: '🌱', stack: 5, deletable: true }) // (chicken hay seeds, free from the barn, S312, S313)
     .add('items', 'hay', { icon: '🌾', stack: 5, deletable: true }) // (a bundle of cut hay, for the pen's trough, S314)
-    .add('items', 'axe', { icon: '🪓', stack: 1, deletable: false, tool: true }) // (his tools: one of each, S237)
-    .add('items', 'shovel', { icon: '🪏', stack: 1, deletable: false, tool: true })
-    .add('items', 'pickaxe', { icon: '⛏️', stack: 1, deletable: false, tool: true })
     .add('items', 'capsule', { icon: '💊', stack: 1, deletable: false }) // (a scanned thing held in a pill, core/capsule.js, S441)
-    .add('items', 'fence-tool', { icon: '🚧', stack: 1, deletable: false, tool: true }) // (lays fences, S248)
     .add('items', 'chicken', { icon: '🐔', stack: 1, deletable: false })
     .add('vehicles', 'ship', { icon: '🚀', kind: 'space' })
     .add('vehicles', 'jeep', { icon: '🚙', kind: 'ground' })
     .add('vehicles', 'tractor', { icon: '🚜', kind: 'ground' })
     .add('vehicles', 'cruiser', { icon: '🏍️', kind: 'ground' })
     .add('skins', 'classic', { icon: '🧑', jacket: '#2ec4ff' })
-    .add('skins', 'orange', { icon: '🧑', jacket: '#ff7a45' })   // player two's jacket
-    .add('rooms', 'pen', { icon: '🐔' })
-    .add('rooms', 'changing-room', { icon: '👕' })
-    .add('rooms', 'dock', { icon: '🛸' }) // (no floor spots: things are kept in storages, S250)
-    .add('rooms', 'lab', { icon: '🧪' }); // (beside the station, through its right wall, S454)
+    .add('skins', 'orange', { icon: '🧑', jacket: '#ff7a45' }); // (player two's jacket)
 }

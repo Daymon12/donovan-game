@@ -11,7 +11,6 @@ export function stationSignals(scene) {
     ...Object.fromEntries(membersOf('enemy').map(kind => [kind, model])), // (every enemy: tapped from the ship, S295)
     'ship-ring': lightPad,
     'ship-weapon': lightPad,
-    'ship-blueprint': lightPad,
     'ship-thruster': lightPad,
     'ship-empty-slot': lightPad,
     'ship-socket': model, // (S302: the weapon sockets; S304: a jet's socket)
@@ -26,8 +25,6 @@ export function stationSignals(scene) {
     crate: model,
     'loose-item': model,
     'crate-item': lightPad,
-    'changing-room': model,
-    dock: model,
     jeep: model,
     trailer: model,
     tractor: model,
@@ -35,17 +32,14 @@ export function stationSignals(scene) {
     tree: () => {}, // (the forest is one mesh: nothing to light)
     rock: () => {}, // (and so are the rocks)
     storage: model,
-    workbench: model,
-    blueprint: lightPad,
-    'bench-tool': model,
+    'seed-spot': lightPad,
     'backpack-ring': lightPad,
     'trailer-box': model,
     'parking-pad': model,
     target: model,
-    scaffold: model,
     cockpit: model,
     ladder: model,
-    pen: (node, level) => lightModel(scene, node, level, { skip: node.pad }), // (the pen's floor keeps its own colour)
+    pen: model,
     slot: lightPad,
   };
 }

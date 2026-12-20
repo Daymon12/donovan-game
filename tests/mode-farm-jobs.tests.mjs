@@ -49,7 +49,7 @@ run({
     const pads = s.farmyard.jobs.choices();
     assert.deepEqual(pads.map(p => p.job), ['military', 'farmer']);
     assert.ok(pads.every(p => p.position.z < BARN.z - 45), 'in front of the barn door');
-    assert.equal(s.workbench.models().length, 0, 'the barn’s spots stay shut');
+    assert.equal(s.seedSpots.open, false, 'the barn’s seed spots stay shut');
     touch(w, 'tap', pads[1], pads[1].position, 10);
     assert.equal(hen(s).farmer, true);
     assert.equal(hen(s).soldier, false);

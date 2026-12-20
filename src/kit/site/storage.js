@@ -1,7 +1,7 @@
 // Storages on a landing site (S230): a wooden building that works like a crate. Tap it with something in his hands and he walks
 // over and puts it in; tap it with empty hands and it opens onto its white circles (inspection.js), double a crate's spots, where
-// a double tap takes a thing back out. A log let go on it with the Force goes in too (lift.js). Built at the dock's workbench
-// (workbench.js); where they stand is the place's own (core/storage.js) and they never travel. A storage is in the buildings group
+// a double tap takes a thing back out. A log let go on it with the Force goes in too (lift.js).
+// Where they stand is the place's own (core/storage.js) and they never travel. A storage is in the buildings group
 // (core/groups.js, S265): the Force lifts it, turns it and sets it down on clear ground, only on dirt (S298) (lift(), place(), settle(), asked by lift.js).
 // makeStorage(scene) is the model, createStorages(scene, s, game) draws the place's storages from the save.
 import { modelRoot, place } from '../paint.js';
@@ -12,7 +12,7 @@ import { TUNING } from './tuning.js';
 const T = TUNING.storage;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// A low wooden shed with a lid; open, the lid stands up at its back. grey: the workbench's model before it can be afforded.
+// A low wooden shed with a lid; open, the lid stands up at its back. grey: a model before it can be afforded.
 export function makeStorage(scene, { grey = false } = {}) {
   const node = modelRoot('storage', scene), M = BABYLON.MeshBuilder;
   const wood = node.material(grey ? '#8a8a8a' : '#a8743a'), band = node.material(grey ? '#5e5e5e' : '#6b4520');

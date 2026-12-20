@@ -1,7 +1,7 @@
 // Tests the jeep's chicken following him on foot (src/kit/site/follower.js, S186) from a new save: near the jeep it stays in
-// its seat beside the wheel (never on the gun, S602); once he walks off it hops down and follows a little way behind; back at the
+// its place on the gun (S618); once he walks off it hops down and follows a little way behind; back at the
 // jeep it hops in again, and if he gets in while it follows it hops in with him. The flocks are in src/kit/site/flock.js and src/kit/site/jeep-flock.js.
-import { run, assert, TUNING, enter, newSave, home } from './helpers/station-world.mjs';
+import { run, assert, TUNING, enter, newSave, home } from './helpers/site-world.mjs';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
@@ -23,7 +23,7 @@ run({
     assert.equal(own(save).at, 'jeep');
     steps(place, 200);
     assert.ok(far(s.player.position, s.jeepKit.jeep.position) > TUNING.follow.leave, 'he starts away from the jeep');
-    assert.equal(s.jeepKit.jeep.henSeat, 'passenger', 'and it waits in its seat');
+    assert.equal(s.jeepKit.jeep.henSeat, 'gunner', 'and it waits in its seat');
   },
   'young hens chase their own rank-five leader while the Force moves it': () => {
     const save = newSave(), station = home.homeOf(save);
@@ -45,10 +45,10 @@ run({
   },
   'near the jeep it stays in its seat; when he walks off it hops down and follows him a little way behind (S186)': () => {
     const world = outBesideJeep(), { s, place, kit, jeep, save } = world;
-    assert.equal(jeep.henSeat, 'passenger', 'out beside the jeep: the chicken stays in');
+    assert.equal(jeep.henSeat, 'gunner', 'out beside the jeep: the chicken stays in');
     assert.equal(s.followers.has('jeep'), false);
     steps(place, 100);
-    assert.equal(jeep.henSeat, 'passenger', 'still there while he stays close');
+    assert.equal(jeep.henSeat, 'gunner', 'still there while he stays close');
     const { x, z } = jeep.position;
     walkTo(world, x - 350, z - 200);
     assert.equal(jeep.henSeat, null, 'he walked off: it is out');
@@ -86,20 +86,19 @@ run({
     assert.ok(far(s.player.position, jeep.position) < TUNING.follow.back, 'he is back by the jeep');
     steps(place, 300);
     assert.equal(s.followers.has('jeep'), false, 'it is not following any more');
-    assert.equal(jeep.henSeat, 'passenger', 'it is back in its seat');
+    assert.equal(jeep.henSeat, 'gunner', 'it is back in its seat');
   },
-  'he gets in while it follows: it hops in with him, beside him and never on the gun (S186, S602)': () => {
+  'he gets in while it follows: it hops in with him, onto the gun (S186, S618)': () => {
     const world = outBesideJeep(), { s, kit, jeep, tap } = world, { x, z } = jeep.position;
     walkTo(world, x - 350, z - 200);
     assert.equal(s.followers.has('jeep'), true);
     tap(jeep);
     assert.equal(kit.driving, true, 'he is in');
     assert.equal(s.followers.has('jeep'), false);
-    assert.equal(jeep.henSeat, 'passenger', 'the chicken sits beside him');
-    assert.equal(kit.seats.rider('gunner'), null, 'nobody on the gun');
-    assert.equal(kit.gun.firing, false, 'which never fires by itself');
+    assert.equal(jeep.henSeat, 'gunner', 'the chicken is on the gun');
+    assert.equal(kit.gun.firing, false, 'with no enemy near it holds fire');
   },
-  'two rank-five chickens with the driver: one sits beside him, the other rides in the trailer, and a second player takes the gun': () => {
+  'two rank-five chickens with the driver: the military one has the gun, the other sits beside him; a second player takes the gun': () => {
     const save = newSave(), station = home.homeOf(save), parked = enter(save).s.jeepKit.jeep.position;
     const roam = { station: station.id, x: parked.x - 95, z: parked.z };
     save.chickens.push({ id: 'ace', xp: 18, at: 'station', roam });
@@ -110,13 +109,13 @@ run({
     assert.ok(s.trailer.hitch());
     s.followers.node('ace').position.set(spot.x - 80, 0, spot.z + 85);
     steps(place, 3);
-    assert.equal(kit.seats.seatOf('hen'), 'passenger');
-    assert.equal(kit.seats.seatOf('ace'), null, 'no seat for the second');
-    assert.equal(s.jeepFlock.inTrailer('ace'), true, 'it rides in the trailer');
+    assert.equal(kit.seats.seatOf('hen'), 'gunner');
+    assert.equal(kit.seats.seatOf('ace'), 'passenger', 'it is not military: beside him');
     assert.equal(kit.seats.board('guest'), 'gunner');
     steps(place, 3);
-    assert.equal(kit.seats.seatOf('hen'), 'passenger');
-    assert.equal(s.jeepFlock.inTrailer('ace'), true);
+    assert.equal(kit.seats.seatOf('ace'), 'passenger');
+    assert.equal(kit.seats.seatOf('hen'), null, 'the gun is his, the seat is taken');
+    assert.equal(s.jeepFlock.inTrailer('jeep'), true, 'so the military one rides in the trailer');
   },
   'a close young hen can hop into the stopped trailer, and a far one gives up after a long drive': () => {
     const save = newSave(), station = home.homeOf(save), start = enter(save).s.jeepKit.jeep.position;

@@ -6,8 +6,7 @@
 
 // Each group: its parent group (or null) and its own standards. lift: the Force lifts it; rotate: a tap in the right thumbstick's
 // area (or R) turns it a quarter while it floats (S387, S389); both set it down where it is let go and keep it there in the save.
-// store: it goes into a storage, carried there in his hands or let go on it with the Force (S268). workbench: it has a workbench
-// of its own, which goes wherever it goes (S271).
+// store: it goes into a storage, carried there in his hands or let go on it with the Force (S268).
 // weapons: an enemy has weapons, and they say what it can reach and hurt (S285; a zombie's are its hands, kit/zombie.js).
 // A zombie (S272): hp: it has hits and loses one when hit; flash: it flashes when hit; burst: knocked out, it bursts and is gone,
 // with no stars and no drop (S281); emerge: it comes up out of the ground or walks out of the trees (S276); chase: it follows
@@ -22,13 +21,12 @@
 // damage: it has a life by its size that enemies' weapons take down, and at none it blows up and is gone (S289, S307, core/damage.js).
 // shoots: a ship weapon rides on the flying ship and shoots by itself at every enemy in range, or at the one tapped (S295, S296).
 // A crop (S313, S314): plant: planted only on dirt, a square at a time, by a seed bag the Force drags over it; water: it grows only
-// once watered (from the pen's pail, or by itself beside the stream); grow: it grows green and turns gold when ripe; cut: ripe, the axe
+// once watered (from the pen's pail, or by itself beside the stream); grow: it grows green and turns gold when ripe; cut: ripe, he
 // cuts it into what it gives (hay: a hay bundle).
 // A chicken (S321-S324): grow: hatched a chick, it grows up; school: let go on the school with the Force (S418) it studies and
 // comes out schooled, and only then leaves its pen for the fenced ground; job: schooled, the barn gives it a job (military or farmer) and its hat.
 export const GROUPS = Object.freeze({
   building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage']) }),
-  workshop: Object.freeze({ parent: 'building', can: Object.freeze(['workbench']) }), // (a building with a bench: the dock, the barn)
   vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'parks', 'slides', 'boosts']) }),
   'ship-weapon': Object.freeze({ parent: null, can: Object.freeze(['shoots']) }),
   item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
@@ -41,11 +39,8 @@ export const GROUPS = Object.freeze({
 // Each kind of asset and its one group.
 export const MEMBERS = Object.freeze({
   pen: 'building',
-  'changing-room': 'building',
-  dock: 'building',
   storage: 'building',
-  scaffold: 'workshop', // (the dock: the metal frame built from the flying ship; 'dock' above is the co-op square)
-  barn: 'workshop', // (chicken planet's big red barn: opened, it builds the pen, school and military, S309, S312)
+  barn: 'building', // (chicken planet's big red barn: opened, it gives seed bags, S309, S312)
   school: 'building', // (small and blue, beside the barn: chicks learn the pen's gate there, S310, S321)
   military: 'building', // (small and green, with round targets, beside the barn, S311)
   ship: 'vehicle',

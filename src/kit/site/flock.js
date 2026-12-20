@@ -1,7 +1,6 @@
 // The station adapts Chicken Planet's flocks: rank-five hens lead up to five young chickens, even while the Force holds the leader.
 import { FLOCK_LIMIT, joinsFlock, leadsFlock } from '../../core/chickens.js';
-import { letChickenRoam, penWalkingChicken, returnJeepChicken, takeWalkingChicken } from '../../core/home.js';
-import { inPen } from './solids.js';
+import { joinLeader, letChickenRoam, returnJeepChicken, takeWalkingChicken } from '../../core/home.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.follow;
@@ -15,7 +14,7 @@ function shortOf(from, target, gap) {
 }
 
 export function createFlock(s, game, rand = Math.random) {
-  const { save, station, player, followers, pen, layout } = s;
+  const { save, station, player, followers } = s;
   const rests = new Map();
   let previous = point(player.position), standing = T.settleMs, walking = 0, time = 0;
   const hen = who => save.chickens.find(c => c.id === who);
@@ -27,47 +26,41 @@ export function createFlock(s, game, rand = Math.random) {
     rests.set(who, time + T.roamMs * (0.65 + rand()));
     const angle = rand() * 2 * Math.PI, radius = T.roamR * (0.35 + rand() * 0.65);
     const at = { x: anchor.x + Math.sin(angle) * radius, z: anchor.z + Math.cos(angle) * radius };
-    const safe = inPen(at, layout) === inPen(from, layout) && !s.blockers.blocked(at.x, at.z);
+    const safe = penAt(at) === penAt(from) && !s.blockers.blocked(at.x, at.z);
     followers.guide(who, safe ? at : null, { pace: TUNING.hen.speed });
   };
 
-  const home = (who, at) => {
-    if (!penWalkingChicken(save, who, station)) return false;
-    followers.remove(who);
-    pen.sync(station.pen, at);
-    s.jeepKit.settle();
+  // A pen the place keeps (s.pens, chicken planet's, modes/farm/coop.js): the one at is inside of, or null; and who goes to live in it.
+  const penAt = at => s.pens?.at(at) ?? null;
+  const home = (who, pen) => {
+    if (!s.pens.enter(who, pen)) return false;
+    rests.delete(who);
     game.keep();
     return true;
   };
 
+  // Young chickens walking loose near a leader come along with it.
   function recruit(leader, at, young) {
-    const candidates = pen.nodes().filter(n => joinsFlock(hen(n.who)) && distance(n.position, at) <= T.recruit)
-      .sort((a, b) => distance(a.position, at) - distance(b.position, at));
+    const near = c => distance(followers.node(c.id)?.position ?? c.roam, at);
+    const candidates = loose().filter(c => !c.roam.pen && !c.roam.inside && !c.roam.leader && joinsFlock(c) && near(c) <= T.recruit)
+      .sort((a, b) => near(a) - near(b));
     const before = young.length;
-    for (const node of candidates.slice(0, FLOCK_LIMIT - young.length)) {
-      const from = point(node.position);
-      if (!letChickenRoam(save, from, { who: node.who, leader, station })) continue;
-      followers.add(node.who, from);
-      young.push(hen(node.who));
-    }
-    if (young.length === before) return;
-    pen.sync(station.pen);
-    game.keep();
+    for (const c of candidates.slice(0, FLOCK_LIMIT - young.length)) if (joinLeader(save, c.id, leader, station)) young.push(c);
+    if (young.length > before) game.keep();
   }
 
   function guideYoung(young, lead, index) {
     const from = followers.node(young.id)?.position, at = lead.at;
     if (!from) return;
     const ready = lead.suspended || walking >= T.lagMs + index * T.staggerMs;
-    if (lead.pen && inPen(from, layout) && home(young.id, from)) return;
-    if (!at || (!lead.suspended && !lead.pen && standing >= T.settleMs)) return wander(young.id, from, at ?? from);
-    if (!lead.pen && !ready) return followers.guide(young.id, null);
+    if (!at || (!lead.suspended && standing >= T.settleMs)) return wander(young.id, from, at ?? from);
+    if (!ready) return followers.guide(young.id, null);
     rests.delete(young.id);
     const near = distance(from, player.position);
     const scared = lead.held && near < T.shy;
     const gap = T.gap + (scared ? T.spread : 0) + index * T.spread;
-    let to = shortOf(from, at, lead.pen ? 0 : gap);
-    if (scared && !to && near > 0 && !inPen(from, layout)) {
+    let to = shortOf(from, at, gap);
+    if (scared && !to && near > 0) {
       const d = T.shy + T.spread;
       to = { x: at.x + (from.x - player.position.x) * d / near, z: at.z + (from.z - player.position.z) * d / near };
     }
@@ -75,14 +68,16 @@ export function createFlock(s, game, rand = Math.random) {
     followers.guide(young.id, to, { scared, pace: scared || lead.suspended ? T.run : T.catchUp });
   }
 
-  function guideLeader(who, lead) {
-    const { at, held, pen: inCoop } = lead;
-    if (!at || inCoop) return;
+  // Walked into a pen with him, a leader stays there, and its young go in with it, as many as it has room for.
+  function guideLeader(who, lead, young) {
+    const { at, held } = lead;
+    if (!at) return;
     if (held || lead.suspended || s.aboard || s.jeepKit.driving || s.cargo.forcing || followers.sent(who)) return;
-    if (inPen(at, layout) && inPen(player.position, layout) && home(who, at)) return;
+    const pen = penAt(at);
+    if (pen && penAt(player.position) === pen && home(who, pen)) return young.forEach(c => home(c.id, pen));
     if (standing >= T.settleMs && distance(at, player.position) <= T.roamR + T.gap) return wander(who, at, player.position); // (caught up, B52)
     rests.delete(who);
-    const coop = inPen(at, layout) !== inPen(player.position, layout);
+    const coop = pen !== penAt(player.position);
     followers.guide(who, coop ? player.position : shortOf(at, player.position, T.gap));
   }
 
@@ -99,16 +94,16 @@ export function createFlock(s, game, rand = Math.random) {
       const carries = c.id === save.hands?.who && !s.aboard && !s.jeepKit.driving;
       const floating = carries && s.cargo.forcing ? s.cargo.nodes().find(n => n.kind === 'held') : null;
       const held = carries && !floating;
-      const walkingHen = followers.node(c.id), penHen = pen.nodes().find(n => n.who === c.id);
-      const at = floating?.position ?? (held ? player.position : walkingHen?.position ?? penHen?.position);
-      active.set(c.id, { held, suspended: !!floating, pen: !!penHen, at });
+      const walkingHen = followers.node(c.id);
+      const at = floating?.position ?? (held ? player.position : walkingHen?.position);
+      active.set(c.id, { held, suspended: !!floating, at });
     }
     const roaming = loose();
     for (const [who, lead] of active) {
       const young = roaming.filter(c => c.roam.leader === who);
-      if (lead.at && !lead.pen && (moving || lead.suspended) && young.length < FLOCK_LIMIT) recruit(who, lead.at, young);
-      guideLeader(who, lead);
-      young.forEach((c, i) => guideYoung(c, lead, i));
+      if (lead.at && (moving || lead.suspended) && young.length < FLOCK_LIMIT) recruit(who, lead.at, young);
+      guideLeader(who, lead, young);
+      young.filter(c => !c.roam.pen).forEach((c, i) => guideYoung(c, lead, i));
     }
     for (const c of loose()) {
       const at = followers.node(c.id)?.position;

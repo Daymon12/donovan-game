@@ -1,7 +1,6 @@
 // A crate: what a slot becomes when you take it out of your ship and carry it (S52).
 import { modelRoot, place } from './paint.js';
 import { CRATE_SIZE as SIZE } from '../core/shuttle.js';
-import { makeTool, TOOL_IDS } from './tools.js';
 
 // A log (S222): a short brown trunk lying on its side, with paler cut ends.
 function makeLog(scene, node) {
@@ -49,16 +48,8 @@ function makeSack(scene, node, item) {
   return node;
 }
 
-// opts.tip: a shovel's tip colour (kit/tools.js draws the tools; one lies on its side on the ground).
-export function makeCargoItem(scene, item = 'rock', opts = {}) {
-  if (TOOL_IDS.includes(item)) {
-    const node = modelRoot('cargo-item', scene), tool = makeTool(scene, item, opts);
-    Object.assign(tool, { parent: node });
-    tool.rotation.z = Math.PI / 2;
-    tool.position.set(13, 3, 0);
-    node.item = item;
-    return node;
-  }
+// One piece of cargo out of its crate, lying on the ground.
+export function makeCargoItem(scene, item = 'rock') {
   const node = modelRoot('cargo-item', scene);
   if (item === 'capsule') return makeCapsule(scene, node);
   if (item === 'log') return makeLog(scene, node);
@@ -69,7 +60,7 @@ export function makeCargoItem(scene, item = 'rock', opts = {}) {
   return node;
 }
 
-// grey: the workbench's model before it can be afforded (S231).
+// grey: a model before it can be afforded (S231).
 export function makeCrate(scene, { item, count = 1, grey = false } = {}) {
   const node = modelRoot('crate', scene), M = BABYLON.MeshBuilder;
   const wood = node.material(grey ? '#8a8a8a' : '#a8743a'), band = node.material(grey ? '#5e5e5e' : '#6b4520');

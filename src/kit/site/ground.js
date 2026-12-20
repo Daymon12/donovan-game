@@ -1,7 +1,7 @@
 // What every landing site's ground shares (S243, S244, S255, S298): the ground itself is the place's map (terrain-ground.js);
 // here is what asks it. dirtUnder(s, box) says whether a floor box ({ x, z, w, d }) may take a building (G31: on a map, flat tan);
 // footCells(s, at, w, d) cuts a footprint into the placement grid's squares (S130), each bad where it is blocked or not for
-// building; strokeOf(grid, paint, show) is a stroke of the shovel the Force carries (lift.js); edgeOf(grid, colour, point) is where
+// building; strokeOf(grid, paint, show) is a digging stroke; edgeOf(grid, colour, point) is where
 // a fence snaps: the edge between two colours of ground nearest it.
 import { TUNING } from './tuning.js';
 
@@ -29,7 +29,7 @@ const way = (a, b) => {
   return out;
 };
 
-// A stroke of the shovel over grid's squares (S255): over(point, dtMs) each frame, where the shovel floats: show(square) shows the
+// A digging stroke over grid's squares (S255): over(point, dtMs) each frame, where it digs: show(square) shows the
 // square under it; once it has been carried off its first square and held still a moment (G.still), moving on cuts every
 // square on its way (it is lifted out of the backpack, so the way to where it starts cuts nothing); end() cuts the last one
 // when it moved at all, and show(null) hides the preview.

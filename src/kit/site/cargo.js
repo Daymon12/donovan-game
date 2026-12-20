@@ -5,7 +5,6 @@
 // of a bundle the Force carries (S262), so what floats is never drawn again under the Force.
 import { makeCargoItem, makeCrate } from '../crate.js';
 import { looseOf } from '../../core/home.js';
-import { shovelTip } from '../../core/ground.js';
 import { makeHen } from '../hen.js';
 import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
@@ -15,7 +14,7 @@ import { chickenIds } from '../../core/inventory.js';
 // A model of what a slot holds: a hen for a chicken, a crate for anything else.
 export function thing(scene, lists, save, slot) {
   const node = slot.who ? makeHen(scene, save.chickens.find(c => c.id === slot.who))
-    : slot.single ? makeCargoItem(scene, slot.item, { tip: shovelTip(save) })
+    : slot.single ? makeCargoItem(scene, slot.item)
       : makeCrate(scene, { item: slot.item ? lists.get('items', slot.item) : null, count: slot.count });
   if (slot.who) node.who = slot.who;
   node.rotation.y = Number.isFinite(slot.turn) ? slot.turn : 0;

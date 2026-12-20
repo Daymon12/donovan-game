@@ -98,7 +98,7 @@ run({
     assert.equal(bundleWeight(save), 2 * RULES.forceWeights.small);
     assert.ok(scatter(save, here, { x: 100, z: 100 }, 10));
     assert.equal(looseOf(here).filter(c => c.item === 'rock').length, 2);
-    save.hands = { item: 'axe', count: 1, single: true, tool: true };
-    assert.equal(gather(save, here, { x: 0, z: 0 }, 10), 0, 'a tool is no bundle');
+    save.hands = { item: 'capsule', count: 1, single: true, holds: { kind: 'item', item: 'log', count: 1 } };
+    assert.equal(gather(save, here, { x: 0, z: 0 }, 10), 0, 'a capsule is no bundle');
   },
 });

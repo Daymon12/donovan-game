@@ -1,12 +1,11 @@
 // Tests the small blue ship at its dock and what moves things round it (src/kit/site/jeep.js, src/kit/site/jeep-park.js,
 // src/kit/site/loading.js, src/kit/site/snap.js, src/kit/site/ship-physics.js, src/kit/ship/blue-ship.js): its hold and cockpit that open
-// from its back and front (kit/ship/bay.js), a built dock's frame (src/kit/site/scaffold.js), and the placement grid shown while a
-// building is moved (kit/grid.js), with the station test world.
-import { run, assert, TUNING, enter, newSave, home, createLayout, fire } from './helpers/station-world.mjs';
+// from its back and front (kit/ship/bay.js), and the placement grid shown while a
+// building is moved (kit/grid.js), with the site test world.
+import { run, assert, TUNING, enter, newSave, home, createLayout, fire } from './helpers/site-world.mjs';
 import { SIZE } from '../src/kit/jeep.js';
 import { BAY, SHELL } from '../src/kit/ship/blue-ship.js';
 import { HEIGHT } from '../src/kit/person.js';
-import { makeDockFrame } from '../src/kit/site/built-docks.js';
 
 run({
   'the ship: the back opens and shuts the cargo bin, the front climbs in and shuts the cockpit and the bin, climbing out opens the cockpit (S129)': () => {
@@ -25,39 +24,9 @@ run({
     assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, -1])), true);
     assert.equal(s.layout.atShipBack(s.layout.local('ship', [0, 1])), false);
   },
-  'moving a building: a white grid round it, red on squares where it cannot go, and a release in a good spot sets it down (S130)': () => {
-    const { s, scene, place, gesture } = enter();
-    const floor = scene.meshes.find(m => m.name === 'floor');
-    const lines = () => scene.meshes.filter(m => m.name === 'grid' && m.enabled !== false);
-    const red = () => lines().filter(m => m.material.emissiveColor.hex === '#ff3b3b').length;
-    const step = n => { for (let i = 0; i < n; i++) place.update(16); };
-    const dragTo = (x, z) => {
-      scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x, y: 0, z } };
-      s.actions.handle({ type: 'holdMove', x: 5, y: 5 });
-      step(120);
-    };
-    assert.equal(lines().length, 0, 'no grid until something is moved');
-    gesture('hold', s.rooms.pen);
-    step(60);
-    assert.ok(lines().length > 20, 'a grid is drawn round the pen');
-    assert.equal(red(), 0, 'all white where it stands');
-    dragTo(0, 0);
-    assert.ok(red() > 0, 'over the floor spots some lines are red');
-    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    assert.equal(s.force.active, true, 'let go on red and it stays floating');
-    assert.equal(s.force.active, true, 'still floating');
-    gesture('hold', s.rooms.pen); // (grab it again)
-    dragTo(-300, 100);
-    dragTo(-500, 160);
-    assert.equal(red(), 0, 'all white in a good spot');
-    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    assert.equal(s.force.active, false, 'let go in a good spot and it goes there');
-    assert.deepEqual([s.rooms.pen.position.x, s.rooms.pen.position.z], [-500, 160]);
-    assert.equal(lines().length, 0, 'and the grid goes');
-  },
   'the placement grid is exactly the floor the thing takes up: its squares tile its footprint, turned or not (S130)': () => {
     const { s } = enter();
-    for (const id of ['pen', 'ship', 'dock']) {
+    for (const id of ['ship']) {
       for (const turn of [0, Math.PI / 2]) {
         const at = { x: 0, z: 0, turn }, box = s.layout.box(id, at), cells = s.layout.cells(id, at);
         const area = cells.reduce((sum, c) => sum + c.w * c.d, 0);
@@ -66,28 +35,6 @@ run({
         assert.ok(cells.every(c => c.w > 25 && c.w < 100), 'about the grid size wide');
       }
     }
-  },
-  'turning a building: letting go sets it down turned, and a tap anywhere else cancels it back where it was (S134)': () => {
-    const { s, scene, place, gesture, moveTo, emblem, turn, setDown } = enter();
-    const before = s.layout.get('pen'), floor = scene.meshes.find(m => m.name === 'floor');
-    gesture('hold', s.rooms.pen);
-    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    turn();
-    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: -300, y: 0, z: 100 } };
-    s.actions.handle({ type: 'tap', x: 5, y: 5 });
-    for (let i = 0; i < 30; i++) place.update(16);
-    assert.equal(s.force.active, false, 'a tap anywhere ends it');
-    assert.deepEqual(s.layout.get('pen'), before, 'and nothing changed: it is back where it was, not turned');
-    gesture('hold', s.rooms.pen);
-    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
-    turn();
-    moveTo(s.rooms.pen, -600, 160);
-    setDown();
-    assert.equal(s.force.active, true, 'a turned pen against the wall does not fit');
-    moveTo(s.rooms.pen, -500, 160);
-    setDown();
-    assert.equal(s.force.active, false, 'letting go sets it down');
-    assert.deepEqual(s.layout.get('pen'), { x: -500, z: 160, turn: s.layout.quarter(before.turn) }, 'turned, and there');
   },
   'the jeep: tap it and he walks over and climbs in, taps and holds steer it, a tap on it gets him out (S139, S164, S363)': () => {
     const { s, scene, place, tap, byKind , gesture } = enter();
@@ -580,7 +527,7 @@ run({
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };
     tap(jeep);
     assert.equal(kit.seat, 'driver', 'he gets in at the wheel');
-    kit.seats.rider('passenger').rank = 0; // (a young chicken beside him: it cannot take the wheel, S183)
+    kit.seats.rider('gunner').rank = 0; // (a young chicken on the gun: it cannot take the wheel, S183)
     const ahead = { x: jeep.position.x + Math.sin(jeep.rotation.y) * -300, z: jeep.position.z + Math.cos(jeep.rotation.y) * -300 };
     scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: ahead.x, y: 0, z: ahead.z } };
     s.actions.handle({ type: 'hold', x: 5, y: 5 });
@@ -609,24 +556,5 @@ run({
     assert.deepEqual([jeep.position.x, jeep.position.z], at, 'on the gun a tap on the floor does not drive it');
     gesture('hold', jeep);
     assert.equal(kit.driving, false, 'a long press jumps out, from either seat');
-  },
-  'no two parts of the dock frame share a face in different colours, so its corners never flicker (S329, B58)': () => {
-    const scene = new BABYLON.Scene(new BABYLON.Engine()), root = makeDockFrame(scene);
-    const boxes = scene.meshes.filter(m => m.parent === root && m.opts?.width).map(m => {
-      const { x, y, z } = m.position, { width: w, height: h, depth: d } = m.opts;
-      return { m: m.material, lo: [x - w / 2, y - h / 2, z - d / 2], hi: [x + w / 2, y + h / 2, z + d / 2] };
-    });
-    const near = (a, b) => Math.abs(a - b) < 1e-6, clash = [];
-    for (const [i, a] of boxes.entries()) for (const b of boxes.slice(i + 1)) {
-      if (a.m === b.m) continue;
-      for (let ax = 0; ax < 3; ax++) {
-        const others = [0, 1, 2].filter(k => k !== ax);
-        const overlap = others.every(k => Math.min(a.hi[k], b.hi[k]) - Math.max(a.lo[k], b.lo[k]) > 1e-6);
-        const flush = near(a.lo[ax], b.lo[ax]) || near(a.hi[ax], b.hi[ax]); // (faces on the same side: touching boxes are fine)
-        if (overlap && flush) clash.push(`${a.lo.map(Math.round)} / ${b.lo.map(Math.round)} on axis ${ax}`);
-      }
-    }
-    root.dispose();
-    assert.deepEqual(clash.slice(0, 5), [], `${clash.length} flush faces in different colours`);
   },
 });

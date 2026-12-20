@@ -1,8 +1,9 @@
 // Wood and storages on a place (S222, S230, S234): what is chopped and built there is the place's own (a station, or a planet's dock,
 // kept in the save like it, S217), and never travels: buildings stay on their planet. A chopped tree's logs lie on the ground as loose
 // pieces (home.js's loose list, single), carried one at a time. A storage is a building that works like a crate, holding up to
-// RULES.storageSlots things of one kind, which come back out; the logs in a place's storages are what it builds with at the dock's
-// workbench (the first storage at each dock is free), and so are an empty crate set down on the ground and a fence section (S231, S229).
+// RULES.storageSlots things of one kind, which come back out; the logs in a place's storages are what its buildings are paid in
+// (its first storage is free), and so are an empty crate set down on the ground and a fence section (S231, S229). Building is the big
+// ship's board's job (S617), which will ask these; nothing on a place does now.
 // An empty box, a storage's or a crate built here, is { item: null, count: 0 }: it takes any one kind and stays when emptied.
 import { RULES } from './rules.js';
 import { mayAct } from './members.js';
@@ -17,7 +18,7 @@ export const storageBox = (station, i) => (storagesOf(station)[i].slots[0] ??= {
 export const itemsIn = (station, item) => (station.storages ?? []).reduce((n, s) => n + (s.slots[0]?.item === item ? s.slots[0].count : 0), 0);
 export const logsIn = station => itemsIn(station, 'log');
 
-// What a building costs at the workbench here: what it is paid in, and how many. A metal fence is rock.
+// What a building costs here: what it is paid in, and how many. A metal fence is rock.
 const COSTS = {
   storage: ['log', 'storageLogs'], crate: ['log', 'crateLogs'], fence: ['log', 'fenceLogs'], 'metal-fence': ['rock', 'metalFenceRocks'],
   gate: ['log', 'gateLogs'], 'double-gate': ['log', 'doubleGateLogs'],
@@ -45,7 +46,7 @@ export function chopTree(save, station, key, spots) {
 // What he carries goes into storage i: an empty one takes any one thing, a filled one more of the same kind up to its room.
 export function intoStorage(save, station, i) {
   const held = save.hands;
-  if (!canAct(save, station) || !storagesOf(station)[i] || !held?.single || held.who || held.tool || held.holds) return false; // (no capsules)
+  if (!canAct(save, station) || !storagesOf(station)[i] || !held?.single || held.who || held.holds) return false; // (no capsules)
   const box = storageBox(station, i);
   if ((box.item && box.item !== held.item) || box.count >= RULES.storageSlots) return false;
   Object.assign(box, { item: held.item, count: box.count + 1 }); // (in place: an open storage keeps showing it)
@@ -75,13 +76,20 @@ export function buildStorage(save, station, at) {
   return true;
 }
 
-// Builds a placed building of this kind at { x, z, turn } (the barn at the dock's workbench, S325; the pen, school and military from
+// Builds a placed building of this kind at { x, z, turn } (the barn, S325; the pen, school and military from
 // the barn, S319, S320), paid in logs from the place's storages. Its own state (a pen's food and water) starts empty.
 export function buildPlaced(save, station, kind, at) {
   if (!pay(save, station, kind)) return false;
   station.placedCount = (station.placedCount ?? 0) + 1; // (each gets its own name: a pen's chickens know their pen by it)
   placedOf(station).push({ id: `${kind}-${station.placedCount}`, kind, x: at.x, z: at.z, turn: at.turn ?? 0 });
   return true;
+}
+
+// Puts up a building nobody paid for, standing there from the start (S617).
+export function standFirst(station, kind, at) {
+  if (kind === 'storage') return storagesOf(station).push({ ...at, slots: [{ item: null, count: 0 }] }), (station.freeStorageUsed = true);
+  station.placedCount = (station.placedCount ?? 0) + 1;
+  return !!placedOf(station).push({ id: `${kind}-${station.placedCount}`, kind, ...at });
 }
 
 // Moves placed building i to at { x, z, turn } (a building: the Force lifts and turns it, S265); what it holds stays with it.
@@ -112,7 +120,7 @@ export const gateTouches = (station, at) => fencesOf(station).some(f => GATES.in
   && ends(f).some(a => ends(at).some(b => Math.hypot(a.x - b.x, a.z - b.z) < 1)));
 
 // Builds a fence section at { x, z, turn, kind, len } (where it may stand is the place's rule: on an edge between two colours of
-// ground, S244), paid in logs; a metal one (at.kind 'metal-fence', chosen in the fence tool, S407) is paid in rock. A gate or double
+// ground, S244), paid in logs; a metal one (at.kind 'metal-fence', S407) is paid in rock. A gate or double
 // gate (at.kind, S260) never touches another gate (S261); len is how long it is, for that.
 export function buildFence(save, station, at) {
   const gate = GATES.includes(at.kind), metal = at.kind === 'metal-fence';

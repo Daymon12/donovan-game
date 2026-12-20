@@ -20,7 +20,7 @@ The commands below run from this folder with Node.js and Git installed.
 
 Two files, kept apart on purpose (owner 2026-12-06: the spec must not carry history from past builds):
 
-- **`memory/SPEC.md` is what the game IS**, right now: one line per fact, present tense, no ids, no history. Read it
+- **`memory/SPEC.md` is what the game IS**, right now (sections 8 and 9: what is decided but not built): one line per fact, present tense, no ids, no history. Read it
   before designing anything. When a built idea changes the game, update the fact here in the same commit.
 - **`memory/spec.yaml` is the inbox**: ideas not in the game yet, plus the pillars, modes and guardrails the gate checks.
   When an idea is built, its fact goes into SPEC.md and its entry is deleted. An idea that replaces another deletes the old one.

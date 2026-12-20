@@ -1,31 +1,15 @@
-// Tests that every asset in a group does what its group can, in the real station (guardrail G29, S265, S266): each member of the
-// buildings group (src/core/groups.js) is lifted by the Force from a long press, shows no emblems (S390), and a tap on the right
-// thumbstick turns it a quarter, and vehicles too (S389); the storage, the first to get this from its group, is moved and turned
-// and stays there (src/kit/site/lift.js, src/kit/site/storage.js, src/core/storage.js's moveStorage). Every workshop (the dock,
-// the metal frame the ship parks against, S271) has its workbench (src/kit/site/workbench.js), which goes along when the dock is moved.
-import { run, assert, enter, fire } from './helpers/station-world.mjs';
+// Tests that every asset in a group does what its group can, on a landing site (guardrail G29, S265, S266): a building (src/core/groups.js)
+// is lifted by the Force from a long press, shows no emblems (S390), and a tap on the right thumbstick turns it a quarter, and vehicles
+// too (S389); the storage, the first to get this from its group, is moved and turned and stays there (src/kit/site/lift.js,
+// src/kit/site/storage.js, src/core/storage.js's moveStorage).
+import { run, assert, enter, fire, withStorage } from './helpers/site-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 import { storagesOf } from '../src/core/storage.js';
-import { FARM_KINDS } from '../src/kit/farm-buildings.js';
-import { newSave, TUNING } from './helpers/station-world.mjs';
+import { newSave, TUNING } from './helpers/site-world.mjs';
 import { destinations } from '../src/shell/destinations.js';
 import space from '../src/modes/space/index.js';
 
 const QUARTER = Math.PI / 2;
-// Chicken planet's barn, school and military stand only on its land: they are walked through their standards there
-// (tests/mode-farm-groups.tests.mjs). The station's own pen is a room, here.
-const inStation = kind => !FARM_KINDS.includes(kind) || kind === 'pen';
-// The station with a storage standing on the open floor.
-function withStorage() {
-  const world = enter(), { s } = world;
-  storagesOf(s.station).push({ x: -300, z: -300, turn: 0, slots: [{ item: 'log', count: 3 }] });
-  s.station.freeStorageUsed = true;
-  s.storages.refresh();
-  return world;
-}
-// The node for each kind of building in the station.
-const nodeOf = (s, kind) => ({ storage: s.storages.nodes()[0], scaffold: s.ship })[kind] ?? s.rooms[kind];
-const benchOf = s => s.workbench?.node;
 const turning = (s, node) => node; // (what turns when it is lifted)
 const flat = p => [Math.round(p.x), Math.round(p.z)];
 
@@ -213,10 +197,9 @@ run({
       assert.ok(moved > 100 && stalled < 3, `${kind}: got ${moved.toFixed(0)} on, stood still ${stalled} frames`);
     }
   },
-  'every building in the station is lifted by the Force, shows no emblems, and is turned by a tap on the right stick (G29, S390)': () => {
-    for (const kind of membersOf('building').filter(inStation)) {
-      const { s, gesture, emblem, turn } = withStorage(), node = nodeOf(s, kind);
-      assert.ok(node, `${kind}: found in the station`);
+  'a storage is lifted by the Force, shows no emblems, and is turned by a tap on the right stick (G29, S390)': () => {
+    for (const kind of ['storage']) {
+      const { s, gesture, emblem, turn } = withStorage(), node = s.storages.nodes()[0];
       const turns = turning(s, node), was = turns.rotation.y;
       if (can(kind, 'lift')) {
         gesture('hold', node);
@@ -255,30 +238,14 @@ run({
   },
   'in the jeep or on the tractor, a long press on a building still lifts it with the Force; never the vehicle he is in (S391)': () => {
     for (const kind of ['jeep', 'tractor', 'cruiser']) {
-      const { s, gesture, tap } = enter(), kit = kind === 'jeep' ? s.jeepKit : s[kind], node = kit.jeep ?? kit.node;
+      const { s, gesture, tap } = withStorage(), kit = kind === 'jeep' ? s.jeepKit : s[kind], node = kit.jeep ?? kit.node;
       if (kind === 'jeep') tap(node);
       else assert.ok(kit.board());
       assert.ok(kit.driving, `${kind}: he drives`);
       assert.equal(s.force.begin({ kind, node }), false, `${kind}: not the vehicle he is in`);
-      gesture('hold', s.rooms.pen);
-      assert.equal(s.force.active, true, `${kind}: the pen lifts`);
+      gesture('hold', s.storages.nodes()[0]);
+      assert.equal(s.force.active, true, `${kind}: the storage lifts`);
       assert.ok(kit.driving, `${kind}: and he still drives`);
-    }
-  },
-  'every workshop has its workbench, and moving the workshop takes the bench along (S271)': () => {
-    assert.ok(membersOf('workshop').length > 0);
-    for (const kind of membersOf('workshop')) {
-      assert.ok(can(kind, 'workbench') && can(kind, 'lift'), `${kind}: a workshop is a building with a bench`);
-      if (!inStation(kind)) continue;
-      const { s, gesture, moveTo, emblem, turn, setDown, place } = enter(), node = nodeOf(s, kind);
-      assert.ok(node, `${kind}: found in the station`);
-      assert.ok(benchOf(s), `${kind}: has its workbench`);
-      const was = flat(benchOf(s).position);
-      gesture('hold', node);
-      moveTo(s.ship, 450, 190);
-      setDown();
-      for (let i = 0; i < 20; i++) place.update(16);
-      assert.notDeepEqual(flat(benchOf(s).position), was, `${kind}: the bench moved with it`);
     }
   },
   'the storage is lifted, moved, turned and set down where it is let go, and stays there in the save (S265)': () => {
@@ -299,7 +266,7 @@ run({
   'a lifted storage let go where it does not fit, or cancelled, goes back where it stood': () => {
     const { s, gesture, tap, place } = withStorage(), node = s.storages.nodes()[0];
     gesture('hold', node);
-    tap(s.rooms.pen); // (a tap on something that is not a place for it cancels)
+    tap(s.tractor.node); // (a tap on something that is not a place for it cancels)
     for (let i = 0; i < 20; i++) place.update(16);
     assert.equal(s.force.active, false);
     const saved = storagesOf(s.station)[0];

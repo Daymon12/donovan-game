@@ -1,15 +1,15 @@
-// Fence sections and gates on a landing site (S229, S244, S245, S248, S260, S261): the fence tool lifted with the Force lays what was
-// chosen in its backpack layer (a fence, a gate or a double gate, two squares wide) on every edge between two colours of painted ground
-// it passes over (ground.js says where): a fence a log, a metal fence 5 rocks (its own choice, S407); a gate 2 logs, never
-// touching another gate. They stand there and he walks round them; a gate swings open as he walks up to it and shuts behind him (only
-// for people: chickens that open gates come later, S263). Where they stand is the place's own (core/storage.js).
-// makeFence(scene, { metal, kind, len }) is the model; createFences(scene, s, game) draws the place's fences and lays new ones.
+// Fence sections and gates on a landing site (S229, S244, S245, S260, S261), each on an edge between two colours of dug ground (ground.js
+// says where): a fence a log, a metal fence 5 rocks (S407), a gate 2 logs, never touching another gate; a double gate is two squares
+// wide. They stand there and he walks round them; a gate swings open as he walks up to it and shuts behind him (only for people:
+// chickens that open gates come later, S263). Where they stand is the place's own (core/storage.js). Nothing on a place lays them
+// now: building is the board's (S617), which will ask lay(). makeFence(scene, { metal, kind, len }) is the model; createFences(scene,
+// s, game) draws the place's fences.
 import { modelRoot, place } from '../paint.js';
 import { buildFence, fencesOf, GATES } from '../../core/storage.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.fence;
-export const FENCES = ['fence', 'metal-fence', ...GATES]; // (the fence tool's choices, S260, S407)
+export const FENCES = ['fence', 'metal-fence', ...GATES]; // (what can be laid, S260, S407)
 
 // A fence's posts and rails, or a gate: posts at its ends and a leaf (two for a double gate) hinged on them that swings open.
 export function makeFence(scene, { metal: asked = false, kind: chosen = 'fence', len = T.w } = {}) {
@@ -81,8 +81,8 @@ export function createFences(scene, s, game) {
   return {
     refresh,
     nodes: () => shown,
-    // The fence tool floats over point, laying kind: it goes on the colour edge there, if nothing stands on it. One it cannot pay
-    // for, or a gate touching a gate, shakes the tool (held), once for each edge.
+    // Lays one of kind at point: it goes on the colour edge there, if nothing stands on it. One it cannot pay
+    // for, or a gate touching a gate, shakes what lays it (held), once for each edge.
     lay(point, held, kind = 'fence') {
       const at = spot(point, kind);
       if (!at || taken(at)) return false;

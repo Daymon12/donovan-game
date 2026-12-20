@@ -39,7 +39,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     : node.kind === 'trailer-box' ? trailerOf(s.save, s.station)?.slots[node.boxIndex] : null);
   const kindHere = node => kindOf(sourceOf(node), boxOf(node));
   const sourceOf = node => {
-    const id = node === s.ship ? 'ship' : Object.keys(s.rooms).find(key => s.rooms[key] === node);
+    const id = node === s.ship ? 'ship' : undefined;
     return id ? { node, kind: 'building', id } : { node, kind: node.kind };
   };
   return createScannerStick({
@@ -65,7 +65,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     learn: node => learn(s.save, kindHere(node)) && keep(),
     scanTime: node => scanTimeOf(kindHere(node)),
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
-      (player.isEnabled() || driving()) && player.using == null, // (from the seat too, S427)
+      (player.isEnabled() || driving()) && !s.chop?.working, // (from the seat too, S427)
     target: direction => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible),
     point: (direction, node) => node ? center(node) : from().add(new BABYLON.Vector3(direction.x * SCAN.range, 0, direction.z * SCAN.range)),
   });

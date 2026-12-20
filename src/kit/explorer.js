@@ -106,7 +106,7 @@ function matchStrides(state) {
 }
 
 function handsBusy(person, state) {
-  return !!(state.air || person.carrying || aiming(person) || person.using != null);
+  return !!(state.air || person.carrying || aiming(person));
 }
 
 function interrupted(person, state) {
@@ -299,7 +299,7 @@ function applyAim(person, state) {
 
 // Each arm and leg eases into its pose and back out to the clip, from wherever it was held, so letting go never snaps it.
 function applyPoses(person, state) {
-  const legs = person.seated, arms = legs || person.carrying || person.using != null;
+  const legs = person.seated, arms = legs || person.carrying;
   const axis = BABYLON.Vector3.TransformNormal(BABYLON.Axis.X, state.visual.computeWorldMatrix(true)).normalize();
   state.limbs.forEach((limb, i) => {
     const { node, down } = limb, held = !state.waving && !!(i < 2 ? arms : legs);

@@ -1,14 +1,13 @@
 // Chicken planet's fields (S313, S314; the crop group, core/groups.js and core/crops.js): a seed bag the Force drags over dirt plants
-// chicken hay on each square it passes, like the shovel paints (nothing grows on grass); the pen's water pail, lifted with the Force,
+// chicken hay on each square it passes, as digging does (nothing grows on grass); the pen's water pail, lifted with the Force,
 // fills at the stream and waters each planted square it passes, and back in the pen it is the pen's water (S317); squares beside the
-// stream water themselves. Watered hay grows green and turns gold when ripe; a tap on ripe hay and he walks over and cuts it with his
-// axe into a hay bundle lying there; carried (or let go with the Force) on a pen, a bundle fills its food trough. createFields(scene,
+// stream water themselves. Watered hay grows green and turns gold when ripe; a tap on ripe hay and he walks over and cuts it
+// into a hay bundle lying there; carried (or let go with the Force) on a pen, a bundle fills its food trough. createFields(scene,
 // s, game, coop) sets the place's hooks (s.floatOver, s.floaters, s.dropAt) and gives { nodes(), update(dtMs), squareAt(point) }.
 import { modelRoot, place } from '../../kit/paint.js';
 import { makePail } from '../../kit/farm-buildings.js';
 import { DIRT } from '../../kit/site/ground.js';
 import { cropsOf, plant, water, grow, cut, ripe, fillTrough, SEEDS, CROPS } from '../../core/crops.js';
-import { hasTool } from '../../core/tools.js';
 import { insidePen } from './coop.js';
 import { TUNING } from './tuning.js';
 
@@ -40,7 +39,7 @@ export function createFields(scene, s, game, coop) {
     return s.ground.nearWater(grid.middle(i, j), grid.size);
   };
   // A seed bag floating over the land plants each dirt square under it (S313).
-  // Every square on its way is planted, however fast it moves (a stroke, like the shovel's); null: it was let go.
+  // Every square on its way is planted, however fast it moves (a stroke); null: it was let go.
   let last = null;
   const sow = (i, j, kind) => {
     const mid = grid.middle(i, j), key = `${i},${j}`;
@@ -94,11 +93,11 @@ export function createFields(scene, s, game, coop) {
     if (save.hands?.item === 'hay') return { kind: 'pen', move: () => fillTrough(save, station, pen, TUNING.life.sips) && !coop.show(pen) };
     return save.hands?.who ? { kind: 'pen', move: () => coop.putIn(pen) } : null;
   };
-  // A tap on ripe hay: he walks beside it and cuts it with his axe into a hay bundle lying there (S314).
+  // A tap on ripe hay: he walks beside it and cuts it into a hay bundle lying there (S314).
   s.actions.on('crop', { tap: ({ node, point }) => {
     if (s.aboard) return point && s.flight.goTo(point);
     const crop = cropsOf(station)[node.key];
-    if (!ripe(crop) || !hasTool(save, 'axe') || save.hands) return s.feel.shake(node);
+    if (!ripe(crop) || save.hands) return s.feel.shake(node);
     const at = { x: node.position.x, z: node.position.z }, p = s.player.position, d = Math.hypot(p.x - at.x, p.z - at.z) || 1;
     s.walker.goTo({ x: at.x + (p.x - at.x) / d * F.reach, z: at.z + (p.z - at.z) / d * F.reach }, () => {
       if (!cut(save, station, node.key, at)) return s.feel.shake(node);

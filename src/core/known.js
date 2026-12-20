@@ -23,9 +23,9 @@ export function learn(save, kind) {
 }
 
 // The kind a thing the Force or the scanner takes hold of counts as, or null for what needs no scan (a backpack ring, a
-// blueprint, a parking pad: the player's own tools and plans). source is the Force's { kind, id, node }; box is what a cargo
+// seed spot, a parking pad: the player's own things). source is the Force's { kind, id, node }; box is what a cargo
 // slot or trailer box holds, when it is one.
-const OWN = new Set(['backpack-ring', 'backpack-colour', 'backpack-fence', 'blueprint', 'ship-blueprint', 'parking-pad', 'job',
+const OWN = new Set(['backpack-ring', 'seed-spot', 'parking-pad', 'job',
   'ship-ring', 'ship-weapon', 'ship-empty-slot', 'ship-socket', 'ship-jet', 'ship-thruster']);
 const HENS = new Set(['chicken', 'walking-hen', 'jeep-hen']);
 const PARTS = Object.freeze({ pail: 'pen' }); // (a part of a thing counts as that thing: the pen's pail)

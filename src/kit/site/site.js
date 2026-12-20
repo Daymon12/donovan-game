@@ -1,23 +1,22 @@
 // A landing site (S213): the dock where a ship parks, with everything round it: the small blue ship, the circles and parking
-// squares, the jeep and trailer, the crates, the chickens and the player, with the same taps everywhere. The station is the first
-// one; a planet builds one on its own ground (S212). createSite(world, options) sets it all up and gives the site's parts (s);
+// squares, the jeep and trailer, the crates, the chickens and the player, with the same taps everywhere. The
+// big ship is one; a planet builds one on its own ground (S212). createSite(world, options) sets it all up and gives the site's parts (s);
 // updateSite(s, follow, dtMs) runs it each frame. options:
-//   ground(layout): builds the floor and what stands on it, giving { rooms } (the station's room, or a planet's land);
+//   ground(layout): builds the floor and what stands on it (a planet's land);
 //   site: { ids, bounds } for the layout (layout.js); solids: what else blocks the way (a planet's trees and rocks);
-//   addOns(s): the place's own extras, each with update(dtMs) (the station's doors);
+//   addOns(s): the place's own extras, each with update(dtMs) (the farm's fields and pens);
 //   hensHop: the chickens hop out of their boxes once the ship unloads, and back in to leave (a planet's dock, hatch.js, S216);
-//   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks and the
-//   pickaxe (S242); grid: a planet's squares, painted with the shovel (ground.js, S243); map: { points, model }, a place made in Blender, its
+//   trees: a place with trees, { at(point), fell(tree) }: he chops them down (chop.js, S222); rocks: the same for rocks
+//   (S242); grid: a planet's squares, that can be dug (ground.js, S243); map: { points, model }, a place made in Blender, its
 //   ground drawn as modelled and cut on the grid's squares (terrain-ground.js, S397); placed: the buildings placed on its land
-//   (placed.js: chicken planet's barn and what it builds, S309); bench: what else the dock's workbench builds there (the barn, S325);
-//   vehicleRoom(x, z, heading, box): whether the jeep's body has room there among a planet's trees (S337); reach: { minX, maxX,
-//   minZ, maxZ }, how far one can go when it is more than the layout's bounds (the station's lab, S454).
+//   (placed.js: chicken planet's barn, pen, school and military, S309);
+//   vehicleRoom(x, z, heading, box): whether the jeep's body has room there among a planet's trees (S337).
 // A site that is not a flat floor with a dock (the big ship in orbit, S592) gives its own: blockers(), its floors and walls in place of
 // the room's; docked: false, no small ship or dock here (the ship is there out of sight, for what asks for it); start
 // { x, z }, where he stands at first; camera, its own distances; firstGesture(g), its own gestures first (true when taken);
 // mover(base), the thumbstick's mover wrapped (sat in a chair, it flies). s.groundTap(target), when a place sets it, takes a tap on the
 // ground first (true when taken), and s.seated keeps his walker still.
-// Every site has the flying ship's circles (ship-rings.js, S293), its turret (S295) and the docks built from it (built-docks.js);
+// Every site has the flying ship's circles (ship-rings.js, S293) and its turret (S295);
 // a place with enemies sets s.enemies() for the turret to shoot.
 import { makePerson } from '../person.js';
 import { GAIT } from '../gait.js';
@@ -32,11 +31,9 @@ import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
 import { areaOf, stickModeOf, opacityOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
-import { createPen } from './pen.js';
 import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
 import { stationTaps, jacketColor } from './taps.js';
-import { createDockGate } from './dock.js';
 import { stationBlockers } from './solids.js';
 import { addShuttleCollision } from './ship-physics.js';
 import { createLayout } from './layout.js';
@@ -57,7 +54,7 @@ import { createInspection } from './inspection.js';
 import { snapLoose } from './snap.js';
 import { createHatch } from './hatch.js';
 import { createStorages } from './storage.js';
-import { createWorkbench } from './workbench.js';
+import { createSeedSpots } from './building-taps.js';
 import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
 import { createStanding } from './stand.js';
@@ -66,7 +63,6 @@ import { createCapsules } from './capsules.js';
 import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
-import { createBuiltDocks } from './built-docks.js';
 import { createShipRings } from './ship-rings.js';
 import { createShipTurret } from '../ship-turret.js';
 import { weaponsOf } from '../../core/docks.js';
@@ -77,7 +73,7 @@ function buildGround(scene, game, { ground, site, docked = true, start = TUNING.
   let ship = null; // (built below: the layout asks how long it is)
   const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 },
     () => ship?.parts.length ? 70 : TUNING.hold.jeepDepth, site);
-  const room = ground(layout);
+  ground(layout);
   // The small blue ship (S607); a ship the player built keeps its own parts.
   ship = usable(save.shipParts || []) ? buildShip(scene, save.shipParts, { cell: TUNING.ship.cell })
     : buildBlueShip(scene, { cell: TUNING.ship.cell });
@@ -88,11 +84,9 @@ function buildGround(scene, game, { ground, site, docked = true, start = TUNING.
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
   player.position.set(start.x, 0, start.z);
-  const pen = createPen(scene, save.chickens, { layout });
-  pen.sync(station.pen, layout.shipFront()); // they walk home from the ship (S6)
   ship.bay.set(true, true); // (the bin starts open: a new player sees the circles)
   const cargo = createCargo(scene, { lists, save, station, player, layout, binOpen: () => ship.bay.open });
-  return { ...room, station, layout, ship, player, pen, cargo, save, feel: createFeel(), aboard: false, dockGate: createDockGate(room.rooms.dock, layout) };
+  return { station, layout, ship, player, cargo, save, feel: createFeel(), aboard: false };
 }
 
 function addParts(scene, game, s, walker, { hensHop, placed }) {
@@ -119,12 +113,11 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
   if (s.ground?.cliffs) s.blockers.add(s.ground.cliffs); // (a map's cliffs are walls he jets over, S372) // (he walks up and down the ground's layers, S373)
   s.standing = createStanding(s); // (what stands on the ground's layers rides up them, S373)
   s.standing.sources.push(() => [s.jeepKit.jeep, s.tractor.node, s.cruiser.node, s.trailer.node], () => (s.cruiser.driving ? [s.player] : []),
-    () => s.followers?.nodes(), () => s.pen?.nodes());
+    () => s.followers?.nodes());
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
-  s.workbench = createWorkbench(scene, s, game); // (every dock's, S234)
-  s.builtDocks = createBuiltDocks(scene, s, game); // (docks built from the flying ship, S294)
+  s.seedSpots = createSeedSpots(scene, s); // (the barn's, S312)
   s.shipRings = createShipRings(scene, s, game); // (S293)
   s.enemies ??= () => []; // (a place with enemies gives them: { x, z, r, kind, node, hit() })
   s.turret = createShipTurret(scene, s.ship, { targets: () => s.enemies(), nose: TUNING.turret.nose, below: TUNING.turret.below,
@@ -135,13 +128,13 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
   const s = buildGround(scene, game, { ground, site, docked: options.docked !== false, start: options.start });
-  Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null, benchBuilds: options.bench ?? [] });
+  Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null });
   s.vehicleRoom = options.vehicleRoom ?? null;
   const small = s.ship.parts.length === 0 && options.docked !== false; // (the small blue ship stands here)
-  s.blockers = options.blockers?.() ?? stationBlockers(() => s?.dockGate, () => looseOf(s.station), s.layout, small, solids, options.reach);
+  s.blockers = options.blockers?.() ?? stationBlockers(() => looseOf(s.station), s.layout, small, solids);
   s.player.position.y = s.blockers.floorAt(s.player.position.x, s.player.position.z, 0);
   if (small) addShuttleCollision(s.blockers, s);
-  s.ladders = []; // (a place's add-ons add their own: the lab's, S454, the big ship's)
+  s.ladders = []; // (a place adds its own: the big ship's)
   const walker = createWalker(s.player, { tuning: GAIT, blockers: s.blockers, ladders: s.ladders });
   addParts(scene, game, s, walker, { hensHop, placed });
   s.addOns = addOns(s);
@@ -209,16 +202,15 @@ export function updateSite(s, follow, dtMs) {
   s.tractor.update(dtMs);
   s.cruiser.update(dtMs);
   s.chop?.update(dtMs);
-  s.workbench.update();
+  s.seedSpots.update();
   s.backpack.update();
   s.turret.update(dtMs);
   s.parkingPads.update();
-  for (const part of [s.flight, s.loading, s.hatch, s.pen, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
+  for (const part of [s.flight, s.loading, s.hatch, ...s.addOns]) part?.update(dtMs); // (hatch: a planet's)
   s.shipRings.update(dtMs);
   s.jeepHen.update();
   for (const part of [s.flock, s.jeepFlock, s.followers]) part.update(dtMs);
   s.ship.hinges.forEach(h => h.update(dtMs));
-  s.dockGate.update(dtMs, s.player, s.sound);
   s.feel.update(dtMs);
   s.force?.update(dtMs);
   s.fences?.update(dtMs); // (gates swing open for him, S260)

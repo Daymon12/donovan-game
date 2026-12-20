@@ -205,6 +205,24 @@ export function createCoop(s, game, rand = Math.random) {
   };
   s.placed.onRefresh(() => pens().forEach(show));
   pens().forEach(show);
+  // Chicken c lives in pen from now on (its home too).
+  const settle = (c, pen) => {
+    Object.assign(c, { hunger: c.hunger ?? 0, thirst: c.thirst ?? 0, eggy: c.eggy ?? 0 });
+    delete c.roam.leader;
+    c.roam.pen = c.home = pen.id;
+    until.set(c.id, 0);
+  };
+  const room = pen => pennedIn(save, pen).length < L.perPen;
+  // For the flocks (kit/site/flock.js): the pen a spot is inside of, and a walking chicken going to live in it while it has room.
+  s.pens = {
+    at: point => pens().find(p => insidePen(p, point)) ?? null,
+    enter(who, pen) {
+      const c = save.chickens.find(h => h.id === who);
+      if (!c?.roam || !room(pen)) return false;
+      settle(c, pen);
+      return true;
+    },
+  };
   return {
     pens,
     // What a chicken with a job does before anything else (jobs.js): chores(c, pen, how) gives true when it set off on one.
@@ -214,11 +232,9 @@ export function createCoop(s, game, rand = Math.random) {
     // What he carries (a chicken) goes into pen through its gate (true when it did); he must be near enough to it.
     putIn(pen) {
       const c = save.chickens.find(h => h.id === save.hands?.who), inside = outOfFrame(pen, 0, -P.d / 2 + 30);
-      if (!c || pennedIn(save, pen).length >= L.perPen || !letChickenRoam(save, inside, { station })) return false;
-      Object.assign(c, { hunger: c.hunger ?? 0, thirst: c.thirst ?? 0, eggy: c.eggy ?? 0 });
-      c.roam.pen = c.home = pen.id;
+      if (!c || !room(pen) || !letChickenRoam(save, inside, { station })) return false;
+      settle(c, pen);
       followers.add(c.id, inside);
-      until.set(c.id, 0);
       game.keep();
       return true;
     },

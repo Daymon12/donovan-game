@@ -1,28 +1,27 @@
-// Tests that chickens are moved only with the Force (S418): a tap on a chicken never picks it up, wherever it is (the pen, the
+// Tests that chickens are moved only with the Force (S418): a tap on a chicken never picks it up, wherever it is (the
 // floor, a ship slot, the jeep's gun, a trailer box: src/kit/site/taps.js, src/kit/site/trailer.js, src/kit/site/inspection.js);
 // a long press lifts any chicken, young ones too, and it lands where the finger lets go (src/kit/site/lift.js, src/kit/site/flock.js);
 // getting into the jeep takes no chicken along (src/kit/site/jeep-flock.js); and a save with a chicken in his hands puts it back
 // (src/core/save.js, src/core/home.js).
-import { run, assert, enter, newSave, home, TUNING, lists, upgrade } from './helpers/station-world.mjs';
+import { run, assert, enter, newSave, home, lists, upgrade } from './helpers/site-world.mjs';
 import { load, SAVE_KEY } from '../src/core/save.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const hen = (save, who) => save.chickens.find(c => c.id === who);
-// A new save with a young hen in the pen.
-function withPenHen(xp = 3) {
+// A new save with a young hen walking about.
+function withHen(xp = 3) {
   const save = newSave();
-  home.homeOf(save).pen.push('young');
-  save.chickens.push({ id: 'young', color: 1, xp, at: 'pen' });
+  save.chickens.push({ id: 'young', color: 1, xp, at: 'station', roam: { station: home.homeOf(save).id, x: -200, z: -380 } });
   return save;
 }
 const storage = text => ({ getItem: k => (k === SAVE_KEY ? text : null), setItem() {}, removeItem() {}, length: 0, key: () => null });
 
 run({
-  'a tap or double tap on a chicken never picks it up: in the pen, in a ship slot or on the jeep’s gun (S418)': () => {
-    const { s, save, tap, doubleTap, byKind } = enter(withPenHen());
-    tap(s.pen.nodes().find(n => n.who === 'young'));
-    assert.equal(save.hands, null, 'a pen chicken stays put');
-    assert.deepEqual(home.homeOf(save).pen.includes('young'), true);
+  'a tap or double tap on a chicken never picks it up: on the floor, in a ship slot or on the jeep’s gun (S418)': () => {
+    const { s, save, tap, doubleTap, byKind } = enter(withHen());
+    tap(s.followers.node('young'));
+    assert.equal(save.hands, null, 'a walking chicken stays put');
+    assert.equal(hen(save, 'young').at, 'station');
     const i = save.ship.slots.findIndex(x => x?.who), who = save.ship.slots[i].who;
     tap(byKind('slot').find(n => n.slot === i));
     doubleTap(byKind('slot').find(n => n.slot === i));
@@ -35,8 +34,8 @@ run({
     assert.equal(hen(save, 'jeep').at, 'jeep');
   },
   'a long press lifts a young chicken with the Force, and it lands where the finger lets go (S418)': () => {
-    const { s, save, gesture, moveTo, setDown, place } = enter(withPenHen());
-    gesture('hold', s.pen.nodes().find(n => n.who === 'young'));
+    const { s, save, gesture, moveTo, setDown, place } = enter(withHen());
+    gesture('hold', s.followers.node('young'));
     assert.equal(s.force.active, true, 'a young hen is lifted, not scared off');
     assert.equal(save.hands?.who, 'young');
     assert.equal(s.player.carrying, false, 'it floats, not in his arms');
@@ -70,31 +69,23 @@ run({
     assert.ok(home.homeOf(save).trailer.slots.some(b => b?.who === 'young' || b?.companions?.includes('young')), 'back in the trailer');
   },
   'getting into the jeep while the Force holds a chicken takes no chicken along (S418)': () => {
-    const { s, save, place } = enter(withPenHen());
-    assert.equal(home.fromPen(save, 'young', s.station), true);
+    const { s, save, place } = enter(withHen());
+    assert.equal(s.flock.take('young'), true);
     s.jeepKit.board();
     steps(place, 30);
     assert.equal(s.jeepKit.seats.seatOf('young'), null, 'not in a seat');
   },
-  'a save with a chicken in his hands puts it back: into the pen with room, else onto the station floor (S418)': () => {
-    const save = upgrade(withPenHen());
-    home.homeOf(save).pen = home.homeOf(save).pen.filter(id => id !== 'young');
+  'a save with a chicken in his hands puts it back onto the floor (S418)': () => {
+    const save = upgrade(withHen());
     Object.assign(hen(save, 'young'), { at: 'hands' });
     save.hands = { item: 'chicken', count: 1, who: 'young' };
     const back = load(lists, storage(JSON.stringify(save)));
     assert.equal(back.hands, null);
-    assert.equal(hen(back, 'young').at, 'pen');
-    assert.ok(home.homeOf(back).pen.includes('young'));
-    const full = structuredClone(save), here = home.homeOf(full);
-    for (let i = 0; here.pen.length < 5; i++) { here.pen.push(`p${i}`); full.chickens.push({ id: `p${i}`, xp: 0, at: 'pen' }); }
-    const out = load(lists, storage(JSON.stringify(full)));
-    assert.equal(out.hands, null);
-    assert.equal(hen(out, 'young').at, 'station', 'the pen is full: it walks about the station');
-    assert.equal(hen(out, 'young').roam.station, here.id);
+    assert.equal(hen(back, 'young').at, 'station', 'it walks about');
+    assert.equal(hen(back, 'young').roam.station, home.homeOf(back).id);
     const jeep = structuredClone(save);
     jeep.hands = { item: 'chicken', count: 1, who: 'jeep' };
     hen(jeep, 'jeep').at = 'hands';
     assert.equal(hen(load(lists, storage(JSON.stringify(jeep))), 'jeep').at, 'jeep', 'the jeep’s own goes back to the jeep');
-    assert.ok(TUNING.pen.width > 0);
   },
 });

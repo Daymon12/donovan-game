@@ -1,6 +1,6 @@
 // The Force's measure (S249, S247): a bar, full at 1, that runs down while the Force holds something up, still or moving, and fills
 // again on its own when it holds nothing. What it costs depends on the thing's weight (RULES.forceWeights, for the ship, a building, a
-// storage, painting with the shovel or laying fences, anything small; or a number, a bundle's own, in buildings); empty, the Force
+// storage, digging or laying fences, anything small; or a number, a bundle's own, in buildings); empty, the Force
 // lets go. Not stamina: the Force's own measure. His level scales it (S264, RULES.forceLevels): at the top level it costs nothing.
 import { RULES } from './rules.js';
 

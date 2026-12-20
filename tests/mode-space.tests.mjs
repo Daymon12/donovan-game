@@ -1,6 +1,6 @@
 // Tests src/modes/space/index.js, src/modes/space/flight.js, src/modes/space/tuning.js and
-// src/modes/space/destination-panel.js with two landing pins (S345, S346).
-import { run, assert, newSave, fire } from './helpers/station-world.mjs';
+// src/modes/space/destination-panel.js with a landing pin (S345, S346).
+import { run, assert, newSave, fire } from './helpers/site-world.mjs';
 import { destinations } from '../src/shell/destinations.js';
 import { newDock } from '../src/modes/farm/index.js';
 import space from '../src/modes/space/index.js';
@@ -11,7 +11,7 @@ run({
   'flying into Chicken Planet approaches Dock 1 without pressing Land': () => {
     const save = newSave(), ui = document.createElement('div'), scene = new BABYLON.Scene({});
     const farm = newDock(), arrivals = [];
-    farm.docks = [{ x: 800, z: 540, turn: 1 }];
+    farm.layout.ship = { x: 800, z: 540, turn: 1 };
     save.sites[farm.id] = farm;
     const travel = { destinations: () => destinations(save), land: (...target) => { arrivals.push(target); return true; } };
     const mode = space.make();
@@ -74,7 +74,7 @@ run({
   },
   'space starts moving away from either origin and needs Land to approach the selected pin': () => {
     const save = newSave(), farm = newDock();
-    farm.docks = [{ x: 800, z: 540, turn: 1 }];
+    farm.layout.ship = { x: 800, z: 540, turn: 1 };
     save.sites[farm.id] = farm;
     for (const origin of ['station', 'farm']) {
       const landings = [], ui = document.createElement('div'), scene = new BABYLON.Scene({});
@@ -95,7 +95,7 @@ run({
       const panel = ui.children.find(el => el.className === 'space-destination-panel');
       const launch = panel.children.at(-1);
       pick(planet);
-      assert.equal(launch.disabled, true);
+      assert.equal(launch.disabled, false, 'its one dock is chosen with it');
       pick(pin);
       assert.equal(launch.disabled, false);
       assert.deepEqual(landings, []);

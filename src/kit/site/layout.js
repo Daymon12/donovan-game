@@ -1,14 +1,13 @@
-// Where everything stands in the station (S122): the pen, the changing room, the co-op dock and the ship, each at a spot
-// and turned a quarter-turn at a time. The station's saved layout (core/home.js) holds what the player moved; anything
-// not moved stands where tuning.js puts it. Everything that depends on where a building is (the ship's slot row, the pen's
-// fence and chickens, the dock gate, what is solid) asks here, so moving one moves them all. Turns are quarter-turns, so
-// every footprint stays upright.
+// Where things stand on a landing site (S122): the ship and the vehicles' parking places, each at a spot and turned a quarter-turn at a
+// time. The place's saved layout (core/home.js) holds what the player moved; anything not moved stands where tuning.js puts it.
+// Everything that depends on where the ship is (its slot row, the ramp, what is solid) asks here, so moving it moves them all. Turns
+// are quarter-turns, so every footprint stays upright.
 import { TUNING } from './tuning.js';
 import { RULES } from '../../core/rules.js';
 import { CRATES_PER_SIDE } from '../../core/shuttle.js';
 import { BAY } from '../ship/blue-ship.js';
 
-export const IDS = Object.freeze(['pen', 'changing-room', 'dock', 'ship']);
+export const IDS = Object.freeze(['ship']);
 const QUARTER = Math.PI / 2;
 const cos = t => Math.round(Math.cos(t)), sin = t => Math.round(Math.sin(t)); // (exact for quarter-turns)
 // The vehicles' parking spaces (S340): the jeep's, the trailer's, the tractor's and the cruiser's, in that order. A vehicle's is `station-<kind>-parking`.
@@ -33,9 +32,6 @@ function slotAt(i, h, rows, out = 0) {
 // The size of each one's footprint on the floor, in its own frame (x across, z along), at turn 0, and where its middle is
 // from its origin: the room it takes up, for keeping them apart. The ship's includes its circles and the jeep's square behind it.
 function footprint(id, slots, ship) {
-  if (id === 'pen') return { w: TUNING.pen.width, d: TUNING.pen.depth, ox: 0, oz: 0 };
-  if (id === 'dock') return { w: TUNING.dock.size, d: TUNING.dock.size, ox: 0, oz: 0 };
-  if (id === 'changing-room') return { w: 110, d: 100, ox: 0, oz: 0 };
   const half = TUNING.slots.pad / 2, bodyX = ship.w / 2, bodyZ = ship.h / 2, J = TUNING.jeep;
   const spotMid = -(bodyZ + TUNING.slots.ramp + J.spotGap + J.spotD / 2);
   const pts = Array.from({ length: slots }, (_, i) => slotAt(i, ship.h, CRATES_PER_SIDE));
@@ -62,9 +58,6 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
   const within = box => box.x - box.w / 2 >= bounds.minX + m && box.x + box.w / 2 <= bounds.maxX - m
     && box.z - box.d / 2 >= bounds.minZ + m && box.z + box.d / 2 <= bounds.maxZ - m;
   const base = {
-    pen: { x: TUNING.pen.x, z: TUNING.pen.z, turn: 0 },
-    'changing-room': { x: TUNING.changing.x, z: TUNING.changing.z, turn: 0 },
-    dock: { x: TUNING.dock.x, z: TUNING.dock.z, turn: TUNING.dock.turn },
     ship: { x: TUNING.ship.x, z: TUNING.ship.z, turn: 0 },
   };
   const parkingBox = (id, at) => {
@@ -85,11 +78,6 @@ export function createLayout(station = {}, slotCount = () => RULES.shipSlotsDefa
     local(id, [lx, lz], pose = L.get(id)) {
       const { x, z, turn } = pose, c = cos(turn), s = sin(turn);
       return { x: x + lx * c + lz * s, z: z - lx * s + lz * c };
-    },
-    // Which way building id's local +x runs on the floor (the pen's open side faces it).
-    across(id) {
-      const { turn } = L.get(id);
-      return { x: cos(turn), z: -sin(turn) };
     },
     // A spot on the floor in building id's own frame (x across, z along): the other way round from local().
     inFrame(id, point) {

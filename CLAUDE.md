@@ -5,7 +5,7 @@ A browser game for children (Babylon.js, plain JS modules, no build step). Kept 
 ## Where things are
 - This folder is the whole game, at http://localhost:8080/. **Read `RULES.md` before changing anything** (test first, then fix;
   commit only with `tools/ship.cjs`).
-- **What the game is: `memory/SPEC.md`** (current facts only); ideas not built yet: `memory/spec.yaml`.
+- **What the game is: `memory/SPEC.md`** (sections 1-7 built now, 8-9 decided but not built); new ideas: `memory/spec.yaml`.
 - `src/core/` engine and save, `src/kit/` shared parts, `src/modes/` one folder per place, `tests/`, `tools/`, `harness/` (hooks).
 - **"Chicken Planet" = the farm: `src/modes/farm/`** (`land.js` ground/dirt/stream, `tuning.js` numbers, tests in
   `tests/mode-farm.tests.mjs`). To jump there in the browser: `rebuild.places.go('farm')` in the console.

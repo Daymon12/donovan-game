@@ -5,10 +5,10 @@
 // src/kit/site/loading.js). Aboard he is seen in the cockpit, and a pinch pulls back further (S174).
 // Landed, he comes out down the ramp, driving if he came in driving. A tap on the ship takes him in; he sits down while the hold loads,
 // and it lifts off only once both are done; lifted off at the dock, a tap on the ship lands it again (S179).
-import { run, assert, TUNING, enter, newSave, fire } from './helpers/station-world.mjs';
+import { run, assert, TUNING, enter, newSave, fire } from './helpers/site-world.mjs';
 
 run({
-  'the occupied cockpit offers Launch, retracts the deck, and cuts to space after the black fade': () => {
+  'the occupied cockpit offers Launch, retracts the deck, and cuts away after the black fade': () => {
     const launches = [], heading = Math.PI / 6;
     const travel = { departureHeading: () => heading, launch: (...args) => launches.push(args) };
     const { s, ui, place, byKind, tap } = enter(newSave(), { travel });
@@ -51,17 +51,16 @@ run({
     assert.equal(ui.children.find(node => node.className === 'space-fade').hidden, false);
     assert.deepEqual(launches, []);
     for (let i = 0; i < 20 && !launches.length; i++) place.update(16);
-    assert.deepEqual(launches, [['station', heading]]);
+    assert.deepEqual(launches, [['farm', heading]]);
   },
   'aboard, a finger flies the ship up and out over the walls; flown back to its dock it lines up, lands and unloads (S172)': () => {
     const { s, scene, place, tap } = enter();
     const step = n => { for (let i = 0; i < n; i++) place.update(16); };
-    const dock = s.layout.get('ship'), space = scene.meshes.find(m => m.name === 'space');
+    const dock = s.layout.get('ship'), space = scene.meshes.find(m => m.name === 'floor');
     const press = (type, at) => {
       scene.pickResult = { hit: true, pickedMesh: space, pickedPoint: { x: at.x, y: 0, z: at.z } };
       place.parts.actions.handle({ type, x: 5, y: 5 });
     };
-    assert.ok(space, 'past the room there is space to point at');
     tap(s.ship, s.layout.local('ship', [0, 40]));
     for (let i = 0; i < 4000 && !s.aboard; i++) place.update(16);
     assert.equal(s.aboard, true, 'he is aboard and it has lifted off');

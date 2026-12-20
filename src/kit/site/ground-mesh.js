@@ -1,6 +1,6 @@
 // A place's ground drawn exactly as made in Blender (S397, S410): the landscape's own triangles, split on the game's 60 squares
 // (tools/blender/export-ground.py), each in its material's colour, flat shaded like the model. The ground is drawn in chunks of
-// TUNING.terrain.chunk squares; a square the shovel has cut (cutOf(si, sj) gives { top, rim, colour }) leaves its piece of the model
+// TUNING.terrain.chunk squares; a square that was cut (cutOf(si, sj) gives { top, rim, colour }) leaves its piece of the model
 // out and is drawn sunk flat to its layer, with dirt walls up to the ground beside it; refresh(squares) redraws only the chunks
 // those squares are in.
 // Squares are named by their middle: si = x / 60, sj = z / 60 (game units, the farm's grid lines on the half squares).

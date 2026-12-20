@@ -1,10 +1,10 @@
 // Travel across src/shell/destinations.js, src/shell/travel.js and the station and farm save handoff (S344–S346).
-import { run, assert, newSave, home } from './helpers/station-world.mjs';
+import { run, assert, newSave, home } from './helpers/site-world.mjs';
 import { routeSpace } from '../src/shell/travel.js';
 import { destinations } from '../src/shell/destinations.js';
-import { moveToDock } from '../src/core/docks.js';
 import farmMode, { newDock } from '../src/modes/farm/index.js';
 import { start } from '../src/main.js';
+import { startTrip } from '../src/core/trip.js';
 import { SAVE_KEY } from '../src/core/save.js';
 import { fakeStorage } from './helpers/fake-storage.mjs';
 
@@ -16,41 +16,27 @@ run({
       assert.equal(travel.departureHeading(from.id), Math.atan2(to.x - from.x, to.z - from.z));
     }
   },
-  'dock pins keep their identity when the active dock swaps, including old saves with two docks': () => {
-    const save = newSave(), site = newDock();
-    save.sites[site.id] = site;
-    site.docks = [{ x: 800, z: 540, turn: 1 }];
-    const before = destinations(save).find(d => d.id === 'farm').docks;
-    assert.equal(before.length, 2);
-    const main = site.layout.ship;
-    assert.ok(moveToDock(save, site, 0, main));
-    const after = destinations(save).find(d => d.id === 'farm').docks;
-    assert.deepEqual(after.map(d => d.id), before.map(d => d.id));
-  },
-  'launch creates a trip, keeps parked vehicles home and passes the selected dock through to landing': () => {
+  'a place has one dock, named by where the ship stood last; flying home or quitting in the space view ends on the big ship': () => {
     const save = newSave(), site = newDock(), calls = [];
     save.sites[site.id] = site;
-    site.docks = [{ x: 800, z: 540, turn: 1 }];
-    home.placeJeep(save, { at: 'station' });
-    let current = 'station';
-    const places = { get current() { return current; }, go(id, args) { current = id; calls.push({ id, args }); } };
-    const travel = routeSpace(save, () => places);
-    travel.launch('station', -Math.PI / 2);
-    assert.ok(save.trip);
-    assert.equal(save.trip.ship.jeep, undefined);
-    assert.deepEqual(save.trip.ship.slots, save.ship.slots);
-    assert.equal(calls[0].args.origin, 'station');
-    assert.equal(calls[0].args.heading, -Math.PI / 2);
-    const target = destinations(save).find(d => d.id === 'farm').docks.find(d => d.x === 800);
-    travel.land('farm', target.id);
-    assert.equal(calls[1].id, 'farm');
-    assert.equal(calls[1].args.dock, target.id);
-    assert.ok(save.trip);
+    site.layout.ship = { x: 800, z: 540, turn: 1 };
+    const [pad, ...more] = destinations(save).find(d => d.id === 'farm').docks;
+    assert.deepEqual([pad.id, more.length], ['800,540', 0]);
+    let current = 'orbit';
+    const travel = routeSpace(save, () => ({ get current() { return current; }, go(id, args) { current = id; calls.push({ id, args }); } }));
+    assert.equal(travel.launch('orbit'), false, 'the small ship goes down from there, not out to space');
+    for (const leave of [() => travel.land('station', destinations(save).find(d => d.id === 'station').docks[0].id), () => travel.back()]) {
+      startTrip(save);
+      current = 'space';
+      assert.equal(leave(), true);
+      assert.deepEqual([current, save.trip], ['orbit', null]);
+    }
+    assert.equal(travel.back(), false, 'nothing to quit at home');
   },
   'the trip lands at the chosen dock, comes back up to the big ship in orbit and saves then; from orbit it lands by itself (S585)': () => {
     const storage = fakeStorage(), { game, places, engine } = start(window, document, { storage });
     const { save, travel } = game, farm = newDock();
-    farm.docks = [{ x: 800, z: 540, turn: Math.PI / 2 }];
+    farm.layout.ship = { x: 800, z: 540, turn: Math.PI / 2 };
     save.sites[farm.id] = farm;
     home.placeJeep(save, { at: 'station' });
     save.ship.slots[0] = { item: 'rock', count: 4 };
@@ -72,8 +58,8 @@ run({
       frame(320);
       assert.equal(flight.state, 'docked');
     };
-    places.go('station'); // (the game opens into the big ship now, S539: the trip starts from the station)
-    travel.launch('station');
+    startTrip(save); // (out in the space view, as the space layer will have it)
+    places.go('space', { origin: 'station' });
     const trip = save.trip;
     travel.land('farm', '800,540');
     manualLanding(800, 540, Math.PI / 2);

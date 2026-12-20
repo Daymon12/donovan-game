@@ -5,10 +5,10 @@
 import { chickenRank } from '../../core/chickens.js';
 import { groupOf, standardsOf } from '../../core/groups.js';
 
-const NAMES = Object.freeze({ ship: 'SPACESHIP', pen: 'CHICKEN PEN', scaffold: 'SHIP DOCK', slot: 'CARGO', 'parking-pad': 'PARKING SPOT',
+const NAMES = Object.freeze({ ship: 'SPACESHIP', pen: 'CHICKEN PEN', slot: 'CARGO', 'parking-pad': 'PARKING SPOT',
   'walking-hen': 'CHICKEN', 'jeep-hen': 'CHICKEN' });
 const ABLE = Object.freeze({ lift: 'FORCE LIFT', rotate: 'TURNS', parks: 'PARKS', slides: 'SLIDES', boosts: 'BOOST', dirt: 'STANDS ON DIRT',
-  damage: 'CAN BREAK', workbench: 'WORKBENCH', store: 'STORES', shoots: 'SHOOTS', plant: 'PLANTS', grow: 'GROWS' });
+  damage: 'CAN BREAK', store: 'STORES', shoots: 'SHOOTS', plant: 'PLANTS', grow: 'GROWS' });
 const words = kind => String(kind).replace(/-/g, ' ').toUpperCase();
 
 const ZOMBIES = Object.freeze({

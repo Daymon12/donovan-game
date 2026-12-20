@@ -2,7 +2,7 @@
 // (save.hands): a crate taken out of a ship slot or off the open floor. A chicken is never carried: it is in save.hands only
 // while the Force holds it up (S418), and a save loaded with one there puts it back (chickenOutOfHands). Carried things are
 // kept in the save, so closing the game mid-carry loses nothing (guardrail G9). Every move asks members.js
-// first (guardrail G19): in a station you are not a member of, you can do nothing. The pen's room is a rule (G10).
+// first (guardrail G19): in a station you are not a member of, you can do nothing.
 import { RULES } from './rules.js';
 import { chickenIds, put, take, drop, putChicken, takeChicken } from './inventory.js';
 import { mayAct } from './members.js';
@@ -25,7 +25,7 @@ export function fromShip(save, i, station = homeOf(save)) {
 // Puts what the player carries into the ship (a chicken becomes crew). False if the ship has no room for it.
 export function intoShip(save, lists, station = homeOf(save)) {
   const held = save.hands;
-  if (!canAct(save, station) || !held?.item || held.tool) return false; // (an empty crate stays where it was built, S231; a tool is no cargo)
+  if (!canAct(save, station) || !held?.item) return false; // (an empty crate stays where it was built, S231)
   if (held.who) {
     if (!putChicken(save.ship, lists, save.chickens, held.who)) return false;
     putChickenAt(chicken(save, held.who), 'ship');
@@ -41,7 +41,7 @@ export function intoShip(save, lists, station = homeOf(save)) {
 
 // Crates left on the open floor (S111; there are no floor spots, S250): the station's list of { item, count, x, z }, at most RULES.looseAtFirst.
 export const looseOf = station => (station.floor.loose ??= []);
-// (A single piece, like a log, lies on the floor without taking a crate's place.) A crate built at a workbench (S231) is made: emptied
+// (A single piece, like a log, lies on the floor without taking a crate's place.) A crate he built (S231) is made: emptied
 // on the floor it stays there as an empty crate, { item: null, count: 0, made: true }, which only moves about on the ground.
 export const looseCrates = station => looseOf(station).filter(c => !c.single).length;
 
@@ -59,7 +59,7 @@ export function takeBoxItem(save, source, station = homeOf(save)) {
 
 export function canPutBoxItem(save, lists, source, station = homeOf(save)) {
   const { box, slots, index, trailer } = source, held = save.hands;
-  if (!canAct(save, station) || !held || held.tool || held.holds || slots[index] !== box) return false; // (a capsule is no crate's piece)
+  if (!canAct(save, station) || !held || held.holds || slots[index] !== box) return false; // (a capsule is no crate's piece)
   if (box.item !== held.item && (box.item || box.who || held.who)) return false;
   if (box.who) {
     const hen = held.who && chicken(save, held.who);
@@ -101,7 +101,7 @@ export function scoopLoose(save, lists, near, station = homeOf(save)) {
   const loose = looseOf(station);
   for (let i = loose.length - 1; i >= 0; i--) {
     const { item, count, x, z, single, holds } = loose[i];
-    if (!item || loose[i].tool || !near(x, z) || put(structuredClone(save.ship), lists, item, count, { single, holds }) !== 0) continue;
+    if (!item || !near(x, z) || put(structuredClone(save.ship), lists, item, count, { single, holds }) !== 0) continue;
     put(save.ship, lists, item, count, { single, holds });
     loose.splice(i, 1);
     n++;
@@ -185,22 +185,11 @@ export function backIntoShip(save, i, station = homeOf(save)) {
 // that does not fit stays where it is).
 export function looseIntoShip(save, lists, i, station = homeOf(save)) {
   const crate = looseOf(station)[i];
-  if (!canAct(save, station) || !crate?.item || crate.tool) return false;
+  if (!canAct(save, station) || !crate?.item) return false;
   const how = { single: crate.single, holds: crate.holds };
   if (put(structuredClone(save.ship), lists, crate.item, crate.count, how) !== 0) return false;
   put(save.ship, lists, crate.item, crate.count, how);
   looseOf(station).splice(i, 1);
-  return true;
-}
-
-// The pen holds RULES.penAtFirst chickens (S6). A chicken picked up from it is in the player's arms.
-export const penHasRoom = station => station.pen.length < RULES.penAtFirst;
-
-export function fromPen(save, who, station = homeOf(save)) {
-  if (!canAct(save, station) || save.hands || !station.pen.includes(who)) return false;
-  station.pen = station.pen.filter(id => id !== who);
-  save.hands = { item: 'chicken', count: 1, who };
-  putChickenAt(chicken(save, who), 'hands');
   return true;
 }
 
@@ -230,18 +219,17 @@ export function letChickenRoam(save, at, { who = save.hands?.who, leader, fromJe
   const hen = chicken(save, who);
   if (!hen) return false;
   if (save.hands?.who === who) save.hands = null;
-  else if (leader && station.pen.includes(who)) station.pen = station.pen.filter(id => id !== who);
   else if (!fromJeep || hen.at !== 'jeep') return false;
   hen.at = 'station';
   hen.roam = { station: station.id, x: at.x, z: at.z, ...(leader ? { leader } : {}) };
   return true;
 }
 
-export function penWalkingChicken(save, who, station = homeOf(save)) {
+// A loose young chicken on this place follows leader, a rank-five hen, from now on (S186).
+export function joinLeader(save, who, leader, station = homeOf(save)) {
   const hen = chicken(save, who);
-  if (!canAct(save, station) || !hen || !penHasRoom(station) || !(hen.at === 'jeep' || hen.roam?.station === station.id)) return false;
-  station.pen.push(who);
-  putChickenAt(hen, 'pen');
+  if (!canAct(save, station) || hen?.roam?.station !== station.id || hen.roam.pen) return false;
+  hen.roam.leader = leader;
   return true;
 }
 
@@ -276,27 +264,15 @@ export function hopIntoShip(save, lists, who, station = homeOf(save)) {
   return true;
 }
 
-export function intoPen(save, station = homeOf(save)) {
-  const held = save.hands;
-  if (!canAct(save, station) || !held?.who || !penHasRoom(station)) return false;
-  station.pen.push(held.who);
-  putChickenAt(chicken(save, held.who), 'pen');
-  save.hands = null;
-  return true;
-}
-
 // A chicken left in his hands (an old save from when he carried them, or one kept while the Force held it) goes back (S418): the
-// jeep's own to the jeep, any other into his station's pen while it has room, else onto its floor, where it walks home.
+// jeep's own to the jeep, any other onto his ship's floor.
 export function chickenOutOfHands(save) {
   const who = save.hands?.who, hen = who && chicken(save, who), station = homeOf(save);
   if (!who) return save;
   save.hands = null;
   if (!hen) return save;
   if (who === 'jeep') putChickenAt(hen, 'jeep');
-  else if (station && penHasRoom(station) && !station.pen.includes(who)) {
-    station.pen.push(who);
-    putChickenAt(hen, 'pen');
-  } else if (station) Object.assign(hen, { at: 'station', roam: { station: station.id, x: 0, z: 0 } });
+  else if (station) Object.assign(hen, { at: 'station', roam: { station: station.id, x: 0, z: 0 } });
   return save;
 }
 
@@ -307,7 +283,7 @@ export function throwAway(save, lists, where, i, station = homeOf(save)) {
   return where === 'ship' && drop(save.ship, lists, i);
 }
 
-// The changing room (S55): the next look in the skins list.
+// His next look in the skins list (S55: a tap on the bed on the big ship).
 export function nextSkin(save, lists) {
   const ids = lists.all('skins').map(s => s.id);
   save.skin = ids[(ids.indexOf(save.skin) + 1) % ids.length];

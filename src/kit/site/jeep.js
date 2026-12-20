@@ -2,13 +2,14 @@
 // drives it (kit/jeep.js): tap a spot and it drives there, press and hold and it follows your finger, let go and it stops. In the
 // jeep, a long press switches him between the wheel and the UTV's turret on the open deck (leaving the wheel while it moves lets it
 // coast to a stop; on the gun taps do not steer, and with one player the gun does not shoot), and a tap gets him out beside his
-// seat, on its side (S182). At the wheel with nobody on the gun, the right thumbstick aims and fires the turret (S602). The jeep's own
-// chicken rides in the passenger seat, never on the gun; it is a veteran, so switching swaps it to the wheel and him to the gun
-// (S183): then a tap still drives there and a press and hold fires the gun at the finger. Its rounds hit the place's enemies
-// (s.enemies()). While he is in it the camera follows the jeep (the player node travels with it, hidden) and at the wheel every tap or
-// hold is a steer. createStationJeep(scene, s, walker) gives { jeep, drive, driving, seat, switchSeat, board, leave, pilot, update }:
-// pilot is the walker as the controls should see it, steering the jeep while he drives. Out of the jeep, the chicken follows him once
-// he walks off (follower.js, S186), and hops back in when he comes back or gets in.
+// seat, on its side (S182). At the wheel with no person on the gun, the right thumbstick aims and fires the turret (S602). The
+// jeep's own chicken is military, so it rides on the gun and shoots by itself at the nearest enemy, but while the stick has the gun
+// (S618); it is a veteran too, so switching swaps it to the wheel and him to the gun (S183): then a tap still drives there and a
+// press and hold fires the gun at the finger. Its rounds hit the place's enemies (s.enemies()). While he is in it the camera
+// follows the jeep (the player node travels with it, hidden) and at the wheel every tap or hold is a steer.
+// createStationJeep(scene, s, walker) gives { jeep, drive, driving, seat, switchSeat, board, leave, pilot, update }: pilot is the
+// walker as the controls should see it, steering the jeep while he drives. Out of the jeep, the chicken follows him once he walks
+// off (follower.js, S186), and hops back in when he comes back or gets in.
 import { makeJeep, createDrive, createSteering, SIZE, DOORS } from '../jeep.js';
 import { clearExit } from '../collide.js';
 import { createSeats } from '../jeep-seats.js';
@@ -52,7 +53,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   };
   const seats = createSeats({ overflow: rider => s.jeepFlock?.overflow(rider) });
   const HEN = { kind: 'chicken', trained: own().soldier, rank: chickenRank(own()) };
-  // It rides in the jeep (the passenger seat) unless it is following him on foot (follower.js, S186) or saved somewhere else (the pen, S187).
+  // It rides in the jeep (on the gun, or in the passenger seat) unless it is following him on foot (follower.js, S186) or saved somewhere else (the pen, S187).
   const henIn = () => own().at === 'jeep' && !s.followers?.has(JEEP_CHICKEN.id) && !s.jeepFlock?.inTrailer(JEEP_CHICKEN.id);
   const settle = () => {
     if (henIn()) seats.board('hen', HEN);
@@ -78,9 +79,9 @@ export function createStationJeep(scene, s, walker, jacket) {
     get seat() {
       return driving ? seat : null;
     },
-    // He drives with nobody on the gun: the right thumbstick aims and fires the UTV's turret (S388, S602).
+    // He drives with no person on the gun: the right thumbstick aims and fires the UTV's turret, taking it over from a chicken (S388, S618).
     get canAim() {
-      return driving && seat === 'driver' && !seats.rider('gunner');
+      return driving && seat === 'driver' && seats.rider('gunner')?.kind !== 'person';
     },
     seats,
     gun,
@@ -162,7 +163,9 @@ export function createStationJeep(scene, s, walker, jacket) {
       if (drive.reversing && s.trailer?.jackknifed) drive.halt(); // (the trailer jackknifed: it stops backing up, S332)
       backUp(dtMs);
       drive.update(dtMs);
+      gun.auto = seats.rider('gunner')?.kind === 'chicken' && seats.shoots(); // (S618)
       gun.update(dtMs);
+      if (jeep.henSeat) jeep.hen.rotation.y = jeep.henSeat === 'gunner' ? jeep.turret.rotation.y : 0; // (it looks where the gun aims)
       if (driving) {
         api.park.tryRamp(before);
         s.player.position.set(jeep.position.x, jeep.position.y, jeep.position.z); // (the camera follows the player node)

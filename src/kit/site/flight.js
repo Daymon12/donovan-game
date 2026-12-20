@@ -4,8 +4,7 @@
 // spot (where it is parked, by its circles), it docks: it lines up, settles down onto its spot and lands, and then
 // the landing runs as it does when he climbs out (station/loading.js exitShip: the bay opens and the cargo and the jeep come out).
 // While it flies, the jeep in its hold rides along out of sight, and what is solid round the dock
-// is not there (s.shipFloating), as when the force lifts it. Flown to a dock built from the ship (S294, built-docks.js) it docks
-// there the same way, and that dock becomes its spot (the two swap).
+// is not there (s.shipFloating), as when the force lifts it.
 import { createDrive } from '../jeep.js';
 import { createWarp } from './warp.js';
 import { TUNING } from './tuning.js';
@@ -30,19 +29,6 @@ function dockApproach(pad, distance, yaw = pad.turn ?? 0) {
   return { x: pad.x - distance * Math.sin(yaw), z: pad.z - distance * Math.cos(yaw), yaw };
 }
 
-// Prefer the dock's own runway. If another pad is in the way, approach from a clear side while still facing the requested pad.
-function manualApproach(pad, pads, { reach, approach: distance }) {
-  const yaw = pad.turn ?? 0;
-  const others = pads.filter(other => dockWaypoint(other) !== dockWaypoint(pad));
-  const options = [yaw, yaw + Math.PI / 2, yaw - Math.PI / 2, yaw + Math.PI];
-  const clear = turn => others.every(other => {
-    const dx = other.x - pad.x, dz = other.z - pad.z, sin = Math.sin(turn), cos = Math.cos(turn);
-    const along = Math.max(0, Math.min(distance, -dx * sin - dz * cos));
-    return Math.hypot(dx + along * sin, dz + along * cos) > reach;
-  });
-  return dockApproach(pad, distance, options.find(clear) ?? yaw);
-}
-
 // Where the finger points on the ground (B72): a pick can land on something tall, a treetop or a roof, nearer the camera than
 // the ground under the finger; flying to that would jump the course about as the finger slides over the woods. So follow the
 // camera's line through the picked spot on down to the ground.
@@ -60,14 +46,11 @@ export function createFlight({ s, scene = null }) {
   const drive = createDrive(ship, { canDrive: () => true, tuning: {
     get speed() { return F.speed * THRUSTERS[thrusterOf(s.save)].speed; }, // (blue thrusters fly faster, S304)
     turn: F.turn, accel: F.accel, brake: F.brake, coast: F.coast, near: 10, slowBy: 2 } });
-  let state = 'docked', out = false, t = 0, from = null, warp = null, goal = -1;
+  let state = 'docked', out = false, t = 0, from = null, warp = null;
   let arrival = null, awaitingCourse = false;
   const dock = () => s.layout.get('ship');
   const far = at => Math.hypot(ship.position.x - at.x, ship.position.z - at.z);
-  // The nearest dock: -1 its own spot, else a built dock's index; and how far it is.
-  const nearest = () => (s.builtDocks?.spots() ?? []).reduce((best, at, i) => (far(at) < best.d ? { i, d: far(at) } : best), { i: -1, d: far(dock()) });
-  const away = () => nearest().d;
-  const goalSpot = () => (goal < 0 ? dock() : s.builtDocks.spots()[goal]);
+  const away = () => far(dock());
   const hover = () => TUNING.ship.y + TUNING.ship.lift;
   const ride = on => { if (s.jeepKit?.park.inside) s.jeepKit.jeep.setEnabled(on); }; // (in the hold, it goes with the ship)
   const launch = () => {
@@ -77,16 +60,13 @@ export function createFlight({ s, scene = null }) {
     ride(false);
     drive.place(ship.position.x, ship.position.z, ship.rotation.y);
   };
-  const land = i => {
+  const land = () => {
     state = 'docking';
-    goal = i;
     t = 0;
     drive.stop();
     from = { x: ship.position.x, y: ship.position.y, z: ship.position.z, turn: ship.rotation.y };
   };
   const docked = () => {
-    if (goal >= 0) s.builtDocks.swapTo(goal); // (a built dock: the ship's spot is there now)
-    goal = -1;
     state = 'docked';
     s.shipFloating = false;
     ride(true);
@@ -128,19 +108,17 @@ export function createFlight({ s, scene = null }) {
       s.player.position.set(ship.position.x, 0, ship.position.z);
     },
     arriveAtDock(id, onLanded, { manual = false, lightSpeed = !manual } = {}) {
-      const current = dock(), built = s.builtDocks.spots();
-      const index = built.findIndex(at => dockWaypoint(at) === id);
-      if (!manual && index < 0 && dockWaypoint(current) !== id) return false;
-      const pad = index < 0 ? current : built[index];
-      const at = manual ? manualApproach(pad, [current, ...built], F) : dockApproach(pad, 580);
+      const pad = dock();
+      if (!manual && dockWaypoint(pad) !== id) return false;
+      const at = dockApproach(pad, manual ? F.approach : 580);
       ship.rotation.y = at.yaw;
       api.arrive(at, { lightSpeed });
       if (manual) {
         awaitingCourse = true;
         return true;
       }
-      arrival = { index, onLanded };
-      if (state !== 'arriving') land(index);
+      arrival = { onLanded };
+      if (state !== 'arriving') land();
       return true;
     },
     // Coming in from space (S212): he is aboard, high over at ({ x, z }) and flying, with the bay shut, until he flies it to its dock.
@@ -178,7 +156,7 @@ export function createFlight({ s, scene = null }) {
         drive.place(ship.position.x, ship.position.z, ship.rotation.y);
         if (warp.done) {
           [state, warp] = ['flying', null];
-          if (arrival) land(arrival.index);
+          if (arrival) land();
         }
         return;
       }
@@ -193,10 +171,10 @@ export function createFlight({ s, scene = null }) {
         const high = Math.max(above, hover() + (cruise - hover()) * ease(Math.min(1, away() / F.rise))); // (up over the walls)
         ship.position.y += (high - ship.position.y) * Math.min(1, dtMs * 0.003);
         if (away() > F.reach * 2) out = true;
-        if (out && !awaitingCourse && away() < F.reach) land(nearest().i);
+        if (out && !awaitingCourse && away() < F.reach) land();
       } else if (state === 'docking') {
         t = Math.min(1, t + dtMs / F.dockMs);
-        const k = ease(t), at = goalSpot();
+        const k = ease(t), at = dock();
         ship.position.set(from.x + (at.x - from.x) * k, from.y + (TUNING.ship.y - from.y) * k, from.z + (at.z - from.z) * k);
         ship.rotation.y = t === 1 ? at.turn : turnTo(from.turn, at.turn, k); // (exactly its parked turn at the end)
         if (t === 1) docked();

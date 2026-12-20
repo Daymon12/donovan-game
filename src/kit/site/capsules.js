@@ -6,7 +6,7 @@
 // gives { offer(node), update() }.
 import { looseOf } from '../../core/home.js';
 import { capsulizeChicken, capsulizeLoose, capsulizeSlot, breakCapsule, isCapsule } from '../../core/capsule.js';
-import { pickUpCapsule } from '../../core/tools.js';
+import { pickUpCapsule } from '../../core/backpack.js';
 import { TUNING } from './tuning.js';
 import { ridden } from './ridden.js';
 
@@ -18,13 +18,12 @@ export function createCapsules(s, game) {
   const done = ok => {
     if (!ok) return false;
     s.cargo.refresh();
-    if (station.pen) s.pen.sync(station.pen);
     game.sound?.drum?.(true, 0.3);
     game.keep();
     return true;
   };
   // Where chicken who stands now (a walking one or one in the pen), or where its record last put it.
-  const henAt = who => flat(s.followers.node(who)?.position ?? s.pen.nodes().find(n => n.who === who)?.position ?? hen(who)?.roam ?? s.player.position);
+  const henAt = who => flat(s.followers.node(who)?.position ?? hen(who)?.roam ?? s.player.position);
   const chicken = who => () => {
     s.force?.cancel();
     const at = henAt(who);
@@ -59,7 +58,7 @@ export function createCapsules(s, game) {
     // What CAPSULIZE does for node, or null when it cannot be capsulized (S444).
     offer(node) {
       const who = node?.who, c = who != null && hen(who);
-      if (c && (station.pen?.includes(who) || c.roam?.station === station.id)) return chicken(who);
+      if (c && c.roam?.station === station.id) return chicken(who);
       const lying = Number.isInteger(node?.loose) && looseOf(station)[node.loose];
       if (lying && !isCapsule(lying)) return loose(lying);
       const box = node?.kind === 'slot' && save.ship.slots[node.slot];

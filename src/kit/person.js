@@ -63,7 +63,7 @@ export function swing(person, walked) {
   person.legs[0].rotation.x = a;
   person.legs[1].rotation.x = -a;
   person.arms[0].rotation.x = person.carrying ? CARRY : -a * 0.8;
-  person.arms[1].rotation.x = person.pointing ? POINT : person.using ?? (person.carrying ? CARRY : a * 0.8); // (using: a tool's swing, S241)
+  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : a * 0.8;
   person.explorer?.pose(walked !== 0, false);
 }
 
@@ -72,7 +72,7 @@ export function swing(person, walked) {
 export function hover(person, t) {
   person.legs.forEach(leg => { leg.rotation.x = 0; });
   person.arms[0].rotation.x = person.carrying ? CARRY : 0;
-  person.arms[1].rotation.x = person.pointing ? POINT : person.using ?? (person.carrying ? CARRY : 0);
+  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : 0;
   if (person.flame) person.flame.scaling.y = 0.85 + Math.abs(Math.sin(t * 0.031)) * 0.4;
   person.explorer?.pose(false, true);
 }

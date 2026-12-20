@@ -5,13 +5,13 @@
 // crates and hop out one at a time once it lands, and back into their own boxes to leave (src/kit/site/hatch.js, S216). It is his own
 // ship on a trip, and the planet's dock keeps what he leaves on its ground (no floor spots, S250) or wandering by
 // it for the next visit (S217).
-import { run, assert, newSave, lists, home, rigAboard } from './helpers/station-world.mjs';
+import { run, assert, newSave, lists, home, rigAboard } from './helpers/site-world.mjs';
 import { squareOf } from './helpers/farm-world.mjs';
 
 const { landPlan, landBlockers, mapThings } = await import('../src/modes/farm/land.js');
 const { CANOPY } = await import('../src/modes/farm/woods.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
-const farm = (await import('../src/modes/farm/index.js')).default;
+const { default: farm, newDock, DOCK_ID } = await import('../src/modes/farm/index.js');
 const { PLACES } = await import('../src/shell/place-list.js');
 
 const inYard = (p, y) => p.x > y.left && p.x < y.right && p.z < y.back && p.z > y.front;
@@ -24,6 +24,7 @@ function loadedSave() {
   const box = b => ({ item: 'chicken', count: 5, who: hens[b * 5].id, companions: hens.slice(b * 5 + 1, b * 5 + 5).map(h => h.id) });
   save.ship.slots = [box(0), box(1), null, null, null, null];
   station.trailer = { slots: [['rock', 5], ['rock', 5], ['rock', 3], ['rock', 3]].map(([item, count]) => ({ item, count })), hitched: true };
+  save.sites[DOCK_ID] = { ...newDock(), raised: true }; // (a bare yard: what stands there from the start is mode-farm-barn's)
   return rigAboard(save);
 }
 function visit(save = loadedSave()) {

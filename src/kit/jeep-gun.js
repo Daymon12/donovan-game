@@ -1,8 +1,8 @@
 // The jeep's machine gun firing (S183), the same on every planet: the turret swings toward where it aims and fires rounds that
 // fly straight and go out after a while. Whoever holds it fires while a finger is held, aiming at it (hold(point), release()); it never
-// fires by itself (no chicken mans the UTV's turret, S602). targets() lists { x, z, r, hit() } in the world: a round that flies within
-// r of one hits it, goes out, and its hit() is called. createJeepGun(scene, jeep) gives { hold, release, firing, rounds, update,
-// dispose }.
+// fires by itself but for a chicken on it (auto: true, S618), at the nearest target in range. targets() lists { x, z, r, hit() } in
+// the world: a round that flies within r of one hits it, goes out, and its hit() is called. createJeepGun(scene, jeep) gives { hold,
+// release, auto, firing, rounds, update, dispose }.
 import { glow } from './paint.js';
 
 // range: how far the ship's turret reaches (ship-turret.js shares these numbers).
@@ -15,7 +15,12 @@ const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 export function createJeepGun(scene, jeep, { targets = () => [], gun = GUN, muzzle: own = () => undefined, onFire = () => {} } = {}) {
   const turret = jeep.turret, rounds = [], look = glow(scene, gun.color), GUN = gun;
   let aim = null, held = false, wait = 0;
-  const goal = () => (held ? aim : null); // (where to shoot: the held finger)
+  // Where to shoot: the held finger, else (auto) the nearest target in range.
+  const nearest = () => {
+    const { x, z } = jeep.position, d = t => Math.hypot(t.x - x, t.z - z);
+    return targets().filter(t => d(t) < GUN.range).sort((a, b) => d(a) - d(b))[0] ?? null;
+  };
+  const goal = () => (held ? aim : api.auto ? nearest() : null);
   // Where the turret turns on the floor (it aims from there, so rounds go where it points), the muzzle in the world, and which way
   // the gun points (heading about y).
   const pivot = () => {
@@ -37,6 +42,7 @@ export function createJeepGun(scene, jeep, { targets = () => [], gun = GUN, muzz
   };
   const api = {
     rounds,
+    auto: false, // (a chicken is on it, S618)
     get firing() {
       return !!goal();
     },

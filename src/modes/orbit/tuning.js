@@ -57,5 +57,15 @@ export const TUNING = Object.freeze({
   // Where the vehicles are parked aboard (S610): in the right lower room, the UTV and the hover bike where the owner's own stood there,
   // the UTV nose out (the site's units).
   parking: { 'station-jeep-parking': { x: 310, z: -120, turn: Math.PI }, 'station-cruiser-parking': { x: 422, z: -105, turn: 0 } },
+  // The doors (door.js): where each one's foot is (metres), which way it is turned, and where it goes. Chicken planet's is on the end
+  // wall of the right lower room (S617); the controls' (S386) and the update's (S326) stand at the back of the left one, where he starts,
+  // facing the camera, which always looks from the front: its end wall is behind the hull from there.
+  doors: [
+    { at: { x: 14.45, y: -2.8, z: 2 }, turn: Math.PI / 2, level: 'farm', color: '#3f8f3a', mark: '🐔' },
+    { at: { x: -0.8, y: -2.8, z: 4.65 }, turn: 0, level: 'controls', color: '#6b4fd8', mark: '\u{1F579}\u{FE0F}' },
+    { at: { x: 1.9, y: -2.8, z: 4.65 }, turn: 0, level: 'update', color: '#2f6fe0', mark: '\u{1F504}' },
+  ],
+  // The bunk bed on the bridge (S617), where he changes his look: its box as the model has it, and where he stands by it (metres).
+  bed: { x: [4.2, 5.62], y: [4.05, 5.85], z: [-0.63, 1.3], stand: { x: 4.9, y: 4.1, z: -1.15 } },
   perFrame: 4, // (parts made each frame while it loads, so it never freezes)
 });

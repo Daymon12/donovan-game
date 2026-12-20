@@ -32,6 +32,6 @@ run({
     assert.equal(kindOf({ kind: 'loose-item', node: { item: 'log' } }), 'log');
     assert.equal(kindOf({ kind: 'pail' }), 'pen', 'the pen’s pail is the pen');
     assert.equal(kindOf({ kind: 'jeep' }), 'jeep');
-    for (const own of ['backpack-ring', 'blueprint', 'parking-pad', 'ship-blueprint']) assert.equal(kindOf({ kind: own }), null, own);
+    for (const own of ['backpack-ring', 'seed-spot', 'parking-pad', 'ship-thruster']) assert.equal(kindOf({ kind: own }), null, own);
   },
 });

@@ -250,4 +250,35 @@ run({
     comeHome(restored);
     assert.deepEqual(restored.ship.jeep, { facingOut: true });
   },
+  'version 14 takes the four tools away from wherever they were left; all else stays (S616)': () => {
+    const axe = { item: 'axe', count: 1, single: true, tool: true }, rock = { item: 'rock', count: 2 };
+    const cap = { item: 'capsule', count: 1, single: true };
+    const place = () => ({ id: 'p', floor: { loose: [{ ...axe, x: 1, z: 1 }, { ...rock, x: 2, z: 2 }] },
+      trailer: { slots: [{ ...axe, item: 'shovel' }, rock, null, null] } });
+    const old = { ...upgrade(brandNewSave()), version: 13, hands: axe, backpack: ['axe', cap, 'fence-tool', null, 'pickaxe'],
+      stations: [{ ...place(), members: ['me'] }], sites: { farm: place() } };
+    old.ship.trailer = { slots: [axe, rock, null, null] };
+    const now = upgrade(structuredClone(old));
+    assert.equal(now.hands, null);
+    assert.deepEqual(now.backpack, [null, cap, null, null, null], 'a capsule stays in its ring');
+    for (const p of [now.stations[0], now.sites.farm]) {
+      assert.deepEqual(p.floor.loose, [{ ...rock, x: 2, z: 2 }]);
+      assert.deepEqual(p.trailer.slots, [null, rock, null, null]);
+    }
+    assert.deepEqual(now.ship.trailer.slots, [null, rock, null, null]);
+    assert.deepEqual(upgrade({ ...structuredClone(old), hands: rock }).hands, rock, 'what else he holds he keeps');
+  },
+  'version 15 and 16 take away the built docks and the station’s pen and rooms; every chicken and the ship’s spot stay (S617, G9)': () => {
+    const save = upgrade(brandNewSave()), ship = { x: 500, z: 200, turn: 0 };
+    save.chickens.push({ id: 'penned', color: 1, xp: 0, at: 'pen' });
+    Object.assign(save.stations[0], { pen: ['penned'], docks: [{ x: 1, z: 1, turn: 0 }],
+      layout: { ship, pen: { x: 1 }, dock: { x: 2 }, 'changing-room': { x: 3 }, 'station-jeep-parking': { x: 4 } } });
+    save.sites.farm = { id: 'farm', docks: [{ x: 9, z: 9, turn: 0 }], layout: { ship } };
+    const now = upgrade({ ...save, version: 14 });
+    assert.equal(now.stations[0].docks ?? now.sites.farm.docks, undefined);
+    assert.equal(now.stations[0].pen, undefined);
+    assert.deepEqual(now.stations[0].layout, { ship, 'station-jeep-parking': { x: 4 } });
+    assert.deepEqual(now.chickens.find(c => c.id === 'penned'), { id: 'penned', color: 1, xp: 0, at: 'pen' }, 'the farm takes it in when he lands there');
+    assert.deepEqual(now.chickens.map(c => c.id), save.chickens.map(c => c.id));
+  },
 });

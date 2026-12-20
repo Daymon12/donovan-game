@@ -15,19 +15,17 @@ export const RULES = Object.freeze({
   trailerChickenBoxes: 2,
   // A new ship comes with a little cargo, so there is something to carry around the station from the start (S94).
   startingCargo: Object.freeze([{ item: 'rock', count: 5 }, { item: 'rock', count: 3 }]),
-  penAtFirst: 5,              // chickens the station pen holds at first (S6)
   looseAtFirst: 8,            // crates that can sit on the open floor at first (S111)
   // Wood (S222, S230, S234): a chopped tree drops this many logs; a storage holds this many things, one kind at a time (double a
-  // crate's 5); building one at the workbench costs this many logs from the planet's storages, the first one at each dock free; an
+  // crate's 5); building one costs this many logs from the planet's storages, the first one at each dock free; an
   // empty crate costs this many (S231), a fence section this many (S229).
   logsPerTree: 2,
   storageSlots: 10,
   storageLogs: 50,
   // The ship builds a dock (S294) for this many logs from its own cargo slots: none yet (S305, owner 2026-12-04: nothing on
   // the ship costs anything yet; its 6 crates of 5 logs could not pay the 50 first asked).
-  dockLogs: 0,
   crateLogs: 5,
-  // Chicken planet's farm buildings (S309-S325): the barn is built at the dock's workbench for this many logs (S325); the pen, the
+  // Chicken planet's farm buildings (S309-S325): the barn costs this many logs (S325); the pen, the
   // school and the military are built from the barn, the pen for this many (S320; the school and military the same until the owner
   // says otherwise).
   barnLogs: 50,
@@ -45,7 +43,7 @@ export const RULES = Object.freeze({
   backpackRings: 5,
 
   // The Force (S249, S247, owner 2026-12-03): a full Force bar holds a building up this many seconds; the ship and smaller things cost
-  // their weight times as much (painting with the shovel the same as a building, S255; laying fences half); empty, the Force lets go; the bar fills
+  // their weight times as much (digging the same as a building, S255; laying fences half); empty, the Force lets go; the bar fills
   // again this many times slower than a building runs it down (at first: it can get better later).
   forceSeconds: 10,
   forceWeights: Object.freeze({ ship: 2, building: 1, painting: 1, storage: 0.5, fencing: 0.5, small: 0.25 }),

@@ -48,7 +48,7 @@ export function start(win = window, doc = document, { storage } = {}) {
     if (Object.hasOwn(PLACES, level)) places.go(level);
   };
   const travel = routeSpace(save, () => places);
-  const game = { lists, save, sound, keep: () => travel.canSave && write(save, storage), visit, travel };
+  const game = { lists, save, sound, keep: () => write(save, storage), visit, travel };
   const places = createPlaces({ engine, stage, game });
   addAll(places);
   stage.onBack(() => areas?.close() || travel.back() || places.back());

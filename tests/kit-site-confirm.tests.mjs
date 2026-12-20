@@ -2,7 +2,7 @@
 // src/kit/site/site.js): whatever the Force lifts, by a long press too, has the hologram panel open; letting go of it floats it
 // where it was dragged, and only the panel's X, turned into a check, sets it down; the rotate buttons beside the window turn it one
 // way and the other; and zoomed in, the view pulls back to show what the Force holds far off, coming back in when it is set down.
-import { run, assert, enter } from './helpers/station-world.mjs';
+import { run, assert, enter } from './helpers/site-world.mjs';
 import { fire } from './helpers/fake-dom.mjs';
 import { FRAME } from '../src/kit/camera.js';
 

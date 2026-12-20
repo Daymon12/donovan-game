@@ -1,6 +1,6 @@
 // Tests the cruiser in the station (src/kit/site/cruiser.js, src/kit/cruiser.js, src/kit/site/ridden.js, S494): he walks round to its
 // left and gets on as in the owner's animation, it leans into its turns, a tap gets him off, and it stays where it was left.
-import { run, assert, enter, home, TUNING } from './helpers/station-world.mjs';
+import { run, assert, enter, home, TUNING } from './helpers/site-world.mjs';
 import { CRUISER, leanOf } from '../src/kit/cruiser.js';
 import { ridden, rides } from '../src/kit/site/ridden.js';
 

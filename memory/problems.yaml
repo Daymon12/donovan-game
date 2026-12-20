@@ -13,17 +13,10 @@
 #   4. After looking at failed checks (the Stop hook and ship.cjs say when there are new ones), set reviewed: 2026-12-12T00:53:26Z now.
 #      A typo fixed in a minute is not a problem; a failure that taught something is.
 #   5. Once closed, the lesson (if any) goes in plan.yaml lessons and the entry is deleted: this log holds open problems only.
-#      Ids are never reused: the next one is B77.
+#      Ids are never reused: the next one is B78.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-18T13:41:04Z
+reviewed: 2026-12-20T01:39:56Z
 problems:
-  - id: B43
-    date: 2026-12-03
-    step: R6
-    what: "In the desktop app's browser pane the station's camera, player, ship and jeep go to NaN in the first frames (the view goes blank), on a fresh save and at 67da874 before the tractor too; a NaN like this never reaches a test because the fake Babylon has no real frame clock."
-    caught_by: preview
-    sooner: "A smoke test that runs the real start-up for a few frames and checks the camera and player positions are numbers."
-    status: open
   - id: B59
     date: 2026-12-04
     step: R6

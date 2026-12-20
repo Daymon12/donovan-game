@@ -1,7 +1,7 @@
 // Tests src/kit/packed.js (S520): the ship and planet files as the exporter wrote them read whole: every corner is a real place, the ship
 // is its size, the engines are added light, and facets keep their own colours.
 import { readFileSync } from 'node:fs';
-import { run, assert } from './helpers/station-world.mjs';
+import { run, assert } from './helpers/site-world.mjs';
 import { arraysOf, createPainter, readPack } from '../src/kit/packed.js';
 import { BIG } from '../src/modes/orbit/tuning.js';
 

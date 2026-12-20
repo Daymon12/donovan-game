@@ -12,7 +12,9 @@ import { loadBytes } from '../../core/assets.js';
 import { createPainter, readPack } from '../../kit/packed.js';
 import { createPlaceCard } from '../../kit/controls/place-card.js';
 import { createSite, updateSite } from '../../kit/site/site.js';
+import { changeLook } from '../../kit/site/taps.js';
 import { K, baseOf, createAboard, createDecks } from './aboard.js';
+import { createDoor } from './door.js';
 import { createFlight } from './flight.js';
 import { createGrid, createTable } from './grid.js';
 import { createHologram } from './hologram.js';
@@ -80,7 +82,8 @@ function builder(scene, s, world) {
     step() {
       if (!queue.length) return false;
       for (const make of queue.splice(0, TUNING.perFrame)) make();
-      if (!queue.length) for (const node of [ship, planet.land, planet.clouds, air, s.aboard.player, s.shuttle.node]) node?.setEnabled(true);
+      const hidden = [ship, planet.land, planet.clouds, air, s.aboard.player, s.shuttle.node, ...s.doors.map(d => d.node)];
+      if (!queue.length) for (const node of hidden) node?.setEnabled(true);
       return queue.length === 0;
     },
   };
@@ -90,6 +93,7 @@ function builder(scene, s, world) {
 // orbit's always did; its thumbstick flies the ship from the captain's chair (S535) and the small ship (S589); a tap on the ground is
 // the ship's first (the chair, the small ship, the ladder).
 function board(world, s, decks) {
+  const { scene } = world;
   const V = TUNING.view, flying = () => s.aboard.seated || ['lifting', 'flying', 'docking'].includes(s.shuttle?.state);
   let pace = 1;
   const mover = base => ({
@@ -109,7 +113,7 @@ function board(world, s, decks) {
     jetpack: on => (flying() ? undefined : base.jetpack(on)),
   });
   const camera = { alpha: V.alpha, beta: V.beta, distance: V.distance / K, closest: V.near / K, farthest: V.far / K, flying: V.far / K };
-  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => ({ rooms: {} }), site: { ids: ['ship'], bounds: TUNING.site, parking: TUNING.parking },
+  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => {}, site: { ids: ['ship'], bounds: TUNING.site, parking: TUNING.parking },
     docked: false, blockers: () => decks.blockers, start: decks.start, camera, firstGesture: g => s.first(g), mover }));
   Object.assign(s.follow.camera, { fov: V.fov, maxZ: V.sees / K });
   s.site.ladders.push(decks.ladder);
@@ -120,6 +124,26 @@ function board(world, s, decks) {
   s.hologram = createHologram({ aboard: s.aboard, land: s.land });
   s.site.groundTap = ({ point }) => !world.game.save.hands && !!point && (s.tapAt(s.toMetres(point)), true);
   s.site.actions.on('projector', { tap: () => s.projector.toggle() });
+  s.doors = createDoors(scene, decks);
+  s.site.actions.on('door', { tap: ({ node }) => onFoot(s) && throughDoor(s, world.game, s.doors.find(door => door.node === node)) });
+  s.look = () => changeLook(s.site, world.game);
+}
+
+// Its doors (S617, S326, S386), each with its foot on the deck, hidden till the ship is all there.
+function createDoors(scene, decks) {
+  return TUNING.doors.map(door => {
+    const at = decks.toWorld(door.at), inward = -Math.sin(door.turn) * 20;
+    const made = createDoor(scene, { ...at, y: decks.heightAt(at.x + inward, at.z), turn: door.turn }, door);
+    made.node.setEnabled(false);
+    return made;
+  });
+}
+
+// He walks over, it opens, and he goes: down to a planet in the small ship, or to the controls or the update (main.js visit).
+function throughDoor(s, game, door) {
+  const { level } = door.node, planet = Object.values(TUNING.sites).some(site => site.place === level);
+  const go = () => (planet ? game?.travel?.down?.(level) : game?.visit?.(level));
+  return s.aboard.walkTo(s.toMetres(door.spot), () => door.open(go));
 }
 
 // The engines glow, breathing, brighter the harder it flies.
@@ -130,12 +154,17 @@ function glowEngines(s) {
   s.painter.paint('add').emissiveColor = new BABYLON.Color3(k, k, k);
 }
 
+// He walks the decks: not flying the small ship, nor down on the land as a hologram.
+const onFoot = s => s.ready && s.shuttle.state === 'parked' && !s.hologram.on;
+
 // A tap aboard (point: where, in metres): on the captain's chair he sits in it; anywhere else he goes there.
 function tapAboard(s, point) {
   if (!s.ready) return;
   if (!s.hologram.on && s.shuttle.tap(point)) return; // (S581, S587: a tap on the small ship or its helipad)
   if (s.shuttle.state !== 'parked') return;
   if (s.hologram.on && point.z > TUNING.aboard.front) return; // (down on the land, he goes only where the land is, S545)
+  const b = TUNING.bed; // (S617: a tap on the bed on the bridge, and he goes over and changes his look)
+  if (!s.hologram.on && ['x', 'y', 'z'].every(k => point[k] > b[k][0] && point[k] < b[k][1])) return void s.aboard.walkTo(b.stand, () => s.look());
   const c = s.decks.chair, near = 0.12;
   const chair = point.x > c.x0 - near && point.x < c.x1 + near && point.z > c.z0 - near && point.z < c.z1 + near && point.y > c.y0 - near;
   if (chair && !s.aboard.seated) s.aboard.sit();
@@ -199,6 +228,7 @@ function play(world, load) {
     updateSite(s.site, s.follow, dtMs);
     s.aboard.update(dtMs);
     s.shuttle.update(dtMs);
+    s.doors.forEach(door => door.update(dtMs));
     const away = ['flying', 'docking'].includes(s.shuttle.state);
     if (away !== !!s.following) { s.following = away; s.view.follow(away ? () => s.shuttle.place() : null); }
     s.descent.show(s.shuttle.state === 'flying' && s.overLight());

@@ -11,7 +11,7 @@ import { scanTimeOf } from '../src/core/known.js';
 import { stockLists } from '../src/core/lists.js';
 import { brandNewSave } from '../src/core/new-save.js';
 import { upgrade, write } from '../src/core/save.js';
-import { intoPen, ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoShip } from '../src/core/home.js';
+import { ontoFloor, fromFloor, flingAway, looseOf, fromShip, backIntoShip } from '../src/core/home.js';
 import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventory.js';
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
@@ -19,11 +19,11 @@ import {
   chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild, buildPlaced, placedOf,
 } from '../src/core/storage.js';
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip } from '../src/core/home.js';
-import { backpackOf, benchToBackpack, fromBench, intoBackpack } from '../src/core/tools.js';
+import { backpackOf, intoBackpack, outOfBackpack, pickUpCapsule, dropHeld } from '../src/core/backpack.js';
 import { breakRock } from '../src/core/ground.js';
 import { FULL, drainForce, refillForce, forceLevelOf } from '../src/core/force.js';
 import { gather } from '../src/core/bundle.js';
-import { buildDock, canShipBuild, docksOf, inCargo, moveToDock, weaponOf, chooseWeapon } from '../src/core/docks.js';
+import { weaponOf, chooseWeapon } from '../src/core/docks.js';
 
 const { run, assert, REBUILD } = fixture;
 const lists = stockLists();
@@ -231,22 +231,6 @@ const tests = {
     assert.equal(logsIn(station), 0);
     assert.equal(storagesOf(station).length, 7);
   },
-  'dockLogs: the ship builds a dock for nothing yet (S305), never from the storages; landing there swaps docks (S294, src/core/docks.js)': () => {
-    const save = newSave(), station = save.stations[0];
-    storagesOf(station).push({ x: 0, z: 0, slots: [{ item: 'log', count: 99 }] });
-    save.ship.slots = save.ship.slots.map(() => null);
-    assert.equal(RULES.dockLogs, 0, 'nothing on the ship costs anything yet (S305)');
-    save.ship.slots[1] = { item: 'log', count: 3 };
-    assert.equal(canShipBuild(save, 'scaffold'), true, 'free, with no logs needed');
-    assert.ok(buildDock(save, station, { x: 500, z: 0, turn: 0 }));
-    assert.deepEqual(docksOf(station), [{ x: 500, z: 0, turn: 0 }]);
-    assert.equal(inCargo(save, 'log'), 3, 'nothing taken from the cargo');
-    assert.equal(storagesOf(station)[0].slots[0].count, 99, 'the storage untouched');
-    assert.ok(moveToDock(save, station, 0, { x: 1, z: 2, turn: 0 }));
-    assert.deepEqual([station.layout.ship.x, docksOf(station)[0].x], [500, 1], 'the ship stands at the new dock, the old one stays');
-    assert.equal(weaponOf(save), 'turret', 'the turret from the start (S296)');
-    assert.equal(chooseWeapon(save, 'laser'), false);
-  },
   'crateLogs: a crate costs this many logs from the place’s storages and is set down empty; it fills with one kind and stays when emptied (S231)': () => {
     const save = newSave(), station = save.stations[0];
     assert.ok(buildStorage(save, station, { x: 0, z: 0 }));
@@ -292,7 +276,24 @@ const tests = {
       assert.deepEqual(placedOf(station), [{ id: `${kind}-1`, kind, x: 60, z: 0, turn: 1 }]);
       assert.equal(logsIn(station), 0);
     }])),
-  'rocksPerRock: a rock broken with the pickaxe leaves this many rocks, once (S242)': () => {
+  'backpackRings: his backpack has this many rings, one capsule in each and nothing else (S236, S479)': () => {
+    const save = newSave(), station = save.stations[0], capsule = n => ({ item: 'capsule', count: 1, single: true, holds: { kind: 'item', item: 'log', n } });
+    assert.deepEqual(backpackOf(save), Array(RULES.backpackRings).fill(null));
+    save.hands = { item: 'log', count: 1, single: true };
+    assert.equal(intoBackpack(save), false, 'only capsules');
+    save.hands = null;
+    for (let n = 0; n < RULES.backpackRings; n++) {
+      looseOf(station).push({ ...capsule(n), x: 0, z: 0 });
+      assert.ok(pickUpCapsule(save, station, looseOf(station).length - 1));
+    }
+    looseOf(station).push({ ...capsule(9), x: 0, z: 0 });
+    assert.equal(pickUpCapsule(save, station, looseOf(station).length - 1), false, 'full');
+    assert.ok(outOfBackpack(save, 1));
+    assert.equal(save.hands.holds.n, 1);
+    assert.equal(dropHeld(save, { x: 5, z: 5 }, station), 'backpack', 'a tap on him puts it back');
+    assert.equal(backpackOf(save)[1].holds.n, 1);
+  },
+  'rocksPerRock: a rock he breaks leaves this many rocks, once (S242)': () => {
     const save = newSave(), station = save.stations[0];
     const spots = [{ x: 1, z: 1 }, { x: 2, z: 2 }, { x: 3, z: 3 }];
     assert.equal(breakRock(save, station, '-2,4', spots), true);
@@ -308,21 +309,6 @@ const tests = {
     assert.deepEqual(fencesOf(station), [{ x: 60, z: 0, turn: 0, metal: true }]);
     assert.equal(storagesOf(station)[0].slots[0].count, 0);
   },
-  'backpackRings: his backpack has this many rings, one tool in each, and takes no more (S236)': () => {
-    const save = newSave(), station = save.stations[0];
-    assert.equal(backpackOf(save).length, RULES.backpackRings);
-    for (const id of ['axe', 'shovel', 'pickaxe']) assert.ok(fromBench(save, lists, id, station) && intoBackpack(save, station));
-    assert.deepEqual(backpackOf(save).filter(Boolean), ['axe', 'shovel', 'pickaxe']);
-    backpackOf(save).fill('axe');
-    save.hands = { item: 'shovel', count: 1, single: true, tool: true };
-    assert.equal(intoBackpack(save, station), false, 'full');
-    save.hands = null;
-    assert.equal(benchToBackpack(save, lists, 'pickaxe', station), false, 'full: the bench keeps it (S252)');
-    backpackOf(save).fill(null);
-    assert.equal(benchToBackpack(save, lists, 'pickaxe', station), true);
-    assert.equal(save.hands, null, 'straight into the backpack');
-    assert.deepEqual(backpackOf(save).filter(Boolean), ['pickaxe']);
-  },
   'a thing taken out of a ship slot goes back into that same slot, never joining another stack; a taken slot refuses it (S118)': () => {
     const save = newSave();
     save.ship.slots[1] = { item: 'rock', count: 3 };
@@ -334,15 +320,6 @@ const tests = {
     assert.deepEqual(save.ship.slots[2], { item: 'rock', count: 2 }, 'back in its own slot, not merged into the stack in slot 1');
     assert.deepEqual(save.ship.slots[1], { item: 'rock', count: 3 });
     assert.equal(save.hands, null);
-  },
-  'penAtFirst: the pen takes this many chickens and no more': () => {
-    const save = newSave(), home = save.stations[0];
-    for (let i = 0; i <= RULES.penAtFirst; i++) save.chickens.push({ id: `p${i}`, color: 0, at: 'hands' });
-    for (let i = 0; i <= RULES.penAtFirst; i++) {
-      save.hands = { item: 'chicken', count: 1, who: `p${i}` };
-      assert.equal(intoPen(save), i < RULES.penAtFirst);
-    }
-    assert.equal(home.pen.length, RULES.penAtFirst);
   },
   'startingStars: a new save starts with this many stars': () => assert.equal(newSave().wallet.stars, RULES.startingStars),
   'saveOnlyAtHome: nothing is written while away': () => {

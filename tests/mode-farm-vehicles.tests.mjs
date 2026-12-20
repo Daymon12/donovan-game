@@ -1,7 +1,7 @@
 // Tests where the vehicles are when he goes to chicken planet and back (S343, src/modes/farm/arrival.js, src/core/home.js jeepHere,
 // src/core/trailer.js trailerOf, src/kit/site/jeep-park.js): each vehicle is in one place, the station's floor or parking space, the
 // ship's hold, or a planet's dock, and stays there across door trips, flights and reloads. Only what is in the ship travels.
-import { run, assert, newSave, lists, home, enter } from './helpers/station-world.mjs';
+import { run, assert, newSave, lists, home, enter } from './helpers/site-world.mjs';
 import { fakeStorage } from './helpers/fake-storage.mjs';
 
 const farm = (await import('../src/modes/farm/index.js')).default;
@@ -10,12 +10,8 @@ const { load, write } = await import('../src/core/save.js');
 const { trailerOf } = await import('../src/core/trailer.js');
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
-// He goes through the station's farm door (a real tap on it), and the game opens chicken planet: he arrives there flying his ship.
+// The game opens chicken planet: he arrives there flying his ship.
 function throughTheDoor(save) {
-  const station = enter(save), door = station.s.doors.nodes().find(d => d.level === 'farm');
-  station.tap(door);
-  assert.deepEqual(station.game.visited, ['farm'], 'the farm door took him there');
-  station.place.exit();
   const scene = new BABYLON.Scene({}), place = farm.make();
   place.enter({ scene, canvas: {}, game: { lists, save, keep: () => {} }, cleanup: () => {} });
   steps(place, 300);

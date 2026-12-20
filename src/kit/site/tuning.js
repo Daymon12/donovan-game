@@ -25,14 +25,9 @@ export const TUNING = Object.freeze({
   // gap apart (one grid square each); stand: how far beside a pad he stands to use it; ramp: how far the cargo ramp reaches behind
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.
   slots: { gap: 50, pad: 44, stand: 50, ramp: rampRun, fit: CARGO_SCALE },
-  // A built dock's metal frame (scaffold.js, S294): two catwalks joined ahead, with short gangways.
-  scaffold: { inner: 42, outer: 103, aft: 69, bow: 179, front: 229, height: 72, rail: 30, ladderZ: 196, gap: 38,
-    gangwayZ: 128, sill: 31 },
-  pen: { x: -440, z: 160, width: 380, depth: 300 },
   // A crate on the floor (S111): how far off he stands to pick one up, and how wide a solid it is.
   crate: { stand: 50, r: 20 },
   inspection: { pad: 36, gap: 44, offset: 52 },
-  changing: { x: -20, z: 420 },
   // The jeep (S139): how big a solid it is, how far from it he climbs out, its chicken's rank (a veteran: it can drive, S183),
   // how fast it drives into and out of the ship, and its parking square behind the ship (how wide and long, how far past the
   // circles, how near it snaps to it when moved with the force).
@@ -44,10 +39,8 @@ export const TUNING = Object.freeze({
   // The cargo hold's stack (S144): crates stack against the back wall, `columns` wide, floating in one after another (`dur` ms to
   // float in, `stagger` ms between them).
   hold: { columns: 3, dur: 1500, stagger: 350, float: 16, jeepDepth: BAY.d * k - JEEP.front + 9, henColumns: 5, henGap: 14, henScale: 0.48 },
-  // The co-op dock: where it sits, how wide, and its turn (radians) so the gate faces into the room.
-  dock: { x: -430, z: -300, size: 260, turn: -Math.PI / 2, gate: { near: 150, speed: 2.5 } }, // (gate: opens within near, opens per second)
-  // What stops the player (S104): fences are low (he can jet over), the booth and walls are not. Gaps are the open fronts.
-  solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, boothH: 110, penGap: 100, margin: 30 },
+  // What stops the player (S104): fences and crates are low (he can jet over).
+  solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
   hands: { y: 18, z: 28, scale: 0.7, drop: 22 }, // (drop: how far in front of his feet a tap on him sets a thing down, S235)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
@@ -72,8 +65,8 @@ export const TUNING = Object.freeze({
   feel: { shake: 0.12, shakeMs: 400 },
   // What the station adds to the kit's force (S111): how near a spot a crate snaps, how near the ship counts as over it,
   // and how big a floating thing looks. (How it floats and follows is the kit's: kit/controls/force.js.)
-  // dig: the fence tool's tilt as it lays one (S248); gather: how near a log or rock the bundle passes to take it in (S262).
-  force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14, dig: 0.35, gather: 34 },
+  // gather: how near a log or rock the bundle passes to take it in (S262).
+  force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14, gather: 34 },
   hen: { speed: 0.05, restMs: 2500, reach: 4 },
   // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
   // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
@@ -109,27 +102,20 @@ export const TUNING = Object.freeze({
   chop: { reach: 55, ms: 900, logGap: 20 },
   // A storage (S230): how big it is (double a crate), how big a solid, and how far from it he stands to use it.
   storage: { w: 78, d: 42, h: 36, solid: 30, stand: 55 },
-  // The dock's workbench (S234): where it stands beside the ship (in the ship's frame: past its side, along it), how big a solid, how
-  // far in front of it its building models stand on their white spots and how far apart, and how big a model is; where his tools lie
-  // on the ground while it is open (S251: out in front, along from its end, how far apart, how high, the size of their white circles
-  // and of a tool, S256) and how far short he stops to take one.
-  workbench: {
-    side: 90, along: 30, solid: 30, out: 70, gap: 60, pad: 52, model: 0.45,
-    toolOut: 10, toolSide: 70, toolGap: 48, toolY: 1.5, toolPad: 40, toolSize: 1, reach: 25,
-  },
+  // The seed spots in front of the barn's door (S312): how far out, how far apart, how wide, and how big what is on one is.
+  seedSpots: { out: 70, gap: 60, pad: 52, model: 1.3 },
   // Placed buildings (the barn and what it builds, S309-S325, placed.js): how thick a pen's fence is solid, how tall walls and a pen's
-  // fence are to jet over, how big a building's model is on a white spot (its longest side), and how far he stands from one to use it.
-  placed: { fence: 4, h: 150, fenceH: 30, spot: 58, stand: 30 },
+  // fence are to jet over, how far he stands from one to use it.
+  placed: { fence: 4, h: 150, fenceH: 30, stand: 30 },
   // A bundle the Force carries (S262): how far apart its pieces lie (heaped, and set down), and how high each layer of five sits.
   bundle: { gap: 14, rise: 6 },
   capsule: { touch: 22 }, // (anything this near a capsule lying on the ground breaks it, S447)
-  // His backpack's rings (S236): how far round him they stand, how big a ring, how big a tool on it and a colour's disc (S254).
   // The flying ship's circles (S293): how far round it (towards the view, spread apart by this angle), how far under it, how wide;
-  // the small dock and turret on them; how far from a floating dock's middle the Force holds it; the overhead view angle.
-  shipRings: { r: 240, spread: 0.55, below: 80, pad: 96, model: 0.3, weapon: 1.8, flame: 0.7, reach: 150, cameraBeta: 0.02 },
+  // how big the turret and flames on them are; the overhead view angle.
+  shipRings: { r: 240, spread: 0.55, below: 80, pad: 96, weapon: 1.8, flame: 0.7, cameraBeta: 0.02 },
   // The ship's turret under its nose (S295): how far forward and how far under the ship.
   turret: { nose: 120, below: 6 },
-  backpack: { r: 50, pad: 34, model: 1, disc: 26, fence: 26, fenceScale: 0.9 }, // (fence: a fence choice's length on its ring, S260)
+  backpack: { r: 50, pad: 34, model: 1 }, // (his backpack's rings, S236: how far round him, how big a ring and what is on it)
   // The ground's layers (S243, S405): how high each layer's top stands over tan (a cut sinks by the difference) and how thick the
   // grass is over its dirt; how far above a square the one a stroke cuts next floats (S255); how near an edge a fence let go has
   // to be to snap onto it (S244), and how long (ms) a stroke holds still on a square before moving cuts (S255).

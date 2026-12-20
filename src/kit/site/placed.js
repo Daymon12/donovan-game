@@ -1,10 +1,9 @@
-// Buildings placed on a landing site's land from a list (chicken planet's barn and what it builds, S309-S325): each is kept in the
-// place's save (core/storage.js placedOf: { kind, x, z, turn, ... }), drawn from its model (kit/farm-buildings.js), solid on its
-// footprint (a pen only on its fence, with a gap at its gate), and is a building (core/groups.js): the Force lifts it, the rotate
-// emblem turns it and it is set down on clear dirt (lift.js asks lift, place, settle, like a storage's). A workshop among them (the
-// barn) opens onto the spots of what it builds, like the dock's workbench (workbench.js toggle(node), S312). A place gives the kinds
-// it has: { [kind]: { bench: [what this workshop builds] } }. createPlaced(scene, s, game, kinds) gives its parts; nothing when the
-// place has none (the station).
+// Buildings placed on a landing site's land (chicken planet's barn, pen, school and military, S309-S325): each is kept in the place's
+// save (core/storage.js placedOf: { kind, x, z, turn, ... }), drawn from its model (kit/farm-buildings.js), solid on its footprint (a
+// pen only on its fence, with a gap at its gate), and is a building (core/groups.js): the Force lifts it, the rotate emblem turns it
+// and it is set down on clear dirt (lift.js asks lift, place, settle, like a storage's). A place gives the kinds it has: { [kind]:
+// { seeds: true for one that opens onto seed bags (building-taps.js, S312) } }. createPlaced(scene, s, game, kinds) gives its parts;
+// nothing when the place has none (the big ship).
 import { makeFarmBuilding, SHAPES } from '../farm-buildings.js';
 import { placedOf, movePlaced } from '../../core/storage.js';
 import { footCells } from './ground.js';
@@ -61,11 +60,11 @@ export function createPlaced(scene, s, game, kinds = {}) {
     nodes: () => shown,
     // Called with the nodes each time they are drawn again (a place's own parts hang off them: a pen's chickens).
     onRefresh: f => listeners.push(f),
-    // A tap on a placed building that is not a workshop: what the place says it does (onTap(kind, f): a pen takes a chicken).
+    // A tap on a placed building on the land: what the place says it does (onTap(kind, f): a pen takes a chicken).
     onTap: (kind, f) => { taps[kind] = f; },
     tap: target => taps[target.node.entry?.kind]?.(target) ?? false,
-    // What a workshop of this kind builds on its spots, in order.
-    benchOf: kind => kinds[kind]?.bench ?? [],
+    // Whether a building of this kind gives what (the barn: seeds).
+    gives: (kind, what) => !!kinds[kind]?.[what],
     model: (kind, opts) => makeFarmBuilding(kind, scene, opts),
     shape: kind => SHAPES[kind],
     // The Force takes building node up (S265): what the force needs.

@@ -2,7 +2,7 @@
 // thumbstick pushed all the way only walks now; the probe and gun pads choose what the right thumbstick does: in gun mode it aims and
 // fires his blaster, which hits an enemy (there are no practice targets, S601), and the scanner does not take the finger; probe mode is the scanner.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
-import { run, assert, enter } from './helpers/station-world.mjs';
+import { run, assert, enter } from './helpers/site-world.mjs';
 import { BLASTER } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
 import { stepOpacity } from '../src/kit/controls/areas.js';

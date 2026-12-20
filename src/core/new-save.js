@@ -14,7 +14,7 @@ export function brandNewSave({ player = 'me' } = {}) {
     ownedParts: [],
     garage: { jeep: { owned: [], on: [] } },
     chickens: [],
-    stations: [{ ...makeStation('home', player), floor: { loose: [] }, pen: [] }], // (no floor spots, S250)
+    stations: [{ ...makeStation('home', player), floor: { loose: [] } }], // (no floor spots, S250)
     skin: 'classic',
     settings: {},
     planets: { levels: {}, chickenPlanet: null, bird: { won: 1, pick: 0, sentence: 0 }, mountainZombies: true },

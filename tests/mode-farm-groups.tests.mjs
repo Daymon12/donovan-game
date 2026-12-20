@@ -44,17 +44,6 @@ run({
       assert.ok(room, `${kind}: its space is clear of the woods`);
     }
   },
-  'on the planet every workshop stands with its workbench: the dock its bench, the barn its own spots in front of its door (S271, S312)': () => {
-    for (const kind of membersOf('workshop')) {
-      const world = withFarm(), { s } = world, node = { scaffold: s.ship }[kind] ?? s.placed.nodes().find(n => n.kind === kind);
-      assert.ok(node, `${kind}: on the planet`);
-      if (kind === 'scaffold') assert.equal(s.workbench?.node?.kind, 'workbench', `${kind}: has its workbench`);
-      else {
-        touch(world, 'tap', node);
-        assert.ok(s.workbench.open && s.workbench.at === node && s.workbench.models().length > 0, `${kind}: opens onto its spots`);
-      }
-    }
-  },
   'every building placed on the planet is lifted by the Force, turned a quarter by a tap on the right stick and set down where it stays (G29, S265)': () => {
     for (const kind of FARM_KINDS) {
       assert.ok(membersOf('building').includes(kind) && can(kind, 'lift') && can(kind, 'rotate'), kind);

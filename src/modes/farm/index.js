@@ -1,8 +1,8 @@
-// Chicken planet (S211), reached by flying there or through its door on the station's back wall (S210, S328).
+// Chicken planet (S211), reached by flying down from the big ship or through its door there (S617).
 // Its land (land.js): the dirt yard, the stream, the forest and its rocks. On the yard stands a dock (S212), a landing site like the
-// station's (kit/site/site.js, S213): he arrives flying his own ship over the land (arrival.js: the trip there and home, and the
+// big ship's (kit/site/site.js, S213): he arrives flying his own ship over the land (arrival.js: the trip there and home, and the
 // dock kept in the save with what he leaves on it, S217), flies it with the same
-// taps as at the station and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home.
+// taps as everywhere and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home.
 // Zombies live here (zombies.js, S272-S292): kept
 // in the dock's save where they stand when he leaves. A strip cleared of trees runs from the yard to the zombie area, with a log to jump (logjump.js, S333).
 import { createSite, updateSite } from '../../kit/site/site.js';
@@ -36,14 +36,13 @@ export default {
         plan.rocks.forEach(rock => { rock.down = broken.includes(rock.key); }); // (and what he broke, S242)
         const ground = layout => {
           land = buildLand(world.scene, plan, points);
-          return { rooms: {} }; // (no floor spots: things are kept in storages, S250)
         };
         ({ s, follow } = createSite({ ...world, game }, { ground, origin: 'farm',
           site: { ids: ['ship'], bounds: plan.limits }, solids: woodsSolids(plan), vehicleRoom: vehicleRoom(plan), map, // (the woods, S337, S338)
           addOns: () => [land], hensHop: true,
           trees: { at: point => nearest(plan.trees, point), fell: tree => land.fell(tree) },
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid,
-          placed: TUNING.placed, bench: TUNING.bench }));
+          placed: TUNING.placed }));
         Object.assign(s, { plan, land });
         zombies = createZombies(world.scene, s, () => follow?.camera);
         s.zombies = zombies;

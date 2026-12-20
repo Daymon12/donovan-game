@@ -35,7 +35,7 @@ export const DOORS = Object.freeze({
   gunner: { side: 1, along: GUNNER[2] }, // (he climbs down off the deck on the right)
 });
 
-// Where a chicken riding in it sits (never on the gun, S602): on a seat's cushion, or standing on the open deck ('gunner').
+// Where a chicken riding in it sits on a seat's cushion, or standing on the open deck at the turret ('gunner', a military one, S618).
 export function placeJeepChicken(jeep, hen, seat) {
   const at = { driver: SEAT, passenger: [-SEAT[0], SEAT[1], SEAT[2]], gunner: GUNNER }[seat];
   hen.parent = jeep;

@@ -8,67 +8,48 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S618, Q12, G35 (ids are never reused).
+#   - Next ids: S640, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
-#   kind: feature, change, fix, feel, rule, remove. area: whole-game, core, kit, shell, station, universe, planets, assets, inventory,
-#   chickens, or a mode (space, bird, zombie, logroad, mountain, farm, coop).
+#   kind: feature, change, fix, feel, rule, remove. area is its category, and the ideas are kept in this order:
+#   whole-game, big-ship, board, planet-view, small-ship, vehicles, player, items, chickens, zombies, farm, space, galaxies,
+#   coop, models. Each category in use has a heading: # ===== FARM =====.
 #   questions: id Q<n>, ask, area, status (open, parked), [parked: why].  pillars: id P<n>, text, status.
 #   modes: name, is, status, keep.  guardrails: id G<n>, rule, why, from, status (proposed, agreed, built, dropped), [built: built_by].
 
 pillars:
   - id: P1
-    text: "No instructions: no pop-up text explaining how to do things; the game is played by looking and trying. Buttons are fine where they fit (Launch). A planet may choose to show text as part of its play (Bird Words), and other info appears only where the owner asks for it (S54, S80)"
+    text: "No instructions: no pop-up text explaining how to do things; the game is played by looking and trying. Buttons only where the owner approves them"
     status: agreed
   - id: P2
-    text: "What is in your station is never lost: stars, ships, chickens, farm and levels carry over from one version to the next. What your ship carries is at risk only by the rules (ship explodes S36, quitting away S22, dropping S32), never by a bug"
+    text: "What is at home is never lost: stars, ships, chickens, the farm and levels carry over from one version to the next. What the small ship carries is at risk only by the rules, never by a bug"
     status: agreed
   - id: P3
     text: "Works offline on the iPad home screen"
     status: agreed
   - id: P4
-    text: "Tap things to make things happen, the same way everywhere in the stock game, on phone, tablet and PC alike: tap an asteroid to shoot it, tap the jeep to get in, tap a chicken to pick it up, run into your ship to put things in, the left thumbstick walks and jets him (S416: no tap-to-walk or hold-to-follow). No buttons for actions (owner's own words, S78; tweaked as the game is made)"
+    text: "Tap things to make things happen, the same way everywhere and on every device"
     status: agreed
   - id: P5
     text: "Back always works, from anywhere, and never freezes"
     status: agreed
   - id: P6
-    text: "Whatever chickens and assets you take along, every planet must support them (owner's words, S18); you choose what comes and what stays at the station (S35)"
+    text: "Every planet supports whatever chickens and things you bring; you choose what comes and what stays home"
     status: agreed
   - id: P7
-    text: "Everything has room to grow: new vehicles, rooms, ranks and upgrades slot in without rebuilding what is there (S8)"
+    text: "Room to grow: new vehicles, animals, rooms, ranks and upgrades slot in without rebuilding what is there"
     status: agreed
 
 modes:
-  - name: station
-    is: "Space station lobby: the first thing you see; your ship, vehicles and chickens are there; Launch takes you to space"
-    status: proposed
-    keep: new (S2)
   - name: space
     is: "Space Rocks: fly your built ship around the galaxy, smash asteroids, land on planets to enter the other games"
     status: proposed
     keep: ask the owner
   - name: orbit
-    is: "The big ship over the planet: look round it, open its projector; it never goes down to the planet"
+    is: "Home, the big ship over the planet: the game opens into it; the small ship goes down to the planet from it"
     status: proposed
     keep: new
-  - name: bird
-    is: "Bird Words: read sight-word sentences, fly the bird to the tree, win birds"
-    status: proposed
-    keep: ask the owner
-  - name: zombie
-    is: "Zombie Jeep: drive a jeep with a chicken gunner, survive zombie waves, buy upgrades in the jeep shop"
-    status: proposed
-    keep: ask the owner
-  - name: logroad
-    is: "Log Road: drive the jeep and trailer down a road of logs, ramps and a cliff"
-    status: proposed
-    keep: ask the owner
-  - name: mountain
-    is: "Mountain Climb: drive and walk up a mountain with your chickens, caves with zombies, a spaceship on top"
-    status: proposed
-    keep: ask the owner
   - name: farm
     is: "Chicken Farm: dig, chop trees, break rocks, store wood and hay in the barn, mow, raise chickens"
     status: agreed
@@ -79,1877 +60,178 @@ modes:
     keep: ask the owner
 
 ideas:
-  - id: S414
-    said: "If you point at an animal like a chicken it will open a floating window, the screen on his device, with rank, military status and stats; move the model around. Buildings too. I want a mockup first."
-    date: 2026-12-11
-    area: kit
-    kind: feature
-    status: raw
-  - id: S1
-    said: "do what you are saying to do to tighten up the mechanics and unify"
-    date: 2026-12-02
-    area: whole-game
-    kind: change
-    status: planned
-    want: "One shared core and kit (controls, camera, characters, saving, Back) that every mode is built on"
-    questions: none
-    seen_when: "every mode moves, saves and goes Back the same way, and no mode carries its own copy of the shared parts"
-    step: R17
-  - id: S3
-    said: "clicking it will have you go to the edit the ship screen"
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: shaped
-    want: "Run to your ship in the station and tap it to work on it in the ship builder (the ship builder)"
-    questions: "Is the builder a top-down parts editor, and does it cost stars?"
-  - id: S4
-    said: "swiping it left or right will scroll through your assets (the jeep and the tractor and anything else thats built that is a vehicle.)"
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: shaped
-    want: "Swiping left or right in the lobby slides between your vehicles (ship, jeep, tractor, any future vehicle), one in view at a time"
-    questions: "Now that the station is a level you run around: are the jeep and tractor parked in the station so you run to them, instead of swiping? Is the tractor the farm's mower or another vehicle?"
-  - id: S5
-    said: "Clicking the jeep and tractor should open a similar working on it settings page, where you see a top down version like the spaceship"
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: shaped
-    want: "Every vehicle has a workshop page like the ship builder: a top-down view of it where you change and upgrade it"
-    questions: "What can change on the jeep and tractor: paint, parts, armour, the gunner, the trailer? Does the jeep shop's buying move here?"
-  - id: S7
-    said: "These are the chickens that will fly with you, you can upgrade your ship to make it so you can have more chickens and what not, but thats further in the future."
-    date: 2026-12-02
-    area: chickens
-    kind: feature
-    status: shaped
-    want: "The station's chickens are your crew: the same chickens that fly with you, the jeep's gunner chicken among them. Ship upgrades raise how many you can take (later)"
-    questions: none
-  - id: S9
-    said: "Have a launch button on the bottom. when you launch you go to space from your space station."
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: planned
-    want: "A Launch button at the bottom of the lobby takes you, in your ship and with your crew, out into space"
-    questions: "Is there a short take-off from the station, or straight to space? Does Back from space bring you home to the station?"
-    seen_when: "a Launch button at the bottom of the station, dark until space exists (R7)"
-    step: R6
-  - id: S10
-    said: "I want the pinch on the tablet to zoom out so you can see all of it, remove the little map symbol."
-    date: 2026-12-02
-    area: space
-    kind: change
-    status: shaped
-    want: "In space, pinching out zooms all the way out to see every planet; there is no zoom button and no map button"
-    questions: "The symbol to remove is the ðŸ” button, right? How far out: the whole galaxy at once?"
-  - id: S11
-    said: "clicking on a planet will just warp you there."
-    date: 2026-12-02
-    area: space
-    kind: feature
-    status: shaped
-    want: "Tapping a planet warps you to it, instead of flying there yourself"
-    questions: "Can you still fly around freely and smash rocks, or is space now mainly for picking a planet? What does tapping empty space do?"
-  - id: S12
-    said: "Have a going into light speed and quick fly, the animation of you going on the planet goes directly after the light speed jet to the planet."
-    date: 2026-12-02
-    area: space
-    kind: feel
-    status: shaped
-    want: "A warp is a light-speed jump and a quick fly-in, and the landing on the planet follows straight on with no pause"
-    questions: none
-  - id: S13
-    said: "Planets should be structured in a way that contributors on the git can work on that planet as a dedicated folder. They cant touch anything else if that makes sense."
-    date: 2026-12-02
-    area: planets
-    kind: rule
-    status: shaped
-    want: "Each contributor owns one folder (now a galaxy of planets, S24); they can change only that folder, and their code uses the game only through a kit (checked by the gate, guardrail G5)"
-    questions: "Do your own planets (zombie, mountain, farm, chicken) move into a galaxy folder too, so every planet is built the same way?"
-  - id: S14
-    said: "The lobby will show there assets that were approved inside the lobby, but if its not approved its only on that world. so shared assets folder. Im not sure how far i am going with what defines an asset right now, but give it the scaffolding to make that happen."
-    date: 2026-12-02
-    area: assets
-    kind: feature
-    status: shaped
-    want: "A planet can make assets (vehicles, and later other things). You approve one, it goes into a shared assets folder, and from then on it shows in the lobby and travels with you; an unapproved one only exists on its own planet (guardrail G6)"
-    questions: "Does approving mean merging it on GitHub, or an approve button in the game? Is an asset a thing you own (a vehicle, a chicken hat) or also a model other planets can use?"
-  - id: S16
-    said: "think veteran chickens. They can die and rank up and what not, you have to go to chicken planet to get more."
-    date: 2026-12-02
-    area: chickens
-    kind: feature
-    status: shaped
-    want: "Each chicken is someone: it has a name, ranks up when it goes out on a mission and survives, and can die (in Zombie Jeep it blinks, then poof, gone). New chickens come only from chicken planet (guardrail G9)"
-    questions: "What counts as a mission: one visit to a planet, one Zombie Jeep wave, a whole trip away?"
-  - id: S17
-    said: "You can do some types of upgrades at the spacestation but not sure what quite yet. Possibly raise some recruits (chickens)."
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: raw
-  - id: S18
-    said: "All planets have to support the chickens or any assets that go to other planets."
-    date: 2026-12-02
-    area: planets
-    kind: rule
-    status: shaped
-    want: "Every planet, including contributors' planets, receives your crew and the assets you bring, and gives them back when you leave (pillar P6, guardrail G7)"
-    questions: none
-  - id: S19
-    said: "there are two levels to the space as well. for now you are in your galaxy, but i want to be able to see your galaxy and other galaxy in one view."
-    date: 2026-12-02
-    area: universe
-    kind: feature
-    status: shaped
-    want: "Space has two levels: your galaxy (your planets, where you fly and warp today) and the universe view above it, showing your galaxy and the other galaxies at once"
-    questions: "Is the universe view reached by pinching out past your whole galaxy, or by a button? Which planets are in your galaxy at first?"
-  - id: S20
-    said: "where you can fly to the galaxy next to you by clicking it, then pressing the launch button that takes you there ... Clicking the galaxy goes to that area."
-    date: 2026-12-02
-    area: universe
-    kind: feature
-    status: shaped
-    want: "In the universe view, tapping a galaxy picks it (and moves the view to it); pressing Launch then takes you there, with the same light-speed jump as a planet warp"
-    questions: "Is it only the galaxy next to you (one hop at a time), or any galaxy you can see?"
-  - id: S21
-    said: "you can only save at your galaxy and it is a save point that automatically saves you."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "Your home galaxy is the only save point, and it saves by itself whenever you are there; nothing is saved while you are away (pillar P2 reworded, guardrail G11)"
-    questions: "Does coming back into your own galaxy count as home, or only landing at the station?"
-  - id: S22
-    said: "if you exit the game in someones elses planet, you will loose what you have gained during it."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "Quitting the game while away from home throws away everything gained on that trip; you start again from your last home save (guardrail G11)"
-    questions: "If the iPad sleeps or the app is closed by accident, is that the same as quitting?"
-  - id: S24
-    said: "maybe the folders should be galaxys. The contributor can make planets. You can enter there galaxy with there planets."
-    date: 2026-12-02
-    area: universe
-    kind: change
-    status: shaped
-    want: "A contributor owns a galaxy folder (not a single planet) and makes planets inside it; players visit their galaxy and its planets (S13 now means a galaxy folder; guardrail G5)"
-    questions: "Is your own galaxy built from a galaxy folder too, the same way as theirs?"
-  - id: S25
-    said: "They are limited to there galaxy and planet mechanics."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "A contributor's code can only shape their own galaxy and planets through the galaxy kit; it cannot change the station, your save, other galaxies, or the rules (guardrails G5, G12)"
-    questions: none
-  - id: S26
-    said: "They can build a planet, but there are rescources that you have to get to create a planet in your galaxy and a max count and what not. so there are guardrails on how they can work inside the universe."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "Planets cost resources and each galaxy has a maximum number of them; the galaxy kit enforces it, and the numbers live in one rules file (guardrails G10, G12)"
-    questions: "Who gathers the resources: the player in the game (the player builds planets in their own galaxy), or is it a limit on contributors? Which resources (stars, wood, rocks, something new)?"
-  - id: S27
-    said: "These arent set in stone for the rules, like i said before all of this needs room for features so the game can naturally grow"
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "Every universe rule (what you lose, where you save, planet costs and limits) is a data entry that can change later without rewriting the game (pillar P7, guardrail G10)"
-    questions: none
-  - id: S29
-    said: "first thing you can collect in space is space rocks."
-    date: 2026-12-02
-    area: space
-    kind: feature
-    status: shaped
-    want: "Space rocks are the first thing you can pick up: smashing an asteroid leaves rocks you fly through to collect into your ship's slots"
-    questions: "Do smashed asteroids give stars, or rocks instead (or both)? What are rocks for: building planets (S26), ship parts, selling?"
-  - id: S30
-    said: "The type of spaceship depends on how much you can hold. This is shown as slots. ... the size of the hull determines the slots."
-    date: 2026-12-02
-    area: inventory
-    kind: feature
-    status: shaped
-    want: "How much your ship holds comes from its hull in the ship builder: more hull, more slots, shown as a row of slots"
-    questions: "Is it one slot per hull square (Hull 1, Long Hull 2, Big Hull 4), or a different count? Do tank and armour pieces add slots too?"
-  - id: S33
-    said: "clicking the spaceship drops these slots below you."
-    date: 2026-12-02
-    area: inventory
-    kind: feature
-    status: shaped
-    want: "In space, tapping your own ship opens its slots in a row just below it (in the lobby, tapping the ship still opens the builder, S3)"
-    questions: "Did you mean the slots appear below the ship (my reading), or that tapping the ship dumps everything below you?"
-  - id: S36
-    said: "even if you are in your galaxy. if your spaceship explodes you loose the cargo, including the chickens. ... if you blow up in space and whatever you collected on a planet will blow up as well."
-    date: 2026-12-02
-    area: inventory
-    kind: rule
-    status: shaped
-    want: "If your ship explodes, anywhere, your own galaxy included, everything in its slots is lost: chickens, rocks, and whatever you brought back from a planet (guardrails G9, G11)"
-    questions: "Do you keep the ship itself and restart at the station, or lose the ship too? How does a ship explode: hits from rocks and enemies, with 10 hits of ship health?"
-  - id: S37
-    said: "If you die on a planet, you just stay there. just if your are in a spaceship. So if you are playing jeep zombies and you die you just reset like it is."
-    date: 2026-12-02
-    area: planets
-    kind: rule
-    status: shaped
-    want: "Dying on a planet costs no cargo: the planet resets you its own way (Zombie Jeep restarts its wave). Only a ship exploding loses cargo"
-    questions: "Is that true in other people's galaxies too, so their planets can never take your cargo by killing you?"
-  - id: S39
-    said: "the beginning of the game is kinda a story. from zombie jeep, to log road, to mountain, to space, to chicken world. Once you leave chicken world. it will direct you to your space station."
-    date: 2026-12-02
-    area: whole-game
-    kind: feature
-    status: shaped
-    want: "A new game starts as a story you play through in order: Zombie Jeep, Log Road, Mountain, space, chicken planet; leaving chicken planet brings you to your space station for the first time"
-    questions: "How does the player get the spaceship in the story (the end of Zombie Jeep, the mountain top)? Can you skip the story on a second save?"
-  - id: S40
-    said: "once that first flow goes through. you can go to zombie jeep, log road, bird word, mountain, and any more. You just continue where you left off."
-    date: 2026-12-02
-    area: whole-game
-    kind: feature
-    status: shaped
-    want: "After the story, every planet is open from the station and space (Bird Words joins the list), and each one carries on from where you left it"
-    questions: none
-  - id: S41
-    said: "zoombie jeep will have more levels, and will open more areas and naturally grow and get harder."
-    date: 2026-12-02
-    area: zombie
-    kind: feature
-    status: shaped
-    want: "Zombie Jeep keeps adding levels that open new areas and get harder; levels are data so more can be added (pillar P7)"
-    questions: none
-  - id: S42
-    said: "mountains will have more peaks to climb like it already does."
-    date: 2026-12-02
-    area: mountain
-    kind: feature
-    status: shaped
-    want: "Mountain Climb has a growing list of peaks; peaks are data so more can be added"
-    questions: none
-  - id: S43
-    said: "log road will have another log road you drive on with a different finish, you just jump over and log that goes all the way across and you continue driving."
-    date: 2026-12-02
-    area: logroad
-    kind: feature
-    status: shaped
-    want: "Log Road gets a second road with a different finish: you jump a log that goes all the way across the road and keep driving onto the next road"
-    questions: none
-  - id: S45
-    said: "coop wifi is available for now locally (it might get a oracle instance in the future, but for now just local) Im not sure how to handle the two people on the same tablet quite yet."
-    date: 2026-12-02
-    area: coop
-    kind: feature
-    status: shaped
-    want: "Co-op runs over local wifi for now; an online server may come later, and two players on one tablet is undecided (the network stays in core/net.js so either can be added)"
-    questions: none
-  - id: S46
-    said: "lets make it planet centric for now, and in coop just say its not available so we can add on it later."
-    date: 2026-12-02
-    area: coop
-    kind: rule
-    status: shaped
-    want: "Each planet says whether it supports co-op; on one that does not yet, co-op players are told it is not available there, instead of it breaking (guardrail G15)"
-    questions: none
-  - id: S47
-    said: "we might make quick warp a feature, but not now."
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: raw
-  - id: S50
-    said: "have a open docking spot for someone else. if you join there lobby. so tablet joins pc, there ship shows (we can go into trading, but for now it just shows)"
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: planned
-    want: "The station has an open docking spot for a co-op guest: when the tablet joins the PC's station, the guest's ship appears there (trading comes later)"
-    questions: "Does the guest player run around in the host's station too?"
-    seen_when: "the station has an empty, dark co-op dock until co-op is built (R9)"
-    step: R6
-  - id: S51
-    said: "get into your ship and press launch once everyone is in there ship and has clicked ready."
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: shaped
-    want: "To leave, you get into your ship; Launch works once every player is in their ship and has pressed Ready (alone, just get in and Launch)"
-    questions: none
-  - id: S56
-    said: "i think that the way the local is setup, the player can actually leave the station without me. if they are playing i spawn to them, then i can go wherever in their galaxy or the game? whats the limits of what the host can offer?"
-    date: 2026-12-02
-    area: coop
-    kind: feature
-    status: shaped
-    want: "The player plays only on the tablet. Together, the PC hosts: the player joins your PC lobby, the PC runs both games, and you stick together for now (owner 2026-12-02). Gains in a galaxy that is not your home count as a trip (S21, guardrail G11)"
-    questions: none
-  - id: S57
-    said: "Maybe the player can share a space station with me? (Join/leave a space station or create your galaxy. and what that actually means)"
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: shaped
-    want: "A station (and its galaxy) can have more than one member. Join one and it becomes your home: you save there and share its floor spots and pen. Leave and you go back to your own, or create a new galaxy with its own station. Membership is a list in the save, so a household can share one home"
-    questions: "What is yours alone and what is shared in a shared station: your ship and skins yours, chickens and floor crates shared? When you leave a shared station, what comes with you?"
-  - id: S58
-    said: "the flow for a planet like zombie jeep. the planet starts the second one of us joins. when the next person joins it automatically joins where they currently are."
-    date: 2026-12-02
-    area: planets
-    kind: rule
-    status: shaped
-    want: "A planet starts the moment the first player lands; anyone who lands after joins straight in, next to where the first player is now, without restarting the planet (guardrail G17)"
-    questions: none
-  - id: S59
-    said: "if one person dies you watch until they save you, if they die it starts over like it currently does."
-    date: 2026-12-02
-    area: planets
-    kind: rule
-    status: shaped
-    want: "When one player dies, they watch until the other saves (revives) them; when the last player standing dies, the planet starts over. Dying costs no cargo either way (S37, guardrail G17)"
-    questions: "How does the other player save you: run to where you fell, or something else?"
-  - id: S60
-    said: "You can play as long as you want, to leave you guys run to your spaceship and fly away. one person can stay on the planet."
-    date: 2026-12-02
-    area: planets
-    kind: feature
-    status: shaped
-    want: "There is no timer on a planet. To leave, you run to your ship and fly away. One player can leave while the other stays"
-    questions: "If one stays, where does the one who leaves go: back to space alone, so you are no longer together?"
-  - id: S61
-    said: "whatever you collected goes to the ship. if the ship is full, you cant get on if you have stuff that you collected. You have to drop it. Or drop stuff out of your spaceship."
-    date: 2026-12-02
-    area: inventory
-    kind: rule
-    status: shaped
-    want: "What you collect on a planet is carried by you and goes into the ship's slots when you board. If it will not fit you cannot board until you drop some of what you carry, or drop something from the ship (guardrails G13, G18)"
-    questions: none
-  - id: S62
-    said: "zombies still are happening. this is not a good scenerio for the player. you need to be able to see the inventory and be able to drop stuff from the inventory."
-    date: 2026-12-02
-    area: inventory
-    kind: fix
-    status: shaped
-    want: "Your inventory is always on screen on a planet (what you carry, and the ship's slots), and you can drop from it with the x anywhere, any time, so you are never stuck sorting at the ship while zombies come (guardrail G18)"
-    questions: "Should the always-on inventory be a small slot bar at the edge of the screen (no text, just icons and the x)? When you reach a full ship, should the things that do not fit flash so you know what to drop?"
-  - id: S63
-    said: "maybe your ship has a fence around it like the dock in the chicken planet. zombies cant get in there. you can drop inventory or whatever in a box in that safe area."
-    date: 2026-12-02
-    area: planets
-    kind: feature
-    status: shaped
-    want: "Wherever your ship lands, it sits inside a fenced safe pad like chicken planet's dock: zombies and other enemies cannot get in. Inside is a drop box where you can leave things, so sorting at a full ship is always done in safety. The planet kit builds the pad, so every planet has one (guardrail G18)"
-    questions: "What happens to things in the drop box when you fly away: left on that planet for your next visit, or gone? Can the drop box hold as much as you like, or does it have slots too?"
-  - id: S64
-    said: "join a spacestation it becomes your home. leave a spacestation you dont have a home. you only have a spaceship at that point, if you loose. you loose. nowhere to go."
-    date: 2026-12-02
-    area: station
-    kind: rule
-    status: shaped
-    want: "Joining a station makes it your home. Leaving it makes you homeless: you have only your ship and its slots, nowhere to save, and if the ship is destroyed you have lost (builds on S57)"
-    questions: "When a homeless player loses, what happens: start over with a new ship, or the save is over? Can a homeless player still save anywhere, or is the game only kept until they lose?"
-  - id: S65
-    said: "you can build a galaxy is your other choice, but you cant do anything in other peoples space stations, unless they let you join."
-    date: 2026-12-02
-    area: station
-    kind: rule
-    status: shaped
-    want: "Your choices are: join someone's station (only if they let you in), stay homeless, or build your own galaxy with its own station. In a station you are not a member of, you can do nothing (guardrail G19)"
-    questions: "How does someone let you in: an invite, or tapping Accept when you ask?"
-  - id: S66
-    said: "if you join, anyone can go to your space station and steal stuff. because its not yours anymore."
-    date: 2026-12-02
-    area: station
-    kind: rule
-    status: shaped
-    want: "Two readings, to be picked: (a) when you join another station, your old station is left unowned and anyone can take what is in it; or (b) in a shared station everything belongs to all members, so any member can take anything"
-    questions: "Which one: (a) your old station is up for grabs, or (b) members can take from the shared station? Stealing by people outside your house needs an online server (S45 is local only for now), so is it for later?"
-  - id: S67
-    said: "a user can either just join a spacestation and contribute to that folder. or build your own folder and automatically get the stock stuff to play the stock game."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "On the code side, a contributor either joins an existing galaxy folder (added to its members, so they may change it) or makes their own galaxy folder, which starts as the stock game (the stock planets and story by reference, not copies) and grows from there (guardrails G5, G20)"
-    questions: none
-  - id: S68
-    said: "local play is whatever is downloaded and pushed. Thats what i mean by stock. Its what everyone gets. you can play without the internet just your home wifi with people in your house."
-    date: 2026-12-02
-    area: whole-game
-    kind: rule
-    status: shaped
-    want: "Stock is the game as it is downloaded: the same for everyone. Stock plays with no internet, alone or with people in your house over your home wifi"
-    questions: none
-  - id: S69
-    said: "You can build on your galaxy with your agent to be able to have a local git and push to the server."
-    date: 2026-12-02
-    area: universe
-    kind: feature
-    status: shaped
-    want: "A galaxy owner builds their galaxy on their own computer with their own AI agent, in a local git copy, and pushes it to the server. The starter folder comes with this funnel (gate, checks, plan, spec) scoped to their galaxy, so their agent works inside the same guardrails"
-    questions: none
-  - id: S70
-    said: "To join the server and to see other peoples galaxys, you have to have an account."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "Going online (joining the server, seeing and visiting other people's galaxies) needs an account; stock local play never does"
-    questions: "Does a parent make and control a child's account (who they can meet, whether they can go online)?"
-  - id: S71
-    said: "There are two choices for the accounts. Join a space station and dont get a folder. create a galaxy you get a folder."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "Two kinds of account: a member joins someone's space station and gets no folder; a creator makes a galaxy and gets its folder. Players and contributors are the same accounts, and only creators write code (answers S67's question)"
-    questions: none
-  - id: S72
-    said: "The standards that have to happen that the people have in stock and cant change is whats in the stock game. Thats the not modded stuff basically. Thats what ties everything together and makes it possible to join the server. anything else in the spacestation is theres to make whatever they want. Its whats standard and what happens when you create a folder. everything inside the galaxy everything. you can make it a fps call of duty once you leave the spaceship."
-    date: 2026-12-02
-    area: universe
-    kind: rule
-    status: shaped
-    want: "The stock game is the standard nobody can change, and it is what lets everyone meet on the server. Everything inside a galaxy is the creator's, down to a completely different game. How little the standard can be is settled by S73: the avatar can join, play and leave (guardrails G21, G22)"
-    questions: none
-  - id: S73
-    said: "how loose can we go with still open and parts of the station. Really only have to be can the players avatar be able to join. That really it. a space station can be the game. it could load you directly into a lobby like call of duty. The only thing is, leave planet, can the avatar play in it?"
-    date: 2026-12-02
-    area: universe
-    kind: change
-    status: shaped
-    want: "The only standard every galaxy must meet: your avatar can come in, play there, and leave. Nothing else is required, not even a stock-style station: a creator's station can be the game itself (a shooter lobby, anything). Carrying things in is an extra a galaxy can choose: one that says it takes cargo must use the standard item list and pass the edge tests; one that does not, you arrive with only your avatar and your ship and cargo wait safely at the door (guardrail G21)"
-    questions: "Decided as the game takes shape (owner 2026-12-02): is S18 / P6 only for stock planets and cargo-taking galaxies? What is in the avatar beyond the character and its look?"
-  - id: S74
-    said: "The idea now is make the game local wifi ready. and able to hook to oracle once that becomes the direction. Get it ready to be unleashed to my close friends to see ok what can be the limits, what makes sense."
-    date: 2026-12-02
-    area: whole-game
-    kind: feature
-    status: shaped
-    want: "The first goal is a friends release: the stock game plays over local wifi now, and all multiplayer goes through one connection layer that can later point at an online server without touching the game (guardrail G23). Close friends play it and help find the limits"
-    questions: "How do friends get it: the GitHub Pages link as today, and they make galaxies through GitHub? How many friends, and are any of them going to build a galaxy in the first round?"
-  - id: S75
-    said: "the stock game needs built and the ability to have it possible for someone to build a galaxy and what defines that."
-    date: 2026-12-02
-    area: universe
-    kind: feature
-    status: shaped
-    want: "Two things ship for friends: the stock game, and the galaxy kit: a starter galaxy folder that runs out of the box, comes with the funnel (gate, checks, plan, spec) for the creator's agent, and a written definition of a galaxy (what it gets, what it must do: the avatar can join, play and leave) (guardrails G20, G21, G24)"
-    questions: none
-  - id: S76
-    said: "The idea of it is the junky clankers that people try to put on steam can have a home. have an idea join the universe and present it. There is a mass flux of junk, an nowhere to put it."
-    date: 2026-12-02
-    area: universe
-    kind: feature
-    status: shaped
-    want: "The universe is a home for small, rough games: anyone with an idea makes a galaxy and presents it in the universe, where players can fly to it, instead of it disappearing on Steam"
-    questions: "Is there any review before a galaxy can be visited (by you, by votes), or is everything that passes the standard tests open to all?"
-  - id: S77
-    said: "With the write monitization a community can live in a server instance and pay for itself through the users"
-    date: 2026-12-02
-    area: universe
-    kind: feature
-    status: raw
-  - id: S84
-    said: "i want it to look like zelda ocarnia time or whatever that new zelda game. not super hardcore aaa game, but still pretty"
-    date: 2026-12-02
-    area: whole-game
-    kind: feel
-    status: shaped
-    want: "The game looks like Breath of the Wild (or StarCraft): clean, stylised and pretty, not realistic, and that is the ceiling for graphics work. The station, space and every planet share one colour palette and one amount of detail, so they look like one game (S85, S88, S89, S90, S91)"
-    questions: "Does the first look step do only the light, sky, fog and shading, or new models (ship, chickens, player) too?; Within the one palette, may each planet lean to its own mood (a warm farm, a grey graveyard)?"
-  - id: S92
-    said: "It leans on exploritory. where the way the land is important. like what makes zelda look cool is the places you go"
-    date: 2026-12-02
-    area: planets
-    kind: feel
-    status: shaped
-    want: "The game leans on exploring: the land itself matters. Planets are places worth going to and looking around, shaped so the way the land lies is part of the fun, not a flat floor behind the action"
-    questions: "Which planets should be the first to become places to explore: the story planets (Zombie Jeep, Log Road, Mountain, the farm), or new ones?; Is exploring on foot (running, the jetpack), in vehicles, or both?"
-  - id: S93
-    said: "and the game mechanics. they just do what they should do without needing to learn to much. feels natural and smooth."
-    date: 2026-12-02
-    area: whole-game
-    kind: feel
-    status: shaped
-    want: "Things just do what you expect without learning much: controls feel natural and smooth everywhere (backs pillars P1, no instructions, and P4, the same taps everywhere)"
-    questions: none
-  - id: S96
-    said: "so everything we build for mechanics in the space station should be the same everywhere else. we are defining the mechanics of the game."
-    date: 2026-12-02
-    area: whole-game
-    kind: rule
-    status: shaped
-    want: "The station is where the game's mechanics are defined: every gesture and move built there (tap, hold, carry, run into, jetpack) lives in kit/controls and works the same in every mode (backs pillar P4 and its one-action-map guardrail)"
-    questions: "Should a test check that every mode uses the kit's action map, with no gestures of its own?"
-  - id: S119
-    said: "the buildings and the ship doesnt move yet."
-    date: 2026-12-02
-    area: kit
-    kind: feature
-    status: shaped
-    want: "The force also lifts, moves and rotates buildings and the ship itself (and its parts when it is being built), not only cargo and chickens: the rotate emblem and the X beside the player are for these (S117). The station has no buildings yet and the parked ship cannot be picked up; both come with the ship builder and building (R7 and later)"
-    questions: "Does lifting the whole ship mean moving where it is parked in the station, or only moving the parts of it in the builder?; Can buildings be put anywhere on the floor, or only on a grid?"
-  - id: S120
-    said: "also like in chicken planet where it shows a dock on the bottom of things. maybe that could be whats in the ship. build a little ui. dont build suggest."
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: shaped
-    want: "A dock along the bottom of the screen like the farm's build bar, showing what is in the ship: one card per ship slot (a crate's item with its count, a chicken's face), the owner asked for a suggestion of it, not a build yet. Lifting out of it and putting back into it is the force's job"
-    questions: "Is the dock always showing, or does it open when you tap the ship?; Does it replace the row of rings in front of the ship, or sit beside it?; Icons only with a small number badge for counts (no words, pillar P1), or names like the farm's bar?; Do buildings you can place also live in the dock?"
-  - id: S160
-    said: "when exiting currently it just pops the guy in the back of the ship area. now if you exit he will walk onto the ramp. in other worlds without a ramp he will just walk out the back without a jeep. or drive with the jeep."
-    date: 2026-12-02
-    area: station
-    kind: change
-    status: shaped
-    want: "After landing, the passenger walks out the cargo opening and down the ramp, or drives out if they boarded in the jeep. At destinations without a ramp, use a flat exit from the rear."
-    questions: none
-    built: "The station runs the exit after landing and unloading. No additional destination mode exists yet."
-  - id: S162
-    said: "the game doesnt reset in the space station. you either spawn into the space station or you start the story mode, for the first time player. This spawns  you direction into the zombie jeep level. With like a intro and what not, but thats not now. we are going to work at the point where you have finished the chicken wold and have flown to space and gotten your space station."
-    date: 2026-12-03
-    area: whole-game
-    kind: change
-    status: raw
-    want: "A first-time player starts the story: straight into the Zombie Jeep level, with an intro (later). Only a player who has been through the story and has a space station spawns in the station. The work now is set at that later point: the chicken world done, flown to space, a station of their own"
-  - id: S163
-    said: "but the levels go, you survive 5 waves at 5  you slowly spawn the difficulity of the zombies through resistance and speed enough zombies that they have to go through the entry to go to log road."
-    date: 2026-12-03
-    area: zombie
-    kind: change
-    status: raw
-    want: "The Zombie Jeep story level is five waves; the zombies get harder wave by wave (tougher and faster), and at the end of wave five there are enough of them that the player has to go through the entry to Log Road"
-  - id: S165
-    said: "after the log road you get the chickens at the mountain. You find out they are a little smarter than the normal chicken, when they start collecting coins for you. then when you get to the bridge they drive over. You get to the top and the space ship is at the first peak. Its his spaceship, the chickens tell him where there planet is. (no more give chickens to spaceship routine) you land and they ask for help. You can help or you can fly away its up to the person."
-    date: 2026-12-03
-    area: mountain
-    kind: change
-    status: raw
-    want: "After Log Road the player meets the chickens on the Mountain: they turn out smarter than ordinary chickens when they start collecting coins for him; at the bridge they drive over; at the top the spaceship waits on the first peak, the chickens' own, and they tell him where their planet is (the old give-the-chickens-to-the-ship routine goes). He lands there and they ask for help: helping or flying away is the player's choice"
-  - id: S166
-    said: "They fly out into space and you dont have a space station at first. you have to build one with asteroids, there will be more things to collect. but once you do you will get a option to build a space station. You make it and you get to the space station, no chicken coop yet. But you have the option of building it (shows the possibility of bringing chickens) you fly out and you can choose zombie jeep planet or chicken planet or bird words planet. Fly to zombie jeep you drive log roar to zombie jeep. Where you start wave 6. Zombie planet will give you two options fly to log road or mountain peak. and that what sparks the universe and the freeplay. The worlds expand and new ones get discovered."
-    date: 2026-12-03
-    area: space
-    kind: change
-    status: raw
-    want: "In space there is no station at first: the player builds one from asteroids (with more things to collect), then gets the option to build the station. The new station has no chicken coop, only the option to build one (hinting chickens can come). From the station he can fly to the Zombie Jeep, Chicken or Bird Words planets. On the Zombie Jeep planet he drives Log Road to the zombie field and starts at wave 6; from there he can fly to Log Road or the Mountain peak, which opens the universe and freeplay: the worlds expand and new ones are discovered"
-  - id: S167
-    said: "if there are two people in the jeep. you cant switch. if you are the first to get in you drive. the second person shoots (points and holds bullets go out) long press on the jeep he gets out. the person in the jeep then can switch seats, the other person can get in, whatever seat is available. if there is a chicken with them, he occupys the passenger seat. stays in the seat, if its trained it will go into the gunner if available. if both people get out and walk away like the mechanics are currently they chicken will follow."
-    date: 2026-12-03
-    area: whole-game
-    kind: feature
-    status: planned
-    step: R6
-    want: "Jeep seats with more riders: the first person in drives, the second shoots (point and hold, bullets go out); with two people in nobody switches; a long press gets you out, and then the one left can switch and a newcomer takes whatever seat is free. A chicken riding along sits in the passenger seat and stays; a trained one takes the gun when it is free. When both people get out and walk away, the chicken follows"
-    questions: none
-    seen_when: "the seat rules hold in tests now; seen in play once a second player (co-op, R9) and chickens that follow you are in the game"
-    built: "Built 2026-12-03 as the kit's seat rules (kit/jeep-seats.js), which the station's jeep now runs through for its one player. Not built yet: a second person in the jeep (co-op), a chicken riding with you and following you on foot, and the shooting itself"
-  - id: S169
-    said: "the main story is trying to populate the zombie jeep world with the chickens. the zombies will get difficult and more. with new bosses. The things you build will stay there, the chickens that you bring will stay there if you dont put them on your ship. The chickens and zombies will still be there and fighting even if you leave. If you dont come back, the zombies will eventually destroy what you built and the chickens on it."
-    date: 2026-12-03
-    area: zombie
-    kind: feature
-    status: raw
-    want: "The main story is settling the Zombie Jeep world with chickens: the zombies grow harder and more numerous, with new bosses; what you build there stays, and chickens you bring stay unless you take them back on your ship; the chickens and zombies keep fighting while you are away, and if you never come back the zombies in time destroy what you built and the chickens on it"
-  - id: S170
-    said: "You will have a little screen in the corner that will popup with a chicken head in it, like they are talking to you on the planet to give you stats."
-    date: 2026-12-03
-    area: whole-game
-    kind: feature
-    status: raw
-    want: "A small screen pops up in a corner with a chicken's head in it, as if the chickens on a planet are calling you, to tell you how things stand there"
-  - id: S171
-    said: "Meanwhile on chicken planet a plague is happening, and its consuming or like destroying the planet. They basically need to move, you have to teach them to be smart enough or build your space station and bring the chickens there and let the plague destroy there planet. (part of it is you research on the spacestation what is destroying the land) or you can choose to let it be destroyed and populate the zombie jeep planet."
-    date: 2026-12-03
-    area: farm
-    kind: feature
-    status: raw
-    want: "On the chicken planet a plague is eating the land; the chickens have to move. The player can teach them to be smart enough, or build the space station and bring the chickens there and let the plague take their planet (researching on the station what is destroying the land is part of it), or let the planet be destroyed and settle the Zombie Jeep planet instead"
-  - id: S172
-    said: "if i left the space station during the time i am expierementing and building out the game. i can do everything that i just explained. im just after you get your space station. So if i get into my spaceship right now, i will lift off. The next mechanic will be just flying around the space station area with the ship. and the docking procedure. you have to go out of the space station and go into warp drive to go to the speed of light to go to space rocks. where your galaxy lives. So now i want to work on just the animation of leaving the space station and flying around the space station."
-    date: 2026-12-03
-    area: space
-    kind: feature
-    status: planned
-    step: R6
-    want: "After lift-off the ship leaves the station (an animation), then the player flies it around the outside of the space station; flying back in is the docking procedure (later); going on to Space Rocks, where your galaxy is, means leaving the station's area and jumping to light speed (warp drive, later, R7). Work now: the leaving animation and flying around the station"
-    said_more: "ok what we are going to do is this area that we see is out in space the walls will have doors. you will walk in and it will look like you are seeing them through glass. but this area currently is \"outside in space\" to get out you just fly out of the area no doors opening. just fly up drag your finger and fly outwards. do that for now, just the flying out. (we will do the doors and other rooms next) we just need to do the animation of flying to the docking spot and it landing. kinda like when you drive the jeep into the back of the spaceship. you drive the spaceship to its little docking station ladder thing and it does the animation of the stuff unloading"
-    answered_more: "The room we see is out in space (its walls will get doors into rooms seen through glass, next). Leaving needs no doors: after lift-off, drag your finger and the ship flies up and out of the area. Coming back: fly the ship to its docking spot  and it does the landing animation, then the unloading one, like driving the jeep into the hold"
-    questions: none
-    seen_when: "take off, drag your finger: the ship flies up over the walls and out; fly back to its docking spot: it lines up, lands and unloads"
-    built: "Built 2026-12-03 (station/flight.js): aboard after lift-off, a tap or a held finger flies the ship (the jeep's finger controls, nothing in its way); away from its dock it climbs to 520, over the walls; flown back within reach of its dock it lines up, settles onto its spot and lands, then the landing unloads as before. The jeep rides along hidden in the hold; no climbing out in mid-flight. Past the room an unseen floor takes the finger. Not built: doors and rooms behind glass (next), warp to Space Rocks (R7)"
-  - id: S193
-    said: "anyways look at what the rules were tell me them and incorporate into the new game"
-    date: 2026-12-03
-    area: farm
-    kind: feature
-    status: agreed
-    want: "Carry Chicken Planet's care, egg delivery, hatching, growth, school ranks, army training, farmer chores, garden and building rules forward. Preserve glasses, cap, backpack and role hats, plus the waddle, peck and frightened run. S195 removes chicken jetpacks and hovering."
-    questions: none
-    seen_when: "raise a chick, work through the same five school ranks and gear, train a soldier or turn a rank-five chicken into a farmer, then load the flock."
-  - id: S126
-    said: "could you build out the whole space station in blender? i have blender mcp hooked up. or do you think it wont help"
-    date: 2026-12-02
-    area: station
-    kind: feature
-    status: shaped
-    want: "Make the station's look (buildings, stairs, ladders, walkway) as Blender models loaded into the game instead of boxes built in code. Suggested: pieces one at a time, not one baked station, because the buildings move and turn (S122); collision stays in code"
-    questions: "Try it on one piece first (the stairs)?; Is a bigger download and slower start on the iPad acceptable?"
-  - id: S207
-    said: "if you drive away from your ship, or walk away it should pack itself up. clicking the hull will unload it. (then:) this autoclose only happens on other planets. in the space shuttle it works the way it currently does."
-    date: 2026-12-03
-    area: station
-    kind: feature
-    status: shaped
-    want: "On other planets, walking or driving away packs up what is in the circles and the white squares by the ship, and tapping the hull unloads it; the station works as it does"
-    questions: none
-  - id: S215
-    said: "There could be more than one dock to land on, at different parts of the planet."
-    date: 2026-12-03
-    area: planets
-    kind: feature
-    status: raw
-  - id: S225
-    said: "They dont grow back, there will be seeds in the future for that."
-    date: 2026-12-03
-    area: farm
-    kind: feature
-    status: raw
-  - id: S227
-    said: "logs get carried one at a time, a trailer can hold six"
-    date: 2026-12-03
-    area: inventory
-    kind: feature
-    status: shaped
-    want: "The trailer can carry six logs"
-    questions: "Are the six logs in place of its four boxes (like the tractor, S220), or in a box?; Since everything must be crated to travel (S228), do the trailer's logs stay on the planet, or go into the ship only in a crate?"
-  - id: S228
-    said: "logs can go in crates (crates have 5 slots, 5 logs per slot) they must be in a box to go on the ship. everything must be crated to be transported."
-    date: 2026-12-03
-    area: inventory
-    kind: rule
-    status: shaped
-    want: "A crate has 5 slots of 5 logs each (25 logs); logs, like everything else, go on the ship only in a crate"
-    questions: "Does every crate get 5 slots for every item (rocks too), or only for logs?; The jeep, trailer and tractor ride in the ship uncrated today: are vehicles the one exception?"
-  - id: S232
-    said: "we will build a factory after you settle the storage and the tree chopping, rock, and dirt to grass"
-    date: 2026-12-03
-    area: planets
-    kind: feature
-    status: raw
-  - id: S240
-    said: "the gun is a new one he can carry"
-    date: 2026-12-03
-    area: inventory
-    kind: feature
-    status: shaped
-    want: "A gun he carries himself (not the jeep's), kept in a backpack place like a tool"
-    questions: "What does it shoot, and at what (the targets, zombies on their planet)?; Does he have it from the start (on the bench), or get it later?"
-  - id: S241
-    said: "have a animation for the tools."
-    date: 2026-12-03
-    area: kit
-    kind: feel
-    status: shaped
-    want: "Each tool moves when it is used: he swings the axe at a tree; the shovel and pickaxe get theirs when digging (S226) and breaking rock come"
-    questions: "Anything else to animate: a tool going into the backpack or appearing on the bench?"
-  - id: S263
-    said: "gates only work for people and chickens we still havent created (a level 5 chicken can become a farmer chicken, or a army chicken or more not developed quite yet. these will have the abilities to do things like open the gate, but for now only people)"
-    date: 2026-12-04
-    area: chickens
-    kind: feature
-    status: shaped
-    want: "A level 5 chicken can take a job: a farmer chicken, an army chicken, more later; jobs give abilities such as opening gates"
-    questions: "Later: which jobs, and what each can do?"
-  - id: S274
-    said: "There were alot of rules and things like hp."
-    date: 2026-12-04
-    area: farm
-    kind: feature
-    status: shaped
-    want: "Each zombie type has hp (hits to knock out): slow = the wave number (wave 1: 1 hit, wave 2: 2, at most 8); fast = always 1; boss = 20 + 8 a wave; big = half the boss's; a gun bullet takes 1, a rocket 4 (and everything within its blast), a laser 2 and goes through, a mine 5"
-    questions: "Keep these numbers, or a fixed hp per type (no waves on chicken planet)?; Should zombies show a health bar (perhaps only for the boss) or just flash when hit?"
-  - id: S275
-    said: "the next asset is zombies. ... i like how they function"
-    date: 2026-12-04
-    area: farm
-    kind: feature
-    status: shaped
-    want: "Zombie speeds (in units where the jeep's top speed is 300, the player walks at 165): slow 40-60, fast 110 in wave 1 +22 a wave up to 240, big 45, boss 32; fast ones catch a walking player from wave 3; zombies push apart so they never pile into one blob"
-    questions: "Keep these speeds (scaled to chicken planet's size)?; Should fast ones still get faster over time on chicken planet?"
-  - id: S277
-    said: "Or when they appear."
-    date: 2026-12-04
-    area: farm
-    kind: feature
-    status: shaped
-    answered: "2026-12-04: no options for when and why yet; for now the zombies are simply there from the start, in their own area (S283). The rest below waits for later"
-    want: "When zombies appear on chicken planet, two ways to choose from. Waves: 30 seconds each, the first zombie after 1.2 s, one every 2 s in wave 1, 0.85 times as long each wave, never quicker than 0.5 s; from wave 2 three big ones halfway through; at 30 s the boss, and the next wave waits until it is knocked out, then a quiet break. A swarm: 15 s after arriving the sky goes dusky and the swarm comes, at most 20 chasing at once"
-    questions: "What brings them: night time, waves on a clock, or something he does (chopping trees, digging, a noise)?; Can he play chicken planet with no zombies at all (an off switch at the start)?; Do they keep coming while he is away, as S169 says for the Zombie Jeep world, and wreck things if he never comes back?; How many at most at once on an iPad?"
-  - id: S278
-    said: "If they destroy buildings. How fast can they destroy a building."
-    date: 2026-12-04
-    area: farm
-    kind: feature
-    status: shaped
-    want: "Zombies may wreck buildings. Numbers to start from: they chase the nearest jeep or player, go for a turret trailer within 240 (10 health bars), walk round a parked jeep and only smash it when it blocks their way (after 0.8 s stuck, one of its 10 bars every 0.9 s); the ship's safe pad and its fence keep them out (S63, G18)"
-    answered: "2026-12-04: yes, enemies hurt everything, buildings too, limited only by their weapons (S285); the ship has a life and is wrecked like a building (S286)"
-    questions: "Do they wreck buildings at all?; Which ones (pen, storage, changing room, dock, fences, the barn later), and are some safe?; How fast: health bars like the jeep (10 bars, one every 0.9 s per zombie), or a set time?; Do they go for buildings on purpose, or only smash what is in their way, as with the parked jeep?; What happens to a wrecked building and what is in it (gone, a broken pile he repairs, the storage spills its logs)?"
-  - id: S279
-    said: "the next asset is zombies. They havent been brought over to the new game"
-    date: 2026-12-04
-    area: chickens
-    kind: feature
-    status: agreed
-    want: "Chickens flee zombies and run faster than them, so in the open they get away; a fence lets zombies corner them and then they cannot outrun them. Where they run: a chicken that is not an army chicken runs to the farm; rank 5 and up run into the barn; under rank 5 they run into the trees when there is no fence, or huddle scared in the fence's corners, but follow a rank-5 chicken near them into the barn"
-    questions: "answered 2026-12-04: as the want says; the farm is the pen; army chickens are taught in the military base (S290); held 2026-12-04: the owner said hold off, zombies come first and much is built before chickens (school, barn, more buildings); open for then: until the barn is built, where do rank-5 chickens run?; what happens to a caught chicken: blink then poof (S16)?"
-    seen_when: "walk a zombie toward loose chickens: they run off faster than it; near a fence they bunch in a corner and it reaches them; a young hen next to a rank-5 chicken follows it to the barn"
-  - id: S280
-    said: "the next asset is zombies. ... i like how they function"
-    date: 2026-12-04
-    area: farm
-    kind: feature
-    status: shaped
-    want: "How he fights zombies on chicken planet. Old game: the chicken gunner on the jeep's gun swings round by itself (range 380) and shoots the nearest, a shot every 0.65 s; tapping a zombie makes it the target (S185); on foot his gun swings 55 degrees either side; driving into a slow or fast one runs it over for one of the jeep's 10 bars; big ones and the boss are rammed (2 hits every 0.4 s above speed 60, a bar a second); the jetpack (fuel 2.2 s) lifts him over small ones; weapons from a box (machine gun, shotgun, rockets, laser), potions (speed, rapid fire, shield, bulldozer, mines, drum monkey), turret trailers, jeep parts (armor, big jeep, turbo, magnet)"
-    questions: "Which of these come to chicken planet: the jeep gun, the backpack weapon (S240, S256), running over and ramming, mines, the drum monkey, turret trailers, potions?; What happens when a zombie gets him on foot (out of the game, or knocked back and loses a coin)?; Does a wrecked jeep stay wrecked or come back?"
-  - id: S282
-    said: "4 planets should have variables you can add to them, like can they have a dock, do they have zombies."
-    date: 2026-12-04
-    area: planets
-    kind: feature
-    status: shaped
-    want: "Each planet has settings you can add to it, like the asset groups' standards: can it have a dock, does it have zombies; a new planet is made by ticking what it has, and the code asks the planet (has zombies?) instead of naming planets"
-    questions: "Is this a planets group in core/groups.js with per-planet switches (a group change, S267), or a list in each planet's own file?; Which switches first: dock, zombies, what else (trees, caves, a pen, a stream)?; Is 4 planets a number (four planets) or for planets (every planet)?"
-  - id: S285
-    said: "also enemies should have a variable what can they hurt. chickens is one of the options, buildings is another."
-    date: 2026-12-04
-    area: assets
-    kind: feature
-    status: planned
-    want: "Enemies hurt everything (the player, the jeep, chickens, buildings, the ship), limited only by the weapons they have: an enemy with hands hurts what it can reach on the ground, a rock thrower (S287) can hit the ship in the air; so each enemy type says which weapons it has, and its weapons say what they reach"
-    questions: "answered 2026-12-04: just have enemies hurt everything, but limited to the weapons they have; a group change (S267): the enemies group's standard becomes 'has weapons' (not a can-hurt list), reaching zombies and all four types, whose weapon is their hands for now: owner said yes 2026-12-04; open: do the two bosses hit harder than the normal and fast ones?"
-    seen_when: "a test walks every enemy type through its weapons: each hurts what its weapons reach and nothing else (no zombie with hands hurts a ship in the air)"
-    step: R6
-  - id: S286
-    said: "when you drive the ship near they will reconize it. like try to go towards it and like gather under it to destroy it. so fly over the area that the zombies are in and they can see the ship"
-    date: 2026-12-04
-    area: farm
-    kind: feature
-    status: planned
-    want: "Zombies see the ship as soon as they come into the camera's view: they stop wandering, follow it and crowd underneath it; they cannot hurt it in the air for now (a rock thrower comes later, S287); the ship has a life and, on the ground, zombies wreck it like a building; a wrecked ship explodes: all its cargo is lost and he wakes at his space station with no cargo (S36); the ship is faster, so a zombie that drops out of view loses it and goes back to wandering (S284)"
-    questions: "answered 2026-12-04: no hurting the ship in the air for now; the ship has a life and is destroyed like a building; you lose everything when it explodes, spawn at your space station with no cargo; they see it once they are in the camera's view; they follow it, but out of view they lose it; 2026-12-04: the ship is a vehicle, so it is damaged under S289, but hold off on damaging the ship and anything in the sky until the zombie that can do it (S287) is built; for now they only follow it and crowd under it"
-    seen_when: "fly the ship over the zombie area: the zombies in view turn, follow it and bunch under it; fly on and they fall behind, drop out of view and wander again; nothing in the air is hurt"
-    step: R6
-  - id: S287
-    said: "there will be a zombie later that can throw rocks at the ship."
-    date: 2026-12-04
-    area: assets
-    kind: feature
-    status: shaped
-    want: "Later: a new zombie type that throws rocks, so it can hit the ship in the air (its weapon reaches the air, S285)"
-    questions: "Later, not now: does it throw rocks at other things too (the player, chickens, buildings)?; does it pick rocks up off the ground or always have them?"
-  - id: S289
-    said: "vehicle and buildings can be damaged. ship falls under vehicles, so the damage variable is for all items (in the future zombies/enemies will be able to destroy trees) we dont need to worry about the ship yet the zombie that does it isnt built yet, so just hold off on that varaible (things in the sky can be damaged is a later feature)"
-    date: 2026-12-04
-    area: assets
-    kind: rule
-    status: agreed
-    want: "Buildings and vehicles can be damaged: each has a life set by its size (a crate 20, a storage 50, a barn 200; a ship dock is big like a barn) that enemies' weapons take down; at none it blows up and nothing is left after the explosion; it is one group standard (can be damaged), so every building and every vehicle gets it in the same commit, trees later; being damaged in the sky (the ship flying) waits for an enemy that reaches the sky (S287)"
-    questions: "answered 2026-12-04: a group change (S267), said by the owner: 'can be damaged' is a standard of buildings and vehicles (the ship is a vehicle), reaching today's buildings in core/groups.js (pen, changing room, co-op dock, storage, the dock's scaffold) and the vehicles (jeep, trailer, ship) once they join the table; trees join later; answered 2026-12-04: damage depends on size: crate 20, storage 50, barn 200; a wrecked building blows up and shows nothing after the explosion; answered 2026-12-04: a crate moves to buildings (S291), items are not damaged; a zombie's hands take 1 life every 0.9 s; what is inside a wrecked storage or crate blows up with it; open: the life of the others (pen, changing room, co-op dock, jeep, trailer), from their size?"
-    seen_when: "a test walks every building and vehicle through 'can be damaged': each loses life when hit and is wrecked at none; nothing in the sky loses life"
-  - id: S290
-    said: "army chickens can be tought in the military base to shoot. they where army hats. You can teach a chicken to help with chores by bring them to the barn. they get a straw hat. You have to water and feed the hay (all of this is in the code for the old game we will bring it over when it comes to chickens.)"
-    date: 2026-12-04
-    area: chickens
-    kind: feature
-    status: shaped
-    want: "Later, when chickens come over: chickens are taught jobs: in the military base they learn to shoot and wear army hats (army chickens); brought to the barn they learn chores and wear straw hats; hay has to be watered and fed; chickens have a school and many buildings of their own"
-    questions: "Held 2026-12-04: focus is on zombies; taken up when chickens come over"
-  - id: S291
-    said: "move a crate to a building, crates can be built items cant."
-    date: 2026-12-04
-    area: assets
-    kind: change
-    status: agreed
-    want: "A crate is a building, not an item: crates are built and items (log, rock) are not; so a crate gets every building standard (lifted by the Force, turned, tapped, saved where it stands, can be damaged with a life of 20) and stops meeting the items' standards (going into a storage)"
-    questions: "answered 2026-12-04: a group change (S267) asked by the owner: crate leaves items and joins buildings (S265 had listed crates under items); open: can a crate still be carried in his hands (double tap, S196), and still go in the ship's cargo slots, now that it is a building?"
-    seen_when: "the groups test lists crate under buildings; a crate turns with the Force and loses life when a zombie hits it"
-  - id: S299
-    said: "you can make modifications to the ship in the future. this is its first weapon."
-    date: 2026-12-04
-    area: space
-    kind: feature
-    status: raw
-  - id: S300
-    said: "one of the building will be a turrent like the old ones"
-    date: 2026-12-04
-    area: assets
-    kind: feature
-    status: raw
-  - id: S327
-    said: "make it installable on my Pixel"
-    date: 2026-12-04
-    area: shell
-    kind: feature
-    status: raw
-    want: "On Android Chrome the game installs as an app (its own icon, opens full screen), not only as a shortcut that opens in Chrome"
-    built: "Fixed 2026-12-04 (B56): manifest.webmanifest with relative start_url ./, scope ./, fullscreen, 192/512 and maskable icons in assets/icons/, linked from index.html and kept offline by sw.js"
-  - id: S333
-    said: "something like the log road in the new game in chicken planet. up up a strip between the trees that goes from the chicken area to the zombie area. make it about the same size. and have logs going across with jumps. We will incorporate the zombies afterwards. / dont port anything thats why i said something like the log raod. i just wanted you to make a log with a jump on it and the jeep be able to jump it. clear out a strip of the trees from the chicken place to the zombie place"
-    date: 2026-12-04
-    area: farm
-    kind: feature
-    status: raw
-    want: "A strip cleared of trees runs from the yard to the zombie area; on it lies one log with a ramp, and the jeep driven up the ramp jumps the log. Made new, not copied from Log Road; zombies on it come later"
-    built: "Built 2026-12-04: land.js plan.strip (5 squares wide, no trees, grass); logjump.js one log across it with a ramp on the yard side, the jeep jumps it (tests/mode-farm-logjump.tests.mjs)"
-  - id: S338
-    said: "also i dont want the person to be able to go into the woods. they have to cut a tree to get further into the woods"
-    date: 2026-12-04
-    area: farm
-    kind: rule
-    status: raw
-    want: "He cannot walk into the woods between the trees; a chopped tree (or broken rock) opens its square, so chopping is the only way further in"
-    built: "Built 2026-12-04: farm/woods.js blocks standing tree squares and overhanging branches. Getting out of a ground vehicle checks both sides for a clear spot. See tests/mode-farm-woods.tests.mjs."
-  - id: S341
-    said: "also you should be able to use the force if you are in a vehicle. like the jeep or tractor."
-    date: 2026-12-04
-    area: station
-    kind: feature
-    status: raw
-    want: "While he drives the jeep or the tractor he can still use the Force: a long press on something else lifts it, from the seat"
-  - id: S366
-    said: "Or if things built in the future like other animals like chickens or lambas."
-    date: 2026-12-06
-    area: assets
-    kind: feature
-    status: raw
-  - id: S367
-    said: "Like a planet is a compliment to the main game. Its what a player can edit it. think a theme in wordpress. When a theme updates certain files will be overwritten."
-    date: 2026-12-06
-    area: planets
-    kind: rule
-    status: raw
-  - id: S372
-    said: "can you make this happen? (a picture: a big green meadow with the ship parked in the middle, ringed by tall striped cliffs with trees on top; behind it a band of thick forest with two dirt clearings, one with a building, and a stream down the left; a dirt trail starts by the stream (TRAIL START), winds up the cliffs along a ledge and ends on a flat dirt top (SUMMIT))"
-    date: 2026-12-08
-    area: farm
-    kind: change
-    status: shaped
-    want: "The summit is buildable dirt (buildings stand up on it), and the ship flies up to the summit or down to the meadow and lands there"
-    questions: "Should the ship's own dock move from the yard to the meadow, as in the picture, or does he land in the meadow and on the summit with docks he builds from the flying ship?"
-  - id: S376
-    said: "Add an asset library export, rebuild.exportKit(). It saves each object as its own file, centred and named: jeep.glb, ship-starter.glb plus each ship part, one file per building, hen-<type>.glb for each chicken type, zombie.glb (the zombies are still only in the old game, so they get exported from there)."
-    date: 2026-12-09
-    area: assets
-    kind: feature
-    status: shaped
-    want: "A developer command saves each asset as its own centred, named .glb (jeep, ship and its parts, each building, each hen type, zombie), at the same scale as the game"
-    questions: "none"
-  - id: S377
-    said: "Jeep, ship, buildings, chickens, zombies, spawn points: you place copies of the library models in Blender. A small Blender script saves a layout file (farm-layout.json) with each object's type, position, turn and size. The game then builds the real objects in those spots, so they keep their driving, shooting and collisions."
-    date: 2026-12-09
-    area: farm
-    kind: feature
-    status: shaped
-    want: "A layout file made in Blender places the playable things (jeep, ship, buildings, chickens, zombies, spawn points) and the game builds the real ones there, with their driving, shooting and collisions"
-    questions: "One layout per planet (farm first), and does it replace where the farm puts things today or sit beside it?"
-  - id: S378
-    said: "Ground, hills, rocks, trees, fences (scenery): Blender saves it as a .glb and the game loads it. Moving the farm's ground over to a mesh made in Blender."
-    date: 2026-12-09
-    area: farm
-    kind: change
-    status: shaped
-    want: "The farm's scenery (ground, hills, rocks, trees, fences) is a mesh made in Blender and loaded by the game"
-    questions: "Should he still dig and build the ground (the shovel and layers) once it comes from Blender, or is the Blender ground fixed?"
-  - id: S379
-    said: "put the little edge along the path. this will be green fro the grass, and the center will be tan. and the side of the cliff will be grey."
-    date: 2026-12-09
-    area: farm
-    kind: feel
-    status: raw
-  - id: S380
-    said: "make the cliffs look more like a rock cliffs. stylized low poly"
-    date: 2026-12-09
-    area: farm
-    kind: feel
-    status: raw
-  - id: S381
-    said: "finish up the cliffs, and drop offs where bridges will go across"
-    date: 2026-12-09
-    area: farm
-    kind: feature
-    status: raw
-  - id: S392
-    said: "make the parking spots be gravel with 3 logs to surround it ... lets go with the logs for the two farm equipment ... where the tractor parks there is gravel. remove that"
-    date: 2026-12-11
-    area: farm
-    kind: feel
-    status: raw
-  - id: S393
-    said: "the jeep doesnt belong to the farm. It stumbled upon it and gets a white spot if the person wants to move it"
-    date: 2026-12-11
-    area: farm
-    kind: rule
-    status: raw
-  - id: S394
-    said: "can you put a fence around the perimeter and two gates at the current locations of the fence. have it connect to the pen ... fences technically in the game have to follow a side of a ground ... have it on the tan part"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S395
-    said: "what i am seeing is the game can only do 90 degrees. can you make it able to do 45 degrees as well? ... the fence has to be the exact same length for each ... same length for each fence length, and only 45 or 90"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S397
-    said: "the way i made this map. can it go into the game and work into that logic? ... what needs to happen to replace the actual map with this one? ... yes build it."
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: planned
-    step: R6
-    want: "the Blender map (blender/untitled.blend's landscape) is chicken planet's land: an export tool turns it into points the game draws and cuts (S405)"
-    questions: "answered 2026-12-11: yes, dig the whole map; open: tree, rock and building spots from the map too, or the game's own for now?"
-    seen_when: "go to the farm: the valley, cliffs, river, tan yard and brown fields look like the Blender map; re-export after a change in Blender and the game shows it"
-  - id: S398
-    said: "this i feel is almost the finished map ... im going to have the trail keep climbing up, but for now the valley and the first cliff"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S399
-    said: "I am going to make a no cut area. so the 90 or 45 is only in the areas it can cut ... rivers cant be widened. so they are a no cut. and near the cliffs"
-    date: 2026-12-11
-    area: farm
-    kind: rule
-    status: raw
-  - id: S400
-    said: "The other areas that arent in the no cut area will be able to cut into the 3 layers. grass, dirt, tan"
-    date: 2026-12-11
-    area: farm
-    kind: rule
-    status: raw
-  - id: S401
-    said: "tan is build area. the brown dirt is the only place you can plant seed ... yes can only plant on brown, build on tan"
-    date: 2026-12-11
-    area: farm
-    kind: rule
-    status: agreed
-    want: "buildings go only on tan; seeds are planted only on brown"
-    questions: "answered 2026-12-11: yes, plant only on brown, build only on tan (G31 now tan only, G33 seeds on brown)"
-    seen_when: "drag a building over brown or grass: its squares show red and letting go builds nothing; on tan it builds; a seed planted on tan or grass does nothing, on brown it grows"
-  - id: S402
-    said: "you must cut the trees then grass, then dirt to get to tan to build on it"
-    date: 2026-12-11
-    area: farm
-    kind: rule
-    status: raw
-  - id: S403
-    said: "I guess we need a material that is a no cut material"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S405
-    said: "i dont think the code for the cutting is alot actual and can be redone. what are alternatives of \"cutting\" it ... explain the dig the whole map method ... yes build it."
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: planned
-    step: R6
-    want: "the land looks exactly like the Blender landscape (drawn from its own mesh, split on the 60 squares, in its own colours); points every 20 units, each with a height and its layers (grass, brown, tan; rock, water and no-cut never cut); a cut lowers and recolours the points one layer at a time; build, plant and walk read the same points; only what was cut is saved"
-    questions: "answered 2026-12-11: dig the whole map (not paint only, patches or squares); cliffs and the waterfall stay meshes where points cannot hold them; answered 2026-12-11: the shovel only cuts, no grey (built, S407); built so far: core/maps.js loads the map at start-up, kit/site/terrain-ground.js is the map's ground with the painted squares' face (site option map); the farm does not use it yet: wired in, it drew right in the browser, but the map's yard is left of and a different shape from the game's (x -900..300, z -300..480 against -510..510, -450..450), a 476-high cliff rises just right of the game's dock, and the game's zombie area falls off the map's right edge; so the yard, dock, pen, stream and zombie area must come from the map first (S406); open: where on the map do the dock, the zombie area and the stream the farmers fetch water from go?"
-    seen_when: "cut grass in the meadow: it sinks to brown, again to tan; a building fits on the tan; a river or cliff point never changes"
-  - id: S410
-    said: "i hope this isnt what you think is finished product??????????"
-    date: 2026-12-11
-    area: farm
-    kind: feel
-    status: raw
-    note: "said of a screenshot of the map drawn from points in the game: stair-step river edges, smeared cliff faces, the farm's trees, rocks and ship in the wrong places"
-  - id: S411
-    said: "can you make it so the spaceship can fly high enough ... make it so the walls are collisioin and that he can fly to the top landing spot. wher ethe blender dock has it placed"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S412
-    said: "can you put the docking scaffolding on the second story landing tan spot ... so i want to be able to park the ship at the top"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S413
-    said: "put all the farm stuff where it is in blender on the actual game ... and i want all the barn stuff setup on the bottom ... no just move the dock to the top and put the farm stuff where it goes"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S435
-    said: "Lets make a hologram room. where you can view all of the things you scan in the space station. this room will be part of the spacestation, not a door to a new level. To the right of the current area you walk through the door to the room next door. This is the room. describe this room what it can do, and how will you approach making it"
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-  - id: S436
-    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "The hologram room is small: one pad where you cycle through every scanned thing, sorted into categories, an interface of all the assets; it is also what the hologram panel shows its 3D view from"
-  - id: S437
-    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "The pad is a clone printer (organic tissue 3D printer): a scanned thing (a zombie, a chicken) can be printed there"
-  - id: S438
-    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "The pit: a large hole beside the printer where a printed thing is let free to be trained and cannot get out"
-  - id: S439
-    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "Capsules: an asset can be harnessed into a capsule"
-  - id: S440
-    said: "this hologram room will be used for the 3d interface inside the ui. i want one location you can cycle through your scanned objects. have organization categories. basically a interface of all the assets. its not a large room. the pad is also a clone organic tissue 3d printer. the zombie or whatever can be cloned there. where you can place it into the pit. a large hole where the thing you are training can be let free and not get out. The pit is where this machine that can 3d print is where it is maybe. these capsules you can harness the asset as well. The pit you can organize like the setup of a full farm with trees fences and all. and capsulize it. put it on your ship and when you use the force you can place the full thing all at the same time. update your explanation of what your will build"
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "The pit can be set up like a whole farm (trees, fences, all of it) and capsulized; the capsule goes on the ship and on a planet the Force places the whole layout at once"
-  - id: S442
-    said: "capsules when you scan a object become something you can inventory. Think pokemon ball, but can be anything, a full city if you want (if it fits in the pit). The capsule is kinda a pill shape stands vertical and kinda floats. You can use the force and move it to the ship. Or stick it into one of the persons slots, or anywhere a slot is available. You can capsolize anything on a planet. This starts the \"research\" at the space station you have more tools that can intergrate into the research. The chickens become smarter through research, and they seem to be easier to research than things like zombies. And some things like boss zombies you cant scan. And it takes 30 seconds to scan it. Once scanned it show in the ui, and you can either exit, or capsulize it. Things destroy capsules and they become what they were before. Update your plan"
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "Capsules start research at the space station, with more tools joining the research over time; research makes chickens smarter; chickens are easier to research than zombies"
-  - id: S449
-    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: planned
-    step: R6
-    want: "The backpack rings become his five person slots, which hold capsules"
-    questions: none
-    seen_when: "His five rings hold capsules"
-    note: "The player has person slots that hold capsules"
-  - id: S450
-    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: planned
-    step: R6
-    want: "No axe or pickaxe: aiming the wrist device at a known tree chops it, a rock breaks it, ripe hay cuts it; the fence tool and shovel become device abilities"
-    questions: none
-    seen_when: "He chops a scanned tree by aiming at it, with no axe in the game"
-    note: "No more axe or pickaxe: scan a tree and the wrist device chops it; tools become research"
-  - id: S454
-    said: "there should be another room. as big as the other room. this will be where the pit is and the place you can view your scans. The scanner should be on the same level. and have a big pit where you can build in it. the display for the scans. you should be able to use the force and bring that item down into the pit"
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: planned
-    step: R6
-    note: "Drawn by the owner as a room as big as the station, beside it on the right (the space past its right wall). It replaces the small lab of S435 and the 'not a large room' of S436"
-    want: "A second room beside the station, as big as it, on the same floor: a display where you look through your scans, and a big pit in the floor to build in; the Force brings a scanned thing from the display down into the pit"
-    questions: none
-    answer: "Way in: an open doorway in the station's right wall. The 3D printer shows the scanned model as a display; you point at it and drag it down into the pit with the Force, and once dropped it comes alive: a zombie or a chicken walks about in the pit, a building is set down. To get things out you go to the scanner and capsulize whatever is in the pit (owner 2026-12-13)"
-    seen_when: "He walks through the doorway into the second room, points at the printer's display of a scanned chicken, drags it into the pit, and it walks about down there"
-  - id: S456
-    said: "i changed things. maybe have a seperation with a terminal like a tv display of what you are going to print the room is a safe room with glass. one display shows what going to spawn and the other shows where it will space in the area. It will show the zombie in the room where it will be as you adjust it. you drag from one screen to the other. Then you press a button and it spawns what is shown."
-    date: 2026-12-13
-    area: station
-    kind: change
-    status: raw
-    note: "The pit room is split: a safe room behind glass with a terminal of two TV screens, one showing what will be spawned, the other the pit area with the thing shown where it will appear as you move it; you drag from the first screen to the second, then press a button and it spawns. Changes how S454 brings things into the pit (no dragging the printer's model itself)"
-  - id: S460
-    said: "have it so there are video camera feed displays to show different perspectives of the area."
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "Screens on the wall show live video feeds from cameras round the gridded area, each from a different angle (the owner added two panels for them beside the terminal)"
-  - id: S461
-    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "The right thumbstick (the scanner) is how you bring up a screen's interface; its buttons are clicked like a real interface"
-  - id: S462
-    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "Clicking a screen zooms in so its interface takes up more of the screen, but not all of it; to be tried out to see what works"
-  - id: S463
-    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "Moving him (the left stick) leaves the interface"
-  - id: S464
-    said: "ok build it. then we can start figuring out how to control the interfaces. i know that the right thumbstick will be how you display it. you can click buttons and what not like use the interface. clicking on it zoom in so the ui takes up more of the screen, but doesnt take up the whole screen. we need to play  with that to see what works. controlling your guy will exit that ui. clicking the camera will flip through the differen angles that shows the area."
-    date: 2026-12-13
-    area: station
-    kind: feature
-    status: raw
-    note: "Clicking a camera feed flips through the different camera angles of the area"
-  - id: S451
-    said: "You cant lift something and use the force until you scan it and becomes part of the system. capsules are very sensitive, so anything touches it. Research can be a later thing, for now being able to use the force. a persons slots, yes lets make the player be able to hold capsules. The ax and what not will be reasearch now. Scan a tree and you can use your device to chop it, scan the tree and it chops it. No more ax, or pick. They just a research thing. Fence building tell me where this breaks things or if this could be the new way of doing it. A persons slots can store capsules."
-    date: 2026-12-13
-    area: whole-game
-    kind: feature
-    status: raw
-    note: "Fence building: the owner asks where the scan-instead-of-tools change breaks things, or whether it could be the new way"
-  - id: S416
-    said: "the old controls where either point click to move or hold and move the guy. I want to turn that off. But things like using the force i still want to be able to long press then move it. or the click on something and you will start going to get into it or get into the vehicle. list what i want you to stop and when doing that keep certain things on"
-    date: 2026-12-11
-    area: whole-game
-    kind: change
-    status: planned
-    step: R6
-    want: "The left thumbstick is the only way to move him: no tap-the-floor walk, no press-and-hold follow; taps on things and Force long presses stay"
-    questions: none
-    seen_when: "Tapping or holding the floor does nothing; the left stick walks and jets; a tap on the jeep, tractor, ship, a door or a crate still walks over and uses it; a long press still lifts with the Force; in a vehicle a tap gets out and a long press switches seats"
-    answer: "long press a vehicle switches seats, clicking it once gets him out. Yes change the rule about the jetpack (owner 2026-12-11)"
-  - id: S417
-    said: "the vehicle will drive itself to a parking spot, i want that turned off. to move a vehicle you either need to use the force or get in and move it"
-    date: 2026-12-11
-    area: whole-game
-    kind: change
-    status: planned
-    step: R6
-    want: "A vehicle moves only when he drives it or the Force carries it: it never drives itself to a parking spot"
-    questions: none
-    seen_when: "Get out of the jeep or tractor away from a parking spot and it stays where it stopped"
-  - id: S415
-    said: "i will be building turrents and the bridges and other buildings. Should we set a rule when building new objects that they need to have whatever you are talking about with the dock thinking it needs to be on ground zero but its not"
-    date: 2026-12-11
-    area: whole-game
-    kind: rule
-    status: raw
-  - id: S408
-    said: "For the grass, we will have a seed choice in the seed bag for grass"
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S409
-    said: "i want the scale in the blender model, and i want it to be able to hook to the trailer."
-    date: 2026-12-11
-    area: farm
-    kind: feature
-    status: raw
-  - id: S406
-    said: "so i kinda want to use the blender as the \"map builder\" so what is in blender is what is shown in the game. Including the space station as well, and \"space\" as well? ... Yes, farm first ... i scaled the tractor in the map. Does that reflect in the game as well?"
-    date: 2026-12-11
-    area: whole-game
-    kind: feature
-    status: raw
-  - id: S404
-    said: "but nothing in no build zones"
-    date: 2026-12-11
-    area: farm
-    kind: rule
-    status: agreed
-    want: "nothing is built, set down or planted in a no-cut zone (rivers, near cliffs)"
-    questions: "answered 2026-12-11: nothing in no build zones; open: may a fence cross a no-cut zone?; how far from a cliff edge does it reach?"
-    seen_when: "drag a building or a seed onto a no-cut square: it shows red and nothing happens"
-  - id: S482
-    said: "so what i think is missing in the controls, and it actually a fail on chicken planet. if you go up higher in the mountain in the back the camera doesnt follow you as you ascend. so what needs to change is the camera keeps the character in the center even if he uses the jetpack or goes up a grade."
-    date: 2026-12-14
-    area: whole-game
-    kind: change
-    status: raw
-  - id: S485
-    said: "What would a walk to the bike look like if he went from the other side. can he get on both ways will he walk around. make it so he can get on the other way. and explain how to sequence a walk to the bike to get on?"
-    date: 2026-12-15
-    area: assets
-    kind: feature
-    status: raw
-    note: "Getting on from its left is in the game: he walks round to that side. Left: an animation of getting on from the right, which the owner's file no longer has (or his left one mirrored)"
-  - id: S484
-    said: "No first move the full space station into the blender. I want to design that room as well. put the space dock thats it. the rest doesnt need to be in there. ... the other scene has the dock and spaceship, but the lab doesnt have it"
-    date: 2026-12-14
-    area: station
-    kind: change
-    status: raw
-    note: "The station room (floor, walls, its nine doors) and the dock exported from the game into the 'Lab Draft S483' Blender scene beside the lab draft, to be redesigned there; the ship, pen, crates, vehicles and changing room left out"
-  - id: S483
-    said: "maybe something like this. draft it in blender first. just the room. so you come directly onto the second level from the spacestation room? import the space station room and the new lab. have the pink area be closed off or something. ... ok so this keeps it all on one floor. clean it up so the rails and what not all are correct"
-    date: 2026-12-14
-    area: station
-    kind: change
-    status: raw
-    note: "Sent with a mockup (an upright console on a lower floor beside a railed walkway and the glowing grid, stairs down) and the lab drawn over: the doorway in the station's right wall marked pink (closed off), a raised landing drawn at the lab's back left. Owner's own Blender edit (scene 'Lab Draft S483' in untitled.blend): all on one floor with the station; the doorway at the front of the station's right wall; an L-shaped raised deck along the grid's left (the console on it) joining the catwalk round the front and right, stairs up at its left side"
-  - id: S488
-    said: "can you make this his like normal face. maybe a little more open. Leave the fully eyed for surprised or something. But yeah this or his eyeles slightly more open should be idle face"
-    date: 2026-12-15
-    area: assets
-    kind: feature
-    status: raw
-    note: "The normal face is in; left: when he looks surprised. The wide eyes are ready as the Eyes_Wide shape on Cruiser_Kid_Face in cruiser-kid.glb, used nowhere yet"
-  - id: S496
-    said: "on there are waypoints you can click on. its like destinations on the planet that you can go to"
-    date: 2026-12-16
-    area: space
-    kind: feature
-    status: raw
-  - id: S500
-    said: "the ship is sort of just thrown together. its not a finalized design"
-    date: 2026-12-16
-    area: station
-    kind: feel
-    status: raw
-    note: "The big ship in blender/untitled.blend"
-  - id: S501
-    said: "The left room is supposed to be the world map ... you are like looking at that square of land on that square ... see the location without going. so i got the inspiration from the lab. you click a white dot with you finger at the area where your building are will populate there. like a live progress of what is happening at that location"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "Sent with a picture of the farm (Chicken Planet) seen from above; the left room is the big ship's, the white dots are the soft light beams on the planet"
-  - id: S502
-    said: "Where you can build at that location ... where you can actually place buildings ... dropping a building there will actually build the building there"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-  - id: S503
-    said: "if zombies go in that area. you can actually shoot them at the ship you can play the level on the spaceship or use the ship and fly over there"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-  - id: S504
-    said: "You can only get down to the location with the smaller ship. whatever you put into the ship is what goes with you"
-    date: 2026-12-16
-    area: space
-    kind: rule
-    status: raw
-  - id: S505
-    said: "the limitations is that you can only play in that area. its a snip of the area. you cant play the whole part of the planet ... when you are in the ship your play area is only what can be on the square. you can move the square to a different location. Think of a fixed camera. you cant go off the square"
-    date: 2026-12-16
-    area: station
-    kind: rule
-    status: raw
-    note: "The map room's board (S501)"
-  - id: S506
-    said: "you get a notification in your ui you run to the map world to target the notification. If you dont fix the problem it can be destroyed"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-  - id: S507
-    said: "It costs the same [to build from the ship] ... you have to get material you can only store so much on the space station. So you have to gather material"
-    date: 2026-12-16
-    area: station
-    kind: rule
-    status: raw
-  - id: S508
-    said: "Trying to move something off the playboard will keep that thing inside the square. so once its on the board its there"
-    date: 2026-12-16
-    area: station
-    kind: rule
-    status: raw
-  - id: S509
-    said: "It costs alot to beam something to the ship ... to beam it up costs way more than what its worth to go get it ... To beam something you drag it to the ui screen. Not sure the dynamics of that yet or any of what i suggested"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-  - id: S510
-    said: "it will have a ui where you can find what you want to drop onto the board. you find it it shows on the screen you use the force to drag it from the screen to the playboard. This is where the cost happens ... the map room im not 100 percent sure"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "Like the lab's terminal screens, where a thing is dragged from one screen to the other"
-  - id: S511
-    said: "the ship needs to be finished. The right side of the ship is empty, most likely be used for chicken pen, but anything can be built there"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "The big ship in blender/untitled.blend (S500)"
-  - id: S512
-    said: "the ship needs to be flown from the dock on the top right. and this makes a big fire out the back. the space station is not that fast"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "The big ship in blender/untitled.blend; top right is its upper room with the console, at the nose end. The fire is now a soft engine glow (owner 2026-12-16: maybe just a glow emissions not fire), built; flying it is still open"
-  - id: S513
-    said: "the smaller ship can be used to fly around the planet"
-    date: 2026-12-16
-    area: space
-    kind: feature
-    status: raw
-  - id: S514
-    said: "the roaster bike and side by side cant be used in space, you can drive it around on the ship, if you drive off the side it just spawns back to its park spot you as well"
-    date: 2026-12-16
-    area: station
-    kind: rule
-    status: raw
-  - id: S515
-    said: "you can use the platform that the map uses for the board to land the ship or on top with the helipad"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "The board is the map room's (S501, S505)"
-  - id: S517
-    said: "the ui is on the left and the model that you populate goes on the right. You use the ui to find what model you want"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "Drawn on the left room's floor: an upright screen at the back left, a small square in front of it, a big square for the model at the back right. Rough version in Blender, picture mockups/ship-map-room-rough.png"
-  - id: S518
-    said: "The right [playboard] will prob be used to land the ship or im not qute sure yet"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-  - id: S521
-    said: "i kinda like this idea better. have two beams come out the side. like whats used to project what is shown. Have what is projected just display in that area"
-    date: 2026-12-16
-    area: station
-    kind: change
-    status: raw
-    note: "Replaces the two playboards. Built: two nubs, a wide blue grid with a border and named squares, the farm yard on it as a still model with faint blue mountains (owner 2026-12-16: just nubs that come out; the grid as big as you want; numbers 1 to x and a to z). Still to do: showing the farm as it is in the save, live, and picking what shows on the left room's screen"
-  - id: S529
-    said: "playing coop a player could be on the planet and show up on this map"
-    date: 2026-12-16
-    area: coop
-    kind: feature
-    status: raw
-    note: "The map is the land on the big ship's projector. Needs the map to show the real farm live, and co-op (R9)"
-  - id: S530
-    said: "Clicking on the coop player you can request to beam him up. That brings him from that location to the ship"
-    date: 2026-12-16
-    area: coop
-    kind: feature
-    status: raw
-    note: "A request: the player on the planet says yes or no. Open: what happens to what he carries or drives"
-  - id: S531
-    said: "The player on the ship can beam stuff to the ground, and beam stuff up"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "Goes with S509 (beaming up by dragging to the screen) and S510 (dragging from the screen down)"
-  - id: S532
-    said: "But it costs. Not sure how much"
-    date: 2026-12-16
-    area: station
-    kind: feature
-    status: raw
-    note: "Beaming things and players up and down. S509 says up costs way more than going to get it, S507 that building from the ship costs the same as on the planet; whether a player costs too is open"
-  - id: S533
-    said: "I want to see how you handle the controls of the main ship and the smaller ship ... you can stir the mother ship like the smaller ship. fly it left right down up and the planet reacts to it. you should be able to see the full ship if you fly it right"
-    date: 2026-12-16
-    area: space
-    kind: feature
-    status: raw
-    note: "Built for the big ship: he sits in the captain's chair and the left stick flies it (owner 2026-12-17). Still open: the smaller ship's flying round the planet (S513), and whether up and down on the stick should also raise and lower the big ship. Its top speed is a lap in 200 seconds (owner: the fastest it can go is what its currently going)"
-  - id: S541
-    said: "can you copy the guy over to the ship model so i can scale it for myself. the current scale is off still. i mean are you expecting him to sit in the chair or lay in that bed??"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "The game's kid stands on the big ship's bridge in blender/untitled.blend (collection 'Scale reference | player at game size'), 1175 tall. The exporter sizes the ship from his height. The owner set the size (2026-12-17: 'ok i think this is a good scale. including the vehicles'), by making the ship 1.555 times bigger, and the small ship so the buggy fits; built. Open: his spare pad, bike and buggy set out beside the ship stay out of the game"
-  - id: S545
-    said: "go to the center of the board and you can lock your player by long pressing the hand. the player stays in the middle he just runs but is locked to the middle. But the board interacts to him, this is like you spawning a hologram of yourself onto the planet. People can see you, things can hurt you, you can interact with things. Its as if you are down there"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "Limits answered by the owner 2026-12-17: S546 to S552"
 
-  - id: S546
-    said: "I think you should be a spectator you can beam stuff up or down with your lazer scanner. Things can harm you, but you cant harm anything"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-    note: "The hologram: seen, can be hurt, harms nothing; carrying is gone anyway, everything is moved with the Force"
-  - id: S547
-    said: "You can only beam stuff up if its in a capsule"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-  - id: S548
-    said: "you can ask someone if they want beamed up and they reply"
-    date: 2026-12-17
-    area: coop
-    kind: feature
-    status: raw
-  - id: S549
-    said: "Flying is fine"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-    note: "The hologram may fly (jetpack)"
-  - id: S550
-    said: "If someone hits it yeah it just breaks the hologram of him. You can beam down right afterwards, but it costs to beam yourself down"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-  - id: S551
-    said: "The small ship is worth flying because it doesnt cost anything, you dont have to beam. You can load up and just fly back"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-  - id: S552
-    said: "Capsules are the only thing that can be loaded into the spaceship. To get onto the main ship it must be first in a capsule"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-    note: "Owner added: \"accept for vehicles that fit\" (vehicles that fit can be loaded too)"
+  # ===== BOARD =====
 
-  - id: S553
-    said: "the co-op friend is fine. Keep the logic that is current with the ship, the coop walks into the back like the chickens do"
-    date: 2026-12-17
-    area: coop
+  - id: S630
+    said: "the computer and thing that shows the model is how you get things on the board. on the sides of the board will be slots where you can keep your \"favorites\""
+    date: 2026-12-19
+    area: board
+    kind: feature
+    status: raw
+    note: "Asked whether the big ship gets a machine that prints copies of scanned things: no, this is how. Picture: mockups/board-screen-and-model.png (the big ship's left lower room in Blender: the screen, the model house beside it, the board in front)"
+
+  - id: S632
+    said: "What he has scanned (asked: which things can he pick on the build screen and put on the board?)"
+    date: 2026-12-19
+    area: board
     kind: rule
-    status: raw
-    note: "Capsules are for things like a barn, not for people"
-  - id: S554
-    said: "To bring a friend up with a beam you send them a notification and pressing yes will beam them up to the ship"
-    date: 2026-12-17
-    area: coop
-    kind: feature
-    status: raw
-  - id: S555
-    said: "Vehicles can either be driven into the small ship like currently, they can be capsolized as well, but there is only 6 capsoles that can be on a ship and one vehicle"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-  - id: S556
-    said: "Capsoles are for packing multiple items. A capsule can have the full barn scene. with the barn, pen, fences, farm, tractor, trailer. the chickens in it whatever your store"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "Owner sent a picture of the farm yard on the board as the example scene"
-  - id: S557
-    said: "You can build capsoles on the board, where its a blank board you build the scene like the barn. stick zombies chickens whatever. if the asset moves its frozen on the board. you can press play and the board becomes alive the zombies move the chickens move. turrents shoot. chickens harvest. You can do everything and the scene is real if is played"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-  - id: S558
-    said: "But nothing can come onto the ship, you can use the force and bring them on the ship, but they cant go off the board. They also cant see anything its just whatever is on the board"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-  - id: S559
-    said: "You can capsolize the scene and it doesnt stop. You can grow food inside the capsole or harvest chickens or whatever. a capsole is a wolrd in a jar basically. This is a whole nother step and it will be next after we get it functioning"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "Owner asked whether this is easier to work with than seeing the actual level on the board"
-  - id: S560
-    said: "the real planet is just for looking at the planet, beaming down or beaming up. Seeing it in real time. You cant touch or shoot or damage anything. Its just like a camera in the sky beaming is just sending a signal saying build here. Grab this"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-    note: "Board in Map view; the blank Build board (S557) is separate. Owner added: \"so it can work the same as a capsole\" (the planet board uses the same tools as a capsule board)"
-  - id: S561
-    said: "The locked to the center to walk around and all of that still works, but you are a ghost to the people or things"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-    note: "Owner then chose (S565): walking locked to the middle projects a real hologram that can be seen and destroyed; just looking stays a ghost camera"
-  - id: S562
-    said: "Throwing a turrent down and it shooting is real. Using a rocket from space to explode a full location with a nuclear bomb is real"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-  - id: S563
-    said: "But you are on the ship and that should be constant"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-    note: "The player stays on the ship while using the planet map"
-  - id: S564
-    said: "same as the capsole, they are in there world. You cant touch or do anything to them. you can place objects that interact with the things, but they cant see you or the ship. Because from there perspective, they are in a capsole and been shrunk to the size of the capsole. So you couldnt even fit in the capsole if you wanted too"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-  - id: S565
-    said: "i think for coop it would be cool to see the holgram of the person. So if you are down on the planet you can see the player when you are stuck in the middle and the world walks around you. I think that makes sense and is grounded. You are projecting yourself, so your hologram can be destroyed"
-    date: 2026-12-17
-    area: coop
-    kind: rule
-    status: raw
-  - id: S566
-    said: "yes the capsole is only as big as the board. so there really isnt a need to walk around it. you can see it all from where you are and you would see the other coop"
-    date: 2026-12-17
-    area: station
-    kind: rule
-    status: raw
-    note: "No hologram in a capsule; holograms are for real planets only. Co-op players aboard see each other at the board"
-  - id: S567
-    said: "he goes really slow, like the game is struggling to load or something"
-    date: 2026-12-17
-    area: station
-    kind: fix
-    status: raw
-    note: "In the hologram mode on the orbit board (S545)"
-  - id: S568
-    said: "when you are in the mode when he is in the middle. This is done by long pressing the stop hand and it turns purple, this make him walk to the middle and it goes to a 1 to 1 view of the location. You cant scale the map meaning making it not 1 to 1 ratio. Currently it lets you, and to get out of that mode you just click the hand. It goes to locked mode red with the next selection"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "Hand: long press = purple (hologram, 1 to 1, no scaling); a tap from purple goes to red (locked)"
-
-  - id: S569
-    said: "its getting better, but he cant run. and the walking isnt quite as natural as when he actually walks. figure out why"
-    date: 2026-12-17
-    area: station
-    kind: fix
-    status: raw
-    note: "Held in the middle as a hologram (S545)"
-
-  - id: S570
-    said: "and maybe lets make it so he needs to get to the edge almost to have it move. so give hime about 10 ft before it starts moving the map. i feel that will be more organic feeling"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "Hologram (S545): he walks freely within about 3 m of the middle; past that the land slides"
-
-  - id: S571
-    said: "also the floor of the playboard should be the same height. currently its like clipping him if you arent in the purple mode"
-    date: 2026-12-17
-    area: station
-    kind: fix
-    status: raw
-    note: "Owner's picture: out of purple mode, with the land at life size, he sinks into the yard's ground"
-
-  - id: S572
-    said: "there should be a little pod next to the interface that you set it the capsole in with the force, that capsole whatevr is in it is shown. pick it up off with the force if nothing is there its just the blue floor. I will let you decide what a capsole should look like"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "Owner's picture: the left lower room of the big ship, the build screen and the glass house spot beside it"
-
-  - id: S573
-    said: "the house is where the ui shows models that you can place onto the board. the ui is where you can sort through the assets. Maybe instead of the chair have a white circle on the ground like the other selection things like inside crates. have one. set the capsole inside and it projects it out. If the board isnt there it pops the board out automatically. The only way to get the thing to pop out is to put a capsole onto it. The square doesnt have the blue around it, the screen should be off. Putting the capsole into it is like turning it on"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "Refines S572. The glass house shows the model picked on the build screen; the screen sorts the assets; the capsule spot is one white ring on the floor"
-
-  - id: S574
-    said: "instead of the abcefg have circles these can be used to store assets that you are using. like favorites"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "The orbit board's border: the letter names down its side become circles, each a favourites slot for an asset"
-
-  - id: S575
-    said: "its a chair and the little thing in the front of the ui as well. both gone replaced with a circle in the front"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "Answers S573: the chair and the small stand in front of the build screen go; one white capsule ring in front of the screen"
-  - id: S576
-    said: "You have to find it on the planet. the white lights clicking on that you can turn on the map? Or do you think through the ui you see the full planet like a map clicking it drives you to that planet or opens it up onto the board?"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "How the live planet view reaches the board; the owner asked for Claude's thoughts"
-
-  - id: S577
-    said: "how about you have to explore the planet gather enough material and research then you get a physical orb that you can put in there. Loose the orb you cant spawn there. You can store it on the ship, see it on the ui. You have to obtain the possibilites to use it"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "Answers S576: a place's live view comes from an orb, earned by exploring, materials and research; it goes in the capsule ring"
-
-  - id: S578
-    said: "the orb is already on the ship for that location and there is one place on the planet the white light at the beginning of the game. Earn that location another will pop up"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "Answers S577: the farm's orb is on the ship from the start; one white light on the planet at the start"
-  - id: S579
-    said: "The research is like the goals to earn that location orb. Research 5 animals and a plant, you win that location a new one pops up that is harder"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-  - id: S580
-    said: "The white light will be used for notifications and what not for now do this. To fly down you have to get into the small ship and fly over the white spot. In that area a button will show clicking it brings you down"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "The next thing to build"
-
-  - id: S581
-    said: "tap the ship gets him in like the motorcycle. yes for two , yes you respond near the ship"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "Answers to S580: a tap on the small ship gets him in, as the hover bike; the fly-down button is a picture, no words; launching from the farm brings him back up by the mother ship"
-
-  - id: S583
-    said: "on the ground you build a helipad instead of the dock. the dock model isnt used anymore"
-    date: 2026-12-17
-    area: farm
-    kind: change
-    status: raw
-    note: "On a planet the small blue ship lands on a helipad you build; the old dock model goes"
-
-  - id: S584
-    said: "get close to the white light and in the ui the planet and its name popup. have a helipad built there already in the location the dock currently is"
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: raw
-    note: "The fly-down button (S580) shows the planet and its name; the farm starts with a helipad where the dock is now"
-  - id: S585
-    said: "1 yes for now, there will be one more layer space where the main ship flys around and you can choose planets, bu thats later. 2 there is a story, the helipad that is built where the dock currently is. sounds good, build and test as syou go"
-    date: 2026-12-17
-    area: whole-game
-    kind: change
-    status: raw
-    note: "The old space view goes for now (a space layer where the big ship flies between planets comes later); first step: get in, fly, button, land on the farm's helipad, launch back up by the mother ship"
-
-  - id: S586
-    said: "the controls arent quite right. if you do this the ship should turn and start going towards the camera. if you went to the right you would see the right side of the ship. going forward does what it currently does. should control like the motorcycle"
-    date: 2026-12-17
-    area: station
-    kind: fix
-    status: raw
-    note: "The small ship in orbit (S580): the stick pulled down turned nothing; it should turn toward where the stick points, as the hover bike"
-  - id: S587
-    said: "and just driving near the helipad should start parking you like the dock used to do. Or you can click the helipad to land, both dont work righ tnow"
-    date: 2026-12-17
-    area: station
-    kind: feature
     status: raw
 
-  - id: S588
-    said: "it should park where the backend is towards the front of the ship"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "The small ship on the big ship's helipad: its back toward the big ship's front"
-  - id: S589
-    said: "bring it back to the way it was controlling before just forwards, it doesnt do well going towards the camera"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "Undoes S586: the small ship flies as the big ship does, the view always behind"
-  - id: S590
-    said: "i dont like the ability to make it smaller just have it at 1 to 1 scale at all times. remove that logic and the button turning red. all that should do now is make it go to the center mode or not and adjust the size of the board"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "The orbit board: the land always at life size, no pinch scaling, no red lock (undoes S544, S527's scaling); the hand only resizes the board and turns the middle mode (S568) on or off"
-  - id: S591
-    said: "The force doesnt work yet, including getting into the utv as well and the bike i cant get on currently"
-    date: 2026-12-17
-    area: station
-    kind: fix
-    status: raw
-    note: "On the big ship in orbit: no Force, and the UTV and hover bike there cannot be got on"
-
-  - id: S592
-    said: "Yes, the whole kit"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "Answers S591: the big ship in orbit becomes a landing site built on the station's kit (kit/site), in steps, so the Force, every vehicle, crates and the rest work aboard as everywhere"
-
-  - id: S593
-    said: "the lock needs to be back for the panning. the scale is gone, but it still pans around. I want to be able to lock the panning. so bring the lock back to the board and it stops the panning that happen.s"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: raw
-    note: "Brings back S544's red lock (undone by S590): a tap on the hand locks the land's panning; the land stays one to one"
-
-  - id: S595
-    said: "i will create a new trailer for the utv in blender. but the trailer will be for the tractor so keep it."
-    date: 2026-12-17
-    area: assets
-    kind: change
-    status: raw
-    note: "The trailer stays, as the tractor's; the owner makes a new trailer for the UTV in Blender"
-
-  - id: S596
-    said: "So the thing that goes now is the jeep. Stick all the vehicles onto a capsole like a parking garage. ... yes all the vehicles can be in a capsole and carried with you. You put it on the ui white circle on it populates the 'garage' or whatever is inside that capsole. We will be using this one for a garage."
-    date: 2026-12-17
-    area: kit
-    kind: feature
-    status: shaped
-    want: "The garage is a board capsule (S599) where he keeps his vehicles: nothing special about it, only what he put on its board"
-    questions: none
-    note: "Vehicles group change (needs the owner's yes): every vehicle gains the standard of riding on a board capsule's board"
-
-  - id: S598
-    said: "circle on the floor in front of the ui lets make it blue like the chairs circle. remove the chair put a blue circle on the ground. Move the capsole to the circle and the garage populates on the grid instead of the farm"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: shaped
-    want: "In the big ship's left room the chair in front of the build screen is gone and a blue circle (like the captain's chair's) is on the floor; a capsule set on it fills the projector's board with what it holds, in place of the farm"
-    questions: none
-
-  - id: S599
-    said: "you can use the force or drive it. whatever is in the capsule board stays where it was if it doesnt move. When you take the capsole out whatever was there \"if doesnt react to the enviroment in it. like a chicken driving the motorcycle if possible\" So for the garage everything in there if you stuck a crate left a chicken in there. the garage isnt a set special capsole its just going to be where i store the vehciles"
-    date: 2026-12-17
-    area: kit
-    kind: feature
-    status: shaped
-    want: "A board capsule holds a place: on the blue circle its board shows it, he moves things onto it with the Force or drives them on, and everything there (vehicles, crates, a chicken, even a chicken on the motorcycle) stays where it was left, kept inside the capsule as it was when the capsule is taken off the circle"
-    questions: none
-    note: "He starts with four, kept in a storage in the right lower room (S603)"
-
-  - id: S600
-    said: "anything alive cant be moved onto the ship by itself you have to use the force to move it to the ship. The only acception is a coop player. You can drive a vehicle because you are in control of it. basically how the chicken pen works, whatever is alive and is inside stays there, unless you move it out."
-    date: 2026-12-17
-    area: kit
+  - id: S639
+    said: "A little way (asked: how far may the board be moved from the big ship? Up to about one ship's height up or down, and one board's length out)"
+    date: 2026-12-19
+    area: board
     kind: rule
-    status: shaped
-    want: "Nothing alive gets onto or off the ship, or onto or off a board capsule's board, by itself: only the Force moves it across, as with the chicken pen; a co-op player walks on and off, and he drives a vehicle on and off because he is in control of it"
-    questions: none
-
-  - id: S603
-    said: "for now he gets 4 capsoles. they are stored in the bottom right room in a storage."
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: shaped
-    want: "He has four empty board capsules at the start, kept in a storage in the big ship's right lower room"
-    questions: none
-
-  - id: S604
-    said: "where the 1 and 2 are i want a plus and minus sign. this can raise the board higher or lower. there will be more intergration with having multiple boards but that is the first step. there is a max height not sure yet though."
-    date: 2026-12-17
-    area: station
-    kind: feature
-    status: shaped
-    want: "On the board's front border, in place of the squares' names 1 and 2, a plus and a minus raise and lower the board, up to a highest it may go"
-    questions: "How high may it go, and how much does one tap move it?"
-    note: "A first step toward several boards at once (later)"
-
-  - id: S605
-    said: "also the lock will be moved to the h. and the hand will become how you move the board around. if you are on the board you will move with the board. so the board can go up down left right forward backward (cant run into the ship or go behind the ship) ... so hold the hand and you can freely move it like using the force. have a limit of how far away the board can go. have a button on the k that toggles doing the size of the board vs moving it ... oh the k is gone my bad. i mean the g. its just going to be above the lock button is all i was saying"
-    date: 2026-12-17
-    area: station
-    kind: change
-    status: shaped
-    want: "The lock is a tap on the board's H square name; held, the hand moves the whole board freely as the Force moves things (up, down, left, right, forward, back), carrying him and what stands on it, never into the ship, behind it, or farther than a set distance away; a button on the G square name, above the lock, switches the hand between moving the board and sizing it"
-    questions: "How far from the ship may the board go?"
-    note: "Changes S593 (the lock on the hand) and S528 (the hand resizing the board)"
-
-  - id: S609
-    said: "dont worry about it we are going to make the helipad bigger anyhow."
-    date: 2026-12-17
-    area: station
-    kind: change
     status: raw
-    note: "The big ship's roof helipad gets bigger; till then the small ship is drawn 7.72 m across so it fits with its back door down (S606)"
 
-  - id: S612
-    said: "i dont want something deciding what size the utv is? if that is a must. have everything scaled to the person"
-    date: 2026-12-18
-    area: kit
-    kind: feature
+  # ===== PLANET-VIEW =====
+
+  - id: S621
+    said: "Free for now (asked: what does beaming cost, down and up?)"
+    date: 2026-12-19
+    area: planet-view
+    kind: rule
     status: raw
-    note: "The person sets every size: each vehicle, ship and building is so many times his height, never fitted to a bay, a door or a parking place. The UTV is (2.53 times his height); the rest to check against him, in the scene 'Assets | game size'"
 
-  - id: S613
-    said: "the trailer is for the tractor for now on. so the utv and trailer arent relivant."
-    date: 2026-12-18
-    area: kit
-    kind: change
-    status: raw
-    note: "The trailer hitches to the tractor, not to the UTV: the UTV never tows, and rides in the small ship's hold by itself (kit/site/trailer.js, tractor.js, jeep-flock.js, loading.js)"
+  # ===== SMALL-SHIP =====
 
-  - id: S614
-    said: "ok so if i adjust the size in the blender file you can adjust it into the game to match it?"
-    date: 2026-12-18
-    area: kit
-    kind: feature
-    status: raw
-    note: "The owner scales a thing in the scene 'Assets | game size' (its '<name> | game size' handle) and says so; Claude reads its new size there and changes the game to match. The person stays 1.65 m. Read the sizes before build-scale-scene.py is run again: it puts the game's sizes back"
-
-  - id: S616
-    said: "the tools will just be the force. I will be making animations for the tools instead of having them. Like a ax is formed from the device on his arm. So the logic can stay, the models and there animations wont be used."
-    date: 2026-12-18
-    area: kit
-    kind: change
-    status: raw
-    note: "No axe, shovel, pickaxe or fence tool as a thing he finds or keeps: what each does stays, and the owner's animation forms it from his wrist device. Open: where the shovel's colours and the fence choices are picked, now on the tools' backpack rings; whether he can do all four from the start"
-
-  - id: S617
-    said: "the things i have selected wont be in the game anymore. ... So find out what logic gets kept or deleted. Tell me for the tools and the other models. WHat ties to the game when it comes to code, what can you delete. ... also the station pen wont be used anymore as well ... pen will be replacing all the functions. so the logic stays, its just not on station pen anymore"
-    date: 2026-12-18
-    area: station
+  - id: S634
+    said: "No, remove it (asked: is the drop box at each landing place still needed now that capsules store everything?)"
+    date: 2026-12-19
+    area: small-ship
     kind: remove
     status: raw
-    note: "Selected: the four tools (S616), the dock frame, the co-op dock, the lab, the station's room, and the station's own pen: chicken planet's pen takes over everything it does, so the pen's logic stays. Nothing deleted yet: the owner asked first what is kept and what goes"
+
+  # ===== PLAYER =====
+
+  - id: S620
+    said: "Rings around him (asked: where does the player pick the digging colour and the kind of fence?)"
+    date: 2026-12-19
+    area: player
+    kind: feature
+    status: raw
+
+  # ===== ITEMS =====
+
+  - id: S619
+    said: "no more crates, capsolues are the only storage container for now on. Remove the larger storage as well"
+    date: 2026-12-19
+    area: items
+    kind: remove
+    status: raw
+    note: "Group change: the storage leaves the buildings group. Logs and rocks are kept in storages now and building is paid from them, so capsules take that over"
+
+  - id: S626
+    said: "a capsole can hold as much a board on the ship. when opening it up on a planet the ground has to be as big as the stuff it will lay down. By ground is you have to dig take the trees down, grass, mud, then tan building area"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+    note: "Asked how capsules hold logs and rocks. What building is paid from: S627"
+
+  - id: S627
+    said: "when you close a capsole everything in it goes with you like a breafcase. The logs and rocks in the area count as being in your capsole. If its in the capsole you have that log to build"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+    note: "Asked what building is paid with once crates and storages are gone"
+
+  - id: S628
+    said: "One kind (asked: small capsules for one thing and board capsules for a scene, or one kind that holds anything from one chicken up to a full board?)"
+    date: 2026-12-19
+    area: items
+    kind: change
+    status: raw
+
+  - id: S633
+    said: "all the capsoles on the ship count as one total. So you can have a capsole that is materials and use that"
+    date: 2026-12-19
+    area: items
+    kind: rule
+    status: raw
+    note: "Asked whether putting a barn on the board uses up logs and rocks: yes, from this total"
+
+  # ===== CHICKENS =====
+
+  - id: S629
+    said: "Surviving a trip (asked: how does a chicken rank up? It goes to a planet with you and comes back alive)"
+    date: 2026-12-19
+    area: chickens
+    kind: rule
+    status: raw
+
+  # ===== ZOMBIES =====
+
+  - id: S622
+    said: "zombies are a infestation. they grow from the ground and destroy around them. the biggest zombie rips trees out to expand the area. the boils on the ground create zombies. this hasnt been made. but this is how they are created."
+    date: 2026-12-19
+    area: zombies
+    kind: feature
+    status: raw
+    note: "Picture: mockups/zombie-infestation.webp (the owner's Blender scene: bare dirt in the forest, purple boils closed and opened into pits, dead trees and fallen trunks round it, one huge zombie among small ones)"
+
+  - id: S623
+    said: "they never fully go away. destroy mitigates it, tree start turning black and collapse to show signs before it starts. Destroying the first boil will keep it from spreading."
+    date: 2026-12-19
+    area: zombies
+    kind: rule
+    status: raw
+
+  - id: S624
+    said: "it grows random. starts to destroy the trees then the ground starts going from grass to dirt then the boils start popping up. Popping them spreads it faster. Wait until the zombies come out and it doesnt spread."
+    date: 2026-12-19
+    area: zombies
+    kind: feature
+    status: raw
+    note: "With S623: a closed boil popped too early spreads it; one destroyed after its zombies are out does not. The first boil works the same (the owner, 2026-12-19: \"Wait, then destroy it\")"
+
+  - id: S625
+    said: "Yes, if you get close (asked: do zombies attack the player? They chase and hit you when you come near; dying costs no cargo and you wake on the big ship)"
+    date: 2026-12-19
+    area: zombies
+    kind: change
+    status: raw
+
+  - id: S631
+    said: "Nothing else for now (asked: besides the UTV's gun, his blaster and turrets, what else fights zombies?)"
+    date: 2026-12-19
+    area: zombies
+    kind: rule
+    status: raw
+
+  - id: S636
+    said: "Yes, much harder (asked: do the two bosses hit harder than the small ones? The medium 3 times as hard, the biggest 5 times)"
+    date: 2026-12-19
+    area: zombies
+    kind: rule
+    status: raw
+
+  # ===== COOP =====
+
+  - id: S637
+    said: "Capsules come, vehicle stays (asked: what happens to what a friend beamed up was driving and their capsules?)"
+    date: 2026-12-19
+    area: coop
+    kind: rule
+    status: raw
+
+  - id: S638
+    said: "To the big ship (asked: one leaves the planet and the other stays, where does the one who leaves go?)"
+    date: 2026-12-19
+    area: coop
+    kind: rule
+    status: raw
+
+  # ===== MODELS =====
+
+  - id: S635
+    said: "Models from Blender (asked: what should the new look change? Replace the things still drawn by code, like the barn, pen and zombies, with his own models over time)"
+    date: 2026-12-19
+    area: models
+    kind: feel
+    status: raw
 
 questions:
   - id: Q2
@@ -2036,7 +318,7 @@ guardrails:
     status: built
     built_by: core/rules.js (the loss rules now drive core/trip.js); tests/core-rules.tests.mjs has a test named after every rule, refuses a rule with no test, and fails if game code sets a rule itself (R6). Planet costs and the max per galaxy join the file with the galaxy kit (R15, G12)
   - id: G11
-    rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save; a ship explosion empties the ship's slots; dying on a planet changes nothing. Tests: quit mid-trip and reload gives the pre-trip save; explode and the slots are recorded lost; die in Zombie Jeep and the cargo is untouched"
+    rule: "Trip ledger: everything gained or lost away from home goes in a trip record, never in the save; returning home writes it into the save; a ship explosion empties the ship's slots; dying on a planet changes nothing. Tests: quit mid-trip and reload gives the pre-trip save; explode and the slots are recorded lost; die on a planet and the cargo is untouched"
     why: "save only at home; quitting away or exploding costs exactly what the rules say, no more and no less"
     from: S21, S22, S36, S37, P2
     status: built
@@ -2064,7 +346,7 @@ guardrails:
     from: S46
     status: proposed
   - id: G16
-    rule: "No hint text: the ui helpers have no banner, toast or hint call for the station, kit or core; on-screen text is allowed only in a planet that declares 'shows text' (Bird Words) or in a place listed as owner-approved; the gate fails on text helpers used anywhere else"
+    rule: "No hint text: the ui helpers have no banner, toast or hint call for the station, kit or core; on-screen text is allowed only in a planet that declares 'shows text' or in a place listed as owner-approved; the gate fails on text helpers used anywhere else"
     why: "the game is played by looking and trying, not reading"
     from: S54, P1
     status: built
@@ -2075,7 +357,7 @@ guardrails:
     from: S58, S59, S37
     status: proposed
   - id: G18
-    rule: "Never stuck: on every planet the ship lands inside a fenced safe pad (built by the planet kit) that no enemy can enter, with a drop box inside; the inventory bar's drop works at any moment; boarding a full ship is refused with what does not fit shown, never silently lost. Tests: no enemy path ever enters the pad; a full ship, carried items and zombies outside, and a drop into the box frees room to board"
+    rule: "Never stuck: on every planet the ship lands inside a fenced safe pad (built by the planet kit) that no enemy can enter; the inventory bar's drop works at any moment; boarding a full ship is refused with what does not fit shown, never silently lost. Tests: no enemy path ever enters the pad; a full ship, carried items and zombies outside, and a drop beside the ship frees room to board"
     why: "the player is never trapped sorting inventory while in danger"
     from: S61, S62, S63
     status: proposed
@@ -2086,7 +368,7 @@ guardrails:
     status: built
     built_by: src/core/members.js; test: only members act, letting in, leaving leaves you homeless (R3)
   - id: G20
-    rule: "Stock galaxy by reference: a new galaxy folder lists the stock planets and story instead of copying them, so fixes to the stock game reach every galaxy; galaxy folders list their members (replacing owner.txt), and planet-guard lets only members change a folder. Test: an empty new galaxy plays the stock story from start to station"
+    rule: "Stock galaxy by reference: a new galaxy folder lists the stock planets instead of copying them, so fixes to the stock game reach every galaxy; galaxy folders list their members (replacing owner.txt), and planet-guard lets only members change a folder. Test: an empty new galaxy plays the stock game from the start"
     why: "anyone can start their own galaxy with the whole stock game, and members-only folders keep the sandbox"
     from: S67, S24, S13
     status: proposed
@@ -2129,7 +411,7 @@ guardrails:
     status: built
     built_by: "src/kit/controls/force.js and walker.js, collide.js, touch.js; test: the force lives in kit and the station only supplies rules"
   - id: G28
-    rule: "Nothing goes on the ship loose: every item travels in a crate (vehicles may be the exception, S228 asks); a test loads the ship and finds no uncrated item aboard"
+    rule: "Nothing goes on the ship loose: every item travels in a capsule, except a vehicle; a test loads the ship and finds nothing aboard outside one"
     why: "the owner's rule (2026-12-03): everything must be crated to be transported"
     from: S228
     status: proposed

@@ -1,10 +1,9 @@
 // The asset shelf (for the Blender export, S375): one of every asset the farm can show, built fresh and stood in rows beside the
 // map, each named after its kind, so the exported file carries the chicken buildings, vehicles, every hen look and rank, every
-// zombie kind, every tool and cargo item, even when the save has none of them out. Built only for the export, then taken away.
+// zombie kind, every cargo item, even when the save has none of them out. Built only for the export, then taken away.
 import { makeFarmBuilding, FARM_KINDS, makePail } from './farm-buildings.js';
 import { makeHen, HEN_COLORS } from './hen.js';
 import { makeZombie, LOOKS } from './zombie.js';
-import { makeTool, TOOL_IDS } from './tools.js';
 import { makeCargoItem, makeCrate } from './crate.js';
 import { makeJeep } from './jeep.js';
 import { makeTurret } from './ship-turret.js';
@@ -12,7 +11,6 @@ import { makeTractor } from './site/tractor.js';
 import { makeTrailer } from './site/trailer.js';
 import { makeFence } from './site/fences.js';
 import { makeStorage } from './site/storage.js';
-import { makeDockFrame } from './site/built-docks.js';
 import { RANK_XP } from '../core/chickens.js';
 
 const thing = (name, make) => ({ name, make });
@@ -21,7 +19,7 @@ const thing = (name, make) => ({ name, make });
 export const SHELF = Object.freeze([
   { row: 'buildings', things: [
     ...FARM_KINDS.map(kind => thing(kind, s => makeFarmBuilding(kind, s))),
-    thing('storage', s => makeStorage(s)), thing('dock', s => makeDockFrame(s)),
+    thing('storage', s => makeStorage(s)),
     thing('fence', s => makeFence(s)), thing('metal-fence', s => makeFence(s, { metal: true })), thing('pail', s => makePail(s)),
   ] },
   { row: 'vehicles', things: [
@@ -35,7 +33,6 @@ export const SHELF = Object.freeze([
   ] },
   { row: 'zombies', things: Object.keys(LOOKS).map(kind => thing(kind, s => makeZombie(s, kind))) },
   { row: 'items', things: [
-    ...TOOL_IDS.map(id => thing(`tool-${id}`, s => makeTool(s, id))),
     ...['log', 'rock', 'hay', 'seed-bag', 'egg'].map(item => thing(item, s => makeCargoItem(s, item))),
     thing('crate', s => makeCrate(s, { item: 'log', count: 1 })),
   ] },

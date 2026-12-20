@@ -5,7 +5,7 @@
 // every player starts (S264, RULES.forceLevel), holding costs nothing. The hologram panel (src/kit/controls/hologram.js) showing
 // what the Force holds closes by itself when it is dropped, whatever it is. The Force lifts only kinds the scanner knows (S446,
 // src/core/known.js): a new save's crates and cargo slots, not the jeep or a box of chickens until they are scanned.
-import { run, assert, enter, RULES, upgrade, brandNewSave, lists, home } from './helpers/station-world.mjs';
+import { run, assert, enter, RULES, upgrade, brandNewSave, lists, home } from './helpers/site-world.mjs';
 
 const frames = s => Math.ceil(s * 1000 / 16);
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
@@ -13,19 +13,19 @@ const held = 30 * 16 / 1000;
 const { learn } = await import('../src/core/known.js'); // (the hold gesture itself runs 30 frames)
 
 run({
-  'a lifted building drops when the Force bar runs out after forceSeconds; then fills in 5 times that (S249)': () => {
-    const { s, save, scene, place, gesture } = enter(), before = { ...s.layout.get('pen') };
+  'a lifted vehicle (as heavy as a building) drops when the Force bar runs out after forceSeconds; then fills in 5 times that (S249)': () => {
+    const { s, save, scene, place, gesture } = enter(), jeep = s.jeepKit.jeep, before = { x: jeep.position.x, z: jeep.position.z };
     save.forceLevel = 1;
-    gesture('hold', s.rooms.pen);
+    gesture('hold', jeep);
     assert.equal(s.force.active, true);
     steps(place, frames(RULES.forceSeconds - held - 0.3));
     assert.equal(s.force.active, true, 'still floating just before the bar is empty');
     assert.ok(s.force.power > 0 && s.force.power < 0.1);
     steps(place, frames(0.5));
     assert.equal(s.force.active, false, 'empty: the Force lets go');
-    assert.deepEqual({ x: s.layout.get('pen').x, z: s.layout.get('pen').z }, { x: before.x, z: before.z }, 'set down where it floated');
+    assert.ok(Math.hypot(jeep.position.x - before.x, jeep.position.z - before.z) < 3, 'set down where it floated');
     s.force.power = 0;
-    assert.equal(s.force.begin({ kind: 'building', id: 'pen', node: s.rooms.pen }), false, 'with no Force left nothing lifts');
+    assert.equal(s.force.begin({ kind: 'jeep', node: jeep }), false, 'with no Force left nothing lifts');
     steps(place, frames(RULES.forceSeconds * RULES.forceRefillSlower - 1));
     assert.ok(s.force.power < 1, 'not full a second early');
     steps(place, frames(1.2));

@@ -19,7 +19,7 @@ globalThis.BABYLON = sandbox.module.exports;
     node.computeWorldMatrix(true); body.computeWorldMatrix(true);
     let lifted = null;
     const force = { active: false, begin(source) { lifted = source; this.active = true; return true; } };
-    const s = { player, force, save: {}, rooms: kind === 'pen' ? { pen: node } : {},
+    const s = { player, force, save: {},
       jeepKit: driving ? { driving: true, jeep: driving(scene) } : {}, tractor: {}, ship: null };
     const stick = createSiteScanner(scene, s, { down() {}, up() {}, move() {}, tap() {} });
     return { engine, scene, player, node, stick, lifted: () => lifted };
@@ -40,14 +40,14 @@ globalThis.BABYLON = sandbox.module.exports;
       assert.equal(w.lifted()?.node, w.node); assert.equal(w.lifted()?.kind, 'crate');
       w.scene.dispose(); w.engine.dispose();
     },
-    'an opaque wall prevents locking and room buildings retain their existing lift identity': () => {
+    'an opaque wall prevents locking; with it gone a pen locks as the pen it is': () => {
       const w = world('pen');
       const wall = B.MeshBuilder.CreateBox('wall', { width: 20, height: 100, depth: 100 }, w.scene);
       wall.position.x = 100; wall.computeWorldMatrix(true);
       w.stick.down(0, 0); w.stick.move(90, 0); w.stick.update(900);
       assert.equal(w.lifted(), null);
       wall.dispose(); w.stick.update(750);
-      assert.equal(w.lifted()?.kind, 'building'); assert.equal(w.lifted()?.id, 'pen');
+      assert.equal(w.lifted()?.kind, 'pen');
       w.scene.dispose(); w.engine.dispose();
     },
   });

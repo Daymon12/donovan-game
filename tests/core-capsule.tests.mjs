@@ -17,8 +17,7 @@ const lists = stockLists();
 function world() {
   const save = upgrade(brandNewSave()), station = homeOf(save);
   save.chickens.push({ id: 'hen', color: 1, xp: 0, at: 'station', roam: { station: station.id, x: 10, z: -200 } },
-    { id: 'penned', color: 2, xp: 0, at: 'pen' });
-  station.pen = ['penned'];
+    { id: 'penned', color: 2, xp: 0, at: 'station', roam: { station: station.id, x: 0, z: 0, pen: 'pen-1' } });
   return { save, station, hen: id => save.chickens.find(c => c.id === id) };
 }
 
@@ -35,7 +34,7 @@ run({
     assert.equal(looseOf(station).some(isCapsule), false);
     assert.deepEqual([hen('hen').at, hen('hen').roam.x], ['station', 40], 'out where the capsule lay');
     assert.ok(capsulizeChicken(save, station, 'penned', { x: 0, z: 0 }));
-    assert.deepEqual(station.pen, [], 'out of the pen');
+    assert.equal(hen('penned').roam, undefined, 'out of the pen');
     assert.equal(capsulizeChicken(save, station, 'nobody', { x: 0, z: 0 }), false);
   },
   'a loose thing or a ship slot’s crate becomes a capsule holding it, and comes back as it was': () => {

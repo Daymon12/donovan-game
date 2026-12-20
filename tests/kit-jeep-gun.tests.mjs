@@ -1,6 +1,6 @@
 // Tests the jeep's gun firing (kit/jeep-gun.js, S183): held, it swings toward the finger and fires rounds that fly that way and
-// go out after a while, and it stops when the finger lets go. A round that reaches a target hits it. It never fires by itself: no
-// chicken mans the UTV's turret (S602).
+// go out after a while, and it stops when the finger lets go. A round that reaches a target hits it. With a chicken
+// on it (auto, S618) it fires by itself at the nearest target in range.
 import fixture from './helpers/fixture.cjs';
 import { install } from './helpers/fake-babylon.mjs';
 
@@ -47,11 +47,33 @@ run({
     assert.ok(Math.abs(x - 5) < 1 && y === 33, 'from the muzzle');
     gun.dispose(); jeep.dispose();
   },
-  'it never fires by itself, even with a target near: nobody holds it (S602)': () => {
+  'with nobody on it, it never fires by itself, even with a target near (S602)': () => {
     const jeep = makeJeep(scene), gun = createJeepGun(scene, jeep, { targets: () => [{ x: 0, z: 100, r: 20, hit() {} }] });
     step(gun, 80);
     assert.equal(gun.rounds.length, 0, 'it holds fire');
     assert.equal(gun.firing, false);
+    gun.dispose();
+    jeep.dispose();
+  },
+  'with a chicken on it, it fires by itself at the nearest target in range; a finger takes it over and lets it go again (S618)': () => {
+    const jeep = makeJeep(scene), targets = [], gun = createJeepGun(scene, jeep, { targets: () => targets });
+    gun.auto = true;
+    step(gun, 60);
+    assert.equal(gun.rounds.length, 0, 'nothing to shoot at');
+    targets.push({ x: 0, z: GUN.range + 100 });
+    step(gun, 60);
+    assert.equal(gun.rounds.length, 0, 'out of range');
+    targets.push({ x: -100, z: 100 }, { x: 300, z: 100 });
+    step(gun, 60);
+    assert.ok(gun.rounds.length && gun.rounds.every(r => r.vx < 0), 'it shoots the nearest, on its left');
+    gun.dispose();
+    gun.hold({ x: 300, z: 0 });
+    step(gun, 120);
+    assert.ok(gun.rounds.at(-1).vx > 0, 'held, it shoots where the finger points');
+    gun.release();
+    gun.dispose();
+    step(gun, 120);
+    assert.ok(gun.rounds.at(-1).vx < 0, 'let go, the chicken shoots the nearest again');
     gun.dispose();
     jeep.dispose();
   },

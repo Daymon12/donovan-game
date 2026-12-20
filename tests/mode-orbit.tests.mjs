@@ -1,12 +1,12 @@
 // Tests the orbit view (src/modes/orbit/index.js, src/modes/orbit/projector.js, src/modes/orbit/sky.js,
 // src/modes/orbit/view.js, src/modes/orbit/land.js, src/modes/orbit/grid.js,
 // src/modes/orbit/aboard.js, src/modes/orbit/squares.js, src/modes/orbit/flight.js, src/modes/orbit/hologram.js,
-// src/modes/orbit/shuttle.js, src/kit/controls/place-card.js and
+// src/modes/orbit/shuttle.js, src/modes/orbit/door.js, src/kit/controls/place-card.js and
 // src/modes/orbit/tuning.js): the planet turns under the ship, the
 // projector opens by itself and shuts with a tap, the engines glow, and looking round stays where there is planet to see. The ship is a
 // landing site (kit/site/site.js, S592): he walks with the site's walker, stick and camera, in its units; what is in metres is K times them.
 import { readFileSync } from 'node:fs';
-import { assert, lists, newSave } from './helpers/station-world.mjs';
+import { assert, lists, newSave } from './helpers/site-world.mjs';
 import { makeOrbit } from '../src/modes/orbit/index.js';
 import { BIG, TUNING } from '../src/modes/orbit/tuning.js';
 import { K } from '../src/modes/orbit/aboard.js';
@@ -25,9 +25,9 @@ const fromDisk = async url => {
   const b = readFileSync(new URL(`../${url}`, import.meta.url));
   return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
 };
-async function enter(load = fromDisk, { args = {}, travel } = {}) {
+async function enter(load = fromDisk, { args = {}, travel, visit } = {}) {
   const scene = new BABYLON.Scene({}), place = makeOrbit(load);
-  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save: newSave(), lists, travel, keep() {} }, args, cleanup() {} });
+  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save: newSave(), lists, travel, visit, keep() {} }, args, cleanup() {} });
   const s = place.parts, frames = n => { for (let i = 0; i < n; i++) place.update(16); };
   const loaded = await s.loading;
   return { scene, place, s, frames, loaded };
@@ -41,6 +41,53 @@ const ready = async (how = {}) => {
 };
 
 const cases = {
+  async 'the door on the right lower room\'s wall: a tap and he walks over, it opens and he goes to chicken planet (S617)'() {
+    const went = [], { s, scene, frames } = await ready({ travel: { down: id => went.push(id) } });
+    const { node, spot: before } = s.doors.find(d => d.node.level === 'farm');
+    const at = s.toMetres(node.position), deck = s.site.heightAt(before.x, before.z);
+    assert.ok(node.isEnabled() && at.x > 13.5 && at.x < 14.71, `on the end wall (${at.x.toFixed(2)})`);
+    assert.ok(Math.abs(node.position.y - deck) < 3, 'its foot on the floor');
+    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.parent === node), pickedPoint: node.position };
+    s.site.actions.handle({ type: 'tap', x: 5, y: 5 });
+    frames(10);
+    assert.deepEqual(went, [], 'he walks there first');
+    for (let i = 0; i < 4000 && !went.length; i++) frames(1);
+    assert.deepEqual(went, ['farm']);
+    assert.ok(Math.hypot(s.site.player.position.x - before.x, s.site.player.position.z - before.z) < 40, 'he stands before it');
+  },
+  async 'the controls and update doors at the back of the left room: a tap, he walks over, it opens, and only that one is visited (S326, S386)'() {
+    const went = [], { s, scene, frames } = await ready({ visit: level => went.push(level), travel: { down: id => went.push(id) } });
+    assert.deepEqual(s.doors.map(d => d.node.level).sort(), ['controls', 'farm', 'update'], 'a way to each from the big ship');
+    for (const level of ['controls', 'update']) {
+      const { node, spot: before } = s.doors.find(d => d.node.level === level), at = s.toMetres(node.position);
+      assert.ok(node.isEnabled() && at.z > 4.5 && at.x > -12 && at.x < 5, `${level}: at the back (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
+      assert.equal(node.rotation.y, 0, 'facing the camera, which looks from the front');
+      assert.ok(Math.abs(node.position.y - s.site.heightAt(before.x, before.z)) < 3, 'its foot on the floor');
+      scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.parent === node), pickedPoint: node.position };
+      went.length = 0;
+      s.site.actions.handle({ type: 'tap', x: 5, y: 5 });
+      frames(3);
+      assert.deepEqual(went, [], 'he walks there first');
+      for (let i = 0; i < 4000 && !went.length; i++) frames(1);
+      assert.deepEqual(went, [level]);
+      assert.ok(Math.hypot(s.site.player.position.x - before.x, s.site.player.position.z - before.z) < 40, 'he stands before it');
+      frames(60);
+      assert.deepEqual(went, [level], 'once, and it is shut again');
+      assert.equal(node.leaf.rotation.y, 0);
+    }
+  },
+  async 'a tap on the bed on the bridge: he goes up to it and has his next look on (S55, S617)'() {
+    const { s, frames } = await ready(), { save } = s.site, was = save.skin, { bed } = TUNING;
+    const middle = ([a, b]) => (a + b) / 2;
+    s.tapAt({ x: middle(bed.x), y: middle(bed.y), z: middle(bed.z) });
+    frames(5);
+    assert.equal(save.skin, was, 'not from where he stands');
+    for (let i = 0; i < 6000 && save.skin === was; i++) frames(1);
+    assert.notEqual(save.skin, was);
+    const p = s.aboard.place();
+    assert.ok(p.y > 3.5 && Math.hypot(p.x - bed.stand.x, p.z - bed.stand.z) < 1.2, `up on the bridge, by the bed (${[p.x, p.y, p.z].map(v => v.toFixed(1))})`);
+    assert.equal(s.site.player.jacket.diffuseColor.hex?.toLowerCase(), lists.get('skins', save.skin).jacket);
+  },
   async 'the ship and planet show once every part is in, and the planet goes round under the ship, its clouds faster'() {
     const { s, frames, scene, loaded } = await enter();
     assert.equal(loaded, true, s.error);

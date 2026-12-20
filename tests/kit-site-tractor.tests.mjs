@@ -1,6 +1,6 @@
 // Tests the tractor (S218: a riding mower) and the trailer's ramp (S219): src/kit/site/tractor.js, the save's rules in
 // src/core/tractor.js, and the trailer carrying either its four boxes or the tractor, never both (S220).
-import { run, assert, enter, newSave, home, TUNING } from './helpers/station-world.mjs';
+import { run, assert, enter, newSave, home, TUNING } from './helpers/site-world.mjs';
 import { trailerOf, packTrailer } from '../src/core/trailer.js';
 import { parkInTrailer, tractorIn } from '../src/core/tractor.js';
 import { TUNING as JEEP } from '../src/kit/jeep.js';

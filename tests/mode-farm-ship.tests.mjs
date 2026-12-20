@@ -1,38 +1,21 @@
-// Tests building and guns from the flying ship on chicken planet (S293-S298, guardrail G31): flying, a long press on the ship opens
-// its circles, buildings and thrusters (src/kit/site/ship-rings.js); a weapon socket (nose, wing tips) opens into the turret (S302),
-// which shoots down by itself at the zombies in range and at the one tapped (src/kit/ship-turret.js); the buildings circle opens into
-// the dock, free while nothing on the ship costs anything (S305), dragged out with the Force and built where it is let go on dirt, paid from
-// the cargo, and the ship flown there lands at it (src/kit/site/built-docks.js, src/kit/site/flight.js); and every building is set
-// down only on dirt, red over grass (src/kit/site/ground.js dirt, footCells).
-import { run, assert, visit, lists, newSave, steps, touch, forceDrag, bench, dig, squareOf } from './helpers/farm-world.mjs';
+// Tests the flying ship on chicken planet (S293-S304, src/kit/site/flight.js) and dirt (guardrail G31): flying, a long press on the ship
+// opens its thrusters circle (src/kit/site/ship-rings.js); a weapon socket (nose, wing tips) opens into the turret (S302), which shoots
+// down by itself at the zombies in range and at the one tapped (src/kit/ship-turret.js); every building is set down only on dirt, red
+// over grass (src/kit/site/ground.js dirt, footCells); and zombies wreck a building in their way (S307).
+import { run, assert, visit, lists, newSave, steps, touch, forceDrag, stock, squareOf } from './helpers/farm-world.mjs';
 
-const farm = (await import('../src/modes/farm/index.js')).default;
+const { default: farm, newDock, DOCK_ID } = await import('../src/modes/farm/index.js');
 const { RULES } = await import('../src/core/rules.js');
-const { docksOf, weaponOf, weaponsOf, inCargo, THRUSTERS } = await import('../src/core/docks.js');
+const { weaponOf, weaponsOf, THRUSTERS } = await import('../src/core/docks.js');
 const { storagesOf } = await import('../src/core/storage.js');
 const { membersOf, can } = await import('../src/core/groups.js');
 
 const middle = a => ({ x: (a.left + a.right) / 2, z: (a.front + a.back) / 2 });
-// Where a dock fits in the zombie area: its spot reaches further to the front (the jeep's square behind the ship). The zombie area
-// is the map's grass, so he digs it down to tan first (G31, S402).
-const dockSpot = s => {
-  // (open grass on the valley floor near the zombie area, with none of the map's trees or rocks under the dock, its ramp or the
-  // jeep's square: the zombie area itself has rocks all over it, S406)
-  const c = s.plan.clearings[0], box = (x, z) => [-200, 0, 200].flatMap(dx => [-500, -250, 0, 280].map(dz => ({ x: x + dx, z: z + dz })));
-  const clear = (x, z) => !s.plan.rocks.some(r => Math.abs(r.x - x) < 230 && r.z > z - 530 && r.z < z + 310)
-    && box(x, z).every(p => !s.plan.treeAt(p.x, p.z) && s.ground.colourAt(p) === 'green' && Math.abs(s.ground.heightAt(p.x, p.z)) < 20);
-  let spot = null;
-  for (let r = 0; r < 4000 && !spot; r += 120) {
-    const tries = [[c.left - r, 0], [c.right + r, 0], [middle(c).x, c.front - 300 - r], [middle(c).x, c.back + 300 + r]];
-    for (const [x, z] of tries) if (!spot && clear(x, z)) spot = { x, z };
-  }
-  if (s.ground.colourAt(spot) !== 'tan') dig(s, spot, 480); // (the dock, its ramp and the jeep's square behind it)
-  return spot;
-};
 // He arrives flying his ship over the yard, the cargo holding logs logs (in slots of 10).
 function flying(logs = 0) {
   const save = newSave();
   save.ship.slots = save.ship.slots.map((_, i) => (i * 10 < logs ? { item: 'log', count: Math.min(10, logs - i * 10) } : null));
+  save.sites[DOCK_ID] = { ...newDock(), raised: true }; // (a bare yard: what stands there from the start is mode-farm-barn's)
   const scene = new BABYLON.Scene({}), place = farm.make(), kept = [];
   place.enter({ scene, canvas: {}, game: { lists, save, keep: () => kept.push(1) }, cleanup: () => {} });
   const s = place.parts;
@@ -100,7 +83,7 @@ run({
     touch(world, 'hold', s.ship, s.ship.position, 0);
     const slots = s.shipRings.nodes();
     assert.equal(slots.length, 6);
-    assert.deepEqual(choices(s).map(n => n.choice), ['buildings', 'thrusters']);
+    assert.deepEqual(choices(s).map(n => n.choice), ['thrusters']);
     assert.ok(slots.every(n => n.ring && n.parent === deck), 'all six circles live on the roof deck');
     assert.equal(camera.beta, flightAngle, 'the hold starts an animation');
     steps(place, 10);
@@ -112,10 +95,10 @@ run({
     assert.equal(s.ship.flightDeck.jetMounts.filter(n => n.isEnabled()).length, 2, 'a socket on each jet (S304)');
     assert.equal(s.ship.scaling.z, 1, 'the hull has its flight dimensions');
     assert.equal(deck.scaling.z, 1, 'the roof deck is fully extended');
-    const buildings = ringOf(s, 'buildings');
-    touch(world, 'tap', buildings, buildings.position, 5);
+    const thrusters = ringOf(s, 'thrusters');
+    touch(world, 'tap', thrusters, thrusters.position, 5);
     steps(place, 10);
-    assert.ok(camera.beta < 0.03, 'still overhead while choosing a building');
+    assert.ok(camera.beta < 0.03, 'still overhead while choosing a colour');
     touch(world, 'hold', s.ship, s.ship.position, 0);
     assert.equal(s.shipRings.open, false);
     steps(place, 10);
@@ -141,7 +124,7 @@ run({
     touch(world, 'tap', ringOf(s, 'turret'), ringOf(s, 'turret').position, 5);
     assert.deepEqual(s.save.ship.weapons, ['turret', null, 'turret']);
     assert.ok(onSocket(world, wing), 'the turret shows on its socket');
-    assert.deepEqual(choices(s).map(n => n.choice), ['buildings', 'thrusters'], 'back to the first circles');
+    assert.deepEqual(choices(s).map(n => n.choice), ['thrusters'], 'back to the first circles');
     touch(world, 'tap', wing, wing.position, 5);
     touch(world, 'tap', ringOf(s, 'turret'), ringOf(s, 'turret').position, 5);
     assert.deepEqual(s.save.ship.weapons, ['turret', null, null], 'the same weapon again takes it out');
@@ -188,53 +171,13 @@ run({
     touch(world, 'tap', target.node, target.node.position, 1);
     assert.ok(s.turret.focused?.node === target.node, 'the turret shoots the one tapped');
   },
-  'with an empty cargo the dock is still coloured in the buildings circle: nothing on the ship costs anything yet (S305)': () => {
-    const world = flying(0), { s } = world;
-    openLayer(world, 'buildings');
-    assert.equal(ringOf(s, 'scaffold').affordable, true);
-  },
-  'the dock dragged out over the zombie area with the Force is built there, paid from the ship’s cargo (S294, S297)': () => {
-    const world = flying(RULES.dockLogs + 5), { s } = world, spot = dockSpot(s);
-    openLayer(world, 'buildings');
-    const dock = ringOf(s, 'scaffold');
-    assert.equal(dock.affordable, true);
-    forceDrag(world, dock, spot);
-    assert.deepEqual(docksOf(s.station).map(d => [d.x, d.z]), [[Math.round(spot.x), Math.round(spot.z)]]);
-    assert.equal(inCargo(s.save, 'log'), 5, 'nothing taken from the cargo (S305)');
-    assert.equal(s.builtDocks.nodes().length, 1, 'it stands there');
-    assert.equal(s.flight.state, 'flying', 'still flying');
-  },
-  'let go over grass or trees, no dock is built and nothing is paid; its squares show red there (S298)': () => {
-    const world = flying(RULES.dockLogs), { s } = world, { yard } = s.plan;
-    openLayer(world, 'buildings');
-    const grass = squareOf(s, 'green', { x: yard.right + 400, z: 0 });
-    assert.ok(s.shipRings.lift(ringOf(s, 'scaffold')), 'lifted');
-    assert.ok(s.shipRings.cells(grass).some(c => c.bad), 'red over grass');
-    assert.ok(s.shipRings.cells(dockSpot(s)).every(c => !c.bad), 'white over the zombie area');
-    s.shipRings.finishLift();
-    forceDrag(world, ringOf(s, 'scaffold'), grass);
-    assert.equal(docksOf(s.station).length, 0);
-    assert.equal(inCargo(s.save, 'log'), RULES.dockLogs);
-  },
-  'flown to the built dock, the ship docks there: its spot is the new dock, and the old one stands on its own (S294)': () => {
-    const world = flying(RULES.dockLogs), { s } = world, spot = dockSpot(s), home = { ...s.layout.get('ship') };
-    openLayer(world, 'buildings');
-    forceDrag(world, ringOf(s, 'scaffold'), spot);
-    flyTo(world, spot, 1500);
-    steps(world.place, 400);
-    assert.equal(s.flight.state, 'docked');
-    assert.deepEqual([s.layout.get('ship').x, s.layout.get('ship').z], [Math.round(spot.x), Math.round(spot.z)]);
-    assert.deepEqual(docksOf(s.station).map(d => [d.x, d.z]), [[home.x, home.z]], 'the yard’s dock stands on its own');
-  },
-  'every building is built and set down only on dirt: from the bench, moved with the Force, the dock with the ship (G31, S298)': () => {
+  'every building is set down only on dirt, moved with the Force, and the dock with the ship (G31, S298)': () => {
     for (const kind of membersOf('building')) assert.ok(can(kind, 'dirt'), kind);
     const world = visit(), { s } = world, { yard } = s.plan, grass = squareOf(s, 'green', { x: yard.right + 300, z: 0 });
-    forceDrag(world, bench(world, 'storage'), grass);
-    assert.equal(storagesOf(s.station).length, 0, 'not on grass');
-    touch(world, 'tap', 'yard', grass, 60); // (refused, it floats where it was dragged: a tap cancels it)
     const tan = { x: 0, z: 240 }; // (flat tan on the map's yard)
-    forceDrag(world, bench(world, 'storage'), tan);
-    assert.equal(storagesOf(s.station).length, 1, 'on the yard’s dirt');
+    stock(s, 0);
+    forceDrag(world, s.storages.nodes()[0], tan);
+    assert.deepEqual([storagesOf(s.station)[0].x, storagesOf(s.station)[0].z], [tan.x, tan.z], 'on the yard’s dirt');
     forceDrag(world, s.storages.nodes()[0], grass);
     touch(world, 'tap', 'yard', grass, 60);
     assert.deepEqual([storagesOf(s.station)[0].x, storagesOf(s.station)[0].z], [tan.x, tan.z], 'moved onto grass: it goes back');
@@ -248,16 +191,16 @@ run({
     touch(world, 'tap', 'yard', grass, 60);
     assert.deepEqual([s.layout.get('ship').x, s.layout.get('ship').z], [was.x, was.z], 'the dock stays off the grass');
   },
-  'zombies walk up to a dock built in the zombie area and hit it until it explodes and is gone (S307)': () => {
+  'zombies walk up to a storage in the zombie area and hit it until it explodes and is gone (S307)': () => {
     const world = flying(), { s, place } = world, spot = middle(s.plan.clearings[0]); // (set straight in the zombie area)
-    docksOf(s.station).push({ x: spot.x, z: spot.z, turn: 0, life: 6 });
-    s.builtDocks.refresh();
-    const dock = docksOf(s.station)[0];
+    storagesOf(s.station).push({ x: spot.x, z: spot.z, turn: 0, life: 6, slots: [{ item: 'log', count: 2 }] });
+    s.storages.refresh();
+    const [storage] = storagesOf(s.station);
     let frames = 0;
-    while (docksOf(s.station).length && frames < 6000) { place.update(16); frames++; }
-    assert.ok(dock.life < 6, 'hit');
-    assert.deepEqual(docksOf(s.station), [], 'wrecked');
-    assert.equal(s.builtDocks.nodes().length, 0, 'nothing left standing');
+    while (storagesOf(s.station).length && frames < 6000) { place.update(16); frames++; }
+    assert.ok(storage.life < 6, 'hit');
+    assert.deepEqual(storagesOf(s.station), [], 'wrecked');
+    assert.equal(s.storages.nodes().length, 0, 'nothing left standing');
     assert.ok(world.scene.meshes.some(m => m.name === 'burst-bit' && !m.isDisposed?.()), 'it explodes');
   },
 });

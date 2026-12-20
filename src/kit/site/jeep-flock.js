@@ -117,13 +117,14 @@ export function createJeepFlock(scene, s, game) {
 
   function poseStowed() {
     const crew = save.ship.jeep?.crew ?? [];
+    const gunner = crew.findIndex(who => hen(who)?.soldier); // (a military one stands at the gun, S618)
     crew.forEach((who, i) => {
       if (!stowed.has(who)) {
         const node = makeHen(scene, hen(who));
         node.kind = null;
         stowed.set(who, node);
       }
-      placeJeepChicken(jeep, stowed.get(who), i === 0 ? 'passenger' : 'gunner'); // (the second stands on the deck)
+      placeJeepChicken(jeep, stowed.get(who), i === gunner || (gunner < 0 && i > 0) ? 'gunner' : 'passenger'); // (or the second)
     });
   }
 

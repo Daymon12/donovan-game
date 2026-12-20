@@ -16,10 +16,8 @@ export function departureHeading(origin) {
 }
 
 function pins(site, defaultPad) {
-  const pads = [site?.layout?.ship ?? defaultPad, ...(site?.docks ?? [])];
-  return pads.sort((a, b) => a.x - b.x || a.z - b.z).map((pad, index) => ({
-    ...pad, id: dockWaypoint(pad), name: `Dock ${index + 1}`,
-  }));
+  const pad = site?.layout?.ship ?? defaultPad;
+  return [{ ...pad, id: dockWaypoint(pad), name: 'Dock 1' }];
 }
 
 export function destinations(save) {

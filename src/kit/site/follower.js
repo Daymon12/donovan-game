@@ -10,7 +10,6 @@ import { makeHen } from '../hen.js';
 import { createWalker } from '../walker.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { TUNING } from './tuning.js';
-import { penRoute } from './solids.js';
 
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -18,8 +17,7 @@ export function createFollowers(scene, s) {
   const all = new Map(), T = TUNING.follow;
   const tuning = { speed: T.speed, reach: 4, jetLift: 0, jetHeight: 0, touch: T.touch };
   const go = (hen, point, then) => {
-    const from = hen.node.position;
-    hen.walker.goTo(point, then, penRoute(from, point, s.layout));
+    hen.walker.goTo(point, then);
   };
   return {
     add(who, from) {

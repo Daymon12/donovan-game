@@ -1,11 +1,10 @@
 // The ground of a place made in Blender (S397, S405, S410): drawn exactly as modelled (ground-mesh.js), while its map's points
 // (terrain.js) answer how high it is and what it is, with the same face as the painted squares' ground (ground.js), so walking,
-// the shovel, fences and building ask it the same way. The shovel cuts the grid square under it (grid: size, square, middle,
+// digging, fences and building ask it the same way. Digging cuts the grid square under it (grid: size, square, middle,
 // paintable) one layer down: grass to brown, brown to tan, never past the tip's layer; nothing is laid (S407); a cut square is
 // drawn sunk to its layer in place of its piece of the model. A building goes only on flat tan (G31), a seed only on brown (G33),
 // never on no-cut ground (S404). What was cut is the place's own: station.cuts, { point: layers cut }.
 import { modelRoot, place } from '../paint.js';
-import { PAINT } from '../tools.js';
 import { cutTo, shovelTip } from '../../core/ground.js';
 import { mayAct } from '../../core/members.js';
 import { TUNING } from './tuning.js';
@@ -13,6 +12,7 @@ import { strokeOf, edgeOf } from './ground.js';
 import { applyCuts, cutShape, canBuild, canPlant, heightAt, pointHeight, pointNear, pointsIn, steepAt, surfaceAt, noCut } from './terrain.js';
 import { createGroundMesh } from './ground-mesh.js';
 
+const PAINT = Object.freeze({ tan: '#c9a46b', brown: '#6b4a2b', green: '#7cb850' }); // (what each layer looks like)
 const G = TUNING.ground;
 // A box's corners: its middle (x, z), half as wide (hw) and half as deep (hd).
 const corners = ({ x, z }, hw, hd = hw) => [[x - hw, z - hd], [x + hw, z - hd], [x + hw, z + hd], [x - hw, z + hd]];

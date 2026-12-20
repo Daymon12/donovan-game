@@ -11,7 +11,7 @@ import { withCruiser } from './cruiser.js';
 import { chickenOutOfHands } from './home.js';
 
 export const SAVE_KEY = 'rebuild-save';
-export const VERSION = 13;
+export const VERSION = 16;
 // UPGRADES[n] turns a version n save into version n + 1. Add one (and its test) with every change to the save's shape.
 export const UPGRADES = {
   // 2 (R6): what the player is carrying is kept in the save, so a crate or a chicken in their arms is never lost.
@@ -42,7 +42,44 @@ export const UPGRADES = {
   11: s => ({ ...s, known: s.known ?? [...RULES.knownAtFirst] }),
   // 13 (S494): the cruiser, his hover bike, stands in his station (core/cruiser.js).
   12: withCruiser,
+  // 14 (S616): no tools to find or keep: he can do it all from the start. The four are gone from wherever they were left.
+  13: withoutTools,
+  // 15 (S617): no docks built from the ship: a place has the one dock, where the ship stood last.
+  14: s => ({ ...s, stations: s.stations?.map(withoutDocks),
+    ...(s.sites ? { sites: Object.fromEntries(Object.entries(s.sites).map(([id, site]) => [id, withoutDocks(site)])) } : {}) }),
+  // 16 (S617): no pen in the station: the chickens in it live in chicken planet's pen now (modes/farm/arrival.js finds them by at: 'pen'
+  // when he next lands there); no other building of the station's is kept either.
+  15: withoutStationPen,
 };
+
+function withoutStationPen(s) {
+  const clear = ({ pen, ...kept }) => {
+    if (!kept.layout) return kept;
+    const { pen: at, 'changing-room': booth, dock, ...layout } = kept.layout; // (the ship's spot and the parking places stay)
+    return { ...kept, layout };
+  };
+  return { ...s, stations: s.stations?.map(clear) };
+}
+
+const withoutDocks = place => {
+  if (!place?.docks) return place;
+  const { docks, ...kept } = place;
+  return kept;
+};
+
+const TOOLS = ['axe', 'shovel', 'pickaxe', 'fence-tool'];
+const isTool = thing => TOOLS.includes(thing?.item ?? thing);
+const noTool = thing => (isTool(thing) ? null : thing);
+const trailerClear = trailer => (trailer?.slots ? { trailer: { ...trailer, slots: trailer.slots.map(noTool) } } : {});
+const placeClear = place => (place ? { ...place, ...trailerClear(place.trailer),
+  ...(place.floor?.loose ? { floor: { ...place.floor, loose: place.floor.loose.filter(c => !isTool(c)) } } : {}) } : place);
+const shipClear = ship => (ship ? { ...ship, ...trailerClear(ship.trailer) } : ship);
+function withoutTools(s) {
+  const kept = (key, f) => (s[key] ? { [key]: f(s[key]) } : {});
+  return { ...s, hands: noTool(s.hands ?? null), ...kept('backpack', pack => pack.map(noTool)), ...kept('ship', shipClear),
+    ...kept('stations', all => all.map(placeClear)),
+    ...kept('sites', all => Object.fromEntries(Object.entries(all).map(([id, site]) => [id, placeClear(site)]))) };
+}
 
 const noSpots = place => (place?.floor ? { ...place, floor: { loose: place.floor.loose ?? [] } } : place);
 function withoutFloorSpots(s) {

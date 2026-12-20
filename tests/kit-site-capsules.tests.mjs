@@ -2,9 +2,9 @@
 // S447, S453): a finished scan opens the panel saying SUCCESS with EXIT and CAPSULIZE; CAPSULIZE turns a chicken, a loose thing or a
 // ship slot's crate into a floating pill capsule; the Force moves a capsule into a ship slot; running over a capsule picks it up into
 // a free person slot (S479), and an enemy coming up to one breaks it, and it becomes what it was; while a scan goes on SCANNING shows over a filling bar.
-import { run, assert, enter, newSave, home } from './helpers/station-world.mjs';
+import { run, assert, enter, newSave, home } from './helpers/site-world.mjs';
 import { fire } from './helpers/fake-dom.mjs';
-import { backpackOf, outOfBackpack, intoBackpack } from '../src/core/tools.js';
+import { backpackOf, outOfBackpack, intoBackpack } from '../src/core/backpack.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const find = (node, cls) => node.className?.split?.(' ').includes(cls) ? node : node.children?.map(c => find(c, cls)).find(Boolean);
@@ -66,7 +66,7 @@ run({
     assert.equal(capsules(save).length, 1, 'the jeep leaves it be');
     s.jeepKit.jeep.position.set(cap.x + 900, 0, cap.z);
     const pack = backpackOf(save), full = pack.slice();
-    pack.fill('axe');
+    pack.fill({ item: 'capsule', count: 1, single: true, holds: { kind: 'item', item: 'log', count: 1 } });
     s.player.position.set(cap.x + 5, 0, cap.z); // (he runs over it with no free slot)
     steps(place, 3);
     assert.equal(capsules(save).length, 1, 'no free slot: it stays on the ground');
@@ -81,7 +81,7 @@ run({
     assert.equal(save.chickens.find(c => c.id === 'hen').at, 'capsule', 'still in its capsule');
     assert.equal(s.followers.has('hen'), false);
     assert.ok(outOfBackpack(save, ring) && save.hands?.item === 'capsule', 'out of the ring, held by the Force');
-    assert.ok(intoBackpack(save, home.homeOf(save), ring) && backpackOf(save)[ring]?.item === 'capsule' && !save.hands, 'and back in');
+    assert.ok(intoBackpack(save, ring) && backpackOf(save)[ring]?.item === 'capsule' && !save.hands, 'and back in');
   },
   'a zombie coming up to a capsule breaks it, and the chicken walks out where it lay (S445, S447, S479)': () => {
     const w = world(), { s, save, place } = w;

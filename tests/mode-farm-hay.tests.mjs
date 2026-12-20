@@ -1,15 +1,14 @@
 // Tests chicken hay on chicken planet (S312-S314; the crop group in src/core/groups.js, the rules in src/core/crops.js, the fields in
-// src/modes/farm/fields.js): the barn's seed bag spot shows the kinds of seed, chicken hay first; held, the Force lifts a free seed bag
+// src/modes/farm/fields.js): the barn's seed spot held, the Force lifts a free seed bag
 // that plants hay on every dirt square it passes (never on grass); the pen's pail, lifted with the Force, fills at the map's river
 // and waters planted squares (squares beside the river water themselves); watered hay grows green and turns gold when ripe, a tap on it
-// and he cuts it with his axe into a hay bundle, and the bundle carried to the pen fills its food trough.
-import { run, assert, visit, touch, steps, RULES, lists, waterNear } from './helpers/farm-world.mjs';
+// and he cuts it into a hay bundle, and the bundle carried to the pen fills its food trough.
+import { run, assert, visit, touch, steps, RULES, waterNear } from './helpers/farm-world.mjs';
 import { membersOf, can } from '../src/core/groups.js';
 
 const { placedOf } = await import('../src/core/storage.js');
 const { cropsOf, plant, water, grow, cut, ripe, CROPS } = await import('../src/core/crops.js');
 const { looseOf } = await import('../src/core/home.js');
-const { fromBench, intoBackpack } = await import('../src/core/tools.js');
 const { TUNING } = await import('../src/modes/farm/tuning.js');
 
 const PEN = { id: 'pen-1', kind: 'pen', x: -200, z: 20, turn: 0 };
@@ -57,18 +56,10 @@ run({
       assert.deepEqual(cropsOf(station), {}, 'bare dirt again');
     }
   },
-  'the barn’s seed bag spot, tapped, shows the kinds of seed: chicken hay first (S312)': () => {
-    const world = withBarn(), { s } = world;
-    touch(world, 'tap', node(s, 'barn'));
-    touch(world, 'tap', s.workbench.models().find(n => n.building === 'seed-bag'));
-    assert.deepEqual(s.workbench.models().map(n => n.building), ['chicken-hay']);
-    assert.equal(s.workbench.models()[0].affordable, true);
-  },
   'a hay seed bag dragged with the Force over dirt plants each square it passes; over the grass nothing is planted (S313)': () => {
     const world = withBarn(), { s } = world;
     touch(world, 'tap', node(s, 'barn'));
-    touch(world, 'tap', s.workbench.models().find(n => n.building === 'seed-bag'));
-    carry(world, s.workbench.models()[0], [{ x: 30, z: -200 }, { x: 150, z: -200 }, { x: s.plan.cleared.right - 60, z: -200 }, { x: 150, z: -320 }]);
+    carry(world, s.seedSpots.spots()[0], [{ x: 30, z: -200 }, { x: 150, z: -200 }, { x: s.plan.cleared.right - 60, z: -200 }, { x: 150, z: -320 }]);
     const planted = Object.keys(cropsOf(s.station));
     assert.ok(planted.includes(square(s, 30, -200)) && planted.includes(square(s, 150, -200)), `planted: ${planted}`);
     assert.ok(!planted.includes(square(s, s.plan.cleared.right - 60, -200)), 'not on the grass');
@@ -97,9 +88,8 @@ run({
     assert.equal(cropsOf(s.station)[far].wet, false, 'away from it: dry');
     assert.equal(s.farmyard.fields.nodes().find(n => n.key === near).stage, 'ripe');
   },
-  'a tap on ripe hay and he cuts it with his axe into a hay bundle; carried to the pen it fills the food trough (S314)': () => {
+  'a tap on ripe hay and he cuts it into a hay bundle; carried to the pen it fills the food trough (S314)': () => {
     const world = withBarn(), { s } = world, { save } = s;
-    assert.ok(fromBench(save, lists, 'axe', s.station) && intoBackpack(save, s.station), 'his axe');
     const key = ripeAt(s, 60, -200);
     steps(world.place, 80); // (drawn at its next redraw)
     touch(world, 'tap', s.farmyard.fields.nodes().find(n => n.key === key), { x: 60, y: 10, z: -200 }, 600);

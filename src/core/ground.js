@@ -1,13 +1,12 @@
-// The ground's rules on a place (S242, S243, S405, S407): the shovel only cuts. Its tip is tan or brown (the save's, so it goes with
-// him): the colour he last held in his backpack (S255). The ground's layers, top to bottom, are grass, dark brown dirt, then tan;
-// a tip cuts one layer down a time, never past its own layer. There is no grey ground and nothing lays grass (grass comes from
-// a seed, S408). What was cut is the place's own (kit/site/terrain.js). A rock broken with the pickaxe stays broken and leaves
-// RULES.rocksPerRock rocks, like a tree's logs.
+// The ground's rules on a place (S242, S243, S405, S407): digging only cuts, and he needs no tool for it (S616). Its tip is tan or brown
+// (the save's, so it goes with him, S255). The ground's layers, top to bottom, are grass, dark brown dirt, then tan; a tip cuts one
+// layer down a time, never past its own layer. There is no grey ground and nothing lays grass (grass comes from a seed, S408). What
+// was cut is the place's own (kit/site/terrain.js). A rock he broke stays broken and leaves RULES.rocksPerRock rocks, like a tree's logs.
 import { RULES } from './rules.js';
 import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 
-export const TIPS = ['tan', 'brown']; // (the order the colours show in his backpack, S254)
+export const TIPS = ['tan', 'brown'];
 export const LAYERS = ['green', 'brown', 'tan'];
 // The colour a point of colour becomes under tip, or null when it does not change (only ever one layer down, never past tip's).
 export function cutTo(colour, tip) {
@@ -17,7 +16,7 @@ export function cutTo(colour, tip) {
 const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
 export const brokenOf = station => (station.broken ??= []);
 export const shovelTip = save => (TIPS.includes(save.shovelTip) ? save.shovelTip : TIPS[0]);
-// The shovel's tip turns colour (one of TIPS); false for any other.
+// The tip turns colour (one of TIPS); false for any other.
 export const chooseTip = (save, colour) => TIPS.includes(colour) && !!(save.shovelTip = colour);
 
 // Rock key is broken: its rocks drop at the given spots ({ x, z } each). False when it was broken already.

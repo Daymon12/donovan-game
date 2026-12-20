@@ -19,17 +19,12 @@ run({
   'no group is its own ancestor': () => {
     for (const name of Object.keys(GROUPS)) assert.ok(!parentsOf(name).includes(name), name);
   },
-  'buildings hold the storage, pen, dock, changing room, barn, school and military, and they can be lifted and turned (S265, S309-S311)': () => {
-    assert.deepEqual(membersOf('building').sort(), ['barn', 'changing-room', 'dock', 'military', 'pen', 'scaffold', 'school', 'storage'],
-      'a workshop is a building');
+  'buildings hold the storage, pen, barn, school and military, and they can be lifted and turned (S265, S309-S311)': () => {
+    assert.deepEqual(membersOf('building').sort(), ['barn', 'military', 'pen', 'school', 'storage']);
     for (const kind of membersOf('building')) {
       assert.ok([groupOf(kind), ...parentsOf(groupOf(kind))].includes('building'), kind);
       assert.ok(can(kind, 'lift') && can(kind, 'rotate') && can(kind, 'dirt'), `${kind}: lifted, turned, only on dirt (S298)`);
     }
-  },
-  'the dock (the scaffold) is a workshop: a building with a workbench, lifted and turned like any building (S271)': () => {
-    assert.equal(groupOf('scaffold'), 'workshop');
-    assert.deepEqual(standardsOf('scaffold').sort(), ['damage', 'dirt', 'lift', 'rotate', 'workbench']);
   },
   'enemies hold the zombies, whose four types are the normal, the fast, the medium boss and the big boss (S272, S273, S285)': () => {
     assert.equal(GROUPS.enemy.parent, null);

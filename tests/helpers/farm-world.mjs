@@ -1,16 +1,16 @@
 // The farm test world shared by the farm's wood and tools tests: visit() lands him at chicken planet's dock and walks him onto the
-// yard; touch() puts a finger on a thing; forceDrag() moves one with the Force; chop() fells the tree at the yard's edge, his axe
-// taken into his backpack first (he must have it, S237).
-import { run, assert, newSave, lists, RULES, enter, fire, rigAboard } from './station-world.mjs';
+// yard; touch() puts a finger on a thing; forceDrag() moves one with the Force; chop() fells the tree at the yard's edge.
+import { run, assert, newSave, lists, RULES, enter, fire, rigAboard } from './site-world.mjs';
 
 export { run, assert, newSave, lists, RULES, enter, fire, rigAboard };
 const { storagesOf } = await import('../../src/core/storage.js');
-const { intoBackpack, hasTool, fromBench } = await import('../../src/core/tools.js');
-const farm = (await import('../../src/modes/farm/index.js')).default;
+const { default: farm, newDock, DOCK_ID } = await import('../../src/modes/farm/index.js');
 const { cutShape, cutsOf, pointsIn, surfaceAt } = await import('../../src/kit/site/terrain.js');
 
 export const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
-export function visit(save = rigAboard(newSave())) { // (he brings the jeep and the trailer in the hold)
+// raised: the yard is bare, as if its buildings (S617) had been up and were gone, so a test sets out just what it is about.
+export function visit(save = rigAboard(newSave()), { raised = true } = {}) { // (he brings the jeep and the trailer in the hold)
+  if (raised) save.sites[DOCK_ID] ??= { ...newDock(), raised };
   const scene = new BABYLON.Scene({}), place = farm.make(), kept = [], ui = document.createElement('div');
   const game = { lists, save, keep: () => kept.push(structuredClone(save)) };
   place.enter({ scene, canvas: {}, ui, game, cleanup: () => {} });
@@ -62,8 +62,6 @@ export function edgeTree(s) {
 }
 export const logs = s => s.cargo.nodes().filter(n => n.kind === 'loose-item' && n.item === 'log');
 export function chop(world) {
-  const { save, station } = world.s;
-  if (!hasTool(save, 'axe')) assert.ok(fromBench(save, lists, 'axe', station) && intoBackpack(save, station), 'his axe');
   const tree = edgeTree(world.s);
   touch(world, 'tap', 'pine', { x: tree.x, y: 60, z: tree.z }, 900);
   return tree;
@@ -74,10 +72,6 @@ export function stock(s, n) {
   s.station.freeStorageUsed = true;
   s.storages.refresh();
 }
-export const bench = (world, building) => {
-  if (!world.s.workbench.open) touch(world, 'tap', world.s.workbench.node);
-  return world.s.workbench.models().find(n => n.building === building);
-};
 // The middle of the nearest whole grid square of the map's ground in colour (tan, brown, green, water), from near outward, that no
 // tree or rock stands on: tests ask the map where its colours are (S397) instead of knowing the old yard's layout.
 export function squareOf(s, colour, near = { x: 0, z: 0 }) {

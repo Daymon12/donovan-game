@@ -1,5 +1,6 @@
-// The station test world shared by the station's test files: the fake Babylon and page, the stock lists, a save, and enter() which
-// enters the station with a fake canvas (tap, gesture and byKind work on what is under the finger).
+// The site test world shared by the landing site's test files (src/kit/site/): the fake Babylon and page, the stock lists, a save, and
+// enter(), which enters a plain floor with a landing site on it and a fake canvas (tap, gesture and byKind work on what is under the
+// finger). The floor is no place of the game: the big ship and chicken planet are landing sites too, so what is tested here holds there.
 import fixture from './fixture.cjs';
 import { install as installBabylon } from './fake-babylon.mjs';
 import { install as installDom, fire } from './fake-dom.mjs';
@@ -7,15 +8,27 @@ import { install as installDom, fire } from './fake-dom.mjs';
 export const { run, assert } = fixture;
 installBabylon();
 installDom();
-const station = (await import('../../src/modes/station/index.js')).default;
 await import('./maps.mjs'); // (the Blender maps, read from disk as the game loads them at start-up)
-const { TUNING } = await import('../../src/modes/station/tuning.js'); // (the site's numbers, src/kit/site/tuning.js, and the station's)
-const { spotInPen } = await import('../../src/kit/site/pen.js');
-const { gatewayAt } = await import('../../src/kit/site/dock.js');
-const { stationBlockers, penRoute, standBy } = await import('../../src/kit/site/solids.js');
+const { createSite, updateSite } = await import('../../src/kit/site/site.js');
+const { TUNING } = await import('../../src/kit/site/tuning.js');
+const { stationBlockers, standBy } = await import('../../src/kit/site/solids.js');
 const { stationSignals } = await import('../../src/kit/site/touch.js');
 const { createLayout, IDS } = await import('../../src/kit/site/layout.js');
-const { ROOM_BUILDERS } = await import('../../src/modes/station/room.js');
+
+// The plain floor as a place: { make() } like a mode.
+const station = { make() {
+  let s = null, follow = null;
+  return {
+    enter(world) {
+      const ground = () => { BABYLON.MeshBuilder.CreateGround('floor', { width: TUNING.room.width, height: TUNING.room.depth }, world.scene); };
+      ({ s, follow } = createSite(world, { ground, origin: 'farm' }));
+    },
+    update(dtMs) { if (s) updateSite(s, follow, dtMs); },
+    exit() { s = follow = null; },
+    get camera() { return follow; },
+    get parts() { return s; },
+  };
+} };
 const { stockLists } = await import('../../src/core/lists.js');
 const { brandNewSave } = await import('../../src/core/new-save.js');
 const { upgrade } = await import('../../src/core/save.js');
@@ -110,5 +123,14 @@ export function enter(save = newSave(), { travel } = {}) {
 }
 
 
-export { fire, station, TUNING, spotInPen, gatewayAt, stationBlockers, penRoute, standBy, stationSignals, createLayout, IDS, ROOM_BUILDERS };
+// The floor with a storage standing on it.
+export function withStorage() {
+  const world = enter(), { s } = world;
+  (s.station.storages ??= []).push({ x: -300, z: -300, turn: 0, slots: [{ item: 'log', count: 3 }] });
+  s.station.freeStorageUsed = true;
+  s.storages.refresh();
+  return world;
+}
+
+export { fire, station, TUNING, stationBlockers, standBy, stationSignals, createLayout, IDS };
 export { brandNewSave, upgrade, RULES, put, home };

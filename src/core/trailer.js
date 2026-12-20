@@ -27,7 +27,7 @@ export function packTrailer(save, station, preferredSlot = null) {
     if (!boxChicken(save, boxes, held.who, preferredSlot)) return false;
   } else {
     if (empty < 0) return false;
-    boxes[empty] = { item: held.item, count: held.count, ...(held.tool ? { single: true, tool: true } : {}) };
+    boxes[empty] = { item: held.item, count: held.count };
   }
   save.hands = null;
   return true;

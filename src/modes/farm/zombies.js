@@ -28,13 +28,12 @@ export function createZombies(scene, s, camera = () => null) {
   const horde = createHorde({ tuning: Z, areas, bounds, kept: s.station.zombies ?? null });
   const view = createHordeView(scene, horde, Z);
   const booms = [];
-  // A hit on a building: it shakes; wrecked, it explodes and its model goes (the dock's or storage's own refresh).
+  // A hit on a building: it shakes; wrecked, it explodes and its model goes (the storage's or placed building's own refresh).
   const hit = ({ kind, entry }) => () => {
-    const node = [...(s.builtDocks?.nodes() ?? []), ...(s.storages?.nodes?.() ?? []), ...(s.placed?.nodes() ?? [])]
+    const node = [...(s.storages?.nodes?.() ?? []), ...(s.placed?.nodes() ?? [])]
       .find(n => n.position.x === entry.x && n.position.z === entry.z);
     if (!hurt(s.station, kind, entry)) return node && s.feel?.shake(node);
     booms.push(makeBurst(scene, entry.x, entry.z, null, { ...Z.smash.boom, colours: ['#ff9a2e', '#ffd23f', '#5a5f6b'] }));
-    s.builtDocks?.refresh();
     s.storages?.refresh();
     s.placed?.refresh();
     return true;

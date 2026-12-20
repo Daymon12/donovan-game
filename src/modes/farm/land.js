@@ -5,7 +5,7 @@
 // thousand of them draw fast; landBlockers(plan) is what he cannot walk through in the woods. A tree can be chopped down (S222):
 // plan tree.down, and the land's fell(tree) hides it; the forest's trees are pickable as kind 'tree'. A rock can be broken (S242):
 // plan rock.down, and the land's smash(rock) hides it (its rocks are kind 'rock'). The plan's grid (size, square, middle, paintable)
-// is the squares the shovel cuts (S243): not under a standing tree or rock. The zombie area (S283) is a clearing as big as the yard
+// is the squares that can be dug (S243): not under a standing tree or rock. The zombie area (S283) is a clearing as big as the yard
 // cut out of the forest off to the right, about 500 ft away: plan.clearings, and plan.open(x, z) says whether a spot is out of the
 // trees (the yard or a clearing: where zombies are drawn, S288). A strip of squares between them is cleared of trees (S333):
 // plan.strip, with a log to jump on it (logjump.js). The woods are a wall (woods.js, S338): plan.woods keeps each square's tree,
@@ -79,7 +79,7 @@ export function landPlan(things = mapThings()) {
     size: S,
     square: (x, z) => ({ i: Math.floor((x - left) / S), j: Math.floor((back - z) / S) }),
     middle,
-    // (the shovel cuts here: not under a standing tree or rock, S243; what the ground is, the map says)
+    // (he can dig here: not under a standing tree or rock, S243; what the ground is, the map says)
     paintable: (i, j) => !standing(wood.get(`${i},${j}`)) && !standing(stone.get(`${i},${j}`)),
   };
   const open = (x, z) => [yard, clearing].some(a => x > a.left && x < a.right && z > a.front && z < a.back);
