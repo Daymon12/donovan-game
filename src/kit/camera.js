@@ -10,7 +10,8 @@ const TILT_MS = 320;
 // frame(): a point to keep in view with him, or null (what the Force holds, S475): zoomed in, the view pulls back far enough to show
 // it, and comes back in when it is gone; the zoom kept is not changed.
 export const FRAME = 2.3;
-export function makeFollowCamera(scene, target, { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, frame = () => null } = {}) {
+export function makeFollowCamera(scene, target,
+  { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, yaw = null, ahead = null, frame = () => null } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
@@ -68,9 +69,15 @@ export function makeFollowCamera(scene, target, { tuning = TUNING, height = () =
         const t = tiltElapsed / TILT_MS;
         camera.beta = tiltFrom + (tiltTo - tiltFrom) * t * t * (3 - 2 * t);
       }
-      const k = Math.min(1, tuning.follow * dtMs);
-      camera.target.x += (target.position.x - camera.target.x) * k;
-      camera.target.z += (target.position.z - camera.target.z) * k;
+      if (yaw) {
+        const y = yaw(), wantA = typeof y === 'number' ? y : y.alpha, rate = typeof y === 'number' ? 0.004 : y.rate;
+        const da = Math.atan2(Math.sin(wantA - camera.alpha), Math.cos(wantA - camera.alpha));
+        const maxStep = (typeof y === 'number' ? 0.006 : y.cap ?? 0.0018) * dtMs;
+        camera.alpha += Math.max(-maxStep, Math.min(maxStep, da * Math.min(1, rate * dtMs)));
+      }
+      const k = Math.min(1, tuning.follow * dtMs), off = ahead?.() ?? { x: 0, z: 0 };
+      camera.target.x += (target.position.x + off.x - camera.target.x) * k;
+      camera.target.z += (target.position.z + off.z - camera.target.z) * k;
       camera.target.y += (height() - camera.target.y) * k;
     },
   };

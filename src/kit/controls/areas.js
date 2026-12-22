@@ -5,8 +5,8 @@
 // set to something broken, is its default here.
 
 export const AREAS = Object.freeze({
-  left: Object.freeze({ l: 0, t: 0.65, r: 0.3, b: 1 }), // (the bottom-left corner, S385)
-  right: Object.freeze({ l: 0.75, t: 0.65, r: 1, b: 1 }), // (the bottom-right corner, S385: the round controls, S710)
+  left: Object.freeze({ l: 0.01, t: 0.69, r: 0.23, b: 0.98 }), // (tight around left wheel + zoom)
+  right: Object.freeze({ l: 0.77, t: 0.69, r: 0.99, b: 0.98 }), // (tight around the 4 right buttons)
   zoom: Object.freeze({ l: 0, t: 0.15, r: 0.1, b: 0.6 }), // (the strip at the left edge, S384, S469)
   holo: Object.freeze({ l: 0.55, t: 0.04, r: 0.87, b: 0.63 }), // (the hologram panel grown to its full size, S467, S470)
   holoSmall: Object.freeze({ l: 0.68, t: 0.04, r: 0.87, b: 0.32 }), // (the small card it opens as, inside the big one)

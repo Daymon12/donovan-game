@@ -46,7 +46,7 @@ run({
     assert.equal(stageOf(R * 3), 'jet', 'past the rim is still full');
   },
   'stick: the bottom-left area, clear of the back-swipe edge, is the stick\'s': () => {
-    assert.ok(inZone(300, 700, 1194, 834));
+    assert.ok(inZone(200, 700, 1194, 834));
     assert.ok(!inZone(900, 700, 1194, 834), 'the right side is not');
     assert.ok(!inZone(300, 100, 1194, 834), 'the top is not');
     assert.ok(!inZone(10, 700, 1194, 834), 'the left edge is the back swipe');
@@ -108,21 +108,21 @@ run({
     const unwire = attachStick(target, ui, stick);
     let stopped = 0;
     const ev = (x, y) => ({ clientX: x, clientY: y, pointerId: 4, stopImmediatePropagation: () => stopped++ });
-    fire(target, 'pointerdown', ev(300, 600));
+    fire(target, 'pointerdown', ev(200, 700));
     assert.equal(stopped, 1);
     const base = ui.children.find(c => c.className.startsWith('stick'));
     assert.equal(base.className, 'stick show');
-    assert.equal(base.style.left, '300px');
-    fire(target, 'pointermove', ev(300 + R, 600));
+    assert.equal(base.style.left, '200px');
+    fire(target, 'pointermove', ev(200 + R, 700));
     assert.equal(w.jet, true);
-    fire(target, 'pointerup', ev(300 + R, 600));
+    fire(target, 'pointerup', ev(200 + R, 700));
     assert.equal(base.className, 'stick');
-    fire(target, 'pointerdown', ev(900, 600));
+    fire(target, 'pointerdown', ev(900, 700));
     assert.equal(stopped, 3, 'a finger on the right is left to the gestures');
     target.setPointerCapture = () => { throw Error('NotFoundError'); };
-    assert.throws(() => fire(target, 'pointerdown', ev(300, 600)));
+    assert.throws(() => fire(target, 'pointerdown', ev(200, 700)));
     assert.equal(base.className, 'stick show', 'a refused capture still shows and starts the stick');
-    fire(target, 'pointerup', ev(300, 600));
+    fire(target, 'pointerup', ev(200, 700));
     assert.equal(base.className, 'stick');
     unwire();
   },

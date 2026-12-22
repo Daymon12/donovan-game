@@ -128,6 +128,25 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
     armed: () => s.flight.state === 'flying' && weaponsOf(game.save).includes('turret') }); // (S295, S302)
 }
 
+function makeSiteCamera(scene, s, options) {
+  let follow = null, lx = s.player.position.x, lz = s.player.position.z;
+  const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
+  const tps = () => (!follow || s.aboard || s.topDown?.() ? 0 : Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 220)));
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * tps());
+  const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : s.topDown?.() ? 0.18 : tuning.beta + 0.25 * tps());
+  const yaw = () => {
+    const px = s.player.position.x, pz = s.player.position.z, moved = Math.hypot(px - lx, pz - lz) > 0.4;
+    lx = px; lz = pz;
+    if (tps() <= 0.35) return { alpha: tuning.alpha, rate: 0.004, cap: 0.006 };
+    const cur = follow.camera.alpha, behind = -Math.PI / 2 - s.player.rotation.y;
+    const da = Math.abs(Math.atan2(Math.sin(behind - cur), Math.cos(behind - cur)));
+    if (!moved || da < 0.25 || da > 2.2) return { alpha: cur, rate: 0.0014, cap: 0.0014 }; // (GTA style: steady when idle or walking toward screen)
+    return { alpha: behind, rate: 0.0014, cap: 0.0014 };
+  };
+  const ahead = () => { const t = tps(), ry = s.player.rotation.y; return t ? { x: Math.sin(ry) * 45 * t, z: Math.cos(ry) * 45 * t } : { x: 0, z: 0 }; };
+  return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead, frame: () => heldPoint(s) }));
+}
+
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
@@ -145,12 +164,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
   // (aboard, the camera rises with the ship as it flies up, S176; on foot or driving, with him: up a hill or on his jetpack, he
   // stays in the middle, owner 2026-12-14)
-  let follow = null;
-  const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
-  const chestLift = () => (!follow ? 0 : 32 * Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 200)));
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + chestLift());
-  const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : s.topDown?.() ? 0.18 : tuning.beta);
-  follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, frame: () => heldPoint(s) }); // (S475)
+  const follow = makeSiteCamera(scene, s, options); // (S475)
   if (ui && options.origin && game.travel) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
