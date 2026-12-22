@@ -43,7 +43,9 @@ run({
     looseOf(station).push({ item: 'log', count: 1, single: true, x: 5, z: 6 });
     const i = looseOf(station).length - 1;
     assert.ok(capsulizeLoose(save, station, i));
-    assert.equal(capsulizeLoose(save, station, i), false, 'a capsule is not capsulized again');
+    assert.ok(capsulizeLoose(save, station, i), 'a capsule can hold another capsule');
+    assert.deepEqual(breakCapsule(save, station, i), { kind: 'item' });
+    assert.ok(isCapsule(looseOf(station)[i]), 'opening outer capsule reveals inner capsule');
     assert.deepEqual(breakCapsule(save, station, i), { kind: 'item' });
     assert.deepEqual(looseOf(station)[i], { item: 'log', count: 1, single: true, x: 5, z: 6 });
     const s = save.ship.slots.findIndex(x => x && !x.who), crate = structuredClone(save.ship.slots[s]);

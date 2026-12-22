@@ -8,7 +8,7 @@
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
 #   - Rules that must stay true get a guardrail below (a test or gate rule). Guardrails stay here; SPEC.md states them plainly.
-#   - Next ids: S711, Q12, G35 (ids are never reused).
+#   - Next ids: S712, Q12, G35 (ids are never reused).
 #   - A list item that starts with "word:" must be quoted. One line per value.
 #
 # Shapes: ideas: id, said, date, area, kind, status, [shaped: want, questions], [agreed: seen_when], [planned: step], [dropped: why].
@@ -379,13 +379,13 @@ ideas:
     kind: rule
     status: raw
 
-  - id: S710
-    said: "i want this ui. tap the right button the way you are pointing it will do it. move around it becomes the joystick like it currently does. so tap or tap then hold. the buttons on the side work as favorites. the two top ones our favorites for the main button. the bottom one is the jetpack or the tool so its like a button always its not interchangable. explain what i mean and create the mockup to showcase what it will look like on our game"
+  - id: S711
+    said: "the fence it should have a shadow fence to show where you are pointing. It currently doesnt. start a new thread to work on that"
     date: 2026-12-20
     area: player
-    kind: change
+    kind: feature
     status: raw
-    note: "Picture: mockups/controls-reference.png (another game's controls: a big round button at the bottom right with two ring pieces round its top and a small round button at its lower left; a round thumbstick at the bottom left). Asked for an explanation and a mockup first, not to build it yet. Mockup on our game: mockups/controls-mockup.png"
+    note: "Being built in a session of its own, on the branch fence-shadow"
 
   # ===== ITEMS =====
 

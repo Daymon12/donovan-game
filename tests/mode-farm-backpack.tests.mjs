@@ -4,6 +4,7 @@
 import { run, assert, RULES, visit, touch, chop, edgeTree, logs, steps } from './helpers/farm-world.mjs';
 
 const { backpackOf } = await import('../src/core/backpack.js');
+const { toolOf } = await import('../src/kit/controls/areas.js');
 const { looseOf } = await import('../src/core/home.js');
 const { choppedOf } = await import('../src/core/storage.js');
 const rings = scene => scene.nodes.filter(n => n.kind === 'backpack-ring');
@@ -53,14 +54,15 @@ run({
     assert.equal(rings(scene).length, RULES.backpackRings, 'with empty hands it opens');
     assert.equal(s.player.position.y, 0, 'no jetpack');
   },
-  'a ring with a capsule shows it; a tap shakes it and it stays; another tap on him shuts the rings (S236, S479)': () => {
+  'a ring with a capsule shows it; a tap lifts it and cancel puts it back; another tap on him shuts the rings (S236, S479)': () => {
     const world = visit(), { s, scene } = world;
     backpackOf(s.save)[0] = { item: 'capsule', count: 1, single: true, holds: { kind: 'item', item: 'log', count: 1 } };
     openPack(world);
     assert.deepEqual(rings(scene).map(r => !!r.occupied), [true, false, false, false, false]);
     touch(world, 'tap', rings(scene)[0], rings(scene)[0].position, 30);
-    assert.ok(backpackOf(s.save)[0], 'still in the backpack');
-    assert.equal(s.save.hands, null, 'never in his hands');
+    assert.ok(s.force.active && s.save.hands?.item === 'capsule', 'tap lifts capsule immediately');
+    assert.ok(s.force.cancel(), 'cancel puts it back in the backpack');
+    assert.ok(backpackOf(s.save)[0], 'back in the backpack');
     openPack(world);
     assert.equal(rings(scene).length, 0);
     steps(world.place, 2);
@@ -73,5 +75,22 @@ run({
     assert.equal(s.save.hands, null);
     const p = s.player.position;
     assert.ok(looseOf(s.station).some(c => c.item === 'log' && Math.hypot(c.x - p.x, c.z - p.z) < 40));
+  },
+  'the backpack stays open while he holds still, and closes the second he moves': () => {
+    const world = visit(), { s, scene } = world;
+    openPack(world);
+    assert.equal(rings(scene).length, RULES.backpackRings, 'open while still');
+    steps(world.place, 10);
+    assert.equal(rings(scene).length, RULES.backpackRings, 'still open while holding still');
+    s.player.position.x += 5;
+    steps(world.place, 1);
+    assert.equal(rings(scene).length, 0, 'closed the second he moved');
+  },
+  'clicking him opens his backpack and switches the UI tool to backpack': () => {
+    const world = visit(), { s, scene } = world;
+    assert.notEqual(toolOf(s.save), 'backpack', 'starts on another tool');
+    openPack(world);
+    assert.equal(rings(scene).length, RULES.backpackRings, 'backpack rings open');
+    assert.equal(toolOf(s.save), 'backpack', 'UI switches to backpack tool');
   },
 });

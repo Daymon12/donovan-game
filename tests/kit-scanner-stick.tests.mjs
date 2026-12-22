@@ -42,6 +42,25 @@ function scanning() {
   return { ...w, stick, saw, learned, known };
 }
 run({
+  'a tap looks at what is in front of him and lifts nothing: a known thing’s panel opens, an unknown one is scanned by itself to the end (S710)': () => {
+    const w = scanning(), crate = w.picked();
+    w.stick.down(1000, 700);
+    w.stick.up();
+    assert.ok(w.stick.active, 'unknown: it goes on with no finger');
+    for (let i = 0; i < 11; i++) w.stick.update(1000);
+    assert.deepEqual([w.learned, w.saw], [['crate'], [crate]]);
+    assert.ok(!w.stick.active && !w.player.pointing && !w.player.scanning, 'done, his arm comes down');
+    w.stick.down(1000, 700);
+    w.stick.up();
+    assert.deepEqual(w.saw, [crate, crate], 'known now: its panel at once');
+    assert.ok(!w.stick.active && !w.force.active);
+    w.known.clear();
+    w.stick.down(1000, 700);
+    w.stick.up();
+    w.pick(null);
+    w.stick.update(16);
+    assert.ok(!w.stick.active, 'he turned away: it stops');
+  },
   'an unknown kind is scanned, not lifted: its scan time of aim fills the ring, looking away pauses it, then the whole kind is known (S444, S453)': () => {
     const w = scanning(), crate = w.picked();
     w.stick.down(1000, 700);
@@ -92,11 +111,10 @@ run({
     w.stick.update(100); w.force.update(100); assert.equal(w.node.position.x, pushed - 195, 'off the edge, a still finger is still');
   },
 
-  'laser starts immediately; lock needs a continuous dwell and hands the same finger to Force': () => {
+  'laser starts immediately; lock is instant and hands the same finger to Force': () => {
     const w = setup(); w.stick.down(0, 0); assert.ok(w.player.scanPoint);
-    w.stick.move(90, 0); w.stick.update(500);
-    assert.equal(w.force.active, false); assert.equal(w.player.rotation.y, Math.PI / 2);
-    w.stick.update(250); assert.equal(w.force.active, true); assert.equal(w.player.scanPoint, null);
+    w.stick.move(90, 0); w.stick.update(16);
+    assert.equal(w.force.active, true); assert.equal(w.player.scanPoint, null);
     w.stick.move(200, 0); w.stick.up();
     assert.deepEqual(w.counts(), { starts: 1, moves: 1, drops: 1 });
   },
@@ -110,10 +128,9 @@ run({
     assert.equal(force.active, false, 'looked at, not lifted');
     stick.update(500); assert.equal(looked.length, 1, 'once per lock');
   },
-  'changing or losing the target resets the lock; release cancels aiming': () => {
-    const w = setup(); w.stick.down(0, 0); w.stick.update(600);
-    w.pick(null); w.stick.update(100); assert.equal(w.player.scanProgress, 0);
-    w.pick({ kind: 'crate' }); w.stick.update(600); assert.equal(w.force.active, false);
+  'losing the target clears scan progress; release cancels aiming': () => {
+    const w = setup(); w.pick(null); w.stick.down(0, 0); w.stick.update(16);
+    assert.equal(w.player.scanProgress, 0); assert.equal(w.force.active, false);
     w.stick.up(); assert.equal(w.player.pointing, false); assert.equal(w.player.scanPoint, null);
   },
   'equipping something else cancels scanning without lifting': () => {

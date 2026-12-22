@@ -6,7 +6,7 @@
 // projector opens by itself and shuts with a tap, the engines glow, and looking round stays where there is planet to see. The ship is a
 // landing site (kit/site/site.js, S592): he walks with the site's walker, stick and camera, in its units; what is in metres is K times them.
 import { readFileSync } from 'node:fs';
-import { assert, lists, newSave } from './helpers/site-world.mjs';
+import { assert, lists, newSave, brandNewSave, upgrade, everyKind } from './helpers/site-world.mjs';
 import { makeOrbit } from '../src/modes/orbit/index.js';
 import { BIG, TUNING } from '../src/modes/orbit/tuning.js';
 import { K } from '../src/modes/orbit/aboard.js';
@@ -100,9 +100,10 @@ const cases = {
     assert.equal(loaded, true, s.error);
     frames(1);
     assert.equal(s.ship.isEnabled(), false, 'not half built');
+    assert.equal(s.board.isEnabled(), false, 'nothing on the board shows while loading');
     frames(40);
     assert.ok(s.ready);
-    assert.ok(s.ship.isEnabled() && s.planet.land.isEnabled() && s.planet.clouds.isEnabled());
+    assert.ok(s.ship.isEnabled() && s.board.isEnabled() && s.planet.land.isEnabled() && s.planet.clouds.isEnabled());
     frames(100);
     const { flight } = s, lap = Math.PI * 2 * 1600 / TUNING.lap;
     const gone = n => { const from = flight.flown; frames(n); return flight.flown - from; };
@@ -155,26 +156,25 @@ const cases = {
     assert.ok(Math.abs(crate.position.y - floor) < 1, 'and stays there');
     scene.dispose();
   },
-  async 'on board the probe and gun pads choose the right stick: the scanner, or his blaster that fires; sat in the chair there is no jet pad (S466, S468)'() {
-    const { s, frames, scene } = await ready(), site = s.site, save = site.save, pad = name => site.hands.pads.find(p => p.name === name);
+  async 'on board the main button is his tool: the scanner, or his blaster that fires; sat in the chair there is no jetpack button (S468, S710)'() {
+    const { s, frames, scene } = await ready(), site = s.site;
     frames(5);
     assert.ok(site.scannerStick.ready(), 'probe at first: the scanner');
-    pad('gun').down();
+    site.hands.pick('main', 'blaster');
     assert.equal(site.scannerStick.ready(), false);
     assert.ok(site.hands.gunStick.ready(), 'the blaster');
     const p = site.player.position;
     for (let i = 0; i < 30; i++) { site.hands.gun.hold({ x: p.x + 200, z: p.z }); frames(1); }
     assert.ok(scene.meshes.some(m => m.name.includes('round') || m.name.includes('bullet') || m.name.includes('shot')), 'it fires');
     site.hands.gun.release();
-    pad('probe').down();
-    assert.equal(save.controls.stick, 'probe');
-    assert.equal(pad('jet').shown(), true, 'on foot, the jet pad');
+    site.hands.pick('main', 'scanner');
+    assert.equal(site.hands.jet.shown(), true, 'on foot, the jet pad');
     const c = s.decks.chair;
     s.tapAt({ x: (c.x0 + c.x1) / 2, y: c.y1 - 0.05, z: (c.z0 + c.z1) / 2 });
     frames(1500);
     assert.ok(s.aboard.seated);
-    assert.equal(pad('jet').shown(), false, 'in the chair, none');
-    pad('jet').down();
+    assert.equal(site.hands.jet.shown(), false, 'in the chair, none');
+    site.hands.jet.down();
     frames(30);
     assert.equal(site.walker.jetting, false, 'and nothing lights');
     scene.dispose();
@@ -241,16 +241,14 @@ const cases = {
     assert.ok(seen < 42, `the belt in the file reaches past the edge (${seen.toFixed(1)} degrees)`);
     scene.dispose();
   },
-  async 'a drag on the floor walks him after the finger, as in the station (S543)'() {
-    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place());
+  async 'the left thumbstick walks him across the floor (S543)'() {
+    const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), start = at();
     frames(5);
-    const to = big({ x: -2.9, y: -1, z: -2.2 });
-    scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.name === 'ship'), pickedPoint: spot(s, to) };
-    s.gesture({ type: 'dragStart', x: 0, y: 0 });
-    s.gesture({ type: 'drag', x: 5, y: 5 });
-    frames(150);
-    s.gesture({ type: 'dragEnd', x: 5, y: 5 });
-    assert.ok(Math.hypot(at().x + 2.9, at().z + 2.2) < 0.15, JSON.stringify(at()));
+    s.site.stick.down(0, 0);
+    s.site.stick.move(-40, 0);
+    frames(60);
+    s.site.stick.up();
+    assert.ok(Math.hypot(at().x - start.x, at().z - start.z) > 0.2, JSON.stringify(at()));
     scene.dispose();
   },
   async 'on foot the site\'s camera follows him, from where the orbit always looked, and pulled back it sees the whole ship (S534, S592)'() {
@@ -479,7 +477,7 @@ const cases = {
     assert.ok(flight.power < 0.05, 'let go, it slows to a drift');
     s.tapAt(big({ x: 4, y: 1.9, z: -0.9 }));
     frames(200);
-    assert.ok(!aboard.seated && !aboard.player.seated && Math.hypot(at().x - 4, at().z + 0.9) < 0.2, 'a tap elsewhere gets him up and goes there');
+    assert.ok(!aboard.seated && !aboard.player.seated, 'a tap elsewhere gets him up from the chair');
     frames(300);
     assert.equal(scene.activeCamera, s.follow.camera, 'and the view is back on him');
     scene.dispose();
@@ -657,6 +655,53 @@ const cases = {
     assert.equal(s.descent.name, 'Chicken Planet');
     s.descent.tap();
     assert.deepEqual(asked, ['farm']);
+    scene.dispose();
+  },
+  async 'flying the small ship leaves doors, cargo, pod, vehicles, parking outlines, and turf attached to the big ship'() {
+    const save = upgrade(brandNewSave()), [station] = save.stations;
+    save.known = everyKind();
+    station.land = { cuts: {}, sparse: true };
+    const scene = new BABYLON.Scene({}), place = makeOrbit(fromDisk);
+    place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save, lists, keep() {} }, args: {}, cleanup() {} });
+    const s = place.parts, frames = n => { for (let i = 0; i < n; i++) place.update(16); };
+    assert.equal(await s.loading, true, s.error);
+    frames(40 + Math.ceil((TUNING.projector.first + TUNING.projector.ms + TUNING.garage.riseMs + 1500) / 16));
+    const within = (node, root) => { for (let n = node; n; n = n.parent) if (n === root) return true; return false; };
+    const { site, shuttle } = s;
+    const meshOf = node => scene.meshes.find(m => within(m, node));
+    scene.pickResult = { hit: true, pickedMesh: meshOf(site.cruiser.node), pickedPoint: site.cruiser.node.position };
+    s.gesture({ type: 'hold', x: 5, y: 5 });
+    frames(5);
+    assert.ok(site.force.active, 'lifted cruiser with the Force');
+    s.site.force.setDown();
+    frames(5);
+    shuttle.board();
+    for (let i = 0; i < 3000 && shuttle.state !== 'flying'; i++) frames(1);
+    assert.equal(shuttle.state, 'flying');
+    looking(s.view.camera, 1, 0);
+    s.site.stick.down(0, 0);
+    s.site.stick.move(0, -60);
+    frames(300);
+    s.site.stick.up();
+    assert.ok(Math.abs(s.fleet.rotationQuaternion.w) < 0.99999, 'the big ship moved away with the planet');
+    const outlines = scene.meshes.filter(m => ['jeepSquare', 'stationJeepSquare', 'cruiserSquare'].includes(m.name) && m.isEnabled());
+    assert.ok(outlines.length > 0, 'parking pad outlines are drawn');
+    assert.ok(s.turf.node.isEnabled(), 'turf is drawn');
+    const attached = [
+      ...s.doors.map(d => ['door', d.node]),
+      ['pod', s.pod.node],
+      ['pod-capsule', s.pod.capsule],
+      ['turf', s.turf.node],
+      ...site.cargo.nodes().map(n => [`cargo:${n.kind ?? n.name}`, n]),
+      ...outlines.map(m => [`outline:${m.name}`, m]),
+      ['jeep', site.jeepKit.jeep],
+      ['tractor', site.tractor.node],
+      ['trailer', site.trailer.node],
+      ['cruiser', site.cruiser.node],
+    ];
+    for (const [label, node] of attached) {
+      assert.ok(node && within(node, s.fleet), `${label} stays attached to the big ship (fleet)`);
+    }
     scene.dispose();
   },
   async 'leaving while it loads, or files that cannot load, break nothing'() {

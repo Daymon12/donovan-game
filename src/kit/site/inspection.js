@@ -22,6 +22,8 @@ const radius = pad / 2 + 2;
 export function createInspection(scene, s, lists) {
   const root = modelRoot('crate-inspection', scene), { save, station } = s;
   const ghost = modelRoot('crate-placement', scene);
+  root.parent = s.root ?? null;
+  ghost.parent = s.root ?? null;
   let circles = [], opened = null, drawn = null, contents = [];
   root.setEnabled(false);
   ghost.setEnabled(false);

@@ -44,6 +44,7 @@ export function createStorages(scene, s, game) {
     shown.forEach(n => n.dispose());
     shown = list().map((storage, i) => {
       const node = makeStorage(scene);
+      node.parent = s.root ?? null;
       node.position.set(storage.x, 0, storage.z);
       node.rotation.y = storage.turn ?? 0;
       node.storage = i;

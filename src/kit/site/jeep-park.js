@@ -55,8 +55,8 @@ const LINED = 6;
 
 export function createParking({ scene, s, game, kit }) {
   const { jeep, drive } = kit, L = s.layout, save = game.save, here = s.station;
-  const grid = createGrid(scene, 'jeepSquare'), path = createPath(jeep, (x, z) => api.groundAt(x, z));
-  const stationGrid = createGrid(scene, 'stationJeepSquare');
+  const grid = createGrid(scene, 'jeepSquare', s.root ?? null), path = createPath(jeep, (x, z) => api.groundAt(x, z));
+  const stationGrid = createGrid(scene, 'stationJeepSquare', s.root ?? null);
   let phase = null, inside = false; // phase: null, 'approach' (driving to the ramp), 'in' or 'out' (on the ramp)
   let pulse = 0, pulsing = null, parking = null, parkMs = 0;
   let finish = null, holdOpen = false; // (what to do once the jeep is in the ship; whether it leaves the bay open)

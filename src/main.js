@@ -17,6 +17,30 @@ import { buildShelf, shelfSpot } from './kit/shelf.js';
 import { areaOf, setArea, opacityOf, stepOpacity } from './kit/controls/areas.js';
 import { openAreaEditor } from './kit/controls/area-editor.js';
 
+const SPLASH_FADE_MS = 650, SPLASH_MAX_MS = 8000;
+
+// Holds the black logo curtain over start-up until the first place is ready, then fades it out.
+function createSplash(doc) {
+  const el = doc.getElementById('splash');
+  if (!el) return () => {};
+  let elapsed = 0, settled = 0, fading = -1;
+  return (dtMs, ready) => {
+    if (fading >= 0) {
+      fading += dtMs;
+      if (fading >= SPLASH_FADE_MS) el.remove();
+      return;
+    }
+    elapsed += dtMs;
+    if (ready) settled++;
+    if (settled >= 2 || elapsed >= SPLASH_MAX_MS) {
+      fading = 0;
+      el.className = 'splash-fade';
+      el.style.opacity = '0';
+      el.style.pointerEvents = 'none';
+    }
+  };
+}
+
 // storage: where the save lives (the browser's own storage when not given; tests pass a fake one).
 export function start(win = window, doc = document, { storage } = {}) {
   const stage = createStage(win, doc);
@@ -53,8 +77,13 @@ export function start(win = window, doc = document, { storage } = {}) {
   addAll(places);
   stage.onBack(() => areas?.close() || travel.back() || places.back());
   win.addEventListener('resize', () => engine.resize());
+  const splash = createSplash(doc);
   places.go(FIRST);
-  engine.start(dt => places.frame(dt));
+  engine.start(dt => {
+    const scene = places.frame(dt);
+    splash(dt, places.ready);
+    return scene;
+  });
   // rebuild.exportScene() in the console saves the open place as a .glb for Blender (S375), with the asset shelf beside it.
   const extras = scene => [buildShelf(scene, shelfSpot(scene))];
   return { stage, engine, places, game, exportScene: () => exportScene(places.scene, places.current, { extras }) };

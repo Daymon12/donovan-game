@@ -9,7 +9,7 @@ import { addTouch } from '../controls/touch.js';
 import { createActions, scenePicker, addJetpack } from '../controls/actions.js';
 import { fromShip, intoShip, fromFloor, nextSkin } from '../../core/home.js';
 import { standBy } from './solids.js';
-import { dropHeld } from '../../core/backpack.js';
+import { dropHeld, pickUpCapsule } from '../../core/backpack.js';
 import { cargoWaypoints } from './ship-physics.js';
 import { stationSignals } from './touch.js';
 import { createForce, addForce } from '../controls/force.js';
@@ -142,8 +142,14 @@ function addCargoTaps({ on, game, s, go, sound, force }) {
   on('crate', { tap: toggle, doubleTap: crate, hold: lift });
   const pickUp = ({ node }) => go(toward(node.position, s.player.position, TUNING.crate.stand),
     () => heard(fromFloor(save, node.loose, here), () => sound.drum?.(true, 0.2)), node);
-  // A log is picked up with one tap (S223); a loose crate opens with a tap and is picked up with a double tap.
-  const tapLoose = target => can(target.node.item, 'store') && pickUp(target); // (an item: S268)
+  // A log is picked up with one tap (S223); a capsule goes straight into the backpack on tap (shakes if full).
+  const packTap = ({ node }) => {
+    const ok = pickUpCapsule(save, here, node.loose);
+    if (ok) { sound.drum?.(true, 0.2); game.keep(); s.cargo.refresh(); s.backpack?.refresh?.(); }
+    else s.feel.shake(node);
+    return ok;
+  };
+  const tapLoose = target => (can(target.node.item, 'pack') ? packTap(target) : can(target.node.item, 'store') && pickUp(target));
   on('loose-item', { tap: tapLoose, doubleTap: crate, hold: lift });
   const moveCrateItem = ({ node }) => go(node, () => {
     const source = save.hands ? s.inspection.put(node) : s.inspection.take(node);
@@ -173,7 +179,8 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const force = createForce({ player: s.player, walker, find, pickFloor: (x, y) => floorPoint(scene, x, y),
     rules: stationLifting({ game, s, scene }), tuning: TUNING.force, // (no Force gauge: it never runs out now, S476)
     level: () => forceLevelOf(save), // (S264)
-    confirm: () => !!s.hologram && !s.dropOnRelease, // (set down only with the hologram's check, S477)
+    confirm: () => !!s.hologram && s.dropOnRelease === false, // (instant drop on release everywhere; no checkmarks)
+    root: s.root,
     choices: ui ? createChoices({ ui, scene, canvas, target: s.player }) : null });
   s.force = force;
   const route = (kind, action) => target => {
@@ -199,7 +206,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const { floorTap, putLeaderDown } = addCarryTaps({ on, save, s, walker, done, walk });
   // A long press on the ship lifts it (S122): id is its place in the layout, node what floats.
   const lifting = (id, node) => ({ gesture }) => force.begin({ kind: 'building', id, node }, gesture);
-  on('ground', { tap: target => s.groundTap?.(target) || floorTap(target.point) }); // (a place's own first)
+  on('ground', { tap: target => s.groundTap?.(target) }); // (only left thumbstick or clicking vehicles moves him)
   on('ship', {
     // Tap the ship and it all happens (S145): the jeep drives in, the cargo loads, he takes his seat and it lifts off a little;
     // aboard, a tap climbs out. The back of the ship is the door: it loads or unloads without a seat (S144).
@@ -224,7 +231,12 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   on('parking-pad', { tap: ({ node }) => s.parkingPads.tap(node), hold: ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture) });
   // A tap on him (S364): with something in his hands he sets it down; with nothing, it opens or shuts his backpack (S236, once a long
   // press), unless he is aboard, driving or climbing.
-  const handsOrPack = () => putLeaderDown() || (!s.aboard && !s.jeepKit.driving && !ridden(s) && !walker.climbing && s.backpack.toggle());
+  const togglePack = () => {
+    const ok = s.backpack.toggle();
+    if (s.backpack.open) s.hands?.pick?.('main', 'backpack');
+    return ok;
+  };
+  const handsOrPack = () => putLeaderDown() || (!s.aboard && !s.jeepKit.driving && !ridden(s) && !walker.climbing && togglePack());
   on('person', { tap: ({ point }) => handsOrPack() || walk(point) });
   on('cockpit', {
     tap: () => {
@@ -240,10 +252,12 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   for (const add of [addJeepTaps, addTractorTaps, addCruiserTaps]) add({ s, walker, on, force });
   s.chop = addChopping({ scene, s, game, walker, on, trees: s.trees, rocks: s.rocks });
   addBuildingTaps({ s, on, go, force });
-  addForce(addJetpack(actions, flyingPilot(s), { canFly: () => !s.aboard && !s.jeepKit.driving && !ridden(s) }), force);
+  const inRide = () => !!(s.aboard || s.jeepKit.driving || ridden(s)), pilot = flyingPilot(s), pilotGo = pilot.goTo;
+  pilot.goTo = pt => inRide() && pilotGo(pt);
+  addForce(addJetpack(actions, pilot, { canFly: () => false }), force); // (ground drag steers vehicles/ship only, never walks him)
   // A long press on a ring lifts its capsule with the Force.
   const liftRing = ({ node, gesture }) => node.occupied && force.begin({ kind: node.kind, node }, gesture);
-  on('backpack-ring', { tap: ({ node }) => s.backpack.tap(node), hold: liftRing });
+  on('backpack-ring', { tap: target => (target.node.occupied ? liftRing(target) : s.backpack.tap(target.node)), hold: liftRing, dragStart: liftRing });
   const handle = actions.handle;
   actions.handle = gesture => {
     if (s.flight.approaching || s.departure?.active) return null;

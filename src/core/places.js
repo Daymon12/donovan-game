@@ -79,6 +79,9 @@ export function createPlaces({ engine, stage, game = null }) {
     get depth() {
       return history.length;
     },
+    get ready() {
+      return current ? (current.place.ready ?? true) : false;
+    },
   };
   return manager;
 }

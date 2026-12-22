@@ -52,7 +52,7 @@ export function addForce(actions, force) {
 // confirm(): true when a thing is set down only by setDown() (the hologram panel's check, S477): letting go of it, or of the
 // thumbstick, keeps it floating where it is, and a tap on a place moves it there without setting it down.
 export function createForce({ player, walker, find, pickFloor, rules, choices = null, bar = null, tuning = TUNING, level = () => 1,
-  confirm = () => false }) {
+  confirm = () => false, root = null }) {
   let state = null, power = FULL;
   const over = how => {
     choices?.hide();
@@ -113,7 +113,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       player.forceTarget = node;
       player.forceSource = source.node; // (what was grabbed: the hologram panel showing it closes when it is dropped)
       walker.stop();
-      node.parent = null; // (it floats on its own, no longer carried)
+      node.parent = root; // (it floats on its own, no longer carried)
       node.position.set(from.x, 0, from.z);
       node.scaling.setAll(lifted.scale ?? tuning.scale ?? TUNING.scale);
       showChoices();
@@ -191,6 +191,9 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     cancel() {
       return !!state && settle();
     },
+    discard() {
+      return !!state && discard();
+    },
     // The thumbstick let go: a thing it pushed is put down where it floats; one it never pushed stays floating.
     drop() {
       if (state) state.remote = null;
@@ -208,10 +211,9 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
         state.at = { x: state.at.x + state.push.x * step, z: state.at.z + state.push.z * step };
         Object.assign(state, { pushed: true, moved: true });
       }
-      const { at } = state; // (after the push, so this frame's push shows this frame)
-      if (state.remote) Object.assign(node.position, { x: at.x, z: at.z }); // (a remote grip: no catch-up)
-      node.position.x += (at.x - node.position.x) * k;
-      node.position.z += (at.z - node.position.z) * k;
+      const { at } = state; // (after the push, so this frame's push shows this frame: 1:1 on x/z for all moves)
+      node.position.x = at.x;
+      node.position.z = at.z;
       node.position.y += ((tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;
       player.rotation.y = Math.atan2(node.position.x - player.position.x, node.position.z - player.position.z);
       rules.hover?.({ x: node.position.x, z: node.position.z }, dtMs);

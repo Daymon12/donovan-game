@@ -46,6 +46,7 @@ export function createPlaced(scene, s, game, kinds = {}) {
     shown.forEach(n => n.dispose());
     shown = mine().map(entry => {
       const node = makeFarmBuilding(entry.kind, scene);
+      node.parent = s.root ?? null;
       node.position.set(entry.x, 0, entry.z);
       node.rotation.y = entry.turn ?? 0;
       node.entry = entry;

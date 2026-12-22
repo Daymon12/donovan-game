@@ -59,10 +59,11 @@ run({
   'a hay seed bag dragged with the Force over dirt plants each square it passes; over the grass nothing is planted (S313)': () => {
     const world = withBarn(), { s } = world;
     touch(world, 'tap', node(s, 'barn'));
-    carry(world, s.seedSpots.spots()[0], [{ x: 30, z: -200 }, { x: 150, z: -200 }, { x: s.plan.cleared.right - 60, z: -200 }, { x: 150, z: -320 }]);
+    const grassX = s.plan.cleared.right + 120;
+    carry(world, s.seedSpots.spots()[0], [{ x: 30, z: -200 }, { x: 150, z: -200 }, { x: grassX, z: -200 }, { x: 150, z: -320 }]);
     const planted = Object.keys(cropsOf(s.station));
     assert.ok(planted.includes(square(s, 30, -200)) && planted.includes(square(s, 150, -200)), `planted: ${planted}`);
-    assert.ok(!planted.includes(square(s, s.plan.cleared.right - 60, -200)), 'not on the grass');
+    assert.ok(!planted.includes(square(s, grassX, -200)), 'not on the grass');
     assert.ok(planted.every(k => Object.values(cropsOf(s.station)).every(c => c.kind === 'chicken-hay')));
     assert.ok(looseOf(s.station).some(c => c.item === 'seed-bag'), 'let go, the bag lies on the ground');
     assert.ok(s.farmyard.fields.nodes().some(n => n.kind === 'crop'), 'the hay shows');

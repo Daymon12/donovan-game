@@ -7,8 +7,8 @@
 
 const atOrigin = node => !node || (!node.position || (node.position.x === 0 && node.position.y === 0 && node.position.z === 0));
 // Every node above it is a still root at the origin (a model root), so its position is where it stands.
-function standsFree(node) {
-  for (let up = node.parent; up; up = up.parent) if (!atOrigin(up)) return false;
+function standsFree(node, root = null) {
+  for (let up = node.parent; up && up !== root; up = up.parent) if (!atOrigin(up)) return false;
   return true;
 }
 
@@ -27,7 +27,7 @@ export function createStanding(s) {
       if (!heightAt) return;
       for (const source of this.sources) {
         for (const node of source() ?? []) {
-          if (!node?.position || lifted.has(node) || !standsFree(node)) continue;
+          if (!node?.position || lifted.has(node) || !standsFree(node, s.root)) continue;
           const h = heightAt(node.position.x, node.position.z);
           if (!h) continue;
           node.position.y += h;

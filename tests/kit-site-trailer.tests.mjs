@@ -291,11 +291,11 @@ run({
     const pads = Object.keys(destinations).map(id => byKind('parking-pad').find(pad => pad.parkingId === id));
     for (const pad of pads) {
       gesture('hold', pad);
-      assert.ok(s.force.active && emblem('rotate') && emblem('confirm'));
+      assert.ok(s.force.active && emblem('rotate'));
       fire(emblem('rotate'), 'click');
       const { x, z } = destinations[pad.parkingId];
       moveTo(pad, x, z);
-      fire(emblem('confirm'), 'click');
+      s.force.setDown();
       step(place, 3);
       assert.equal(s.force.active, false);
       const at = s.layout.parkingSpot(pad.parkingId);

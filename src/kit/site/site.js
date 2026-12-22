@@ -26,6 +26,8 @@ import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
 import { createHologram } from '../controls/hologram.js';
+import { createCapsuleUi } from '../controls/capsule-ui.js';
+import { isCapsule } from '../../core/capsule.js';
 import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
@@ -68,7 +70,7 @@ import { createShipTurret } from '../ship-turret.js';
 import { weaponsOf } from '../../core/docks.js';
 import { TUNING } from './tuning.js';
 
-function buildGround(scene, game, { ground, site, docked = true, start = TUNING.start }) {
+function buildGround(scene, game, { ground, site, docked = true, start = TUNING.start, root = null }) {
   const { lists, save } = game, station = homeOf(save);
   let ship = null; // (built below: the layout asks how long it is)
   const layout = createLayout(station, () => save.ship.slots.length, () => ship?.size ?? { w: 286, h: 2 * BAY.d * TUNING.ship.cell / 40 },
@@ -77,16 +79,18 @@ function buildGround(scene, game, { ground, site, docked = true, start = TUNING.
   // The small blue ship (S607); a ship the player built keeps its own parts.
   ship = usable(save.shipParts || []) ? buildShip(scene, save.shipParts, { cell: TUNING.ship.cell })
     : buildBlueShip(scene, { cell: TUNING.ship.cell });
+  ship.parent = root;
   ship.position.y = TUNING.ship.y;
   if (!docked) ship.setEnabled(false);
   // A saved spot the ship no longer fits (it grew, S137): it goes back to its own place rather than half out of the room.
   if (station.layout?.ship && !layout.fits('ship', layout.get('ship'))) delete station.layout.ship;
   layout.apply('ship', ship);
   const player = makePerson(scene, { jacket: jacketColor(lists, save) });
+  player.parent = root;
   player.position.set(start.x, 0, start.z);
   ship.bay.set(true, true); // (the bin starts open: a new player sees the circles)
-  const cargo = createCargo(scene, { lists, save, station, player, layout, binOpen: () => ship.bay.open });
-  return { station, layout, ship, player, cargo, save, feel: createFeel(), aboard: false };
+  const cargo = createCargo(scene, { lists, save, station, player, layout, binOpen: () => ship.bay.open, parent: root });
+  return { station, layout, ship, player, cargo, save, feel: createFeel(), aboard: false, root };
 }
 
 function addParts(scene, game, s, walker, { hensHop, placed }) {
@@ -127,7 +131,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
-  const s = buildGround(scene, game, { ground, site, docked: options.docked !== false, start: options.start });
+  const s = buildGround(scene, game, { ground, site, docked: options.docked !== false, start: options.start, root: options.root ?? null });
   Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null });
   s.vehicleRoom = options.vehicleRoom ?? null;
   const small = s.ship.parts.length === 0 && options.docked !== false; // (the small blue ship stands here)
@@ -143,7 +147,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // stays in the middle, owner 2026-12-14)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y);
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
-  const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : tuning.beta);
+  const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : s.topDown?.() ? 0.18 : tuning.beta);
   const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, frame: () => heldPoint(s) }); // (S475)
   if (ui && options.origin && game.travel) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
@@ -162,16 +166,23 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
   if (s.hologram) wireHologram(s, game);
+  s.capsuleUi = ui ? createCapsuleUi({ ui, onCancel: () => s.force?.cancel?.(), onDeleteCapsule: () => s.force?.discard?.(),
+    onDropItem: taken => dropFromCapsule(s, game, taken),
+    onChange: () => { game.keep(); s.backpack?.refresh?.(); s.cargo?.refresh?.(); } }) : null;
+  if (s.capsuleUi) cleanup?.(() => s.capsuleUi.close());
   s.scannerStick = createSiteScanner(scene, s, s.forceStick, () => game.keep());
   const probing = s.scannerStick.ready; // (the right thumbstick scans only in probe mode, S466; what the Force holds it still moves)
   s.scannerStick.ready = () => (s.force.active || toolOf(game.save) === 'scanner') && probing();
-  s.hands = createHands(scene, s, game, { canvas, ui, follow }); // (the jetpack, probe and gun pads, the zoom bar: S465-S468)
+  s.hands = createHands(scene, s, game, { canvas, ui, follow }); // (the round controls and the zoom bar: S465, S710)
   cleanup?.(() => s.hands.dispose());
   s.capsules = createCapsules(s, game); // (S441, S447)
   // At the jeep's wheel in gun mode, the same corner aims and fires the UTV's turret (S388, S602; the arrow keys on a PC).
-  const jk = s.jeepKit, gunMode = () => toolOf(game.save) !== 'scanner'; // (whatever else his pad holds: digging is for on foot)
+  const jk = s.jeepKit, gunMode = () => toolOf(game.save) !== 'scanner'; // (whatever else is in his hand: digging is for on foot)
   s.gunStick = createGunStick(jk.gun, { view: () => cameraAxes(scene.activeCamera), ready: () => jk.canAim && gunMode(),
-    from: () => jk.jeep.position });
+    from: () => jk.jeep.position, facing: () => {
+      const way = jk.jeep.rotation.y + jk.jeep.turret.rotation.y;
+      return { x: Math.sin(way), z: Math.cos(way) };
+    } });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
   const first = options.firstGesture ?? (() => false);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => first(g) || actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
@@ -193,9 +204,10 @@ export function updateSite(s, follow, dtMs) {
   s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);
-  // Whatever the Force holds has the panel open, with its rotate and check buttons (S477): a long press opens it too.
-  const held = s.player.forceSource ?? s.player.forceTarget;
-  if (s.force?.active && s.hologram && !s.hologram.holding && held) lookAt(s, held);
+  // Whatever the Force holds has the panel open; capsules open the capsule contents grid UI instead of the hologram box.
+  const held = s.player.forceSource ?? s.player.forceTarget, capHeld = s.force?.active && isCapsule(s.save?.hands);
+  if (capHeld && s.capsuleUi) { s.hologram?.close?.(); s.capsuleUi.open(s.save.hands); }
+  else { s.capsuleUi?.close?.(); if (s.force?.active && s.hologram && !s.hologram.holding && held) lookAt(s, held); }
   s.hologram?.update(dtMs);
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
@@ -226,15 +238,13 @@ export function updateSite(s, follow, dtMs) {
   s.departure?.update(dtMs);
 }
 
-// The thumbsticks on the screen (S382, S383, S386) and their keys; each rests in its box when shown (S481).
+// The thumbsticks on the screen (S382, S383, S386) and their keys; the left walking stick sits inside the left wheel.
 function attachSticks(canvas, ui, s, game, cleanup) {
-  const area = name => () => areaOf(game.save, name); // (where the player put them, behind the controls door, S386)
-  const rest = name => () => opacityOf(game.save, name); // (shown resting in their box, or hidden till used, S481)
-  const sticks = [attachStick(canvas, ui, s.stick, STICK, { area: area('left'), rest: rest('left') }),
-    attachStick(canvas, ui, s.scannerStick, RIGHT, { area: area('right'), rest: rest('right') }),
-    attachStick(canvas, ui, s.gunStick, RIGHT, { area: area('right'), rest: rest('right') })];
-  sticks.forEach(off => cleanup(off));
-  s.restSticks = () => sticks.forEach(off => off.refresh());
+  s.hands.wire(
+    () => [s.hands.brushStick, s.gunStick, s.hands.blasterStick, s.hands.gunStick].find(stick => stick.ready()) ?? null,
+    () => s.stick,
+  );
+  s.restSticks = () => {};
   cleanup(attachKeys(globalThis.window, s.stick));
   cleanup(attachKeys(globalThis.window, s.scannerStick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
   cleanup(attachKeys(globalThis.window, s.gunStick, RIGHT, { keys: ARROWS, boost: null }));
@@ -247,7 +257,47 @@ const heldPoint = s => (s.force?.active ? s.player.forceTarget?.position ?? null
 // it down.
 function wireHologram(s, game) {
   s.hologram.boxes = () => ({ small: areaOf(game.save, 'holoSmall'), big: areaOf(game.save, 'holo') });
-  s.hologram.held = { left: () => s.force.rotate(-1), right: () => s.force.rotate(1), check: () => s.force.setDown() };
+  s.hologram.held = { left: () => s.force.rotate(-1), right: () => s.force.rotate(1), check: () => s.force.setDown(),
+    cancel: () => s.force.cancel(), needsCheck: () => s.dropOnRelease === false };
+}
+
+function findDropSpot(s, p, ry) {
+  const loose = looseOf(s.station), wantGround = !!s.ground;
+  const free = (x, z, requireGround) => {
+    const pt = { x, z };
+    if (s.hasFloor?.(pt) === false || s.blockers?.blocked?.(x, z)) return false;
+    if (requireGround && s.ground?.colourAt?.(pt) == null) return false;
+    return loose.every(l => Math.hypot((l.x ?? 0) - x, (l.z ?? 0) - z) >= 28);
+  };
+  for (const requireGround of wantGround ? [true, false] : [false]) {
+    const fx = Math.round(p.x + Math.sin(ry) * 48), fz = Math.round(p.z + Math.cos(ry) * 48);
+    if (free(fx, fz, requireGround)) return { x: fx, z: fz };
+    for (let r = 48; r <= 720; r += 48) {
+      for (let i = 0; i < 16; i++) {
+        const a = ry + (i / 16) * Math.PI * 2, x = Math.round(p.x + Math.sin(a) * r), z = Math.round(p.z + Math.cos(a) * r);
+        if (free(x, z, requireGround)) return { x, z };
+      }
+    }
+  }
+  return { x: Math.round(p.x + Math.sin(ry) * 48), z: Math.round(p.z + Math.cos(ry) * 48) };
+}
+
+function dropFromCapsule(s, game, taken) {
+  const { save } = game, at = findDropSpot(s, s.player.position, s.player.rotation.y), ry = s.player.rotation.y;
+  if (taken.bucket === 'vehicles') {
+    const k = taken.kind, was = taken.data ?? {}, turn = was.turn ?? ry;
+    s.station[k] = k === 'jeep' ? { at: 'floor', x: at.x, z: at.z, turn } : { ...was, at: { x: at.x, z: at.z, turn } };
+    if (k === 'jeep') (save.ship ??= {}).jeep = { at: 'floor', x: at.x, z: at.z, turn };
+    s.jeepKit?.park?.restore?.(); s.trailer?.refresh?.();
+  } else if (taken.bucket === 'hens' && taken.data?.who != null) {
+    const hen = save.chickens?.find(c => c.id === taken.data.who);
+    if (hen) Object.assign(hen, { at: 'station', roam: { station: s.station.id, x: at.x, z: at.z } });
+  } else if (taken.bucket === 'loose') {
+    looseOf(s.station).push({ ...taken.data, count: 1, x: at.x, z: at.z });
+  } else if (taken.bucket === 'buildings') {
+    looseOf(s.station).push({ item: taken.kind, count: 1, single: true, x: at.x, z: at.z });
+  }
+  game.sound?.drum?.(true, 0.2);
 }
 
 // What the hologram panel says about a chicken node (one in the pen, walking with him, on the jeep's gun), or null.

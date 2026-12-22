@@ -28,14 +28,14 @@
 // A chicken (S321-S324): grow: hatched a chick, it grows up; school: let go on the school with the Force (S418) it studies and
 // comes out schooled, and only then leaves its pen for the fenced ground; job: schooled, the barn gives it a job (military or farmer) and its hat.
 export const GROUPS = Object.freeze({
-  building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage']) }),
-  vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'parks', 'slides', 'boosts']) }),
+  building: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'dirt', 'damage', 'capsulize']) }),
+  vehicle: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'parks', 'slides', 'boosts', 'capsulize']) }),
   'ship-weapon': Object.freeze({ parent: null, can: Object.freeze(['shoots']) }),
-  item: Object.freeze({ parent: null, can: Object.freeze(['store']) }),
+  item: Object.freeze({ parent: null, can: Object.freeze(['store', 'capsulize']) }),
   enemy: Object.freeze({ parent: null, can: Object.freeze(['weapons']) }),
-  capsule: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'pack', 'opens']) }),
+  capsule: Object.freeze({ parent: null, can: Object.freeze(['lift', 'rotate', 'pack', 'opens', 'capsulize']) }),
   crop: Object.freeze({ parent: null, can: Object.freeze(['plant', 'water', 'grow', 'cut']) }),
-  chicken: Object.freeze({ parent: null, can: Object.freeze(['grow', 'school', 'job']) }),
+  chicken: Object.freeze({ parent: null, can: Object.freeze(['grow', 'school', 'job', 'capsulize']) }),
   zombie: Object.freeze({ parent: 'enemy', can: Object.freeze(['hp', 'flash', 'burst', 'emerge', 'chase', 'keep']) }),
 });
 

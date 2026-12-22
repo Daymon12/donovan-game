@@ -145,8 +145,10 @@ export function createForceStick(force, { view, tuning = RIGHT, now = () => perf
 
 // The right stick in the jeep (S388): gun is kit/jeep-gun.js. ready(): he may fire it (at the wheel, S602). from(): where the jeep
 // is. Past the dead spot, the gun aims that way (a point ahead of the jeep, kept there as it moves) and fires; letting go releases it.
-export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) {
-  let origin = null, dir = null;
+// facing(): which way it works the moment it is pressed, { x, z } (S710): the way he faces, until the finger moves. Let go, the gun is told
+// whether that was only a tap (a short press that did not slide).
+export function createGunStick(gun, { view, ready, from, tuning = RIGHT, facing = null, now = () => performance.now() } = {}) {
+  let origin = null, dir = null, since = 0, slid = 0;
   const aim = () => {
     const p = from();
     gun.hold({ x: p.x + dir.x * tuning.ahead, z: p.z + dir.z * tuning.ahead });
@@ -154,12 +156,13 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) 
   return {
     ready: () => ready(),
     down(x, y) {
-      origin = { x, y };
-      dir = null;
+      [origin, since, slid, dir] = [{ x, y }, now(), 0, facing?.() ?? null];
+      if (dir) aim();
     },
     move(x, y) {
       if (!origin) return { x: 0, y: 0 };
       const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
+      slid = Math.max(slid, d);
       if (d >= tuning.dead) {
         const { forward, right } = view();
         dir = { x: (right.x * sx - forward.x * sy) / d, z: (right.z * sx - forward.z * sy) / d };
@@ -174,7 +177,7 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) 
     up() {
       if (!origin) return;
       origin = dir = null;
-      gun.release();
+      gun.release(slid < tuning.slop && now() - since <= tuning.tap);
     },
     get active() {
       return !!origin;
@@ -186,17 +189,22 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT } = {}) 
 // under it in the ui layer. area(): where it answers now (the player's, from the save, S386). Returns a function that unwires it.
 // rest(): how see-through it is when no finger is on it (S481): 0 hidden, as before; above 0 it rests in the middle of its box at
 // that opacity (when it can be used: stick.ready()). The cleanup it gives has refresh(), to call each frame.
-export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box, rest = () => 0 } = {}) {
-  const knob = el('div', { class: 'stick-knob' }), base = el('div', { class: 'stick' }, knob);
+// look: a class of its own ('walk': the big round one with arrows, S710), which stays where it rests while a finger is on it.
+export function attachStick(target, ui, stick, tuning = TUNING, { area = () => tuning.box, rest = () => 0, look = '' } = {}) {
+  const knob = el('div', { class: 'stick-knob' }), plain = `stick ${look}`.trim(), base = el('div', { class: plain }, knob);
+  const stays = () => !!look && rest() > 0;
   ui.append(base);
   let id = null;
   const resting = () => {
     if (id !== null) return;
     const k = rest(), b = area(), W = target.clientWidth, H = target.clientHeight;
-    if (!(k > 0) || !stick.ready()) { base.className = 'stick'; return; }
-    Object.assign(base.style, { left: `${W * (b.l + b.r) / 2}px`, top: `${H * (b.t + b.b) / 2}px`, opacity: String(k) });
+    if (!(k > 0) || !stick.ready()) { base.className = plain; return; }
+    const size = look ? Math.max(0.62, Math.min(1, H / 820)) : 1, half = look ? 98 * size : 0; // (whole on the screen)
+    const within = (v, most) => Math.max(half, Math.min(most - half, v));
+    Object.assign(base.style, { left: `${within(W * (b.l + b.r) / 2, W)}px`, top: `${within(H * (b.t + b.b) / 2, H)}px`, opacity: String(k) });
+    if (look) base.style.transform = `translate(-50%, -50%) scale(${size})`;
     knob.style.transform = 'translate(-50%, -50%)';
-    base.className = 'stick show rest';
+    base.className = `${plain} show rest`;
   };
   const at = e => {
     const r = target.getBoundingClientRect();
@@ -210,9 +218,9 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
       e.stopImmediatePropagation();
       id = e.pointerId;
       stick.down(x, y);
-      Object.assign(base.style, { left: `${x}px`, top: `${y}px`, opacity: '1' });
+      Object.assign(base.style, stays() ? { opacity: '1' } : { left: `${x}px`, top: `${y}px`, opacity: '1' });
       knob.style.transform = 'translate(-50%, -50%)';
-      base.className = 'stick show';
+      base.className = `${plain} show`;
       target.setPointerCapture?.(id); // (last: it refuses a finger the browser no longer knows, and nothing may hang on that)
     },
     pointermove: e => {
@@ -224,7 +232,7 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
       if (!mine(e)) return;
       id = null;
       stick.up();
-      base.className = 'stick';
+      base.className = plain;
       resting();
     },
   };
@@ -241,6 +249,152 @@ export function attachStick(target, ui, stick, tuning = TUNING, { area = () => t
 
 const KEYS = { KeyW: [0, -1], KeyA: [-1, 0], KeyS: [0, 1], KeyD: [1, 0] };
 export const ARROWS = Object.freeze({ ArrowUp: [0, -1], ArrowLeft: [-1, 0], ArrowDown: [0, 1], ArrowRight: [1, 0] });
+
+export function createUndoStick(history, { ready = () => true, tuning = RIGHT } = {}) {
+  let origin = null, triggered = null;
+  const threshold = tuning.radius * 0.5;
+  return {
+    ready,
+    down(x, y) { origin = { x, y }; triggered = null; },
+    move(x, y) {
+      if (!origin) return { x: 0, y: 0 };
+      const dx = x - origin.x, dy = y - origin.y, d = Math.hypot(dx, dy), k = Math.min(1, tuning.radius / (d || 1));
+      if (Math.abs(dx) < tuning.dead * 2) triggered = null;
+      else if (!triggered && dx <= -threshold) { triggered = 'undo'; history?.undo?.(); }
+      else if (!triggered && dx >= threshold) { triggered = 'redo'; history?.redo?.(); }
+      return { x: dx * k, y: dy * k };
+    },
+    update() {},
+    up() {
+      if (!origin) return;
+      if (!triggered) history?.undo?.();
+      origin = null;
+      triggered = null;
+    },
+    get active() { return !!origin; },
+  };
+}
+
+// Selects a backpack ring by pushing in its direction and waiting holdMs (1s), then grabs its capsule with the Force
+// so keeping the thumb down moves it around and letting go puts it down.
+export function createBackpackStick({ ready = () => true, rings = () => [], center = () => ({ x: 0, z: 0 }),
+  view, force, anchor = () => null, onFocus = () => {}, onSelectEmpty = () => {}, onTap = () => {}, tuning = RIGHT, holdMs = 0 } = {}) {
+  let origin = null, cursor = null, push = [0, 0], target = null, held = 0, grabbed = false, remote = false, handed = null, slid = false;
+  const pickRing = (sx, sy) => {
+    const d = Math.hypot(sx, sy);
+    if (d < tuning.dead) return null;
+    const { forward, right } = view(), p = center();
+    const wx = (right.x * sx - forward.x * sy) / d, wz = (right.z * sx - forward.z * sy) / d;
+    let best = null, bestDot = 0.25;
+    for (const r of rings()) {
+      const rx = r.position.x - p.x, rz = r.position.z - p.z, rl = Math.hypot(rx, rz) || 1;
+      const dot = (rx * wx + rz * wz) / rl;
+      if (dot > bestDot) { bestDot = dot; best = r; }
+    }
+    return best;
+  };
+  return {
+    ready,
+    down(x, y) { origin = cursor = { x, y }; push = [0, 0]; target = null; held = 0; grabbed = false; remote = false; handed = null; slid = false; },
+    move(x, y) {
+      if (!origin) return { x: 0, y: 0 };
+      cursor = { x, y };
+      if (handed) return handed.move(x, y);
+      if (grabbed && remote) {
+        force?.reachMove?.(x, y);
+        return { x: 0, y: 0 };
+      }
+      const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
+      if (d >= tuning.dead) slid = true;
+      push = [sx * k, sy * k];
+      if (grabbed) {
+        const { forward, right } = view(), mag = Math.min(1, d / tuning.radius);
+        const dir = d || 1, mx = (right.x * sx - forward.x * sy) / dir * mag, mz = (right.z * sx - forward.z * sy) / dir * mag;
+        force?.steer?.({ x: mx, z: mz });
+      } else {
+        const next = pickRing(sx, sy);
+        if (next !== target) { target = next; held = 0; onFocus(next); }
+      }
+      return { x: push[0], y: push[1] };
+    },
+    update(dtMs = 16) {
+      if (!origin || grabbed || handed || !target) return;
+      held += dtMs;
+      if (held >= holdMs) {
+        if (!target.occupied) {
+          const picked = target;
+          target = null; held = 0; onFocus(null);
+          const next = onSelectEmpty(picked, cursor);
+          handed = typeof next?.move === 'function' ? next : null;
+          handed?.down?.(cursor.x, cursor.y);
+          return;
+        }
+        grabbed = !!force?.begin?.({ kind: 'backpack-ring', node: target });
+        if (!grabbed) { target = null; held = 0; onFocus(null); return; }
+        const a = anchor();
+        remote = !!(a && force?.reach && force?.reachMove);
+        if (remote) force.reach(cursor.x, cursor.y, a.x, a.y);
+      }
+    },
+    up() {
+      if (!origin) return;
+      onFocus(null);
+      if (handed) handed.up?.();
+      else if (grabbed) {
+        force?.steer?.(null);
+        if (force?.drop) force.drop();
+        else if (force?.setDown ? !force.setDown() : true) force?.cancel?.();
+      } else if (!slid && !target) {
+        onTap();
+      }
+      origin = cursor = handed = null; push = [0, 0]; target = null; held = 0; grabbed = false; remote = false; slid = false;
+    },
+    get active() { return !!origin; },
+    get grabbed() { return grabbed; },
+    get target() { return target; },
+  };
+}
+
+// Brush stick for board painting: starts directly under the player's feet and moves 1:1 with the thumb across the ground.
+export function createBrushStick(tools, { view, ready, from, pickFloor = null, tuning = RIGHT, now = () => performance.now() } = {}) {
+  let origin = null, startAt = null, grabFloor = null, since = 0, slid = 0, current = null;
+  return {
+    ready: () => ready(),
+    down(x, y) {
+      const p = from();
+      origin = { x, y };
+      startAt = { x: p.x, z: p.z };
+      current = { x: p.x, z: p.z };
+      grabFloor = pickFloor?.(x, y) ?? null;
+      since = now();
+      slid = 0;
+      tools.hold(current);
+    },
+    move(x, y) {
+      if (!origin) return { x: 0, y: 0 };
+      const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
+      slid = Math.max(slid, d);
+      const pt = pickFloor?.(x, y);
+      if (grabFloor && pt) {
+        current = { x: startAt.x + (pt.x - grabFloor.x), z: startAt.z + (pt.z - grabFloor.z) };
+      } else {
+        const { forward, right } = view();
+        current = { x: startAt.x + (right.x * sx - forward.x * sy) * 1.5, z: startAt.z + (right.z * sx - forward.z * sy) * 1.5 };
+      }
+      tools.hold(current);
+      return { x: sx * k, y: sy * k };
+    },
+    update() {
+      if (origin && current && ready()) tools.hold(current);
+    },
+    up() {
+      if (!origin) return;
+      origin = startAt = grabFloor = current = null;
+      tools.release(slid < tuning.slop && now() - since <= tuning.tap);
+    },
+    get active() { return !!origin; },
+  };
+}
 
 // Wires W A S D and Space to a stick (or other keys: keys, and boost for full reach, or null for none; tapKey: a key that taps
 // the stick, S387). Keys typed into a text box are left alone. Returns a function that unwires it.

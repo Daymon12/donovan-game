@@ -23,6 +23,7 @@ import { TUNING as GESTURES } from '../controls/gestures.js';
 export function createStationJeep(scene, s, walker, jacket) {
   const own = () => s.save?.chickens?.find(c => c.id === JEEP_CHICKEN.id) ?? JEEP_CHICKEN;
   const jeep = makeJeep(scene, { chicken: own() }), at = TUNING.jeep;
+  jeep.parent = s.root ?? null;
   jeep.hen.who = JEEP_CHICKEN.id;
   const half = SIZE.w / 2;
   const corners = [[-half, -SIZE.rear], [half, -SIZE.rear], [-half, SIZE.front], [half, SIZE.front]];

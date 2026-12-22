@@ -30,7 +30,7 @@ export function createSeedSpots(scene, s) {
           pad.position.set(p.x, 0, p.z);
           const model = Object.assign(makeCargoItem(scene, CROPS[SEEDS[seed]].gives), { kind: null, parent: pad }); // (a touch on it is on its spot)
           model.scaling.setAll(S.model);
-          return Object.assign(pad, { kind: 'seed-spot', seed });
+          return Object.assign(pad, { kind: 'seed-spot', seed, parent: s.root ?? null });
         });
       }
       s.feel.shake(node);

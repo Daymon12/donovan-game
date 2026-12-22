@@ -14,7 +14,8 @@ const T = TUNING.cruiser, body = { half: CRUISER.half, front: CRUISER.front, rea
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 
 export function createSiteCruiser(scene, s, game, walker) {
-  const { save, station, player } = s, node = makeCruiser(scene), outline = createGrid(scene, 'cruiserSquare');
+  const { save, station, player } = s, node = makeCruiser(scene), outline = createGrid(scene, 'cruiserSquare', s.root ?? null);
+  node.parent = s.root ?? null;
   const pad = () => s.layout.parkingOf('cruiser'), here = () => !!station.cruiser;
   let state = 'parked', at = 0, lean = 0, clock = 0, heading = 0, leaving = null, slide = null; // (state: parked, on, riding or off)
   let nose = 0, pace = 0; // (how far its nose is up, and how fast it was going)

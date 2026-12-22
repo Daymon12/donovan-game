@@ -8,7 +8,8 @@
 import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 import { can } from './groups.js';
-import { fencesOf } from './storage.js';
+import { fencesOf, placedOf, storagesOf } from './storage.js';
+import { cropsOf, CROPS } from './crops.js';
 import { makeContainer } from './inventory.js';
 import { RULES } from './rules.js';
 
@@ -24,16 +25,20 @@ export const isBoard = capsule => capsule?.holds?.kind === 'board';
 
 // What a capsule holds, as things on a board, whatever kind it is.
 export function contentsOf({ holds } = {}) {
-  const { kind, ...was } = holds ?? {}, none = { vehicles: {}, loose: [], hens: [], fences: [], land: null }, middle = { x: 0, z: -230 };
+  const { kind, ...was } = holds ?? {}, middle = { x: 0, z: -230 };
+  const none = { vehicles: {}, loose: [], hens: [], fences: [], buildings: [], storages: [], crops: {}, land: null };
   if (kind === 'board') return { ...none, ...was };
   if (kind === 'chicken') return { ...none, hens: [{ ...middle, ...was }] };
   if (kind === 'item') return { ...none, loose: [{ ...middle, ...was }] };
   return none;
 }
 
-// The picture on a capsule's front: a wheel when most of what is in it is vehicles, a globe when nothing stands out.
+const FARM_BUILDINGS = new Set(['pen', 'barn', 'school', 'military']);
+// The picture on a capsule's front: a chicken for chicken farm/hen capsules, a wheel for vehicles, else a globe.
 export function emblemOf(capsule) {
-  const { vehicles, loose, hens } = contentsOf(capsule);
+  const { vehicles, loose, hens, buildings } = contentsOf(capsule);
+  if (buildings.some(b => FARM_BUILDINGS.has(b.kind))) return 'chicken';
+  if (hens.length > 0 && !Object.keys(vehicles).length && !loose.length) return 'chicken';
   return Object.keys(vehicles).length > loose.length + hens.length ? 'wheel' : 'globe';
 }
 
@@ -51,15 +56,18 @@ export function ontoPod(save, station) {
 export function openBoard(save, station, origin) {
   const capsule = podOf(station);
   if (!canAct(save, station) || !capsule?.holds) return null;
-  const { vehicles, loose, hens, fences, land, size } = contentsOf(capsule);
+  const { vehicles, loose, hens, fences, buildings, storages, crops, land, size } = contentsOf(capsule);
   for (const [kind, record] of Object.entries(vehicles)) station[kind] = out(kind, record, origin);
   looseOf(station).push(...loose.map(thing => moved(thing, origin, 1)));
   if (fences.length) fencesOf(station).push(...fences.map(fence => moved(fence, origin, 1)));
+  if (buildings.length) placedOf(station).push(...buildings.map(b => moved(b, origin, 1)));
+  if (storages.length) storagesOf(station).push(...storages.map(st => moved(st, origin, 1)));
+  if (Object.keys(crops).length) Object.assign(cropsOf(station), structuredClone(crops));
   if (land) station.land = land;
   const free = hens.map(hen => moved(hen, origin, 1));
-  for (const { who, x, z } of free) {
+  for (const { who, x, z, pen } of free) {
     const hen = save.chickens.find(c => c.id === who);
-    if (hen) Object.assign(hen, { at: 'station', roam: { station: station.id, x, z } });
+    if (hen) Object.assign(hen, { at: 'station', roam: { station: station.id, x, z, ...(pen ? { pen } : {}) } });
   }
   capsule.emblem ??= emblemOf(capsule);
   delete capsule.holds;
@@ -67,7 +75,11 @@ export function openBoard(save, station, origin) {
   return free;
 }
 
-const out = (kind, record, origin) => (kind === 'jeep' ? moved(record, origin, 1) : { ...record, at: record.at && moved(record.at, origin, 1) });
+const out = (kind, record, origin) => {
+  if (kind === 'jeep') return { at: 'floor', ...moved(record, origin, 1) };
+  const at = record.at ?? (Number.isFinite(record.x) ? { x: record.x, z: record.z, turn: record.turn ?? 0 } : null);
+  return { ...record, at: at && moved(at, origin, 1) };
+};
 
 // The capsule comes off the pod into his empty hands, with all that stands on the board in it. on: { vehicles: { kind: { x, z, turn } },
 // those standing there now, inside(x, z): is a spot the board's }. True when he has it.
@@ -95,19 +107,26 @@ function gathered(save, station, origin, { vehicles: standing = {}, inside }, si
   station.floor.loose = kept;
   for (const hen of save.chickens) {
     if (hen.at !== 'station' || hen.roam?.station !== station.id || !inside(hen.roam.x, hen.roam.z)) continue;
-    hens.push(moved({ who: hen.id, x: hen.roam.x, z: hen.roam.z }, origin, -1));
+    hens.push(moved({ who: hen.id, x: hen.roam.x, z: hen.roam.z, ...(hen.roam.pen ? { pen: hen.roam.pen } : {}) }, origin, -1));
     hen.at = 'capsule';
     delete hen.roam;
   }
   const standsHere = station.fences?.filter(f => inside(f.x, f.z)) ?? [], fences = standsHere.map(f => moved(f, origin, -1));
   if (fences.length) station.fences = station.fences.filter(f => !standsHere.includes(f));
+  const bHere = station.buildings?.filter(b => inside(b.x, b.z)) ?? [], buildings = bHere.map(b => moved(b, origin, -1));
+  if (buildings.length) station.buildings = station.buildings.filter(b => !bHere.includes(b));
+  const stHere = station.storages?.filter(st => inside(st.x, st.z)) ?? [], storages = stHere.map(st => moved(st, origin, -1));
+  if (storages.length) station.storages = station.storages.filter(st => !stHere.includes(st));
+  const crops = station.crops && Object.keys(station.crops).length ? structuredClone(station.crops) : null;
+  delete station.crops;
   const { land } = station;
   delete station.land;
-  if (!land && !fences.length && !Object.keys(vehicles).length && loose.length + hens.length === 1) {
+  if (!land && !fences.length && !buildings.length && !storages.length && !crops && !Object.keys(vehicles).length && loose.length + hens.length === 1) {
     if (hens.length) return { kind: 'chicken', ...hens[0] };
     if (loose[0].item !== 'capsule') return { kind: 'item', ...loose[0] };
   }
-  return { kind: 'board', vehicles, loose, hens, ...(fences.length ? { fences } : {}), ...(land ? { land } : {}), ...(size ? { size } : {}) };
+  return { kind: 'board', vehicles, loose, hens, ...(fences.length ? { fences } : {}), ...(buildings.length ? { buildings } : {}),
+    ...(storages.length ? { storages } : {}), ...(crops ? { crops } : {}), ...(land ? { land } : {}), ...(size ? { size } : {}) };
 }
 
 // The save's garage capsule, first time (save version 17): the vehicles at home, those in the small ship there too, are in it, and it is
@@ -138,4 +157,37 @@ export function withGrass(save) {
     holds: { kind: 'board', vehicles: {}, loose, hens: [], land: { cuts: {} } } };
   const floor = { ...station.floor, loose: [...(station.floor.loose ?? []), capsule] };
   return { ...save, stations: save.stations.map(s => (s === station ? { ...s, floor } : s)) };
+}
+
+// A complete chicken farm capsule (emblem: 'chicken'): barn, pen, school, military, storage, grain field, supplies, starter hens,
+// and tractor/trailer when passed in vehicles.
+export function chickenCapsule(save, at, { vehicles = {} } = {}) {
+  const cuts = {};
+  for (let i = -14; i <= 13; i++) for (let j = 2; j <= 16; j++) cuts[`${i},${j}`] = 'tan';
+  const buildings = [
+    { id: 'board-barn', kind: 'barn', x: -240, z: -125, turn: 0 },
+    { id: 'board-pen', kind: 'pen', x: 105, z: -165, turn: 0, food: 12, water: 12, eggs: [] },
+    { id: 'board-school', kind: 'school', x: -260, z: -315, turn: 0 },
+    { id: 'board-military', kind: 'military', x: -115, z: -315, turn: 0 },
+  ];
+  const storages = [{ x: 295, z: -125, turn: 0, slots: [{ item: 'log', count: 10 }] }];
+  const loose = [
+    { item: 'hay', count: 5, x: 255, z: -260 },
+    { item: 'seed-bag', count: 5, x: 255, z: -315 },
+    { item: 'egg', count: 5, x: 315, z: -260 },
+    { item: 'log', count: 5, x: 315, z: -315 },
+    { item: 'rock', count: 5, x: 315, z: -365 },
+  ];
+  const growMs = CROPS['chicken-hay'].growMs;
+  const crops = { '-6,8': { kind: 'chicken-hay', wet: true, ms: growMs }, '-5,8': { kind: 'chicken-hay', wet: true, ms: growMs },
+    '-6,9': { kind: 'chicken-hay', wet: true, ms: growMs * 0.6 }, '-5,9': { kind: 'chicken-hay', wet: true, ms: growMs * 0.3 } };
+  const starter = [['coop-hen-1', 1, 75, -165], ['coop-hen-2', 2, 125, -180], ['coop-hen-3', 3, 100, -140]];
+  const hens = starter.map(([id, color, x, z]) => {
+    if (!save.chickens.some(c => c.id === id)) {
+      save.chickens.push({ id, color, xp: 0, age: 1, soldier: false, farmer: false, home: 'board-pen', at: 'capsule' });
+    }
+    return { who: id, x, z, pen: 'board-pen' };
+  });
+  return { item: 'capsule', count: 1, single: true, emblem: 'chicken', ...at,
+    holds: { kind: 'board', size: { across: 18, deep: 10 }, vehicles, buildings, storages, loose, hens, crops, land: { cuts } } };
 }

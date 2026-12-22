@@ -455,11 +455,10 @@ run({
     assert.ok(s.blockers.ceilingAt(center.x, center.z, 19, HEIGHT) < 120, 'the hold has an overhead ceiling');
     const from = L.local('ship', [-122, -45]);
     s.player.position.set(from.x, 0, from.z);
-    const floor = scene.meshes.find(mesh => mesh.name === 'floor');
-    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: center };
-    s.actions.handle({ type: 'hold', x: 5, y: 5, again: true });
+    s.hands.jet.down();
+    s.walker.goTo(center);
     for (let i = 0; i < 100; i++) place.update(16);
-    s.actions.handle({ type: 'holdEnd', x: 5, y: 5 });
+    s.hands.jet.up();
     for (let i = 0; i < 90; i++) place.update(16);
     assert.ok(Math.hypot(s.player.position.x - center.x, s.player.position.z - center.z) < 6, 'he reached the roof');
     assert.ok(s.player.position.y > 110, 'he stays on the roof after the jetpack turns off');

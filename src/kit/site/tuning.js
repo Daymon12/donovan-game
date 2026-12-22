@@ -123,8 +123,8 @@ export const TUNING = Object.freeze({
   // A capsule's grass (turf.js, S707): how thick the tan under it all is, its layers' colours, and how much darker every other square is.
   turf: { base: 4, paint: { tan: '#c9a46b', brown: '#6b4a2b', green: '#7cb850' }, checker: 0.95 },
   // Digging and fencing with the device on his arm (hand-tools.js, S707, S708): how near and far ahead of him it reaches, a look every step;
-  // how long before the first, and between two of each (ms).
-  handTools: { near: 22, far: 130, step: 9, firstMs: 260, ms: { dig: 260, fence: 420 } },
+  // how long before the first, and between two of each (ms); tapMs: how long after a tap it may take to do its one.
+  handTools: { near: 28, far: 115, step: 18, firstMs: 0, tapMs: 0, ms: { dig: 0, fence: 0 } },
   // A map's land (S405, S410): its ground model drawn in chunks this many squares across (ground-mesh.js); a building fits where
   // its points' heights differ by at most flat (terrain.js); ground rising more than steep units per unit is a cliff he cannot
   // walk up (a cut's step rises 0.5 a unit at most); water stops him like a wall this high, which he jets over; water is fetched
@@ -133,4 +133,11 @@ export const TUNING = Object.freeze({
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
   // leaves swing (radians) and how fast.
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008 },
+  // The chickens' life in a pen (S316-S318, S321-S324): shared by chicken planet and the big ship's chicken farm board.
+  life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
+    perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
+    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 140 },
+  fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
+    reach: 30, redrawMs: 1000 },
+  jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6 },
 });

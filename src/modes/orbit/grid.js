@@ -51,6 +51,10 @@ function sheet() {
 // The hand, lying flat with its fingers out from the corner: the palm, four fingers and the thumb (x0, x1, z0, z1, a share of its size).
 const HAND = [[-0.2, 0.2, -0.28, 0.1], [-0.2, -0.115, 0.12, 0.36], [-0.095, -0.01, 0.12, 0.44], [0.01, 0.095, 0.12, 0.42],
   [0.115, 0.2, 0.12, 0.32], [0.22, 0.36, -0.12, -0.02]];
+// Shovel (replaces G) and Fence (replaces H) on the board's left border, drawn in the same flat white style as the hand.
+const SHOVEL = [[-0.06, 0.06, -0.36, 0.08], [-0.22, 0.22, 0.08, 0.3], [-0.15, 0.15, 0.3, 0.4], [-0.14, 0.14, -0.4, -0.32]];
+const FENCE = [[-0.32, -0.18, -0.32, 0.32], [-0.07, 0.07, -0.32, 0.32], [0.18, 0.32, -0.32, 0.32],
+  [-0.38, 0.38, -0.16, -0.04], [-0.38, 0.38, 0.08, 0.2]];
 
 function makeHand(scene, root, paint, border) {
   const hand = new BABYLON.TransformNode('grid-hand', scene), shape = new BABYLON.Mesh('grid-hand-shape', scene), b = border / 2;
@@ -95,7 +99,15 @@ export function createGrid(scene, floor, { edge, grid }, names, table, sized, mo
     for (let j = 0; j <= deep; j++) along(z1 - b - j * cell, cx - w, cx + w, j % deep ? T.thin : T.rim);
     for (let i = 0; i < across; i++) for (const z of [z1 - b / 2, z0 + b / 2]) s.shape(name.get(`${i + 1}`), cx - w + (i + 0.5) * cell, top + 0.01, z);
     for (let j = 0; j < deep; j++) {
-      for (const x of [x0 + b / 2, x1 - b / 2]) s.shape(name.get(String.fromCharCode(65 + j)), x, top + 0.01, z1 - b - (j + 0.5) * cell);
+      const z = z1 - b - (j + 0.5) * cell;
+      if (j === 6 || j === 7) {
+        const icon = j === 6 ? SHOVEL : FENCE, lx = x0 + b / 2, pb = b * 0.46;
+        s.flat(lx - pb, lx + pb, z - pb, z + pb, top + 0.008, T.pad);
+        for (const [ax, bx, az, bz] of icon) s.flat(lx + ax * b, lx + bx * b, z + az * b, z + bz * b, top + 0.014, T.hand);
+        s.shape(name.get(String.fromCharCode(65 + j)), x1 - b / 2, top + 0.01, z);
+      } else {
+        for (const x of [x0 + b / 2, x1 - b / 2]) s.shape(name.get(String.fromCharCode(65 + j)), x, top + 0.01, z);
+      }
     }
     s.to(mesh);
     hand.position.set(x0 + b / 2, top + 0.02, z0 + b / 2);
@@ -124,7 +136,7 @@ export function createGrid(scene, floor, { edge, grid }, names, table, sized, mo
   // (land.js asks).
   Object.defineProperties(api, { mode: { get: () => mode }, locked: { get: () => mode !== 'free' } });
   Object.assign(api, {
-    set, size, hand, cell, border, to,
+    set, size, hand, cell, border, edge, to,
     holds: (x, y) => onHand({ x, y }),
     handle(gesture) {
       if (!api.pans() && (gesture.type === 'tap' || gesture.type.startsWith('hold')) && onHand(gesture)) return true; // (nothing to lock)

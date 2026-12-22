@@ -13,6 +13,7 @@ import { loadBytes } from '../../core/assets.js';
 import { createPainter, readPack } from '../../kit/packed.js';
 import { createPlaceCard } from '../../kit/controls/place-card.js';
 import { createSite, updateSite } from '../../kit/site/site.js';
+import { createFarmyard } from '../../kit/site/farmyard.js';
 import { createTurf } from '../../kit/site/turf.js';
 import { changeLook } from '../../kit/site/taps.js';
 import { K, baseOf, createAboard, createDecks, standPod } from './aboard.js';
@@ -24,10 +25,12 @@ import { createHologram } from './hologram.js';
 import { createShuttle } from './shuttle.js';
 import { createLand } from './land.js';
 import { createPod } from './pod.js';
+import { createTvMenu } from './tv-menu.js';
 import { createProjector } from './projector.js';
 import { addAir, addLight, addStars } from './sky.js';
 import { createView } from './view.js';
 import { TUNING } from './tuning.js';
+import { toolOf } from '../../kit/controls/areas.js';
 
 const SHIP = 'assets/orbit/ship.bin', PLANET = 'assets/orbit/planet.bin', FARM = 'assets/orbit/farm.bin';
 
@@ -39,6 +42,8 @@ const solid = mesh => { mesh.isPickable = mesh.isGround = mesh.material.name ===
 // Metres to the site's units and back, with the ship's lowest floor at the site's 0.
 function scaleTo(s, base) {
   s.metres.position.y = -base / K;
+  s.board.position.set(0, base, 0);
+  s.board.scaling.setAll(K);
   s.toWorld = p => ({ x: p.x / K, y: (p.y - base) / K, z: p.z / K });
   s.toMetres = p => ({ x: p.x * K, y: base + p.y * K, z: p.z * K });
 }
@@ -90,7 +95,7 @@ function builder(scene, s, world) {
     step() {
       if (!queue.length) return false;
       for (const make of queue.splice(0, TUNING.perFrame)) make();
-      const hidden = [ship, planet.land, planet.clouds, air, s.aboard.player, s.shuttle.node, s.pod.node, ...s.doors.map(d => d.node)];
+      const hidden = [ship, s.board, planet.land, planet.clouds, air, s.aboard.player, s.shuttle.node, s.pod.node, ...s.doors.map(d => d.node)];
       if (!queue.length) for (const node of hidden) node?.setEnabled(true);
       return queue.length === 0;
     },
@@ -121,8 +126,9 @@ function board(world, s, decks) {
     jetpack: on => (flying() ? undefined : base.jetpack(on)),
   });
   const camera = { alpha: V.alpha, beta: V.beta, distance: V.distance / K, closest: V.near / K, farthest: V.far / K, flying: V.far / K };
-  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => {},
+  ({ s: s.site, follow: s.follow } = createSite(world, { ground: () => {}, root: s.board,
     site: { ids: ['ship'], bounds: TUNING.site, parking: TUNING.parking, unparked: TUNING.unparked },
+    placed: { barn: { seeds: true }, pen: {}, school: {}, military: {} },
     vehicleRoom: (...at) => s.garage?.room(...at) ?? true,
     docked: false, blockers: () => decks.blockers, start: decks.start, camera, firstGesture: g => s.first(g), mover }));
   Object.assign(s.follow.camera, { fov: V.fov, maxZ: V.sees / K });
@@ -133,8 +139,9 @@ function board(world, s, decks) {
   s.aboard = createAboard(decks, s.site);
   s.aboard.player.setEnabled(false); // (till the ship is all there)
   s.hologram = createHologram({ aboard: s.aboard, land: s.land });
+  s.site.topDown = () => ['dig', 'fence'].includes(toolOf(world.game.save)) && !s.aboard.seated;
   s.site.groundTap = ({ point }) => !world.game.save.hands && !!point && (s.tapAt(s.toMetres(point)), true);
-  s.doors = createDoors(scene, decks);
+  s.doors = createDoors(scene, decks, s.board);
   s.site.actions.on('door', { tap: ({ node }) => onFoot(s) && throughDoor(s, world.game, s.doors.find(door => door.node === node)) });
   s.look = () => changeLook(s.site, world.game);
 }
@@ -149,14 +156,21 @@ const grassUnder = (s, x, z) => {
 function capsulePod(world, s, { pod, edge }) {
   const { site, grid, projector } = s, [at, origin] = [pod, edge].map(([x, y, z]) => s.toWorld({ x, y, z }));
   const size = grid.cell / K / 2; // (the land's squares: four to each of the board's)
-  s.turf = createTurf(world.scene, site, { origin: { x: origin.x, z: origin.z - grid.border / K }, size, y: origin.y,
-    squares: () => ({ across: grid.size.across * 2, deep: grid.size.deep * 2 }) });
+  s.turf = site.turf = createTurf(world.scene, site, { origin: { x: origin.x, z: origin.z - grid.border / K }, size, y: origin.y,
+    squares: () => ({ across: grid.size.across * 2, deep: grid.size.deep * 2 }), parent: s.board });
   site.standing.sources.push(() => site.fences.nodes());
   s.garage = createGarage(site, { projector, decks: s.floors, turf: s.turf });
   grid.needs = () => s.garage.needs(origin, grid.cell / K);
-  s.pod = site.pod = createPod(world.scene, { site, projector, grid, garage: s.garage, turf: s.turf, origin, at, time: () => s.time }, world.game);
+  s.pod = site.pod = createPod(world.scene, { site, projector, grid, garage: s.garage, turf: s.turf, origin, at, time: () => s.time,
+    parent: s.board }, world.game);
   s.pod.node.setEnabled(false);
+  s.tvMenu = createTvMenu(world.scene, { save: world.game.save, station: site.station, pod: s.pod, parent: s.board, at });
+  site.actions.on('tv-screen', { tap: ({ point }) => s.tvMenu.tap(point) });
+  world.cleanup?.(() => s.tvMenu?.dispose?.());
   site.dropAt = s.pod.dropAt;
+  s.farmyard = site.farmyard = createFarmyard(world.scene, site, world.game);
+  site.addOns.push(s.farmyard);
+  site.standing.sources.push(() => site.placed.nodes(), () => site.storages.nodes(), () => s.farmyard.fields.nodes());
   const out = ({ x, z }) => s.floors.outside(x, z);
   site.hasFloor = pt => !out(pt) || s.floors.floorOut(pt.x, pt.z);
   site.stays = (from, to) => out(from) === out(to)
@@ -166,10 +180,11 @@ function capsulePod(world, s, { pod, edge }) {
 }
 
 // Its doors (S617, S326, S386), each with its foot on the deck, hidden till the ship is all there.
-function createDoors(scene, decks) {
+function createDoors(scene, decks, parent = null) {
   return TUNING.doors.map(door => {
     const at = decks.toWorld(door.at), inward = -Math.sin(door.turn) * 20;
     const made = createDoor(scene, { ...at, y: decks.heightAt(at.x + inward, at.z), turn: door.turn }, door);
+    made.node.parent = parent;
     made.node.setEnabled(false);
     return made;
   });
@@ -198,13 +213,23 @@ function tapAboard(s, point) {
   if (!s.ready) return;
   if (!s.hologram.on && s.shuttle.tap(point)) return; // (S581, S587: a tap on the small ship or its helipad)
   if (s.shuttle.state !== 'parked') return;
+  const g = s.grid, edge = g?.edge;
+  if (g && edge && !s.hologram.on) {
+    const half = g.size.across * g.cell / 2, onLeftBorder = point.x >= edge[0] - half - g.border * 1.4 && point.x <= edge[0] - half + 0.2;
+    const row = Math.floor((edge[2] - g.border - point.z) / g.cell);
+    if (onLeftBorder && (row === 6 || row === 7)) {
+      const pick = row === 6 ? 'dig' : 'fence', cur = toolOf(s.site.save);
+      s.site.hands?.pick?.('main', cur === pick ? 'scanner' : pick);
+      return;
+    }
+  }
   if (s.hologram.on && point.z > TUNING.aboard.front) return; // (down on the land, he goes only where the land is, S545)
   const b = TUNING.bed; // (S617: a tap on the bed on the bridge, and he goes over and changes his look)
   if (!s.hologram.on && ['x', 'y', 'z'].every(k => point[k] > b[k][0] && point[k] < b[k][1])) return void s.aboard.walkTo(b.stand, () => s.look());
   const c = s.decks.chair, near = 0.12;
   const chair = point.x > c.x0 - near && point.x < c.x1 + near && point.z > c.z0 - near && point.z < c.z1 + near && point.y > c.y0 - near;
   if (chair && !s.aboard.seated) s.aboard.sit();
-  else if (!chair) s.aboard.walkTo(point);
+  else if (s.aboard.seated) s.aboard.walkTo(s.aboard.place()); // (tap gets him out of the chair without floor-tap walking)
 }
 
 function play(world, load) {
@@ -212,11 +237,12 @@ function play(world, load) {
   const node = name => { const n = new BABYLON.TransformNode(name, scene); n.setEnabled(false); return n; };
   const s = { ship: node('orbit-ship'), farm: node('orbit-farm'), planet: { land: node('orbit-land'), clouds: node('orbit-clouds') },
     painter: createPainter(scene), time: 0, ready: false, gone: false, fleet: new BABYLON.TransformNode('orbit-fleet', scene),
-    metres: new BABYLON.TransformNode('orbit-metres', scene) };
+    board: node('orbit-board'), metres: new BABYLON.TransformNode('orbit-metres', scene) };
   s.metres.scaling.setAll(1 / K); // (what is in metres, at the site's size)
   for (const part of [s.fleet, s.planet.land, s.planet.clouds]) part.parent = s.metres;
   s.ship.parent = s.fleet; // (the big ship and all on it: left behind with the planet while the small ship flies, S580)
   s.farm.parent = s.fleet;
+  s.board.parent = s.fleet;
   // Back up from a planet (S585): the big ship is over its white light, and he stands by the small ship on the helipad.
   s.arrive = () => {
     if (world.args?.from !== 'farm') return;
@@ -262,6 +288,7 @@ function play(world, load) {
     s.flight.update(dtMs);
     glowEngines(s);
     s.projector.update(dtMs);
+    s.tvMenu?.update?.();
     s.garage.before();
     updateSite(s.site, s.follow, dtMs);
     s.garage.after(dtMs);
@@ -294,6 +321,7 @@ export const makeOrbit = (load = loadBytes) => {
     enter(world) { s = play(world, load); },
     update(dtMs) { s?.update(dtMs); },
     exit() { if (s) s.gone = true; s = null; },
+    get ready() { return !!s?.ready; },
     get parts() { return s; },
   };
 };

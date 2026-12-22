@@ -103,7 +103,7 @@ run({
       const { x, z, ...cap } = looseOf(station).pop();
       assert.equal(cap.holds.kind, kind);
       save.hands = cap;
-      assert.equal(emblemOf(cap), 'globe');
+      assert.equal(emblemOf(cap), kind === 'chicken' ? 'chicken' : 'globe');
       assert.ok(ontoPod(save, station));
       const hens = openBoard(save, station, origin);
       assert.equal(hens.length, kind === 'chicken' ? 1 : 0);
@@ -147,7 +147,9 @@ run({
     openBoard(save, station, origin);
     assert.equal(layerAt(station, '0,0'), 'green');
     for (const layer of ['brown', 'tan']) { assert.ok(digLand(save, station, '0,0', 'tan')); assert.equal(layerAt(station, '0,0'), layer); }
-    assert.equal(digLand(save, station, '0,0', 'tan'), false, 'no deeper than tan');
+    assert.ok(digLand(save, station, '0,0', 'tan'), 'on a board, tan can be removed back to blank');
+    assert.equal(layerAt(station, '0,0'), null);
+    station.land.cuts['0,0'] = 2; // (restore tan for reload assertion below)
     const logs = () => looseOf(station).filter(c => c.item === 'log').reduce((n, c) => n + c.count, 0), had = logs();
     assert.ok(buildFence(save, station, { x: 60, z: -400, turn: 0, kind: 'fence', len: 48, short: true }));
     assert.equal(logs(), had - 1, 'paid with a log lying on the board');

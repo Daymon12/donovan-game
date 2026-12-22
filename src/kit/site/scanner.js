@@ -60,13 +60,20 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     },
     // A lock on something that can say what it is opens the hologram panel (S430); a zombie is looked at, never lifted.
     inspect: (node, how) => lookAt(s, node, how),
+    onSelect: node => (s.scannerMode === 'capsulize' ? (s.onCapSelect?.(node, kindHere(node)), true) : false),
     source: sourceOf,
     known: node => knows(s.save, kindHere(node)),
-    learn: node => learn(s.save, kindHere(node)) && keep(),
+    learn: node => {
+      const k = kindHere(node), added = learn(s.save, k);
+      if (k) s.onScanned?.(k);
+      if (added) keep();
+      return added;
+    },
     scanTime: node => scanTimeOf(kindHere(node)),
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
       (player.isEnabled() || driving()) && !s.chop?.working, // (from the seat too, S427)
-    target: direction => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible),
+    target: (direction, cone = SCAN.cone) => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible,
+      { ...SCAN, cone }),
     point: (direction, node) => node ? center(node) : from().add(new BABYLON.Vector3(direction.x * SCAN.range, 0, direction.z * SCAN.range)),
   });
 }

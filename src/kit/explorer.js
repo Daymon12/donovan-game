@@ -186,6 +186,8 @@ export function attachExplorer(person, scene, height, { retryMs = 1500 } = {}) {
     },
     // A round has left: the kick and the flash.
     shot() { state.aim?.shot(); state.wristGun?.shot(); },
+    // Shakes his head "no" (e.g. backpack is full / at MAX).
+    shakeHead() { state.headShake = 520; },
   };
   person.onDisposeObservable.add(() => disposeExplorer(scene, state));
   api.ready = loadKid(scene, state, retryMs).then(container => {
@@ -257,6 +259,7 @@ function setupPoses(person, scene, state, nodes) {
     const node = find(name);
     return { node, down: node?.rotationQuaternion?.clone(), hold: 0, posed: null };
   });
+  state.head = find('Head');
   state.ride = createRidePose(state.groups);
   state.aim = createAimPose(find, state.visual, findClip(state, AIM));
   state.lids = nodes.filter(node => node.morphTargetManager).map(({ morphTargetManager: all }) => {
@@ -267,12 +270,13 @@ function setupPoses(person, scene, state, nodes) {
   state.poseObserver = scene.onAfterAnimationsObservable?.add(() => {
     if (!person.riding) applyPoses(person, state);
     applyAim(person, state);
+    applyHeadShake(state);
     state.ride?.update(state.dtMs ?? 16, person.riding);
     syncJetNozzles(person, state.nozzles);
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
       { scanning: !!person.scanning }); // (a scan fills the ring)
-    state.wristGun?.update(state.dtMs ?? 16, !!person.gunAiming, state.aim?.k ?? 0);
+    state.wristGun?.update(state.dtMs ?? 16, !!person.gunAiming, state.aim?.k ?? 0, person.gunColor ?? null);
   });
 }
 
@@ -284,6 +288,13 @@ function syncJetNozzles(person, nozzles) {
     nozzle.computeWorldMatrix(true);
     BABYLON.Vector3.TransformCoordinatesToRef(nozzle.getAbsolutePosition(), inverse, person.jetFlames[index].parent.position);
   });
+}
+
+function applyHeadShake(state) {
+  if (!state.headShake || !state.head?.rotationQuaternion) return;
+  state.headShake = Math.max(0, state.headShake - (state.dtMs ?? 16));
+  const k = state.headShake / 520, yaw = Math.sin(k * Math.PI * 4) * 0.45 * Math.sin(k * Math.PI);
+  state.head.rotationQuaternion.multiplyInPlace(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Y, yaw));
 }
 
 // Aiming (kit/aim-pose.js): the owner's pose, turned to the laser, the held thing or straight ahead for the gun; he narrows his eyes

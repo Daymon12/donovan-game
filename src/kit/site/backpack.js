@@ -6,6 +6,7 @@ import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeCargoItem } from '../crate.js';
 import { backpackOf } from '../../core/backpack.js';
+import { lightPad } from '../controls/touch.js';
 import { TUNING } from './tuning.js';
 import { ridden } from './ridden.js';
 
@@ -13,7 +14,7 @@ const B = TUNING.backpack;
 
 export function createBackpack(scene, s, game) {
   const { save } = game;
-  let rings = [];
+  let rings = [], last = null;
   const close = () => { rings.forEach(r => r.dispose()); rings = []; };
   // Each ring's capsule, drawn again whenever what it holds changes.
   const sync = () => rings.forEach((ring, i) => {
@@ -34,24 +35,33 @@ export function createBackpack(scene, s, game) {
     rings = backpackOf(save).map((_, i) => {
       const ring = modelRoot('backpack-ring', scene);
       makePad(scene, ring, B.pad);
-      return Object.assign(ring, { kind: 'backpack-ring', ring: i });
+      return Object.assign(ring, { kind: 'backpack-ring', ringIndex: i, parent: s.root ?? null });
     });
+    const p = s.player.position;
+    last = { x: p.x, y: p.y, z: p.z };
     follow();
     sync();
   }
+  const focus = target => rings.forEach(r => lightPad(r, r === target ? 1 : 0));
   return {
     get open() { return rings.length > 0; },
     nodes: () => rings,
+    show() { if (!rings.length) open(); },
+    hide: close,
+    focus,
     toggle() {
       if (rings.length) close();
       else open();
-      s.feel.shake(s.player);
       return true;
     },
     tap: node => s.feel.shake(node),
     refresh: sync,
     update() {
-      if (rings.length && (s.jeepKit?.driving || ridden(s) || s.aboard)) close();
+      const p = s.player.position;
+      const moved = !!last && Math.hypot(p.x - last.x, p.y - last.y, p.z - last.z) > 0.05;
+      last = { x: p.x, y: p.y, z: p.z };
+      const moving = s.walker?.climbing || s.walker?.walking || s.walker?.jetting || moved;
+      if (rings.length && (s.jeepKit?.driving || ridden(s) || s.aboard || s.seated || moving)) close();
       follow();
       sync();
     },

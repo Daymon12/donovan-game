@@ -7,9 +7,23 @@
 import { mayAct } from './members.js';
 import { looseOf } from './home.js';
 import { isBoard } from './board.js';
+import { can, groupOf, parentsOf } from './groups.js';
 
 export const CAPSULE = 'capsule';
 export const isCapsule = thing => thing?.item === CAPSULE;
+// Which bucket inside a board capsule each capsulizable group packs into (child groups inherit their parent's bucket).
+export const CAPSULE_BUCKETS = Object.freeze({
+  vehicle: 'vehicles',
+  building: 'buildings',
+  item: 'loose',
+  capsule: 'loose',
+  chicken: 'hens',
+});
+export function capsuleBucketOf(kind, members, groups) {
+  if (!can(kind, 'capsulize', members, groups)) return null;
+  const g = groupOf(kind, members);
+  return CAPSULE_BUCKETS[g] ?? parentsOf(g, groups).map(p => CAPSULE_BUCKETS[p]).find(Boolean) ?? null;
+}
 const canAct = (save, station) => mayAct(station, save.player) && !save.trip;
 const hen = (save, who) => save.chickens.find(c => c.id === who);
 const capsule = (holds, at = {}) => ({ item: CAPSULE, count: 1, single: true, holds, ...at });
@@ -24,19 +38,19 @@ export function capsulizeChicken(save, station, who, at) {
   return true;
 }
 
-// Loose thing i on the ground becomes a capsule lying in its place. A capsule is not capsulized again.
+// Loose thing i on the ground becomes a capsule lying in its place (a capsule can hold another capsule).
 export function capsulizeLoose(save, station, i) {
   const loose = looseOf(station), thing = loose[i];
-  if (!canAct(save, station) || !thing?.item || isCapsule(thing)) return false;
+  if (!canAct(save, station) || !thing?.item) return false;
   const { x, z, ...was } = thing;
   loose[i] = capsule({ kind: 'item', ...was }, { x, z });
   return true;
 }
 
-// The crate in the ship's slot i becomes a capsule in that slot (a box of chickens stays a box).
+// The crate or capsule in the ship's slot i becomes a capsule in that slot (a box of chickens stays a box).
 export function capsulizeSlot(save, station, i) {
   const slot = save.ship.slots[i];
-  if (!canAct(save, station) || !slot?.item || slot.who || isCapsule(slot)) return false;
+  if (!canAct(save, station) || !slot?.item || slot.who) return false;
   save.ship.slots[i] = capsule({ kind: 'item', ...slot });
   return true;
 }

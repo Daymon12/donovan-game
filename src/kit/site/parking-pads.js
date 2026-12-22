@@ -7,8 +7,9 @@ import { TUNING } from './tuning.js';
 
 export function createStationParkingPads(scene, s) {
   const { layout, save, station } = s;
-  const nodes = PARKING_IDS.map(id => Object.assign(new BABYLON.TransformNode(id, scene), { kind: 'parking-pad', parkingId: id }));
-  const grid = createGrid(scene, 'parkingPlacement');
+  const nodes = PARKING_IDS.map(id => Object.assign(new BABYLON.TransformNode(id, scene), { kind: 'parking-pad', parkingId: id,
+    parent: s.root ?? null }));
+  const grid = createGrid(scene, 'parkingPlacement', s.root ?? null);
   let lifted = null;
   const kindAt = node => node.parkingId.split('-')[1];
   const pose = (node, at) => ({ x: at.x, z: at.z, turn: layout.snapTurn(node.rotation.y) });

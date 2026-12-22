@@ -22,11 +22,43 @@ export const chooseTip = (save, colour) => TIPS.includes(colour) && !!(save.shov
 // The land a capsule's board has (S707): grass all over but for what was dug, { cuts: { 'i,j': layers } } by its squares, kept in the
 // capsule and, while it is open, at station.land; null when the board has none.
 export const landOf = station => station.land ?? null;
-export const layerAt = (station, key) => LAYERS[station.land.cuts[key] ?? 0];
-// Square key goes one layer down under tip: true when it did.
+export const layerAt = (station, key) => {
+  const land = station.land;
+  if (!land) return null;
+  if (land.cuts[key] === -1) return null;
+  if (land.sparse && !Object.hasOwn(land.cuts, key)) return null;
+  return LAYERS[land.cuts[key] ?? 0];
+};
+// Square key goes one layer down under tip (starts as green on a sparse blank board; removes tan on a board): true when it did.
 export function digLand(save, station, key, tip) {
-  if (!canAct(save, station) || !landOf(station) || !cutTo(layerAt(station, key), tip)) return false;
+  if (!canAct(save, station) || !landOf(station)) return false;
+  if (station.land.sparse && !Object.hasOwn(station.land.cuts, key)) {
+    station.land.cuts[key] = 0; // (lays down green)
+    return true;
+  }
+  const cur = layerAt(station, key);
+  if (cur === 'tan') {
+    if (station.land.sparse) delete station.land.cuts[key];
+    else station.land.cuts[key] = -1; // (removed back to the board floor)
+    return true;
+  }
+  if (!cutTo(cur, tip)) return false;
   station.land.cuts[key] = (station.land.cuts[key] ?? 0) + 1;
+  return true;
+}
+
+// Directly sets square key on a board to targetLayer ('green', 'brown', 'tan', or 'blank'). True when it changed.
+export function paintLand(save, station, key, targetLayer) {
+  if (!canAct(save, station) || !landOf(station)) return false;
+  if (targetLayer === 'blank') {
+    if (layerAt(station, key) === null) return false;
+    if (station.land.sparse) delete station.land.cuts[key];
+    else station.land.cuts[key] = -1;
+    return true;
+  }
+  const idx = LAYERS.indexOf(targetLayer);
+  if (idx < 0 || layerAt(station, key) === targetLayer) return false;
+  station.land.cuts[key] = idx;
   return true;
 }
 

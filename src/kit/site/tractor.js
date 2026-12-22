@@ -58,7 +58,7 @@ function seatDriver(scene, node, k) {
 export function createSiteTractor(scene, s, game, walker, jacket) {
   const { save, station } = s, node = makeTractor(scene), k = s.jeepKit.jeep.scaling.x, driver = seatDriver(scene, node, k);
   let driving = false, floating = false, checking = false, homing = 0; // (homing: ms left driving itself to its space, S340)
-  const pad = () => s.layout.parkingOf('tractor'), outline = createGrid(scene, 'tractorSquare');
+  const pad = () => s.layout.parkingOf('tractor'), outline = createGrid(scene, 'tractorSquare', s.root ?? null);
   // Is (x, z) within reach of its parking space's middle? There it snaps square onto it, like the jeep (S342).
   const nearPad = (x, z, reach) => { const to = pad(); return s.layout.parks('tractor') && Math.hypot(x - to.x, z - to.z) <= reach; };
   const trailer = () => trailerOf(save, station), parked = () => tractorIn(trailer());
@@ -110,7 +110,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
       return;
     }
     const at = station.tractor.at ?? pad(); // (at null: on its own parking space, S340)
-    node.parent = null;
+    node.parent = s.root ?? null;
     node.scaling.setAll(k);
     node.rotation.x = 0;
     drive.place(at.x, at.z, at.turn);
@@ -119,7 +119,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
   // Off the trailer, into the room's frame where it stands now.
   function unpark() {
     const at = position();
-    node.parent = null;
+    node.parent = s.root ?? null;
     node.scaling.setAll(k);
     drive.place(at.x, at.z, at.turn);
     node.position.y = BED.top * k;

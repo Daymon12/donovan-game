@@ -243,7 +243,8 @@ run({
     tap({ x: foot.x - 200, y: 0, z: foot.z - 40 });
     const p = s.player.position;
     assert.ok(p.y < s.ground.heightAt(p.x, p.z) + 1, `on the ground (${p.x.toFixed(0)}, ${p.y.toFixed(1)}, ${p.z.toFixed(0)})`);
-    tap({ x: 0, y: 0, z: 0 });
+    s.walker.goTo({ x: 0, z: 0 });
+    for (let i = 0; i < 600; i++) place.update(16);
     assert.ok(Math.hypot(s.player.position.x, s.player.position.z) < 10, 'he walked to the middle of the yard');
   },
   'up the mountain or up on his jetpack, the camera rises with him and keeps him in the middle (owner 2026-12-14)': () => {

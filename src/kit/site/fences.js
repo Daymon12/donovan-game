@@ -45,6 +45,7 @@ export function createFences(scene, s, game) {
     shown.forEach(n => n.dispose());
     shown = list().map(fence => {
       const node = makeFence(scene, { metal: !!fence.metal, kind: fence.kind, len: fence.len ?? T.w });
+      node.parent = s.root ?? null;
       node.position.set(fence.x, 0, fence.z);
       node.rotation.y = fence.turn ?? 0;
       return node;

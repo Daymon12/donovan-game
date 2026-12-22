@@ -10,6 +10,7 @@ import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
 import { TUNING } from './tuning.js';
 import { chickenIds } from '../../core/inventory.js';
+import { can } from '../../core/groups.js';
 
 // A model of what a slot holds: a hen for a chicken, a crate for anything else.
 export function thing(scene, lists, save, slot) {
@@ -42,13 +43,14 @@ export const padCargo = (scene, lists, save, slot) => (slot.who ? henCrate(scene
 
 // layout: where the ship stands (its row of slots is in front of it, layout.js).
 // binOpen(): whether the ship's cargo bin is open: its circles show only then (S129).
-export function createCargo(scene, { lists, save, station, player, layout, binOpen = () => true }) {
+export function createCargo(scene, { lists, save, station, player, layout, binOpen = () => true, parent = null }) {
   let shown = [];
   // Its chickens are out on the planet (S216): the empty box waits on its circle for them.
   const out = i => save.chickens.some(c => c.at === 'station' && c.roam?.station === station.id && c.roam.box === i);
   const clear = () => { shown.forEach(n => n.dispose()); shown = []; };
   const pads = () => binOpen() && save.ship.slots.forEach((slot, i) => {
     const pad = modelRoot('slot', scene);
+    pad.parent = parent;
     const at = layout.slot(i, save.ship.slots.length);
     pad.position.set(at.x, 0, at.z);
     makePad(scene, pad, TUNING.slots.pad);
@@ -66,13 +68,14 @@ export function createCargo(scene, { lists, save, station, player, layout, binOp
   // Crates left on the open floor, each where it was set down (S111). node.loose is its place in the station's list.
   const loose = () => looseOf(station).forEach((c, i) => {
     const crate = thing(scene, lists, save, c);
+    crate.parent = parent;
     crate.position.set(c.x, 0, c.z);
     crate.loose = i;
     if (c.single) crate.kind = 'loose-item';
     shown.push(crate);
   });
   const held = () => {
-    player.carrying = !!save.hands && !api.forcing; // (arms out, kit/person.js; with the force they point instead)
+    player.carrying = !!save.hands && !api.forcing && !can(save.hands.item, 'pack'); // (arms out; never hold capsules in hands)
     if (!save.hands) return;
     const item = thing(scene, lists, save, save.hands);
     item.parent = player;

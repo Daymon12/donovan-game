@@ -9,29 +9,64 @@ import { podInto } from '../../kit/capsule-model.js';
 import { makeCargoItem } from '../../kit/crate.js';
 import { can } from '../../core/groups.js';
 import { looseOf } from '../../core/home.js';
-import { ontoPod, openBoard, closeBoard, podOf } from '../../core/board.js';
+import { ontoPod, openBoard, closeBoard, podOf, chickenCapsule } from '../../core/board.js';
+import { makeContainer } from '../../core/inventory.js';
+import { RULES } from '../../core/rules.js';
+import { backpackOf, intoBackpack } from '../../core/backpack.js';
+import { isCapsule } from '../../core/capsule.js';
+import { capsulesOf } from '../../core/stowed.js';
 import { ridden } from '../../kit/site/ridden.js';
 import { TUNING } from './tuning.js';
 
 const smooth = t => t * t * (3 - 2 * t);
 const clamp = t => Math.max(0, Math.min(1, t));
 
-export function createPod(scene, { site, projector, grid, garage, turf, origin, at, time = () => Infinity }, game) {
+// Restores the starter grass and chicken-farm capsules beside the pod if missing from the save.
+function ensureStarterCapsules(save, station, at, site, game) {
+  let changed = false;
+  if (!capsulesOf(save).some(c => c.emblem === 'globe' || c.holds?.land)) {
+    const logs = [-1, 1].map(k => ({ item: 'log', count: 5, x: 420 + k * 25, z: -110 }));
+    looseOf(station).push({ item: 'capsule', count: 1, single: true, emblem: 'globe', x: at.x - 160, z: at.z,
+      holds: { kind: 'board', vehicles: {}, loose: logs, hens: [], land: { cuts: {} } } });
+    changed = true;
+  }
+  if (!capsulesOf(save).some(c => c.emblem === 'chicken')) {
+    const podV = podOf(station)?.holds?.vehicles ?? {}, vehicles = {};
+    const away = k => !!save.ship?.[k] || Object.values(save.sites ?? {}).some(site => !!site[k]);
+    const take = (k, rec) => {
+      if (podV[k] || away(k)) return;
+      for (const c of capsulesOf(save)) if (c !== podOf(station) && c.holds?.vehicles?.[k]) delete c.holds.vehicles[k];
+      delete station[k];
+      vehicles[k] = rec;
+    };
+    take('tractor', { at: { x: 265, z: -245, turn: Math.PI } });
+    take('trailer', { ...makeContainer(RULES.trailerBoxes), hitched: false, at: { x: 265, z: -340, turn: Math.PI } });
+    looseOf(station).push(chickenCapsule(save, { x: at.x - 105, z: at.z }, { vehicles }));
+    changed = true;
+  }
+  if (changed) { site.cargo.refresh(); game.keep?.(); }
+}
+
+export function createPod(scene, { site, projector, grid, garage, turf, origin, at, time = () => Infinity, parent = null }, game) {
   const T = TUNING.pod, { save } = game, { station } = site;
   const node = podInto(scene, new BABYLON.TransformNode('capsule-pod', scene));
+  node.parent = parent;
   node.position.set(at.x, at.y, at.z);
-  let capsule = null, age = Infinity, light = T.idle, near = false, opened = false; // (age: how long ago the capsule was let go over it)
+  let capsule = null, age = Infinity, light = T.idle, near = false, opened = false, podArmed = false; // (age: how long ago the capsule was let go over it)
   const draw = () => {
     capsule?.dispose();
     const held = podOf(station);
-    capsule = held && Object.assign(makeCargoItem(scene, held.item, held), { kind: 'capsule' });
+    capsule = held && Object.assign(makeCargoItem(scene, held.item, held), { kind: 'capsule', parent: node.parent });
     capsule?.position.set(at.x, at.y + T.sits, at.z);
   };
   // The kit's parts see what the save says now: which vehicles are here, what is in the trailer, which chickens walk about.
   const sync = hens => {
     site.fences.refresh();
+    site.placed?.refresh?.();
+    site.storages?.refresh?.();
     turf.refresh();
     site.ground = turf.ground; // (the land, while there is any: dug, fenced and stood on as a planet's)
+    site.farmyard?.fields?.refresh?.();
     site.jeepKit.park.restore();
     site.trailer.refresh();
     for (const { who, x, z } of hens) site.followers.add(who, { x, z });
@@ -66,6 +101,54 @@ export function createPod(scene, { site, projector, grid, garage, turf, origin, 
       open();
       return true;
     },
+    swapFromBackpack(slotIndex) {
+      if (driving()) return false;
+      const pack = backpackOf(save), wanted = pack[slotIndex];
+      if (!wanted) return false;
+      let old = null;
+      if (podOf(station)) {
+        if (!api.take()) return false;
+        old = save.hands;
+        save.hands = null;
+      }
+      pack[slotIndex] = old;
+      save.hands = wanted;
+      if (!api.put()) {
+        save.hands = null;
+        pack[slotIndex] = wanted;
+        if (old) { save.hands = old; api.put(); }
+        return false;
+      }
+      site.backpack?.refresh?.();
+      site.cargo?.refresh?.();
+      game.sound?.drum?.(true, 0.3);
+      game.keep?.();
+      return true;
+    },
+    swapFromFloor(looseIndex) {
+      if (driving()) return false;
+      const floor = looseOf(station), wanted = floor[looseIndex];
+      if (!isCapsule(wanted)) return false;
+      const { x, z, ...cap } = floor.splice(looseIndex, 1)[0];
+      let old = null;
+      if (podOf(station)) {
+        if (!api.take()) { floor.splice(looseIndex, 0, wanted); return false; }
+        old = save.hands;
+        save.hands = null;
+      }
+      if (old) {
+        const pack = backpackOf(save), free = pack.indexOf(null);
+        if (free >= 0) pack[free] = old;
+        else floor.push({ ...old, x: at.x - 160, z: at.z });
+      }
+      save.hands = cap;
+      if (!api.put()) { save.hands = null; floor.push(wanted); return false; }
+      site.backpack?.refresh?.();
+      site.cargo?.refresh?.();
+      game.sound?.drum?.(true, 0.3);
+      game.keep?.();
+      return true;
+    },
     // Where the Force may let go of a capsule (kit/site/lift.js): over the pod it goes onto it at once, with no check mark.
     dropAt: pt => (can(save.hands?.item, 'opens') && over(pt) ? { kind: 'pod', catches: true, move: () => api.put() } : null),
     hover(pt) { near = !!pt && can(save.hands?.item, 'opens') && over(pt); },
@@ -82,7 +165,29 @@ export function createPod(scene, { site, projector, grid, garage, turf, origin, 
       const want = capsule ? (down < 1 ? T.idle : 1 + T.flash * (1 - on)) : near ? T.near : T.idle;
       light = want > light && capsule ? want : light + (want - light) * Math.min(1, dtMs * T.ease);
       node.light(light);
-      if (!capsule) return;
+      let rescued = false;
+      for (const thing of looseOf(station)) {
+        if (isCapsule(thing) && site.hasFloor && !site.hasFloor(thing)) {
+          Object.assign(thing, { x: at.x - 160, z: at.z });
+          rescued = true;
+        }
+      }
+      if (rescued) { site.cargo.refresh(); game.keep?.(); }
+      if (!capsule) { podArmed = false; return; }
+      const p = site.player.position, byHim = !driving() && !site.aboard && site.player.isEnabled?.() !== false
+        && Math.hypot(p.x - at.x, p.z - at.z) < 42;
+      if (!byHim) podArmed = true;
+      else if (podArmed && !save.hands && backpackOf(save).includes(null)) {
+        podArmed = false;
+        if (api.take()) {
+          intoBackpack(save);
+          site.backpack?.refresh?.();
+          site.cargo.refresh();
+          game.sound?.drum?.(true, 0.3);
+          game.keep?.();
+          return;
+        }
+      }
       capsule.position.y = at.y + T.sits + (1 - down) * T.lift;
       capsule.rotation.y = smooth(on) * Math.PI * 2; // (one turn as it switches on, its emblem to the front again)
       capsule.light(Math.max(T.seams, light));
@@ -96,6 +201,14 @@ export function createPod(scene, { site, projector, grid, garage, turf, origin, 
     const { x, z } = site.player.position;
     for (const thing of looseOf(station)) if (garage.inside(thing.x, thing.z)) Object.assign(thing, { x: x + T.aside, z });
     site.cargo.refresh();
+  }
+  ensureStarterCapsules(save, station, at, site, game);
+  // Clear accidental non-sparse land from the garage ('wheel') capsule so it starts blank again (sparse tiles stay saved).
+  const onPod = podOf(station);
+  if (onPod?.emblem === 'wheel' && ((onPod.holds?.land && !onPod.holds.land.sparse) || (station.land && !station.land.sparse))) {
+    delete onPod.holds?.land;
+    delete station.land;
+    game.keep?.();
   }
   open();
   return api;

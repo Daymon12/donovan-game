@@ -47,8 +47,36 @@ function touchBox(scene, node, { w, h, y }) {
   box.visibility = 0;
 }
 
+// A 3D relief chicken emblem on the capsule's front face (-z in metres, matching wheel and globe emblems).
+function addChickenEmblem(scene, body) {
+  const M = BABYLON.MeshBuilder, root = new BABYLON.TransformNode('chicken', scene);
+  root.parent = body;
+  root.position.set(0, 0.3725, -0.206);
+  const mat = (name, hex) => {
+    const m = new BABYLON.StandardMaterial(name, scene);
+    m.diffuseColor = BABYLON.Color3.FromHexString(hex);
+    m.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+    return m;
+  };
+  const cream = mat('emblem-chicken-body', '#ebe7da'), comb = mat('emblem-chicken-comb', '#d83b3b'), beak = mat('emblem-chicken-beak', '#f0a42b');
+  const part = (mesh, m, [x, y, z], [sx, sy, sz] = [1, 1, 1]) => {
+    Object.assign(mesh, { material: m, parent: root, isPickable: false });
+    mesh.position.set(x, y, z);
+    mesh.scaling.set(sx, sy, sz);
+    return mesh;
+  };
+  part(M.CreateSphere('chicken', { diameter: 0.14, segments: 10 }, scene), cream, [-0.01, -0.02, 0], [1.15, 0.85, 0.25]);
+  part(M.CreateSphere('chicken-head', { diameter: 0.085, segments: 10 }, scene), cream, [0.055, 0.045, -0.002], [1, 1, 0.28]);
+  part(M.CreateBox('chicken-tail', { width: 0.06, height: 0.055, depth: 0.022 }, scene), cream, [-0.085, 0.02, 0]).rotation.z = 0.45;
+  part(M.CreateBox('chicken-comb', { width: 0.045, height: 0.032, depth: 0.022 }, scene), comb, [0.055, 0.092, -0.002]);
+  part(M.CreateBox('chicken-beak', { width: 0.036, height: 0.022, depth: 0.022 }, scene), beak, [0.105, 0.04, -0.002]);
+  for (const x of [-0.02, 0.025]) part(M.CreateBox('chicken-leg', { width: 0.014, height: 0.04, depth: 0.018 }, scene), beak, [x, -0.09, 0]);
+  return root;
+}
+
 export function capsuleInto(scene, node, emblem = 'globe') {
-  const C = CAPSULE, body = draw(scene, node, ['shell', 'seams', emblem], C.idle);
+  const C = CAPSULE, body = draw(scene, node, emblem === 'chicken' ? ['shell', 'seams'] : ['shell', 'seams', emblem], C.idle);
+  if (emblem === 'chicken') addChickenEmblem(scene, body);
   const h = C.tall * METRE;
   touchBox(scene, node, { w: C.wide * METRE * 1.5, h, y: C.foot + h / 2 });
   let t = Math.random() * 6;

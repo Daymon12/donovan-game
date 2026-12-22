@@ -46,8 +46,8 @@ export function makeTrailer(scene) {
 export function createStationTrailer(scene, s, game) {
   const { jeep } = s.jeepKit, { save, station } = s;
   const { node, wheels, ramp } = makeTrailer(scene);
-  const grid = createGrid(scene, 'trailerSquare');
-  const shipGrid = createGrid(scene, 'shipTrailerSquare');
+  const grid = createGrid(scene, 'trailerSquare', s.root ?? null);
+  const shipGrid = createGrid(scene, 'shipTrailerSquare', s.root ?? null);
   const offset = SIZE.rear + T.offset * jeep.scaling.z;
   let boxes = [], previous = { x: jeep.position.x, z: jeep.position.z }, floating = false;
   const none = newTrailer(); // (the stand-in while it is somewhere else)
@@ -110,7 +110,7 @@ export function createStationTrailer(scene, s, game) {
     } else {
       node.rotation.x = 0;
       const at = state().parking === 'ship' ? s.layout.trailerSpot() : state().at ?? s.layout.trailerSpot('station');
-      node.parent = null;
+      node.parent = s.root ?? null;
       node.position.set(at.x, 0, at.z);
       node.rotation.y = at.turn;
       node.scaling.setAll(jeep.scaling.x);

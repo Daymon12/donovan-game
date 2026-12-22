@@ -27,8 +27,9 @@ export function createGarage(site, { projector, decks, turf }) {
   const standing = () => Object.fromEntries(Object.entries(where).map(([kind, at]) => [kind, at()])
     .filter(([kind, at]) => at && (inside(at.x, at.z) || (kind === 'trailer' && site.trailer.towing()))));
   const nodes = () => ({ jeep: site.jeepKit.jeep, cruiser: site.cruiser.node, tractor: site.tractor.node, trailer: site.trailer.node });
-  const vehicles = () => Object.keys(standing()).map(kind => nodes()[kind]).filter(node => !node.parent);
-  const things = () => [...site.cargo.nodes().filter(n => n.loose !== undefined), ...site.followers.nodes(), ...site.fences.nodes()]
+  const vehicles = () => Object.keys(standing()).map(kind => nodes()[kind]).filter(node => !node.parent || node.parent === site.root);
+  const things = () => [...site.cargo.nodes().filter(n => n.loose !== undefined), ...site.followers.nodes(), ...site.fences.nodes(),
+    ...(site.placed?.nodes() ?? []), ...(site.storages?.nodes() ?? []), ...(site.farmyard?.fields.nodes() ?? [])]
     .filter(n => inside(n.position.x, n.position.z));
   const copy = ({ x, y, z }) => ({ x, y, z });
   const shrink = (node, own, k) => node.scaling.set(own.x * k, own.y * k, own.z * k);

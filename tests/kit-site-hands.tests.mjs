@@ -1,24 +1,25 @@
-// Tests his hands in the station (src/kit/site/hands.js, S466, S468): the jetpack pad lights the jetpack while held, and the left
-// thumbstick pushed all the way only walks now; the probe and gun pads choose what the right thumbstick does: in gun mode it aims and
-// fires his blaster, which hits an enemy (there are no practice targets, S601), and the scanner does not take the finger; probe mode is the scanner.
+// Tests his hands in the station (src/kit/site/hands.js, src/kit/site/hand-tools.js, S468, S710): the small button lights the jetpack while
+// held, or boosts what he drives, and the left thumbstick only walks him; the tool on the main button says what the right thumbstick does:
+// the scanner, or his blaster, which hits an enemy (there are no practice targets, S601), a shot for a tap and more while held.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
 import { run, assert, enter } from './helpers/site-world.mjs';
 import { BLASTER } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
-import { stepOpacity } from '../src/kit/controls/areas.js';
+import { stepOpacity, toolOf } from '../src/kit/controls/areas.js';
+import { openBoard } from '../src/core/board.js';
+import { createBackpackStick } from '../src/kit/controls/stick.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
-const pad = (s, name) => s.hands.pads.find(p => p.name === name);
 
 run({
-  'the jetpack pad lights the jetpack while held; the left stick pushed all the way only walks (S468)': () => {
+  'the small button lights the jetpack while held; the left stick pushed all the way only walks (S468)': () => {
     const { s, place, scene } = enter();
     scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } }; // (a camera behind him)
-    pad(s, 'jet').down();
+    s.hands.jet.down();
     steps(place, 20);
     assert.ok(s.walker.jetting, 'lit while held');
     assert.ok(s.player.position.y > 5, 'up he goes');
-    pad(s, 'jet').up();
+    s.hands.jet.up();
     steps(place, 200);
     assert.equal(s.walker.jetting, false);
     s.stick.down(0, 0);
@@ -27,11 +28,11 @@ run({
     assert.equal(s.walker.jetting, false, 'a full push walks him, it never lights the jetpack');
     s.stick.up();
   },
-  'the gun pad makes the right stick his blaster: it fires at an enemy and hits it; probe gives the scanner back (S466)': () => {
+  'with the blaster in his hand the right stick is it: it fires at an enemy and hits it; the scanner comes back (S466)': () => {
     const { s, save, place } = enter();
     assert.ok(s.scannerStick.ready(), 'probe at first: the scanner takes the right stick');
-    pad(s, 'gun').down();
-    assert.equal(save.controls.stick, 'gun');
+    s.hands.pick('main', 'blaster');
+    assert.equal(toolOf(save), 'blaster');
     assert.equal(s.scannerStick.ready(), false, 'not the scanner now');
     assert.ok(s.hands.gunStick.ready(), 'the blaster');
     let hits = 0;
@@ -43,22 +44,49 @@ run({
     }
     assert.ok(hits > 0, 'it hit the enemy');
     s.hands.gun.release();
-    pad(s, 'probe').down();
-    assert.equal(save.controls.stick, 'probe');
+    s.hands.pick('main', 'scanner');
     assert.ok(s.scannerStick.ready());
   },
-  'a tool equipped on the scanner pad works from there: that pad fires the blaster, and the other, with the scanner, scans (S709)': () => {
+  'a favourite goes on the main button without changing the favourite: the right stick is the tool’s that is there (S710)': () => {
     const { s, save, place } = enter();
-    s.hands.pick('probe', 'blaster');
+    s.hands.swap('one');
     steps(place, 2);
-    assert.equal(save.controls.stick, 'probe', 'picked, it is the pad in use');
-    assert.ok(s.hands.gunStick.ready() && !s.scannerStick.ready() && s.player.gunMode);
-    pad(s, 'gun').down();
-    steps(place, 2);
-    assert.ok(s.scannerStick.ready() && !s.hands.gunStick.ready() && !s.player.gunMode, 'the scanner moved to the gun pad');
-    s.hands.pick('gun', 'dig');
+    assert.ok(s.hands.gunStick.ready() && !s.scannerStick.ready() && s.player.gunMode, 'the blaster');
+    s.hands.swap('two');
     steps(place, 2);
     assert.ok(!s.scannerStick.ready() && s.hands.gunStick.ready() && !s.player.gunMode, 'digging: neither scans nor shoots');
+    s.hands.pick('main', 'scanner');
+    assert.ok(s.scannerStick.ready() && toolOf(save) === 'scanner', 'back to scanner');
+  },
+  'a tap on the main button fires one shot the way he faces, and held it goes on firing (S710)': () => {
+    const { s, place } = enter(), stick = s.hands.gunStick, { gun } = s.hands;
+    s.hands.pick('main', 'blaster');
+    s.player.rotation.y = Math.PI / 2;
+    let shots = 0;
+    const seen = new Set();
+    const count = n => { for (let i = 0; i < n; i++) { place.update(16); gun.rounds.forEach(r => seen.add(r)); shots = seen.size; } };
+    stick.down(0, 0);
+    count(2);
+    stick.up();
+    count(150);
+    assert.equal(shots, 1, 'one tap, one shot');
+    const [round] = seen;
+    assert.ok(round.vx > 0 && Math.abs(round.vz) < Math.abs(round.vx) * 0.2, 'the way he faces');
+    assert.equal(gun.firing, false);
+    stick.down(0, 0);
+    count(150);
+    stick.up();
+    assert.ok(shots > 3, `held: over and over (${shots})`);
+  },
+  'in the UTV the small button boosts it, and on foot it is the jetpack (S710)': () => {
+    const { s, tap, place } = enter();
+    assert.ok(s.hands.jet.shown());
+    tap(s.jeepKit.jeep);
+    assert.ok(s.jeepKit.driving && s.hands.jet.shown());
+    s.hands.jet.down();
+    steps(place, 2);
+    assert.ok(s.jeepKit.drive.boosting && !s.walker.jetting);
+    s.hands.jet.up();
   },
   'there are no practice targets anywhere (S601)': () => {
     const { s, scene } = enter();
@@ -69,10 +97,10 @@ run({
   'his blaster’s rounds fly faster and are bigger than the jeep gun’s, and the gun makes his wrist device a gun (S473, S474)': () => {
     assert.ok(BLASTER.speed > GUN.speed && BLASTER.size > GUN.size);
     const { s, place } = enter();
-    pad(s, 'gun').down();
+    s.hands.pick('main', 'blaster');
     steps(place, 2);
     assert.equal(s.player.gunMode, true);
-    pad(s, 'probe').down();
+    s.hands.pick('main', 'scanner');
     steps(place, 2);
     assert.equal(s.player.gunMode, false);
   },
@@ -107,15 +135,155 @@ run({
     s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
     assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
   },
-  'a thumbstick hidden at first shows only under a finger; shown, it rests in its box at its see-through level (S481)': () => {
-    const { save, place, ui } = enter();
+  'the left wheel is always on the screen at its see-through level, and backpack toggles while undo equips and runs undo/redo': () => {
+    const { s, save, place, ui } = enter();
     steps(place, 1);
-    const resting = () => ui.children.filter(c => c.className === 'stick show rest');
-    assert.equal(resting().length, 0, 'hidden until used');
-    stepOpacity(save, 'left'); // (solid)
+    const leftWheel = () => ui.children.find(c => c.className === 'wheel wheel-left');
+    assert.equal(leftWheel().style.opacity, '1', 'there from the start');
     stepOpacity(save, 'left'); // (two thirds)
     steps(place, 1);
-    assert.equal(resting().length, 1, 'the left stick rests in its box');
-    assert.equal(resting()[0].style.opacity, String(2 / 3));
+    assert.equal(leftWheel().style.opacity, String(2 / 3));
+    assert.equal(s.backpack.open, false);
+    s.hands.swap('four');
+    steps(place, 1);
+    assert.equal(toolOf(save), 'backpack', 'backpack equips onto the right main button');
+    s.hands.backpackStick.down(1000, 900);
+    s.hands.backpackStick.up();
+    assert.equal(s.backpack.open, true, 'tapping the big button opens the backpack rings');
+    s.hands.backpackStick.down(1000, 900);
+    s.hands.backpackStick.up();
+    assert.equal(s.backpack.open, false, 'tapping again closes the backpack rings');
+    s.hands.backpackStick.down(1000, 900);
+    s.hands.backpackStick.up();
+    assert.equal(s.backpack.open, true);
+    let value = 0;
+    s.hands.history.record({ undo: () => { value--; }, redo: () => { value++; } });
+    s.hands.swap('three');
+    steps(place, 1);
+    assert.equal(s.backpack.open, false, 'switching away closes the backpack rings');
+    assert.equal(toolOf(save), 'undo', 'undo swaps onto the right main button');
+    assert.ok(s.hands.undoStick.ready() && !s.scannerStick.ready() && !s.hands.gunStick.ready());
+    s.hands.undoStick.down(0, 0);
+    s.hands.undoStick.up();
+    assert.equal(value, -1, 'tap undoes');
+    s.hands.undoStick.down(0, 0);
+    s.hands.undoStick.move(30, 0);
+    s.hands.undoStick.up();
+    assert.equal(value, 0, 'slide right redoes');
+    s.hands.undoStick.down(0, 0);
+    s.hands.undoStick.move(-30, 0);
+    s.hands.undoStick.up();
+    assert.equal(value, -1, 'slide left undoes');
+  },
+  'backpack stick picks an occupied capsule ring after 1s hold, steers with {x, z}, and cancels if placement fails': () => {
+    const events = [];
+    let canPlace = true;
+    const emptyRing = { kind: 'backpack-ring', ring: 0, occupied: false, position: { x: 0, z: 50 } };
+    const capsuleRing = { kind: 'backpack-ring', ring: 1, occupied: true, position: { x: 50, z: 0 } };
+    const stick = createBackpackStick({
+      ready: () => true,
+      rings: () => [emptyRing, capsuleRing],
+      center: () => ({ x: 0, z: 0 }),
+      view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }),
+      onFocus: r => events.push(`focus:${r ? r.ring : 'none'}`),
+      onSelectEmpty: r => events.push(`empty:${r.ring}`),
+      force: {
+        begin: src => (events.push(`grab:${src.node.ring}`), true),
+        steer: push => events.push(push ? `steer:${push.x > 0 ? 'R' : 'L'}` : 'steer:stop'),
+        setDown: () => (events.push('setDown'), canPlace),
+        cancel: () => events.push('cancel'),
+      },
+    });
+    stick.down(0, 0);
+    stick.move(0, -30); // (towards empty ring: highlights white, triggers onSelectEmpty after 1s)
+    stick.update(1200);
+    assert.equal(stick.grabbed, false, 'empty rings are never grabbed');
+    stick.move(30, 0); // (towards occupied capsule ring)
+    stick.update(16);
+    assert.equal(stick.grabbed, true, 'grabbed immediately with no dwell timer');
+    stick.move(35, 0);
+    canPlace = false;
+    stick.up();
+    assert.deepEqual(events, ['focus:0', 'focus:none', 'empty:0', 'focus:1', 'grab:1', 'steer:R', 'focus:none', 'steer:stop', 'setDown', 'cancel']);
+  },
+  'the zoom button acts like a thumbstick: drag up zooms in, drag down zooms out, release stops': () => {
+    const { s, place } = enter();
+    steps(place, 2);
+    const start = s.hands.zoom;
+    start.down();
+    start.move(25, -30); // (up-right: zooms in)
+    steps(place, 10);
+    const zoomedIn = s.save.controls.zooms.foot;
+    assert.ok(zoomedIn < 900, 'dragging up zooms in');
+    start.move(-20, 30); // (down-left: zooms out)
+    steps(place, 20);
+    const zoomedOut = s.save.controls.zooms.foot;
+    assert.ok(zoomedOut > zoomedIn, 'dragging down zooms out');
+    start.up();
+    steps(place, 10);
+    assert.equal(s.save.controls.zooms.foot, zoomedOut, 'letting go stops zooming');
+  },
+  'backpack stick highlights the aimed ring mesh white (not overwriting pad.ring with its index)': () => {
+    const { s, place, scene } = enter();
+    scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
+    s.hands.swap('four');
+    s.hands.backpackStick.down(1000, 900);
+    s.hands.backpackStick.up();
+    steps(place, 1);
+    const rings = s.backpack.nodes();
+    assert.ok(rings.every(r => r.ring && r.ring.material), 'pad.ring stays the torus mesh');
+    assert.equal(rings[0].ring.material.emissiveColor.r, 0.45, 'starts grey');
+    s.hands.backpackStick.down(1000, 900);
+    s.hands.backpackStick.move(950, 900);
+    assert.equal(rings.filter(r => r.ring.material.emissiveColor.r === 1).length, 1, 'aimed ring turns white');
+    s.hands.backpackStick.up();
+    assert.ok(rings.every(r => r.ring.material.emissiveColor.r === 0.45), 'release returns all rings to grey');
+  },
+  'backpack stick uses 1:1 remote grip (force.reach + force.reachMove) when anchor is available': () => {
+    const events = [];
+    const capsuleRing = { kind: 'backpack-ring', ring: 1, occupied: true, position: { x: 50, z: 0 } };
+    const stick = createBackpackStick({
+      ready: () => true,
+      rings: () => [capsuleRing],
+      center: () => ({ x: 0, z: 0 }),
+      view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }),
+      anchor: () => ({ x: 200, y: 300 }),
+      force: {
+        begin: () => (events.push('begin'), true),
+        reach: (x, y, ax, ay) => events.push(`reach:${x},${y}->${ax},${ay}`),
+        reachMove: (x, y) => events.push(`move:${x},${y}`),
+        steer: p => { if (p) events.push('steer'); },
+        setDown: () => (events.push('setDown'), true),
+      },
+    });
+    stick.down(100, 100);
+    stick.move(130, 100);
+    stick.update(1000);
+    stick.move(160, 120);
+    stick.up();
+    assert.deepEqual(events, ['begin', 'reach:130,100->200,300', 'move:160,120', 'setDown']);
+  },
+  'capsulizing vehicles removes them from the station and stores board-ready positions so opening the new capsule spawns them on the board': () => {
+    const { s, save, place } = enter();
+    steps(place, 2);
+    assert.ok(!s.jeepKit.park.absent && s.cruiser.node.isEnabled(), 'vehicles start on the station');
+    s.onCapSelect(s.jeepKit.jeep, 'jeep');
+    s.onCapSelect(s.cruiser.node, 'cruiser');
+    assert.equal(s.hands.capsulize(), true, 'packed into a new capsule');
+    steps(place, 2);
+    assert.equal(s.station.jeep, undefined, 'jeep removed from station');
+    assert.equal(s.station.cruiser, undefined, 'cruiser removed from station');
+    assert.equal(s.jeepKit.park.absent, true, 'jeep hidden until capsule opens');
+    assert.equal(s.cruiser.node.isEnabled(), false, 'cruiser hidden until capsule opens');
+    const cap = s.station.floor.loose.find(c => c.item === 'capsule');
+    assert.ok(cap && cap.emblem === 'wheel', 'new wheel capsule created');
+    assert.equal(cap.holds.vehicles.jeep.at, 'floor', 'jeep record has at: floor');
+    assert.ok(cap.holds.vehicles.jeep.z < -50, 'jeep placed out on the board (-z)');
+    assert.ok(cap.holds.vehicles.cruiser.at && cap.holds.vehicles.cruiser.at.z < -50, 'cruiser record has at on the board (-z)');
+    s.station.pod = cap;
+    openBoard(save, s.station, { x: 0, z: -200 });
+    assert.equal(s.station.jeep.at, 'floor', 'opened jeep stands on board floor');
+    assert.ok(s.station.jeep.z < -250, 'opened jeep is past origin on the board');
+    assert.ok(s.station.cruiser.at.z < -250, 'opened cruiser is past origin on the board');
   },
 });

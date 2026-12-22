@@ -126,13 +126,16 @@ Touching a thing makes it glow.
 | Zombie | walk there | — | — |
 
 ### Thumbstick and keyboard
-- A finger put down in the bottom-left corner (about a third of the width and the bottom third of the height; not the very left edge, which is the back swipe) brings up a stick under it; anywhere else is not the stick's. It works on the big ship, on the farm and in Space.
-- The thumbsticks are small (about 90 pixels across, a knob half that), and full reach is their own edge.
+- A finger put down in the bottom-left corner (about a third of the width and the bottom third of the height; not the very left edge, which is the back swipe) works the walking stick there; anywhere else is not the stick's. It works on the big ship, on the farm and in Space.
+- The thumbsticks reach about 45 pixels from where the finger lands, and full reach is their own edge.
 - It steers him like the held finger: a push walks him that way, a light push walking and a strong one running, up to his one top speed (reached at a little over half the stick's reach); it never lights the jetpack (in a vehicle, its full reach boosts it).
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
-- On a PC, W A S D walk him and Space holds the jetpack pad.
-- Pads at the right edge: the jetpack pad (🔥) lights the jetpack while held (on foot only); the two above it choose what the right thumbstick does, the chosen one glowing (kept on the device).
-- The two pads above the jetpack's are slots for the tools of the device on his arm: the scanner (📡, with the Force), the blaster (🎯), digging (⛏️) and the fence. At first one holds the scanner and the other the blaster. A tap on a pad puts its tool in his hand, for the right thumbstick to use. A long press on either opens a panel to its left with an emblem for each tool: a tap on one equips that pad with it; a tool already on the other pad swaps places with it, so none is on both. A finger anywhere else shuts the panel. What is equipped is kept.
+- On a PC, W A S D walk him, the arrow keys aim the main button and Space is the small button.
+- **The round controls** sit at the bottom right, always on the screen: a big main button, two favourites in a ring round its top, and a small jetpack button at its lower left. The walking stick, in the same blue glass, stays at the bottom left.
+- The **main button** is the right thumbstick and shows the tool in his hand: the scanner (with the Force), the blaster, digging or the fence. A tap uses it once, the way he faces; held, he keeps using it; moved, it is the joystick: he turns to where it points and goes on. It is dim when there is nothing to use it for.
+- With the scanner, a tap looks at what is in front of him: a known thing's hologram panel opens, an unknown one is scanned by itself to the end unless he turns away. Held or aimed, it scans or lifts with the Force as below.
+- A tap on a **favourite** puts its tool on the main button, and the one that was there takes its place. Held, a panel of all the tools opens over it; a tap on one makes it that favourite (one that is already on another button swaps with it), and a finger anywhere else shuts it. At first: the scanner in his hand, the blaster and digging as favourites. It is kept.
+- The **small button** never changes: held, it is the jetpack; in a vehicle or the flying ship a press boosts. Where neither is of use (the captain's chair) it is not there. Space is the same button on a PC.
 - Digging: the right thumbstick points his arm, its beam lights the square it will dig, and while it is held he takes off one layer after another: all the grass within reach (about 3.5 m) first, then the dark brown dirt, down to tan. It works on a capsule's land and on chicken planet, not under a standing tree, a rock or a crop.
 - Fence: pointed the same way, it lays a fence on the nearest edge between two layers of the ground, for 1 log; with no log he shakes.
 - The scanner is also the Force; the blaster makes the right thumbstick his blaster: a push aims him that way and he fires glowing rounds, faster and a little bigger than the UTV gun's, that hit the enemies.
@@ -202,9 +205,9 @@ Touching a thing makes it glow.
 
 ### Moving the controls
 - The controls door on the big ship opens this, over the game.
-- Where each stick, the zoom strip and each pad answer can be moved and resized here; the places given above are where they start.
-- Each control's box has a round button that steps how see-through it is: solid (●), two thirds (◕), a third (◑), hidden (○), kept on the device. The thumbsticks start hidden (they come up under a finger); set to show, a thumbstick rests in the middle of its box at that level when it can be used, and comes up solid under the finger.
-- The control areas open over the game: a red box for the left stick, a green one for the right stick, an orange one for the zoom strip, a blue one for each pad, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
+- Where the walking stick, the round controls and the zoom strip answer can be moved and resized here; the places given above are where they start.
+- Each control's box has a round button that steps how see-through it is: solid (●), two thirds (◕), a third (◑), hidden (○), kept on the device. All start solid; a hidden walking stick comes up only under a finger.
+- The control areas open over the game: a red box for the left stick, a green one for the round controls, which move together, an orange one for the zoom strip, and the hologram's big square with its small square inside (where and how big it is grown and small). Drag a box by its middle to move it, by a corner to resize it; a double tap puts it back. They are kept on the device. A tap outside the boxes, or Back, closes them.
 
 ## 7. Places
 
@@ -217,7 +220,7 @@ Touching a thing makes it glow.
 - The ship is a landing site like the farm, built from the same kit: on board he is the same player with the same walker, thumbsticks, pads (scanner, gun, jet), Force and camera as there, and the ship's decks are its floors.
 - It has no dock and no ground: under and round the ship is only space.
 - The Force lifts things on board as everywhere: what floats rides over the deck, and what is set down (a crate, a vehicle, a chicken) stands on the lower room's floor where it lands. Nothing is set down out past the ship's floor unless the board is there: it shakes and floats on. A vehicle stays wherever it was left, across trips and reloads.
-- The two tool pads give the right stick whatever is equipped on them; the jet pad is gone while he sits in the captain's chair or rides in the small ship.
+- The main button works on board as everywhere; the jetpack button is gone while he sits in the captain's chair or rides in the small ship.
 - The UTV, the hover bike, the tractor and the trailer are in the **garage capsule**, which stands on the pod in a new game (an older save's vehicles at home go into it too). The UTV and the hover bike also have parking places in the right lower room; the tractor and the trailer have no other place aboard. A vehicle drives on the ship's floor and the board, never off into space.
 - A door on the end wall of the right lower room goes to chicken planet: a tap and he walks over, it opens, and the small ship lands him on the farm.
 - Two more doors stand at the back of the left lower room, where he starts, and work the same way: the purple one (🕹️) opens the controls, the blue one (🔄) saves the game and loads its newest version.

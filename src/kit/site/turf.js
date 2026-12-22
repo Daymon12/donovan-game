@@ -4,7 +4,7 @@
 // y, squares() }) (origin: the middle of its back edge; size: a square; y: the board's floor; squares(): { across, deep } now) gives
 // { ground (that face, or null with no land), top(x, z) (how high it is there, or null off it), refresh(), grow(k) (0 sunk to 1 out) }.
 import { plain } from '../paint.js';
-import { landOf, layerAt, digLand, shovelTip, LAYERS } from '../../core/ground.js';
+import { landOf, layerAt, digLand, paintLand, shovelTip, LAYERS } from '../../core/ground.js';
 import { edgeOf } from './ground.js';
 import { TUNING } from './tuning.js';
 
@@ -39,8 +39,9 @@ export function turfArrays({ across, deep }, at, box) {
   return { positions, colors };
 }
 
-export function createTurf(scene, s, { origin, size, y, squares }) {
+export function createTurf(scene, s, { origin, size, y, squares, parent = null }) {
   const { save, station } = s, node = new BABYLON.TransformNode('turf', scene), mesh = new BABYLON.Mesh('turf-ground', scene);
+  node.parent = parent;
   const look = plain(scene, '#ffffff', { shine: 0 });
   Object.assign(mesh, { material: look, parent: node, isGround: true }); // (a tap on it walks him there)
   node.position.y = y;
@@ -54,7 +55,7 @@ export function createTurf(scene, s, { origin, size, y, squares }) {
   const top = (x, z) => { const at = colourAt({ x, z }); return at ? y + TOP[at] : null; };
   const box = (i, j) => { const m = middle(i, j), h = size / 2; return { x0: m.x - h, x1: m.x + h, z0: m.z - h, z1: m.z + h }; };
   const api = {
-    node, top,
+    node, top, size, squareOf: ({ x, z }) => square(x, z), middle, canDig: on,
     refresh() {
       drawn = !!landOf(station);
       if (!drawn) return;
@@ -66,11 +67,36 @@ export function createTurf(scene, s, { origin, size, y, squares }) {
       node.setEnabled(k > 0 && drawn);
       node.scaling.y = Math.max(0.001, k);
     },
+    digBlank(point) {
+      const { i, j } = square(point.x, point.z);
+      if (!on(i, j)) return false;
+      if (!landOf(station)) {
+        station.land = { cuts: {}, sparse: true };
+        api.refresh();
+        api.grow(1);
+        s.ground = face;
+      }
+      return face.brush(point);
+    },
+    paint(point, targetLayer) {
+      const { i, j } = square(point.x, point.z);
+      if (!on(i, j)) return false;
+      if (!landOf(station)) {
+        if (targetLayer === 'blank') return false;
+        station.land = { cuts: {}, sparse: true };
+        s.ground = face;
+      }
+      if (!paintLand(save, station, `${i},${j}`, targetLayer)) return false;
+      api.refresh();
+      api.grow(1);
+      return true;
+    },
     get ground() { return landOf(station) ? face : null; },
   };
   const grid = { size, square, middle };
   const face = {
-    size, middle, colourAt,
+    size, middle, colourAt, canRemoveTan: true,
+    paint: (point, targetLayer) => api.paint(point, targetLayer),
     squareOf: ({ x, z }) => square(x, z),
     heightAt: (x, z) => top(x, z) ?? s.heightAt(x, z),
     canDig: on,

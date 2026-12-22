@@ -2,12 +2,13 @@
 // slide anywhere on the screen, 1:1 and at once, as if the finger were on it (anchor(): where the held thing stands on the
 // screen). A kind not known yet is scanned instead (S444, S446): scanTime(node) of aiming (by its group, S453) fills the ring
 // (looking away pauses it, and it carries on where it was), then learn() makes the whole kind known and the hologram shows it.
-// Only a known kind is locked and lifted.
+// Only a known kind is locked and lifted. A tap (S710) looks at what is in front of him, not lifting it: a known thing's panel opens at once, an
+// unknown one is scanned by itself to the end, unless he turns from it or presses again.
 import { RIGHT } from './stick.js';
 import { RULES } from '../../core/rules.js';
 
 // edge: board pixels from the screen's edge where a held finger starts pushing the held thing on that way, like a thumbstick.
-export const SCAN = Object.freeze({ range: 650, lockMs: 750, cone: 0.985, edge: 80 });
+export const SCAN = Object.freeze({ range: 650, lockMs: 0, cone: 0.985, tapCone: 0.9, edge: 80 }); // (instant lock, no dwell timer)
 
 // The push a finger at (x, y) gives at the edges of a w x h screen: each way 0 away from the edge up to 1 at it, or null.
 export function edgePush(x, y, { w, h }, edge = SCAN.edge) {
@@ -31,11 +32,11 @@ export function scanTarget(nodes, from, direction, visible = () => true, tuning 
 }
 
 export function createScannerStick({ player, force, forceStick, view, ready, target, point,
-  anchor, screen = () => null, inspect = () => {}, source = node => ({ node, kind: node.kind }), tuning = SCAN, now = () => performance.now(),
-  known = () => true, learn = () => {}, scanTime = () => RULES.scanMs.any }) {
+  anchor, screen = () => null, inspect = () => {}, onSelect = null, source = node => ({ node, kind: node.kind }), tuning = SCAN,
+  now = () => performance.now(), known = () => true, learn = () => {}, scanTime = () => RULES.scanMs.any }) {
   let origin = null, cursor = null, mode = null, candidate = null, elapsed = 0, attempted = false;
   const scanned = new WeakMap(); // (how far each thing's scan has got: looking away keeps it)
-  let direction = null, since = 0, slid = 0;
+  let direction = null, since = 0, slid = 0, alone = false; // (alone: scanning on after a tap, with no finger)
   // The finger takes the floating thing from afar, where it stands now, so it never jumps.
   const grip = (x, y) => {
     const a = anchor();
@@ -45,7 +46,18 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
   const clear = () => {
     player.scanPoint = null; player.scanTarget = null; player.scanProgress = 0; player.scanning = false;
     if (!force.active) player.pointing = false;
-    candidate = null; elapsed = 0; attempted = false;
+    candidate = null; elapsed = 0; attempted = false; alone = false;
+  };
+  // A tap: gives true when it goes on scanning by itself.
+  const glance = () => {
+    const seen = target(direction, tuning.tapCone);
+    if (!seen) return false;
+    const p = seen.getAbsolutePosition?.() ?? seen.position, dx = p.x - player.position.x, dz = p.z - player.position.z, d = Math.hypot(dx, dz) || 1;
+    direction = { x: dx / d, z: dz / d };
+    player.rotation.y = Math.atan2(direction.x, direction.z);
+    if (!known(seen)) return (alone = true);
+    inspect(seen);
+    return false;
   };
   return {
     ready: () => force.active || ready(),
@@ -64,6 +76,7 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
         return { x: 0, y: 0 };
       }
       const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy);
+      slid = Math.max(slid, d);
       if (d >= RIGHT.dead) {
         const { forward, right } = view();
         direction = { x: (right.x * sx - forward.x * sy) / d, z: (right.z * sx - forward.z * sy) / d };
@@ -76,15 +89,17 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       if (!origin || mode !== 'scan') return;
       if (!ready() || force.active) { this.up(); return; }
       const next = target(direction);
+      if (alone && (!next || attempted)) { clear(); origin = cursor = mode = null; return; }
       if (next !== candidate) { candidate = next; elapsed = 0; attempted = false; }
       elapsed = candidate ? elapsed + dtMs : 0;
       player.pointing = true; player.rotation.y = Math.atan2(direction.x, direction.z);
       player.scanTarget = candidate; player.scanPoint = point(direction, candidate);
       player.scanning = !!candidate && !known(candidate);
       if (player.scanning) return void this.scan(dtMs);
-      player.scanProgress = Math.min(1, elapsed / tuning.lockMs);
+      player.scanProgress = tuning.lockMs ? Math.min(1, elapsed / tuning.lockMs) : 0;
       if (!candidate || elapsed < tuning.lockMs || attempted) return;
       attempted = true;
+      if (onSelect?.(candidate)) return;
       inspect(candidate); // (the hologram panel, S430: before the lift, so a thing that cannot be lifted is still looked at)
       if (!force.begin(source(candidate))) return;
       clear(); origin = cursor;
@@ -110,9 +125,11 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       force.steer({ x: (right.x * p.x - forward.x * p.y) * n, z: (right.z * p.x - forward.z * p.y) * n });
     },
     up() {
+      const tapped = slid < RIGHT.slop && now() - since <= RIGHT.tap;
+      if (mode === 'scan' && tapped && ready() && !alone && glance()) return;
       if (mode === 'force') {
         force.steer(null); // (a quick still tap turns it, as on the Force stick; otherwise it lands where it was dragged)
-        if (slid < RIGHT.slop && now() - since <= RIGHT.tap) forceStick.tap(); else force.drop();
+        if (tapped) forceStick.tap(); else force.drop();
       }
       clear(); origin = cursor = mode = null;
     },

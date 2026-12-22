@@ -38,7 +38,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
   let big = false; // (it opens small, S467; a tap on it grows it to the full panel, another shrinks it)
   let name = null, title = ''; // (HOLOGRAM along its top when big; small, the thing's name is there instead, S478)
   let corner = null; // (the X at its top right; while the Force holds the thing it is the check that sets it down, S477)
-  const holdingNow = () => lifted && !!api.held;
+  const holdingNow = () => lifted && !!api.held && (api.held.needsCheck ? api.held.needsCheck() : true);
   const shape = () => {
     if (!panel) return;
     panel.className = `holo${big ? '' : ' small'}${lifted ? ' holding' : ''}`;
@@ -56,7 +56,7 @@ export function createHologram({ ui, scene, camera, held: holding = () => null, 
     return { left: [button('⟲', () => h.left(), { class: 'holo-turn holo-turn-left' })],
       right: [button('⟳', () => h.right(), { class: 'holo-turn holo-turn-right' })] };
   };
-  const pressCorner = () => (holdingNow() ? api.held.check() : close());
+  const pressCorner = () => (holdingNow() ? api.held.check() : (lifted && api.held?.cancel?.(), close()));
   const onButton = e => e.target?.tagName === 'BUTTON' || !!e.target?.closest?.('button'); // (a button's tap is not the panel's)
   // The thing's meshes go on the window's layer too while it is shown (the game camera still sees them), and back after.
   const tag = thing => {

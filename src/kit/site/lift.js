@@ -17,7 +17,7 @@ import { knows, kindOf } from '../../core/known.js';
 import { floatingRide, ridden } from './ridden.js';
 import { intoStorage } from '../../core/storage.js';
 import { can, groupOf } from '../../core/groups.js';
-import { intoBackpack, outOfBackpack } from '../../core/backpack.js';
+import { intoBackpack, outOfBackpack, backpackOf } from '../../core/backpack.js';
 import { dirtUnder, footCells } from './ground.js';
 import { bundleIntoStorage, bundleWeight, gather, scatter } from '../../core/bundle.js';
 import { fromBarn } from '../../core/crops.js';
@@ -121,10 +121,50 @@ export function stationLifting({ game, s, scene = null }) {
   };
 
   const overTrailer = (pt, thing) => ['trailer', 'trailer-box'].includes(thing?.kind) || s.trailer.acceptsPoint(pt);
+  const PACK_REACH = TUNING.backpack.r + 65; // (same reach for opening/lighting a ring and dropping into it: no dead zone)
+  const freeRingNear = pt => {
+    const empty = s.backpack.nodes().filter(r => !r.occupied);
+    return empty.sort((a, b) => far(pt, a.position) - far(pt, b.position))[0] ?? null;
+  };
+  const capsuleCells = at => {
+    const list = save.hands?.holds?.loose;
+    if (!can(save.hands?.item, 'pack') || !list?.length) return null;
+    const sz = s.ground?.size ?? 30;
+    return list.map(item => {
+      const x = at.x + (item.x ?? 0), z = at.z + (item.z ?? 0);
+      const mid = s.ground ? s.ground.middle(...Object.values(s.ground.squareOf({ x, z }))) : { x, z };
+      const offFloor = s.hasFloor?.({ x, z }) === false;
+      const notTan = !!(s.ground && s.ground.colourAt({ x, z }) !== 'tan');
+      const blocked = !!s.blockers?.blocked?.(x, z);
+      return { x: mid.x, z: mid.z, w: sz, d: sz, bad: offFloor || notTan || blocked };
+    });
+  };
   const where = (pt, thing) => {
+    if (s.backpackTarget != null && can(save.hands?.item, 'pack') && !backpackOf(save)[s.backpackTarget]) {
+      const slot = s.backpackTarget;
+      return { kind: 'backpack', move: () => intoBackpack(save, slot) };
+    }
     const own = s.dropAt?.(pt, thing); // (a place's own: hay into a pen's trough, a chicken into a pen, S314, S316)
     if (own) return own;
+    const nearMe = Math.hypot(pt.x - s.player.position.x, pt.z - s.player.position.z) <= PACK_REACH;
+    if (nearMe && can(save.hands?.item, 'pack') && backpackOf(save).includes(null)) {
+      const slot = freeRingNear(pt)?.ringIndex;
+      return { kind: 'backpack', move: () => intoBackpack(save, slot) };
+    }
     if (s.hasFloor?.(pt) === false) return null; // (nothing to stand on: out in space past the big ship's floor, S705)
+    const onBoard = !!(s.ground && s.ground.colourAt(pt) !== null);
+    const cells = onBoard ? capsuleCells(pt) : null;
+    if (cells?.some(c => c.bad)) return null; // (on the board: must be clear and on tan ground)
+    if (cells?.length) {
+      return { kind: 'deploy', move: () => {
+        const items = save.hands?.holds?.loose ?? [];
+        for (const item of items) {
+          looseOf(here).push({ ...item, x: Math.round(pt.x + (item.x ?? 0)), z: Math.round(pt.z + (item.z ?? 0)) });
+        }
+        save.hands = null; // (capsule consumed; its items — including nested capsules — sit on the ground)
+        return true;
+      } };
+    }
     const circle = thing?.kind === 'crate-item' ? thing.node : s.inspection.at(pt);
     if (circle && bundle()) return null; // (a crate's circle takes one at a time)
     if (circle) return { kind: 'crate', move: () => {
@@ -169,10 +209,27 @@ export function stationLifting({ game, s, scene = null }) {
   }
 
   // The ring a floating thing would land on turns white (S114): the nearest free ship slot within snap reach.
-  let hot = null, floater = null; // (floater: a place's own floating thing, s.floaters: a pen's pail)
-  const grid = scene ? createGrid(scene) : null;
+  let hot = null, floater = null, packAutoOpened = false, leftPod = true; // (floater: a place's own floating thing)
+  const grid = scene ? createGrid(scene, 'grid', s.root ?? null) : null;
+  const hoverBackpack = at => {
+    const close = !!at && can(save.hands?.item, 'pack')
+      && Math.hypot(at.x - s.player.position.x, at.z - s.player.position.z) <= PACK_REACH;
+    if (close) {
+      if (hot) { lightPad(hot, 0); hot = null; }
+      if (!s.backpack.open) { s.backpack.show(); packAutoOpened = true; }
+      s.backpack.focus(freeRingNear(at));
+      return true;
+    }
+    if (packAutoOpened) { s.backpack.focus(null); s.backpack.hide(); packAutoOpened = false; }
+    else if (s.backpack.open && can(save.hands?.item, 'pack')) s.backpack.focus(null);
+    return false;
+  };
   const hover = (at, dtMs) => {
     s.pod?.hover(at);
+    const overPod = !!at && can(save.hands?.item, 'opens') && s.dropAt?.(at, null)?.kind === 'pod';
+    if (origin?.kind === 'capsule' && !leftPod) { if (!overPod) leftPod = true; }
+    else if (overPod) { s.force?.setDown?.(); return; }
+    if (hoverBackpack(at)) return;
     if (floater) return at && floater.over(at, dtMs); // (a place's own floating thing: a pen's pail, S314)
     s.floatOver?.(at, dtMs); // (what floats works the land under it: a seed bag plants, S313; null: let go)
     if (at && gather(save, here, at, T.gather)) { // (S262: it took in the logs or rocks it passed over)
@@ -189,6 +246,8 @@ export function stationLifting({ game, s, scene = null }) {
       if (building.id === 'ship') s.cargo.follow({ x: at.x, z: at.z, turn }); // (its circles go with it, not only when it lands)
       return;
     }
+    const capCells = at && capsuleCells(at);
+    if (capCells) return grid?.show(capCells);
     grid?.hide();
     if (building || jeeping || s.trailer.floating || floatingRide(s)) return;
     const box = at && save.hands && !save.hands.who && !save.hands.single;
@@ -267,10 +326,11 @@ export function stationLifting({ game, s, scene = null }) {
         origin = { kind, i };
         ok = updateTrailer(unpackTrailer(save, here, i));
       } else if (kind === 'backpack-ring') {
-        origin = { kind, i: node.ring };
-        ok = outOfBackpack(save, node.ring);
+        origin = { kind, i: node.ringIndex };
+        ok = outOfBackpack(save, node.ringIndex);
       } else if (kind === 'capsule') { // (the one on the big ship's pod, S705: the board goes into it)
         origin = { kind };
+        leftPod = false;
         ok = !!s.pod?.take();
       } else if (kind === 'seed-spot') { // (a seed bag, free from the barn's spot, S312)
         origin = { kind: 'free' };
@@ -317,7 +377,7 @@ export function stationLifting({ game, s, scene = null }) {
     },
     canRotate: () => turnable() || !!vehicle() || s.parkingPads.active || cargoTurnable(),
     rotateEmblem: () => s.parkingPads.active, // (buildings and vehicles show no emblems, S390: a tap on the right stick turns them)
-    canConfirm: () => s.parkingPads.active,
+    canConfirm: () => false,
     // A tap on a circle or the ship sends it there; a tap on bare floor cancels (S118).
     isTarget(pt, thing) {
       if (s.parkingPads.active || floater) return false;
@@ -352,6 +412,7 @@ export function stationLifting({ game, s, scene = null }) {
       return true;
     },
     canDiscard: () => false,
+    discard() { if (!save.hands) return false; save.hands = null; return true; },
     refuse: node => s.feel.shake(node),
     done() {
       if (s.parkingPads.active) s.parkingPads.finish();
@@ -365,6 +426,7 @@ export function stationLifting({ game, s, scene = null }) {
       s.cargo.forcing = false;
       s.shipFloating = !!s.flight?.active;
       building = null;
+      s.backpack?.refresh?.();
       commit();
       sound.drum?.(true, 0.2);
     },

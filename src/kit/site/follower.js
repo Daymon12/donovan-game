@@ -23,7 +23,7 @@ export function createFollowers(scene, s) {
     add(who, from) {
       if (all.has(who)) return all.get(who).node;
       const node = makeHen(scene, s.save.chickens.find(c => c.id === who));
-      Object.assign(node, { who, following: true });
+      Object.assign(node, { who, following: true, parent: s.root ?? null });
       node.position.set(from.x, 0, from.z);
       const pace = { ...tuning };
       all.set(who, { node, pace, walker: createWalker(node, { tuning: pace, blockers: s.blockers }), to: null });

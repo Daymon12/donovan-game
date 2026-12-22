@@ -23,6 +23,40 @@ html, body {
   height: 100%;
   display: block;
   outline: none;
+  background: #0f1230;
+}
+
+#splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 20px;
+  background: #000;
+  opacity: 1;
+  transition: opacity 0.65s ease;
+}
+
+#splash.splash-fade {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.splash-logo {
+  width: 112px;
+  height: 112px;
+  border-radius: 26px;
+  box-shadow: 0 0 36px #3ad87a44, 0 0 18px #ffd84d33;
+}
+
+.splash-title {
+  color: #d6eeff;
+  font: 800 22px/1.2 system-ui, sans-serif;
+  letter-spacing: 0.22em;
+  text-shadow: 0 0 16px #52b8ff55;
 }
 
 #ui, .place-ui {
@@ -178,7 +212,7 @@ html, body {
 }
 
 /* The control areas (S386), behind the controls door: a box for each place a finger is answered, moved by its middle and resized
-   by its corners. Red the left thumbstick, green the right one, orange the zoom strip. */
+   by its corners. Red the left thumbstick, green the round controls, orange the zoom strip. */
 .areas {
   position: absolute;
   inset: 0;
@@ -199,7 +233,6 @@ html, body {
 .area-left { border-color: #e0302a; background: #e0302a33; }
 .area-right { border-color: #2fc12f; background: #2fc12f33; }
 .area-zoom { border-color: #f07a1a; background: #f07a1a33; }
-.area-probe, .area-gun, .area-jet { border-color: #2a9fd6; background: #2a9fd633; }
 .area-holo { border-color: #35d4ff; background: #35d4ff1a; border-style: dashed; }
 .area-holoSmall { border-color: #8ff0ff; background: #8ff0ff33; }
 /* The hologram opened small (S478): no model, just its name along the top and the buttons that can be used now; a tap grows it. */
@@ -207,22 +240,7 @@ html, body {
 .holo.small .holo-head { font-size: 22px; margin-bottom: 4px; }
 .holo.small .holo-stage { justify-content: center; }
 
-/* The pads (S466, S468): a rounded square with an icon in each box; the one in use glows. The zoom bar (S465): a track in the
-   zoom strip with a marker at how far in the view is (top: all the way in). */
-.pad {
-  position: absolute;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 16px;
-  border: 3px solid #2a9fd6;
-  background: #0b2a40b0;
-  pointer-events: none;
-  z-index: 12;
-}
-.pad.lit { border-color: #8ff0ff; background: #1d6f8fd0; box-shadow: 0 0 14px #35d4ff; }
-.pad.hide { display: none; }
-.pad-icon { font-size: 34px; }
+/* The zoom bar (S465): a track in the zoom strip with a marker at how far in the view is (top: all the way in). */
 .zoom-bar { position: absolute; pointer-events: none; z-index: 11; }
 .zoom-track { position: absolute; left: 50%; top: 4%; bottom: 4%; width: 10px; transform: translateX(-50%); border-radius: 5px;
   background: #0b2a40b0; border: 2px solid #f07a1a; }
@@ -269,6 +287,8 @@ html, body {
 .holo-close {
   width: 44px;
   height: 44px;
+  padding: 0;
+  flex-shrink: 0;
   border-radius: 50%;
   border: 2px solid #35d4ff;
   background: #0b3a5c;
@@ -288,6 +308,7 @@ html, body {
 .holo-row {
   display: flex;
   justify-content: space-between;
+  gap: 12px;
   padding: 10px 16px;
   margin-top: 8px;
   border-radius: 10px;
@@ -353,12 +374,95 @@ html, body {
   border: 2px solid #ffffff; pointer-events: auto; }
 .stick.rest { transition: opacity 0.2s; }
 
-/* The tools of the device on his arm (S708): the panel a long press on the gun pad opens to its left, and the emblem on the pad. */
-.tool-panel { position: absolute; display: flex; gap: 6px; z-index: 13; pointer-events: auto; }
+/* The round controls (S710): the main button with the tool in his hand, its two favourites, the jetpack, and the panel that changes a
+   favourite; and the walking stick in the same glass. */
+.wheel { position: absolute; pointer-events: none; z-index: 12; }
+.wheel svg { width: 100%; height: 100%; overflow: visible; display: block; }
+.wheel-base { fill: #0c2333cc; stroke: #2a6f8c; stroke-width: 2; }
+.wheel-glass { fill: #2f7f9feb; stroke: #a9ecff; stroke-width: 2.5; }
+.wheel-knob .wheel-glass { fill: #3488a8f2; stroke: #c9f5ff; stroke-width: 3; }
+.lit > .wheel-glass { fill: #6fd2ee; filter: drop-shadow(0 0 7px #35d4ff); }
+.wheel-knob.dim { opacity: 0.5; }
+.wheel-jet.hide, .wheel-zoom.hide, .wheel-slot.hide { display: none; }
+.icon-fill { fill: #06202e; }
+.icon-line { fill: none; stroke: #06202e; stroke-linecap: round; }
+.stick.walk { width: 176px; height: 176px; border: 2px solid #2a6f8c; box-sizing: border-box; z-index: 11;
+  background: conic-gradient(from 135deg at 50% 0, #7fd0e8 90deg, #7fd0e800 0) 50% 6px / 20px 10px no-repeat,
+    conic-gradient(from -45deg at 50% 10px, #7fd0e8 90deg, #7fd0e800 0) 50% calc(100% - 6px) / 20px 10px no-repeat,
+    conic-gradient(from 45deg at 0 50%, #7fd0e8 90deg, #7fd0e800 0) 6px 50% / 10px 20px no-repeat,
+    conic-gradient(from 225deg at 100% 50%, #7fd0e8 90deg, #7fd0e800 0) calc(100% - 6px) 50% / 10px 20px no-repeat, #0c2333cc; }
+.stick.walk .stick-knob { width: 96px; height: 96px; border: 3px solid #c9f5ff; background: #3488a8f2; box-sizing: border-box; }
+.tool-panel { position: absolute; display: flex; z-index: 16; pointer-events: auto; }
 .tool-panel.hide { display: none; }
-.tool-panel .tool { flex: 1; height: 100%; margin: 0; padding: 0; border-radius: 16px; border: 3px solid #2a9fd6; background-color: #0b2a40e0;
-  font-size: 34px; color: #ffffff; pointer-events: auto; }
-.tool-panel .tool.lit { border-color: #8ff0ff; background-color: #1d6f8f; box-shadow: 0 0 14px #35d4ff; }
-.tool-panel .tool-fence::before, .pad-icon.tool-fence::before { content: ''; display: inline-block; width: 42px; height: 34px; vertical-align: middle;
-  background: linear-gradient(#f3d9a4, #f3d9a4) 0 9px / 100% 5px no-repeat, linear-gradient(#f3d9a4, #f3d9a4) 0 22px / 100% 5px no-repeat,
-    repeating-linear-gradient(90deg, #ffffff00 0 3px, #d9a860 3px 11px, #ffffff00 11px 14px); }
+.tool-panel .tool { padding: 0; border-radius: 50%; border: 3px solid #a9ecff; background: #2f7f9f; box-shadow: 0 2px 10px #000a; pointer-events: auto; }
+.tool-panel .tool.lit { border-color: #ffffff; background: #6fd2ee; box-shadow: 0 0 14px #35d4ff; }
+.tool-panel .tool svg { width: 100%; height: 100%; display: block; pointer-events: none; }
+/* Top-right scan counter badge and 2-square scanned items tray (matching ui-inspiration-wheels.jpg). */
+.scan-badge { position: absolute; top: 18px; right: 20px; display: flex; align-items: center; gap: 8px; padding: 6px 14px;
+  border-radius: 999px; border: 2px solid #a9ecff; background: #0c2333e0; color: #e8fbff; font: 800 22px/1 system-ui, sans-serif;
+  box-shadow: 0 0 12px #35d4ff66; pointer-events: auto; z-index: 16; }
+.scan-badge svg { width: 26px; height: 26px; display: block; }
+.scan-badge .icon-fill { fill: #a9ecff; }
+.scan-badge .icon-line { stroke: #a9ecff; }
+.scan-badge.hide, .scan-tray.hide { display: none; }
+.scan-tray { position: absolute; top: 70px; right: 20px; width: 220px; padding: 12px; border-radius: 16px;
+  border: 2px solid #35d4ff; background: #08233fe8; box-shadow: 0 0 16px #35d4ff88; pointer-events: auto; z-index: 16;
+  display: flex; flex-direction: column; gap: 10px; font-family: system-ui, sans-serif; color: #e8fbff; }
+.scan-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.scan-card { aspect-ratio: 1; border-radius: 10px; border: 2px solid #35d4ff88; background: #0b3a5ccc;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 6px; text-align: center;
+  font-size: 13px; font-weight: 800; letter-spacing: 0.5px; text-transform: uppercase; }
+.scan-empty { grid-column: 1 / -1; text-align: center; padding: 12px 4px; color: #9ad8ec; font-size: 13px; font-weight: 700; }
+.scan-cap { width: 100%; min-height: 40px; border-radius: 10px; border: 2px solid #a9ecff; background: #1d6f8f;
+  color: #e8fbff; font: 800 15px/1 system-ui, sans-serif; letter-spacing: 1px; }
+/* Orbit TV first-layer capsule picker (3x2 grid matching the ship's cyan TV). */
+.tv-menu { position: absolute; top: 18px; left: 20px; padding: 8px; border-radius: 14px; border: 2px solid #35d4ff;
+  background: #08233fe0; box-shadow: 0 0 14px #35d4ff66; pointer-events: auto; z-index: 15; }
+.tv-menu.hide { display: none; }
+.tv-grid { display: grid; grid-template-columns: repeat(3, 62px); gap: 6px; }
+.tv-tile { height: 56px; border-radius: 8px; border: 2px solid #35d4ff88; background: #0e4a66cc; color: #e8fbff;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  font: 800 9px/1 system-ui, sans-serif; letter-spacing: 0.4px; }
+.tv-tile.active { border-color: #f5b942; box-shadow: 0 0 8px #f5b94288; background: #146385; }
+.tv-tile svg { width: 28px; height: 28px; display: block; }
+/* Draggable capsule contents UI (main swipeable preview with red delete X + thumbnail grid below). */
+.cap-ui { position: absolute; top: 18px; right: 20px; width: 252px; padding: 10px; border-radius: 16px;
+  border: 2px solid #35d4ff; background: #08233fe8; box-shadow: 0 0 18px #35d4ff88; color: #e8fbff;
+  font-family: system-ui, sans-serif; font-weight: 800; pointer-events: auto; touch-action: none; z-index: 17;
+  display: flex; flex-direction: column; gap: 10px; user-select: none; }
+.cap-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.cap-title { flex: 1; text-align: center; font-size: 16px; letter-spacing: 2px; color: #bff4ff; cursor: pointer;
+  padding: 4px 6px; border-radius: 8px; border: 1px dashed #35d4ff55; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.cap-title:hover { background: #0b3a5ccc; border-color: #35d4ff; }
+.cap-input { flex: 1; min-width: 0; text-align: center; font: 800 15px/1 system-ui, sans-serif; letter-spacing: 1px;
+  color: #ffffff; background: #06202e; border: 2px solid #f5b942; border-radius: 8px; padding: 5px 6px; outline: none; text-transform: uppercase; }
+.cap-drag, .cap-close { width: 34px; height: 34px; border-radius: 50%; border: 2px solid #35d4ff; background: #0b3a5c;
+  color: #e8fbff; display: flex; align-items: center; justify-content: center; font-size: 18px; cursor: pointer; }
+.cap-drag { cursor: grab; }
+.cap-drag:active { cursor: grabbing; background: #165e85; }
+.cap-main { position: relative; height: 136px; border-radius: 12px; border: 2px solid #35d4ff99; background: #0b3a5ccc;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; touch-action: none; }
+.cap-pic svg { width: 84px; height: 84px; display: block; }
+.cap-lbl { font-size: 13px; letter-spacing: 1px; color: #e8fbff; }
+.cap-del { position: absolute; top: 8px; left: 8px; width: 32px; height: 32px; border-radius: 50%;
+  border: 2px solid #b8ffe0; background: #1d9a6c; color: #ffffff;
+  display: flex; align-items: center; justify-content: center; box-shadow: 0 0 10px #2ce09b88; cursor: pointer; }
+.cap-del:hover { background: #24b882; }
+.cap-del svg { width: 20px; height: 20px; display: block; }
+.cap-badge { position: absolute; bottom: 8px; right: 10px; min-width: 24px; height: 24px; padding: 0 6px; border-radius: 999px;
+  border: 2px solid #a9ecff; background: #06202e; color: #fff6c8; font-size: 13px;
+  display: flex; align-items: center; justify-content: center; }
+.cap-empty { font-size: 13px; letter-spacing: 1px; color: #9ad8ec; }
+.cap-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.cap-thumb { position: relative; aspect-ratio: 1; border-radius: 8px; border: 2px solid #35d4ff66; background: #0b3a5cb0;
+  display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.cap-thumb.active { border-color: #f5b942; box-shadow: 0 0 8px #f5b94299; background: #145e82; }
+.cap-thumb svg { width: 36px; height: 36px; display: block; }
+.cap-thumb-cnt { position: absolute; bottom: 2px; right: 3px; min-width: 16px; height: 16px; padding: 0 3px; border-radius: 999px;
+  background: #06202ee0; border: 1px solid #a9ecff; color: #fff6c8; font-size: 10px;
+  display: flex; align-items: center; justify-content: center; }
+.cap-foot { display: flex; justify-content: flex-end; padding-top: 2px; }
+.cap-trash { padding: 6px 10px; border-radius: 8px; border: 2px solid #ff7b86; background: #9e1c28; color: #ffffff;
+  font-size: 11px; font-weight: 900; letter-spacing: 0.8px; cursor: pointer; box-shadow: 0 0 8px #e6394666; }
+.cap-trash:hover { background: #c92434; }
+.cap-ui .hide { display: none; }

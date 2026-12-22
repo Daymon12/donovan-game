@@ -6,7 +6,7 @@
 
 import { AREAS, inArea } from './areas.js';
 
-export const TUNING = Object.freeze({ tapMs: 250, holdMs: 450, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
+export const TUNING = Object.freeze({ tapMs: 250, holdMs: 120, moveSlop: 12, doubleMs: 300, doubleSlop: 30 });
 // The zoom strip (S384): one finger dragged up or down in it zooms like a pinch (up zooms in). Where it is: kit/controls/areas.js
 // (the player can move it, S386). perPixel: how much each canvas pixel of the drag zooms (the scale is e to the pixels times this).
 export const STRIP = Object.freeze({ perPixel: 0.006 });

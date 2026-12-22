@@ -7,7 +7,7 @@ import { glow } from './paint.js';
 
 const THICK = 2.5, HIGH = 1.8, OVER = -4;
 
-export function createGrid(scene, name = 'grid') {
+export function createGrid(scene, name = 'grid', parent = null) {
   const pool = [];
   let key = '', used = 0;
   const lines = new Map(); // (a line material for each colour, a glow with its own depth bias)
@@ -22,6 +22,7 @@ export function createGrid(scene, name = 'grid') {
   const edge = i => {
     if (!pool[i]) {
       pool[i] = BABYLON.MeshBuilder.CreateBox(name, { width: 1, height: 0.5, depth: 1 }, scene);
+      pool[i].parent = parent;
       pool[i].isPickable = false; // (a tap goes through the lines to the floor)
     }
     return pool[i];

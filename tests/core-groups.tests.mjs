@@ -2,6 +2,7 @@
 // a parent group and keeps all its parent's standards, and a standard added to a group reaches every member, child groups' too.
 import fixture from './helpers/fixture.cjs';
 import { GROUPS, MEMBERS, groupOf, standardsOf, can, membersOf, parentsOf } from '../src/core/groups.js';
+import { CAPSULE_BUCKETS, capsuleBucketOf } from '../src/core/capsule.js';
 
 const { run, assert } = fixture;
 // A made-up table with a child group, so the parent rule is tested before the game has one (trucks inside vehicles).
@@ -37,7 +38,8 @@ run({
   },
   'vehicles hold the ship, jeep, tractor, trailer and cruiser, each lifted and turned by the Force; the turret is a ship weapon that shoots (S295)': () => {
     assert.deepEqual(membersOf('vehicle').sort(), ['cruiser', 'jeep', 'ship', 'tractor', 'trailer']);
-    for (const kind of membersOf('vehicle')) assert.deepEqual(standardsOf(kind), ['lift', 'rotate', 'parks', 'slides', 'boosts'], kind); // (S340, S361, S362)
+    const vStd = ['lift', 'rotate', 'parks', 'slides', 'boosts', 'capsulize'];
+    for (const kind of membersOf('vehicle')) assert.deepEqual(standardsOf(kind), vStd, kind); // (S340, S361, S362)
     assert.deepEqual(membersOf('ship-weapon'), ['turret']);
     assert.deepEqual(standardsOf('turret'), ['shoots']);
     assert.ok(!can('ship', 'dirt'), 'a vehicle is not a building');
@@ -54,5 +56,19 @@ run({
   'a kind in no group can do nothing by group': () => {
     assert.equal(groupOf('pebble'), null);
     assert.deepEqual(standardsOf('pebble'), []);
+  },
+  'capsulize guardrail: every capsulizable asset and group (including future child groups) resolves to a valid capsule bucket': () => {
+    const valid = new Set(Object.values(CAPSULE_BUCKETS));
+    for (const kind of Object.keys(MEMBERS)) {
+      if (can(kind, 'capsulize')) {
+        const bucket = capsuleBucketOf(kind);
+        assert.ok(valid.has(bucket), `${kind} has capsulize standard but no registered CAPSULE_BUCKETS entry`);
+      } else {
+        assert.equal(capsuleBucketOf(kind), null, `${kind} should not resolve a capsule bucket`);
+      }
+    }
+    const futureGroups = { ...GROUPS, truck: { parent: 'vehicle', can: ['tow'] } };
+    const futureMembers = { ...MEMBERS, dumper: 'truck' };
+    assert.equal(capsuleBucketOf('dumper', futureMembers, futureGroups), 'vehicles', 'future child groups inherit parent bucket');
   },
 });

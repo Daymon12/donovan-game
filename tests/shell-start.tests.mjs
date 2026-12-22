@@ -85,4 +85,27 @@ run({
     assert.equal(game.places.current, 'orbit', 'and the game is where it was');
     game.engine.stop();
   },
+  'the splash screen stays up while the first place loads, then fades out and removes itself as soon as it is ready': () => {
+    const splash = doc.createElement('div');
+    doc.body.append(splash);
+    const prevGet = doc.getElementById;
+    doc.getElementById = id => (id === 'splash' ? splash : prevGet(id));
+    try {
+      const game = start(win, doc, { storage: fakeStorage() });
+      game.engine.engine.delta = 50;
+      game.engine.engine.tick(3); // (orbit is still loading: not ready yet)
+      assert.equal(splash.className, '', 'still showing while loading');
+      game.places.go('farm'); // (ready at once)
+      game.engine.engine.tick(2); // (2 settled frames: fades out immediately, no extra wait)
+      assert.equal(splash.className, 'splash-fade', 'fades out as soon as ready');
+      assert.equal(splash.style.opacity, '0');
+      assert.equal(splash.style.pointerEvents, 'none');
+      game.engine.engine.tick(15); // (750ms of fade)
+      assert.equal(splash.parent, null, 'removed after the fade completes');
+      game.engine.stop();
+    } finally {
+      doc.getElementById = prevGet;
+      splash.remove();
+    }
+  },
 });

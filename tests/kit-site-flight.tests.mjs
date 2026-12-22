@@ -95,8 +95,7 @@ run({
     const n = s.save.ship.slots.filter(Boolean).length;
     assert.ok(n > 0 && s.ship.bay.open, 'boxes on the circles and the bay open');
     s.player.position.set(foot.x, 0, foot.z - 30);
-    scene.pickResult = { hit: true, pickedMesh: floor, pickedPoint: { x: inside.x, y: 0, z: inside.z } };
-    place.parts.actions.handle({ type: 'tap', x: 5, y: 5 });
+    s.walker.goTo({ x: inside.x, z: inside.z });
     for (let i = 0; i < 4000 && !s.aboard; i++) place.update(16);
     assert.equal(s.aboard, true, 'he walked in and took his seat');
     assert.equal(s.loading.nodes().length, n, 'the boxes are packed in the hold');
