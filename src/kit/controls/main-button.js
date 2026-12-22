@@ -16,8 +16,14 @@ const SHAPE = Object.freeze({ main: 66, rim: 82, ring: [88, 142], slots: { one: 
 const SCREEN = 820, LEAST = 0.62, LONG_MS = 450, VIEW = 170; // (VIEW: half the drawing's size, its middle the main button's)
 const spot = (angle, far) => [Math.cos(angle * Math.PI / 180) * far, -Math.sin(angle * Math.PI / 180) * far];
 
+const wheelScale = (box, defW, defH, H) => {
+  const base = Math.max(LEAST, Math.min(1, H / SCREEN));
+  const ratio = Math.min((box.r - box.l) / defW, (box.b - box.t) / defH);
+  return Math.max(0.4, Math.min(2.2, base * ratio));
+};
+
 export function wheelLayout(box, W, H) {
-  const k = Math.max(LEAST, Math.min(1, H / SCREEN)), out = (SHAPE.rim + SHAPE.gap) * k;
+  const k = wheelScale(box, 0.25, 0.35, H), out = (SHAPE.rim + SHAPE.gap) * k;
   const within = (v, least, most) => Math.max(least, Math.min(most, v));
   return { k, x: within(W * (box.l + box.r) / 2, 160 * k, W - out), y: within(H * (box.t + box.b) / 2, 150 * k, H - out) };
 }
@@ -70,7 +76,7 @@ const LEFT_SHAPE = Object.freeze({ main: 66, rim: 82, ring: [88, 142],
   slots: { three: [63, 108], four: [12, 57] }, zoom: { angle: 340, far: 123, r: 33 }, gap: 10 });
 
 export function leftWheelLayout(box, W, H) {
-  const k = Math.max(LEAST, Math.min(1, H / SCREEN)), out = (LEFT_SHAPE.rim + LEFT_SHAPE.gap) * k;
+  const k = wheelScale(box, 0.3, 0.35, H), out = (LEFT_SHAPE.rim + LEFT_SHAPE.gap) * k;
   const within = (v, least, most) => Math.max(least, Math.min(most, v));
   return { k, x: within(W * (box.l + box.r) / 2, out, W - 160 * k), y: within(H * (box.t + box.b) / 2, 150 * k, H - out) };
 }

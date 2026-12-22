@@ -75,11 +75,11 @@ run({
     assert.ok(sheet(), 'the control areas are open');
     game.game.visit('controls');
     assert.equal(ui.children.filter(c => c.className === 'areas').length, 1, 'only once');
-    const zoom = sheet().children.find(c => c.className === 'area area-zoom');
-    fire(zoom, 'pointerdown', { clientX: 50, clientY: 150, pointerId: 1, stopPropagation() {} });
-    fire(sheet(), 'pointermove', { clientX: 150, clientY: 150, pointerId: 1 });
-    fire(sheet(), 'pointerup', { clientX: 150, clientY: 150, pointerId: 1 });
-    assert.ok(JSON.parse(storage.getItem(SAVE_KEY)).controls.zoom.l > 0, 'moved off the left edge, kept in the save on the device');
+    const left = sheet().children.find(c => c.className === 'area area-left');
+    fire(left, 'pointerdown', { clientX: 50, clientY: 400, pointerId: 1, stopPropagation() {} });
+    fire(sheet(), 'pointermove', { clientX: 150, clientY: 400, pointerId: 1 });
+    fire(sheet(), 'pointerup', { clientX: 150, clientY: 400, pointerId: 1 });
+    assert.ok(JSON.parse(storage.getItem(SAVE_KEY)).controls.left.l > 0, 'moved off the left edge, kept in the save on the device');
     fire(win, 'keydown', { key: 'Escape' });
     assert.ok(!sheet(), 'Back closes it');
     assert.equal(game.places.current, 'orbit', 'and the game is where it was');

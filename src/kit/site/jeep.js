@@ -54,7 +54,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   };
   const seats = createSeats({ overflow: rider => s.jeepFlock?.overflow(rider) });
   const HEN = { kind: 'chicken', trained: own().soldier, rank: chickenRank(own()) };
-  // It rides in the jeep (on the gun, or in the passenger seat) unless it is following him on foot (follower.js, S186) or saved somewhere else (the pen, S187).
+  // Rides in the jeep (gun or passenger seat) unless following him on foot (follower.js, S186) or saved elsewhere (the pen, S187).
   const henIn = () => own().at === 'jeep' && !s.followers?.has(JEEP_CHICKEN.id) && !s.jeepFlock?.inTrailer(JEEP_CHICKEN.id);
   const settle = () => {
     if (henIn()) seats.board('hen', HEN);

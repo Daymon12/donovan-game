@@ -6,13 +6,13 @@
 import { el, setText } from '../../core/ui.js';
 import { dragBox } from './areas.js';
 
-const NAMES = ['left', 'right', 'zoom', 'holo', 'holoSmall']; // (the hologram too, S470)
+const NAMES = ['left', 'right']; // (the two active control wheels: left stick+zoom, right guns+jetpack)
 const CORNERS = ['tl', 'tr', 'bl', 'br'];
 const DOUBLE_MS = 350;
 // In each control's box a round button steps how see-through it is (S480, S481): solid, two thirds, a third, hidden (a thumbstick
-// shown resting in its box, or only under a finger); see: { get(name), step(name) }, optional. The hologram's boxes have none.
+// shown resting in its box, or only under a finger); see: { get(name), step(name) }, optional.
 const SEE = Object.freeze({ 1: '●', [2 / 3]: '◕', [1 / 3]: '◑', 0: '○' });
-const NO_SEE = Object.freeze(['holo', 'holoSmall']);
+const NO_SEE = Object.freeze([]);
 
 // The see-through button in a box: a tap steps it round; it shows the level now. A finger on it never moves the box.
 function seeButton(see, name) {
@@ -25,7 +25,7 @@ function seeButton(see, name) {
 
 // ui: the layer for on-screen controls. get(name) and set(name, box or null for its default): the areas. onClose(): it closed.
 // Returns { close() }: true when it was open.
-export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => performance.now(), see = null }) {
+export function openAreaEditor({ ui, get, set, preview = null, onClose = () => {}, now = () => performance.now(), see = null }) {
   const sheet = el('div', { class: 'areas' }), boxes = {}, taps = {};
   let held = null, outside = false, open = true;
   const share = e => {
@@ -70,6 +70,7 @@ export function openAreaEditor({ ui, get, set, onClose = () => {}, now = () => p
       held.moved ||= box.l !== held.box.l || box.t !== held.box.t || box.r !== held.box.r || box.b !== held.box.b;
       held.now = box;
       show(held.name, box);
+      preview?.(held.name, box);
     },
     pointerup: () => {
       if (outside) return outside = false, close();

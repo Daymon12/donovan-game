@@ -55,7 +55,7 @@ run({
     const sheet = find(ui, 'areas');
     assert.ok(sheet, 'the editor is on the ui layer');
     const left = find(sheet, 'area-left');
-    assert.ok(left && find(sheet, 'area-right') && find(sheet, 'area-zoom'), 'one box for each area');
+    assert.ok(left && find(sheet, 'area-right') && !find(sheet, 'area-zoom') && !find(sheet, 'area-holo'), 'only active left and right control boxes');
     fire(left, 'pointerdown', ev(150, 700));
     fire(sheet, 'pointermove', ev(250, 600));
     fire(sheet, 'pointerup', ev(250, 600));

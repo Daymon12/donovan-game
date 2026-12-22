@@ -63,6 +63,7 @@ export function start(win = window, doc = document, { storage } = {}) {
   let areas = null;
   const controls = () => {
     areas ??= openAreaEditor({ ui: stage.ui, get: name => areaOf(save, name), onClose: () => { areas = null; },
+      preview: (name, box) => setArea(save, name, box),
       set: (name, box) => { setArea(save, name, box); game.keep(); },
       see: { get: name => opacityOf(save, name), step: name => { stepOpacity(save, name); game.keep(); } } }); // (S480, S481)
   };

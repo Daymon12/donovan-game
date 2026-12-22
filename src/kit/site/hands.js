@@ -270,7 +270,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const showLeftArcs = () => !!s.force?.active || capSelection.length > 0 || ['dig', 'fence'].includes(activeToolOf(save));
   const slotMeta = makeSlotMeta({ save, game, s, history, scanHud, capCount: () => capSelection.length, onFireMain: () => fireAhead(player, gun),
     onCapsuleShot: () => (capAimMs = 520, player.gunColor = 'orange', fireAhead(player, capGun), player.explorer?.shot?.(), game.sound?.drum?.(true, 0.15)),
-    onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false, 0.2)), onCapsulize: tryCapsulize, onDoneEdit: () => pick('main', 'scanner') });
+    onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false)), onCapsulize: tryCapsulize, onDoneEdit: () => pick('main', 'scanner') });
   function wire(stick, leftStick = () => s.stick) {
     const wheel = attachMainButton(canvas, ui, { area: area('right'), alpha: () => opacityOf(save, 'right'), stick,
       grabs: () => !!s.force?.active, tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit,

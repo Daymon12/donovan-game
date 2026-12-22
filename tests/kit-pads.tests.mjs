@@ -140,7 +140,8 @@ run({
     const target = { clientWidth: W, clientHeight: H, getBoundingClientRect: () => ({ left: 0, top: 0, width: W, height: H }),
       addEventListener: (t, fn) => { (listeners[t] ??= []).push(fn); },
       removeEventListener: (t, fn) => { listeners[t] = listeners[t].filter(f => f !== fn); } };
-    const stick = { ready: () => true, down: () => log.push('walk down'), move: () => (log.push('walk move'), { x: 10, y: 0 }), up: () => log.push('walk up') };
+    const stick = { ready: () => true, down: () => log.push('walk down'),
+      move: () => (log.push('walk move'), { x: 10, y: 0 }), up: () => log.push('walk up') };
     const left = attachLeftWheel(target, ui, { area: () => AREAS.left, stick: () => stick, tool: slot => equippedOf(save, slot),
       swap: slot => log.push(`swap:${slot}`), open: slot => log.push(`open:${slot}`), zoom: { shown: () => true, tap: () => log.push('zoom') } });
     const fire = (type, [x, y], id = 1) => {

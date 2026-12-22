@@ -145,10 +145,12 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (snapLoose(game, s)) s.cargo.refresh(); // (crates lying close to a circle are in it)
   // (aboard, the camera rises with the ship as it flies up, S176; on foot or driving, with him: up a hill or on his jetpack, he
   // stays in the middle, owner 2026-12-14)
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y);
+  let follow = null;
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
+  const chestLift = () => (!follow ? 0 : 32 * Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 200)));
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + chestLift());
   const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : s.topDown?.() ? 0.18 : tuning.beta);
-  const follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, frame: () => heldPoint(s) }); // (S475)
+  follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, frame: () => heldPoint(s) }); // (S475)
   if (ui && options.origin && game.travel) {
     s.departure = createDeparture({ ui, scene, canvas, s, follow, travel: game.travel, origin: options.origin });
   }
