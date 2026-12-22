@@ -44,7 +44,7 @@ function main([id, ...rest]) {
   if (writeOffline()) console.log('ship: the offline file list (sw.js) was out of date, so it was rewritten');
   const add = git(['add', '-A', '--', layout.scope]);
   if (!add.ok) { console.error(add.out + '\nship: nothing committed.'); return 1; }
-  const modes = git(['add', '--chmod=+x', '--', `${hooks}/pre-commit`, `${hooks}/commit-msg`]);
+  const modes = git(['add', '--chmod=+x', '--', `${hooks}/pre-commit`, `${hooks}/commit-msg`, `${hooks}/pre-push`]);
   if (!modes.ok) { console.error(modes.out + '\nship: nothing committed.'); return 1; }
   const extra = trailers.filter(Boolean).length ? ['-m', trailers.filter(Boolean).join('\n')] : [];
   const commit = git(['commit', '-q', '-m', `Rebuild ${id}: ${message}`, ...extra]);

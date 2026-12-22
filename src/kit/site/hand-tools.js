@@ -165,7 +165,7 @@ export function createHandTools(scene, s, game, blaster) {
         [aim, left] = [null, 0];
         return;
       }
-      if (tapped && aim && !did) return void (left = T.tapMs);
+      if (tapped && aim && !did) return void (left = Math.max(450, T.tapMs));
       blaster.release();
       [aim, left] = [null, 0];
     },

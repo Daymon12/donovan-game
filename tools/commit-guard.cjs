@@ -3,17 +3,19 @@
 // repository (layout.cjs), commits that touch nothing of the game pass straight through. A commit that touches the game must:
 //   1. hold only the game's files (plus the harness wiring in WIRING);
 //   2. have everything staged, so the checks see exactly what gets committed;
-//   3. pass node tools/check.cjs (the gate and every test);
+//   3. pass the gate (tools/gate.cjs) plus the tests affected by the staged files (or all tests when a plan step is
+//      marked done, a broad config/lib file changes, or on git push via pre-push);
 //   4. be named "Rebuild R<n>: <what changed>" for a step in memory/plan.yaml that is doing or done;
 //   5. come after every failed check that teaches something new has been reviewed (logged in memory/problems.yaml,
 //      reviewed: moved on). Known gate rules and tests being written pass by themselves (problems.cjs needsReview).
 // Every verdict is logged to memory/log/gate.jsonl (local, out of git), so it shows what the funnel caught.
-// Usage (git hooks only): node tools/commit-guard.cjs pre | msg <message file>
+// Usage (git hooks only): node tools/commit-guard.cjs pre | msg <message file> | push
 const fs = require('node:fs');
 const path = require('node:path');
 const { spawnSync } = require('node:child_process');
 const { readPlan, stepById } = require('./plan-file.cjs');
-const { runAll } = require('./check.cjs');
+const { suites, runParallel } = require('./check.cjs');
+const { affectedSuites, isStepClosing } = require('./affected.cjs');
 const { needsReview } = require('./problems.cjs');
 const { repoLayout } = require('./layout.cjs');
 
@@ -60,7 +62,7 @@ function messageProblem(message, plan) {
   return '';
 }
 
-function pre() {
+async function pre() {
   const files = staged();
   if (!files.some(f => f.startsWith(layout.prefix))) return 0;
   const status = git(['status', '--porcelain', '--', layout.scope]).split('\n').filter(Boolean);
@@ -72,8 +74,12 @@ function pre() {
     problems.forEach(p => console.error('rebuild commit refused: ' + p));
     return 1;
   }
-  const failed = runAll(true);
-  log({ hook: 'pre', ok: !failed.length, files: files.length, failed });
+  const planDiff = git(['diff', '--cached', '--', `${layout.prefix}memory/plan.yaml`]);
+  const plan = affectedSuites(files, ROOT, { prefix: layout.prefix, stepClosing: isStepClosing(planDiff) });
+  console.log(`commit-guard: ${plan.full ? 'full' : 'affected'} check (${plan.suites.length} suites: ${plan.reason})`);
+  const failed = await runParallel(plan.suites, true, ROOT);
+  log({ hook: 'pre', ok: !failed.length, mode: plan.full ? 'full' : 'affected', reason: plan.reason,
+    suitesRun: plan.suites.length, files: files.length, failed });
   if (failed.length) console.error('rebuild commit refused: the checks failed. Fix the code (never the rules), then commit again.');
   return failed.length ? 1 : 0;
 }
@@ -86,13 +92,30 @@ function msg(file) {
   return problem ? 1 : 0;
 }
 
+async function push() {
+  const stdin = fs.readFileSync(0, 'utf8').trim();
+  const lines = stdin ? stdin.split(/\r?\n/).filter(Boolean) : [];
+  const allDeletes = lines.length > 0 && lines.every(l => /^0+$/.test(l.trim().split(/\s+/)[1] || ''));
+  if (allDeletes) return 0;
+  const list = suites(ROOT);
+  console.log(`commit-guard: pre-push full check (${list.length} suites)`);
+  const failed = await runParallel(list, true, ROOT);
+  log({ hook: 'push', ok: !failed.length, suitesRun: list.length, failed });
+  if (failed.length) console.error('rebuild push refused: the full checks failed. Fix the code, commit, then push again.');
+  return failed.length ? 1 : 0;
+}
+
 module.exports = { WIRING, MESSAGE, shapeProblems, messageProblem, reviewProblem };
 if (require.main === module) {
   const [mode, file] = process.argv.slice(2);
   if (!layout) {
     console.error('rebuild commit refused: Git worktree not found.');
     process.exitCode = 1;
+  } else if (mode === 'pre') {
+    pre().then(code => { process.exitCode = code; });
+  } else if (mode === 'push') {
+    push().then(code => { process.exitCode = code; });
   } else {
-    process.exitCode = mode === 'pre' ? pre() : mode === 'msg' ? msg(file) : 2;
+    process.exitCode = mode === 'msg' ? msg(file) : 2;
   }
 }

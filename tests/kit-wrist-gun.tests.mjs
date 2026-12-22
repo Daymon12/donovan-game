@@ -50,4 +50,14 @@ run({
     const table = [[0, 1], [1, 3]];
     assert.deepEqual([-1, 0, 0.5, 1, 2].map(t => rowAt(table, t)[0]), [1, 1, 2, 3, 3]);
   },
+  'shifts toward amber/orange at high heat and flashes red/orange when overheated': () => {
+    const { gun, shell } = device();
+    shell.emissiveColor.copyFrom = c => Object.assign(shell.emissiveColor, c);
+    gun.update(300, true, 1, null, { heat: 0.2, overheated: false });
+    assert.ok(shell.emissiveColor.b > 0.9, '0-35% stays cool cyan');
+    gun.update(16, true, 1, null, { heat: 0.9, overheated: false });
+    assert.ok(shell.emissiveColor.r > 0.9 && shell.emissiveColor.b < 0.3, '75-99% shifts toward hot amber/orange');
+    gun.update(16, true, 1, null, { heat: 1, overheated: true });
+    assert.ok(shell.emissiveColor.r > 0.9 && shell.emissiveColor.g < 0.6 && shell.emissiveColor.b < 0.15, 'overheat flashes hot red/orange');
+  },
 });

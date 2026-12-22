@@ -1,0 +1,3 @@
+#!/bin/sh
+# Rebuild funnel: pushing runs the full gate and every test suite (tools/commit-guard.cjs).
+exec node "${0%/*}/../commit-guard.cjs" push

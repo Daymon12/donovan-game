@@ -3,11 +3,13 @@
 // the scanner, or his blaster, which hits an enemy (there are no practice targets, S601), a shot for a tap and more while held.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
 import { run, assert, enter } from './helpers/site-world.mjs';
-import { BLASTER } from '../src/kit/site/hands.js';
+import { BLASTER, createHands } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
 import { stepOpacity, toolOf } from '../src/kit/controls/areas.js';
 import { openBoard } from '../src/core/board.js';
 import { createBackpackStick } from '../src/kit/controls/stick.js';
+import { areaOf } from '../src/kit/controls/areas.js';
+import { wheelLayout } from '../src/kit/controls/main-button.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 
@@ -285,5 +287,69 @@ run({
     assert.equal(s.station.jeep.at, 'floor', 'opened jeep stands on board floor');
     assert.ok(s.station.jeep.z < -250, 'opened jeep is past origin on the board');
     assert.ok(s.station.cruiser.at.z < -250, 'opened cruiser is past origin on the board');
+  },
+  'blaster ramps up, overheats for 1s, and drives the crosshair visibility, recoil climb and capsule flash': () => {
+    const { s, place, follow, save, ui, scene, game } = enter();
+    const cam = follow ?? place.camera;
+    s.hands.pick('main', 'blaster');
+    steps(place, 2);
+    assert.equal(s.hands.crosshair.visible, false, 'hidden when zoomed out and not firing');
+    cam.zoom(4); // zoom into TPS close-in view
+    steps(place, 60);
+    assert.equal(s.hands.crosshair.visible, true, 'visible when zoomed in');
+    s.hands.gun.hold({ x: s.player.position.x, z: s.player.position.z + 300 });
+    for (let i = 0; i < 320 && !s.hands.gun.overheated; i++) place.update(16);
+    assert.equal(s.hands.gun.overheated, true, 'blaster reaches 100% overheat');
+    assert.equal(s.player.gunOverheated, true);
+    assert.equal(s.player.gunAiming, true, 'keeps wrist gun out while venting 1s overheat');
+    assert.equal(s.hands.crosshair.color, '#ff3b30', 'crosshair turns red on overheat');
+    assert.ok(s.hands.crosshair.recoil >= 0, 'crosshair tracks recoil');
+    s.hands.gun.release();
+    steps(place, 70);
+    assert.equal(s.hands.gun.overheated, false, 'overheat clears after 1s');
+    cam.zoom(0.2); // zoom back out
+    steps(place, 40);
+    assert.equal(s.hands.crosshair.visible, false, 'hidden again when zoomed out and idle');
+    const c = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+      l: {}, addEventListener(t, f) { (this.l[t] ??= []).push(f); }, removeEventListener() {} };
+    const h = createHands(scene, s, game, { canvas: c, ui, follow: cam });
+    h.wire(() => h.blasterStick, () => s.stick);
+    const lay = wheelLayout(areaOf(save, 'right'), 100, 100), a = 145 * Math.PI / 180;
+    const cx = lay.x + Math.cos(a) * 115 * lay.k, cy = lay.y - Math.sin(a) * 115 * lay.k;
+    for (const f of c.l.pointerdown) f({ pointerId: 9, clientX: cx, clientY: cy, stopImmediatePropagation() {} });
+    for (const f of c.l.pointerup) f({ pointerId: 9, clientX: cx, clientY: cy, stopImmediatePropagation() {} });
+    h.update(16);
+    assert.equal(s.player.gunColor, 'orange', 'capsule shot tints wrist gun orange');
+    assert.equal(h.crosshair.visible, true, 'crosshair shows while firing capsule gun');
+    assert.equal(h.crosshair.color, '#ff8c1a', 'crosshair flashes orange on capsule shot');
+    window.removeEventListener ??= () => {};
+    h.dispose();
+  },
+  'left-wheel strafe button toggles aimer strafe mode so left stick strafes without turning him': () => {
+    const { s, place, scene } = enter();
+    scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
+    s.player.rotation.y = 0;
+    assert.equal(s.hands.strafeMode, false);
+    s.hands.toggleStrafe();
+    steps(place, 2);
+    assert.equal(s.hands.strafeMode, true);
+    assert.equal(s.player.strafeMode, true);
+    assert.equal(s.player.gunAiming, true, 'aimer mode keeps wrist blaster up');
+    assert.equal(s.hands.crosshair.visible, true, 'aimer mode shows crosshair');
+    const startX = s.player.position.x;
+    s.stick.down(0, 0);
+    s.stick.move(40, 0); // push right -> strafe right
+    steps(place, 20);
+    s.stick.up();
+    assert.ok(s.player.position.x > startX + 10, 'left stick strafes right');
+    assert.equal(s.player.rotation.y, 0, 'keeps facing forward while strafing');
+    s.hands.toggleStrafe();
+    steps(place, 2);
+    assert.equal(s.player.strafeMode, false, 'toggling off restores normal walk/turn');
+    s.stick.down(0, 0);
+    s.stick.move(40, 0);
+    steps(place, 20);
+    s.stick.up();
+    assert.ok(s.player.rotation.y > 0.2, 'normal mode turns toward stick direction');
   },
 });

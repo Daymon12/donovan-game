@@ -185,7 +185,7 @@ export function attachExplorer(person, scene, height, { retryMs = 1500 } = {}) {
       return aiming(person) && state.aim.k >= ARM_UP && state.wristGun.opened >= ARM_UP ? worldPlace(state.muzzle) : null;
     },
     // A round has left: the kick and the flash.
-    shot() { state.aim?.shot(); state.wristGun?.shot(); },
+    shot(recoil = 1) { state.aim?.shot(recoil); state.wristGun?.shot(); },
     // Shakes his head "no" (e.g. backpack is full / at MAX).
     shakeHead() { state.headShake = 520; },
   };
@@ -276,7 +276,8 @@ function setupPoses(person, scene, state, nodes) {
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
       { scanning: !!person.scanning }); // (a scan fills the ring)
-    state.wristGun?.update(state.dtMs ?? 16, !!person.gunAiming, state.aim?.k ?? 0, person.gunColor ?? null);
+    state.wristGun?.update(state.dtMs ?? 16, !!person.gunAiming, state.aim?.k ?? 0, person.gunColor ?? null,
+      { heat: person.gunHeat ?? 0, overheated: !!person.gunOverheated });
   });
 }
 

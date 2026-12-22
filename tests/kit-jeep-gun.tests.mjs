@@ -7,7 +7,7 @@ import { install } from './helpers/fake-babylon.mjs';
 const { run, assert } = fixture;
 install();
 const { makeJeep } = await import('../src/kit/jeep.js');
-const { createJeepGun, GUN } = await import('../src/kit/jeep-gun.js');
+const { createJeepGun, GUN, BLASTER_RAMP, rampStats } = await import('../src/kit/jeep-gun.js');
 const scene = new BABYLON.Scene(new BABYLON.Engine());
 const step = (gun, n) => { for (let i = 0; i < n; i++) gun.update(16); };
 
@@ -45,6 +45,7 @@ run({
     assert.equal(fired, 1);
     const { x, y } = gun.rounds[0].mesh.position;
     assert.ok(Math.abs(x - 5) < 1 && y === 33, 'from the muzzle');
+    assert.ok(gun.rounds[0].vx < 0, 'offset wrist muzzle converges onto the aimed target instead of firing parallel');
     gun.dispose(); jeep.dispose();
   },
   'with nobody on it, it never fires by itself, even with a target near (S602)': () => {
@@ -85,6 +86,51 @@ run({
     step(gun, 120);
     assert.ok(hits.length >= 1, 'the target was hit');
     assert.ok(gun.rounds.every(r => r.mesh.position.z < 200), 'and the round that hit it went out');
+    gun.dispose();
+    jeep.dispose();
+  },
+  'blaster ramp-up speeds up with heat, adds spread, burst-feathers, and pauses for 1s overheat with cooling vent': () => {
+    assert.equal(rampStats(0).ms, 480);
+    assert.equal(rampStats(0.35).spread, 0);
+    assert.ok(rampStats(0.55).ms < 480 && rampStats(0.55).ms > 150);
+    assert.equal(rampStats(0.75).ms, 95);
+    assert.ok(rampStats(0.99).spread > 5.5 && rampStats(0.99).spread <= 6);
+    const jeep = makeJeep(scene);
+    jeep.turret.rotation.y = 0;
+    const blaster = { ...GUN, speed: 1300, size: 9, color: '#7df9ff', style: 'laser', ramp: BLASTER_RAMP };
+    let overheats = 0;
+    const fires = [];
+    const gun = createJeepGun(scene, jeep, {
+      gun: blaster,
+      muzzle: () => ({ x: 0, y: 40, z: 20 }),
+      onFire: info => fires.push({ ...info, count: gun.rounds.length }),
+      onOverheat: () => overheats++,
+      rand: () => 1,
+    });
+    gun.hold({ x: 0, z: 400 });
+    step(gun, 20); // fires 1 slow shot at 0% heat
+    assert.equal(fires.length, 1);
+    assert.equal(gun.rounds[0].vx, 0, '0-35% has tight 0 spread');
+    gun.release();
+    const peak = gun.heat;
+    step(gun, 10); // 160ms cooling at 0.35/s
+    assert.ok(gun.heat < peak && gun.heat > 0, 'burst-feathering cools gradually instead of resetting to 0');
+    gun.hold({ x: 0, z: 400 });
+    for (let i = 0; i < 300 && !gun.overheated; i++) gun.update(16);
+    assert.equal(gun.overheated, true, 'sustained hold reaches 100% overheat');
+    assert.equal(overheats, 1);
+    assert.equal(gun.firing, false, 'firing pauses during overheat cooldown');
+    const shotsAtOverheat = fires.length;
+    assert.ok(fires.at(-1).heat >= 0.75, 'ramped up into hot zone before overheating');
+    assert.ok(gun.rounds.at(-1).vx > 0, 'high heat introduces angular spread');
+    const ventMeshes = scene.meshes.filter(m => m.name === 'vent-puff' || m.name === 'vent-spark');
+    assert.ok(ventMeshes.length > 0, 'overheat vents cooling puffs and sparks');
+    step(gun, 30); // ~480ms into 1s cooldown
+    assert.equal(gun.overheated, true);
+    assert.equal(fires.length, shotsAtOverheat, 'still paused mid-cooldown');
+    step(gun, 40); // finishes 1s cooldown
+    assert.equal(gun.overheated, false, '1s cooldown finishes');
+    assert.ok(gun.heat < 0.1, 'resets heat to 0% and restarts from slow accurate pace');
     gun.dispose();
     jeep.dispose();
   },

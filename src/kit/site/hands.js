@@ -10,11 +10,12 @@ import { attachMainButton, attachLeftWheel } from '../controls/main-button.js';
 import { areaOf, opacityOf, toolOf, equip, equippedOf } from '../controls/areas.js';
 import { createToolPanel } from '../controls/tool-panel.js';
 import { createScanHud } from '../controls/scan-hud.js';
+import { createCrosshair } from '../controls/crosshair.js';
 import { looseOf } from '../../core/home.js';
 import { boostOf } from './flight.js';
 import { createHandTools } from './hand-tools.js';
 import { attachKeys, createGunStick, createBrushStick, createUndoStick, createBackpackStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
-import { createJeepGun, GUN } from '../jeep-gun.js';
+import { createJeepGun, GUN, BLASTER_RAMP } from '../jeep-gun.js';
 import { ridden } from './ridden.js';
 import { can } from '../../core/groups.js';
 import { backpackOf } from '../../core/backpack.js';
@@ -35,7 +36,7 @@ const START = Object.freeze({ vehicle: 1.25, ship: 2.2 });
 // The blaster's turret is him: it turns him to aim, from about his chest (the jeep gun's muzzle, made his size). Its rounds fly
 // faster than the jeep gun's and are a little bigger (S474).
 const SIZE = 0.6;
-export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 9, color: '#7df9ff', style: 'laser' });
+export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 9, color: '#7df9ff', style: 'laser', ramp: BLASTER_RAMP });
 const CAP_BULLET = Object.freeze({ ...GUN, ms: 120, speed: 1200, size: 11, color: '#ff8c1a', style: 'orb' });
 
 function createHistory(limit = 50) {
@@ -135,7 +136,8 @@ const cycleIn = (save, game, key, list, fallback) => {
 const activeToolOf = save => (PICKER_TOOLS.includes(toolOf(save)) ? toolOf(save) : 'scanner');
 const gunVariantOf = save => (GUN_VARIANTS.includes(save.controls?.gunVariant) ? save.controls.gunVariant : 'gun1');
 
-function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, onDoneEdit }) {
+function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, onDoneEdit,
+  isStrafe, onToggleStrafe }) {
   return slot => {
     const n = capCount(), tool = activeToolOf(save), packFull = !backpackOf(save).includes(null);
     if (slot === 'main') return { icon: tool === 'dig' || tool === 'fence' ? tool : 'blaster', lit: false, press: onFireMain };
@@ -158,6 +160,7 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
       if (slot === 'three') return { icon: 'fenceType', lit: false, press: () => cycleIn(save, game, 'fenceType', FENCE_TYPES, 'wood') };
       return { icon: 'check', lit: true, press: onDoneEdit };
     }
+    if (slot === 'three') return { icon: 'strafe', lit: !!isStrafe?.(), press: onToggleStrafe };
     return { icon: 'tools', lit: false, press: () => {} };
   };
 }
@@ -169,6 +172,23 @@ const anchorOf = (scene, player) => {
   const p = BABYLON.Vector3.Project(new BABYLON.Vector3(node.position.x, 0, node.position.z), BABYLON.Matrix.Identity(),
     scene.getTransformMatrix(), camera.viewport.toGlobal(w, h));
   return { x: p.x * k, y: p.y * k };
+};
+
+const AIM_DIST = 400, AIM_Y = 38;
+const aimScreen = (scene, player, canvas) => {
+  const engine = scene.getEngine?.(), camera = scene.activeCamera;
+  if (!engine || !camera?.viewport || !BABYLON.Vector3.Project) {
+    return canvas ? { x: canvas.clientWidth * 0.5, y: canvas.clientHeight * 0.45 } : null;
+  }
+  const w = engine.getRenderWidth(), h = engine.getRenderHeight(), k = engine.getHardwareScalingLevel?.() ?? 1;
+  const p = player.position, ry = player.rotation.y, m = player.explorer?.muzzle?.();
+  const at = new BABYLON.Vector3(p.x + Math.sin(ry) * AIM_DIST, m?.y ?? (p.y + AIM_Y), p.z + Math.cos(ry) * AIM_DIST);
+  const v = BABYLON.Vector3.Project(at, BABYLON.Matrix.Identity(),
+    scene.getTransformMatrix(), camera.viewport.toGlobal(w, h));
+  if (v.z < 0 || v.z > 1) return null;
+  const sx = canvas?.clientWidth ? canvas.clientWidth / w : k;
+  const sy = canvas?.clientHeight ? canvas.clientHeight / h : k;
+  return { x: v.x * sx, y: v.y * sy };
 };
 
 const makeZoom = (follow, isShip, zoomsInShip) => {
@@ -217,42 +237,57 @@ const makeCapState = (scene, s, game, save, ui) => {
   return { capSelection, scanHud, tryCapsulize, clear: () => { capSelection.splice(0).forEach(x => glowNode(x.node, false)); scanHud?.update?.(); } };
 };
 
-export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
-  const save = game.save, player = s.player;
-  const history = (s.history ??= createHistory());
-  // (not sat in a chair, nor gone inside another ship: the big ship's, S592)
-  const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
+function makeGunPair(scene, s, game, player, crosshair) {
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
+  let tools = null;
   const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => s.enemies?.() ?? [],
-    muzzle: () => player.explorer?.muzzle?.(), onFire: () => { tools.worked(); player.explorer?.shot?.(); } }); // (from his wrist, once his arm is up)
-  const capGun = createJeepGun(scene, rig, { gun: CAP_BULLET, targets: () => capTargetsOf(scene, player, s), muzzle: () => wristMuzzle(player) });
-  const tools = createHandTools(scene, s, game, gun); // (S708: the blaster, digging or fences)
+    muzzle: () => player.explorer?.muzzle?.(),
+    onFire: ({ recoil } = {}) => { tools?.worked(); player.explorer?.shot?.(recoil); crosshair?.kick?.(recoil ?? 1); },
+    onOverheat: () => game.sound?.drum?.(false, 0.25) });
+  const capGun = createJeepGun(scene, rig, { gun: CAP_BULLET, targets: () => capTargetsOf(scene, player, s),
+    muzzle: () => wristMuzzle(player), onFire: () => crosshair?.kick?.(1.2, { capsule: true }) });
+  tools = createHandTools(scene, s, game, gun); // (S708: the blaster, digging or fences)
+  return { gun, capGun, tools };
+}
+
+function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
+  const boardDig = () => toolOf(save) === 'dig' && (!!s.ground?.paint || (!s.ground && !!s.turf?.paint));
+  const pickFloor = (x, y) => { const r = scene.pick?.(x, y, m => m?.isGround); return r?.hit ? { x: r.pickedPoint.x, z: r.pickedPoint.z } : null; };
   const backpackStick = createBackpackStick({
     ready: () => (toolOf(save) === 'backpack' || !!s.backpack?.open) && onFoot() && !s.force?.active,
     rings: () => s.backpack?.nodes?.() ?? [], center: () => player.position, view: () => cameraAxes(scene.activeCamera),
     force: s.force, anchor: () => anchorOf(scene, player), onFocus: ring => s.backpack?.focus?.(ring),
-    onTap: () => { s.backpack?.toggle?.(); packFromTool = !!s.backpack?.open; },
+    onTap: () => { s.backpack?.toggle?.(); },
     onSelectEmpty: ring => { s.backpackTarget = ring.ringIndex; pick('main', 'scanner'); return s.scannerStick; },
   });
-  const pickFloor = (x, y) => { const r = scene.pick?.(x, y, m => m?.isGround); return r?.hit ? { x: r.pickedPoint.x, z: r.pickedPoint.z } : null; };
-  const boardDig = () => toolOf(save) === 'dig' && (!!s.ground?.paint || (!s.ground && !!s.turf?.paint));
   const brushStick = createBrushStick(tools, { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
     ready: () => boardDig() && onFoot() && !s.force?.active, pickFloor });
-  const undoStick = createUndoStick(history, { ready: () => toolOf(save) === 'undo' && onFoot() && !s.force?.active });
+  const undoStick = createUndoStick(s.history, { ready: () => toolOf(save) === 'undo' && onFoot() && !s.force?.active });
   const gunOpts = { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
     facing: () => ({ x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) }) };
   const gunStick = createGunStick(tools, { ...gunOpts,
     ready: () => !['scanner', 'undo'].includes(toolOf(save)) && !boardDig() && onFoot() && !s.force?.active });
   const blasterStick = createGunStick(tools, { ...gunOpts, ready: () => !boardDig() && activeToolOf(save) !== 'fence' && onFoot() && !s.force?.active });
+  return { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick };
+}
+
+export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
+  const save = game.save, player = s.player, history = (s.history ??= createHistory());
+  // (not sat in a chair, nor gone inside another ship: the big ship's, S592)
+  const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
+  const crosshair = ui ? createCrosshair(ui) : null;
+  const { gun, capGun, tools } = makeGunPair(scene, s, game, player, crosshair);
+  let packFromTool = false, capAimMs = 0, zoomInShip = false, strafeMode = false, strafeHeld = false;
+  const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); };
+  const swap = slot => pick('main', equippedOf(save, slot));
+  const { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick } = makeSticks(scene, s, game, save, player, tools, { pick, onFoot });
+  const origTap = backpackStick.up;
+  backpackStick.up = () => { origTap(); packFromTool = !!s.backpack?.open; };
   const area = name => () => areaOf(save, name);
   // The small button: the jetpack on foot; driving or flying, a boost.
   const jet = { shown: () => onFoot() || !!boostOf(s), lit: () => !!s.walker.jetting,
     down: () => (onFoot() ? s.walker.jetpack(true) : boostOf(s)?.()), up: () => s.walker.jetpack(false) };
-  let packFromTool = false, capAimMs = 0;
-  const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); };
-  const swap = slot => pick('main', equippedOf(save, slot));
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
-  let zoomInShip = false; // (S472: false, the strip sets the ship's height; true, it zooms)
   const stripZooms = () => group() !== 'ship' || zoomInShip;
   const zooms = () => ((save.controls ??= {}).zooms ??= {});
   const keepZoom = () => {
@@ -265,23 +300,29 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const zoom = { ...z, tap() { if (z.tap()) zoomInShip = !zoomInShip; } };
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) parts.push({ dispose: attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null }) });
-  const cap = makeCapState(scene, s, game, save, ui), { capSelection, scanHud, tryCapsulize } = cap;
+  const { capSelection, scanHud, tryCapsulize } = makeCapState(scene, s, game, save, ui);
   if (scanHud) parts.push(scanHud);
-  const showLeftArcs = () => !!s.force?.active || capSelection.length > 0 || ['dig', 'fence'].includes(activeToolOf(save));
+  if (crosshair) parts.push({ dispose: () => crosshair.dispose() });
+  const tempLeftArcs = () => !!(s.force?.active || capSelection.length > 0 || ['dig', 'fence'].includes(activeToolOf(save)));
+  const strafe = { shown: () => onFoot() && !tempLeftArcs(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; } };
+  const onCapsuleShot = () => (capAimMs = 520, player.gunColor = 'orange', crosshair?.kick?.(1.1, { capsule: true }),
+    fireAhead(player, capGun), player.explorer?.shot?.(), game.sound?.drum?.(true, 0.15));
+  const toggleStrafe = () => { strafeMode = !strafeMode; };
   const slotMeta = makeSlotMeta({ save, game, s, history, scanHud, capCount: () => capSelection.length, onFireMain: () => fireAhead(player, gun),
-    onCapsuleShot: () => (capAimMs = 520, player.gunColor = 'orange', fireAhead(player, capGun), player.explorer?.shot?.(), game.sound?.drum?.(true, 0.15)),
-    onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false)), onCapsulize: tryCapsulize, onDoneEdit: () => pick('main', 'scanner') });
+    onCapsuleShot, onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false)),
+    onCapsulize: tryCapsulize, onDoneEdit: () => pick('main', 'scanner'), isStrafe: () => strafeMode || strafeHeld, onToggleStrafe: toggleStrafe });
   function wire(stick, leftStick = () => s.stick) {
     const wheel = attachMainButton(canvas, ui, { area: area('right'), alpha: () => opacityOf(save, 'right'), stick,
       grabs: () => !!s.force?.active, tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit,
       tapOpen: true, swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
     const leftWheel = attachLeftWheel(canvas, ui, { area: area('left'), alpha: () => opacityOf(save, 'left'), stick: leftStick,
-      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: showLeftArcs,
-      swap: slot => slotMeta(slot).press(), open: () => {}, zoom });
+      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: tempLeftArcs,
+      swap: slot => slotMeta(slot).press(), open: () => {}, zoom, strafe });
     parts.push(wheel, leftWheel);
   }
   return {
     gun,
+    crosshair,
     tools,
     history,
     pick,
@@ -294,6 +335,8 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     zoom,
     swap,
     capsulize: tryCapsulize,
+    get strafeMode() { return strafeMode; },
+    toggleStrafe,
     wire,
     stripZooms,
     flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
@@ -316,12 +359,20 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       brushStick.update();
       backpackStick.update(dtMs);
       zoom.update(dtMs);
-      if (gun.firing) { capAimMs = 0; player.gunColor = null; }
-      else if (capAimMs > 0) { capAimMs = Math.max(0, capAimMs - dtMs); if (!capAimMs) player.gunColor = null; }
-      player.gunAiming = (gun.firing || capAimMs > 0) && onFoot(); // (his arm comes up, the blaster grows out of the device, S490)
       gun.update(dtMs);
       capGun.update(dtMs);
+      if (gun.firing || gun.overheated) { capAimMs = 0; player.gunColor = null; }
+      else if (capAimMs > 0) { capAimMs = Math.max(0, capAimMs - dtMs); if (!capAimMs) player.gunColor = null; }
+      player.gunHeat = gun.heat;
+      player.gunOverheated = gun.overheated;
+      player.strafeMode = (strafeMode || strafeHeld) && onFoot() && !s.force?.active && !boardDig() && activeToolOf(save) !== 'fence';
+      player.gunAiming = (player.strafeMode || gun.firing || gun.overheated || capAimMs > 0) && onFoot(); // (S490)
       tools.update(dtMs);
+      const zoomedIn = !!follow && follow.camera.radius <= (s.camera?.closest ?? 220) + 220;
+      const showXhair = onFoot() && !s.force?.active
+        && ((zoomedIn && !boardDig() && activeToolOf(save) !== 'fence') || player.strafeMode || gun.firing || gun.overheated || capAimMs > 0);
+      crosshair?.update(dtMs, { show: showXhair, pos: showXhair ? aimScreen(scene, player, canvas) : null,
+        heat: gun.heat, overheated: gun.overheated, firing: gun.firing, capsule: capAimMs > 0 });
       parts.forEach(p => p.update?.());
     },
     dispose() {

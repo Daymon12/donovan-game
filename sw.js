@@ -51,6 +51,7 @@ const FILES = [
   'src/kit/controls/areas.js',
   'src/kit/controls/capsule-ui.js',
   'src/kit/controls/choices.js',
+  'src/kit/controls/crosshair.js',
   'src/kit/controls/force.js',
   'src/kit/controls/gestures.js',
   'src/kit/controls/hologram.js',

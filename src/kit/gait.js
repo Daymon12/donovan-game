@@ -15,8 +15,8 @@ export function turnToward(from, to, dtMs, rate) {
   return Math.abs(by) <= most ? to : from + Math.sign(by) * most;
 }
 
-// Aiming turns him (the laser, the Force, his wrist gun), so the way he walks does not.
-export const aiming = person => !!(person.pointing || person.gunAiming);
+// Aiming turns him (the laser, the Force, his wrist gun, or strafe/aimer mode), so the way he walks does not.
+export const aiming = person => !!(person.pointing || person.gunAiming || person.strafeMode);
 
 // How much of his speed he keeps going one way while he faces another: all of it ahead, aim of it sideways and backward.
 export const sideways = rel => 1 - (1 - GAIT.aim) * Math.min(1, (1 - Math.cos(rel)) * 3.4);

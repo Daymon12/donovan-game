@@ -71,8 +71,9 @@ function drawWheel(ui) {
     wear: (slot, tool) => (slot === 'main' ? wear(slot, knobFace, tool, 1.35) : wear(slot, slots[slot].face, tool, 0.82)) };
 }
 
-// The mirrored left wheel: the walking thumbstick in the middle, two favourites (three, four) above, and a round zoom button at lower right.
-const LEFT_SHAPE = Object.freeze({ main: 66, rim: 82, ring: [88, 142],
+// The mirrored left wheel: the walking thumbstick in the middle, two favourites (three, four) above, a curved strafe slider when on foot,
+// and a round zoom button at lower right.
+const LEFT_SHAPE = Object.freeze({ main: 66, rim: 82, ring: [88, 142], strafe: [36, 144], strafeKnob: [70, 110],
   slots: { three: [63, 108], four: [12, 57] }, zoom: { angle: 340, far: 123, r: 33 }, gap: 10 });
 
 export function leftWheelLayout(box, W, H) {
@@ -81,12 +82,13 @@ export function leftWheelLayout(box, W, H) {
   return { k, x: within(cx - 36 * k, out, W - 160 * k), y: within(cy + 30 * k, 150 * k, H - out) };
 }
 
-export function hitLeftWheel({ x: cx, y: cy, k }, x, y) {
+export function hitLeftWheel({ x: cx, y: cy, k }, x, y, strafeOn = false) {
   const dx = (x - cx) / k, dy = (y - cy) / k, d = Math.hypot(dx, dy), angle = Math.atan2(-dy, dx) * 180 / Math.PI;
   const [zx, zy] = spot(LEFT_SHAPE.zoom.angle, LEFT_SHAPE.zoom.far), Z = LEFT_SHAPE.zoom.r + 8;
   if (Math.hypot(dx - zx, dy - zy) <= Z) return 'zoom';
   if (d <= LEFT_SHAPE.rim + 3) return 'main';
   if (d > LEFT_SHAPE.ring[1] + 8) return null;
+  if (strafeOn && angle >= LEFT_SHAPE.strafe[0] - 4 && angle <= LEFT_SHAPE.strafe[1] + 4) return 'strafe';
   return Object.keys(LEFT_SHAPE.slots).find(slot => angle >= LEFT_SHAPE.slots[slot][0] - 3 && angle <= LEFT_SHAPE.slots[slot][1] + 3) ?? null;
 }
 
@@ -104,9 +106,15 @@ function drawLeftWheel(ui, showSlots = true) {
   const zoomKnob = svg('g', { class: 'wheel-zoom-knob' }, svg('circle', { r: LEFT_SHAPE.zoom.r, class: 'wheel-glass' }), zoomFace);
   const zoom = g('wheel-zoom', spot(LEFT_SHAPE.zoom.angle, LEFT_SHAPE.zoom.far), svg('circle', { r: LEFT_SHAPE.zoom.r + 5, class: 'wheel-base' }),
     zoomKnob);
+  const strafeFace = g('wheel-face', spot(90, (LEFT_SHAPE.ring[0] + LEFT_SHAPE.ring[1]) / 2),
+    svg('g', { transform: 'scale(0.82)' }, toolIcon('strafe')));
+  const strafeKnob = svg('g', { class: 'wheel-strafe-knob' },
+    svg('path', { d: piece(LEFT_SHAPE.strafeKnob, LEFT_SHAPE.ring), class: 'wheel-glass' }), strafeFace);
+  const strafe = svg('g', { class: 'wheel-strafe hide' },
+    svg('path', { d: piece(LEFT_SHAPE.strafe, LEFT_SHAPE.ring), class: 'wheel-strafe-track' }), strafeKnob);
   const arcs = showSlots ? [slots.three.node, slots.four.node] : [];
   const root = svg('svg', { viewBox: `${-VIEW} ${-VIEW} ${2 * VIEW} ${2 * VIEW}` }, svg('circle', { r: LEFT_SHAPE.rim, class: 'wheel-base' }),
-    ...arcs, zoom, knob);
+    ...arcs, strafe, zoom, knob);
   const node = el('div', { class: 'wheel wheel-left' }, root);
   ui.append(node);
   const worn = {};
@@ -119,13 +127,14 @@ function drawLeftWheel(ui, showSlots = true) {
     icon.setAttribute('transform', 'scale(0.82)');
     face.append(icon);
   };
-  return { node, slots, knob, zoom, zoomKnob, wear };
+  return { node, slots, strafe, strafeKnob, knob, zoom, zoomKnob, wear };
 }
 
-export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool, swap, open, zoom, lit = () => false,
+export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool, swap, open, zoom, strafe = null, lit = () => false,
   longOpen = true, showSlots = true }, { now = () => performance.now() } = {}) {
   const drawn = drawLeftWheel(ui, true), fingers = new Map();
-  const visible = () => (typeof showSlots === 'function' ? !!showSlots() : !!showSlots);
+  const visible = slot => (typeof showSlots === 'function' ? !!showSlots(slot) : !!showSlots);
+  const strafeOn = () => !!strafe?.shown?.();
   const at = e => {
     const r = target.getBoundingClientRect();
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
@@ -133,12 +142,21 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
   const layout = () => leftWheelLayout(area(), target.clientWidth, target.clientHeight);
   const push = ({ x, y }) => drawn.knob.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   const pushZoom = ({ x, y }) => drawn.zoomKnob.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
-  const using = () => [...fingers.values()].find(f => f.what === 'main');
+  const pushStrafe = deg => drawn.strafeKnob.setAttribute('transform', `rotate(${deg.toFixed(1)})`);
+  const using = () => [...fingers.values()].find(f => f.what === 'main' || f.what === 'strafe');
   const begin = {
     main(finger, x, y) {
       finger.stick = !using() && stick();
       if (!finger.stick?.ready?.(x, y)) return false;
       finger.stick.down(x, y);
+      return true;
+    },
+    strafe(finger, x, y) {
+      if (!strafeOn()) return false;
+      strafe.down?.();
+      finger.strafeOrigin = [x, y];
+      finger.stick = !using() && stick();
+      if (finger.stick?.ready?.(x, y)) finger.stick.down(x, y); else finger.stick = null;
       return true;
     },
     zoom(finger, x, y) {
@@ -153,6 +171,7 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
   };
   const finish = {
     main({ stick: used }) { used.up(); push({ x: 0, y: 0 }); },
+    strafe({ stick: used }) { used?.up?.(); push({ x: 0, y: 0 }); pushStrafe(0); strafe?.up?.(); },
     zoom(finger) {
       zoom.up?.();
       pushZoom({ x: 0, y: 0 });
@@ -163,8 +182,8 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
   };
   const on = {
     pointerdown: e => {
-      const [x, y] = at(e), hit = hitLeftWheel(layout(), x, y);
-      const what = !visible() && (hit === 'three' || hit === 'four') ? null : hit;
+      const [x, y] = at(e), sOn = strafeOn(), hit = hitLeftWheel(layout(), x, y, sOn);
+      const what = (hit === 'three' || hit === 'four') && (sOn || !visible(hit)) ? null : hit;
       const finger = { what, since: now(), long: false };
       if (!what || !begin[what](finger, x, y)) return;
       e.stopImmediatePropagation();
@@ -177,7 +196,10 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
       e.stopImmediatePropagation();
       const [x, y] = at(e);
       if (finger.stick) push(finger.stick.move(x, y));
-      else if (finger.zoomOrigin) {
+      if (finger.strafeOrigin) {
+        const k = layout().k || 1, dx = (x - finger.strafeOrigin[0]) / k;
+        pushStrafe(Math.max(-34, Math.min(34, (dx / 58) * 34)));
+      } else if (finger.zoomOrigin) {
         const dx = x - finger.zoomOrigin[0], dy = y - finger.zoomOrigin[1];
         if (Math.hypot(dx, dy) > 4) finger.moved = true;
         const k = Math.min(1, 22 / (Math.hypot(dx, dy) || 1));
@@ -197,7 +219,7 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
   const api = {
     layout,
     update() {
-      const { x, y, k } = layout(), busy = what => [...fingers.values()].some(f => f.what === what);
+      const { x, y, k } = layout(), busy = what => [...fingers.values()].some(f => f.what === what), sOn = strafeOn();
       for (const finger of fingers.values()) {
         if (!longOpen || !(finger.what in drawn.slots) || finger.long || now() - finger.since < LONG_MS) continue;
         finger.long = true;
@@ -206,17 +228,18 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
       const size = `${2 * VIEW * k}px`;
       Object.assign(drawn.node.style, { left: `${x - VIEW * k}px`, top: `${y - VIEW * k}px`, width: size, height: size, opacity: String(alpha()) });
       for (const slot of ['three', 'four']) drawn.wear(slot, tool(slot));
-      const show = visible();
       for (const [slot, { node }] of Object.entries(drawn.slots)) {
-        const active = busy(slot) || !!lit(slot);
+        const active = busy(slot) || !!lit(slot), show = !sOn && visible(slot);
         node.setAttribute('class', `wheel-slot${active ? ' lit' : ''}${show ? '' : ' hide'}`);
       }
+      drawn.strafe.setAttribute('class', `wheel-strafe${sOn ? '' : ' hide'}`);
+      drawn.strafeKnob.setAttribute('class', `wheel-strafe-knob${busy('strafe') ? ' lit' : ''}`);
       drawn.knob.setAttribute('class', `wheel-knob${using() ? ' lit' : stick()?.ready?.() ? '' : ' dim'}`);
       drawn.zoom.setAttribute('class', `wheel-zoom${zoom.lit?.() || busy('zoom') ? ' lit' : ''}${zoom.shown() ? '' : ' hide'}`);
     },
     dispose() {
       for (const [type, fn] of Object.entries(on)) target.removeEventListener(type, fn, { capture: true });
-      for (const finger of fingers.values()) if (finger.what === 'main') finish.main(finger);
+      for (const finger of fingers.values()) if (finger.what === 'main' || finger.what === 'strafe') finish[finger.what](finger);
       fingers.clear();
       drawn.node.remove();
     },

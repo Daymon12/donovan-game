@@ -76,7 +76,7 @@ export function createAimPose(find, visual, clip) {
   const upright = held.Hips.turn.multiply(held.Spine.turn); // (his waist as it was posed, whatever his hips do now)
   const settle = () => { for (const name of BONES) bones[name].computeWorldMatrix(true); };
   const forearm = () => add(placeOf(bones.LeftHand), placeOf(bones.LeftForeArm), -1);
-  let k = 0, way = null, since = Infinity;
+  let k = 0, way = null, since = Infinity, kickScale = 1;
 
   // The way he faces on the floor and the way to his right.
   const facing = () => {
@@ -96,18 +96,21 @@ export function createAimPose(find, visual, clip) {
     for (const name of ['LeftArm', 'RightArm']) turnBone(bones[name], lift);
     turnBone(bones.Head, { axis: lift.axis, angle: lift.angle * STANCE.nod });
   };
+  const scaleTurn = (raw, s) => (s === 1 ? raw : s <= 1 ? BABYLON.Quaternion.Slerp(still, raw, Math.max(0, s))
+    : raw.multiply(BABYLON.Quaternion.Slerp(still, raw, Math.min(1, s - 1))));
   const kick = () => {
     const at = since / FRAME_MS, i = Math.floor(at), from = shot[i - 1], to = shot[i];
     if (!to) return;
     for (const name of BONES) {
-      const turn = BABYLON.Quaternion.Slerp(from?.[name].turn ?? still, to[name].turn, at - i);
+      const turn = scaleTurn(BABYLON.Quaternion.Slerp(from?.[name].turn ?? still, to[name].turn, at - i), kickScale);
+      const move = BABYLON.Vector3.Lerp(from?.[name].place ?? BABYLON.Vector3.Zero(), to[name].place, at - i);
       bones[name].rotationQuaternion = bones[name].rotationQuaternion.multiply(turn);
-      bones[name].position.addInPlace(BABYLON.Vector3.Lerp(from?.[name].place ?? BABYLON.Vector3.Zero(), to[name].place, at - i));
+      bones[name].position.addInPlace(kickScale === 1 ? move : move.scale(kickScale));
     }
   };
   return {
     get k() { return k; },
-    shot() { since = 0; },
+    shot(scale = 1) { since = 0; kickScale = scale; },
     // target: a place in the world, or null for straight ahead; on: he is aiming.
     update(dtMs, on, target) {
       k = clamp(k + (on ? 1 : -1) * dtMs / STANCE.easeMs, 0, 1);

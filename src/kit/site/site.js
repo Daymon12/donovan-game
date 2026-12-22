@@ -129,21 +129,30 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
 }
 
 function makeSiteCamera(scene, s, options) {
-  let follow = null, lx = s.player.position.x, lz = s.player.position.z;
+  let follow = null, lx = s.player.position.x, lz = s.player.position.z, shoulder = 1, wantShoulder = 1;
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
   const tps = () => (!follow || s.aboard || s.topDown?.() ? 0 : Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 220)));
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * tps());
   const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : s.topDown?.() ? 0.18 : tuning.beta + 0.25 * tps());
   const yaw = () => {
-    const px = s.player.position.x, pz = s.player.position.z, moved = Math.hypot(px - lx, pz - lz) > 0.4;
+    const px = s.player.position.x, pz = s.player.position.z, dx = px - lx, dz = pz - lz, moved = Math.hypot(dx, dz) > 0.4;
     lx = px; lz = pz;
+    const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry);
+    if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
+    shoulder += (wantShoulder - shoulder) * 0.08;
     if (tps() <= 0.35) return { alpha: tuning.alpha, rate: 0.004, cap: 0.006 };
-    const cur = follow.camera.alpha, behind = -Math.PI / 2 - s.player.rotation.y;
+    const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
+    if (s.player.gunAiming) return { alpha: behind, rate: 0.0045, cap: 0.005 };
     const da = Math.abs(Math.atan2(Math.sin(behind - cur), Math.cos(behind - cur)));
     if (!moved || da < 0.25 || da > 2.2) return { alpha: cur, rate: 0.0014, cap: 0.0014 }; // (GTA style: steady when idle or walking toward screen)
     return { alpha: behind, rate: 0.0014, cap: 0.0014 };
   };
-  const ahead = () => { const t = tps(), ry = s.player.rotation.y; return t ? { x: Math.sin(ry) * 45 * t, z: Math.cos(ry) * 45 * t } : { x: 0, z: 0 }; };
+  const ahead = () => {
+    const t = tps(), ry = s.player.rotation.y;
+    if (!t) return { x: 0, z: 0 };
+    const a = follow.camera.alpha, side = shoulder * 32 * t;
+    return { x: Math.sin(ry) * 45 * t - Math.sin(a) * side, z: Math.cos(ry) * 45 * t + Math.cos(a) * side };
+  };
   return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead, frame: () => heldPoint(s) }));
 }
 

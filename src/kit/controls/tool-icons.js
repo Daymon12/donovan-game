@@ -37,6 +37,8 @@ const SHAPES = Object.freeze({
   'rotate-right': [line('M-16 -6 A17 17 0 1 0 -2 -20', 5), fill('M6 -22 L-8 -28 L-4 -12 Z')],
   check: [line('M-20 2 L-6 16 L22 -14', 6)],
   clear: [line('M-14 -14 L14 14 M14 -14 L-14 14', 5.5)],
+  strafe: [line('M-24 0 H-10 M10 0 H24', 5), fill('M-28 0 L-16 -10 V10 Z M28 0 L16 -10 V10 Z'),
+    fill('M5 0 A5 5 0 1 1 -5 0 A5 5 0 1 1 5 0 Z')],
   capsulize: [fill('M-10 -20 H10 L16 -10 V14 L10 22 H-10 L-16 14 V-10 Z'),
     line('M-14 -4 H14 M0 -4 V16', 3.5)],
   gun1: [line('M14 0 A14 14 0 1 1 -14 0 A14 14 0 1 1 14 0', 4.5),
