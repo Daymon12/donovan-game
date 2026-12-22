@@ -258,7 +258,7 @@ const cases = {
     assert.ok(Math.abs(camera.alpha - V.alpha) < 1e-6 && Math.abs(camera.radius - V.distance / K) < 1, 'from where it always looked');
     s.gesture({ type: 'pinch', scale: 0.01 });
     frames(600);
-    assert.ok(camera.radius * K > V.whole, 'farther back than the whole ship');
+    assert.ok(camera.radius * K >= V.far - 1, 'all the way out to max build view');
     scene.dispose();
   },
   async 'the land is always one to one with him: a pinch on it moves the view instead, and a drag slides it, never past its own edges (S590)'() {
@@ -334,10 +334,10 @@ const cases = {
     assert.deepEqual({ ...grid.size }, { across: 20, deep: 12 }, 'as far as there is land');
     assert.ok(land.half[0] * 2 > 19.9 * cell && land.half[1] * 2 > 11.9 * cell);
     frames(300);
-    assert.ok(s.follow.camera.radius * K > TUNING.view.whole + 10, 'the view steps back, to keep the hand in sight');
+    assert.ok(s.follow.camera.radius * K >= TUNING.view.far - 1, 'the view steps back, to keep the hand in sight');
     drag(99, 99);
     assert.deepEqual({ ...grid.size }, { across: TUNING.grid.least[0], deep: TUNING.grid.least[1] }, 'never too small to hold');
-    assert.equal(s.follow.camera.alpha, alpha, 'the view did not turn');
+    assert.ok(Math.abs(s.follow.camera.alpha - -Math.PI / 2) < 0.05, 'top-down build view squares up horizontally');
     scene.dispose();
   },
   async 'he stands in the left room, walks about it, and the walls, the screen and the far side of them stop him (S534)'() {

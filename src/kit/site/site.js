@@ -131,21 +131,28 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
 function makeSiteCamera(scene, s, options) {
   let follow = null, lx = s.player.position.x, lz = s.player.position.z, shoulder = 1, wantShoulder = 1;
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
-  const tps = () => (!follow || s.aboard || s.topDown?.() ? 0 : Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 220)));
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * tps());
-  const tilt = () => s.departure?.beta ?? (s.shipRings.open ? TUNING.shipRings.cameraBeta : s.topDown?.() ? 0.18 : tuning.beta + 0.25 * tps());
+  const top = () => (!follow || s.aboard ? 0 : s.topDown?.() ? 1 : Math.max(0, Math.min(1, (0.22 - follow.inness) / 0.22)));
+  const tps = () => (!follow || s.aboard || top() > 0 ? 0 : Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360)));
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
+  const tilt = () => {
+    if (s.departure?.beta != null) return s.departure.beta;
+    if (s.shipRings.open) return TUNING.shipRings.cameraBeta;
+    const tp = top();
+    return tp > 0 ? tuning.beta + (0.18 - tuning.beta) * tp : tuning.beta + 0.25 * tps();
+  };
   const yaw = () => {
-    const px = s.player.position.x, pz = s.player.position.z, dx = px - lx, dz = pz - lz, moved = Math.hypot(dx, dz) > 0.4;
+    const px = s.player.position.x, pz = s.player.position.z, dx = px - lx, dz = pz - lz;
     lx = px; lz = pz;
-    const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry);
+    const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry), t = tps(), tp = top();
     if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
     shoulder += (wantShoulder - shoulder) * 0.08;
-    if (tps() <= 0.35) return { alpha: tuning.alpha, rate: 0.004, cap: 0.006 };
+    if (tp > 0.1) return { alpha: -Math.PI / 2, rate: 0.004, cap: 0.005 }; // (top-down build view: horizontal & square)
+    if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
-    if (s.player.gunAiming) return { alpha: behind, rate: 0.0045, cap: 0.005 };
+    if (s.player.gunAiming) return { alpha: behind, rate: 0.0022, cap: 0.0022 };
     const da = Math.abs(Math.atan2(Math.sin(behind - cur), Math.cos(behind - cur)));
-    if (!moved || da < 0.25 || da > 2.2) return { alpha: cur, rate: 0.0014, cap: 0.0014 }; // (GTA style: steady when idle or walking toward screen)
-    return { alpha: behind, rate: 0.0014, cap: 0.0014 };
+    if (da < 0.12) return { alpha: cur, rate: 0.001, cap: 0.0011 };
+    return { alpha: behind, rate: 0.001 + 0.0004 * t, cap: 0.0011 + 0.0003 * t };
   };
   const ahead = () => {
     const t = tps(), ry = s.player.rotation.y;

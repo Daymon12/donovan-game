@@ -44,4 +44,18 @@ run({
     w.frames(400);
     assert.ok(Math.abs(w.cam.radius - 1500) < 5);
   },
+  'setZoom snaps camera radius and inness 1:1 immediately without easing lag': () => {
+    const w = world();
+    w.follow.setZoom(1);
+    assert.equal(w.cam.radius, 250);
+    assert.equal(w.follow.inness, 1);
+    w.follow.setZoom(0);
+    assert.equal(w.cam.radius, 1500);
+    assert.equal(w.follow.inness, 0);
+    w.follow.setZoom(0.5);
+    assert.equal(w.cam.radius, 875);
+    assert.equal(w.follow.inness, 0.5);
+    w.frames(5);
+    assert.equal(w.cam.radius, 875);
+  },
 });

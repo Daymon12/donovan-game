@@ -11,8 +11,8 @@ const lerpRgb = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 function heatColor(heat, overheated, capFlashMs) {
   if (overheated) return RED;
   if (capFlashMs > 0) return ORANGE;
-  if (heat <= 0.35) return toHex(CYAN);
-  return toHex(lerpRgb(CYAN, AMBER, Math.min(1, (heat - 0.35) / 0.6)));
+  if (heat <= 0.18) return toHex(CYAN);
+  return toHex(lerpRgb(CYAN, AMBER, Math.min(1, (heat - 0.18) / 0.57)));
 }
 
 function buildReticle() {
@@ -54,7 +54,7 @@ export function createCrosshair(ui) {
       recoilY += (recoilTarget - recoilY) * rate;
       if (recoilTarget === 0 && recoilY < 0.25) recoilY = 0;
       visible = !!(show && pos);
-      curScale = 1 + Math.max(0, (heat - 0.35) / 0.65) * 0.48 + kickPulse * 0.1;
+      curScale = 1 + Math.max(0, (heat - 0.18) / 0.82) * 0.48 + kickPulse * 0.1;
       curColor = heatColor(heat, overheated, capFlashMs);
       if (!visible) { node.className = 'crosshair hide'; return; }
       const state = overheated ? ' overheat' : capFlashMs > 0 ? ' capsule' : heat >= 0.75 ? ' hot' : '';

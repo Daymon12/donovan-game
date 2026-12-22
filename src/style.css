@@ -379,7 +379,10 @@ html, body {
 .wheel { position: absolute; pointer-events: none; z-index: 12; }
 .wheel svg { width: 100%; height: 100%; overflow: visible; display: block; }
 .wheel-base { fill: #0c2333cc; stroke: #2a6f8c; stroke-width: 2; }
-.wheel-strafe-track { fill: #0c2333cc; stroke: #2a6f8c; stroke-width: 2.5; }
+.wheel-strafe-track, .wheel-zoom-rail { fill: #0c2333cc; stroke: #2a6f8c; stroke-width: 2.5; }
+.wheel-zoom-fill { fill: #3488a8f2; }
+.wheel-zoom.lit .wheel-zoom-fill { fill: #6fd2ee; }
+.wheel-zoom.lit .wheel-glass { fill: #6fd2ee; filter: drop-shadow(0 0 7px #35d4ff); }
 .wheel-glass { fill: #2f7f9feb; stroke: #a9ecff; stroke-width: 2.5; }
 .wheel-knob .wheel-glass { fill: #3488a8f2; stroke: #c9f5ff; stroke-width: 3; }
 .lit > .wheel-glass { fill: #6fd2ee; filter: drop-shadow(0 0 7px #35d4ff); }

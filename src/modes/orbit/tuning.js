@@ -11,7 +11,7 @@ export const TUNING = Object.freeze({
   // On foot the site's own camera follows him from there (S592), at distance, between near and far.
   // chase: where it looks from while he flies the ship: behind it (S543). fits: the grid it shows whole from there, and how much
   // farther back each square more, across or deep, takes it. (farther than far would show past the belt of the planet in the file)
-  view: { alpha: -2.056, beta: 1.12, distance: 20, near: 4, far: 75, target: [m(-0.6), 0, m(-5)], whole: 58, chest: 0.9, fov: 0.895,
+  view: { alpha: -2.056, beta: 1.12, distance: 20, near: 6.2, far: 50, target: [m(-0.6), 0, m(-5)], whole: 58, chest: 0.9, fov: 0.895,
     chase: { alpha: Math.PI, beta: 1.2 }, ease: 0.01, fits: { across: 14, deep: 8, wide: m(1.1), long: m(2.4) }, sees: 2000 },
   // (ms for one time round the planet: at the ship's top speed, and adrift, with its engines at rest: only just seen to move)
   lap: 200000, drift: 5000000,

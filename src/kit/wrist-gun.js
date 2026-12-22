@@ -19,8 +19,8 @@ function resolveTint(tint, heat, overheated, clock) {
     const pulse = 0.5 + 0.5 * Math.sin(clock * 0.025);
     return { rgb: lerpRgb(TINTS.red, TINTS.orange, pulse), intensity: 2.6 + 1.4 * pulse };
   }
-  if (heat > 0.35) {
-    const k = Math.min(1, (heat - 0.35) / 0.55);
+  if (heat > 0.18) {
+    const k = Math.min(1, (heat - 0.18) / 0.57);
     return { rgb: lerpRgb(TINTS.cyan, TINTS.amber, k), intensity: null };
   }
   return { rgb: null, intensity: null };

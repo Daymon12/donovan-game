@@ -154,6 +154,37 @@ run({
     assert.deepEqual(log, ['walk down', 'walk move', 'walk up', 'zoom', 'swap:three', 'swap:four']);
     left.dispose();
   },
+  'zoom slider stays clear of the left thumbstick along its full rail and tracks finger drag 1:1': () => {
+    const l = leftWheelLayout(AREAS.left, W, H), [zx, zy] = [Math.cos(340 * Math.PI / 180) * 128, -Math.sin(340 * Math.PI / 180) * 128];
+    for (const cy of [0, -44, -88]) {
+      assert.ok(Math.hypot(zx, zy + cy) >= 82 + 26 + 8, `clear of thumbstick rim at cy=${cy}`);
+      assert.equal(hitLeftWheel(l, l.x + zx * l.k, l.y + (zy + cy) * l.k), 'zoom', `hits zoom at cy=${cy}`);
+    }
+    assert.equal(hitLeftWheel(l, l.x + 84 * l.k, l.y), 'main', 'thumbstick rim stays main');
+    assert.equal(hitLeftWheel(l, ...atLeft('four', l)), 'four', 'slot four stays four');
+    const listeners = {}, ui = document.createElement('div');
+    let lv = 0.5;
+    const target = { clientWidth: W, clientHeight: H, getBoundingClientRect: () => ({ left: 0, top: 0, width: W, height: H }),
+      addEventListener: (t, fn) => { (listeners[t] ??= []).push(fn); },
+      removeEventListener: (t, fn) => { listeners[t] = listeners[t].filter(f => f !== fn); } };
+    const left = attachLeftWheel(target, ui, { area: () => AREAS.left, stick: () => null, tool: () => 'undo',
+      swap: () => {}, open: () => {}, zoom: { shown: () => true, level: () => lv, down() { this.base = lv; },
+        move: (dx, dy, rail) => { lv = Math.max(0, Math.min(1, 0.5 - dy / rail)); }, up() {} } });
+    const fire = (type, [x, y], id = 1) => {
+      for (const fn of [...listeners[type] ?? []]) fn({ pointerId: id, clientX: x, clientY: y, stopImmediatePropagation() {} });
+    };
+    const [sx, sy] = [l.x + zx * l.k, l.y + (zy - 44) * l.k];
+    fire('pointerdown', [sx, sy]);
+    fire('pointermove', [sx, sy - 44 * l.k]);
+    assert.ok(Math.abs(lv - 1) < 1e-6, 'dragging full remaining rail height reaches 1.0 immediately');
+    const zoomKnob = ui.children[0].children[0].children.find(c => c.attrs.class?.includes('wheel-zoom')).children.at(-1);
+    assert.equal(zoomKnob.attrs.transform, 'translate(0.0 -88.0)', 'knob updates immediately on pointermove');
+    fire('pointermove', [sx, sy + 44 * l.k]);
+    assert.ok(Math.abs(lv - 0) < 1e-6, 'dragging down full remaining rail reaches 0.0 immediately');
+    assert.equal(zoomKnob.attrs.transform, 'translate(0.0 0.0)');
+    fire('pointerup', [sx, sy + 44 * l.k]);
+    left.dispose();
+  },
   'undo and backpack both equip onto main without changing their favourite slots; old 3-slot saves gain three and four': () => {
     const save = { controls: { equipped: { main: 'scanner', one: 'blaster', two: 'dig' } } };
     assert.equal(equippedOf(save, 'three'), 'undo');

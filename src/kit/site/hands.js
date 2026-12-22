@@ -192,18 +192,21 @@ const aimScreen = (scene, player, canvas) => {
 };
 
 const makeZoom = (follow, isShip, zoomsInShip) => {
-  let dir = 0;
+  let base = null;
+  const level = () => follow?.inness ?? 0.5;
   return {
     shown: () => !!follow,
     lit: () => isShip() && zoomsInShip(),
-    down() { dir = 0; },
-    move(dx, dy) {
-      dir = Math.abs(dy) < 6 ? 0 : Math.max(-1, Math.min(1, -dy / 36));
-      const d = Math.hypot(dx, dy), k = Math.min(1, 22 / (d || 1));
-      return { x: dx * k, y: dy * k };
+    level,
+    down() { base = level(); },
+    move(dx, dy, rail = 88) {
+      if (base === null) base = level();
+      const next = Math.max(0, Math.min(1, base - dy / (rail || 88)));
+      if (follow && (!isShip() || zoomsInShip())) follow.setZoom?.(next);
+      return next;
     },
-    up() { dir = 0; },
-    update(dtMs) { if (dir && follow && (!isShip() || zoomsInShip())) follow.zoom(Math.exp(dir * 0.0016 * dtMs)); },
+    up() { base = null; },
+    update() {},
     tap: () => isShip(),
   };
 };

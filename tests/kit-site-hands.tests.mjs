@@ -208,22 +208,22 @@ run({
     stick.up();
     assert.deepEqual(events, ['focus:0', 'focus:none', 'empty:0', 'focus:1', 'grab:1', 'steer:R', 'focus:none', 'steer:stop', 'setDown', 'cancel']);
   },
-  'the zoom button acts like a thumbstick: drag up zooms in, drag down zooms out, release stops': () => {
-    const { s, place } = enter();
+  'the zoom button acts like a 1:1 slider: drag up zooms in immediately, drag down zooms out immediately, release stops': () => {
+    const { s, place, follow } = enter(), cam = follow ?? place.camera;
     steps(place, 2);
-    const start = s.hands.zoom;
+    const start = s.hands.zoom, before = cam.camera.radius;
     start.down();
-    start.move(25, -30); // (up-right: zooms in)
-    steps(place, 10);
+    start.move(25, -30); // (up: zooms in immediately without waiting for frames)
     const zoomedIn = s.save.controls.zooms.foot;
-    assert.ok(zoomedIn < 900, 'dragging up zooms in');
-    start.move(-20, 30); // (down-left: zooms out)
-    steps(place, 20);
+    assert.ok(zoomedIn < 900 && cam.camera.radius < before, 'dragging up zooms in immediately');
+    assert.equal(cam.camera.radius, zoomedIn, 'camera radius snaps 1:1 with zero easing lag');
+    start.move(-20, 30); // (down: zooms out immediately)
     const zoomedOut = s.save.controls.zooms.foot;
-    assert.ok(zoomedOut > zoomedIn, 'dragging down zooms out');
+    assert.ok(zoomedOut > zoomedIn, 'dragging down zooms out immediately');
+    assert.equal(cam.camera.radius, zoomedOut, 'camera radius updates immediately on drag down');
     start.up();
     steps(place, 10);
-    assert.equal(s.save.controls.zooms.foot, zoomedOut, 'letting go stops zooming');
+    assert.equal(s.save.controls.zooms.foot, zoomedOut, 'letting go keeps zoom steady');
   },
   'backpack stick highlights the aimed ring mesh white (not overwriting pad.ring with its index)': () => {
     const { s, place, scene } = enter();

@@ -90,11 +90,11 @@ run({
     jeep.dispose();
   },
   'blaster ramp-up speeds up with heat, adds spread, burst-feathers, and pauses for 1s overheat with cooling vent': () => {
-    assert.equal(rampStats(0).ms, 480);
-    assert.equal(rampStats(0.35).spread, 0);
-    assert.ok(rampStats(0.55).ms < 480 && rampStats(0.55).ms > 150);
+    assert.equal(rampStats(0).ms, 230);
+    assert.equal(rampStats(0.18).spread, 0);
+    assert.ok(rampStats(0.45).ms < 230 && rampStats(0.45).ms > 135);
     assert.equal(rampStats(0.75).ms, 95);
-    assert.ok(rampStats(0.99).spread > 5.5 && rampStats(0.99).spread <= 6);
+    assert.ok(rampStats(0.99).spread > 2.2 && rampStats(0.99).spread <= 2.5);
     const jeep = makeJeep(scene);
     jeep.turret.rotation.y = 0;
     const blaster = { ...GUN, speed: 1300, size: 9, color: '#7df9ff', style: 'laser', ramp: BLASTER_RAMP };
@@ -108,12 +108,12 @@ run({
       rand: () => 1,
     });
     gun.hold({ x: 0, z: 400 });
-    step(gun, 20); // fires 1 slow shot at 0% heat
+    step(gun, 10); // fires 1 shot at 0% heat
     assert.equal(fires.length, 1);
     assert.equal(gun.rounds[0].vx, 0, '0-35% has tight 0 spread');
     gun.release();
     const peak = gun.heat;
-    step(gun, 10); // 160ms cooling at 0.35/s
+    step(gun, 5); // 80ms cooling at 0.35/s
     assert.ok(gun.heat < peak && gun.heat > 0, 'burst-feathering cools gradually instead of resetting to 0');
     gun.hold({ x: 0, z: 400 });
     for (let i = 0; i < 300 && !gun.overheated; i++) gun.update(16);

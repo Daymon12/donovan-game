@@ -8,10 +8,10 @@ import { glow, hex } from './paint.js';
 // range: how far the ship's turret reaches (ship-turret.js shares these numbers).
 export const GUN = Object.freeze({ ms: 650, speed: 700, size: 6, color: '#ffd84d', life: 1400, turn: 7, range: 380 });
 
-// Player blaster heat/spin ramp (0-35% slow accurate, 35-75% ramping rapid fire, 75-99% full machine gun, 100% 1s overheat).
+// Player blaster heat/spin ramp (0-18% snappy accurate, 18-75% ramping rapid fire, 75-99% full machine gun, 100% 1s overheat).
 export const BLASTER_RAMP = Object.freeze({
-  slowMs: 480, midMs: 150, fastMs: 95, midAt: 0.35, hotAt: 0.75,
-  midSpreadDeg: 3, hotSpreadDeg: 6, heatPerSec: 0.17, heatPerShot: 0.022, coolPerSec: 0.35, overheatMs: 1000,
+  slowMs: 230, midMs: 135, fastMs: 95, midAt: 0.18, hotAt: 0.75,
+  midSpreadDeg: 1.2, hotSpreadDeg: 2.5, heatPerSec: 0.17, heatPerShot: 0.022, coolPerSec: 0.35, overheatMs: 1000,
   recoil: Object.freeze({ cool: 0.6, mid: 1.0, hot: 1.45 }),
 });
 
