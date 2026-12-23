@@ -1,4 +1,5 @@
 // Tests his hands in the station (src/kit/site/hands.js, src/kit/site/hand-tools.js, S468, S710): the small button lights the jetpack while
+// The board's buttons: src/kit/site/board-tray.js, src/kit/site/board-folders.js and src/kit/controls/drag-button.js.
 // held, or boosts what he drives, and the left thumbstick only walks him; the tool on the main button says what the right thumbstick does:
 // the scanner, or his blaster, which hits an enemy (there are no practice targets, S601), a shot for a tap and more while held.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
@@ -573,7 +574,7 @@ run({
     assert.ok(Math.abs(jeep.rotation.y - turn) < 0.01, `undone: turned as it was (${jeep.rotation.y})`);
     assert.ok(Math.hypot(at()[0] - was[0], at()[1] - was[1]) < 2, 'where it was');
   },
-  'building on the board, floating buttons pick things (src/kit/site/board-tray.js): the picked move together and one undo puts all back': () => {
+  'building on the board, floating buttons pick things on the board: the picked move together and one undo puts all back': () => {
     const { s, save, place, scene } = enter(), floor = looseOf(homeOf(save));
     Object.defineProperty(scene, 'transformNodes', { get: () => scene.nodes, configurable: true }); // (as Babylon names them)
     floor.push({ item: 'log', count: 1, single: true, x: -150, z: -300 }, { item: 'rock', count: 1, single: true, x: -60, z: -300 },
@@ -611,6 +612,23 @@ run({
     const own = s.scannerStick.things;
     s.scannerStick.things = () => [...own().filter(n => !/chicken|hen/.test(n.kind)), ...Array.from({ length: 12 }, (_, i) =>
       ({ kind: 'chicken', uniqueId: 9000 + i, position: { x: 0, y: 0, z: 0 } }))];
-    assert.deepEqual(s.tray.items().filter(e => e.name === 'chicken').map(e => e.count), [5, 5, 2], 'chickens five to a button');
+    assert.deepEqual(s.tray.items().filter(e => e.name === 'chicken').map(e => e.nodes.length), [5, 5, 2], 'chickens five to a folder');
+    const top = name => s.tray.items().find(e => e.name === name);
+    const packs = () => s.tray.items().filter(e => e.name === 'chicken');
+    s.tray.drop(top('log'), top('rock'));
+    const pair = () => s.tray.items().find(e => e.folder && e.members.some(m => m.name === 'rock'));
+    assert.equal(pair().kids.length, 2, 'one dragged onto another: a folder');
+    s.tray.drop(packs()[0], pair());
+    assert.equal(pair().kids.length, 3);
+    assert.ok(pair().kids.some(k => k.folder && k.nodes.length === 5), 'a folder in a folder');
+    assert.equal(packs().filter(e => e.folder !== pair().folder).length, 2);
+    s.tray.tap(pair());
+    assert.equal(s.tray.size, 7, 'a tap on a folder picks all in it, however deep');
+    s.tray.tap(pair());
+    assert.equal(s.tray.size, 0, 'again: all put back');
+    s.tray.drop(pair().kids.find(k => k.folder), null, false);
+    assert.equal(pair().kids.length, 2, 'dragged out: up a level');
+    s.tray.drop(pair().kids.find(k => k.name === 'log'), null, false);
+    assert.equal(pair(), undefined, 'a folder of one is no folder');
   },
 });

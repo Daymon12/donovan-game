@@ -1,8 +1,11 @@
 // The floating buttons between the wheels while he builds on the board: a tile for each thing standing on it. A tap picks a thing, another puts it
 // back. The first picked is lifted with the Force; the others float beside it and move as it moves, and are set down the same way off
-// when it is. A box is one button, never what is in it; chickens share a button, five to each. createBoardTray(s, ui) gives
-// { toggle(node), pick(item), size, items(), landed(entry), update() }; s.moveThing and s.recordMoves are move-undo.js's.
+// when it is. A box is one button, never what is in it. A button held and dragged onto another makes a folder (board-folders.js);
+// a folder goes in a folder, and a tap on one picks all in it and opens it. createBoardTray(s, ui) gives { toggle(node), pick(button), tap(button),
+// drop(button, onto, inRow), size, items(), landed(entry), update() }; s.moveThing and s.recordMoves are move-undo.js's.
 import { el } from '../../core/ui.js';
+import { createFolders } from './board-folders.js';
+import { dragButton } from '../controls/drag-button.js';
 
 const FACES = Object.freeze({ barn: '🛖', pen: '🚧', school: '🏫', military: '🎯', storage: '🗄️', chicken: '🐔', 'walking-hen': '🐔',
   'jeep-hen': '🐔', tractor: '🚜', trailer: '🛒', jeep: '🚙', cruiser: '🛵', crop: '🌾', hay: '🌾', 'seed-bag': '🌱', egg: '🥚',
@@ -12,30 +15,33 @@ const LEFT_OUT = new Set(['pail', 'parking-pad', 'slot', 'seed-spot', 'backpack-
 const BOX = Object.freeze({ position: 'absolute', left: '25%', width: '50%', bottom: '1%', display: 'none', flexWrap: 'wrap-reverse',
   gap: '6px', justifyContent: 'center', alignContent: 'flex-start', pointerEvents: 'none' });
 const TILE = Object.freeze({ width: '52px', height: '52px', padding: '2px', borderRadius: '8px', border: '2px solid #2f7fa8',
-  color: '#fff', fontSize: '10px', lineHeight: '1.1', overflow: 'hidden', pointerEvents: 'auto' });
+  color: '#fff', fontSize: '10px', lineHeight: '1.1', overflow: 'hidden', pointerEvents: 'auto', touchAction: 'none' });
+const OPEN = Object.freeze({ width: '100%', display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center', padding: '6px',
+  borderRadius: '12px', border: '2px solid #4fe3ff', background: 'rgba(8,30,48,0.85)', pointerEvents: 'auto' });
 
-const HENS = new Set(['chicken', 'walking-hen', 'jeep-hen']), PACK = 5;
+const HENS = new Set(['chicken', 'walking-hen', 'jeep-hen']);
 const text = (style, words) => Object.assign(el('div', { style }), { textContent: words });
 const spot = node => ({ x: node.position.x, y: node.position.y, z: node.position.z });
 const nameOf = node => (node.kind === 'loose-item' ? node.item : node.kind === 'crate' ? 'box' : HENS.has(node.kind) ? 'chicken' : node.kind);
-// One button for each thing, chickens five to a button (in the order they were made, so a chicken keeps its button).
-function buttons(things) {
-  const hens = things.filter(e => e.name === 'chicken').sort((a, b) => (a.node.uniqueId ?? 0) - (b.node.uniqueId ?? 0));
-  const packs = [];
-  for (let i = 0; i < hens.length; i += PACK) {
-    const nodes = hens.slice(i, i + PACK).map(e => e.node);
-    packs.push({ name: 'chicken', node: nodes[0], nodes, count: nodes.length });
+const words = (style, content) => text({ ...style, pointerEvents: 'none' }, content);
+const icon = name => FACES[name] ?? '❔';
+// What a button shows: the thing, or for a folder what is in it and how many (chickens: one chicken and the number).
+function face(b) {
+  if (!b.folder) return [words({ fontSize: '24px' }, icon(b.name)), words({}, b.name)];
+  if (b.members.every(m => m.name === 'chicken')) {
+    return [words({ fontSize: '19px', display: 'inline-block' }, FACES.chicken),
+      words({ fontSize: '14px', display: 'inline-block', fontWeight: 'bold' }, `${b.nodes.length}`)];
   }
-  const others = things.filter(e => e.name !== 'chicken').map(e => ({ ...e, nodes: [e.node] }));
-  return [...others, ...packs].sort((a, b) => a.name.localeCompare(b.name)); // (a button stays put)
+  return [words({ fontSize: '15px' }, b.members.slice(0, 4).map(m => icon(m.name)).join('')), words({}, `folder ${b.nodes.length}`)];
 }
-
 export function createBoardTray(s, ui) {
   let picked = [], shown = '', box = null; // (picked: [{ node, kind, name, from }], the first is the one the Force holds)
-  const open = () => !!s.onBoard && !!s.building?.() && !s.aboard;
+  let path = [], pending = null, held = []; // (the open folders, outermost first; to pick again; the buttons being dragged)
+  const folders = createFolders(), tiles = new Map(); // (tiles: button element -> its button)
+  const showing = () => !!s.onBoard && !!s.building?.() && !s.aboard;
   const standing = () => (s.scannerStick?.things?.() ?? []).filter(n => !LEFT_OUT.has(n.kind) && n.isEnabled?.() !== false
     && !n.isDisposed?.() && s.onBoard(n.position.x, n.position.z));
-  const items = () => buttons([...picked, ...standing().filter(n => n !== s.player.forceTarget && !picked.some(p => p.node === n))
+  const items = () => folders.buttons([...picked, ...standing().filter(n => n !== s.player.forceTarget && !picked.some(p => p.node === n))
     .map(node => ({ node, name: nameOf(node) }))]);
   const isPicked = node => picked.some(p => p.node === node);
   const back = p => Object.assign(p.node.position, p.from);
@@ -43,36 +49,82 @@ export function createBoardTray(s, ui) {
   const toggle = node => {
     const i = picked.findIndex(p => p.node === node);
     if (i > 0) return void back(picked.splice(i, 1)[0]);
-    if (i === 0) { // (the held one let go: it and the rest go back)
-      picked.splice(1).forEach(back);
-      s.force.cancel();
+    if (i === 0) { // (the held one let go: all go back, and the others are picked again)
+      const rest = picked.splice(1);
+      rest.forEach(back);
       picked = [];
+      s.force.cancel();
+      pending = rest.length ? rest.map(p => p.node) : null;
       return;
     }
     const entry = { node, kind: node.kind, name: nameOf(node), from: spot(node) };
     if (picked.length && s.force.active) picked.push(entry);
     else if (lift(entry)) picked = [entry];
   };
-  // A button's tap: picks all it stands for, or puts them all back.
+  // Picks all a button stands for, or puts them all back.
   const pick = item => {
     const all = item.nodes.every(isPicked);
     for (const node of all ? [...item.nodes].reverse() : item.nodes) if (isPicked(node) === all) toggle(node);
+    if (all) pending = null;
   };
-  const face = e => (e.count
-    ? [text({ fontSize: '24px', display: 'inline-block' }, FACES.chicken),
-      text({ fontSize: '18px', display: 'inline-block', fontWeight: 'bold' }, `${e.count}`)]
-    : [text({ fontSize: '24px' }, FACES[e.name] ?? '❔'), text({}, e.name)]);
-  const draw = () => {
-    const list = items(), sign = list.map(e => e.name + e.nodes.map(n => `${n.uniqueId ?? ''}${isPicked(n) ? '*' : ''}`)).join();
-    if (sign === shown) return;
-    shown = sign;
-    for (const old of [...box.children]) old.remove();
-    box.append(...list.map(e => {
-      const on = e.nodes.some(isPicked);
-      const tile = el('button', { class: on ? 'tray-tile picked' : 'tray-tile', on: { click: () => pick(e) } }, ...face(e));
-      Object.assign(tile.style, TILE, { background: on ? '#2fb6e8' : '#0d3550' });
-      return tile;
+  // A tap: a thing is picked or put back; a folder picks all in it and opens, and again puts all back and closes.
+  const tap = item => {
+    if (!item.folder) return pick(item);
+    const all = item.nodes.every(isPicked), shut = all && path.includes(item.folder);
+    if (shut || !all) pick(item);
+    const chain = [];
+    for (let f = item.folder; f; f = f.parent) chain.unshift(f);
+    path = shut ? chain.slice(0, -1) : chain;
+  };
+  // A button let go on another one (onto), else outside the open rows: there it goes up a level out of its folder.
+  const drop = (item, onto, inRow = false) => {
+    if (onto && onto.item !== item.item) folders.join(item, onto);
+    else if (!onto && !inRow) folders.remove(item);
+    shown = '';
+  };
+  const tile = b => {
+    const on = b.nodes.some(isPicked);
+    const node = el('button', { class: on ? 'tray-tile picked' : 'tray-tile' }, ...face(b));
+    Object.assign(node.style, TILE, { background: on ? '#2fb6e8' : '#0d3550' });
+    tiles.set(node, b);
+    held.push(dragButton(node, () => tap(b), target => {
+      const onto = target?.closest?.('.tray-tile');
+      drop(b, onto ? tiles.get(onto) : null, !!target?.closest?.('.tray-open'));
     }));
+    return node;
+  };
+  // Each open folder's buttons in a row of their own over the rest, the innermost on top.
+  const rows = list => {
+    const out = [];
+    let level = list;
+    for (const folder of path) {
+      const home = level.find(b => b.folder === folder);
+      if (!home) break;
+      level = home.kids;
+      const row = el('div', { class: 'tray-open' }, ...level.map(tile));
+      Object.assign(row.style, OPEN);
+      out.push(row);
+    }
+    return out;
+  };
+  const sign = b => `${b.name}${path.includes(b.folder) ? '+' : ''}(${b.kids?.length ? b.kids.map(sign) :
+    b.nodes.map(n => `${n.uniqueId ?? ''}${isPicked(n) ? '*' : ''}`)})`;
+  const draw = () => {
+    if (held.some(dragging => dragging())) return;
+    const list = items(), now = list.map(sign).join(';');
+    if (now === shown) return;
+    shown = now;
+    tiles.clear();
+    held = [];
+    for (const old of [...box.children]) old.remove();
+    box.append(...list.map(tile), ...rows(list));
+  };
+  const again = () => {
+    if (!pending || s.force.active) return;
+    const nodes = pending;
+    pending = null;
+    items();
+    for (const node of nodes) toggle(folders.now(node));
   };
   if (ui) {
     box = el('div', { class: 'board-tray' });
@@ -83,11 +135,14 @@ export function createBoardTray(s, ui) {
     toggle,
     items,
     pick,
+    tap,
+    drop,
     get size() { return picked.length; },
     // The held thing was set down (entry: where from and to) or put back (null): the rest follow it, or go back.
     landed(entry) {
       const rest = picked.slice(1);
       picked = [];
+      path = [];
       rest.forEach(back);
       if (!entry?.to || !rest.length) return false;
       const dx = entry.to.x - entry.from.x, dz = entry.to.z - entry.from.z, along = p => p.from.x * dx + p.from.z * dz;
@@ -97,6 +152,7 @@ export function createBoardTray(s, ui) {
       return true;
     },
     update() {
+      again();
       const lead = picked[0], held = s.player.forceTarget;
       if (lead && s.force.active && held) {
         for (const p of picked.slice(1)) {
@@ -105,8 +161,8 @@ export function createBoardTray(s, ui) {
         }
       }
       if (!box) return;
-      box.style.display = open() ? 'flex' : 'none';
-      if (open()) draw();
+      box.style.display = showing() ? 'flex' : 'none';
+      if (showing()) draw();
     },
     dispose: () => box?.remove(),
   };
