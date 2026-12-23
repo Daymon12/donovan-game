@@ -145,22 +145,21 @@ function makeSiteCamera(scene, s, options) {
     if (s.zoomMode === 1) return 0;
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
-  s.building = () => top() >= 0.5; // (the top-down view is build mode)
+  s.building = () => top() >= 0.5; // (the farthest view is build mode)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
     if (s.shipRings.open) return TUNING.shipRings.cameraBeta;
     const tp = top();
-    return tp > 0 ? tuning.beta + (0.18 - tuning.beta) * tp : tuning.beta + 0.25 * tps();
+    return tp > 0 ? tuning.beta - TUNING.build.raise * tp : tuning.beta + 0.25 * tps(); // (building: the explore view, from a bit higher)
   };
   const yaw = () => {
     const px = s.player.position.x, pz = s.player.position.z, dx = px - lx, dz = pz - lz;
     lx = px; lz = pz;
-    const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry), t = tps(), tp = top();
+    const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry), t = tps();
     if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
     shoulder += (wantShoulder - shoulder) * 0.08;
     if (s.force?.active) return { alpha: follow.camera.alpha, rate: 0, cap: 0 }; // (steady camera yaw while moving a Force-held item)
-    if (tp > 0.1) return { alpha: -Math.PI / 2, rate: 0.004, cap: 0.005 }; // (top-down build view: horizontal & square)
     if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
     if (s.player.gunAiming) return { alpha: behind, rate: 0.0022, cap: 0.0022 };

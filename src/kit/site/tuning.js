@@ -42,6 +42,7 @@ export const TUNING = Object.freeze({
   // What stops the player (S104): fences and crates are low (he can jet over).
   solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
+  build: { raise: 0.3 }, // (build mode looks from this much higher than the explore view, in radians)
   hands: { drop: 22 }, // (how far in front of his feet what the Force had is set down, after a game shut while it was held)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
   henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },
