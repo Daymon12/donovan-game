@@ -140,20 +140,35 @@ const gunVariantOf = save => (GUN_VARIANTS.includes(save.controls?.gunVariant) ?
 
 function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, scanning, onDoneEdit,
   isStrafe, onToggleStrafe, building, onBuildTool }) {
+  // Build mode: the fence and digging on the left (tapped again, put away); on the right rotate and check for what he holds (else what
+  // the tool in hand is set to), and undo, which puts a held thing back.
+  const buildSlot = (slot, tool) => {
+    if (slot === 'three' || slot === 'four') {
+      const pick = slot === 'three' ? 'fence' : 'dig';
+      return { icon: pick, lit: tool === pick, press: () => onBuildTool(tool === pick ? 'scanner' : pick) };
+    }
+    const held = !!s.force?.active, none = { icon: '', lit: false, press: () => {} };
+    if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.force.cancel() : history.undo()) };
+    if (held) {
+      if (slot === 'two') return { icon: 'check', lit: true, press: () => s.force.setDown() };
+      return s.force.canRotate ? { icon: 'rotate-right', lit: false, press: () => s.force.rotate(1) } : none;
+    }
+    if (tool === 'fence') {
+      if (slot === 'two') return { icon: 'check', lit: true, press: onDoneEdit };
+      return { icon: 'fenceType', lit: false, press: () => cycleIn(save, game, 'fenceType', FENCE_TYPES, 'wood') };
+    }
+    if (tool !== 'dig') return none;
+    if (slot === 'one') return { icon: `layer-${groundLayer(save)}`, lit: false, press: () => cycleIn(save, game, 'groundLayer', GROUND_LAYERS, 'green') };
+    return { icon: `brush-${brushSize(save)}`, lit: brushSize(save) > 1, press: () => cycleIn(save, game, 'brushSize', BRUSH_SIZES, 1) };
+  };
   return slot => {
     const n = capCount(), tool = activeToolOf(save), packFull = !backpackOf(save).includes(null);
     if (slot === 'main') { // (the scanner in build mode and while the Force holds a thing; else it shoots, digs or fences)
       return { icon: scanning() ? 'scanner' : tool === 'dig' || tool === 'fence' ? tool : 'blaster', lit: false, press: onFireMain };
     }
-    if (building() && !n && (slot === 'one' || slot === 'two')) { // (build mode: the two choices; tapped again, put away)
-      const pick = slot === 'one' ? 'fence' : 'dig';
-      return { icon: pick, lit: tool === pick, press: () => onBuildTool(tool === pick ? 'scanner' : pick) };
-    }
+    if (building() && !n) return buildSlot(slot, tool);
     if (slot === 'one') return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
       lit: packFull || n > 0, press: packFull ? onPackFull : onCapsuleShot };
-    if (slot === 'undo' && s.force?.active && s.force.canRotate) { // (what he holds turns: the third choice is rotate)
-      return { icon: 'rotate-right', lit: false, press: () => s.force.rotate(1) };
-    }
     if (slot === 'two' || slot === 'undo') return { icon: 'undo', lit: false, press: () => history.undo() };
     if (s.force?.active) {
       if (slot === 'three') return { icon: 'rotate-right', lit: false, press: () => s.force?.rotate?.(1) };
@@ -404,7 +419,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const { capSelection, scanHud, tryCapsulize } = makeCapState(scene, s, game, save, ui);
   if (scanHud) parts.push(scanHud);
   if (crosshair) parts.push({ dispose: () => crosshair.dispose() });
-  const tempLeftArcs = () => !!(s.force?.active || capSelection.length > 0 || isBuildTool(activeToolOf(save)));
+  const tempLeftArcs = () => !!(s.force?.active || building() || capSelection.length > 0 || isBuildTool(activeToolOf(save)));
   const strafe = { shown: () => onFoot() && !tempLeftArcs(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; } };
   const onCapsuleShot = () => (capAimMs = 520, player.gunColor = 'orange', crosshair?.kick?.(1.1, { capsule: true }),
     fireAhead(player, capGun), player.explorer?.shot?.(), game.sound?.drum?.(true, 0.15));

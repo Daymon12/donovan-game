@@ -2,6 +2,7 @@
 // held, or boosts what he drives, and the left thumbstick only walks him; the tool on the main button says what the right thumbstick does:
 // the scanner, or his blaster, which hits an enemy (there are no practice targets, S601), a shot for a tap and more while held.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
+// The Force's rules are wrapped for undo (src/kit/site/move-undo.js): what he moves while building can be set back.
 import { run, assert, enter } from './helpers/site-world.mjs';
 import { BLASTER, createHands } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
@@ -98,15 +99,15 @@ run({
     steps(place, 2);
     assert.ok(s.building());
     assert.equal(toolOf(save), 'scanner', 'the scanner on the main button');
-    assert.deepEqual(['one', 'two', 'undo', 'three'].map(slot => s.hands.icon(slot)), ['fence', 'dig', 'undo', 'strafe']);
-    s.hands.press('one');
+    assert.deepEqual(['three', 'four', 'one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['fence', 'dig', '', '', 'undo']);
+    s.hands.press('three');
     steps(place, 2);
     assert.equal(toolOf(save), 'fence');
-    s.hands.press('two');
+    s.hands.press('four');
     assert.equal(toolOf(save), 'dig', 'from one to the other without leaving');
-    s.hands.press('two');
+    s.hands.press('four');
     assert.equal(toolOf(save), 'scanner', 'tapped again: put away');
-    s.hands.press('one');
+    s.hands.press('three');
     s.hands.zoom.select(1);
     steps(place, 2);
     assert.ok(!s.building());
@@ -118,7 +119,7 @@ run({
     steps(place, 2);
     s.hands.zoom.select(0);
     steps(place, 2);
-    s.hands.press('one'); // (the fence in hand)
+    s.hands.press('three'); // (the fence in hand)
     steps(place, 2);
     tap(jeep);
     assert.ok(s.force.active && s.player.forceTarget === jeep, 'held');
@@ -168,31 +169,28 @@ run({
     steps(place, 3);
     assert.equal(s.hands.icon('main'), 'scanner');
     assert.ok(s.hands.mainStick() === s.scannerStick, 'a press snaps');
-    s.hands.press('two');
+    s.hands.press('four');
     steps(place, 2);
     assert.equal(s.hands.icon('main'), 'dig');
     assert.ok(s.hands.mainStick() !== s.scannerStick, 'digging');
-    s.hands.press('two');
+    s.hands.press('four');
     s.hands.zoom.select(1);
     steps(place, 3);
     Object.defineProperty(s.force, 'active', { get: () => true, configurable: true });
     assert.equal(s.hands.icon('main'), 'scanner', 'holding, out of build mode too');
     assert.ok(s.hands.mainStick() === s.scannerStick, 'a press sets it down');
   },
-  'in build mode he can still strafe: he goes sideways, with no laser or gun raised': () => {
+  'in build mode the left wheel is the fence and digging, in place of the strafe slider; the tool in hand has its choices on the right': () => {
     const { s, place } = enter();
     steps(place, 2);
     s.hands.zoom.select(0);
     steps(place, 3);
-    assert.ok(s.hands.strafe.shown(), 'the strafe slider is there');
-    s.hands.strafe.down();
+    assert.ok(!s.hands.strafe.shown(), 'no strafe slider');
+    s.hands.press('three');
     steps(place, 2);
-    assert.ok(s.player.strafeMode && !s.player.pointing && !s.player.gunAiming);
-    s.hands.strafe.up();
-    s.hands.press('one');
-    steps(place, 2);
-    assert.ok(!s.hands.strafe.shown(), 'the fence’s own choices are there instead');
-    assert.equal(s.hands.icon('undo'), 'undo', 'undo stays');
+    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['fenceType', 'check', 'undo']);
+    s.hands.press('two');
+    assert.deepEqual(['one', 'two'].map(slot => s.hands.icon(slot)), ['', ''], 'the check puts it away');
   },
   'in build mode the laser shows only while the main button is pressed, turning with him, and a moment after a miss': () => {
     const { s, place, scene } = enter();
@@ -545,21 +543,32 @@ run({
     assert.equal(s.backpack.open, true, 'reopens when container is brought back near');
     s.force.cancel();
   },
-  'in build mode the Force takes what was never scanned, and while it holds a thing that turns, undo is rotate': () => {
+  'in build mode the Force takes what was never scanned; holding, the right ring is rotate, check and undo, and undo takes a move back': () => {
     const { s, save, tap, place } = enter(), jeep = s.jeepKit.jeep;
     steps(place, 2);
     s.hands.zoom.select(0);
     steps(place, 2);
     save.known = [];
-    assert.equal(s.hands.icon('undo'), 'undo');
+    const at = () => [jeep.position.x, jeep.position.z], was = at(), turn = jeep.rotation.y;
     tap(jeep);
     assert.ok(s.force.active, 'no scan needed');
     steps(place, 2);
-    assert.equal(s.hands.icon('undo'), 'rotate-right');
-    const turn = jeep.rotation.y;
-    s.hands.press('undo');
+    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['rotate-right', 'check', 'undo']);
+    s.hands.press('one');
     assert.ok(Math.abs(jeep.rotation.y - turn) > 1, 'turned');
-    s.force.cancel();
-    assert.equal(s.hands.icon('undo'), 'undo', 'let go: undo again');
+    s.hands.press('undo');
+    assert.ok(!s.force.active, 'put back');
+    steps(place, 200); // (it rolls back onto its square)
+    s.scannerStick.take(jeep); // (a second tap at once would count as a double tap)
+    steps(place, 2);
+    s.force.steer({ x: -1, z: 0 }); // (out off its square, where it keeps its turn)
+    steps(place, 90); // (well clear of its square)
+    s.force.steer(null);
+    s.hands.press('one');
+    s.hands.press('two');
+    assert.ok(!s.force.active && Math.abs(jeep.rotation.y - turn) > 1, 'set down turned');
+    s.hands.press('undo');
+    assert.ok(Math.abs(jeep.rotation.y - turn) < 0.01, `undone: turned as it was (${jeep.rotation.y})`);
+    assert.ok(Math.hypot(at()[0] - was[0], at()[1] - was[1]) < 2, 'where it was');
   },
 });

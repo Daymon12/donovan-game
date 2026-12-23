@@ -15,6 +15,7 @@ import { createForce, addForce } from '../controls/force.js';
 import { forceLevelOf } from '../../core/force.js';
 import { createChoices } from '../controls/choices.js';
 import { stationLifting } from './lift.js';
+import { undoable } from './move-undo.js';
 import { addJeepTaps } from './jeep.js';
 import { addTractorTaps } from './tractor.js';
 import { addCruiserTaps } from './cruiser.js';
@@ -144,7 +145,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   actions.touch = addTouch(actions, stationSignals(scene)); // (S108: a finger on a thing lights it)
   const find = g => { const thing = actions.find(g); return thing && { node: thing, kind: thing.kind }; };
   const force = createForce({ player: s.player, walker, find, pickFloor: (x, y) => floorPoint(scene, x, y),
-    rules: stationLifting({ game, s, scene }), tuning: TUNING.force, // (no Force gauge: it never runs out now, S476)
+    rules: undoable(stationLifting({ game, s, scene }), s, scene), tuning: TUNING.force, // (no Force gauge: it never runs out now, S476)
     level: () => forceLevelOf(save), // (S264)
     confirm: () => !!s.hologram && s.dropOnRelease === false, // (instant drop on release everywhere; no checkmarks)
     root: s.root,

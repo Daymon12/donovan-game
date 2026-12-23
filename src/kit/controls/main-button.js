@@ -357,9 +357,10 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, tri
       Object.assign(drawn.node.style, { left: `${x - VIEW * k}px`, top: `${y - VIEW * k}px`, width: size, height: size, opacity: String(alpha()) });
       const three = trio();
       drawn.arrange(three);
-      for (const slot of ['main', 'one', 'two', ...(three ? ['undo'] : [])]) drawn.wear(slot, tool(slot));
+      const faces = Object.fromEntries(['main', 'one', 'two', ...(three ? ['undo'] : [])].map(slot => [slot, tool(slot)]));
+      for (const [slot, face] of Object.entries(faces)) if (face) drawn.wear(slot, face);
       for (const [slot, { node }] of Object.entries(drawn.slots)) {
-        const active = busy(slot) || !!lit(slot), hidden = slot === 'undo' && !three;
+        const active = busy(slot) || !!lit(slot), hidden = faces[slot] === '' || (slot === 'undo' && !three); // ('': nothing to do there)
         node.setAttribute('class', `wheel-slot${active ? ' lit' : ''}${hidden ? ' hide' : ''}`);
       }
       drawn.knob.setAttribute('class', `wheel-knob${using() ? ' lit' : stick() ? '' : ' dim'}`);

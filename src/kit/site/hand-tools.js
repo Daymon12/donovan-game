@@ -97,6 +97,23 @@ export function createHandTools(scene, s, game, blaster) {
     }
     return pts;
   };
+  // Lays a fence and keeps it for undo, which takes it up again and gives back what it cost.
+  const layFence = at => {
+    const { station } = s, kept = () => structuredClone({ fences: station.fences, storages: station.storages, loose: station.floor?.loose });
+    const before = kept();
+    if (!s.fences.lay(at, player)) return false;
+    s.cargo.refresh(); // (the log it cost is gone from where it lay)
+    s.history?.record({ undo: () => {
+      const { fences, storages, loose } = structuredClone(before);
+      Object.assign(station, { fences, storages });
+      if (station.floor) station.floor.loose = loose;
+      s.fences.refresh();
+      s.storages?.refresh?.();
+      s.cargo.refresh();
+      game.keep();
+    } });
+    return true;
+  };
   const WORK = {
     dig(at) {
       const { station } = s, isPaint = !!(s.ground?.paint || (!s.ground && s.turf?.paint));
@@ -135,7 +152,7 @@ export function createHandTools(scene, s, game, blaster) {
       }
       return any;
     },
-    fence: at => s.fences.lay(at, player) && (s.cargo.refresh(), true), // (the log it cost is gone from where it lay)
+    fence: at => layFence(at),
   };
   const still = () => {
     if (was !== null) Object.assign(player, { pointing: false, scanPoint: null });
