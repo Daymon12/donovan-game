@@ -6,26 +6,37 @@ const LOOSE = ['slot', 'crate', 'loose-item'], HENS = ['chicken', 'walking-hen',
 const REACH = 80; // (how near where it was set down the thing is looked for)
 
 const kin = kind => [LOOSE, HENS].find(k => k.includes(kind)) ?? [kind];
+const gone = node => node.isDisposed?.() ?? node.disposed; // (a redrawn crate is a new node)
 const where = node => node.getAbsolutePosition?.() ?? node.position;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function undoable(rules, s, scene) {
   let move = null; // ({ kind, node, from, turn, held, to })
   const find = ({ kind, node, to }) => {
-    if (!node.isDisposed?.() && node.isEnabled?.() !== false && far(where(node), to) <= REACH) return node;
+    if (!gone(node) && node.isEnabled?.() !== false && far(where(node), to) <= REACH) return node;
     return [...scene?.transformNodes ?? [], ...scene?.meshes ?? []]
-      .filter(n => kin(kind).includes(n.kind) && n.kind !== 'slot' && !n.isDisposed?.() && n.isEnabled?.() !== false && far(where(n), to) <= REACH)
+      .filter(n => kin(kind).includes(n.kind) && n.kind !== 'slot' && !gone(n) && n.isEnabled?.() !== false && far(where(n), to) <= REACH)
       .sort((a, b) => far(where(a), to) - far(where(b), to))[0] ?? null;
   };
-  const back = entry => {
+  // Lifts what entry says (found again where it is now) and sets it at to, turned to turn: true when it went.
+  const replay = (entry, to, turn) => {
     const node = find(entry), lifted = node && api.liftRaw({ kind: node.kind, node });
-    if (!lifted) return;
-    lifted.node.rotation.y = entry.turn;
-    lifted.node.position.x = entry.from.x;
-    lifted.node.position.z = entry.from.z;
-    if (!rules.put(entry.from, null)) rules.settle();
+    if (!lifted) return false;
+    if (turn !== undefined) lifted.node.rotation.y = turn;
+    lifted.node.position.x = to.x;
+    lifted.node.position.z = to.z;
+    const ok = rules.put(to, null);
+    if (!ok) rules.settle();
     rules.done('put');
+    return ok;
   };
+  const record = entries => s.history?.record({ undo: () => [...entries].reverse().forEach(e => replay(e, e.from, e.turn)) });
+  // Another of the board's things moved along with the held one (board-tray.js): the entry to undo it, or null.
+  s.moveThing = ({ kind, node, at, to }) => {
+    const turn = node.rotation?.y ?? 0, ok = replay({ kind, node, to: at }, to);
+    return ok ? { kind, node, from: { x: at.x, z: at.z }, to, turn } : null;
+  };
+  s.recordMoves = record;
   const api = {
     ...rules,
     liftRaw: source => rules.lift(source),
@@ -49,9 +60,8 @@ export function undoable(rules, s, scene) {
       rules.done(how);
       const entry = move;
       move = null;
-      if (entry?.to && (far(entry.from, entry.to) > 1 || Math.abs(entry.turned - entry.turn) > 0.01)) {
-        s.history?.record({ undo: () => back(entry) });
-      }
+      if (s.tray?.landed(entry?.to ? entry : null)) return; // (a group is one step to undo)
+      if (entry?.to && (far(entry.from, entry.to) > 1 || Math.abs(entry.turned - entry.turn) > 0.01)) record([entry]);
     },
   };
   return api;

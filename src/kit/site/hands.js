@@ -150,6 +150,7 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
     const held = !!s.force?.active, none = { icon: '', lit: false, press: () => {} };
     if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.force.cancel() : history.undo()) };
     if (held) {
+      if (slot === 'one' && s.tray?.size > 1) return none; // (a group does not turn)
       if (slot === 'two') return { icon: 'check', lit: true, press: () => s.force.setDown() };
       return s.force.canRotate ? { icon: 'rotate-right', lit: false, press: () => s.force.rotate(1) } : none;
     }

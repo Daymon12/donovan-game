@@ -11,6 +11,7 @@ const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item
 
 // The hologram panel for node (S430): a finished scan says SUCCESS (S453); a thing that can be capsulized is offered CAPSULIZE (S444).
 export function lookAt(s, node, { scanned = false } = {}) {
+  if (s.building?.()) return void s.hologram?.close?.(); // (building, no panel: the ring rotates and sets down)
   const facts = s.inspectors?.map(f => f(node)).find(Boolean) ?? thingFacts(node); // (anything scanned has a panel, S431)
   s.hologram?.open(node, facts, { success: scanned, capsulize: s.capsules?.offer(node) ?? null });
 }
@@ -113,6 +114,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   });
   // Build mode's tap: he turns to what was tapped and takes it at once, as the main button takes what the laser is on. False when
   // nothing there can be lifted (a zombie keeps its own tap).
+  stick.things = things; // (what the board's tray shows)
   stick.take = tapped => {
     let node = tapped;
     while (node && !eligible(node)) node = node.parent;

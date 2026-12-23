@@ -62,6 +62,7 @@ import { createPlaced } from './placed.js';
 import { createFences } from './fences.js';
 import { createStanding } from './stand.js';
 import { createSiteScanner, lookAt } from './scanner.js';
+import { createBoardTray } from './board-tray.js';
 import { createCapsules } from './capsules.js';
 import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
@@ -213,6 +214,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     grabbed: () => s.player.forceSource }) : null;
   if (s.hologram) cleanup?.(() => s.hologram.close());
   if (s.hologram) wireHologram(s, game);
+  s.tray = createBoardTray(s, ui);
+  cleanup?.(() => s.tray.dispose());
   s.capsuleUi = ui ? createCapsuleUi({ ui, onCancel: () => s.force?.cancel?.(), onDeleteCapsule: () => s.force?.discard?.(),
     onDropItem: taken => dropFromCapsule(s, game, taken),
     onChange: () => { game.keep(); s.backpack?.refresh?.(); s.cargo?.refresh?.(); } }) : null;
@@ -256,6 +259,7 @@ export function updateSite(s, follow, dtMs) {
   if (capHeld && s.capsuleUi) { s.hologram?.close?.(); s.capsuleUi.open(s.save.hands); }
   else { s.capsuleUi?.close?.(); if (s.force?.active && s.hologram && !s.hologram.holding && held) lookAt(s, held); }
   s.hologram?.update(dtMs);
+  s.tray?.update();
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
   s.tractor.update(dtMs);

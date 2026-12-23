@@ -173,6 +173,7 @@ function capsulePod(world, s, { pod, edge }) {
   site.standing.sources.push(() => site.placed.nodes(), () => site.storages.nodes(), () => s.farmyard.fields.nodes());
   const out = ({ x, z }) => s.floors.outside(x, z);
   site.keepOnBoard = s.floors.keep;
+  site.onBoard = (x, z) => out({ x, z });
   site.hasFloor = pt => !out(pt) || s.floors.floorOut(pt.x, pt.z);
   site.stays = (from, to) => out(from) === out(to)
     && (out(to) ? s.floors.floorOut(to.x, to.z) : !!s.floors.heightAt(to.x, to.z));

@@ -14,6 +14,8 @@ import { wheelLayout } from '../src/kit/controls/main-button.js';
 
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 
+const { looseOf, homeOf } = await import('../src/core/home.js');
+
 run({
   'the small button lights the jetpack while held; the left stick pushed all the way only walks (S468)': () => {
     const { s, place, scene } = enter();
@@ -570,5 +572,38 @@ run({
     s.hands.press('undo');
     assert.ok(Math.abs(jeep.rotation.y - turn) < 0.01, `undone: turned as it was (${jeep.rotation.y})`);
     assert.ok(Math.hypot(at()[0] - was[0], at()[1] - was[1]) < 2, 'where it was');
+  },
+  'building on the board, floating buttons pick things (src/kit/site/board-tray.js): the picked move together and one undo puts all back': () => {
+    const { s, save, place, scene } = enter(), floor = looseOf(homeOf(save));
+    Object.defineProperty(scene, 'transformNodes', { get: () => scene.nodes, configurable: true }); // (as Babylon names them)
+    floor.push({ item: 'log', count: 1, single: true, x: -150, z: -300 }, { item: 'rock', count: 1, single: true, x: -60, z: -300 });
+    s.cargo.refresh();
+    s.onBoard = () => true;
+    steps(place, 2);
+    s.hands.zoom.select(0);
+    steps(place, 3);
+    const thing = item => s.cargo.nodes().find(n => n.kind === 'loose-item' && n.item === item);
+    const spots = () => ['log', 'rock'].map(item => floor.find(c => c.item === item)).map(c => `${c.x},${c.z}`);
+    const was = spots(), log = thing('log'), rock = thing('rock');
+    assert.ok(s.tray.items().some(e => e.node === log) && s.tray.items().some(e => e.node === rock), 'a button for each');
+    s.tray.toggle(log);
+    assert.ok(s.force.active, 'the first picked is lifted');
+    s.tray.toggle(rock);
+    assert.equal(s.tray.size, 2);
+    steps(place, 2);
+    assert.equal(s.hands.icon('one'), '', 'a group does not turn');
+    s.force.steer({ x: 0, z: -1 });
+    steps(place, 30);
+    s.force.steer(null);
+    steps(place, 30);
+    assert.ok(rock.position.z < -310 && rock.position.y > 0, `the rock floats along (${rock.position.z})`);
+    s.hands.press('two');
+    steps(place, 2);
+    const moved = spots().map((at, i) => at.split(',')[1] - was[i].split(',')[1]);
+    assert.ok(moved[0] < -10 && Math.abs(moved[0] - moved[1]) <= 1, `both moved the same way: ${moved}`);
+    assert.equal(s.tray.size, 0);
+    s.hands.press('undo');
+    steps(place, 2);
+    assert.deepEqual(spots(), was, 'one undo, both back');
   },
 });
