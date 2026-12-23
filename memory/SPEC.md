@@ -132,6 +132,7 @@ Touching a thing makes it glow.
 - It steers him like the held finger: a push walks him that way, a light push walking and a strong one running, up to his one top speed (reached at a little over half the stick's reach); it never lights the jetpack (in a vehicle, its full reach boosts it).
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
 - On a PC, W A S D walk him, the arrow keys work the main button and Space is the small button.
+- **Only the drawn buttons take a touch** (on both wheels): between and around them, a touch goes to the game behind.
 - **The round controls** sit at the bottom right, always on the screen: a big main button, two favourites in a ring round its top, and a small jetpack button at its lower left. The walking stick, in the same blue glass, stays at the bottom left.
 - **Only the left thumbstick steers.** The **main button** is a plain button, not a thumbstick, and shows the tool in his hand: the scanner (with the Force), the blaster, digging or the fence. A tap uses it once, the way he faces; held, he keeps using it, and the left thumbstick still walks and turns him (but not while strafing). A finger sliding on it does nothing. It is dim when there is nothing to use it for.
 - With the scanner, a tap looks at what is in front of him: a known thing's hologram panel opens, an unknown one is scanned by itself to the end unless he turns away. Held, it scans or lifts with the Force as below.

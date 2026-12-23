@@ -30,11 +30,11 @@ export function wheelLayout(box, W, H) {
 
 export function hitWheel({ x: cx, y: cy, k }, x, y) {
   const dx = (x - cx) / k, dy = (y - cy) / k, d = Math.hypot(dx, dy), angle = Math.atan2(-dy, dx) * 180 / Math.PI;
-  const [jx, jy] = spot(SHAPE.jet.angle, SHAPE.jet.far), J = SHAPE.jet.r + 8;
+  const [jx, jy] = spot(SHAPE.jet.angle, SHAPE.jet.far), J = SHAPE.jet.r + 5; // (each as drawn, no more: between the buttons the touch is the game’s)
   if (Math.hypot(dx - jx, dy - jy) <= J) return 'jet';
-  if (d <= SHAPE.rim + 3) return 'main';
-  if (d > SHAPE.ring[1] + 8) return null;
-  return Object.keys(SHAPE.slots).find(slot => angle >= SHAPE.slots[slot][0] - 3 && angle <= SHAPE.slots[slot][1] + 3) ?? null;
+  if (d <= SHAPE.rim) return 'main';
+  if (d < SHAPE.ring[0] || d > SHAPE.ring[1]) return null;
+  return Object.keys(SHAPE.slots).find(slot => angle >= SHAPE.slots[slot][0] && angle <= SHAPE.slots[slot][1]) ?? null;
 }
 
 const piece = ([a, b], [near, far]) => {
@@ -84,13 +84,13 @@ export function leftWheelLayout(box, W, H) {
 
 export function hitLeftWheel({ x: cx, y: cy, k }, x, y, strafeOn = false) {
   const dx = (x - cx) / k, dy = (y - cy) / k, d = Math.hypot(dx, dy), angle = Math.atan2(-dy, dx) * 180 / Math.PI;
-  const [zx, zy] = spot(LEFT_SHAPE.zoom.angle, LEFT_SHAPE.zoom.far), Z = LEFT_SHAPE.zoom.r + 8;
+  const [zx, zy] = spot(LEFT_SHAPE.zoom.angle, LEFT_SHAPE.zoom.far), Z = LEFT_SHAPE.zoom.r + 4;
   const railY = Math.max(zy - 88, Math.min(zy, dy));
   if (Math.hypot(dx - zx, dy - railY) <= Z) return 'zoom';
-  if (d <= LEFT_SHAPE.rim + 3) return 'main';
-  if (d > LEFT_SHAPE.ring[1] + 8) return null;
-  if (strafeOn && angle >= LEFT_SHAPE.strafe[0] - 4 && angle <= LEFT_SHAPE.strafe[1] + 4) return 'strafe';
-  return Object.keys(LEFT_SHAPE.slots).find(slot => angle >= LEFT_SHAPE.slots[slot][0] - 3 && angle <= LEFT_SHAPE.slots[slot][1] + 3) ?? null;
+  if (d <= LEFT_SHAPE.rim) return 'main';
+  if (d < LEFT_SHAPE.ring[0] || d > LEFT_SHAPE.ring[1]) return null;
+  if (strafeOn && angle >= LEFT_SHAPE.strafe[0] && angle <= LEFT_SHAPE.strafe[1]) return 'strafe';
+  return Object.keys(LEFT_SHAPE.slots).find(slot => angle >= LEFT_SHAPE.slots[slot][0] && angle <= LEFT_SHAPE.slots[slot][1]) ?? null;
 }
 
 function drawLeftWheel(ui, showSlots = true) {

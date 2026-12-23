@@ -123,6 +123,17 @@ run({
     steps(place, 2);
     assert.ok(s.building() && toolOf(save) === 'dig');
   },
+  'with no step picked (after a reload or a pinch), it is build mode exactly when the zoom button shows the top-down step': () => {
+    const { s, save, place } = enter();
+    save.controls = { ...save.controls, zoomStops: [0.41, 0.55, 1] };
+    steps(place, 2);
+    s.hands.zoom.select(0);
+    steps(place, 300);
+    s.zoomMode = null;
+    steps(place, 2);
+    assert.equal(s.hands.zoom.level(), 0);
+    assert.ok(s.building(), 'the button says top-down, so it is');
+  },
   'the left stick alone steers: the blaster held, he turns where he walks and the shots go that way': () => {
     const { s, place, scene } = enter();
     scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };

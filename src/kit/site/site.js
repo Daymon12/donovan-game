@@ -31,7 +31,7 @@ import { isCapsule } from '../../core/capsule.js';
 import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
-import { areaOf, toolOf, opacityOf } from '../controls/areas.js';
+import { areaOf, toolOf, opacityOf, zoomStopsOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
@@ -135,7 +135,8 @@ function makeSiteCamera(scene, s, options) {
     if (!follow || s.aboard) return 0;
     if (s.zoomMode === 0) return 1;
     if (s.zoomMode != null) return 0;
-    return Math.max(0, Math.min(1, (0.22 - follow.inness) / 0.22));
+    const [far, mid] = zoomStopsOf(s.save); // (none picked: the step the zoom button shows, the one nearest how far in the view is)
+    return follow.inness < (far + mid) / 2 ? 1 : 0;
   };
   const tps = () => {
     if (!follow || s.aboard || top() > 0) return 0;

@@ -103,6 +103,18 @@ run({
     assert.ok(!w.panel.isOpen);
     assert.deepEqual(w.worn(), ['scanner', 'fence', 'dig']);
   },
+  'only the drawn buttons take a touch: between and around them it is the game’s, on both wheels': () => {
+    const on = (angle, far, l) => [l.x + Math.cos(angle * Math.PI / 180) * far * l.k, l.y - Math.sin(angle * Math.PI / 180) * far * l.k];
+    const r = wheelLayout(AREAS.right, W, H), left = leftWheelLayout(AREAS.left, W, H);
+    for (const [angle, far] of [[95, 85], [95, 146], [65, 115], [200, 123 + 40], [20, 90]]) {
+      assert.equal(hitWheel(r, ...on(angle, far, r)), null, `right ${angle}, ${far}`);
+    }
+    for (const [angle, far] of [[85, 85], [85, 146], [110, 115], [60, 115], [0, 90], [200, 90]]) {
+      assert.equal(hitLeftWheel(left, ...on(angle, far, left)), null, `left ${angle}, ${far}`);
+    }
+    const [zx, zy] = on(340, 128, left);
+    assert.equal(hitLeftWheel(left, zx + 29 * left.k, zy), null, 'beside the zoom button');
+  },
   'the small button is the jetpack’s while held, and so is Space; where it has no use it is not there': () => {
     const w = world();
     w.fire('pointerdown', at('jet')); w.fire('pointerup', at('jet'));
@@ -159,7 +171,7 @@ run({
       assert.ok(Math.hypot(zx, zy + cy) >= 82 + 26 + 8, `clear of thumbstick rim at cy=${cy}`);
       assert.equal(hitLeftWheel(l, l.x + zx * l.k, l.y + (zy + cy) * l.k), 'zoom', `hits zoom at cy=${cy}`);
     }
-    assert.equal(hitLeftWheel(l, l.x + 84 * l.k, l.y), 'main', 'thumbstick rim stays main');
+    assert.equal(hitLeftWheel(l, l.x + 81 * l.k, l.y), 'main', 'thumbstick rim stays main');
     assert.equal(hitLeftWheel(l, ...atLeft('four', l)), 'four', 'slot four stays four');
     const listeners = {}, ui = document.createElement('div');
     let lv = 0.5;
