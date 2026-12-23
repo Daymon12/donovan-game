@@ -387,6 +387,22 @@ ideas:
     status: raw
     note: "Being built in a session of its own, on the branch fence-shadow"
 
+  - id: S712
+    said: "so in a different app the zoom controls changes the perspective changes but yours doesnt"
+    date: 2026-12-23
+    area: player
+    kind: fix
+    status: raw
+    note: "Seen: on the big ship, holding the fence or dig tool keeps the view looking straight down at every zoom step"
+
+  - id: S713
+    said: "there is no way to get out of fence mode right now"
+    date: 2026-12-23
+    area: player
+    kind: fix
+    status: raw
+    note: "Seen: the check mark by the left wheel does leave fence mode, but it does not read as the way out and the zoom knob sits right beside it"
+
   # ===== ITEMS =====
 
   - id: S619
