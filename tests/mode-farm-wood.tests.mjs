@@ -1,5 +1,5 @@
 // Tests wood on chicken planet (S222, S223, S230, S233): chopping a tree (src/kit/site/chop.js, the farm's trees in src/modes/farm/land.js),
-// its 2 logs on the ground, carried one at a time or moved with the Force, a storage that opens like a crate with 10 white circles
+// its 2 logs on the ground, moved with the Force, a storage that opens like a crate with 10 white circles
 // (src/kit/site/storage.js, the rules in src/core/storage.js), the first one free, then 50 logs from the planet's storages; and an empty
 // crate for 5 logs (S231). Nothing on the planet builds them now (S617): the rules are the board's to ask.
 import { run, assert, RULES, visit, touch, forceDrag, chop, logs, stock } from './helpers/farm-world.mjs';
@@ -9,6 +9,13 @@ const { looseOf } = await import('../src/core/home.js');
 // A storage, then crates, built as the board will (src/core/storage.js), and drawn.
 const storageAt = ({ s }, at) => { assert.ok(buildStorage(s.save, s.station, at)); s.storages.refresh(); };
 const crateAt = ({ s }, at) => { const ok = buildCrate(s.save, s.station, at); s.cargo.refresh(); return ok; };
+
+// One log lying on the yard.
+function lay(s) {
+  looseOf(s.station).push({ item: 'log', count: 1, single: true, x: -200, z: 200 });
+  s.cargo.refresh();
+  return logs(s).at(-1);
+}
 
 run({
   'tap a tree at the yard\'s edge: he walks over, chops it, it falls and 2 logs lie on the ground (S222)': () => {
@@ -20,14 +27,12 @@ run({
     assert.equal(s.blockers.blocked(tree.x, tree.z), false, 'it no longer stands in the way');
     assert.equal(s.save.hands, null);
   },
-  'a tap on a log picks it up, one at a time (S223)': () => {
+  'a tap on a log does not pick it up: he carries nothing, only the Force moves it': () => {
     const world = visit(), { s, save } = world;
     chop(world);
-    const [first, second] = logs(s);
-    touch(world, 'tap', first);
-    assert.deepEqual(s.save.hands, { item: 'log', count: 1, single: true });
-    touch(world, 'tap', second);
-    assert.equal(logs(s).length, 1, 'the second stays on the ground');
+    touch(world, 'tap', logs(s)[0]);
+    assert.equal(save.hands, null);
+    assert.equal(logs(s).length, RULES.logsPerTree, 'both still lie there');
   },
   'with the Force a log moves across the yard (S233)': () => {
     const world = visit(), { s } = world;
@@ -35,22 +40,19 @@ run({
     forceDrag(world, logs(s)[0], { x: -250, z: -100 });
     assert.ok(looseOf(s.station).some(c => c.item === 'log' && c.x === -250 && c.z === -100));
   },
-  'a log carried to the storage goes in; opened, its white circles show it, and it comes back out (S230)': () => {
+  'a log let go on a storage with the Force goes in; opened, its white circles show it, and the Force takes it back out (S230)': () => {
     const world = visit(), { s, save } = world;
     storageAt(world, { x: -150, z: -250 });
-    chop(world);
-    touch(world, 'tap', logs(s)[0]);
-    const storage = s.storages.nodes()[0];
-    touch(world, 'tap', storage);
-    assert.equal(s.save.hands, null);
+    forceDrag(world, lay(s), { x: -150, z: -250 });
+    assert.equal(save.hands, null);
     assert.equal(logsIn(s.station), 1);
-    touch(world, 'tap', storage);
+    touch(world, 'tap', s.storages.nodes()[0]);
     const circles = world.scene.nodes.filter(n => n.kind === 'crate-item');
     assert.equal(circles.length, RULES.storageSlots, 'double a crate\'s spots');
     assert.equal(circles.filter(n => n.occupied).length, 1);
-    touch(world, 'doubleTap', circles.find(n => n.occupied));
-    assert.deepEqual(s.save.hands, { item: 'log', count: 1, single: true });
+    forceDrag(world, circles.find(n => n.occupied), { x: 100, z: -150 });
     assert.equal(logsIn(s.station), 0);
+    assert.equal(logs(s).length, 1);
   },
   'a log dropped on the storage with the Force goes in, and the one beside it it passed over with it (S233, S262)': () => {
     const world = visit(), { s } = world;
@@ -75,18 +77,16 @@ run({
     assert.equal(circles.length, 5);
     assert.equal(circles.filter(n => n.occupied).length, 0, 'empty');
   },
-  'a log carried to an empty crate’s circle goes in; taken back out, the crate stays, empty (S231)': () => {
+  'a log let go on an empty crate’s circle goes in; taken back out, the crate stays, empty (S231)': () => {
     const world = visit(), { s } = world;
     stock(s, RULES.crateLogs);
     crateAt(world, { x: -150, z: -250 });
-    chop(world);
-    touch(world, 'tap', logs(s)[0]);
     touch(world, 'tap', s.cargo.nodes().find(n => n.kind === 'crate' && n.loose !== undefined));
-    touch(world, 'tap', world.scene.nodes.find(n => n.kind === 'crate-item'));
+    const circle = () => world.scene.nodes.find(n => n.kind === 'crate-item');
+    forceDrag(world, lay(s), circle().position);
     assert.equal(s.save.hands, null);
     assert.deepEqual(looseOf(s.station).find(c => c.made), { item: 'log', count: 1, made: true, x: -150, z: -250 });
-    touch(world, 'doubleTap', world.scene.nodes.find(n => n.kind === 'crate-item' && n.occupied));
-    assert.deepEqual(s.save.hands, { item: 'log', count: 1, single: true });
+    forceDrag(world, world.scene.nodes.find(n => n.kind === 'crate-item' && n.occupied), { x: 100, z: -150 });
     assert.deepEqual(looseOf(s.station).find(c => c.made), { item: null, count: 0, made: true, x: -150, z: -250 });
   },
   'with the floor full of loose crates a new crate is refused and costs nothing (S231, S111)': () => {

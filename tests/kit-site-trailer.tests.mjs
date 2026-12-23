@@ -52,6 +52,11 @@ function trailerBoxes(s) {
   return TRAILER_BOXES.map(b => b.map(([u, v]) => [x + u * c + v * t, z - u * t + v * c]));
 }
 
+const { packTrailer } = await import('../src/core/trailer.js');
+
+// Puts what the Force holds into a box of the trailer.
+const stow = (s, save) => { assert.ok(packTrailer(save, s.station)); s.trailer.refresh(); };
+
 run({
   'the towed trailer rolls up the ramp behind the jeep and never sinks through the floor, and is long again out on the floor (S339)': () => {
     const { s, place, save } = enter(), k = s.jeepKit.jeep.scaling.z, gaps = [];
@@ -339,7 +344,7 @@ run({
     for (const who of ['c1', 'c2']) {
       const i = save.ship.slots.findIndex(slot => slot?.who === who);
       assert.ok(home.fromShip(save, i));
-      assert.ok(s.trailer.exchange());
+      stow(s, save);
     }
     const box = scene.nodes.find(n => n.kind === 'trailer-box');
     const at = s.trailer.position();
@@ -358,7 +363,7 @@ run({
   'the Force moves the loaded trailer and snaps it back to its own square': () => {
     const { s, save, gesture, moveTo, scene, place } = enter();
     save.hands = { item: 'rock', count: 3 };
-    assert.ok(s.trailer.exchange());
+    stow(s, save);
     const node = s.trailer.node;
     gesture('hold', node);
     assert.ok(s.force.active && s.trailer.floating);
@@ -400,15 +405,13 @@ run({
     assert.equal(save.hands, null);
   },
   'tap the trailer square to park and unhitch the loaded trailer': () => {
-    const { s, scene, save, place, tap, doubleTap } = enter();
+    const { s, scene, place, tap } = enter();
     const spot = TUNING.trailerParking;
     step(place, 1);
     assert.equal(scene.meshes.filter(m => m.name === 'trailerSquare').length, 4);
     assert.equal(s.trailer.node.parent, null);
-    save.hands = { item: 'rock', count: 3 };
-    tap(s.trailer.node);
-    assert.equal(save.hands, null);
-    assert.equal(s.station.trailer.slots[0].count, 3);
+    (s.station.trailer ??= { slots: [null, null] }).slots[0] = { item: 'rock', count: 3 };
+    s.trailer.refresh();
     driveUpToTrailer(s);
     tap(s.trailer.node);
     assert.equal(s.trailer.node.parent, s.jeepKit.jeep);
@@ -416,10 +419,6 @@ run({
     assert.equal(s.trailer.node.parent, null);
     assert.deepEqual([s.trailer.node.position.x, s.trailer.node.position.z], [spot.x, spot.z]);
     assert.equal(s.station.trailer.slots[0].count, 3);
-    s.jeepKit.leave();
-    const box = scene.nodes.find(n => n.kind === 'trailer-box');
-    doubleTap(box, spot);
-    assert.deepEqual(save.hands, { item: 'rock', count: 3 });
   },
   'the jeep and four trailer crates fly with all six cargo berths full': () => {
     const save = newSave(), station = home.homeOf(save);
@@ -440,11 +439,11 @@ run({
     for (let i = 0; i < 10; i++) {
       save.chickens.push({ id: `p${i}`, xp: i % 2 ? 12 : 0, at: 'hands' });
       save.hands = { item: 'chicken', count: 1, who: `p${i}` };
-      assert.ok(s.trailer.exchange());
+      stow(s, save);
     }
     for (const count of [5, 3]) {
       save.hands = { item: 'rock', count };
-      assert.ok(s.trailer.exchange());
+      stow(s, save);
     }
     driveUpToTrailer(s);
     tap(s.trailer.node);

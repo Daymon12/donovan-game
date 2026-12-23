@@ -4,7 +4,7 @@
 import { modelRoot, place } from '../paint.js';
 import { SIZE } from '../jeep.js';
 import { createGrid } from '../grid.js';
-import { boxFollowingChicken, newTrailer, packTrailer, placeTrailer, trailerOf, unpackTrailer } from '../../core/trailer.js';
+import { boxFollowingChicken, newTrailer, placeTrailer, trailerOf } from '../../core/trailer.js';
 import { chickenIds } from '../../core/inventory.js';
 import { makeCrate } from '../crate.js';
 import { TUNING } from './tuning.js';
@@ -221,11 +221,6 @@ export function createStationTrailer(scene, s, game) {
       if (s.jeepKit.park.busy || absent()) return false;
       if (towing()) return set(false, { ...towPoint(), turn: jeep.rotation.y + bend });
       return gap(position(), jeep.position) <= T.hitchReach && set(true);
-    },
-    exchange(i) {
-      if (s.jeepKit.park.busy) return false;
-      if (!save.hands && state().slots[i]?.who) return false; // (its chickens come out only with the Force, S418)
-      return changed(save.hands ? packTrailer(save, station) : unpackTrailer(save, station, i));
     },
     get bend() { return bend; },
     // Its middle on the floor while towed, and a point `d` straight behind it.

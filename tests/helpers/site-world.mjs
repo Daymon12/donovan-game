@@ -12,7 +12,7 @@ installDom();
 await import('./maps.mjs'); // (the Blender maps, read from disk as the game loads them at start-up)
 const { createSite, updateSite } = await import('../../src/kit/site/site.js');
 const { TUNING } = await import('../../src/kit/site/tuning.js');
-const { stationBlockers, standBy } = await import('../../src/kit/site/solids.js');
+const { stationBlockers } = await import('../../src/kit/site/solids.js');
 const { stationSignals } = await import('../../src/kit/site/touch.js');
 const { createLayout, IDS } = await import('../../src/kit/site/layout.js');
 
@@ -133,5 +133,5 @@ export function withStorage() {
   return world;
 }
 
-export { fire, station, TUNING, stationBlockers, standBy, stationSignals, createLayout, IDS };
+export { fire, station, TUNING, stationBlockers, stationSignals, createLayout, IDS };
 export { brandNewSave, upgrade, RULES, put, home };

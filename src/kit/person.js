@@ -1,8 +1,7 @@
 // A person: The player (and later the other players and drivers), about 60 tall standing, facing +z, with a jetpack on
 // the back (person.flame switches and scales both blue jets together). person.arms and person.legs swing for walking and hang still in
-// the air; person.pointing holds one arm out at something floating (the force, S111). While person.carrying is
-// true both arms are held out in front (S103); the carried thing is placed in front of
-// the chest by whoever sets carrying. The jacket colour comes from the skin.
+// the air; person.pointing holds one arm out at something floating (the force, S111). The jacket colour
+// comes from the skin.
 // What is drawn is always Cruiser Kid (explorer.js), the only character: the arms and legs here are pivots with nothing on them,
 // holding the pose he takes, so nothing else is ever seen while his file loads.
 import { modelRoot, place, glow } from './paint.js';
@@ -13,7 +12,6 @@ const HIPS = 24;
 export const JET_TILT = Object.freeze({ back: 0.35 });
 export const HEIGHT = 60.8; // (to the top of his hair)
 export const UNITS_PER_INCH = HEIGHT / 68; // The standing player is 5 ft 8 in.
-const CARRY = -1.1; // (arms out in front)
 const POINT = -1.5; // (one arm straight out at something floating, the force, S111)
 
 function limb(node, scene, x, y) {
@@ -62,8 +60,8 @@ export function swing(person, walked) {
   const a = Math.sin(walked * 0.12) * 0.6;
   person.legs[0].rotation.x = a;
   person.legs[1].rotation.x = -a;
-  person.arms[0].rotation.x = person.carrying ? CARRY : -a * 0.8;
-  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : a * 0.8;
+  person.arms[0].rotation.x = -a * 0.8;
+  person.arms[1].rotation.x = person.pointing ? POINT : a * 0.8;
   person.explorer?.pose(walked !== 0, false);
 }
 
@@ -71,8 +69,8 @@ export function swing(person, walked) {
 // t: time in ms.
 export function hover(person, t) {
   person.legs.forEach(leg => { leg.rotation.x = 0; });
-  person.arms[0].rotation.x = person.carrying ? CARRY : 0;
-  person.arms[1].rotation.x = person.pointing ? POINT : person.carrying ? CARRY : 0;
+  person.arms[0].rotation.x = 0;
+  person.arms[1].rotation.x = person.pointing ? POINT : 0;
   if (person.flame) person.flame.scaling.y = 0.85 + Math.abs(Math.sin(t * 0.031)) * 0.4;
   person.explorer?.pose(false, true);
 }

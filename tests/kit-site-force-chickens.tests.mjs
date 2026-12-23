@@ -38,7 +38,6 @@ run({
     gesture('hold', s.followers.node('young'));
     assert.equal(s.force.active, true, 'a young hen is lifted, not scared off');
     assert.equal(save.hands?.who, 'young');
-    assert.equal(s.player.carrying, false, 'it floats, not in his arms');
     const floating = s.cargo.nodes().find(n => n.kind === 'held'), goal = { x: -100, z: -300 };
     moveTo(floating, goal.x, goal.z);
     setDown();

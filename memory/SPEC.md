@@ -110,19 +110,19 @@ Touching a thing makes it glow.
 - His feet never skate: his steps go as fast as the ground he covers. From standing he builds up to his run in a little over a quarter of a second, through a walk, eases to a stop when let go, and swings round instead of snapping; going sideways or backward while he aims, he is a quarter slower.
 - Aiming (the laser, the Force or his wrist gun) he takes the owner's own aiming pose: his left forearm out in front along the aim with the device on it, his right hand under it, his chest and head turned to the aim and his eyes narrowed; he eases into it and back out, whatever his legs are doing, standing, strafing or in the air.
 - Turned on the spot, he steps round, quickly for a quick turn. On the jetpack he stands upright with his legs still, going up, hovering, sputtering and coming down: no jump, kick or falling animation; landing, he eases straight into standing or running.
-- Left standing, he breathes, shifts his weight and looks left and right, from the start each time he stops; with his hands full, sitting or in the air he only stands. He blinks all the time, whatever he is doing, and his normal face has easy, only slightly lowered eyelids, a little white showing above the blue. Ordinary controls keep their carry, point and flight poses.
+- Left standing, he breathes, shifts his weight and looks left and right, from the start each time he stops; sitting or in the air he only stands. He blinks all the time, whatever he is doing, and his normal face has easy, only slightly lowered eyelids, a little white showing above the blue. Ordinary controls keep their point and flight poses.
 - The player's jetpack fires two blue flames, one under each of its two tanks, each angled a little back, away from his body; they flicker, sputter and switch off together.
 
 | Thing | Tap | Double tap | Hold |
 |---|---|---|---|
 | Ground | walk there | walk there | walk after the finger; if already moving (or tap then hold), jetpack after the finger |
-| The player | holding something: set it down; else open or shut the backpack | — | jetpack |
+| The player | open or shut the backpack | — | jetpack |
 | Chicken | walk to it (never picks it up) | — | lift with the Force |
-| Crate | open or shut its contents circles | carry it | lift with the Force |
-| Loose item | pick up | carry | lift with the Force |
-| Ship slot | open or shut, or put in / take out (a slot of chickens shakes: they come out with the Force) | put in / take out | lift with the Force |
+| Crate | open or shut its contents circles | — | lift with the Force |
+| Loose item | — (a capsule: into the backpack) | — | lift with the Force |
+| Ship slot | open or shut (a slot of chickens shakes: they come out with the Force) | — | lift with the Force |
 | Building | its own action (pen: walk to its gate; barn: its seed bags) | — | lift with the Force |
-| Tree / rock | walk to it and chop it down / break it, with empty hands | — | — |
+| Tree / rock | walk to it and chop it down / break it (while the Force holds a thing he shakes) | — | — |
 | Door | open it (goes to that place) | — | — |
 | Ladder | climb to that height | — | upper part: climb fast; lower part: jetpack off |
 | Zombie | walk there | — | — |
@@ -133,7 +133,7 @@ Touching a thing makes it glow.
 - It steers him like the held finger: a push walks him that way, a light push walking and a strong one running, up to his one top speed (reached at a little over half the stick's reach); it never lights the jetpack (in a vehicle, its full reach boosts it).
 - That finger belongs to the stick: the rest of the screen keeps tapping and holding as above, even at the same time.
 - On a PC, W A S D walk him, the arrow keys work the main button and Space is the small button.
-- **Build mode's scanner:** the laser shows only while the main button is pressed (a moment after a miss) and while the Force holds a thing. A press points it at the nearest thing he can grab in the direction he faces (within 45° either side, anywhere on the board); letting go lifts that thing. While the button is held the left thumbstick does not walk him: each push picks the nearest thing that way, the same way again the next one farther, round to the nearest, and letting go of the button lifts the one the laser is on. A tap while the held thing has not been moved or turned puts it back and snaps to the next nearest, round again; with no other, it puts it down (holding the button and pushing the stick then picks another the same way). What is put away with the board is never taken. In build mode on the board's land, neither he nor what the Force holds can leave it.
+- **Build mode's scanner:** the laser shows only while the main button is pressed (a moment after a miss) and while the Force holds a thing. A press points it at the nearest thing he can grab in the direction he faces (within 45° either side, anywhere on the board); letting go lifts that thing. While the button is held the left thumbstick does not walk him: each push picks the nearest thing that way, the same way again the next one farther, round to the nearest, and letting go of the button lifts the one the laser is on. A tap while the held thing has not been moved or turned puts it back and snaps to the next nearest, round again; with no other, it puts it down (holding the button and pushing the stick then picks another the same way). What is put away with the board is never taken. In build mode the button is never the blaster. On the board's land there, neither he nor what the Force holds can leave it.
 - **While the Force holds a thing** (in any view) the left thumbstick moves it and he jets along with it, low over the floor, the two at one speed (up to two and a half times his run); his jetpack is on while the stick moves him and off when it is still, and never runs out or cuts out. He stops where his floor does and the thing goes on. A tap on the main button sets it down (or, where it cannot go, puts it back), once it has been moved or turned, or when there is nothing else to snap to.
 - **Only the drawn buttons take a touch** (on both wheels): between and around them, a touch goes to the game behind.
 - **The round controls** sit at the bottom right, always on the screen: a big main button, two favourites in a ring round its top, and a small jetpack button at its lower left. The walking stick, in the same blue glass, stays at the bottom left.
@@ -155,7 +155,7 @@ Touching a thing makes it glow.
 | Tractor, driving | a spot: drive there; its back: reverse | boost | get off |
 | Hover bike, on foot | walk round to its left side, get on | — | lift with the Force |
 | Hover bike, riding | a spot: ride there; the bike or him: get off; its back: reverse | boost | — |
-| Trailer | hitch it, or put in / take out | while driving the UTV: boost | lift with the Force |
+| Trailer | hitch or unhitch it (a box: open or shut it) | while driving the UTV: boost | lift with the Force |
 | Ship, at a dock | it loads, he gets in and it lifts a little, ready to fly (the back: open or shut the door) | — | lift with the Force |
 | Ship, aboard | climb out | — | open the ship's rings (weapons, thrusters) |
 | Ship, flying | a spot: fly there; an enemy: the turret shoots it | boost | rings |
@@ -277,7 +277,7 @@ Touching a thing makes it glow.
 - It lies in a valley: an open meadow in front of the forest, tall striped cliffs on the left, back and right, and a dirt trail from the meadow by the stream up the foot of the left and back cliffs to a flat dirt summit on the back cliff's top. Zombies keep to their own area and the trees round it, never the yard.
 - Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it, and zombies can wreck it.
 - **No tools:** his hands and the device on his arm are enough from the start; there is no axe, pickaxe, shovel or fence tool to find or keep, and no workbench. His backpack's rings hold only capsules.
-- **Chopping and breaking:** a tap on a tree and he chops it into 2 logs, its square becoming grass; a tap on a rock and he breaks it into 2 rocks. With his hands full he shakes instead.
+- **Chopping and breaking:** a tap on a tree and he chops it into 2 logs, its square becoming grass; a tap on a rock and he breaks it into 2 rocks. While the Force holds a thing he shakes instead.
 - **Digging** cuts one layer down a stroke (grass → dark brown → tan), never past the colour chosen (tan or dark brown). Nothing lays grass or grey.
 - **Fences** sit only on a colour edge: wood (1 log) or metal (5 rocks). Gates cost 2 logs (double 4), never next to another gate, open for people, not chickens. He lays wood ones; nothing in play lays metal ones or gates yet.
 - **Buildings** stand there from the start: the barn, the pen, the school, the military and a storage (holds 10). They are lifted and turned with the Force and set down only on dirt; one that is wrecked stays wrecked.
@@ -289,7 +289,7 @@ Touching a thing makes it glow.
 
 ### Chickens (everywhere)
 - Every chicken is someone: a name and a rank. It leaves your slots only through a recorded event.
-- Chickens have no jetpacks. The player never picks up or carries a chicken: every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
+- Chickens have no jetpacks. The player carries nothing in his hands, ever: every thing and every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
 - A rank-5 chicken leads up to five young hens on foot or behind the UTV, and can take the UTV's wheel.
 - The UTV's own chicken is a military one, so it rides on the gun; when a person takes the gun it moves to the seat beside the wheel. One more chicken can ride in that seat, others in the trailer. It follows you if you walk away and hops back in when you return.
 
@@ -446,7 +446,7 @@ Touching a thing makes it glow.
 - Files: at most 800 lines, functions at most 60. No hint text, no `console.log`, no HTML strings.
 - For building maps in Blender: `rebuild.exportScene()` in the browser console saves the open place as a .glb at real scale (one unit is one metre). The farm saves as `chicken-planet.glb`. Cameras, lights and anything switched off are left out. Things drawn many times (trees, rocks, ground squares, the trail, cliffs) are baked into plain meshes, so any Blender shows them. An asset shelf stands on the farm's meadow in the file: one of every building, vehicle, hen colour and rank, zombie kind and cargo item, each named after its kind.
 - Models live in three Blender scenes in `blender/untitled.blend`, all at 1 Blender unit = 1 m with the person 1.65 m tall (60.8 game units, so 1 m is 36.848). "Assets | game size" has him and every asset at exactly the size the game draws it, and every new model is made there; the big ship (with its deck, the projector's board, and all aboard but a UTV or hover bike), the small ship, the UTV and the hover bike are there in their real parts, each under a handle named like `utv | game size`. "World | game size" is the planet (about 900 m across). "Farm | game size" is chicken planet's farm with its land, stream, forest, rocks, fences and crops, and the buildings and vehicles on it. `tools/blender/build-scale-scene.py` builds all three again and prints each size beside the game's; what the game draws by code comes out of the running game with `tools/blender/scale-things.js`. The file's other scenes are the owner's originals.
-- A save that still has a chicken in his hands puts it back: the UTV's own to the UTV, any other onto the big ship's floor.
+- A save that still has a chicken in his hands puts it back: the UTV's own to the UTV, any other onto the big ship's floor. Anything else it still has there (the Force's, when the game shut) is set down on the floor at his feet.
 - The big ship and its planet are made in Blender (`blender/untitled.blend`) and packed for the game by `tools/blender/export-orbit.py`, which sizes the ship from a figure of the player on its bridge (collection 'Scale reference | player at game size'); the ship, with the small ship and vehicles, was made 1.555 times bigger to fit him.
 - The capsule and its pod are made by `tools/blender/build-capsule.py` (into `blender/capsule.blend`) and packed by `export-capsule.py`; `export-orbit.py` leaves the copied chair and round platform in the left lower room out of the ship and puts the pod where they stand.
 - Commit only with `tools/ship.cjs`; the checks must pass.

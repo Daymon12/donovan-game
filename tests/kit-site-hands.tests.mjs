@@ -126,6 +126,18 @@ run({
     const want = Math.atan2(jeep.position.x - s.player.position.x, jeep.position.z - s.player.position.z);
     assert.ok(Math.abs(s.player.rotation.y - want) < 0.01, 'turned to it');
   },
+  'he carries nothing: what the Force had when the game shut is set down; in build mode the button is the scanner, never the blaster': () => {
+    const { s, save, place } = enter();
+    steps(place, 2);
+    save.hands = { item: 'log', count: 5 }; // (what a reload while the Force held it leaves)
+    steps(place, 2);
+    assert.ok(!save.hands, 'set down outside build mode too');
+    save.hands = { item: 'log', count: 5 };
+    s.hands.zoom.select(0);
+    steps(place, 3);
+    assert.ok(!save.hands, 'set down');
+    assert.equal(s.hands.mainStick(), s.scannerStick);
+  },
   'a fence or digging tool does not by itself make it build mode; a board emblem goes there (build)': () => {
     const { s, save, place } = enter();
     steps(place, 2);

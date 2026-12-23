@@ -1,5 +1,5 @@
 // Tests the items group on chicken planet (S265, S268, guardrail G29, src/core/groups.js): every kind in it goes into a storage, the
-// same way, carried in his hands and tapped on it or let go on it with the Force (src/core/storage.js, src/kit/site/lift.js).
+// same way, let go on it with the Force (src/core/storage.js, src/kit/site/lift.js).
 import { run, assert, visit, touch, forceDrag, stock, fire, steps } from './helpers/farm-world.mjs';
 import { FARM_KINDS } from '../src/kit/farm-buildings.js';
 import { membersOf, can } from '../src/core/groups.js';
@@ -61,15 +61,6 @@ run({
       steps(place, 20);
       const saved = placedOf(s.station).find(b => b.kind === kind);
       assert.deepEqual([saved.x, saved.z, Math.abs(saved.turn)], [to.x, to.z, QUARTER], `${kind}: moved and turned in the save`);
-    }
-  },
-  'every item is picked up by a tap and tapped into a storage (S268)': () => {
-    for (const item of membersOf('item').filter(k => can(k, 'store'))) {
-      const world = withStorage(), { s } = world;
-      touch(world, 'tap', lay(s, item));
-      assert.equal(s.save.hands?.item, item, `${item}: in his hands`);
-      touch(world, 'tap', s.storages.nodes()[0]);
-      assert.equal(stored(s, item), 1, `${item}: in the storage`);
     }
   },
   'every item let go on a storage with the Force goes in (S268)': () => {

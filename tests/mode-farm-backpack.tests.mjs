@@ -44,16 +44,6 @@ run({
     openPack(world);
     assert.equal(rings(scene).length, 0, 'it stays shut while he drives');
   },
-  'holding something, a tap on him sets it down and the backpack stays shut; empty-handed, the next tap opens it (S364)': () => {
-    const world = visit(), { s, scene } = world;
-    s.save.hands = { item: 'rock', count: 1 };
-    touch(world, 'tap', s.player, s.player.position, 30);
-    assert.equal(s.save.hands, null, 'he set the rock down');
-    assert.equal(rings(scene).length, 0, 'the backpack did not open');
-    touch(world, 'tap', s.player, s.player.position, 30);
-    assert.equal(rings(scene).length, RULES.backpackRings, 'with empty hands it opens');
-    assert.equal(s.player.position.y, 0, 'no jetpack');
-  },
   'a ring with a capsule shows it; a tap lifts it and cancel puts it back; another tap on him shuts the rings (S236, S479)': () => {
     const world = visit(), { s, scene } = world;
     backpackOf(s.save)[0] = { item: 'capsule', count: 1, single: true, holds: { kind: 'item', item: 'log', count: 1 } };

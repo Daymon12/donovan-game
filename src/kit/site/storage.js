@@ -1,6 +1,5 @@
-// Storages on a landing site (S230): a wooden building that works like a crate. Tap it with something in his hands and he walks
-// over and puts it in; tap it with empty hands and it opens onto its white circles (inspection.js), double a crate's spots, where
-// a double tap takes a thing back out. A log let go on it with the Force goes in too (lift.js).
+// Storages on a landing site (S230): a wooden building that works like a crate. Tap it and it opens onto its white circles
+// (inspection.js), double a crate's spots, where the Force takes a thing back out. A log let go on it with the Force goes in (lift.js).
 // Where they stand is the place's own (core/storage.js) and they never travel. A storage is in the buildings group
 // (core/groups.js, S265): the Force lifts it, turns it and sets it down on clear ground, only on dirt (S298) (lift(), place(), settle(), asked by lift.js).
 // makeStorage(scene) is the model, createStorages(scene, s, game) draws the place's storages from the save.
@@ -81,14 +80,6 @@ export function createStorages(scene, s, game) {
       lifted = null;
       node.position.set(at.x, 0, at.z);
       node.rotation.y = at.turn ?? 0;
-      return true;
-    },
-    // What he carries goes into storage node: true when it did.
-    put(node) {
-      if (!intoStorage(save, station, node.storage)) return s.feel.shake(node), false;
-      s.cargo.refresh();
-      game.sound?.drum?.(true, 0.2);
-      game.keep();
       return true;
     },
   };

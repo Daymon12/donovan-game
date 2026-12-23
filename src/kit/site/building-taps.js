@@ -2,7 +2,7 @@
 // and its storages. A long press lifts one with the Force (S265). Building itself happens on the big ship's board, not here (S617).
 // A building that gives seeds (the barn, S312) opens onto a white spot in front of its door for each kind of seed, showing what it
 // grows: a long press on one lifts a seed bag of it, free, as often as he likes (lift.js); another tap on the building shuts them.
-// createSeedSpots(scene, s) gives { open, spots(), toggle(node), update() }; addBuildingTaps({ s, on, go, force }) the taps.
+// createSeedSpots(scene, s) gives { open, spots(), toggle(node), update() }; addBuildingTaps({ s, on, force }) the taps.
 import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeCargoItem } from '../crate.js';
@@ -43,9 +43,8 @@ export function createSeedSpots(scene, s) {
   };
 }
 
-// A tap on a storage with something in his hands walks him over to put it in; with empty hands it opens onto its circles (the
-// inspection's, like a crate).
-export function addBuildingTaps({ s, on, go, force }) {
+// A tap on a storage opens it onto its circles (the inspection's, like a crate).
+export function addBuildingTaps({ s, on, force }) {
   on('seed-spot', { hold: ({ node, gesture }) => force.begin({ kind: 'seed-spot', node }, gesture), tap: ({ node }) => s.feel.shake(node) });
   for (const kind of s.placed?.kinds ?? []) {
     on(kind, {
@@ -53,12 +52,8 @@ export function addBuildingTaps({ s, on, go, force }) {
       tap: target => s.placed.tap(target) || (s.placed.gives(kind, 'seeds') && s.seedSpots.toggle(target.node)), // (the place first: S324)
     });
   }
-  const stand = node => {
-    const p = s.player.position, d = Math.hypot(p.x - node.position.x, p.z - node.position.z) || 1, r = TUNING.storage.stand;
-    return { x: node.position.x + (p.x - node.position.x) / d * r, z: node.position.z + (p.z - node.position.z) / d * r };
-  };
   on('storage', {
-    tap: ({ node }) => (s.save.hands ? go(stand(node), () => s.storages.put(node), node) : s.inspection.toggle(node)),
+    tap: ({ node }) => s.inspection.toggle(node),
     hold: ({ node, gesture }) => force.begin({ kind: 'storage', node }, gesture),
   });
 }

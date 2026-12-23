@@ -3,8 +3,6 @@
 import { createCoop } from './coop.js';
 import { createFields } from './fields.js';
 import { createJobs } from './jobs.js';
-import { fillTrough } from '../../core/crops.js';
-import { TUNING } from './tuning.js';
 import { placedOf } from '../../core/storage.js';
 import { inFrame } from './placed.js';
 import { SHAPES } from '../farm-buildings.js';
@@ -19,14 +17,10 @@ export function createFarmyard(scene, s, game) {
     game.keep();
   });
   const fields = createFields(scene, s, game, coop);
-  const atPen = pen => {
-    if (s.save.hands?.item === 'hay') return fillTrough(s.save, s.station, pen, TUNING.life.sips) && !coop.show(pen);
-    return !s.save.hands;
-  };
   s.standFor = node => coop.standFor(node);
-  s.placed.onTap('pen', ({ node }) => go(coop.gate(node.entry), () => atPen(node.entry), node));
+  s.placed.onTap('pen', ({ node }) => go(coop.gate(node.entry), () => true, node));
   const jobs = createJobs(scene, s, game, coop);
-  s.placed.onTap('school', ({ node }) => go(coop.door(node.entry), () => !s.save.hands, node));
+  s.placed.onTap('school', ({ node }) => go(coop.door(node.entry), () => true, node));
   const onBuilding = (kind, pt, thing) => (thing?.kind === kind ? thing.node.entry : placedOf(s.station).find(b => b.kind === kind
     && Math.abs(inFrame(b, pt.x, pt.z).x) < SHAPES[kind].w / 2 && Math.abs(inFrame(b, pt.x, pt.z).z) < SHAPES[kind].d / 2 + DOOR));
   const fieldsDrop = s.dropAt;

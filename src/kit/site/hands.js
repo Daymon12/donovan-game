@@ -8,6 +8,8 @@
 // pick(slot, tool), wire(stick, leftStick), update(dtMs), dispose() }.
 import { attachMainButton, attachLeftWheel } from '../controls/main-button.js';
 import { areaOf, opacityOf, toolOf, equip, equippedOf, zoomStopsOf } from '../controls/areas.js';
+import { TUNING } from './tuning.js';
+import { dropHeld } from '../../core/backpack.js';
 import { createToolPanel } from '../controls/tool-panel.js';
 import { createScanHud } from '../controls/scan-hud.js';
 import { createCrosshair } from '../controls/crosshair.js';
@@ -323,6 +325,14 @@ function makeMain(s, save, building, { brushStick, blasterStick, gunStick }) {
   return { scanning, mainStick };
 }
 
+// He carries nothing: what the Force had when the game shut is set down at his feet.
+function emptyHands(s, game, player) {
+  const p = player.position, turn = player.rotation.y, d = TUNING.hands.drop;
+  if (!dropHeld(game.save, { x: p.x + Math.sin(turn) * d, z: p.z + Math.cos(turn) * d }, s.station)) return;
+  game.keep();
+  s.cargo?.refresh?.();
+}
+
 function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
   const boardDig = () => toolOf(save) === 'dig' && (!!s.ground?.paint || (!s.ground && !!s.turf?.paint));
   const pickFloor = (x, y) => { const r = scene.pick?.(x, y, m => m?.isGround); return r?.hit ? { x: r.pickedPoint.x, z: r.pickedPoint.z } : null; };
@@ -340,7 +350,9 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
     facing: () => ({ x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) }) };
   const gunStick = createGunStick(tools, { ...gunOpts,
     ready: () => !['scanner', 'undo'].includes(toolOf(save)) && !boardDig() && onFoot() && !s.force?.active });
-  const blasterStick = createGunStick(tools, { ...gunOpts, ready: () => !boardDig() && activeToolOf(save) !== 'fence' && onFoot() && !s.force?.active });
+  const scans = () => !!s.building?.() && toolOf(save) === 'scanner'; // (build mode's button is the scanner, never the blaster)
+  const blasterStick = createGunStick(tools, { ...gunOpts,
+    ready: () => !scans() && !boardDig() && activeToolOf(save) !== 'fence' && onFoot() && !s.force?.active });
   return { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick };
 }
 
@@ -436,6 +448,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     update(dtMs) {
       keepZoom();
       buildMode();
+      if (game.save.hands && !s.force?.active) emptyHands(s, game, player);
       if (s.backpackTarget != null && toolOf(save) !== 'scanner') s.backpackTarget = null;
       if (s.backpackTarget != null && s.force?.active && can(save.hands?.item, 'pack')) {
         const stored = s.force.setDown();

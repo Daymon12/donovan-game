@@ -165,7 +165,7 @@ const cases = {
     assert.ok(clip('Kid_Blink').playing, 'and while he runs');
     clip('Kid_Idle').went = null; frames(false);
     assert.equal(clip('Kid_Idle').went, 0, 'stopping starts the idle over, so he never stops mid-look');
-    for (const busy of ['carrying', 'pointing', 'seated']) {
+    for (const busy of ['pointing', 'seated']) {
       person[busy] = true; frames(false);
       assert.ok(clip('Kid_Stand').weight > 0.99 && !clip('Kid_Idle').playing, `${busy}: no looking around`);
       person[busy] = false; frames(false);

@@ -168,7 +168,8 @@ run({
   'a trailer with a box in it stops a tractor driven at its ramp (S220)': () => {
     const world = enter(), { s, save } = world;
     save.hands = { item: 'rock', count: 2 };
-    assert.ok(s.trailer.exchange());
+    assert.ok(packTrailer(save, s.station));
+    s.trailer.refresh();
     driveTractor(world, [0, -110, 0], [0, 10]);
     assert.equal(tractorIn(trailerOf(save, s.station)), null);
     assert.equal(s.tractor.node.parent, null);

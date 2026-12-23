@@ -38,5 +38,3 @@ export function escapePoint(at, from, reach, clear) {
   })).find(clear);
 }
 
-// Where to stand to use a pad (put a crate on a spot, take one off): in front of it, not on it.
-export const standBy = (point, stand) => ({ x: point.x, z: point.z - stand });

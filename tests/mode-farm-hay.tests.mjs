@@ -89,7 +89,7 @@ run({
     assert.equal(cropsOf(s.station)[far].wet, false, 'away from it: dry');
     assert.equal(s.farmyard.fields.nodes().find(n => n.key === near).stage, 'ripe');
   },
-  'a tap on ripe hay and he cuts it into a hay bundle; carried to the pen it fills the food trough (S314)': () => {
+  'a tap on ripe hay and he cuts it into a hay bundle; moved to the pen with the Force it fills the food trough (S314)': () => {
     const world = withBarn(), { s } = world, { save } = s;
     const key = ripeAt(s, 60, -200);
     steps(world.place, 80); // (drawn at its next redraw)
@@ -97,9 +97,8 @@ run({
     assert.equal(cropsOf(s.station)[key], undefined, 'cut');
     const bundle = s.cargo.nodes().find(n => n.kind === 'loose-item' && n.item === 'hay');
     assert.ok(bundle, 'a hay bundle lies there');
-    touch(world, 'tap', bundle, bundle.position, 600);
-    assert.equal(save.hands?.item, 'hay');
-    touch(world, 'tap', node(s, 'pen'), PEN, 900);
+    carry(world, bundle, [PEN]);
+    s.force.setDown(); // (the check: where there is a panel it floats till then)
     assert.equal(save.hands, null);
     assert.equal(placedOf(s.station).find(b => b.kind === 'pen').food, TUNING.life.sips, 'the trough is full');
     assert.ok(RULES);

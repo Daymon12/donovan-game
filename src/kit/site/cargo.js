@@ -75,12 +75,10 @@ export function createCargo(scene, { lists, save, station, player, layout, binOp
     shown.push(crate);
   });
   const held = () => {
-    player.carrying = !!save.hands && !api.forcing && !can(save.hands.item, 'pack'); // (arms out; never hold capsules in hands)
     if (!save.hands) return;
     const item = thing(scene, lists, save, save.hands);
-    item.parent = player;
-    item.scaling.setAll(TUNING.hands.scale);
-    item.position.set(0, TUNING.hands.y, TUNING.hands.z);
+    item.parent = parent; // (the Force has it: it floats from here, never in his hands)
+    item.position.set(player.position.x, 0, player.position.z);
     item.kind = 'held';
     pile(item);
     shown.push(item);

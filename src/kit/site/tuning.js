@@ -26,7 +26,7 @@ export const TUNING = Object.freeze({
   // the tail (the square starts past it); fit: how big a crate or hen is on a pad, so it sits inside the circle.
   slots: { gap: 50, pad: 44, stand: 50, ramp: rampRun, fit: CARGO_SCALE },
   // A crate on the floor (S111): how far off he stands to pick one up, and how wide a solid it is.
-  crate: { stand: 50, r: 20 },
+  crate: { r: 20 },
   inspection: { pad: 36, gap: 44, offset: 52 },
   // The jeep (S139): how big a solid it is, how far from it he climbs out, its chicken's rank (a veteran: it can drive, S183),
   // how fast it drives into and out of the ship, and its parking square behind the ship (how wide and long, how far past the
@@ -42,7 +42,7 @@ export const TUNING = Object.freeze({
   // What stops the player (S104): fences and crates are low (he can jet over).
   solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
-  hands: { y: 18, z: 28, scale: 0.7, drop: 22 }, // (drop: how far in front of his feet a tap on him sets a thing down, S235)
+  hands: { drop: 22 }, // (how far in front of his feet what the Force had is set down, after a game shut while it was held)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
   henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },
   // Hopping out of their boxes and back in on a planet (S216): ms between one chicken and the next, how long a hop takes and how high
