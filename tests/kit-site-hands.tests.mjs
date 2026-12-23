@@ -113,6 +113,19 @@ run({
     assert.equal(toolOf(save), 'blaster', 'what he held before');
     assert.notEqual(s.hands.icon('one'), 'fence');
   },
+  'in build mode a tap on anything the Force lifts turns him to it and takes it at once, whatever is in his hand': () => {
+    const { s, tap, place } = enter(), jeep = s.jeepKit.jeep;
+    steps(place, 2);
+    s.hands.zoom.select(0);
+    steps(place, 2);
+    s.hands.press('one'); // (the fence in hand)
+    steps(place, 2);
+    tap(jeep);
+    assert.ok(s.force.active && s.player.forceTarget === jeep, 'held');
+    assert.ok(!s.jeepKit.driving, 'not got into');
+    const want = Math.atan2(jeep.position.x - s.player.position.x, jeep.position.z - s.player.position.z);
+    assert.ok(Math.abs(s.player.rotation.y - want) < 0.01, 'turned to it');
+  },
   'a fence or digging tool does not by itself make it build mode; a board emblem goes there (build)': () => {
     const { s, save, place } = enter();
     steps(place, 2);
@@ -257,6 +270,23 @@ run({
     s.hands.flipShipStrip();
     s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
     assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
+  },
+  'on foot the zoom button wears its step’s emblem (hammer, binoculars, focus ring) and clicks on a change; a magnifier elsewhere': () => {
+    const { s, place, game } = enter();
+    steps(place, 2);
+    let clicks = 0;
+    game.sound = { ...game.sound, click: () => clicks++ };
+    const faces = [0, 1, 2].map(i => (s.hands.zoom.select(i), s.hands.zoom.face()));
+    assert.deepEqual(faces, ['hammer', 'binoculars', 'focus']);
+    assert.deepEqual(s.hands.zoom.stopFaces(), ['hammer', 'binoculars', 'focus']);
+    const before = clicks;
+    assert.ok(before >= 2, 'a click for each change');
+    s.hands.zoom.select(2);
+    assert.equal(clicks, before, 'none without one');
+    s.jeepKit.board();
+    steps(place, 5);
+    assert.equal(s.hands.zoom.face(), 'zoom');
+    assert.equal(s.hands.zoom.stopFaces(), null);
   },
   'the left wheel is always on the screen at its see-through level, and backpack toggles while undo equips and runs undo/redo': () => {
     const { s, save, place, ui } = enter();

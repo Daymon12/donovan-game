@@ -113,7 +113,7 @@ run({
       assert.equal(hitLeftWheel(left, ...on(angle, far, left)), null, `left ${angle}, ${far}`);
     }
     const [zx, zy] = on(340, 128, left);
-    assert.equal(hitLeftWheel(left, zx + 29 * left.k, zy), null, 'beside the zoom button');
+    assert.equal(hitLeftWheel(left, zx + 33 * left.k, zy), null, 'beside the zoom button');
   },
   'the small button is the jetpack’s while held, and so is Space; where it has no use it is not there': () => {
     const w = world();
@@ -138,7 +138,8 @@ run({
     assert.deepEqual(worn(), ['scanner', 'blaster', 'dig'], 'duplicate favourites fall back to defaults');
     save.controls = { equipped: { probe: 'fence', gun: 'dig' }, stick: 'gun' };
     assert.deepEqual(worn(), ['dig', 'fence', 'blaster']);
-    for (const name of [...TOOLS, ...ACTIONS, 'jet', 'zoom']) assert.ok(toolIcon(name).children.length, `${name} has an emblem`);
+    for (const name of [...TOOLS, ...ACTIONS, 'jet', 'zoom', 'hammer', 'binoculars', 'focus'])
+      assert.ok(toolIcon(name).children.length, `${name} has an emblem`);
   },
   'the left wheel mirrors the right wheel on every screen, holds two more favourites and a round zoom button': () => {
     for (const [w, h] of [[1180, 820], [1024, 768], [812, 375], [667, 375], [1920, 1080]]) {

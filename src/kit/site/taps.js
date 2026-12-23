@@ -261,6 +261,9 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   const handle = actions.handle;
   actions.handle = gesture => {
     if (s.flight.approaching || s.departure?.active) return null;
+    const building = gesture.type === 'tap' && !s.force.active && !s.jeepKit.driving && !ridden(s) && s.building?.();
+    const tapped = building && !s.exiting && actions.find(gesture);
+    if (tapped && s.scannerStick?.take(tapped)) return 'force';
     return !s.exiting || gesture.type === 'pinch' ? handle(gesture) : null;
   };
   return actions;

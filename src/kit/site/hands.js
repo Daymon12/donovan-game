@@ -204,11 +204,13 @@ const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }) => 
 
 const nearestStop = (v, stops) => stops.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(stops[best] - v) ? i : best), 0);
 
-const makeZoom = (follow, save, s, isShip, zoomsInShip) => {
+const ZOOM_FACES = Object.freeze(['hammer', 'binoculars', 'focus']); // (what each step is for, on foot)
+const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
   let base = null, dragPos = null, activeStop = null;
   const stops = () => zoomStopsOf(save);
   const stopIdx = () => s.zoomMode ?? nearestStop(follow?.inness ?? 0.5, stops());
   const apply = i => {
+    if (i !== stopIdx() && onFoot()) game.sound?.click?.();
     activeStop = i;
     s.zoomMode = i;
     const target = stops()[i];
@@ -218,6 +220,8 @@ const makeZoom = (follow, save, s, isShip, zoomsInShip) => {
   return {
     shown: () => !!follow,
     select: apply,
+    face: () => (onFoot() ? ZOOM_FACES[stopIdx()] : 'zoom'),
+    stopFaces: () => (onFoot() ? ZOOM_FACES : null),
     lit: () => isShip() && zoomsInShip(),
     level,
     down() { base = stopIdx() / 2; dragPos = base; },
@@ -388,7 +392,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     game.previewZoom = (v, mode) => { if (mode != null) s.zoomMode = mode; follow.setZoom?.(v); };
     game.zoomStop = () => s.zoomMode ?? nearestStop(follow.inness ?? 0.5, zoomStopsOf(save));
   }
-  const z = makeZoom(follow, save, s, () => group() === 'ship', () => zoomInShip);
+  const z = makeZoom(follow, save, s, { game, onFoot, isShip: () => group() === 'ship', zoomsInShip: () => zoomInShip });
   const zoom = { ...z, tap() { if (z.tap()) zoomInShip = !zoomInShip; } };
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) parts.push({ dispose: attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null }) });

@@ -68,6 +68,10 @@ function made(c, rand) {
       const x = c();
       if (x) thump(x, x.currentTime, volume, high ? 260 : 150, high ? 120 : 55, 0.25);
     },
+    click(volume = 0.25) {
+      const x = c();
+      if (x) thump(x, x.currentTime, volume, 1500, 700, 0.05);
+    },
     clap(volume = 0.35) {
       const x = c();
       if (!x) return;

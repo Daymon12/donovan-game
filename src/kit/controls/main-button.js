@@ -85,7 +85,7 @@ function drawWheel(ui) {
 // The mirrored left wheel: the walking thumbstick in the middle, two favourites (three, four) above, a curved strafe slider when on foot,
 // and a round zoom button at lower right.
 const LEFT_SHAPE = Object.freeze({ main: 66, rim: 82, ring: [88, 142], strafe: [36, 144], strafeKnob: [70, 110],
-  slots: { three: [63, 108], four: [12, 57] }, zoom: { angle: 340, far: 128, r: 22 }, gap: 10 });
+  slots: { three: [63, 108], four: [12, 57] }, zoom: { angle: 340, far: 128, r: 26 }, gap: 10 });
 
 export function leftWheelLayout(box, W, H) {
   const { cx, cy, k } = wheelFit(box, W, H), out = (LEFT_SHAPE.rim + LEFT_SHAPE.gap) * k;
@@ -115,9 +115,9 @@ function drawLeftWheel(ui, showSlots = true) {
     svg('path', { d: 'M0 -52 L-8 -40 H8 Z M0 52 L-8 40 H8 Z M-52 0 L-40 -8 V8 Z M52 0 L40 -8 V8 Z', class: 'icon-fill' }));
   const knob = svg('g', { class: 'wheel-knob' }, svg('circle', { r: LEFT_SHAPE.main, class: 'wheel-glass' }), arrows);
   const zoomRail = svg('rect', { x: -7, y: -96, width: 14, height: 104, rx: 7, class: 'wheel-zoom-rail' });
-  const zoomTicks = [0, -44, -88].map(y => svg('circle', { cx: 0, cy: y, r: 3, class: 'wheel-zoom-tick' }));
+  const zoomTicks = [0, -44, -88].map(y => g('wheel-zoom-step', [0, y])); // (a dot, or that step's emblem, small)
   const zoomFill = svg('rect', { x: -4, y: -44, width: 8, height: 48, rx: 4, class: 'wheel-zoom-fill' });
-  const zoomFace = svg('g', { class: 'wheel-face', transform: 'scale(0.55)' }, toolIcon('zoom'));
+  const zoomFace = svg('g', { class: 'wheel-face wheel-zoom-face', transform: 'scale(0.66)' });
   const zoomKnob = svg('g', { class: 'wheel-zoom-knob' },
     svg('circle', { r: LEFT_SHAPE.zoom.r + 4, class: 'wheel-base' }),
     svg('circle', { r: LEFT_SHAPE.zoom.r, class: 'wheel-glass' }), zoomFace);
@@ -143,7 +143,22 @@ function drawLeftWheel(ui, showSlots = true) {
     icon.setAttribute('transform', 'scale(0.82)');
     face.append(icon);
   };
-  return { node, slots, strafe, strafeKnob, knob, zoom, zoomKnob, zoomFill, wear };
+  let face, steps;
+  const wearZoom = (name, names) => {
+    if (name !== face) {
+      face = name;
+      for (const old of [...zoomFace.children]) old.remove();
+      zoomFace.append(toolIcon(name));
+    }
+    if (String(names) === steps) return;
+    steps = String(names);
+    zoomTicks.forEach((tick, i) => {
+      for (const old of [...tick.children]) old.remove();
+      const small = names && svg('g', { transform: 'scale(0.3)' }, toolIcon(names[i]));
+      tick.append(...(small ? [svg('circle', { r: 11 }), small] : [svg('circle', { r: 3, class: 'wheel-zoom-tick' })]));
+    });
+  };
+  return { node, slots, strafe, strafeKnob, knob, zoom, zoomKnob, zoomFill, wear, wearZoom };
 }
 
 export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool, swap, open, zoom, strafe = null, lit = () => false,
@@ -159,6 +174,7 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
   const push = ({ x, y }) => drawn.knob.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   const pushZoom = ({ x, y }) => drawn.zoomKnob.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   const renderZoom = () => {
+    drawn.wearZoom(zoom.face?.() ?? 'zoom', zoom.stopFaces?.() ?? null);
     const lv = Math.max(0, Math.min(1, zoom.level?.() ?? 0.5)), cy = -88 * lv;
     pushZoom({ x: 0, y: cy });
     drawn.zoomFill.setAttribute('y', cy.toFixed(1));

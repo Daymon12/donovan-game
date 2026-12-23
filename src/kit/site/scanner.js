@@ -66,7 +66,9 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     const id = node === s.ship ? 'ship' : undefined;
     return id ? { node, kind: 'building', id } : { node, kind: node.kind };
   };
-  return createScannerStick({
+  const ready = () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
+    (player.isEnabled() || driving()) && !s.chop?.working; // (from the seat too, S427)
+  const stick = createScannerStick({
     player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
     struck, instant: () => !!s.building?.(),
     // Where the held thing stands on the floor, in the same canvas pixels the fingers use, so the grip starts on it.
@@ -95,10 +97,22 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
       return added;
     },
     scanTime: node => scanTimeOf(kindHere(node)),
-    ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
-      (player.isEnabled() || driving()) && !s.chop?.working, // (from the seat too, S427)
+    ready,
     target: (direction, cone = SCAN.cone) => scanTarget(things(), from(), direction, visible,
       { ...SCAN, cone }),
     point: (direction, node) => node ? center(node) : reach(direction),
   });
+  // Build mode's tap: he turns to what was tapped and takes it at once, as the main button takes what the laser is on. False when
+  // nothing there can be lifted (a zombie keeps its own tap).
+  stick.take = tapped => {
+    let node = tapped;
+    while (node && !eligible(node)) node = node.parent;
+    if (!node || !ready() || membersOf('enemy').includes(node.kind)) return false;
+    const at = node.getAbsolutePosition?.() ?? node.position;
+    player.rotation.y = Math.atan2(at.x - player.position.x, at.z - player.position.z);
+    lookAt(s, node);
+    s.force.begin(sourceOf(node)); // (refused: it shakes, and the tap is still used up)
+    return true;
+  };
+  return stick;
 }
