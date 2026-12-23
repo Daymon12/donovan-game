@@ -16,6 +16,7 @@ function setup() {
   return { player, force, stick, pick: n => { picked = n; }, picked: () => picked, block: () => { allowed = false; },
     counts: () => ({ starts, moves, drops }) };
 }
+const { createCarryStick } = await import('../src/kit/controls/stick.js');
 const { createForce } = await import('../src/kit/controls/force.js');
 // A real Force on a flat floor where one screen pixel is one ground unit; the scanner's finger then holds the lifted crate remotely.
 function remote({ t = () => 1000, screen = { w: 2000, h: 1000 } } = {}) {
@@ -196,5 +197,29 @@ run({
     const nodes = [node(0, -10), node(80, 80), node(0, 900), far, near, disabled];
     assert.equal(scanTarget(nodes, { x: 0, z: 0 }, { x: 0, z: 1 }), near);
     assert.equal(scanTarget(nodes, { x: 0, z: 0 }, { x: 0, z: 1 }, n => n !== near), far);
+  },
+  'he stays put while what he holds is within reach of him; farther, and going away, he jets after it to that distance': () => {
+    const t = { x: 100, z: 0 }, p = { x: 0, z: 0 };
+    let goal = null, lit = false, way = null;
+    const walker = { node: { position: p, forceTarget: { position: t } }, carrySpeed: 2.5, hover: on => { lit = on; }, pace() {},
+      goTo: g => { goal = g; }, stop: () => { goal = null; } };
+    const walk = { move: () => (walker.stop(), { x: 0, y: 0 }), down() {}, up() {}, update() {} };
+    const force = { active: true, steer: w => { way = w; } };
+    const view = () => ({ right: { x: 1, z: 0 }, forward: { x: 0, z: 1 } });
+    const stick = createCarryStick(walk, { force, view, walker });
+    stick.down(0, 0);
+    stick.move(40, 0);
+    assert.ok(way.x > 0, 'the thing goes right');
+    assert.ok(!goal && !lit, 'close: he stands, jetpack off');
+    t.x = 500;
+    stick.update();
+    assert.ok(lit && Math.abs(goal.x - 120) < 1e-6, `he jets to 380 short of it: ${goal?.x}`);
+    stick.move(-40, 0);
+    assert.ok(!goal && !lit, 'brought back toward him, he waits');
+    t.x = -500;
+    stick.update();
+    assert.ok(lit && Math.abs(goal.x + 120) < 1e-6, 'past him and far out the other side, he follows');
+    stick.up();
+    assert.ok(!lit, 'let go: off');
   },
 });

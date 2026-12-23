@@ -217,7 +217,7 @@ run({
     steps(place, 60);
     assert.ok(s.force.active || (!s.player.pointing && !s.player.scanPoint), 'let go: it takes what it was on, or the laser goes');
   },
-  'while the Force holds a thing the left stick moves it and he follows; stopped, it goes on without him': () => {
+  'while the Force holds a thing the left stick moves it and he follows once it is far; stopped, it goes on without him': () => {
     const { s, place, scene } = enter();
     scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
     steps(place, 2);
@@ -225,10 +225,14 @@ run({
     Object.assign(s.force, { steer: v => steered.push(v) });
     Object.defineProperty(s.force, 'active', { get: () => true, configurable: true });
     s.walker.goTo = p => walked.push(p);
+    s.player.forceTarget = { position: { x: s.player.position.x + 100, z: s.player.position.z } };
     s.stick.down(0, 0);
     s.stick.move(40, 0);
     assert.ok(steered.at(-1).x > 0.3 && Math.abs(steered.at(-1).z) < 1e-6, 'the thing goes the way pushed');
-    assert.ok(walked.at(-1).x > s.player.position.x, 'and so does he');
+    assert.equal(walked.length, 0, 'close by: he stays');
+    s.player.forceTarget.position.x += 500;
+    s.stick.update();
+    assert.ok(walked.at(-1).x > s.player.position.x, 'far: he goes after it');
     s.stick.up();
     assert.equal(steered.at(-1), null);
   },
