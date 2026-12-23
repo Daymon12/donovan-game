@@ -29,11 +29,12 @@ export function makeFollowCamera(scene, target,
       want = Math.min(farthest, Math.max(near(), want / scale));
       if (kept && store) store[kept] = want;
     },
-    // Sets the zoom level (0 = farthest, 1 = closest) immediately with zero easing lag.
-    setZoom(level) {
+    // Sets the zoom level (0 = farthest, 1 = closest). Pass { ease: true } to glide smoothly between snap stops.
+    setZoom(level, { ease: smooth = false } = {}) {
       const n = near(), cl = Math.max(0, Math.min(1, level));
       want = farthest - cl * (farthest - n);
       if (kept && store) store[kept] = want;
+      if (smooth) return;
       const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
       camera.radius = Math.min(farthest, Math.max(want, reach));
     },
@@ -65,7 +66,7 @@ export function makeFollowCamera(scene, target,
     update(dtMs) {
       const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
       const goal = Math.min(farthest, Math.max(want, reach)); // (zoom extents: him and what he holds, S475)
-      camera.radius += (goal - camera.radius) * Math.min(1, ease * dtMs);
+      camera.radius += (goal - camera.radius) * Math.min(1, Math.min(ease, 0.0055) * dtMs);
       const nextTilt = tilt();
       if (nextTilt !== tiltTo) {
         tiltFrom = camera.beta;

@@ -21,8 +21,16 @@ run({
     assert.ok(svg.children.some(c => c.getAttribute('class') === 'crosshair-accent'), 'orange accent ticks');
     xhair.update(16, { show: true, pos: { x: 400, y: 250 } });
     assert.equal(xhair.visible, true);
+    assert.equal(xhair.engaged, false, 'starts as tiny white dot when idle');
     assert.equal(root.className, 'crosshair');
     assert.ok(root.style.transform.includes('400.0px, 250.0px'));
+    xhair.kick(1.0);
+    xhair.update(16, { show: true, pos: { x: 400, y: 250 }, firing: true });
+    assert.equal(xhair.engaged, true, 'transitions into full gun crosshair when shooting');
+    assert.ok(root.className.includes('engaged'));
+    assert.ok(root.style.transform.includes('400.0px, 250.0px'), 'center stays locked on bullet aim point during recoil');
+    for (let i = 0; i < 30; i++) xhair.update(16, { show: true, pos: { x: 400, y: 250 }, firing: false });
+    assert.equal(xhair.engaged, false, 'returns to tiny white dot after firing stops');
     xhair.dispose();
     assert.equal(ui.children.length, 0);
   },

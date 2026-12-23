@@ -7,7 +7,7 @@
 // ship (S471, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives { gun, gunStick, jet, zoom, swap(slot),
 // pick(slot, tool), wire(stick, leftStick), update(dtMs), dispose() }.
 import { attachMainButton, attachLeftWheel } from '../controls/main-button.js';
-import { areaOf, opacityOf, toolOf, equip, equippedOf } from '../controls/areas.js';
+import { areaOf, opacityOf, toolOf, equip, equippedOf, zoomStopsOf } from '../controls/areas.js';
 import { createToolPanel } from '../controls/tool-panel.js';
 import { createScanHud } from '../controls/scan-hud.js';
 import { createCrosshair } from '../controls/crosshair.js';
@@ -36,8 +36,8 @@ const START = Object.freeze({ vehicle: 1.25, ship: 2.2 });
 // The blaster's turret is him: it turns him to aim, from about his chest (the jeep gun's muzzle, made his size). Its rounds fly
 // faster than the jeep gun's and are a little bigger (S474).
 const SIZE = 0.6;
-export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 9, color: '#7df9ff', style: 'laser', ramp: BLASTER_RAMP });
-const CAP_BULLET = Object.freeze({ ...GUN, ms: 120, speed: 1200, size: 11, color: '#ff8c1a', style: 'orb' });
+export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 4.5, color: '#7df9ff', style: 'laser', ramp: BLASTER_RAMP });
+const CAP_BULLET = Object.freeze({ ...GUN, ms: 120, speed: 1200, size: 5.5, color: '#ff8c1a', style: 'orb' });
 
 function createHistory(limit = 50) {
   const past = [], future = [];
@@ -175,39 +175,62 @@ const anchorOf = (scene, player) => {
 };
 
 const AIM_DIST = 400, AIM_Y = 38;
-const aimScreen = (scene, player, canvas) => {
+const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }) => {
   const engine = scene.getEngine?.(), camera = scene.activeCamera;
   if (!engine || !camera?.viewport || !BABYLON.Vector3.Project) {
     return canvas ? { x: canvas.clientWidth * 0.5, y: canvas.clientHeight * 0.45 } : null;
   }
   const w = engine.getRenderWidth(), h = engine.getRenderHeight(), k = engine.getHardwareScalingLevel?.() ?? 1;
   const p = player.position, ry = player.rotation.y, m = player.explorer?.muzzle?.();
-  const at = new BABYLON.Vector3(p.x + Math.sin(ry) * AIM_DIST, m?.y ?? (p.y + AIM_Y), p.z + Math.cos(ry) * AIM_DIST);
-  const v = BABYLON.Vector3.Project(at, BABYLON.Matrix.Identity(),
-    scene.getTransformMatrix(), camera.viewport.toGlobal(w, h));
+  const sr = Math.sin(ry), cr = Math.cos(ry);
+  const ox = m ? m.x : p.x + cr * off.r + sr * off.f;
+  const oz = m ? m.z : p.z - sr * off.r + cr * off.f;
+  const oy = m ? m.y : p.y + off.y;
+  const at = new BABYLON.Vector3(ox + sr * AIM_DIST, oy, oz + cr * AIM_DIST);
+  const view = camera.getViewMatrix?.(true), proj = camera.getProjectionMatrix?.();
+  const transform = view && proj ? view.multiply(proj) : scene.getTransformMatrix();
+  const v = BABYLON.Vector3.Project(at, BABYLON.Matrix.Identity(), transform, camera.viewport.toGlobal(w, h));
   if (v.z < 0 || v.z > 1) return null;
   const sx = canvas?.clientWidth ? canvas.clientWidth / w : k;
   const sy = canvas?.clientHeight ? canvas.clientHeight / h : k;
   return { x: v.x * sx, y: v.y * sy };
 };
 
-const makeZoom = (follow, isShip, zoomsInShip) => {
-  let base = null;
-  const level = () => follow?.inness ?? 0.5;
+const nearestStop = (v, stops) => stops.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(stops[best] - v) ? i : best), 0);
+
+const makeZoom = (follow, save, s, isShip, zoomsInShip) => {
+  let base = null, dragPos = null, activeStop = null;
+  const stops = () => zoomStopsOf(save);
+  const stopIdx = () => s.zoomMode ?? activeStop ?? nearestStop(follow?.inness ?? 0.5, stops());
+  const apply = i => {
+    activeStop = i;
+    s.zoomMode = i;
+    const target = stops()[i];
+    if (follow && (!isShip() || zoomsInShip())) follow.setZoom?.(target, { ease: true });
+  };
+  const level = () => (dragPos !== null ? dragPos : stopIdx() / 2);
   return {
     shown: () => !!follow,
     lit: () => isShip() && zoomsInShip(),
     level,
-    down() { base = level(); },
+    down() { base = stopIdx() / 2; dragPos = base; },
     move(dx, dy, rail = 88) {
-      if (base === null) base = level();
-      const next = Math.max(0, Math.min(1, base - dy / (rail || 88)));
-      if (follow && (!isShip() || zoomsInShip())) follow.setZoom?.(next);
-      return next;
+      if (base === null) base = stopIdx() / 2;
+      dragPos = Math.max(0, Math.min(1, base - dy / (rail || 88)));
+      const idx = dragPos < 1 / 3 ? 0 : dragPos < 2 / 3 ? 1 : 2;
+      if (idx !== activeStop) apply(idx);
+      return dragPos;
     },
-    up() { base = null; },
+    up() {
+      if (dragPos !== null) apply(dragPos < 1 / 3 ? 0 : dragPos < 2 / 3 ? 1 : 2);
+      base = dragPos = null;
+    },
     update() {},
-    tap: () => isShip(),
+    tap() {
+      if (isShip()) return true;
+      apply((stopIdx() + 1) % 3);
+      return false;
+    },
   };
 };
 
@@ -280,7 +303,16 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
   const crosshair = ui ? createCrosshair(ui) : null;
   const { gun, capGun, tools } = makeGunPair(scene, s, game, player, crosshair);
-  let packFromTool = false, capAimMs = 0, zoomInShip = false, strafeMode = false, strafeHeld = false;
+  let packFromTool = false, capAimMs = 0, zoomInShip = false, strafeMode = false, strafeHeld = false, lastXhairShow = false;
+  const muzzleOff = { r: -11, f: 16, y: AIM_Y };
+  const trackMuzzle = () => {
+    const m = player.explorer?.muzzle?.();
+    if (!m) return;
+    const dx = m.x - player.position.x, dz = m.z - player.position.z, sr = Math.sin(player.rotation.y), cr = Math.cos(player.rotation.y);
+    muzzleOff.r = dx * cr - dz * sr;
+    muzzleOff.f = dx * sr + dz * cr;
+    muzzleOff.y = m.y - player.position.y;
+  };
   const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); };
   const swap = slot => pick('main', equippedOf(save, slot));
   const { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick } = makeSticks(scene, s, game, save, player, tools, { pick, onFoot });
@@ -299,7 +331,11 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     const g = group();
     follow.use(g, zooms(), s.camera.distance * (START[g] ?? 1));
   };
-  const z = makeZoom(follow, () => group() === 'ship', () => zoomInShip);
+  if (follow) {
+    game.previewZoom = (v, mode) => { if (mode != null) s.zoomMode = mode; follow.setZoom?.(v); };
+    game.zoomStop = () => s.zoomMode ?? nearestStop(follow.inness ?? 0.5, zoomStopsOf(save));
+  }
+  const z = makeZoom(follow, save, s, () => group() === 'ship', () => zoomInShip);
   const zoom = { ...z, tap() { if (z.tap()) zoomInShip = !zoomInShip; } };
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) parts.push({ dispose: attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null }) });
@@ -371,12 +407,19 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       player.strafeMode = (strafeMode || strafeHeld) && onFoot() && !s.force?.active && !boardDig() && activeToolOf(save) !== 'fence';
       player.gunAiming = (player.strafeMode || gun.firing || gun.overheated || capAimMs > 0) && onFoot(); // (S490)
       tools.update(dtMs);
+      trackMuzzle();
       const zoomedIn = !!follow && follow.camera.radius <= (s.camera?.closest ?? 220) + 220;
       const showXhair = onFoot() && !s.force?.active
         && ((zoomedIn && !boardDig() && activeToolOf(save) !== 'fence') || player.strafeMode || gun.firing || gun.overheated || capAimMs > 0);
-      crosshair?.update(dtMs, { show: showXhair, pos: showXhair ? aimScreen(scene, player, canvas) : null,
+      lastXhairShow = showXhair;
+      crosshair?.update(dtMs, { show: showXhair, pos: showXhair ? aimScreen(scene, player, canvas, muzzleOff) : null,
         heat: gun.heat, overheated: gun.overheated, firing: gun.firing, capsule: capAimMs > 0 });
       parts.forEach(p => p.update?.());
+    },
+    syncCrosshair() {
+      if (!lastXhairShow || !crosshair) return;
+      trackMuzzle();
+      crosshair.reposition?.(aimScreen(scene, player, canvas, muzzleOff));
     },
     dispose() {
       parts.forEach(p => p.dispose());

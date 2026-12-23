@@ -6,7 +6,7 @@
 import { glow, hex } from './paint.js';
 
 // range: how far the ship's turret reaches (ship-turret.js shares these numbers).
-export const GUN = Object.freeze({ ms: 650, speed: 700, size: 6, color: '#ffd84d', life: 1400, turn: 7, range: 380 });
+export const GUN = Object.freeze({ ms: 650, speed: 700, size: 3.5, color: '#ffd84d', life: 1400, turn: 7, range: 380 });
 
 // Player blaster heat/spin ramp (0-18% snappy accurate, 18-75% ramping rapid fire, 75-99% full machine gun, 100% 1s overheat).
 export const BLASTER_RAMP = Object.freeze({
@@ -27,8 +27,17 @@ export function rampStats(heat, r = BLASTER_RAMP) {
 }
 
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
+const HEAT_RGB = Object.freeze({ cool: [125, 249, 255], warm: [255, 140, 26], hot: [255, 59, 48] });
+const toHex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
+const lerpRgb = (a, b, k) => a.map((v, i) => v + (b[i] - v) * k);
 
-function makeMats(scene, color) {
+function heatHex(heat, r) {
+  if (heat <= r.midAt) return toHex(HEAT_RGB.cool);
+  if (heat <= r.hotAt) return toHex(lerpRgb(HEAT_RGB.cool, HEAT_RGB.warm, (heat - r.midAt) / Math.max(1e-6, r.hotAt - r.midAt)));
+  return toHex(lerpRgb(HEAT_RGB.warm, HEAT_RGB.hot, Math.min(1, (heat - r.hotAt) / Math.max(1e-6, 1 - r.hotAt))));
+}
+
+function makeBoltMats(scene, color) {
   const mat = (name, alpha, tint = color) => {
     const m = new BABYLON.StandardMaterial(name, scene);
     m.emissiveColor = hex(tint);
@@ -38,8 +47,18 @@ function makeMats(scene, color) {
     m.isGlow = true;
     return m;
   };
-  return { core: glow(scene, '#ffffff'), solid: glow(scene, color), spark: glow(scene, '#ff5e1a'),
-    shell: mat(`bolt-${color}`, 0.68), trail: mat(`trail-${color}`, 0.36), puff: mat('vent-puff', 0.45, '#d8f6ff') };
+  return { solid: glow(scene, color), shell: mat(`bolt-${color}`, 0.68), trail: mat(`trail-${color}`, 0.36) };
+}
+
+function makeMats(scene, color) {
+  const base = makeBoltMats(scene, color);
+  const puff = new BABYLON.StandardMaterial('vent-puff', scene);
+  puff.emissiveColor = hex('#d8f6ff');
+  puff.diffuseColor = new BABYLON.Color3(0, 0, 0);
+  puff.disableLighting = true;
+  puff.alpha = 0.45;
+  puff.isGlow = true;
+  return { ...base, core: glow(scene, '#ffffff'), spark: glow(scene, '#ff5e1a'), puff, byHeat: new Map() };
 }
 
 function makeBolt(scene, at, g, mats) {
@@ -140,14 +159,20 @@ export function createJeepGun(scene, jeep,
     const heading = jeep.rotation.y + turret.rotation.y, s = jeep.scaling.x, reach = jeep.gunReach ?? 50 * s, base = pivot();
     return { x: base.x + Math.sin(heading) * reach, y: jeep.position.y + (jeep.gunHigh ?? 66 * s), z: base.z + Math.cos(heading) * reach, heading };
   };
+  const shotMats = () => {
+    if (!ramp || heat <= ramp.midAt) return mats;
+    const bucket = Math.round(Math.min(1, heat) * 8) / 8;
+    let m = mats.byHeat.get(bucket);
+    if (!m) { m = { ...mats, ...makeBoltMats(scene, heatHex(bucket, ramp)) }; mats.byHeat.set(bucket, m); }
+    return m;
+  };
   const fire = (out, spread = 0, recoil = 1) => {
     const at = { ...muzzle(), ...(out && { x: out.x, y: out.y, z: out.z }) };
-    const target = goal();
-    if (out && target) at.heading = Math.atan2(target.x - at.x, target.z - at.z);
     if (spread) at.heading += (rand() * 2 - 1) * spread * Math.PI / 180;
-    const { mesh, ring } = makeBolt(scene, at, GUN, mats);
-    spawnFlash(scene, at, GUN, mats, fx);
-    rounds.push({ mesh, ring, vx: Math.sin(at.heading) * GUN.speed, vy: 0, vz: Math.cos(at.heading) * GUN.speed, age: 0 });
+    const m = shotMats();
+    const { mesh, ring } = makeBolt(scene, at, GUN, m);
+    spawnFlash(scene, at, GUN, m, fx);
+    rounds.push({ mesh, ring, mats: m, vx: Math.sin(at.heading) * GUN.speed, vy: 0, vz: Math.cos(at.heading) * GUN.speed, age: 0 });
     onFire({ heat, recoil });
   };
   const ventNow = () => {
@@ -182,7 +207,7 @@ export function createJeepGun(scene, jeep,
       }
       for (let i = rounds.length - 1; i >= 0; i--) {
         const r = rounds[i];
-        if (r.struck) spawnBurst(scene, r.mesh.position, GUN, mats, fx, r.struck);
+        if (r.struck) spawnBurst(scene, r.mesh.position, GUN, r.mats ?? mats, fx, r.struck);
         if (r.struck || r.age > GUN.life) rounds.splice(i, 1)[0].mesh.dispose();
         r.struck?.hit();
       }
@@ -215,6 +240,8 @@ export function createJeepGun(scene, jeep,
       rounds.splice(0).forEach(r => r.mesh.dispose());
       fx.splice(0).forEach(f => f.mesh.dispose());
       mats.shell.dispose(); mats.trail.dispose(); mats.puff.dispose();
+      for (const m of mats.byHeat.values()) { m.shell.dispose(); m.trail.dispose(); }
+      mats.byHeat.clear();
     },
   };
   return api;

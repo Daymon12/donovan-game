@@ -131,8 +131,18 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
 function makeSiteCamera(scene, s, options) {
   let follow = null, lx = s.player.position.x, lz = s.player.position.z, shoulder = 1, wantShoulder = 1;
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
-  const top = () => (!follow || s.aboard ? 0 : s.topDown?.() ? 1 : Math.max(0, Math.min(1, (0.22 - follow.inness) / 0.22)));
-  const tps = () => (!follow || s.aboard || top() > 0 ? 0 : Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360)));
+  const top = () => {
+    if (!follow || s.aboard) return 0;
+    if (s.topDown?.() || s.zoomMode === 0) return 1;
+    if (s.zoomMode != null) return 0;
+    return Math.max(0, Math.min(1, (0.22 - follow.inness) / 0.22));
+  };
+  const tps = () => {
+    if (!follow || s.aboard || top() > 0) return 0;
+    if (s.zoomMode === 2) return 1;
+    if (s.zoomMode === 1) return 0;
+    return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
+  };
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
@@ -146,6 +156,7 @@ function makeSiteCamera(scene, s, options) {
     const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry), t = tps(), tp = top();
     if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
     shoulder += (wantShoulder - shoulder) * 0.08;
+    if (s.force?.active) return { alpha: follow.camera.alpha, rate: 0, cap: 0 }; // (steady camera yaw while moving a Force-held item)
     if (tp > 0.1) return { alpha: -Math.PI / 2, rate: 0.004, cap: 0.005 }; // (top-down build view: horizontal & square)
     if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
@@ -156,7 +167,7 @@ function makeSiteCamera(scene, s, options) {
   };
   const ahead = () => {
     const t = tps(), ry = s.player.rotation.y;
-    if (!t) return { x: 0, z: 0 };
+    if (!t || s.force?.active) return { x: 0, z: 0 };
     const a = follow.camera.alpha, side = shoulder * 32 * t;
     return { x: Math.sin(ry) * 45 * t - Math.sin(a) * side, z: Math.cos(ry) * 45 * t + Math.cos(a) * side };
   };
@@ -266,6 +277,7 @@ export function updateSite(s, follow, dtMs) {
   }
   follow.update(dtMs);
   s.player.explorer?.update(dtMs);
+  s.hands?.syncCrosshair?.();
   s.inspection.update();
   s.departure?.update(dtMs);
 }

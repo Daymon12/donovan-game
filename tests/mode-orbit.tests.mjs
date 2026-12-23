@@ -62,10 +62,10 @@ const cases = {
     assert.deepEqual(went, ['farm']);
     assert.ok(Math.hypot(s.site.player.position.x - before.x, s.site.player.position.z - before.z) < 40, 'he stands before it');
   },
-  async 'the controls and update doors at the back of the left room: a tap, he walks over, it opens, and only that one is visited (S326, S386)'() {
+  async 'the update door at the back of the left room: a tap, he walks over, it opens, and only that one is visited (S326)'() {
     const went = [], { s, scene, frames } = await ready({ visit: level => went.push(level), travel: { down: id => went.push(id) } });
-    assert.deepEqual(s.doors.map(d => d.node.level).sort(), ['controls', 'farm', 'update'], 'a way to each from the big ship');
-    for (const level of ['controls', 'update']) {
+    assert.deepEqual(s.doors.map(d => d.node.level).sort(), ['farm', 'update'], 'only farm and update doors (controls moved to pause menu)');
+    for (const level of ['update']) {
       const { node, spot: before } = s.doors.find(d => d.node.level === level), at = s.toMetres(node.position);
       assert.ok(node.isEnabled() && at.z > 4.5 && at.x > -12 && at.x < 5, `${level}: at the back (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
       assert.equal(node.rotation.y, 0, 'facing the camera, which looks from the front');

@@ -104,12 +104,13 @@ function drawLeftWheel(ui, showSlots = true) {
     svg('path', { d: 'M0 -52 L-8 -40 H8 Z M0 52 L-8 40 H8 Z M-52 0 L-40 -8 V8 Z M52 0 L40 -8 V8 Z', class: 'icon-fill' }));
   const knob = svg('g', { class: 'wheel-knob' }, svg('circle', { r: LEFT_SHAPE.main, class: 'wheel-glass' }), arrows);
   const zoomRail = svg('rect', { x: -7, y: -96, width: 14, height: 104, rx: 7, class: 'wheel-zoom-rail' });
+  const zoomTicks = [0, -44, -88].map(y => svg('circle', { cx: 0, cy: y, r: 3, class: 'wheel-zoom-tick' }));
   const zoomFill = svg('rect', { x: -4, y: -44, width: 8, height: 48, rx: 4, class: 'wheel-zoom-fill' });
   const zoomFace = svg('g', { class: 'wheel-face', transform: 'scale(0.55)' }, toolIcon('zoom'));
   const zoomKnob = svg('g', { class: 'wheel-zoom-knob' },
     svg('circle', { r: LEFT_SHAPE.zoom.r + 4, class: 'wheel-base' }),
     svg('circle', { r: LEFT_SHAPE.zoom.r, class: 'wheel-glass' }), zoomFace);
-  const zoom = g('wheel-zoom', spot(LEFT_SHAPE.zoom.angle, LEFT_SHAPE.zoom.far), zoomRail, zoomFill, zoomKnob);
+  const zoom = g('wheel-zoom', spot(LEFT_SHAPE.zoom.angle, LEFT_SHAPE.zoom.far), zoomRail, zoomFill, ...zoomTicks, zoomKnob);
   const strafeFace = g('wheel-face', spot(90, (LEFT_SHAPE.ring[0] + LEFT_SHAPE.ring[1]) / 2),
     svg('g', { transform: 'scale(0.82)' }, toolIcon('strafe')));
   const strafeKnob = svg('g', { class: 'wheel-strafe-knob' },
@@ -185,6 +186,7 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
     zoom(finger) {
       zoom.up?.();
       if (!finger.moved) zoom.tap?.();
+      renderZoom();
     },
     three: f => f.long || swap('three'),
     four: f => f.long || swap('four'),

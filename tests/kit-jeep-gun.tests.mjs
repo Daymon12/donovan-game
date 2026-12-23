@@ -45,7 +45,7 @@ run({
     assert.equal(fired, 1);
     const { x, y } = gun.rounds[0].mesh.position;
     assert.ok(Math.abs(x - 5) < 1 && y === 33, 'from the muzzle');
-    assert.ok(gun.rounds[0].vx < 0, 'offset wrist muzzle converges onto the aimed target instead of firing parallel');
+    assert.ok(Math.abs(gun.rounds[0].vx) < 1e-6 && gun.rounds[0].vz > 0, 'fires straight ahead from the muzzle along the aimed heading');
     gun.dispose(); jeep.dispose();
   },
   'with nobody on it, it never fires by itself, even with a target near (S602)': () => {
@@ -123,6 +123,8 @@ run({
     const shotsAtOverheat = fires.length;
     assert.ok(fires.at(-1).heat >= 0.75, 'ramped up into hot zone before overheating');
     assert.ok(gun.rounds.at(-1).vx > 0, 'high heat introduces angular spread');
+    assert.ok(gun.rounds.at(-1).mats.shell.emissiveColor.hex.startsWith('#ff'),
+      'hot rounds shift color from cyan toward amber/red with crosshair heat');
     const ventMeshes = scene.meshes.filter(m => m.name === 'vent-puff' || m.name === 'vent-spark');
     assert.ok(ventMeshes.length > 0, 'overheat vents cooling puffs and sparks');
     step(gun, 30); // ~480ms into 1s cooldown

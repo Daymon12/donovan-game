@@ -208,21 +208,23 @@ run({
     stick.up();
     assert.deepEqual(events, ['focus:0', 'focus:none', 'empty:0', 'focus:1', 'grab:1', 'steer:R', 'focus:none', 'steer:stop', 'setDown', 'cancel']);
   },
-  'the zoom button acts like a 1:1 slider: drag up zooms in immediately, drag down zooms out immediately, release stops': () => {
+  'the zoom slider snaps between 3 fixed stops and smoothly glides the camera between them': () => {
     const { s, place, follow } = enter(), cam = follow ?? place.camera;
     steps(place, 2);
     const start = s.hands.zoom, before = cam.camera.radius;
     start.down();
-    start.move(25, -30); // (up: zooms in immediately without waiting for frames)
+    start.move(25, -40); // (up: targets close stop and eases smoothly)
     const zoomedIn = s.save.controls.zooms.foot;
-    assert.ok(zoomedIn < 900 && cam.camera.radius < before, 'dragging up zooms in immediately');
-    assert.equal(cam.camera.radius, zoomedIn, 'camera radius snaps 1:1 with zero easing lag');
-    start.move(-20, 30); // (down: zooms out immediately)
+    assert.ok(zoomedIn < before, 'dragging up sets closer target stop');
+    assert.ok(cam.camera.radius > zoomedIn, 'glides smoothly instead of jumping abruptly');
+    steps(place, 60);
+    assert.ok(cam.camera.radius < before, 'camera glides in toward close stop');
+    start.move(-20, 60); // (down: targets far/top-down stop)
     const zoomedOut = s.save.controls.zooms.foot;
-    assert.ok(zoomedOut > zoomedIn, 'dragging down zooms out immediately');
-    assert.equal(cam.camera.radius, zoomedOut, 'camera radius updates immediately on drag down');
+    assert.ok(zoomedOut > zoomedIn, 'dragging down sets farther target stop');
     start.up();
-    steps(place, 10);
+    steps(place, 60);
+    assert.ok(cam.camera.radius > zoomedIn + 50, 'camera glides out toward far stop');
     assert.equal(s.save.controls.zooms.foot, zoomedOut, 'letting go keeps zoom steady');
   },
   'backpack stick highlights the aimed ring mesh white (not overwriting pad.ring with its index)': () => {
@@ -351,5 +353,23 @@ run({
     steps(place, 20);
     s.stick.up();
     assert.ok(s.player.rotation.y > 0.2, 'normal mode turns toward stick direction');
+  },
+  'holding a capsule shuts the backpack when dragged away and reopens it when brought near': () => {
+    const { s, place, byKind, moveTo } = enter();
+    s.station.floor.loose.push({ item: 'capsule', count: 1, single: true, x: s.player.position.x + 40, z: s.player.position.z,
+      holds: { kind: 'item', item: 'log', count: 1 } });
+    s.cargo.refresh();
+    s.backpack.show();
+    assert.equal(s.backpack.open, true, 'starts open');
+    const cap = byKind('loose-item').find(n => n.loose != null);
+    assert.ok(cap, 'capsule node exists');
+    assert.equal(s.force.begin({ node: cap, kind: 'loose-item' }), true);
+    moveTo(s.player.forceTarget, s.player.position.x + 300, s.player.position.z);
+    steps(place, 30);
+    assert.equal(s.backpack.open, false, 'shuts when container is moved away');
+    moveTo(s.player.forceTarget, s.player.position.x + 30, s.player.position.z);
+    steps(place, 30);
+    assert.equal(s.backpack.open, true, 'reopens when container is brought back near');
+    s.force.cancel();
   },
 });

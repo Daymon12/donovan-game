@@ -66,11 +66,9 @@ export const TUNING = Object.freeze({
   parking: { 'station-jeep-parking': { x: 310, z: -120, turn: Math.PI }, 'station-cruiser-parking': { x: 422, z: -105, turn: 0 } },
   unparked: ['tractor', 'trailer'], // (they have no place of their own aboard: the garage capsule is it, S705)
   // The doors (door.js): where each one's foot is (metres), which way it is turned, and where it goes. Chicken planet's is on the end
-  // wall of the right lower room (S617); the controls' (S386) and the update's (S326) stand at the back of the left one, where he starts,
-  // facing the camera, which always looks from the front: its end wall is behind the hull from there.
+  // wall of the right lower room (S617); the update door (S326) stands at the back of the left one, facing the camera.
   doors: [
     { at: { x: 14.45, y: -2.8, z: 2 }, turn: Math.PI / 2, level: 'farm', color: '#3f8f3a', mark: '🐔' },
-    { at: { x: -0.8, y: -2.8, z: 4.65 }, turn: 0, level: 'controls', color: '#6b4fd8', mark: '\u{1F579}\u{FE0F}' },
     { at: { x: 1.9, y: -2.8, z: 4.65 }, turn: 0, level: 'update', color: '#2f6fe0', mark: '\u{1F504}' },
   ],
   // The bunk bed on the bridge (S617), where he changes his look: its box as the model has it, and where he stands by it (metres).

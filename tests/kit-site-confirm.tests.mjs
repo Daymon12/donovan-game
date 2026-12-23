@@ -50,8 +50,11 @@ run({
     s.actions.handle({ type: 'pinch', scale: 3 });
     steps(place, 200);
     const want = place.camera.distance, cam = () => place.camera.camera.radius;
+    place.camera.camera.alpha = -0.4;
+    const alphaBefore = place.camera.camera.alpha;
     moveTo(byKind('held')[0], -150, -350); // (open floor, away from him)
     steps(place, 400);
+    assert.equal(place.camera.camera.alpha, alphaBefore, 'camera yaw stays steady while moving a Force-held item in close zoom');
     const held = byKind('held')[0].position, apart = Math.hypot(held.x - s.player.position.x, held.z - s.player.position.z);
     assert.ok(cam() > want + 150 && cam() >= Math.min(apart * FRAME, 1900) - 30, `pulled back to show it (${Math.round(want)} -> ${Math.round(cam())})`);
     assert.equal(place.camera.distance, want, 'the zoom kept is not changed');

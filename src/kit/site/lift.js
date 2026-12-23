@@ -212,16 +212,19 @@ export function stationLifting({ game, s, scene = null }) {
   let hot = null, floater = null, packAutoOpened = false, leftPod = true; // (floater: a place's own floating thing)
   const grid = scene ? createGrid(scene, 'grid', s.root ?? null) : null;
   const hoverBackpack = at => {
-    const close = !!at && can(save.hands?.item, 'pack')
-      && Math.hypot(at.x - s.player.position.x, at.z - s.player.position.z) <= PACK_REACH;
+    const packable = can(save.hands?.item, 'pack');
+    const close = !!at && packable && Math.hypot(at.x - s.player.position.x, at.z - s.player.position.z) <= PACK_REACH;
     if (close) {
       if (hot) { lightPad(hot, 0); hot = null; }
       if (!s.backpack.open) { s.backpack.show(); packAutoOpened = true; }
       s.backpack.focus(freeRingNear(at));
       return true;
     }
-    if (packAutoOpened) { s.backpack.focus(null); s.backpack.hide(); packAutoOpened = false; }
-    else if (s.backpack.open && can(save.hands?.item, 'pack')) s.backpack.focus(null);
+    if (packAutoOpened || (!!at && packable && s.backpack.open)) {
+      s.backpack.focus(null);
+      s.backpack.hide();
+      packAutoOpened = false;
+    } else if (s.backpack.open && packable) s.backpack.focus(null);
     return false;
   };
   const hover = (at, dtMs) => {

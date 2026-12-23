@@ -66,12 +66,20 @@ run({
     assert.deepEqual(replaced, ['/game/'], 'the address is put back so a reload does not reset again');
     game.engine.stop();
   },
-  'the controls door opens the control areas over the game; what is moved there is saved; Back closes it (S386)': () => {
+  'the pause menu Controller option opens the control areas from anywhere; what is moved there is saved; Back closes it (S386)': () => {
     const storage = fakeStorage(), page = Object.assign(Object.create(win), { location: { search: '' } });
     const game = start(page, doc, { storage }), ui = doc.getElementById('ui');
     ui.getBoundingClientRect = () => ({ left: 0, top: 0, width: 1000, height: 500 });
     const sheet = () => ui.children.find(c => c.className === 'areas');
-    game.game.visit('controls');
+    const topHud = ui.children.findLast(c => c.className === 'top-hud');
+    const modal = ui.children.findLast(c => c.className === 'pause-modal');
+    assert.ok(topHud && modal, 'top-right HUD and pause modal are mounted on stage.ui');
+    const pauseBtn = topHud.children.find(c => c.className === 'pause-btn');
+    const ctrlBtn = modal.children.find(c => c.className === 'pause-menu').children[0];
+    fire(pauseBtn, 'click');
+    assert.equal(modal.getAttribute('open'), '', 'pause button opens modal');
+    fire(ctrlBtn, 'click');
+    assert.equal(modal.getAttribute('open'), null, 'choosing Controller closes pause modal');
     assert.ok(sheet(), 'the control areas are open');
     game.game.visit('controls');
     assert.equal(ui.children.filter(c => c.className === 'areas').length, 1, 'only once');
@@ -83,6 +91,12 @@ run({
     fire(win, 'keydown', { key: 'Escape' });
     assert.ok(!sheet(), 'Back closes it');
     assert.equal(game.places.current, 'orbit', 'and the game is where it was');
+    game.places.go('farm');
+    fire(pauseBtn, 'click');
+    fire(ctrlBtn, 'click');
+    assert.ok(sheet(), 'Controller overlay also opens from Chicken Planet');
+    fire(win, 'keydown', { key: 'Escape' });
+    assert.ok(!sheet());
     game.engine.stop();
   },
   'the splash screen stays up while the first place loads, then fades out and removes itself as soon as it is ready': () => {

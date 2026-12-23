@@ -14,8 +14,9 @@ import { loadMaps } from './core/maps.js';
 import { routeSpace } from './shell/travel.js';
 import { exportScene } from './core/export.js';
 import { buildShelf, shelfSpot } from './kit/shelf.js';
-import { areaOf, setArea, opacityOf, stepOpacity } from './kit/controls/areas.js';
+import { areaOf, setArea, opacityOf, stepOpacity, zoomStopsOf, setZoomStop, resetZoomStops } from './kit/controls/areas.js';
 import { openAreaEditor } from './kit/controls/area-editor.js';
+import { createPauseHud } from './kit/controls/pause-hud.js';
 
 const SPLASH_FADE_MS = 650, SPLASH_MAX_MS = 8000;
 
@@ -65,7 +66,11 @@ export function start(win = window, doc = document, { storage } = {}) {
     areas ??= openAreaEditor({ ui: stage.ui, get: name => areaOf(save, name), onClose: () => { areas = null; },
       preview: (name, box) => setArea(save, name, box),
       set: (name, box) => { setArea(save, name, box); game.keep(); },
-      see: { get: name => opacityOf(save, name), step: name => { stepOpacity(save, name); game.keep(); } } }); // (S480, S481)
+      see: { get: name => opacityOf(save, name), step: name => { stepOpacity(save, name); game.keep(); } },
+      zooms: { get: () => zoomStopsOf(save), active: () => game.zoomStop?.() ?? 1,
+        set: (i, v) => { setZoomStop(save, i, v); game.keep(); game.previewZoom?.(v, i); },
+        select: i => game.previewZoom?.(zoomStopsOf(save)[i], i),
+        reset: () => { const s = resetZoomStops(save), i = game.zoomStop?.() ?? 1; game.keep(); game.previewZoom?.(s[i], i); } } }); // (S480, S481)
   };
   const visit = level => {
     if (level === 'update') return game.keep() && win.location?.reload?.();
@@ -76,12 +81,14 @@ export function start(win = window, doc = document, { storage } = {}) {
   const game = { lists, save, sound, keep: () => write(save, storage), visit, travel };
   const places = createPlaces({ engine, stage, game });
   addAll(places);
-  stage.onBack(() => areas?.close() || travel.back() || places.back());
+  const pauseHud = createPauseHud(stage.ui, { stat: () => save.wallet?.stars ?? 0, onController: controls });
+  stage.onBack(() => areas?.close() || pauseHud.close() || travel.back() || places.back());
   win.addEventListener('resize', () => engine.resize());
   const splash = createSplash(doc);
   places.go(FIRST);
   engine.start(dt => {
     const scene = places.frame(dt);
+    pauseHud.update();
     splash(dt, places.ready);
     return scene;
   });

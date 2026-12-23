@@ -14,6 +14,22 @@ export const AREAS = Object.freeze({
 // How see-through each control is (S480, S481): one of LEVELS, solid to hidden, stepped round behind the controls door and kept in
 // the save (save.controls.see). All start solid.
 export const LEVELS = Object.freeze([1, 2 / 3, 1 / 3, 0]);
+export const ZOOM_STOPS = Object.freeze([0, 0.55, 1]); // [far/top-down, mid/normal, close/third-person]
+export function zoomStopsOf(save) {
+  const s = save?.controls?.zoomStops;
+  return Array.isArray(s) && s.length === 3 && s.every(v => Number.isFinite(v) && v >= 0 && v <= 1) ? [...s] : [...ZOOM_STOPS];
+}
+export function setZoomStop(save, i, value) {
+  const stops = zoomStopsOf(save);
+  stops[i] = Math.round(Math.max(0, Math.min(1, value)) * 100) / 100;
+  save.controls = { ...save.controls, zoomStops: stops };
+  return stops;
+}
+export function resetZoomStops(save) {
+  const { zoomStops: _z, ...controls } = save.controls ?? {};
+  save.controls = controls;
+  return [...ZOOM_STOPS];
+}
 export function opacityOf(save, name) {
   const v = save?.controls?.see?.[name];
   return LEVELS.includes(v) ? v : 1;

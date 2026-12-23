@@ -57,6 +57,7 @@ const FILES = [
   'src/kit/controls/hologram.js',
   'src/kit/controls/main-button.js',
   'src/kit/controls/pads.js',
+  'src/kit/controls/pause-hud.js',
   'src/kit/controls/place-card.js',
   'src/kit/controls/scan-hud.js',
   'src/kit/controls/scanner-stick.js',
