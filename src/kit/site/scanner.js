@@ -58,6 +58,14 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     }
     return best;
   };
+  // Build mode's snap: all he can grab within the cone the way he faces, nearest first.
+  const around = way => {
+    const at = player.position, far = node => { const p = node.getAbsolutePosition?.() ?? node.position; return [p.x - at.x, p.z - at.z]; };
+    return things().map(node => { const [x, z] = far(node); return { node, x, z, d: Math.hypot(x, z) }; })
+      .filter(({ node, x, z, d }) => d >= 1 && d <= SCAN.snapRange && (x * way.x + z * way.z) / d >= SCAN.snapCone &&
+        node.isEnabled?.() !== false && !node.isDisposed?.() && visible(node))
+      .sort((a, b) => a.d - b.d).map(({ node }) => node);
+  };
   // The kind a node counts as for the scanner (core/known.js): a cargo slot or trailer box by what it holds.
   const boxOf = node => (node.kind === 'slot' ? s.save.ship.slots[node.slot]
     : node.kind === 'trailer-box' ? trailerOf(s.save, s.station)?.slots[node.boxIndex] : null);
@@ -70,7 +78,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     (player.isEnabled() || driving()) && !s.chop?.working; // (from the seat too, S427)
   const stick = createScannerStick({
     player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
-    struck, instant: () => !!s.building?.(),
+    struck, around, instant: () => !!s.building?.(),
     // Where the held thing stands on the floor, in the same canvas pixels the fingers use, so the grip starts on it.
     anchor: () => {
       const node = player.forceTarget, camera = scene.activeCamera, engine = scene.getEngine?.();

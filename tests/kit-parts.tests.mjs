@@ -171,6 +171,18 @@ run({
     assert.equal(w.jetting, false, 'never while he cannot fly, even when he is moving');
     person.dispose();
   },
+  'carrying with the Force he hovers low and fast, never cutting out, and lands when it stops': () => {
+    const person = makePerson(scene), w = createWalker(person);
+    w.hover(true);
+    for (let i = 0; i < 1000; i++) { w.goTo({ x: person.position.x + 200, z: 0 }); w.update(16); }
+    assert.ok(w.jetting && !w.spent && person.position.y > 20 && person.position.y <= 46, `still lit, low: ${person.position.y}`);
+    assert.ok(Math.abs(w.surge - 1.5) < 1e-6, 'two and a half times the walk');
+    w.hover(false);
+    w.stop();
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.ok(!w.jetting && person.position.y === 0 && w.surge === 0, 'down');
+    person.dispose();
+  },
   'the jetpack from a standstill: a press and hold that is again (click then click and hold) lights it; a plain one only walks (S123)': () => {
     const person = makePerson(scene), w = createWalker(person);
     const under = { node: null, point: { x: 300, z: 0 } };

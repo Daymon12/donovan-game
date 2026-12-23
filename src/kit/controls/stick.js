@@ -104,13 +104,30 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
 
 // The walking stick while the Force holds something: the push moves the floating thing, and he walks the same way after it. He stops
 // where the floor does (his own blockers); the thing goes on. share: the thing's pace against the Force's push, to match his walk.
-export function createCarryStick(walk, { force, view, ready = () => true, tuning = TUNING, share = 0.73 }) {
+export function createCarryStick(walk, { force, view, ready = () => true, walker = null, choosing = () => null,
+  tuning = TUNING, share = 0.73 }) {
   let origin = null, push = null;
+  // While the scanner's button is held, the stick only picks what it points at: true when it did.
+  const picking = () => {
+    const chooser = choosing();
+    if (!chooser || !origin) return false;
+    walk.move(origin.x, origin.y); // (he stands)
+    walker?.hover?.(false);
+    const d = push ? Math.hypot(...push) : 0;
+    if (stageOf(d, tuning) === 'none') chooser.choose(null);
+    else {
+      const [sx, sy] = push, { forward, right } = view();
+      chooser.choose({ x: (right.x * sx - forward.x * sy) / d, z: (right.z * sx - forward.z * sy) / d });
+    }
+    return true;
+  };
   const carry = () => {
-    if (!push || !force.active || !ready()) return;
-    const [sx, sy] = push, d = Math.hypot(sx, sy), stage = stageOf(d, tuning);
+    const on = !!push && force.active && ready(), d = on ? Math.hypot(...push) : 0, stage = on ? stageOf(d, tuning) : 'none';
+    walker?.hover?.(stage !== 'none'); // (his jetpack is on while the stick moves the thing, and off when it does not)
+    if (!on) return;
     if (stage === 'none') return void force.steer(null);
-    const { forward, right } = view(), k = share * (stage === 'walk' ? paceOf(d, tuning) : 1) / d;
+    const [sx, sy] = push, { forward, right } = view();
+    const k = share * (1 + (walker?.surge ?? 0)) * (stage === 'walk' ? paceOf(d, tuning) : 1) / d;
     force.steer({ x: (right.x * sx - forward.x * sy) * k, z: (right.z * sx - forward.z * sy) * k });
   };
   return {
@@ -121,17 +138,23 @@ export function createCarryStick(walk, { force, view, ready = () => true, tuning
     },
     move(x, y) {
       if (origin) push = [x - origin.x, y - origin.y];
+      if (picking()) {
+        const k = Math.min(1, tuning.radius / (Math.hypot(...push) || 1));
+        return { x: push[0] * k, y: push[1] * k };
+      }
       const knob = walk.move(x, y);
       carry();
       return knob;
     },
     update() {
+      if (picking()) return;
       walk.update();
       carry();
     },
     up() {
       if (origin && force.active) force.steer(null);
       origin = push = null;
+      walker?.hover?.(false);
       walk.up();
     },
     get active() {

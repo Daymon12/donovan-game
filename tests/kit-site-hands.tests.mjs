@@ -167,7 +167,7 @@ run({
     assert.equal(s.hands.icon('main'), 'scanner', 'holding, out of build mode too');
     assert.ok(s.hands.mainStick() === s.scannerStick, 'a press sets it down');
   },
-  'in build mode he can still strafe: he goes sideways and the laser stays the way it pointed, with no gun raised': () => {
+  'in build mode he can still strafe: he goes sideways, with no laser or gun raised': () => {
     const { s, place } = enter();
     steps(place, 2);
     s.hands.zoom.select(0);
@@ -175,25 +175,35 @@ run({
     assert.ok(s.hands.strafe.shown(), 'the strafe slider is there');
     s.hands.strafe.down();
     steps(place, 2);
-    assert.ok(s.player.strafeMode && s.player.pointing && !s.player.steering && !s.player.gunAiming);
+    assert.ok(s.player.strafeMode && !s.player.pointing && !s.player.gunAiming);
     s.hands.strafe.up();
     s.hands.press('one');
     steps(place, 2);
     assert.ok(!s.hands.strafe.shown(), 'the fence’s own choices are there instead');
     assert.equal(s.hands.icon('undo'), 'undo', 'undo stays');
   },
-  'in build mode with the scanner the laser is always on, and turns with him': () => {
-    const { s, place } = enter();
+  'in build mode the laser shows only while the main button is pressed, turning with him, and a moment after a miss': () => {
+    const { s, place, scene } = enter();
+    scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
     steps(place, 2);
     s.hands.zoom.select(0);
     steps(place, 3);
-    assert.ok(s.player.pointing && s.player.scanPoint && s.player.steering, 'on, with nothing pressed');
-    s.player.rotation.y = Math.PI / 2;
+    assert.ok(!s.player.pointing && !s.player.scanPoint, 'nothing pressed: no laser');
+    s.player.position.set(0, 0, 0);
+    s.player.rotation.y = Math.PI; // (toward open floor)
+    s.scannerStick.down(0, 0);
     steps(place, 2);
-    assert.ok(s.player.scanPoint.x > s.player.position.x + 50, 'the way he faces');
-    s.hands.zoom.select(1);
-    steps(place, 3);
-    assert.ok(!s.player.pointing && !s.player.scanPoint, 'off outside build mode');
+    assert.ok(s.player.pointing && s.player.scanPoint && s.player.steering && !s.force.active, 'on while pressed, nothing lifted yet');
+    const walked = [];
+    s.walker.goTo = p => walked.push(p);
+    s.stick.down(0, 0);
+    s.stick.move(40, 0);
+    steps(place, 2);
+    assert.equal(walked.length, 0, 'the stick picks, it does not walk him');
+    s.stick.up();
+    s.scannerStick.up();
+    steps(place, 60);
+    assert.ok(s.force.active || (!s.player.pointing && !s.player.scanPoint), 'let go: it takes what it was on, or the laser goes');
   },
   'while the Force holds a thing the left stick moves it and he follows; stopped, it goes on without him': () => {
     const { s, place, scene } = enter();

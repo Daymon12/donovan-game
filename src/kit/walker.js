@@ -16,11 +16,12 @@ import { aiming, createPush, sideways, turnToward } from './gait.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
-  climbSpeed: 0.1, climbFast: 1.6, hopMs: 450 });
+  climbSpeed: 0.1, climbFast: 1.6, hopMs: 450,
+  carrySpeed: 2.5, carryRampMs: 300, carryHeight: 45 }); // (carrying with the Force: he hovers along, with no cut-off)
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
   let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)
-  let afterClimb = null;
+  let afterClimb = null, hovering = false;
   let goal = null, pace = 1, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
@@ -34,12 +35,12 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   // goes out they keep most of it (momentum); back on the ground it falls away quickly.
   const build = dtMs => {
     const air = node.position.y > floor(), down = air ? dtMs / num('jetCoastMs') : dtMs / num('jetDropMs');
-    boost = jet ? Math.min(1, boost + dtMs / num('jetRampMs')) : Math.max(0, boost - down);
+    boost = jet ? Math.min(1, boost + dtMs / num(hovering ? 'carryRampMs' : 'jetRampMs')) : Math.max(0, boost - down);
   };
   // The cut-off: at jetHeight above the take-off spot it starts to sputter, and when that is over the flame is out.
   const burn = () => {
     const y = node.position.y;
-    if (jet && y - from >= tuning.jetHeight) {
+    if (jet && !hovering && y - from >= tuning.jetHeight) {
       jet = false;
       spent = true;
       sputter = num('sputterMs');
@@ -142,8 +143,20 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     jetpack(on) {
       if (climbing) return;
       held = on;
+      if (hovering) return;
       if (on && !jet && node.position.y <= floor()) from = node.position.y;
       light(on && !spent);
+    },
+    // Carrying with the Force: on, he hovers low and goes faster (surge: how much faster than walking, so what he carries can
+    // keep pace); off, the jetpack goes out unless its button is held.
+    hover(on) {
+      if (on === hovering || (on && climbing)) return;
+      hovering = on;
+      if (on) [spent, sputter] = [false, 0];
+      light(on || (held && !spent));
+    },
+    get surge() {
+      return hovering ? boost * (num('carrySpeed') - 1) : 0;
     },
     update(dtMs) {
       const { x, z } = node.position;
@@ -164,8 +177,9 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const lit = sputter > 0 ? spit(dtMs) : false;
     if (jet) {
       fallV = 0;
-      const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity;
-      p.y = Math.max(floor(), Math.min(from + tuning.jetHeight, p.y + tuning.jetLift * dtMs, overhead - HEIGHT));
+      const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity, rise = tuning.jetLift * dtMs;
+      const up = hovering ? Math.max(p.y - rise, Math.min(floor() + num('carryHeight'), p.y + rise)) : Math.min(from + tuning.jetHeight, p.y + rise);
+      p.y = Math.max(floor(), Math.min(up, overhead - HEIGHT));
     } else {
       // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
       fallV = Math.min(num('fallMax'), fallV + num('gravity') * dtMs * (lit ? 1 - num('sputterThrust') : 1));
@@ -180,7 +194,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
     node.heading = Math.atan2(dx, dz); // (the way he goes, even when the laser turns him to face another)
     const aside = push && aiming(node) && !jet ? sideways(node.heading - node.rotation.y) : 1, mid = !!goal.via.length;
-    const speed = tuning.speed * aside * Math.max(pace, boost && 1 + boost * (num('jetSpeed') - 1)), full = speed * dtMs;
+    const fly = hovering ? pace * (1 + walker.surge) : Math.max(pace, boost && 1 + boost * (num('jetSpeed') - 1));
+    const speed = tuning.speed * aside * fly, full = speed * dtMs;
     if (!push) node.rotation.y = node.heading;
     else if (!aiming(node) || node.steering) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
     if (d <= Math.max(full, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);

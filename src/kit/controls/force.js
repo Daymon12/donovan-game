@@ -166,10 +166,15 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     rotate(way = 1) {
       if (!state || !canRotate()) return;
       for (let i = way < 0 ? 3 : 1; i > 0; i--) rules.rotate();
+      state.turned = true;
     },
     // The check (S477): sets it down where it floats, true when it went down (else it shakes and floats on).
     setDown() {
       return !!state && put(state.at, null);
+    },
+    // Still as it was lifted: neither moved nor turned.
+    get untouched() {
+      return !!state && !state.moved && !state.turned;
     },
     get canRotate() {
       return !!state && canRotate();

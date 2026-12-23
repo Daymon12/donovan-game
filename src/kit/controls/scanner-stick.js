@@ -8,7 +8,9 @@ import { RIGHT } from './stick.js';
 import { RULES } from '../../core/rules.js';
 
 // edge: board pixels from the screen's edge where a held finger starts pushing the held thing on that way, like a thumbstick.
-export const SCAN = Object.freeze({ range: 650, lockMs: 0, cone: 0.985, tapCone: 0.9, edge: 80 }); // (instant lock, no dwell timer)
+export const SCAN = Object.freeze({ range: 650, lockMs: 0, cone: 0.985, tapCone: 0.9, edge: 80, // (instant lock, no dwell timer)
+  snapRange: 2000, snapCone: 0.7, flashMs: 450, // (build mode: how far and how wide a press snaps, how long a miss shows)
+  samePush: 0.82 }); // (two pushes within about 35° of each other are the same way)
 
 // The push a finger at (x, y) gives at the edges of a w x h screen: each way 0 away from the edge up to 1 at it, or null.
 export function edgePush(x, y, { w, h }, edge = SCAN.edge) {
@@ -44,11 +46,14 @@ export function enters(from, way, { min, max }, pad = 6) {
 }
 
 export function createScannerStick({ player, force, forceStick, view, ready, target, point, struck = way => target(way),
+  around = way => [struck(way)].filter(Boolean),
   anchor, screen = () => null, inspect = () => {}, onSelect = null, source = node => ({ node, kind: node.kind }), tuning = SCAN,
   now = () => performance.now(), instant = () => false, known = () => true, learn = () => {}, scanTime = () => RULES.scanMs.any }) {
   let origin = null, cursor = null, mode = null, candidate = null, elapsed = 0, attempted = false;
   const scanned = new WeakMap(); // (how far each thing's scan has got: looking away keeps it)
   let direction = null, since = 0, slid = 0, alone = false, heldAtPress = false; // (alone: scanning on after a tap, with no finger)
+  let list = [], locked = null, flash = 0; // (build mode: what a press may snap to, nearest first, and what it took)
+  let cand = null, last = null, flick = null; // (while held: what the laser is on, the stick's push now and the last one)
   // The finger takes the floating thing from afar, where it stands now, so it never jumps.
   const grip = (x, y) => {
     const a = anchor();
@@ -58,7 +63,7 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
   const clear = () => {
     player.scanPoint = null; player.scanTarget = null; player.scanProgress = 0; player.scanning = false;
     if (!force.active) player.pointing = false;
-    candidate = null; elapsed = 0; attempted = false; alone = false;
+    candidate = null; elapsed = 0; attempted = false; alone = false; flash = 0;
   };
   // A tap: gives true when it goes on scanning by itself.
   const glance = () => {
@@ -72,14 +77,48 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
     return false;
   };
   const facing = () => ({ x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) });
-  // Where a press snaps at once (build mode): what he points at is taken, no dwell and no scan first.
-  const snap = () => {
-    const seen = struck(direction);
+  // Build mode: the laser rests on a thing (or on nothing) while the button is held; letting go takes it.
+  const show = node => {
+    cand = node ?? null;
+    if (node) {
+      const p = node.getAbsolutePosition?.() ?? node.position;
+      player.rotation.y = Math.atan2(p.x - player.position.x, p.z - player.position.z);
+    }
+    direction = facing();
+    player.pointing = true; player.scanTarget = cand; player.scanPoint = point(direction, cand);
+  };
+  const aimAt = () => { clear(); mode = 'choose'; flick = last = null; direction = facing(); list = around(direction); show(list[0]); };
+  const take = node => {
     mode = 'snap';
-    if (!seen) return clear();
-    if (onSelect?.(seen)) return;
-    inspect(seen);
-    if (force.begin(source(seen))) clear();
+    if (!node) { // (nothing there: the laser shows a moment more)
+      player.pointing = true; player.scanPoint = point(direction, null); flash = tuning.flashMs;
+      return;
+    }
+    locked = node;
+    if (onSelect?.(node)) return clear();
+    inspect(node);
+    force.begin(source(node));
+    clear();
+  };
+  // The thumbstick while the button is held: a new push picks the nearest thing that way, the same way again the next one farther.
+  const choose = way => {
+    if (!way) { last = null; return; }
+    const alike = other => !!other && way.x * other.x + way.z * other.z > tuning.samePush;
+    if (alike(last)) return;
+    if (mode === 'force') { if (!force.cancel()) return; aimAt(); }
+    last = way;
+    const found = around(way), at = found.indexOf(cand), node = found[alike(flick) && at >= 0 ? (at + 1) % found.length : 0];
+    flick = way;
+    if (node) show(node);
+  };
+  // A tap on a thing not yet moved: it goes back and the next one that way is taken. False when there is no other.
+  const next = () => {
+    const held = player.forceSource ?? locked;
+    if (!list.includes(held)) list = around(direction = facing());
+    const node = list[(list.indexOf(held) + 1) % list.length];
+    if (!node || node === held) return false;
+    if (force.cancel()) { direction = facing(); take(node); }
+    return true;
   };
   return {
     ready: () => force.active || ready(),
@@ -91,13 +130,14 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
     down(x, y) {
       origin = cursor = { x, y }; since = now(); slid = 0; heldAtPress = force.active; mode = force.active ? 'force' : 'scan';
       if (mode === 'force') return grip(x, y);
-      if (instant()) { clear(); direction = facing(); return snap(); }
+      if (instant()) return aimAt();
       clear(); direction = { x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) };
       player.pointing = true; player.scanPoint = point(direction, null);
     },
     move(x, y) {
       if (!origin) return { x: 0, y: 0 };
       cursor = { x, y };
+      if (mode === 'choose') return { x: 0, y: 0 };
       if (mode === 'force') {
         slid = Math.max(slid, Math.hypot(x - origin.x, y - origin.y));
         force.reachMove(x, y);
@@ -113,6 +153,11 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       return { x: sx * k, y: sy * k };
     },
     update(dtMs = 16) {
+      if (flash && !origin) { if ((flash -= dtMs) <= 0) clear(); return undefined; }
+      if (mode === 'choose') {
+        if (!ready() || force.active) { clear(); origin = cursor = mode = null; return undefined; }
+        return show(cand);
+      }
       if (mode === 'force') return slid >= RIGHT.slop ? this.edge() : undefined; // (only a finger that moved pushes at the edge)
       if (!origin || mode !== 'scan') return;
       if (!ready() || force.active) { this.up(); return; }
@@ -155,15 +200,20 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
     },
     up() {
       const still = slid < RIGHT.slop, held = mode === 'force' && heldAtPress;
+      if (mode === 'choose') take(cand);
       if (mode === 'scan' && still && now() - since <= RIGHT.tap && ready() && !alone && glance()) return;
       if (mode === 'force') {
         force.steer(null); // (a tap while it is held sets it down, or puts it back where it cannot go; a lock let go leaves it floating)
         if (!still) force.drop();
-        else if (held && !force.setDown()) force.cancel();
+        else if (held && !(instant() && force.untouched && next()) && !force.setDown()) force.cancel();
       }
+      if (flash) { origin = cursor = mode = null; return; } // (a miss: the laser shows a moment more)
       clear(); origin = cursor = mode = null;
     },
     tap() { if (force.active) forceStick.tap(); },
     get active() { return !!origin; },
+    // Held in build mode: the thumbstick picks (on a thing already held, only while it is as it was lifted).
+    get choosing() { return mode === 'choose' || (mode === 'force' && heldAtPress && instant() && !!force.untouched); },
+    choose,
   };
 }

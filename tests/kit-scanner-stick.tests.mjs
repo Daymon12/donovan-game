@@ -59,6 +59,40 @@ run({
     tap();
     assert.deepEqual(done, ['down', 'back']);
   },
+  'build mode: a tap on a thing not yet moved puts it back and snaps to the next nearest, round again; moved, a tap sets it down': () => {
+    const w = setup(), a = { kind: 'crate', position: { x: 0, z: 50 } }, b = { kind: 'crate', position: { x: 10, z: 90 } }, log = [];
+    let untouched = true;
+    Object.assign(w.force, { begin(src) { log.push(src.node === a ? 'a' : 'b'); this.active = true; w.player.forceSource = src.node; return true; },
+      cancel() { this.active = false; w.player.forceSource = null; return true; }, setDown() { log.push('down'); this.active = false; return true; } });
+    Object.defineProperty(w.force, 'untouched', { get: () => untouched });
+    const stick = createScannerStick({ player: w.player, force: w.force, forceStick: { tap() {} }, ready: () => true, instant: () => true,
+      view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => ({ x: 0, y: 0 }), around: () => [a, b],
+      target: () => null, point: (dir, node) => node?.position ?? dir });
+    const tap = () => { stick.down(0, 0); stick.up(); };
+    tap(); tap(); tap();
+    untouched = false;
+    tap();
+    assert.deepEqual(log, ['a', 'b', 'a', 'down']);
+  },
+  'build mode: held, the laser rests on the nearest; a push picks the nearest that way, again the next; letting go takes it': () => {
+    const w = setup(), [a, b, c] = [[0, 50], [0, 90], [80, 0]].map(([x, z]) => ({ kind: 'crate', position: { x, z } })), taken = [];
+    w.force.begin = src => (taken.push(src.node), w.force.active = true);
+    const stick = createScannerStick({ player: w.player, force: w.force, forceStick: { tap() {} }, ready: () => true, instant: () => true,
+      view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => null, target: () => null,
+      around: way => (way.x > 0.7 ? [c] : [a, b]), point: (dir, node) => node?.position ?? dir });
+    stick.down(0, 0);
+    assert.ok(stick.choosing && w.player.scanTarget === a && !w.force.active, 'on the nearest, not lifted');
+    stick.choose({ x: 1, z: 0 });
+    assert.equal(w.player.scanTarget, c);
+    stick.choose(null); stick.choose({ x: 0, z: 1 });
+    assert.equal(w.player.scanTarget, a);
+    stick.choose({ x: 0, z: 1 });
+    assert.equal(w.player.scanTarget, a, 'one push, one step');
+    stick.choose(null); stick.choose({ x: 0, z: 1 });
+    assert.equal(w.player.scanTarget, b);
+    stick.up();
+    assert.deepEqual(taken, [b]);
+  },
   'a tap looks at what is in front of him and lifts nothing: a known thing’s panel opens, an unknown one is scanned by itself to the end (S710)': () => {
     const w = scanning(), crate = w.picked();
     w.stick.down(1000, 700);

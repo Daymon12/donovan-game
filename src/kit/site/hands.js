@@ -274,19 +274,9 @@ const makeCapState = (scene, s, game, save, ui) => {
   return { capSelection, scanHud, tryCapsulize, clear: () => { capSelection.splice(0).forEach(x => glowNode(x.node, false)); scanHud?.update?.(); } };
 };
 
-// In build mode with the scanner the laser is always on, the way he faces; and while it is, or a finger is on the main button, the
-// walking stick still turns him (but for strafing).
-function makeLaser(s, player, sticks) {
-  let on = false, seen = null, way = null, frames = 0;
-  return lasing => {
-    if (lasing) { // (looked for again when he turns, and every few frames: it searches the whole place)
-      if (!on || way !== player.rotation.y || ++frames % 6 === 0) [seen, way] = [s.scannerStick?.aim?.() ?? null, player.rotation.y];
-      const { node = null, point = null } = seen ?? {};
-      Object.assign(player, { pointing: true, scanPoint: point, scanTarget: node });
-    } else if (on && !s.scannerStick?.active) Object.assign(player, { pointing: !!s.force?.active, scanPoint: null, scanTarget: null });
-    on = lasing;
-    player.steering = (lasing || [...sticks, s.scannerStick].some(x => x?.active)) && !player.strafeMode;
-  };
+// While a finger is on the scanner or the main button, the walking stick still turns him (but for strafing).
+function steer(s, player, sticks) {
+  player.steering = [...sticks, s.scannerStick].some(x => x?.active) && !player.strafeMode;
 }
 
 function makeGunPair(scene, s, game, player, crosshair) {
@@ -372,7 +362,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   };
   const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); }, swap = slot => pick('main', equippedOf(save, slot));
   const { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick } = makeSticks(scene, s, game, save, player, tools, { pick, onFoot });
-  const laser = makeLaser(s, player, [blasterStick, gunStick, brushStick]), origTap = backpackStick.up;
+  const turning = [blasterStick, gunStick, brushStick], origTap = backpackStick.up;
   backpackStick.up = () => { origTap(); packFromTool = !!s.backpack?.open; };
   const area = name => () => areaOf(save, name);
   // The small button: the jetpack on foot; driving or flying, a boost.
@@ -472,7 +462,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       player.strafeMode = (strafeMode || strafeHeld) && onFoot() && !s.force?.active && !boardDig() && activeToolOf(save) !== 'fence';
       player.gunAiming = ((player.strafeMode && !scanning()) || gun.firing || gun.overheated || capAimMs > 0) && onFoot(); // (S490)
       tools.update(dtMs);
-      laser(building() && toolOf(save) === 'scanner' && !s.force?.active && !s.scannerStick?.active);
+      steer(s, player, turning);
       trackMuzzle();
       const zoomedIn = !!follow && follow.camera.radius <= (s.camera?.closest ?? 220) + 220;
       const showXhair = onFoot() && !s.force?.active
