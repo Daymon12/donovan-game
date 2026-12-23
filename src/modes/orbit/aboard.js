@@ -6,7 +6,8 @@
 // its lowest floor (base) at the site's 0. createDecks(header, parts) gives { blockers, ladder, squares, base, start, toWorld(p), toMetres(p) }
 // and heightAt(x, z) (the lower rooms' floor there, in the site's units, for what stands on it) for the site; parts: { projector,
 // grid, underfoot(x, z) } as this place makes them (underfoot: how high the ground is there, or null); outside(x, z): is it out past the ship's floor,
-// floorOut(x, z): is there floor there, the board or the strip to it.
+// floorOut(x, z): is there floor there, the board or the strip to it. building() and player(): in build mode on the board's land,
+// keep(was, to) holds him and what the Force carries on it.
 // createAboard(decks, s) then gives { player, walker, place(), put(point), walkTo(point), steer(point), sit(), seated, floorAt(x, z, y),
 // update(dtMs) } over the site's s.
 import { HEIGHT } from '../../kit/person.js';
@@ -15,6 +16,7 @@ import { createSquares } from './squares.js';
 import { TUNING } from './tuning.js';
 
 export const K = TUNING.aboard.tall / HEIGHT; // (metres in one of the kit's units)
+const LIP = 0.2; // (how far in from the land's edges build mode holds things, in metres)
 export const FALL = -TUNING.aboard.drop / K; // (how far down he falls, off the ship, before he is put back)
 
 // The lowest of the lower rooms' floors, in metres.
@@ -25,7 +27,7 @@ export function baseOf(decks) {
 }
 
 // The floors, walls and ceilings for the walker, in its own units (base: where its 0 is, in metres).
-function buildDecks(decks, squares, base, { projector, underfoot, edge, onBoard, strip, floorOut }) {
+function buildDecks(decks, squares, base, { projector, underfoot, edge, onBoard, strip, floorOut, fenced }) {
   const blockers = createBlockers(null, { ground: FALL }), A = TUNING.aboard;
   const up = y => (y - base) / K, square = (level, x, z) => squares.at(level, x * K, z * K);
   for (const level of ['lower', 'upper']) {
@@ -54,17 +56,32 @@ function buildDecks(decks, squares, base, { projector, underfoot, edge, onBoard,
   // With the board out, the edges of it and of the strip hold him: out in front of the ship there is nowhere to step off to.
   const room = (x, z) => !!(square('lower', x, z) || square('upper', x, z));
   blockers.add({ contains: (x, z) => projector.out >= 1 && z * K < A.front && !room(x, z) && !floorOut(x, z), y0: () => -1e5, h: () => 1e5 });
+  blockers.add({ contains: (x, z) => fenced(x, z), y0: () => -1e5, h: () => 1e5 }); // (building there, he stays on it)
   return blockers;
 }
 
 // The floor out in front of the ship: the board, and the strip between the nubs back to it (x, z in the site's units).
-function boardFloor(projector, grid, edge) {
+function boardFloor(projector, grid, edge, { building = () => false, player = () => null }) {
   const A = TUNING.aboard, [n0, n1] = A.nubs, { border } = grid;
   const strip = { x: (n0 + n1) / 2 / K, z: (A.front + edge[2]) / 2 / K, w: (n1 - n0 + A.nub) / K, d: (A.front - edge[2] + 0.1) / K };
   const onBoard = (x, z) => Math.abs(x * K - edge[0]) < grid.size.across * grid.cell / 2 + border
     && z * K < edge[2] && z * K > edge[2] - grid.size.deep * grid.cell - border * 2;
   const onStrip = (x, z) => Math.abs(x - strip.x) < strip.w / 2 && Math.abs(z - strip.z) <= strip.d / 2;
-  return { onBoard, strip, floorOut: (x, z) => projector.out >= 1 && (onBoard(x, z) || onStrip(x, z)) };
+  // The land itself, inside the blue border (a little in from its edges, in metres).
+  const land = () => {
+    const half = grid.size.across * grid.cell / 2 - LIP, front = edge[2] - border - LIP;
+    return { x0: (edge[0] - half) / K, x1: (edge[0] + half) / K, z1: front / K, z0: (front - grid.size.deep * grid.cell + LIP * 2) / K };
+  };
+  const green = ({ x, z }, box = land()) => x >= box.x0 && x <= box.x1 && z >= box.z0 && z <= box.z1;
+  const held = () => projector.out >= 1 && building();
+  const within = (v, a, b) => Math.max(a, Math.min(b, v));
+  // Where `to` may be, for something that was at `was`: once on the land in build mode, it does not leave it.
+  const keep = (was, to) => {
+    const box = land();
+    return held() && green(was, box) ? { x: within(to.x, box.x0, box.x1), z: within(to.z, box.z0, box.z1) } : to;
+  };
+  const fenced = (x, z) => held() && !!player() && green(player()) && !green({ x, z });
+  return { onBoard, strip, floorOut: (x, z) => projector.out >= 1 && (onBoard(x, z) || onStrip(x, z)), keep, fenced };
 }
 
 // The pod stands on the lower floor (S705): its squares stop him, and he finds his way round it.
@@ -76,9 +93,9 @@ export function standPod(decks, [px, , pz]) {
   }
 }
 
-export function createDecks({ decks, edge }, { projector, grid, underfoot }) {
+export function createDecks({ decks, edge }, { projector, grid, underfoot, building, player }) {
   const A = TUNING.aboard, l = decks.ladder, base = baseOf(decks), at = z => ({ x: l.x / K, z: z / K });
-  const squares = createSquares(decks), out = boardFloor(projector, grid, edge);
+  const squares = createSquares(decks), out = boardFloor(projector, grid, edge, { building, player });
   const blockers = buildDecks(decks, squares, base, { projector, edge, underfoot, ...out });
   const ladder = { at: at(l.at), base: at(l.foot), edge: at(l.edge), top: at(l.off), bottom: at(l.away), low: (l.low - base) / K,
     height: (l.high - base) / K, r: A.ladder / K, face: 0, catches: true };
@@ -92,7 +109,7 @@ export function createDecks({ decks, edge }, { projector, grid, underfoot }) {
     return q && !q.solid ? (q.y - base) / K : 0;
   };
   return { blockers, ladder, squares, base, toWorld, toMetres, decks, heightAt, outside,
-    floorOut: out.floorOut, start: toWorld({ x: A.start[0], y: A.start[1], z: A.start[2] }) };
+    floorOut: out.floorOut, keep: out.keep, start: toWorld({ x: A.start[0], y: A.start[1], z: A.start[2] }) };
 }
 
 export function createAboard({ decks, ladder, squares, base, blockers, toMetres, start }, s) {

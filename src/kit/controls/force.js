@@ -18,6 +18,7 @@
 //                           ship); a tap anywhere else then cancels.
 //   rules.catches(at)       optional: true when letting go there sets it down at once, even where a check is asked for (confirm).
 //   rules.hover(at, dtMs)   optional: called each frame with where it floats, so the mode can mark where it would land.
+//   rules.keep(was, to)    optional: where it may float, for a thing that was at was and is going to to.
 //   rules.letGoOnRelease()  optional: true when the finger coming up without moving it settles it back too (a tool that works only
 //                           while it is held, S255), instead of leaving it floating.
 // The Force is measured (S249, core/force.js): its bar runs down while it holds something, by the weight rules.lift gives
@@ -216,6 +217,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
         state.at = { x: state.at.x + state.push.x * step, z: state.at.z + state.push.z * step };
         Object.assign(state, { pushed: true, moved: true });
       }
+      state.at = rules.keep?.(node.position, state.at) ?? state.at;
       const { at } = state; // (after the push, so this frame's push shows this frame: 1:1 on x/z for all moves)
       node.position.x = at.x;
       node.position.z = at.z;

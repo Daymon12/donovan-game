@@ -84,7 +84,8 @@ function builder(scene, s, world) {
       s.decks = shipPack.decks;
       s.flight = createFlight({ planet, middle: planetPack.middle, turned: [s.stars] });
       standPod(shipPack.decks, shipPack.pod);
-      board(world, s, createDecks(shipPack, { projector, grid: s.grid, underfoot }));
+      board(world, s, createDecks(shipPack, { projector, grid: s.grid, underfoot,
+        building: () => !!s.site?.building?.() && !s.site.jeepKit?.driving, player: () => s.site?.player.position }));
       capsulePod(world, s, shipPack);
       s.sites = planetPack.sites;
       s.shuttle = createShuttle(scene, shipPack, { fleet: s.fleet, flight: s.flight, aboard: s.aboard, metres: s.metres });
@@ -171,6 +172,7 @@ function capsulePod(world, s, { pod, edge }) {
   site.addOns.push(s.farmyard);
   site.standing.sources.push(() => site.placed.nodes(), () => site.storages.nodes(), () => s.farmyard.fields.nodes());
   const out = ({ x, z }) => s.floors.outside(x, z);
+  site.keepOnBoard = s.floors.keep;
   site.hasFloor = pt => !out(pt) || s.floors.floorOut(pt.x, pt.z);
   site.stays = (from, to) => out(from) === out(to)
     && (out(to) ? s.floors.floorOut(to.x, to.z) : !!s.floors.heightAt(to.x, to.z));

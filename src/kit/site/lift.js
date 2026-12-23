@@ -289,6 +289,7 @@ export function stationLifting({ game, s, scene = null }) {
   }
   return {
     hover,
+    keep: (was, to) => s.keepOnBoard?.(was, to) ?? to, // (building on the board, what floats stays on it)
     catches: pt => !!s.dropAt?.(pt, null)?.catches, // (a capsule over the pod, S706)
     weight: () => bundleWeight(save) ?? undefined, // (a bundle weighs what its pieces do, S262)
     // source: { kind: 'slot' | 'crate' | 'chicken', node }. What it gives says too how heavy it is for the Force (S249).
