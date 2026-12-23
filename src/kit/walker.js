@@ -155,9 +155,6 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (on) [spent, sputter] = [false, 0];
       light(on || (held && !spent));
     },
-    get carrySpeed() {
-      return num('carrySpeed');
-    },
     get surge() {
       return hovering ? boost * (num('carrySpeed') - 1) : 0;
     },
