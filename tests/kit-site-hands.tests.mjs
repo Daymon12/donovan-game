@@ -545,4 +545,21 @@ run({
     assert.equal(s.backpack.open, true, 'reopens when container is brought back near');
     s.force.cancel();
   },
+  'in build mode the Force takes what was never scanned, and while it holds a thing that turns, undo is rotate': () => {
+    const { s, save, tap, place } = enter(), jeep = s.jeepKit.jeep;
+    steps(place, 2);
+    s.hands.zoom.select(0);
+    steps(place, 2);
+    save.known = [];
+    assert.equal(s.hands.icon('undo'), 'undo');
+    tap(jeep);
+    assert.ok(s.force.active, 'no scan needed');
+    steps(place, 2);
+    assert.equal(s.hands.icon('undo'), 'rotate-right');
+    const turn = jeep.rotation.y;
+    s.hands.press('undo');
+    assert.ok(Math.abs(jeep.rotation.y - turn) > 1, 'turned');
+    s.force.cancel();
+    assert.equal(s.hands.icon('undo'), 'undo', 'let go: undo again');
+  },
 });

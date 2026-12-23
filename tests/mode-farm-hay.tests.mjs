@@ -79,6 +79,20 @@ run({
     assert.equal(s.force.active, false);
     assert.equal(node(s, 'pen').pail.isEnabled?.() ?? true, true, 'back in its pen');
   },
+  'building, the Force moves a planted square to another square of dirt, and it goes on growing there': () => {
+    const world = withBarn(), { s, place } = world;
+    const key = ripeAt(s, 60, -200), to = square(s, 150, -200);
+    steps(place, 80);
+    s.hands.zoom.select(0);
+    steps(place, 3);
+    const patch = s.farmyard.fields.nodes().find(n => n.key === key);
+    carry(world, patch, [{ x: 150, z: -200 }]);
+    s.force.setDown();
+    steps(place, 5);
+    assert.equal(cropsOf(s.station)[key], undefined);
+    assert.equal(cropsOf(s.station)[to]?.kind, 'chicken-hay');
+    assert.ok(s.farmyard.fields.nodes().some(n => n.key === to), 'drawn there');
+  },
   'hay beside the river waters itself; watered hay turns gold when ripe after half a minute (S314)': () => {
     const world = withBarn(), { s, place } = world, river = waterNear(s, PEN), bank = s.ground.bankNear(PEN);
     const near = square(s, (river.x + bank.x) / 2, (river.z + bank.z) / 2), far = square(s, 0, -200);

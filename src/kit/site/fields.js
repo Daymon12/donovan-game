@@ -11,6 +11,52 @@ import { TUNING } from './tuning.js';
 const F = TUNING.fields, L = TUNING.life;
 const stageOf = crop => (!crop.wet ? 'sown' : ripe(crop) ? 'ripe' : crop.ms < CROPS[crop.kind].growMs / 2 ? 'young' : 'tall');
 
+// Building, the Force moves a planted square: it is set down on a free square of the board, or of the planet's dirt.
+function cropMover(scene, s, game, { grid, keyAt, draw, looks }) {
+  const crops = () => cropsOf(s.station);
+  let held = null; // ({ key, node, ghost })
+  const takes = (at, from) => {
+    const g = grid(), { i, j, key } = keyAt(at), mid = g.middle(i, j);
+    const on = g.paintable ? g.paintable(i, j) : g.canDig(i, j);
+    const soil = s.ground?.board || DIRT.includes(s.ground?.colourAt(mid));
+    return key === from || (on && soil && !crops()[key] && !s.blockers.blocked(mid.x, mid.z)) ? key : null;
+  };
+  return {
+    lift(node) {
+      const g = grid(), crop = crops()[node.key];
+      if (!s.building?.() || !g || !crop) return null;
+      const stage = stageOf(crop), h = F.tall[stage];
+      const ghost = BABYLON.MeshBuilder.CreateBox('crop-held', { width: g.size * 0.8, height: h, depth: g.size * 0.8 }, scene);
+      ghost.material = looks[stage];
+      ghost.parent = s.root ?? null;
+      ghost.isPickable = false;
+      node.setEnabled(false);
+      held = { key: node.key, node, ghost };
+      return { node: ghost, from: { x: node.position.x, z: node.position.z }, scale: 1, reach: g.size / 2, weight: 'small' };
+    },
+    over() {},
+    put(pt) {
+      const to = takes(pt, held.key);
+      if (!to) return false;
+      if (to !== held.key) {
+        crops()[to] = crops()[held.key];
+        delete crops()[held.key];
+      }
+      return true;
+    },
+    settle: () => true,
+    done() {
+      const { key, node, ghost } = held;
+      held = null;
+      ghost.dispose();
+      node.setEnabled(true);
+      draw(key);
+      Object.keys(crops()).forEach(draw);
+      game.keep();
+    },
+  };
+}
+
 export function createFields(scene, s, game, coop) {
   const { save, station } = s, root = modelRoot('fields', scene), drawn = new Map();
   root.parent = s.root ?? null;
@@ -59,6 +105,7 @@ export function createFields(scene, s, game, coop) {
   };
   let pail = null;
   s.floaters = {
+    crop: cropMover(scene, s, game, { grid, keyAt, draw, looks }),
     pail: {
       lift(node) {
         const pen = node.parent.entry;
@@ -100,7 +147,7 @@ export function createFields(scene, s, game, coop) {
     }
     return prevDrop?.(pt, thing) ?? null;
   };
-  s.actions.on('crop', { tap: ({ node, point }) => {
+  s.actions.on('crop', { hold: ({ node, gesture }) => s.force.begin({ kind: 'crop', node }, gesture), tap: ({ node, point }) => {
     if (s.aboard) return point && s.flight.goTo(point);
     const crop = cropsOf(station)[node.key];
     if (!ripe(crop) || save.hands) return s.feel.shake(node);

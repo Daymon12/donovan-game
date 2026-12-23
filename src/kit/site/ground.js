@@ -8,7 +8,7 @@ import { TUNING } from './tuning.js';
 const G = TUNING.ground;
 export const DIRT = Object.freeze(['tan', 'brown']);
 // A place with no land (the station's floor) is all floor: building is asked only where there is ground.
-export const dirtUnder = (s, box) => !s.ground || s.ground.dirt(box);
+export const dirtUnder = (s, box) => !s.ground || !!s.ground.board || s.ground.dirt(box);
 
 // The squares a footprint w × d with its middle at `at` takes, about the grid's size each, bad where blocked or not for building.
 export function footCells(s, at, w, d, size = TUNING.grid.size) {

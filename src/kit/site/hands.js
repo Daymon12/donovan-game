@@ -151,6 +151,9 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
     }
     if (slot === 'one') return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
       lit: packFull || n > 0, press: packFull ? onPackFull : onCapsuleShot };
+    if (slot === 'undo' && s.force?.active && s.force.canRotate) { // (what he holds turns: the third choice is rotate)
+      return { icon: 'rotate-right', lit: false, press: () => s.force.rotate(1) };
+    }
     if (slot === 'two' || slot === 'undo') return { icon: 'undo', lit: false, press: () => history.undo() };
     if (s.force?.active) {
       if (slot === 'three') return { icon: 'rotate-right', lit: false, press: () => s.force?.rotate?.(1) };

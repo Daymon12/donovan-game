@@ -47,7 +47,8 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   const driving = () => !!(s.jeepKit?.driving || ridden(s));
   const eligible = node => node.kind && node !== player && !node.away && !node.isDescendantOf?.(player) &&
     !(driving() && membersOf('vehicle').includes(node.kind)) &&
-    (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind] || membersOf('enemy').includes(node.kind)); // (zombies: a look)
+    (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind] || membersOf('enemy').includes(node.kind)) &&
+    (node.kind !== 'crop' || !!s.building?.()); // (zombies: a look; a crop only moves while he builds)
   const things = () => [...scene.transformNodes ?? [], ...scene.meshes ?? []].filter(eligible);
   // The first thing to grab that the laser runs into, the way he faces.
   const struck = way => {
@@ -97,7 +98,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     inspect: (node, how) => lookAt(s, node, how),
     onSelect: node => (s.scannerMode === 'capsulize' ? (s.onCapSelect?.(node, kindHere(node)), true) : false),
     source: sourceOf,
-    known: node => knows(s.save, kindHere(node)),
+    known: node => !!s.building?.() || knows(s.save, kindHere(node)), // (building: no scan needed)
     learn: node => {
       const k = kindHere(node), added = learn(s.save, k);
       if (k) s.onScanned?.(k);

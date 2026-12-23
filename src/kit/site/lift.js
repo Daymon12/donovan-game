@@ -300,7 +300,8 @@ export function stationLifting({ game, s, scene = null }) {
     // The thing itself taken up from where it was.
     liftFrom({ kind, node, id }) {
       if (s.loading?.busy || s.aboard) return null;
-      if (!knows(save, kindOf({ kind, id, node }, boxAt(save, here, kind, node)))) return null; // (the Force lifts only scanned kinds, S446)
+      // The Force lifts only scanned kinds (S446), but building (the top-down view) it moves anything.
+      if (!s.building?.() && !knows(save, kindOf({ kind, id, node }, boxAt(save, here, kind, node)))) return null;
       if ((jeepKit().driving || ridden(s)) && groupOf(kind) === 'vehicle') return null; // (in a vehicle, never a vehicle, S391)
       if (kind === 'parking-pad') return s.parkingPads.lift(node);
       if (s.floaters?.[kind]) return (floater = s.floaters[kind]).lift(node);
