@@ -1,6 +1,6 @@
 // Landing-site adapter for the scanner: existing Force lift kinds, visible targets and a world-space aim endpoint.
 import { can, membersOf } from '../../core/groups.js';
-import { createScannerStick, scanTarget, SCAN } from '../controls/scanner-stick.js';
+import { createScannerStick, enters, scanTarget, SCAN } from '../controls/scanner-stick.js';
 import { cameraAxes } from '../controls/stick.js';
 import { thingFacts } from './inspect.js';
 import { knows, learn, kindOf, scanTimeOf } from '../../core/known.js';
@@ -18,22 +18,46 @@ export function lookAt(s, node, { scanned = false } = {}) {
 // keep(): saves, once a scan has taught a new kind (S446).
 export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   const player = s.player;
-  const from = () => player.position.add(new BABYLON.Vector3(0, 35, 0));
+  const from = () => new BABYLON.Vector3(player.position.x, player.position.y + 35, player.position.z);
   const center = node => {
     const bounds = node.getHierarchyBoundingVectors?.();
     return bounds ? bounds.min.add(bounds.max).scale(0.5) : node.getAbsolutePosition().clone();
   };
-  const visible = node => {
-    const start = from(), delta = center(node).subtract(start), length = delta.length();
+  const sees = (node, spot) => {
+    const start = from(), delta = spot.subtract(start), length = delta.length();
     if (length < 1) return false;
     const hit = scene.pickWithRay(new BABYLON.Ray(start, delta.scale(1 / length), length), mesh =>
       mesh.isPickable && mesh.isEnabled() && mesh.isVisible && !mesh.isDescendantOf(player));
     return !hit?.hit || hit.pickedMesh === node || hit.pickedMesh.isDescendantOf(node);
   };
+  // Its middle, or failing that its top: the floor must not hide a low thing (a log lying on it).
+  const visible = node => {
+    const middle = center(node), top = node.getHierarchyBoundingVectors?.().max.y;
+    return sees(node, middle) || (top !== undefined && sees(node, new BABYLON.Vector3(middle.x, top - 2, middle.z)));
+  };
+  // Where the free laser ends: on the first solid thing in its way, else at its full reach.
+  const reach = direction => {
+    const start = from(), way = new BABYLON.Vector3(direction.x, 0, direction.z);
+    const hit = scene.pickWithRay?.(new BABYLON.Ray(start, way, SCAN.range), mesh =>
+      mesh.isPickable && mesh.isEnabled() && mesh.isVisible && mesh.visibility > 0 && !mesh.isDescendantOf(player));
+    if (hit?.hit && hit.pickedPoint) return hit.pickedPoint;
+    return new BABYLON.Vector3(start.x + way.x * SCAN.range, start.y, start.z + way.z * SCAN.range);
+  };
   // While he drives, the Force reaches anything but a vehicle (SPEC: from any vehicle he drives, on anything but a vehicle).
   const driving = () => !!(s.jeepKit?.driving || ridden(s));
-  const eligible = node => node !== player && !node.isDescendantOf(player) && node.kind && !(driving() && membersOf('vehicle').includes(node.kind)) &&
+  const eligible = node => node.kind && node !== player && !node.away && !node.isDescendantOf?.(player) &&
+    !(driving() && membersOf('vehicle').includes(node.kind)) &&
     (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind] || membersOf('enemy').includes(node.kind)); // (zombies: a look)
+  const things = () => [...scene.transformNodes ?? [], ...scene.meshes ?? []].filter(eligible);
+  // The first thing to grab that the laser runs into, the way he faces.
+  const struck = way => {
+    let best = null, nearest = SCAN.range;
+    for (const node of things()) {
+      const box = node.isEnabled() && node.getHierarchyBoundingVectors?.(), d = box ? enters(from(), way, box) : null;
+      if (d !== null && d < nearest && visible(node)) [best, nearest] = [node, d];
+    }
+    return best;
+  };
   // The kind a node counts as for the scanner (core/known.js): a cargo slot or trailer box by what it holds.
   const boxOf = node => (node.kind === 'slot' ? s.save.ship.slots[node.slot]
     : node.kind === 'trailer-box' ? trailerOf(s.save, s.station)?.slots[node.boxIndex] : null);
@@ -44,6 +68,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   };
   return createScannerStick({
     player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
+    struck, instant: () => !!s.building?.(),
     // Where the held thing stands on the floor, in the same canvas pixels the fingers use, so the grip starts on it.
     anchor: () => {
       const node = player.forceTarget, camera = scene.activeCamera, engine = scene.getEngine?.();
@@ -72,8 +97,8 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     scanTime: node => scanTimeOf(kindHere(node)),
     ready: () => !s.exiting && !s.aboard && !s.departure?.active && !s.loading?.busy && !s.save.hands &&
       (player.isEnabled() || driving()) && !s.chop?.working, // (from the seat too, S427)
-    target: (direction, cone = SCAN.cone) => scanTarget([...scene.transformNodes, ...scene.meshes].filter(eligible), from(), direction, visible,
+    target: (direction, cone = SCAN.cone) => scanTarget(things(), from(), direction, visible,
       { ...SCAN, cone }),
-    point: (direction, node) => node ? center(node) : from().add(new BABYLON.Vector3(direction.x * SCAN.range, 0, direction.z * SCAN.range)),
+    point: (direction, node) => node ? center(node) : reach(direction),
   });
 }

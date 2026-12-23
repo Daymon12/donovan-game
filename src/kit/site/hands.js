@@ -136,18 +136,20 @@ const cycleIn = (save, game, key, list, fallback) => {
 const activeToolOf = save => (PICKER_TOOLS.includes(toolOf(save)) ? toolOf(save) : 'scanner');
 const gunVariantOf = save => (GUN_VARIANTS.includes(save.controls?.gunVariant) ? save.controls.gunVariant : 'gun1');
 
-function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, onDoneEdit,
+function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, scanning, onDoneEdit,
   isStrafe, onToggleStrafe, building, onBuildTool }) {
   return slot => {
     const n = capCount(), tool = activeToolOf(save), packFull = !backpackOf(save).includes(null);
-    if (slot === 'main') return { icon: tool === 'dig' || tool === 'fence' ? tool : 'blaster', lit: false, press: onFireMain };
+    if (slot === 'main') { // (the scanner in build mode and while the Force holds a thing; else it shoots, digs or fences)
+      return { icon: scanning() ? 'scanner' : tool === 'dig' || tool === 'fence' ? tool : 'blaster', lit: false, press: onFireMain };
+    }
     if (building() && !n && (slot === 'one' || slot === 'two')) { // (build mode: the two choices; tapped again, put away)
       const pick = slot === 'one' ? 'fence' : 'dig';
       return { icon: pick, lit: tool === pick, press: () => onBuildTool(tool === pick ? 'scanner' : pick) };
     }
     if (slot === 'one') return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
       lit: packFull || n > 0, press: packFull ? onPackFull : onCapsuleShot };
-    if (slot === 'two') return { icon: 'undo', lit: false, press: () => history.undo() };
+    if (slot === 'two' || slot === 'undo') return { icon: 'undo', lit: false, press: () => history.undo() };
     if (s.force?.active) {
       if (slot === 'three') return { icon: 'rotate-right', lit: false, press: () => s.force?.rotate?.(1) };
       return { icon: 'check', lit: true, press: () => s.force?.setDown?.() };
@@ -164,7 +166,6 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
       if (slot === 'three') return { icon: 'fenceType', lit: false, press: () => cycleIn(save, game, 'fenceType', FENCE_TYPES, 'wood') };
       return { icon: 'check', lit: true, press: onDoneEdit };
     }
-    if (slot === 'three' && building()) return { icon: 'undo', lit: false, press: () => history.undo() };
     if (slot === 'three') return { icon: 'strafe', lit: !!isStrafe?.(), press: onToggleStrafe };
     return { icon: 'tools', lit: false, press: () => {} };
   };
@@ -269,6 +270,21 @@ const makeCapState = (scene, s, game, save, ui) => {
   return { capSelection, scanHud, tryCapsulize, clear: () => { capSelection.splice(0).forEach(x => glowNode(x.node, false)); scanHud?.update?.(); } };
 };
 
+// In build mode with the scanner the laser is always on, the way he faces; and while it is, or a finger is on the main button, the
+// walking stick still turns him (but for strafing).
+function makeLaser(s, player, sticks) {
+  let on = false, seen = null, way = null, frames = 0;
+  return lasing => {
+    if (lasing) { // (looked for again when he turns, and every few frames: it searches the whole place)
+      if (!on || way !== player.rotation.y || ++frames % 6 === 0) [seen, way] = [s.scannerStick?.aim?.() ?? null, player.rotation.y];
+      const { node = null, point = null } = seen ?? {};
+      Object.assign(player, { pointing: true, scanPoint: point, scanTarget: node });
+    } else if (on && !s.scannerStick?.active) Object.assign(player, { pointing: !!s.force?.active, scanPoint: null, scanTarget: null });
+    on = lasing;
+    player.steering = (lasing || [...sticks, s.scannerStick].some(x => x?.active)) && !player.strafeMode;
+  };
+}
+
 function makeGunPair(scene, s, game, player, crosshair) {
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
   let tools = null;
@@ -280,6 +296,37 @@ function makeGunPair(scene, s, game, player, crosshair) {
     muzzle: () => wristMuzzle(player), onFire: () => crosshair?.kick?.(1.2, { capsule: true }) });
   tools = createHandTools(scene, s, game, gun); // (S708: the blaster, digging or fences)
   return { gun, capGun, tools };
+}
+
+const isBuildTool = tool => tool === 'dig' || tool === 'fence';
+// Build mode is the top-down view, on foot: going in, the scanner is in his hand; coming out, what he held before, never a build tool.
+// build(tool): into it with a tool in hand (a tap on the board's emblem).
+function makeBuildMode(s, save, { pick, onFoot, zoomOut }) {
+  let was = null, heldBefore = null;
+  const buildMode = () => {
+    if (!onFoot()) return;
+    const now = !!s.building?.(), tool = toolOf(save);
+    if (now === was) return;
+    if (now && was !== null) {
+      if (!isBuildTool(tool)) heldBefore = tool;
+      pick('main', 'scanner');
+    } else if (!now && (isBuildTool(tool) || (was && tool === 'scanner'))) pick('main', (was && heldBefore) || 'scanner');
+    was = now;
+  };
+  const build = tool => {
+    zoomOut();
+    if (!was && !isBuildTool(toolOf(save))) heldBefore = toolOf(save);
+    was = true;
+    pick('main', tool);
+  };
+  return { building: () => onFoot() && !!s.building?.(), buildMode, build };
+}
+
+// The main button is the scanner in build mode and while the Force holds a thing: what it shows, and what a press does now.
+function makeMain(s, save, building, { brushStick, blasterStick, gunStick }) {
+  const scanning = () => !!s.force?.active || (building() && toolOf(save) === 'scanner');
+  const mainStick = () => [brushStick, scanning() ? s.scannerStick : null, s.gunStick, blasterStick, gunStick].find(x => x?.ready()) ?? null;
+  return { scanning, mainStick };
 }
 
 function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
@@ -321,25 +368,13 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   };
   const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); }, swap = slot => pick('main', equippedOf(save, slot));
   const { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick } = makeSticks(scene, s, game, save, player, tools, { pick, onFoot });
-  const origTap = backpackStick.up;
+  const laser = makeLaser(s, player, [blasterStick, gunStick, brushStick]), origTap = backpackStick.up;
   backpackStick.up = () => { origTap(); packFromTool = !!s.backpack?.open; };
   const area = name => () => areaOf(save, name);
   // The small button: the jetpack on foot; driving or flying, a boost.
   const jet = { shown: () => onFoot() || !!boostOf(s), lit: () => !!s.walker.jetting,
     down: () => (onFoot() ? s.walker.jetpack(true) : boostOf(s)?.()), up: () => s.walker.jetpack(false) };
-  // Build mode is the top-down view, on foot: going in, the scanner is in his hand; coming out, what he held before, never a build tool.
-  const building = () => onFoot() && !!s.building?.(), isBuildTool = tool => tool === 'dig' || tool === 'fence';
-  let wasBuilding = null, heldBefore = null;
-  const buildMode = () => {
-    if (!onFoot()) return;
-    const now = !!s.building?.(), tool = toolOf(save);
-    if (now === wasBuilding) return;
-    if (now && wasBuilding !== null) {
-      if (!isBuildTool(tool)) heldBefore = tool;
-      pick('main', 'scanner');
-    } else if (!now && (isBuildTool(tool) || (wasBuilding && tool === 'scanner'))) pick('main', (wasBuilding && heldBefore) || 'scanner');
-    wasBuilding = now;
-  };
+  const { building, buildMode, build } = makeBuildMode(s, save, { pick, onFoot, zoomOut: () => z.select(0) });
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
   const stripZooms = () => group() !== 'ship' || zoomInShip;
   const zooms = () => ((save.controls ??= {}).zooms ??= {});
@@ -361,28 +396,21 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   if (scanHud) parts.push(scanHud);
   if (crosshair) parts.push({ dispose: () => crosshair.dispose() });
   const tempLeftArcs = () => !!(s.force?.active || capSelection.length > 0 || isBuildTool(activeToolOf(save)));
-  const leftArc = slot => tempLeftArcs() || (slot === 'three' && building());
-  const strafe = { shown: () => onFoot() && !tempLeftArcs() && !building(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; } };
+  const strafe = { shown: () => onFoot() && !tempLeftArcs(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; } };
   const onCapsuleShot = () => (capAimMs = 520, player.gunColor = 'orange', crosshair?.kick?.(1.1, { capsule: true }),
     fireAhead(player, capGun), player.explorer?.shot?.(), game.sound?.drum?.(true, 0.15));
   const toggleStrafe = () => { strafeMode = !strafeMode; };
+  const { scanning, mainStick } = makeMain(s, save, building, { brushStick, blasterStick, gunStick });
   const slotMeta = makeSlotMeta({ save, game, s, history, scanHud, capCount: () => capSelection.length, onFireMain: () => fireAhead(player, gun),
     onCapsuleShot, onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false)),
-    onCapsulize: tryCapsulize, onDoneEdit: () => pick('main', 'scanner'), isStrafe: () => strafeMode || strafeHeld, onToggleStrafe: toggleStrafe,
+    onCapsulize: tryCapsulize, scanning, onDoneEdit: () => pick('main', 'scanner'), isStrafe: () => strafeMode || strafeHeld, onToggleStrafe: toggleStrafe,
     building, onBuildTool: tool => pick('main', tool) });
-  // Into build mode with a tool in hand (a tap on the board's emblem).
-  const build = tool => {
-    z.select(0);
-    if (!wasBuilding && !isBuildTool(toolOf(save))) heldBefore = toolOf(save);
-    wasBuilding = true;
-    pick('main', tool);
-  };
   function wire(stick, leftStick = () => s.stick) {
     const wheel = attachMainButton(canvas, ui, { area: area('right'), alpha: () => opacityOf(save, 'right'), stick,
-      grabs: () => !!s.force?.active, tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit,
-      tapOpen: true, swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
+      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit,
+      trio: () => building() && !capSelection.length, tapOpen: true, swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
     const leftWheel = attachLeftWheel(canvas, ui, { area: area('left'), alpha: () => opacityOf(save, 'left'), stick: leftStick,
-      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: leftArc,
+      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: tempLeftArcs,
       swap: slot => slotMeta(slot).press(), open: () => {}, zoom, strafe });
     parts.push(wheel, leftWheel);
   }
@@ -393,12 +421,14 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     history,
     pick,
     gunStick,
+    mainStick,
     blasterStick,
     brushStick,
     undoStick,
     backpackStick,
     jet,
     zoom,
+    strafe,
     swap,
     build,
     icon: slot => slotMeta(slot).icon,
@@ -436,14 +466,13 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       player.gunHeat = gun.heat;
       player.gunOverheated = gun.overheated;
       player.strafeMode = (strafeMode || strafeHeld) && onFoot() && !s.force?.active && !boardDig() && activeToolOf(save) !== 'fence';
-      player.gunAiming = (player.strafeMode || gun.firing || gun.overheated || capAimMs > 0) && onFoot(); // (S490)
+      player.gunAiming = ((player.strafeMode && !scanning()) || gun.firing || gun.overheated || capAimMs > 0) && onFoot(); // (S490)
       tools.update(dtMs);
-      // (a finger on the main button: the walking stick still turns him, but for strafing)
-      player.steering = [blasterStick, gunStick, brushStick, s.scannerStick].some(x => x?.active) && !player.strafeMode;
+      laser(building() && toolOf(save) === 'scanner' && !s.force?.active && !s.scannerStick?.active);
       trackMuzzle();
       const zoomedIn = !!follow && follow.camera.radius <= (s.camera?.closest ?? 220) + 220;
       const showXhair = onFoot() && !s.force?.active
-        && ((zoomedIn && !boardDig() && activeToolOf(save) !== 'fence') || player.strafeMode || gun.firing || gun.overheated || capAimMs > 0);
+        && ((zoomedIn && !boardDig() && activeToolOf(save) !== 'fence') || player.gunAiming || gun.firing || gun.overheated || capAimMs > 0);
       lastXhairShow = showXhair;
       crosshair?.update(dtMs, { show: showXhair, pos: showXhair ? aimScreen(scene, player, canvas, muzzleOff) : null,
         heat: gun.heat, overheated: gun.overheated, firing: gun.firing, capsule: capAimMs > 0 });

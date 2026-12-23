@@ -42,6 +42,23 @@ function scanning() {
   return { ...w, stick, saw, learned, known };
 }
 run({
+  'where taps snap (build mode), a press takes what he points at at once, unscanned; a tap while it is held sets it down, or else puts it back': () => {
+    const w = setup(), done = [];
+    let fits = true;
+    Object.assign(w.force, { setDown() { if (!fits) return false; done.push('down'); this.active = false; return true; },
+      cancel() { done.push('back'); this.active = false; return true; } });
+    const stick = createScannerStick({ player: w.player, force: w.force, forceStick: { tap() {} }, ready: () => true, instant: () => true,
+      known: () => false, view: () => ({ forward: { x: 0, z: 1 }, right: { x: 1, z: 0 } }), anchor: () => ({ x: 0, y: 0 }),
+      target: () => w.picked(), point: (dir, node) => node?.position ?? dir });
+    const tap = () => { stick.down(0, 0); stick.up(); };
+    tap();
+    assert.ok(w.force.active, 'snapped to it');
+    tap();
+    tap();
+    fits = false;
+    tap();
+    assert.deepEqual(done, ['down', 'back']);
+  },
   'a tap looks at what is in front of him and lifts nothing: a known thing’s panel opens, an unknown one is scanned by itself to the end (S710)': () => {
     const w = scanning(), crate = w.picked();
     w.stick.down(1000, 700);
@@ -90,11 +107,13 @@ run({
     w.force.update(16); w.force.update(16); assert.equal(w.node.position.x, 400, 'a still finger, a still thing');
     w.stick.up(); assert.deepEqual(w.put(), { x: 400, z: 50 }, 'let go: it lands where it was dragged');
   },
-  'a new touch while it floats grips it from where it is; a quick tap still turns it': () => {
+  'a new touch while it floats grips it from where it is; a quick tap sets it down': () => {
     let now = 0; const w = remote({ t: () => now });
     w.stick.down(1000, 700); w.stick.update(750); now = 800; w.stick.up();
     assert.equal(w.force.active, true, 'held still: it keeps floating');
-    w.stick.down(900, 600); now = 900; w.stick.up(); assert.equal(w.turns(), 1);
+    w.stick.down(900, 600); now = 900; w.stick.up();
+    assert.deepEqual([w.put(), w.force.active], [{ x: 0, z: 100 }, false], 'tapped again: down where it floats');
+    w.stick.down(1000, 700); w.stick.update(750); now = 1800; w.stick.up();
     w.stick.down(900, 600); w.stick.move(950, 600); w.force.update(16);
     assert.equal(w.node.position.x, 50);
   },

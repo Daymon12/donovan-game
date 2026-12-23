@@ -39,6 +39,21 @@ globalThis.BABYLON = sandbox.module.exports;
       assert.ok(w.lens.emissiveColor.b > 0.8, 'the watch lens brightens while active');
       w.scene.dispose(); w.engine.dispose();
     },
+    'where it touches something to grab, a big glowing ball sits on the contact; not on open floor': () => {
+      const w = world(), glow = () => w.scene.getMeshByName('scanner-target-glow');
+      w.effect.update(180, w.target);
+      assert.ok(glow().isEnabled());
+      assert.ok(glow().getBoundingInfo().boundingBox.extendSize.x * 2 * glow().scaling.x >= 20, 'seen from the top view');
+      assert.ok(B.Vector3.Distance(glow().position, w.effect.ring.position) < 0.01);
+      const near = glow().scaling.x, thin = w.effect.beam.scaling.x;
+      w.scene.activeCamera = new B.FreeCamera('far', new B.Vector3(0, 2000, 0), w.scene);
+      w.scene.activeCamera.getViewMatrix(true);
+      w.effect.update(0, w.target);
+      assert.ok(glow().scaling.x > near * 1.8 && w.effect.beam.scaling.x > thin * 3, 'bigger and thicker from far off, so it still shows');
+      w.effect.update(16, new B.Vector3(200, 35, 0));
+      assert.equal(glow().isEnabled(), false);
+      w.scene.dispose(); w.engine.dispose();
+    },
     'a lockable hit has a much thicker tip than free aim and the lock ring tightens during dwell': () => {
       const w = world(), tip = w.scene.getMeshByName('scanner-target-spot');
       w.effect.update(180, new B.Vector3(200, 35, 0));

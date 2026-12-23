@@ -31,12 +31,24 @@ export function scanTarget(nodes, from, direction, visible = () => true, tuning 
   return best;
 }
 
-export function createScannerStick({ player, force, forceStick, view, ready, target, point,
+// How far along the laser runs into a box (seen from above, a little wider than it is), or null: it misses it, or starts inside it.
+export function enters(from, way, { min, max }, pad = 6) {
+  let near = 0, end = Infinity;
+  for (const axis of ['x', 'z']) {
+    const lo = min[axis] - pad - from[axis], hi = max[axis] + pad - from[axis];
+    if (Math.abs(way[axis]) < 1e-6) { if (lo > 0 || hi < 0) return null; continue; }
+    const [a, b] = [lo / way[axis], hi / way[axis]].sort((p, q) => p - q);
+    near = Math.max(near, a); end = Math.min(end, b);
+  }
+  return near > 0 && near <= end ? near : null;
+}
+
+export function createScannerStick({ player, force, forceStick, view, ready, target, point, struck = way => target(way),
   anchor, screen = () => null, inspect = () => {}, onSelect = null, source = node => ({ node, kind: node.kind }), tuning = SCAN,
-  now = () => performance.now(), known = () => true, learn = () => {}, scanTime = () => RULES.scanMs.any }) {
+  now = () => performance.now(), instant = () => false, known = () => true, learn = () => {}, scanTime = () => RULES.scanMs.any }) {
   let origin = null, cursor = null, mode = null, candidate = null, elapsed = 0, attempted = false;
   const scanned = new WeakMap(); // (how far each thing's scan has got: looking away keeps it)
-  let direction = null, since = 0, slid = 0, alone = false; // (alone: scanning on after a tap, with no finger)
+  let direction = null, since = 0, slid = 0, alone = false, heldAtPress = false; // (alone: scanning on after a tap, with no finger)
   // The finger takes the floating thing from afar, where it stands now, so it never jumps.
   const grip = (x, y) => {
     const a = anchor();
@@ -59,11 +71,27 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
     inspect(seen);
     return false;
   };
+  const facing = () => ({ x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) });
+  // Where a press snaps at once (build mode): what he points at is taken, no dwell and no scan first.
+  const snap = () => {
+    const seen = struck(direction);
+    mode = 'snap';
+    if (!seen) return clear();
+    if (onSelect?.(seen)) return;
+    inspect(seen);
+    if (force.begin(source(seen))) clear();
+  };
   return {
     ready: () => force.active || ready(),
+    // What the laser is on the way he faces, and where its spot is.
+    aim() {
+      const way = facing(), node = struck(way);
+      return { node, point: point(way, node) };
+    },
     down(x, y) {
-      origin = cursor = { x, y }; since = now(); slid = 0; mode = force.active ? 'force' : 'scan';
+      origin = cursor = { x, y }; since = now(); slid = 0; heldAtPress = force.active; mode = force.active ? 'force' : 'scan';
       if (mode === 'force') return grip(x, y);
+      if (instant()) { clear(); direction = facing(); return snap(); }
       clear(); direction = { x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) };
       player.pointing = true; player.scanPoint = point(direction, null);
     },
@@ -126,11 +154,12 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       force.steer({ x: (right.x * p.x - forward.x * p.y) * n, z: (right.z * p.x - forward.z * p.y) * n });
     },
     up() {
-      const tapped = slid < RIGHT.slop && now() - since <= RIGHT.tap;
-      if (mode === 'scan' && tapped && ready() && !alone && glance()) return;
+      const still = slid < RIGHT.slop, held = mode === 'force' && heldAtPress;
+      if (mode === 'scan' && still && now() - since <= RIGHT.tap && ready() && !alone && glance()) return;
       if (mode === 'force') {
-        force.steer(null); // (a quick still tap turns it, as on the Force stick; otherwise it lands where it was dragged)
-        if (tapped) forceStick.tap(); else force.drop();
+        force.steer(null); // (a tap while it is held sets it down, or puts it back where it cannot go; a lock let go leaves it floating)
+        if (!still) force.drop();
+        else if (held && !force.setDown()) force.cancel();
       }
       clear(); origin = cursor = mode = null;
     },

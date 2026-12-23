@@ -102,6 +102,44 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
   return stick;
 }
 
+// The walking stick while the Force holds something: the push moves the floating thing, and he walks the same way after it. He stops
+// where the floor does (his own blockers); the thing goes on. share: the thing's pace against the Force's push, to match his walk.
+export function createCarryStick(walk, { force, view, ready = () => true, tuning = TUNING, share = 0.73 }) {
+  let origin = null, push = null;
+  const carry = () => {
+    if (!push || !force.active || !ready()) return;
+    const [sx, sy] = push, d = Math.hypot(sx, sy), stage = stageOf(d, tuning);
+    if (stage === 'none') return void force.steer(null);
+    const { forward, right } = view(), k = share * (stage === 'walk' ? paceOf(d, tuning) : 1) / d;
+    force.steer({ x: (right.x * sx - forward.x * sy) * k, z: (right.z * sx - forward.z * sy) * k });
+  };
+  return {
+    ready: (x, y) => walk.ready(x, y),
+    down(x, y) {
+      [origin, push] = [{ x, y }, null];
+      walk.down(x, y);
+    },
+    move(x, y) {
+      if (origin) push = [x - origin.x, y - origin.y];
+      const knob = walk.move(x, y);
+      carry();
+      return knob;
+    },
+    update() {
+      walk.update();
+      carry();
+    },
+    up() {
+      if (origin && force.active) force.steer(null);
+      origin = push = null;
+      walk.up();
+    },
+    get active() {
+      return walk.active;
+    },
+  };
+}
+
 // The right stick while the Force holds something (kit/controls/force.js): a push moves the floating thing on the
 // ground the way it points, by the share of the stick's reach (force.steer); letting go puts it down (force.drop).
 // A quick tap (a finger may slide a little) turns it instead and leaves it floating (force.rotate, S387). now(): the clock in ms.

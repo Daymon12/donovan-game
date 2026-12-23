@@ -67,8 +67,10 @@ export function createGarage(site, { projector, decks, turf }) {
       land = projector.out >= 1 && site.ground ? Math.min(1, land + dtMs / T.riseMs) : Math.max(0, land - dtMs / T.goneMs);
       turf.grow(1 - (1 - land) ** 3);
       rise = projector.out >= 1 ? Math.min(1, rise + dtMs / T.riseMs) : 0;
+      const all = [...vehicles(), ...things()];
+      for (const node of all) node.away = rise < 1; // (the scanner passes over what is not out yet)
       if (rise < 1) {
-        for (const node of [...vehicles(), ...things()]) {
+        for (const node of all) {
           const own = copy(node.scaling);
           hidden.push([node, own]);
           if (rise > 0) shrink(node, own, 1 - (1 - rise) ** 3);

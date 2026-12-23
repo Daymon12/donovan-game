@@ -435,7 +435,7 @@ const cases = {
     assert.ok(scene.meshes.find(m => m.name === 'floor').vertexData.positions.some((q, i) => i % 3 === 2 && q > m(-2.7)), 'drawn to the ship');
     scene.dispose();
   },
-  async 'with the projector open he crosses a nub onto the blue grid; shut, or off an edge, he falls and is back where he began (S514, S534)'() {
+  async 'with the projector open he crosses a nub onto the blue grid; its edges hold him; shut, he falls and is back where he began (S514, S534)'() {
     const { s, frames, scene } = await ready(), { aboard } = s, at = () => small(aboard.place()), P = TUNING.projector;
     frames(Math.ceil((P.first + P.ms) / 16) + 5);
     const first = at();
@@ -446,10 +446,14 @@ const cases = {
     s.projector.shut();
     frames(Math.ceil((P.ms + P.rise) / 16) + 200);
     assert.ok(Math.hypot(at().x - first.x, at().z - first.z) < 0.3 && Math.abs(at().y - first.y) < 0.05, 'the floor went from under him');
-    aboard.walker.goTo({ x: aboard.player.position.x, z: aboard.player.position.z - 200 });
+    s.projector.open();
+    frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 200);
+    aboard.walkTo(big({ x: -2, y: -1.17, z: -8 }));
+    frames(700);
+    aboard.walker.goTo({ x: aboard.player.position.x - 4000, z: aboard.player.position.z });
     let least = 0;
-    for (let i = 0; i < 300; i++) { frames(1); least = Math.min(least, at().y); }
-    assert.ok(least < -5 && Math.abs(at().y - first.y) < 0.05, 'off the edge, and back');
+    for (let i = 0; i < 900; i++) { frames(1); least = Math.min(least, at().y); }
+    assert.ok(least > -2, `never off the board (${least})`);
     scene.dispose();
   },
   async 'a tap on the captain\'s chair sits him in it; the thumbstick then flies the ship: the planet goes by and turns under it (S535)'() {

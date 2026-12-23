@@ -30,7 +30,8 @@ import { createCapsuleUi } from '../controls/capsule-ui.js';
 import { isCapsule } from '../../core/capsule.js';
 import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
-import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createForceStick, createGunStick, createStick } from '../controls/stick.js';
+import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createCarryStick, createForceStick, createGunStick,
+  createStick } from '../controls/stick.js';
 import { areaOf, toolOf, opacityOf, zoomStopsOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { createCargo } from './cargo.js';
@@ -201,8 +202,9 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // The bottom-left thumbstick (S382) walks him (his jetpack is its own pad now, S468), or drives what he is in and boosts it; it
   // claims its finger before the gestures see it.
   const mover = (options.mover ?? (base => base))(stickMover(s, walker));
-  s.stick = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
+  const view = () => cameraAxes(scene.activeCamera), walk = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
     canFly: () => !!(s.jeepKit?.driving || ridden(s)) });
+  s.stick = createCarryStick(walk, { force: s.force, view, ready: () => !s.aboard && !s.jeepKit?.driving && !ridden(s) });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   // The hologram panel (S430): what the scanner locks on, if anything can say what it is (a chicken here; a place adds its own).
@@ -287,7 +289,7 @@ export function updateSite(s, follow, dtMs) {
 // The thumbsticks on the screen (S382, S383, S386) and their keys; the left walking stick sits inside the left wheel.
 function attachSticks(canvas, ui, s, game, cleanup) {
   s.hands.wire(
-    () => [s.hands.brushStick, s.gunStick, s.hands.blasterStick, s.hands.gunStick].find(stick => stick.ready()) ?? null,
+    () => s.hands.mainStick(),
     () => s.stick,
   );
   s.restSticks = () => {};

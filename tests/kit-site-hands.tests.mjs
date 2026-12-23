@@ -98,7 +98,7 @@ run({
     steps(place, 2);
     assert.ok(s.building());
     assert.equal(toolOf(save), 'scanner', 'the scanner on the main button');
-    assert.deepEqual(['one', 'two', 'three'].map(slot => s.hands.icon(slot)), ['fence', 'dig', 'undo']);
+    assert.deepEqual(['one', 'two', 'undo', 'three'].map(slot => s.hands.icon(slot)), ['fence', 'dig', 'undo', 'strafe']);
     s.hands.press('one');
     steps(place, 2);
     assert.equal(toolOf(save), 'fence');
@@ -133,6 +133,69 @@ run({
     steps(place, 2);
     assert.equal(s.hands.zoom.level(), 0);
     assert.ok(s.building(), 'the button says top-down, so it is');
+  },
+  'in build mode, and while the Force holds a thing, the main button is the scanner: its emblem and what a press does': () => {
+    const { s, place } = enter();
+    steps(place, 2);
+    assert.equal(s.hands.icon('main'), 'blaster');
+    assert.ok(s.hands.mainStick() !== s.scannerStick, 'it shoots');
+    s.hands.zoom.select(0);
+    steps(place, 3);
+    assert.equal(s.hands.icon('main'), 'scanner');
+    assert.ok(s.hands.mainStick() === s.scannerStick, 'a press snaps');
+    s.hands.press('two');
+    steps(place, 2);
+    assert.equal(s.hands.icon('main'), 'dig');
+    assert.ok(s.hands.mainStick() !== s.scannerStick, 'digging');
+    s.hands.press('two');
+    s.hands.zoom.select(1);
+    steps(place, 3);
+    Object.defineProperty(s.force, 'active', { get: () => true, configurable: true });
+    assert.equal(s.hands.icon('main'), 'scanner', 'holding, out of build mode too');
+    assert.ok(s.hands.mainStick() === s.scannerStick, 'a press sets it down');
+  },
+  'in build mode he can still strafe: he goes sideways and the laser stays the way it pointed, with no gun raised': () => {
+    const { s, place } = enter();
+    steps(place, 2);
+    s.hands.zoom.select(0);
+    steps(place, 3);
+    assert.ok(s.hands.strafe.shown(), 'the strafe slider is there');
+    s.hands.strafe.down();
+    steps(place, 2);
+    assert.ok(s.player.strafeMode && s.player.pointing && !s.player.steering && !s.player.gunAiming);
+    s.hands.strafe.up();
+    s.hands.press('one');
+    steps(place, 2);
+    assert.ok(!s.hands.strafe.shown(), 'the fence’s own choices are there instead');
+    assert.equal(s.hands.icon('undo'), 'undo', 'undo stays');
+  },
+  'in build mode with the scanner the laser is always on, and turns with him': () => {
+    const { s, place } = enter();
+    steps(place, 2);
+    s.hands.zoom.select(0);
+    steps(place, 3);
+    assert.ok(s.player.pointing && s.player.scanPoint && s.player.steering, 'on, with nothing pressed');
+    s.player.rotation.y = Math.PI / 2;
+    steps(place, 2);
+    assert.ok(s.player.scanPoint.x > s.player.position.x + 50, 'the way he faces');
+    s.hands.zoom.select(1);
+    steps(place, 3);
+    assert.ok(!s.player.pointing && !s.player.scanPoint, 'off outside build mode');
+  },
+  'while the Force holds a thing the left stick moves it and he follows; stopped, it goes on without him': () => {
+    const { s, place, scene } = enter();
+    scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
+    steps(place, 2);
+    const steered = [], walked = [];
+    Object.assign(s.force, { steer: v => steered.push(v) });
+    Object.defineProperty(s.force, 'active', { get: () => true, configurable: true });
+    s.walker.goTo = p => walked.push(p);
+    s.stick.down(0, 0);
+    s.stick.move(40, 0);
+    assert.ok(steered.at(-1).x > 0.3 && Math.abs(steered.at(-1).z) < 1e-6, 'the thing goes the way pushed');
+    assert.ok(walked.at(-1).x > s.player.position.x, 'and so does he');
+    s.stick.up();
+    assert.equal(steered.at(-1), null);
   },
   'the left stick alone steers: the blaster held, he turns where he walks and the shots go that way': () => {
     const { s, place, scene } = enter();

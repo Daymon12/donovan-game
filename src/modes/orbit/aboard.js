@@ -25,7 +25,7 @@ export function baseOf(decks) {
 }
 
 // The floors, walls and ceilings for the walker, in its own units (base: where its 0 is, in metres).
-function buildDecks(decks, squares, base, { projector, underfoot, edge, onBoard, strip }) {
+function buildDecks(decks, squares, base, { projector, underfoot, edge, onBoard, strip, floorOut }) {
   const blockers = createBlockers(null, { ground: FALL }), A = TUNING.aboard;
   const up = y => (y - base) / K, square = (level, x, z) => squares.at(level, x * K, z * K);
   for (const level of ['lower', 'upper']) {
@@ -51,6 +51,9 @@ function buildDecks(decks, squares, base, { projector, underfoot, edge, onBoard,
     blockers.surface({ x: x / K, z: (A.front + edge[2]) / 2 / K, w: A.nub / K, d: (A.front - edge[2] + 0.2) / K, top: up(edge[1]) + 1, under: true,
       open: () => projector.out < 0.4 });
   }
+  // With the board out, the edges of it and of the strip hold him: out in front of the ship there is nowhere to step off to.
+  const room = (x, z) => !!(square('lower', x, z) || square('upper', x, z));
+  blockers.add({ contains: (x, z) => projector.out >= 1 && z * K < A.front && !room(x, z) && !floorOut(x, z), y0: () => -1e5, h: () => 1e5 });
   return blockers;
 }
 

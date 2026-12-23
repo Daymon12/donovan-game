@@ -22,13 +22,13 @@ const atLeft = (slot, l = leftWheelLayout(AREAS.left, W, H)) => {
   return [l.x + Math.cos(a) * far * l.k, l.y - Math.sin(a) * far * l.k];
 };
 function world() {
-  const listeners = {}, ui = document.createElement('div'), log = [], save = {}, w = { ui, log, save, clock: 0, usable: true, grabs: false, flies: true };
+  const listeners = {}, ui = document.createElement('div'), log = [], save = {}, w = { ui, log, save, clock: 0, usable: true, flies: true };
   const target = { clientWidth: W, clientHeight: H, getBoundingClientRect: () => ({ left: 0, top: 0, width: W, height: H }),
     addEventListener: (t, fn) => { (listeners[t] ??= []).push(fn); },
     removeEventListener: (t, fn) => { listeners[t] = listeners[t].filter(f => f !== fn); } };
   const win = { addEventListener: (t, fn) => { (listeners['win-' + t] ??= []).push(fn); }, removeEventListener() {} };
   const stick = { down: () => log.push('press'), move: (x, y) => (log.push('aim'), { x: 12, y: -5 }), up: () => log.push('let go') };
-  const wheel = attachMainButton(target, ui, { area: () => AREAS.right, stick: () => (w.usable ? stick : null), grabs: () => w.grabs,
+  const wheel = attachMainButton(target, ui, { area: () => AREAS.right, stick: () => (w.usable ? stick : null),
     tool: slot => equippedOf(save, slot), swap: slot => equip(save, 'main', equippedOf(save, slot)), open: slot => { log.push('panel'); panel.open(slot); },
     jet: { shown: () => w.flies, down: () => log.push('jet on'), up: () => log.push('jet off'), lit: () => false } }, { win, now: () => w.clock });
   const panel = createToolPanel(target, ui, { place: wheel.layout, current: slot => equippedOf(save, slot), pick: (slot, tool) => equip(save, slot, tool) });
@@ -51,6 +51,13 @@ run({
       assert.equal(hitWheel(l, l.x - 260 * l.k, l.y), null);
     }
   },
+  'in build mode the ring has three choices, the undo the third; the gaps between them are the game’s': () => {
+    const l = wheelLayout(AREAS.right, W, H), rad = Math.PI / 180;
+    const on = angle => [l.x + Math.cos(angle * rad) * 115 * l.k, l.y - Math.sin(angle * rad) * 115 * l.k];
+    assert.deepEqual([153, 120, 87].map(a => hitWheel(l, ...on(a), true)), ['one', 'two', 'undo']);
+    assert.deepEqual([136.5, 103.5].map(a => hitWheel(l, ...on(a), true)), [null, null]);
+    assert.equal(hitWheel(l, ...on(87)), 'two', 'otherwise two, as ever');
+  },
   'the round controls are in their place and wear their emblems from the start, before the first frame': () => {
     const { wheel, ui } = world(), { x, k } = wheel.layout(), node = ui.children[0];
     assert.equal(node.style.left, `${x - 170 * k}px`);
@@ -70,13 +77,6 @@ run({
     w.wheel.update();
     assert.ok(knob().attrs.class.includes('dim'), 'nothing to do with it now');
     assert.equal(w.fire('pointerdown', at('main'), 3), false);
-  },
-  'while the Force holds a thing the whole corner is the button': () => {
-    const w = world(), corner = [W - 20, H - 250];
-    assert.equal(w.fire('pointerdown', corner), false);
-    w.grabs = true;
-    assert.equal(w.fire('pointerdown', corner), true);
-    assert.deepEqual(w.log, ['press']);
   },
   'a tap on a favourite puts it on the main button without changing the favourite; both show the same emblem': () => {
     const w = world();
