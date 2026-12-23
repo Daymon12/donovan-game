@@ -576,7 +576,8 @@ run({
   'building on the board, floating buttons pick things (src/kit/site/board-tray.js): the picked move together and one undo puts all back': () => {
     const { s, save, place, scene } = enter(), floor = looseOf(homeOf(save));
     Object.defineProperty(scene, 'transformNodes', { get: () => scene.nodes, configurable: true }); // (as Babylon names them)
-    floor.push({ item: 'log', count: 1, single: true, x: -150, z: -300 }, { item: 'rock', count: 1, single: true, x: -60, z: -300 });
+    floor.push({ item: 'log', count: 1, single: true, x: -150, z: -300 }, { item: 'rock', count: 1, single: true, x: -60, z: -300 },
+      { item: 'egg', count: 3, x: 60, z: -300 });
     s.cargo.refresh();
     s.onBoard = () => true;
     steps(place, 2);
@@ -586,6 +587,8 @@ run({
     const spots = () => ['log', 'rock'].map(item => floor.find(c => c.item === item)).map(c => `${c.x},${c.z}`);
     const was = spots(), log = thing('log'), rock = thing('rock');
     assert.ok(s.tray.items().some(e => e.node === log) && s.tray.items().some(e => e.node === rock), 'a button for each');
+    const names = s.tray.items().map(e => e.name);
+    assert.ok(names.includes('box') && !names.includes('egg'), `a box is one button, not what is in it: ${names}`);
     s.tray.toggle(log);
     assert.ok(s.force.active, 'the first picked is lifted');
     s.tray.toggle(rock);
@@ -605,5 +608,9 @@ run({
     s.hands.press('undo');
     steps(place, 2);
     assert.deepEqual(spots(), was, 'one undo, both back');
+    const own = s.scannerStick.things;
+    s.scannerStick.things = () => [...own().filter(n => !/chicken|hen/.test(n.kind)), ...Array.from({ length: 12 }, (_, i) =>
+      ({ kind: 'chicken', uniqueId: 9000 + i, position: { x: 0, y: 0, z: 0 } }))];
+    assert.deepEqual(s.tray.items().filter(e => e.name === 'chicken').map(e => e.count), [5, 5, 2], 'chickens five to a button');
   },
 });
