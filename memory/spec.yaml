@@ -3,7 +3,7 @@
 #   owner's words -> spec.yaml (raw -> shaped -> agreed -> planned) -> built -> its fact goes into SPEC.md, its entry leaves here
 #
 # FOR CLAUDE:
-#   - File every idea the owner gives, the same turn, as raw; "said" keeps the owner's words. One idea per entry.
+#   - A change asked for goes straight into SPEC.md and the code; file an idea here only when the owner asks to keep it for later.
 #   - Shape it: "want" is the end result in one line, present tense: no history, no "already", no "changes S..", no ids.
 #   - Agreed needs "seen_when"; planned needs "step". When its step ships it, write the fact into SPEC.md and delete the entry.
 #   - An idea that replaces another: delete the old entry (and fix SPEC.md), never keep both.
@@ -386,22 +386,6 @@ ideas:
     kind: feature
     status: raw
     note: "Being built in a session of its own, on the branch fence-shadow"
-
-  - id: S712
-    said: "so in a different app the zoom controls changes the perspective changes but yours doesnt"
-    date: 2026-12-23
-    area: player
-    kind: fix
-    status: raw
-    note: "Seen: on the big ship, holding the fence or dig tool keeps the view looking straight down at every zoom step"
-
-  - id: S713
-    said: "there is no way to get out of fence mode right now"
-    date: 2026-12-23
-    area: player
-    kind: fix
-    status: raw
-    note: "Seen: the check mark by the left wheel does leave fence mode, but it does not read as the way out and the zoom knob sits right beside it"
 
   # ===== ITEMS =====
 

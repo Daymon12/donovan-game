@@ -28,14 +28,12 @@ Two files, kept apart on purpose (owner 2026-12-06: the spec must not carry hist
 The funnel: owner's words -> inbox idea (raw -> shaped -> agreed) -> plan step -> gate and commits -> game -> SPEC.md.
 **Nothing becomes a plan step until the owner has agreed it.** The rules are at the top of spec.yaml; the short version:
 
-- The owner just talks. File every idea the same turn as `raw`, in the owner's words, one idea per entry. Never drop one silently.
-- Shape it (`want` in a line, `questions`), ask the questions a few at a time, biggest first. The owner's yes makes it `agreed`
-  (with `seen_when`). A plan step that carries it makes it `planned` (`step: R5`).
+- The owner just talks (owner 2026-12-23: no logging, it bloats). A change asked for: find every rule in SPEC.md on that subject, rewrite them,
+  make the code match, test, commit. No inbox entry; spec.yaml takes only an idea the owner asks to keep for later.
 - Ideas that are rules ("never lose their chickens") also get a `guardrails` entry: the test or gate rule that keeps it true.
 - `pillars` are the promises every mode keeps; `modes` say what each mode *is* and what it must keep.
 - `node tools/spec-file.cjs` shows it by area (`farm`, `space`, ...); `--open` lists what you still owe.
-- While the plan is active, the prompt hook reminds you on every message to catch ideas: the spec takes ideas during
-  every step. Before a step starts, agree with the owner the spec ideas it carries (mark them agreed, then planned).
+- While the plan is active, the prompt hook reminds you of this on every message.
 
 ## The problem log (how the funnel learns)
 

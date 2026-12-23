@@ -139,7 +139,6 @@ function board(world, s, decks) {
   s.aboard = createAboard(decks, s.site);
   s.aboard.player.setEnabled(false); // (till the ship is all there)
   s.hologram = createHologram({ aboard: s.aboard, land: s.land });
-  s.site.topDown = () => ['dig', 'fence'].includes(toolOf(world.game.save)) && !s.aboard.seated;
   s.site.groundTap = ({ point }) => !world.game.save.hands && !!point && (s.tapAt(s.toMetres(point)), true);
   s.doors = createDoors(scene, decks, s.board);
   s.site.actions.on('door', { tap: ({ node }) => onFoot(s) && throughDoor(s, world.game, s.doors.find(door => door.node === node)) });
@@ -219,7 +218,8 @@ function tapAboard(s, point) {
     const row = Math.floor((edge[2] - g.border - point.z) / g.cell);
     if (onLeftBorder && (row === 6 || row === 7)) {
       const pick = row === 6 ? 'dig' : 'fence', cur = toolOf(s.site.save);
-      s.site.hands?.pick?.('main', cur === pick ? 'scanner' : pick);
+      if (cur === pick) s.site.hands?.pick?.('main', 'scanner');
+      else s.site.hands?.build?.(pick);
       return;
     }
   }

@@ -85,9 +85,10 @@ export function createScannerStick({ player, force, forceStick, view, ready, tar
       return { x: sx * k, y: sy * k };
     },
     update(dtMs = 16) {
-      if (mode === 'force') return this.edge();
+      if (mode === 'force') return slid >= RIGHT.slop ? this.edge() : undefined; // (only a finger that moved pushes at the edge)
       if (!origin || mode !== 'scan') return;
       if (!ready() || force.active) { this.up(); return; }
+      if (!alone && slid < RIGHT.dead) direction = { x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) };
       const next = target(direction);
       if (alone && (!next || attempted)) { clear(); origin = cursor = mode = null; return; }
       if (next !== candidate) { candidate = next; elapsed = 0; attempted = false; }

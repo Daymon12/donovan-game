@@ -137,10 +137,14 @@ const activeToolOf = save => (PICKER_TOOLS.includes(toolOf(save)) ? toolOf(save)
 const gunVariantOf = save => (GUN_VARIANTS.includes(save.controls?.gunVariant) ? save.controls.gunVariant : 'gun1');
 
 function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, onDoneEdit,
-  isStrafe, onToggleStrafe }) {
+  isStrafe, onToggleStrafe, building, onBuildTool }) {
   return slot => {
     const n = capCount(), tool = activeToolOf(save), packFull = !backpackOf(save).includes(null);
     if (slot === 'main') return { icon: tool === 'dig' || tool === 'fence' ? tool : 'blaster', lit: false, press: onFireMain };
+    if (building() && !n && (slot === 'one' || slot === 'two')) { // (build mode: the two choices; tapped again, put away)
+      const pick = slot === 'one' ? 'fence' : 'dig';
+      return { icon: pick, lit: tool === pick, press: () => onBuildTool(tool === pick ? 'scanner' : pick) };
+    }
     if (slot === 'one') return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
       lit: packFull || n > 0, press: packFull ? onPackFull : onCapsuleShot };
     if (slot === 'two') return { icon: 'undo', lit: false, press: () => history.undo() };
@@ -160,6 +164,7 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
       if (slot === 'three') return { icon: 'fenceType', lit: false, press: () => cycleIn(save, game, 'fenceType', FENCE_TYPES, 'wood') };
       return { icon: 'check', lit: true, press: onDoneEdit };
     }
+    if (slot === 'three' && building()) return { icon: 'undo', lit: false, press: () => history.undo() };
     if (slot === 'three') return { icon: 'strafe', lit: !!isStrafe?.(), press: onToggleStrafe };
     return { icon: 'tools', lit: false, press: () => {} };
   };
@@ -201,7 +206,7 @@ const nearestStop = (v, stops) => stops.reduce((best, s, i) => (Math.abs(s - v) 
 const makeZoom = (follow, save, s, isShip, zoomsInShip) => {
   let base = null, dragPos = null, activeStop = null;
   const stops = () => zoomStopsOf(save);
-  const stopIdx = () => s.zoomMode ?? activeStop ?? nearestStop(follow?.inness ?? 0.5, stops());
+  const stopIdx = () => s.zoomMode ?? nearestStop(follow?.inness ?? 0.5, stops());
   const apply = i => {
     activeStop = i;
     s.zoomMode = i;
@@ -211,6 +216,7 @@ const makeZoom = (follow, save, s, isShip, zoomsInShip) => {
   const level = () => (dragPos !== null ? dragPos : stopIdx() / 2);
   return {
     shown: () => !!follow,
+    select: apply,
     lit: () => isShip() && zoomsInShip(),
     level,
     down() { base = stopIdx() / 2; dragPos = base; },
@@ -313,8 +319,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     muzzleOff.f = dx * sr + dz * cr;
     muzzleOff.y = m.y - player.position.y;
   };
-  const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); };
-  const swap = slot => pick('main', equippedOf(save, slot));
+  const pick = (slot, tool) => { equip(save, slot, tool); game.keep(); }, swap = slot => pick('main', equippedOf(save, slot));
   const { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick } = makeSticks(scene, s, game, save, player, tools, { pick, onFoot });
   const origTap = backpackStick.up;
   backpackStick.up = () => { origTap(); packFromTool = !!s.backpack?.open; };
@@ -322,6 +327,19 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   // The small button: the jetpack on foot; driving or flying, a boost.
   const jet = { shown: () => onFoot() || !!boostOf(s), lit: () => !!s.walker.jetting,
     down: () => (onFoot() ? s.walker.jetpack(true) : boostOf(s)?.()), up: () => s.walker.jetpack(false) };
+  // Build mode is the top-down view, on foot: going in, the scanner is in his hand; coming out, what he held before, never a build tool.
+  const building = () => onFoot() && !!s.building?.(), isBuildTool = tool => tool === 'dig' || tool === 'fence';
+  let wasBuilding = null, heldBefore = null;
+  const buildMode = () => {
+    if (!onFoot()) return;
+    const now = !!s.building?.(), tool = toolOf(save);
+    if (now === wasBuilding) return;
+    if (now && wasBuilding !== null) {
+      if (!isBuildTool(tool)) heldBefore = tool;
+      pick('main', 'scanner');
+    } else if (!now && (isBuildTool(tool) || (wasBuilding && tool === 'scanner'))) pick('main', (wasBuilding && heldBefore) || 'scanner');
+    wasBuilding = now;
+  };
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
   const stripZooms = () => group() !== 'ship' || zoomInShip;
   const zooms = () => ((save.controls ??= {}).zooms ??= {});
@@ -342,20 +360,29 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const { capSelection, scanHud, tryCapsulize } = makeCapState(scene, s, game, save, ui);
   if (scanHud) parts.push(scanHud);
   if (crosshair) parts.push({ dispose: () => crosshair.dispose() });
-  const tempLeftArcs = () => !!(s.force?.active || capSelection.length > 0 || ['dig', 'fence'].includes(activeToolOf(save)));
-  const strafe = { shown: () => onFoot() && !tempLeftArcs(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; } };
+  const tempLeftArcs = () => !!(s.force?.active || capSelection.length > 0 || isBuildTool(activeToolOf(save)));
+  const leftArc = slot => tempLeftArcs() || (slot === 'three' && building());
+  const strafe = { shown: () => onFoot() && !tempLeftArcs() && !building(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; } };
   const onCapsuleShot = () => (capAimMs = 520, player.gunColor = 'orange', crosshair?.kick?.(1.1, { capsule: true }),
     fireAhead(player, capGun), player.explorer?.shot?.(), game.sound?.drum?.(true, 0.15));
   const toggleStrafe = () => { strafeMode = !strafeMode; };
   const slotMeta = makeSlotMeta({ save, game, s, history, scanHud, capCount: () => capSelection.length, onFireMain: () => fireAhead(player, gun),
     onCapsuleShot, onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false)),
-    onCapsulize: tryCapsulize, onDoneEdit: () => pick('main', 'scanner'), isStrafe: () => strafeMode || strafeHeld, onToggleStrafe: toggleStrafe });
+    onCapsulize: tryCapsulize, onDoneEdit: () => pick('main', 'scanner'), isStrafe: () => strafeMode || strafeHeld, onToggleStrafe: toggleStrafe,
+    building, onBuildTool: tool => pick('main', tool) });
+  // Into build mode with a tool in hand (a tap on the board's emblem).
+  const build = tool => {
+    z.select(0);
+    if (!wasBuilding && !isBuildTool(toolOf(save))) heldBefore = toolOf(save);
+    wasBuilding = true;
+    pick('main', tool);
+  };
   function wire(stick, leftStick = () => s.stick) {
     const wheel = attachMainButton(canvas, ui, { area: area('right'), alpha: () => opacityOf(save, 'right'), stick,
       grabs: () => !!s.force?.active, tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit,
       tapOpen: true, swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
     const leftWheel = attachLeftWheel(canvas, ui, { area: area('left'), alpha: () => opacityOf(save, 'left'), stick: leftStick,
-      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: tempLeftArcs,
+      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: leftArc,
       swap: slot => slotMeta(slot).press(), open: () => {}, zoom, strafe });
     parts.push(wheel, leftWheel);
   }
@@ -373,6 +400,9 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     jet,
     zoom,
     swap,
+    build,
+    icon: slot => slotMeta(slot).icon,
+    press: slot => slotMeta(slot).press(),
     capsulize: tryCapsulize,
     get strafeMode() { return strafeMode; },
     toggleStrafe,
@@ -381,6 +411,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
       keepZoom();
+      buildMode();
       if (s.backpackTarget != null && toolOf(save) !== 'scanner') s.backpackTarget = null;
       if (s.backpackTarget != null && s.force?.active && can(save.hands?.item, 'pack')) {
         const stored = s.force.setDown();
@@ -407,6 +438,8 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       player.strafeMode = (strafeMode || strafeHeld) && onFoot() && !s.force?.active && !boardDig() && activeToolOf(save) !== 'fence';
       player.gunAiming = (player.strafeMode || gun.firing || gun.overheated || capAimMs > 0) && onFoot(); // (S490)
       tools.update(dtMs);
+      // (a finger on the main button: the walking stick still turns him, but for strafing)
+      player.steering = [blasterStick, gunStick, brushStick, s.scannerStick].some(x => x?.active) && !player.strafeMode;
       trackMuzzle();
       const zoomedIn = !!follow && follow.camera.radius <= (s.camera?.closest ?? 220) + 220;
       const showXhair = onFoot() && !s.force?.active

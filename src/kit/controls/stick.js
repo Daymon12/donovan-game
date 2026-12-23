@@ -172,7 +172,9 @@ export function createGunStick(gun, { view, ready, from, tuning = RIGHT, facing 
     },
     // Every frame: the aim stays the same way from the jeep as it drives.
     update() {
-      if (origin && dir && ready()) aim();
+      if (!origin || !ready()) return;
+      if (slid < tuning.dead) dir = facing?.() ?? dir; // (not slid: the way he faces now, as the walking stick turns him)
+      if (dir) aim();
     },
     up() {
       if (!origin) return;
@@ -385,7 +387,9 @@ export function createBrushStick(tools, { view, ready, from, pickFloor = null, t
       return { x: sx * k, y: sy * k };
     },
     update() {
-      if (origin && current && ready()) tools.hold(current);
+      if (!origin || !current || !ready()) return;
+      if (slid < tuning.slop) { const p = from(); current = { x: p.x, z: p.z }; } // (not slid: under his feet as he walks)
+      tools.hold(current);
     },
     up() {
       if (!origin) return;

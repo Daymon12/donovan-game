@@ -90,6 +90,53 @@ run({
     assert.ok(s.jeepKit.drive.boosting && !s.walker.jetting);
     s.hands.jet.up();
   },
+  'the top-down zoom is build mode: the scanner goes on the main button, fence and dig are the choices; zoomed out of it, back as before': () => {
+    const { s, save, place } = enter();
+    steps(place, 2);
+    s.hands.pick('main', 'blaster');
+    s.hands.zoom.select(0);
+    steps(place, 2);
+    assert.ok(s.building());
+    assert.equal(toolOf(save), 'scanner', 'the scanner on the main button');
+    assert.deepEqual(['one', 'two', 'three'].map(slot => s.hands.icon(slot)), ['fence', 'dig', 'undo']);
+    s.hands.press('one');
+    steps(place, 2);
+    assert.equal(toolOf(save), 'fence');
+    s.hands.press('two');
+    assert.equal(toolOf(save), 'dig', 'from one to the other without leaving');
+    s.hands.press('two');
+    assert.equal(toolOf(save), 'scanner', 'tapped again: put away');
+    s.hands.press('one');
+    s.hands.zoom.select(1);
+    steps(place, 2);
+    assert.ok(!s.building());
+    assert.equal(toolOf(save), 'blaster', 'what he held before');
+    assert.notEqual(s.hands.icon('one'), 'fence');
+  },
+  'a fence or digging tool does not by itself make it build mode; a board emblem goes there (build)': () => {
+    const { s, save, place } = enter();
+    steps(place, 2);
+    s.hands.pick('main', 'fence');
+    steps(place, 2);
+    assert.ok(!s.building(), 'the view is the zoom’s alone');
+    s.hands.build('dig');
+    steps(place, 2);
+    assert.ok(s.building() && toolOf(save) === 'dig');
+  },
+  'the left stick alone steers: the blaster held, he turns where he walks and the shots go that way': () => {
+    const { s, place, scene } = enter();
+    scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
+    steps(place, 2);
+    s.hands.pick('main', 'blaster');
+    s.player.rotation.y = 0;
+    s.hands.blasterStick.down(0, 0);
+    s.stick.down(0, 0);
+    s.stick.move(40, 0);
+    steps(place, 60);
+    assert.ok(Math.abs(s.player.rotation.y - Math.PI / 2) < 0.2, `turned to walk (${s.player.rotation.y.toFixed(2)})`);
+    s.stick.up();
+    s.hands.blasterStick.up();
+  },
   'there are no practice targets anywhere (S601)': () => {
     const { s, scene } = enter();
     assert.equal(s.targets, undefined, 'no targets in the place');

@@ -182,7 +182,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const aside = push && aiming(node) && !jet ? sideways(node.heading - node.rotation.y) : 1, mid = !!goal.via.length;
     const speed = tuning.speed * aside * Math.max(pace, boost && 1 + boost * (num('jetSpeed') - 1)), full = speed * dtMs;
     if (!push) node.rotation.y = node.heading;
-    else if (!aiming(node)) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
+    else if (!aiming(node) || node.steering) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
     if (d <= Math.max(full, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);
     if (!mid && !jet && d <= num('touch') && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
     if (!d) return pose(0);

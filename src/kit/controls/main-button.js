@@ -1,7 +1,7 @@
 // The round controls at the bottom right (S710): a big main button with the tool in his hand, two favourites in a ring round its top, and
 // a small button at its lower left that is always the jetpack (in a vehicle its boost).
-//   The main button is the right thumbstick: pressed, it works the way he faces, a tap once and a hold over and over; moved, its knob
-//   aims (stick(): the one to use now, or null: it is dim). What is done with it is the stick's (scanner-stick.js, createGunStick).
+//   The main button is a plain button: pressed, it works the way he faces, a tap once and a hold over and over; a finger sliding on it
+//   does nothing (the walking stick steers). stick(): what it does now, or null: it is dim (scanner-stick.js, createGunStick).
 //   A tap on a favourite puts its tool on the main button, and what was there in its place; held, it opens the panel (tool-panel.js).
 // They sit in the right thumbstick's area (areas.js), so the player can move them as one. A finger on them is theirs alone; beside them it is
 // the game's, but for while the Force holds a thing: then the whole area is the button (grabs()).
@@ -267,7 +267,6 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, gra
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
   };
   const layout = () => wheelLayout(area(), target.clientWidth, target.clientHeight);
-  const push = ({ x, y }) => drawn.knob.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)})`);
   const using = () => [...fingers.values()].find(f => f.what === 'main');
   const begin = {
     main(finger, x, y) {
@@ -280,7 +279,7 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, gra
     two: () => true,
   };
   const finish = {
-    main({ stick: used }) { used.up(); push({ x: 0, y: 0 }); },
+    main({ stick: used }) { used.up(); },
     jet: () => jet.up(),
     one: f => f.long || swap('one'),
     two: f => f.long || swap('two'),
@@ -299,7 +298,6 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, gra
       const finger = fingers.get(e.pointerId);
       if (!finger) return;
       e.stopImmediatePropagation();
-      if (finger.stick) push(finger.stick.move(...at(e)));
     },
     pointerup: e => {
       const finger = fingers.get(e.pointerId);

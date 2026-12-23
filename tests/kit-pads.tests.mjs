@@ -1,5 +1,5 @@
 // Tests the round controls at the bottom right (src/kit/controls/main-button.js, src/kit/controls/tool-panel.js, src/kit/controls/tool-icons.js,
-// S710) and the zoom bar (src/kit/controls/pads.js, S465): where each piece is on any screen; the main button is the right thumbstick, told of
+// S710) and the zoom bar (src/kit/controls/pads.js, S465): where each piece is on any screen; the main button is a plain button, told of
 // its finger alone; a tap on a favourite swaps it with the tool in his hand and a long press opens the panel that changes it; the small
 // button is the jetpack's, and Space; and the tools in the save (src/kit/controls/areas.js), never one in two places.
 import fixture from './helpers/fixture.cjs';
@@ -56,16 +56,15 @@ run({
     assert.equal(node.style.left, `${x - 170 * k}px`);
     assert.ok(JSON.stringify(node.children[0].children.at(-1).children.map(c => c.children.length)).includes('1'), 'the tool in his hand is on it');
   },
-  'the main button is the right stick: pressed, moved and let go are the stick’s, the knob goes with it, and the game never sees the finger': () => {
+  'the main button is a plain button: pressed and let go are its tool’s, a finger sliding on it aims nothing and the knob stays put': () => {
     const w = world(), knob = () => w.ui.children[0].children[0].children.at(-1);
     assert.equal(w.fire('pointerdown', at('main')), true, 'claimed');
     w.wheel.update();
     assert.ok(knob().attrs.class.includes('lit'));
     w.fire('pointermove', [at('main')[0] + 40, at('main')[1]]);
-    assert.equal(knob().attrs.transform, 'translate(12.0 -5.0)');
+    assert.ok(!knob().attrs.transform?.includes('12.0'), 'the knob stays');
     w.fire('pointerup', at('main'));
-    assert.deepEqual(w.log, ['press', 'aim', 'let go']);
-    assert.equal(knob().attrs.transform, 'translate(0.0 0.0)', 'back to the middle');
+    assert.deepEqual(w.log, ['press', 'let go'], 'never aimed');
     assert.equal(w.fire('pointerdown', [500, 400], 2), false, 'a finger elsewhere is the game’s');
     w.usable = false;
     w.wheel.update();

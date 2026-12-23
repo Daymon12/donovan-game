@@ -133,7 +133,7 @@ function makeSiteCamera(scene, s, options) {
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
   const top = () => {
     if (!follow || s.aboard) return 0;
-    if (s.topDown?.() || s.zoomMode === 0) return 1;
+    if (s.zoomMode === 0) return 1;
     if (s.zoomMode != null) return 0;
     return Math.max(0, Math.min(1, (0.22 - follow.inness) / 0.22));
   };
@@ -143,6 +143,7 @@ function makeSiteCamera(scene, s, options) {
     if (s.zoomMode === 1) return 0;
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
+  s.building = () => top() >= 0.5; // (the top-down view is build mode)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
@@ -231,7 +232,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => first(g) || actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
-  actions.pinch(g => (g.strip && s.hands && !s.hands.stripZooms() ? s.flight.raise(g.scale) : follow.zoom(g.scale)));
+  actions.pinch(g => (g.strip && s.hands && !s.hands.stripZooms() ? s.flight.raise(g.scale) : (s.zoomMode = null, follow.zoom(g.scale))));
   s.sound = game.sound;
   return { s, follow };
 }
