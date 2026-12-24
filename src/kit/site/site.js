@@ -205,7 +205,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const view = () => cameraAxes(scene.activeCamera), walk = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
     canFly: () => !!(s.jeepKit?.driving || ridden(s)) });
   s.stick = createCarryStick(walk, { force: s.force, view, walker: s.walker,
-    choosing: () => (s.scannerStick?.choosing ? s.scannerStick : null), ready: () => !s.aboard && !s.jeepKit?.driving && !ridden(s) });
+    choosing: () => (s.scannerStick?.choosing ? s.scannerStick : null),
+    flies: () => toolOf(game.save) === 'dig', ready: () => !s.aboard && !s.jeepKit?.driving && !ridden(s) });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
   // The hologram panel (S430): what the scanner locks on, if anything can say what it is (a chicken here; a place adds its own).

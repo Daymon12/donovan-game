@@ -18,12 +18,12 @@ function setup() {
 }
 const { createForce } = await import('../src/kit/controls/force.js');
 // A real Force on a flat floor where one screen pixel is one ground unit; the scanner's finger then holds the lifted crate remotely.
-function remote({ t = () => 1000, screen = { w: 2000, h: 1000 } } = {}) {
+function remote({ t = () => 1000, screen = { w: 2000, h: 1000 }, grip = 1 } = {}) {
   const player = { position: { x: 0, z: 0 }, rotation: { y: 0 } };
   const node = { kind: 'crate', parent: null, position: { x: 0, y: 0, z: 100, set(x, y, z) { Object.assign(this, { x, y, z }); } },
     scaling: { setAll() {} } };
   let put = null, turns = 0;
-  const force = createForce({ player, walker: { stop() {} }, find: () => null, pickFloor: (x, y) => ({ x, z: y }),
+  const force = createForce({ player, walker: { stop() {} }, find: () => null, pickFloor: (x, y) => ({ x, z: y }), tuning: { grip },
     rules: { lift: src => ({ node: src.node, from: { x: 0, z: 100 } }), put: pt => (put = pt, true), done() {}, refuse() {},
       rotate: () => turns++ } });
   const fs = { down() {}, move() { throw new Error('a remote grip never pushes'); }, up() {}, tap: () => force.rotate() };
@@ -150,6 +150,14 @@ run({
     w.stick.down(1000, 700); w.stick.update(750); now = 1800; w.stick.up();
     w.stick.down(900, 600); w.stick.move(950, 600); w.force.update(16);
     assert.equal(w.node.position.x, 50);
+  },
+  'as the game has it the far finger moves the thing seven tenths of its slide': () => {
+    const w = remote({ grip: null });
+    w.stick.down(500, 500);
+    w.stick.update(16);
+    w.stick.move(600, 500);
+    w.force.update(16);
+    assert.ok(Math.abs(w.node.position.x - 70) < 1e-6, `${w.node.position.x}`);
   },
   'a finger at the screen edge keeps pushing that way like a thumbstick; back off the edge it drags 1:1 again from there': () => {
     const w = remote({ screen: { w: 1200, h: 800 } }); w.stick.down(1000, 600); w.stick.update(750);

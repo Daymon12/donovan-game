@@ -17,7 +17,7 @@ import { aiming, createPush, sideways, turnToward } from './gait.js';
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
   climbSpeed: 0.1, climbFast: 1.6, hopMs: 450,
-  carrySpeed: 2.5, carryRampMs: 300, carryHeight: 45 }); // (carrying with the Force: he hovers along, with no cut-off)
+  carrySpeed: 2, carryRampMs: 300, carryHeight: 45 }); // (carrying with the Force: he hovers along, with no cut-off)
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
   let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)

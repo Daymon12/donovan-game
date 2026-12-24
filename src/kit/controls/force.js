@@ -27,8 +27,9 @@
 
 import { FULL, drainForce, refillForce } from '../../core/force.js';
 
+// grip: how much of the far finger's slide the thing follows.
 // push: how fast the right thumbstick moves a floating thing at its full reach (ground units a millisecond, S383).
-export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9, push: 0.3 });
+export const TUNING = Object.freeze({ lift: 55, follow: 0.012, drag: 14, scale: 0.9, push: 0.3, grip: 0.7 });
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // Wraps an action map so that while the force holds something, every gesture goes to the force instead: taps place it,
@@ -181,13 +182,13 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       return !!state && canRotate();
     },
     // A remote grip (the scanner's finger once it locks): the finger at (x, y) holds the thing as if it touched it at the
-    // screen spot (ax, ay) where the thing stands, so it follows the finger's slide 1:1 at once, with no top speed.
+    // screen spot (ax, ay) where the thing stands, so it follows the finger's slide at once (grip of it), no top speed.
     // It moves by how far the floor under that spot moved, so a push (steer) at the screen's edge adds to the drag, never jumps back.
     reach(x, y, ax, ay) {
       if (state) state.remote = { x, y, ax, ay, last: pickFloor(ax, ay) };
     },
     reachMove(x, y) {
-      const r = state?.remote, pt = r && pickFloor(r.ax + x - r.x, r.ay + y - r.y);
+      const r = state?.remote, k = tuning.grip ?? TUNING.grip, pt = r && pickFloor(r.ax + (x - r.x) * k, r.ay + (y - r.y) * k);
       if (!pt) return;
       if (r.last) state.at = { x: state.at.x + pt.x - r.last.x, z: state.at.z + pt.z - r.last.z };
       r.last = { x: pt.x, z: pt.z };

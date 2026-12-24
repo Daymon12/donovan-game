@@ -354,7 +354,6 @@ function emptyHands(s, game, player) {
 
 function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
   const boardDig = () => toolOf(save) === 'dig' && (!!s.ground?.paint || (!s.ground && !!s.turf?.paint));
-  const pickFloor = (x, y) => { const r = scene.pick?.(x, y, m => m?.isGround); return r?.hit ? { x: r.pickedPoint.x, z: r.pickedPoint.z } : null; };
   const backpackStick = createBackpackStick({
     ready: () => (toolOf(save) === 'backpack' || !!s.backpack?.open) && onFoot() && !s.force?.active,
     rings: () => s.backpack?.nodes?.() ?? [], center: () => player.position, view: () => cameraAxes(scene.activeCamera),
@@ -362,8 +361,8 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
     onTap: () => { s.backpack?.toggle?.(); },
     onSelectEmpty: ring => { s.backpackTarget = ring.ringIndex; pick('main', 'scanner'); return s.scannerStick; },
   });
-  const brushStick = createBrushStick(tools, { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
-    ready: () => boardDig() && onFoot() && !s.force?.active, pickFloor });
+  const brushStick = createBrushStick(tools, { from: () => player.position,
+    ready: () => boardDig() && onFoot() && !s.force?.active });
   const undoStick = createUndoStick(s.history, { ready: () => toolOf(save) === 'undo' && onFoot() && !s.force?.active });
   const gunOpts = { view: () => cameraAxes(scene.activeCamera), from: () => player.position,
     facing: () => ({ x: Math.sin(player.rotation.y), z: Math.cos(player.rotation.y) }) };

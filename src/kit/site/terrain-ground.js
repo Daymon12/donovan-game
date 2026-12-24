@@ -105,6 +105,7 @@ export function createTerrainGround(scene, s, grid, map, ground) {
     colourAt,
     canDig,
     brush: point => cut(grid.square(point.x, point.z), shovelTip(save)),
+    preview: (point, tip) => show(point && grid.square(point.x, point.z), tip), // (what digging there would leave)
     stroke: tip => strokeOf(grid, sq => cut(sq, tip), sq => show(sq, tip)),
     // A building's box ({ x, z, w, d }) stands only on flat tan, never no-cut (G31, S404).
     dirt: box => canBuild(map, corners(box, box.w / 2, box.d / 2)),

@@ -105,7 +105,7 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
 // The walking stick while the Force holds something: the push moves the floating thing, and he walks the same way after it. He stops
 // where the floor does (his own blockers); the thing goes on. share: the thing's pace against the Force's push, to match his walk.
 export function createCarryStick(walk, { force, view, ready = () => true, walker = null, choosing = () => null,
-  tuning = TUNING, share = 0.73 }) {
+  tuning = TUNING, share = 0.73, flies = () => false }) {
   let origin = null, push = null;
   // While the scanner's button is held, the stick only picks what it points at: true when it did.
   const picking = () => {
@@ -123,7 +123,9 @@ export function createCarryStick(walk, { force, view, ready = () => true, walker
   };
   const carry = () => {
     const on = !!push && force.active && ready(), d = on ? Math.hypot(...push) : 0, stage = on ? stageOf(d, tuning) : 'none';
-    walker?.hover?.(stage !== 'none'); // (his jetpack is on while the stick moves the thing, and off when it does not)
+    // (his jetpack is on while the stick moves the thing, or moves him digging, and off when it does not)
+    const flying = !force.active && !!push && flies() && stageOf(Math.hypot(...push), tuning) !== 'none';
+    walker?.hover?.(stage !== 'none' || flying);
     if (!on) return;
     if (stage === 'none') return void force.steer(null);
     const [sx, sy] = push, { forward, right } = view();
@@ -418,46 +420,26 @@ export function createBackpackStick({ ready = () => true, rings = () => [], cent
   };
 }
 
-// Brush stick for board painting: starts directly under the player's feet and moves 1:1 with the thumb across the ground.
-export function createBrushStick(tools, { view, ready, from, pickFloor = null, tuning = RIGHT, now = () => performance.now() } = {}) {
-  let origin = null, startAt = null, grabFloor = null, since = 0, slid = 0, current = null;
+// The main button while he digs: pressed and held it works under him (dig-under.js), wherever he flies; a finger sliding on it aims
+// nothing. A quick press works once.
+export function createBrushStick(tools, { ready, from, tuning = RIGHT, now = () => performance.now() } = {}) {
+  let held = false, since = 0;
   return {
     ready: () => ready(),
-    down(x, y) {
-      const p = from();
-      origin = { x, y };
-      startAt = { x: p.x, z: p.z };
-      current = { x: p.x, z: p.z };
-      grabFloor = pickFloor?.(x, y) ?? null;
-      since = now();
-      slid = 0;
-      tools.hold(current);
+    down() {
+      [held, since] = [true, now()];
+      tools.hold(from());
     },
-    move(x, y) {
-      if (!origin) return { x: 0, y: 0 };
-      const sx = x - origin.x, sy = y - origin.y, d = Math.hypot(sx, sy), k = Math.min(1, tuning.radius / (d || 1));
-      slid = Math.max(slid, d);
-      const pt = pickFloor?.(x, y);
-      if (grabFloor && pt) {
-        current = { x: startAt.x + (pt.x - grabFloor.x), z: startAt.z + (pt.z - grabFloor.z) };
-      } else {
-        const { forward, right } = view();
-        current = { x: startAt.x + (right.x * sx - forward.x * sy) * 1.5, z: startAt.z + (right.z * sx - forward.z * sy) * 1.5 };
-      }
-      tools.hold(current);
-      return { x: sx * k, y: sy * k };
-    },
+    move: () => ({ x: 0, y: 0 }),
     update() {
-      if (!origin || !current || !ready()) return;
-      if (slid < tuning.slop) { const p = from(); current = { x: p.x, z: p.z }; } // (not slid: under his feet as he walks)
-      tools.hold(current);
+      if (held && ready()) tools.hold(from());
     },
     up() {
-      if (!origin) return;
-      origin = startAt = grabFloor = current = null;
-      tools.release(slid < tuning.slop && now() - since <= tuning.tap);
+      if (!held) return;
+      held = false;
+      tools.release(now() - since <= tuning.tap);
     },
-    get active() { return !!origin; },
+    get active() { return held; },
   };
 }
 

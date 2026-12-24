@@ -31,7 +31,7 @@ async function aboard(save = grassy()) {
   await s.loading;
   frames(40 + OUT);
   const { site } = s, station = save.stations[0];
-  return { s, site, save, station, frames, kept, reload: () => aboard(upgrade(JSON.parse(kept.at(-1)))) };
+  return { s, scene, site, save, station, frames, kept, reload: () => aboard(upgrade(JSON.parse(kept.at(-1)))) };
 }
 // He stands at (x, z), and points the tool along (dx, dz) for a while.
 function point(w, tool, at, [dx, dz], n) {
@@ -65,7 +65,26 @@ run({
     const painted = Object.keys(station.land.cuts);
     assert.ok(painted.length >= 1, 'painted at least one square');
     assert.ok(painted.every(k => station.land.cuts[k] === 2), 'painted tan');
-    assert.equal(site.player.pointing, false, 'let go, his arm comes down');
+    assert.ok(!site.player.pointing, 'no arm out, no beam');
+    const under = site.ground.squareOf(site.player.position);
+    assert.deepEqual(painted, [`${under.i},${under.j}`], 'only the square under him');
+  },
+  async 'with the dig tool a square under him shows what will go there, and the stick flies him (src/kit/site/dig-under.js)'() {
+    const w = await aboard(), { site } = w, at = spot(w);
+    equip(w.save, 'main', 'dig');
+    w.save.controls = { ...w.save.controls, groundLayer: 'tan' };
+    Object.assign(site.player.position, { x: at.x, z: at.z, y: site.blockers.floorAt(at.x, at.z, 60) });
+    w.frames(2);
+    const mark = w.scene.meshes.find(m => m.name === 'dig-mark');
+    assert.ok(mark.isEnabled() && Math.abs(mark.position.x - at.x) < site.ground.size, 'under him, with nothing pressed');
+    assert.equal(site.ground.colourAt(at), 'green', 'only a preview');
+    site.stick.down(0, 0);
+    site.stick.move(0, -200);
+    w.frames(20);
+    assert.ok(site.walker.surge > 0, 'the jetpack is on');
+    site.stick.up();
+    w.frames(5);
+    assert.equal(site.walker.surge, 0, 'and off when he stops');
   },
   async 'a tap paints the square under him with the chosen layer; off the board nothing changes'() {
     const w = await aboard(), { site, station } = w, at = spot(w), stick = site.hands.gunStick;
@@ -76,7 +95,7 @@ run({
     const tap = () => { stick.down(0, 0); w.frames(1); stick.up(); w.frames(100); };
     tap();
     assert.ok(Object.values(station.land.cuts).includes(1));
-    assert.equal(site.player.pointing, false);
+    assert.ok(!site.player.pointing);
     Object.assign(site.player.position, { x: -160, z: -150, y: 26 });
     tap();
     assert.ok(!site.player.pointing && !site.hands.tools.firing);
@@ -136,10 +155,14 @@ run({
     s.station.crops = { [`${at.i},${at.j}`]: { kind: 'chicken-hay', wet: false, ms: 0 } };
     assert.equal(s.ground.brush(at), false, 'its crop keeps its dirt');
     s.station.crops = {};
-    Object.assign(s.player.position, { x: at.x, z: at.z + 60 });
+    Object.assign(s.player.position, { x: at.x, z: at.z });
     equip(save, 'main', 'dig');
-    for (let i = 0; i < 200; i++) { s.hands.tools.hold({ x: at.x, z: at.z - 300 }); place.update(16); }
-    assert.equal(s.ground.colourAt(at), 'tan');
+    const press = () => {
+      for (let i = 0; i < 20; i++) { s.hands.tools.hold(at); place.update(16); }
+      s.hands.tools.release();
+    };
+    press();
+    assert.equal(s.ground.colourAt(at), 'tan', 'held, one layer off the square under him');
   },
   'the land\'s shape: a flat top for each square, and walls in the colours of the layers only where the ground steps'() {
     const box = (i, j) => ({ x0: i, x1: i + 1, z0: j, z1: j + 1 }), quads = ({ positions }) => positions.length / 18;

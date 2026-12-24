@@ -104,6 +104,7 @@ const FILES = [
   'src/kit/site/coop.js',
   'src/kit/site/cruiser.js',
   'src/kit/site/departure.js',
+  'src/kit/site/dig-under.js',
   'src/kit/site/farmyard.js',
   'src/kit/site/feel.js',
   'src/kit/site/fenced.js',
