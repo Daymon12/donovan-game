@@ -123,7 +123,7 @@ export function createCarryStick(walk, { force, view, ready = () => true, walker
   };
   const carry = () => {
     const on = !!push && force.active && ready(), d = on ? Math.hypot(...push) : 0, stage = on ? stageOf(d, tuning) : 'none';
-    // (his jetpack is on while the stick moves the thing, or moves him digging, and off when it does not)
+    // (his jetpack is on while the stick moves the thing, or moves him with the dig button held, and off when it does not)
     const flying = !force.active && !!push && flies() && stageOf(Math.hypot(...push), tuning) !== 'none';
     walker?.hover?.(stage !== 'none' || flying);
     if (!on) return;

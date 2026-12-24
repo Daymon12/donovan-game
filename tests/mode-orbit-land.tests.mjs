@@ -69,7 +69,7 @@ run({
     const under = site.ground.squareOf(site.player.position);
     assert.deepEqual(painted, [`${under.i},${under.j}`], 'only the square under him');
   },
-  async 'with the dig tool a square under him shows what will go there, and the stick flies him (src/kit/site/dig-under.js)'() {
+  async 'with the dig tool a square under him shows what will go there, and the held button flies him (src/kit/site/dig-under.js)'() {
     const w = await aboard(), { site } = w, at = spot(w);
     equip(w.save, 'main', 'dig');
     w.save.controls = { ...w.save.controls, groundLayer: 'tan' };
@@ -81,10 +81,15 @@ run({
     site.stick.down(0, 0);
     site.stick.move(0, -200);
     w.frames(20);
-    assert.ok(site.walker.surge > 0, 'the jetpack is on');
-    site.stick.up();
+    assert.equal(site.walker.surge, 0, 'the stick alone: he walks');
+    const button = site.hands.mainStick();
+    button.down(0, 0);
+    w.frames(20);
+    assert.ok(site.walker.surge > 0, 'with the button held the jetpack is on');
+    button.up();
     w.frames(5);
-    assert.equal(site.walker.surge, 0, 'and off when he stops');
+    assert.equal(site.walker.surge, 0, 'and off when it is let go');
+    site.stick.up();
   },
   async 'a tap paints the square under him with the chosen layer; off the board nothing changes'() {
     const w = await aboard(), { site, station } = w, at = spot(w), stick = site.hands.gunStick;
