@@ -160,7 +160,7 @@ run({
     steps(place, 300);
     s.zoomMode = null;
     steps(place, 2);
-    assert.equal(s.hands.zoom.level(), 0);
+    assert.equal(s.hands.zoom.face(), 'hammer');
     assert.ok(s.building(), 'the button says top-down, so it is');
   },
   'in build mode, and while the Force holds a thing, the main button is the scanner: its emblem and what a press does': () => {
@@ -301,7 +301,6 @@ run({
     game.sound = { ...game.sound, click: () => clicks++ };
     const faces = [0, 1, 2].map(i => (s.hands.zoom.select(i), s.hands.zoom.face()));
     assert.deepEqual(faces, ['hammer', 'binoculars', 'focus']);
-    assert.deepEqual(s.hands.zoom.stopFaces(), ['hammer', 'binoculars', 'focus']);
     const before = clicks;
     assert.ok(before >= 2, 'a click for each change');
     s.hands.zoom.select(2);
@@ -309,7 +308,6 @@ run({
     s.jeepKit.board();
     steps(place, 5);
     assert.equal(s.hands.zoom.face(), 'zoom');
-    assert.equal(s.hands.zoom.stopFaces(), null);
   },
   'the left wheel is always on the screen at its see-through level, and backpack toggles while undo equips and runs undo/redo': () => {
     const { s, save, place, ui } = enter();
@@ -382,24 +380,23 @@ run({
     stick.up();
     assert.deepEqual(events, ['focus:0', 'focus:none', 'empty:0', 'focus:1', 'grab:1', 'steer:R', 'focus:none', 'steer:stop', 'setDown', 'cancel']);
   },
-  'the zoom slider snaps between 3 fixed stops and smoothly glides the camera between them': () => {
+  'a tap on the zoom button goes round the 3 stops and the camera glides to each': () => {
     const { s, place, follow } = enter(), cam = follow ?? place.camera;
     steps(place, 2);
-    const start = s.hands.zoom, before = cam.camera.radius;
-    start.down();
-    start.move(25, -40); // (up: targets close stop and eases smoothly)
-    const zoomedIn = s.save.controls.zooms.foot;
-    assert.ok(zoomedIn < before, 'dragging up sets closer target stop');
-    assert.ok(cam.camera.radius > zoomedIn, 'glides smoothly instead of jumping abruptly');
-    steps(place, 60);
-    assert.ok(cam.camera.radius < before, 'camera glides in toward close stop');
-    start.move(-20, 60); // (down: targets far/top-down stop)
-    const zoomedOut = s.save.controls.zooms.foot;
-    assert.ok(zoomedOut > zoomedIn, 'dragging down sets farther target stop');
-    start.up();
-    steps(place, 60);
-    assert.ok(cam.camera.radius > zoomedIn + 50, 'camera glides out toward far stop');
-    assert.equal(s.save.controls.zooms.foot, zoomedOut, 'letting go keeps zoom steady');
+    s.hands.zoom.select(1);
+    steps(place, 120);
+    const mid = cam.camera.radius;
+    s.hands.zoom.tap();
+    assert.equal(s.hands.zoom.face(), 'focus');
+    assert.ok(cam.camera.radius > s.save.controls.zooms.foot, 'glides rather than jumps');
+    steps(place, 120);
+    assert.ok(cam.camera.radius < mid, 'closer');
+    s.hands.zoom.tap();
+    steps(place, 120);
+    assert.equal(s.hands.zoom.face(), 'hammer');
+    assert.ok(cam.camera.radius > mid, 'round to the farthest');
+    s.hands.zoom.tap();
+    assert.equal(s.hands.zoom.face(), 'binoculars');
   },
   'backpack stick highlights the aimed ring mesh white (not overwriting pad.ring with its index)': () => {
     const { s, place, scene } = enter();

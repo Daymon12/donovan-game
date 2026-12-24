@@ -14,8 +14,9 @@ const LEFT_OUT = new Set(['pail', 'parking-pad', 'slot', 'seed-spot', 'backpack-
 // The buttons float with nothing behind them, the bottom row filled first and more rows stacking up from it.
 const BOX = Object.freeze({ position: 'absolute', left: '25%', width: '50%', bottom: '1%', display: 'none', flexWrap: 'wrap-reverse',
   gap: '6px', justifyContent: 'center', alignContent: 'flex-start', pointerEvents: 'none' });
-const TILE = Object.freeze({ width: '52px', height: '52px', padding: '2px', borderRadius: '8px', border: '2px solid #2f7fa8',
-  color: '#fff', fontSize: '10px', lineHeight: '1.1', overflow: 'hidden', pointerEvents: 'auto', touchAction: 'none' });
+const px = n => `calc(${n}px * var(--ui-boost, 1))`; // (bigger on a phone, core/stage.js)
+const TILE = Object.freeze({ width: px(52), height: px(52), padding: '2px', borderRadius: '8px', border: '2px solid #2f7fa8',
+  color: '#fff', fontSize: px(10), lineHeight: '1.1', overflow: 'hidden', pointerEvents: 'auto', touchAction: 'none' });
 const OPEN = Object.freeze({ width: '100%', display: 'flex', flexWrap: 'wrap', gap: '6px', justifyContent: 'center', padding: '6px',
   borderRadius: '12px', border: '2px solid #4fe3ff', background: 'rgba(8,30,48,0.85)', pointerEvents: 'auto' });
 
@@ -27,12 +28,12 @@ const words = (style, content) => text({ ...style, pointerEvents: 'none' }, cont
 const icon = name => FACES[name] ?? '❔';
 // What a button shows: the thing, or for a folder what is in it and how many (chickens: one chicken and the number).
 function face(b) {
-  if (!b.folder) return [words({ fontSize: '24px' }, icon(b.name)), words({}, b.name)];
+  if (!b.folder) return [words({ fontSize: px(24) }, icon(b.name)), words({}, b.name)];
   if (b.members.every(m => m.name === 'chicken')) {
-    return [words({ fontSize: '19px', display: 'inline-block' }, FACES.chicken),
-      words({ fontSize: '14px', display: 'inline-block', fontWeight: 'bold' }, `${b.nodes.length}`)];
+    return [words({ fontSize: px(19), display: 'inline-block' }, FACES.chicken),
+      words({ fontSize: px(14), display: 'inline-block', fontWeight: 'bold' }, `${b.nodes.length}`)];
   }
-  return [words({ fontSize: '15px' }, b.members.slice(0, 4).map(m => icon(m.name)).join('')), words({}, `folder ${b.nodes.length}`)];
+  return [words({ fontSize: px(15) }, b.members.slice(0, 4).map(m => icon(m.name)).join('')), words({}, `folder ${b.nodes.length}`)];
 }
 export function createBoardTray(s, ui) {
   let picked = [], shown = '', box = null; // (picked: [{ node, kind, name, from }], the first is the one the Force holds)

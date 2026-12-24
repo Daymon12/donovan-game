@@ -67,6 +67,30 @@ run({
     fire(win, 'resize');
     assert.match(board.style.transform, /scale\(1\)/, 'turned, it fills the screen');
   },
+  'stage: a phone\u2019s back swipe is held off and is Back, a touch goes full screen, and a small screen draws little buttons bigger': () => {
+    const board = doc.getElementById('stage'), pushed = [], full = [], set = {};
+    let backs = 0;
+    board.style.setProperty = (k, v) => { set[k] = v; };
+    win.history = { pushState: state => pushed.push(state) };
+    doc.documentElement ??= {};
+    doc.documentElement.requestFullscreen = () => { full.push(1); return Promise.resolve(); };
+    Object.assign(win, { innerWidth: 844, innerHeight: 390 });
+    fire(win, 'resize');
+    assert.equal(Number(set['--ui-boost']), 1.8, 'a phone: bigger');
+    Object.assign(win, { innerWidth: 1194, innerHeight: 834 });
+    fire(win, 'resize');
+    assert.equal(set['--ui-boost'], '1', 'a tablet: as they are');
+    stage.onBack(() => backs++);
+    fire(win, 'pointerup', { pointerType: 'mouse', pointerId: 5 });
+    assert.equal(pushed.length + full.length, 0, 'a mouse needs neither');
+    fire(win, 'pointerup', { pointerType: 'touch', pointerId: 6 });
+    fire(win, 'pointerup', { pointerType: 'touch', pointerId: 7 });
+    assert.equal(pushed.length, 1, 'one spare step');
+    assert.ok(full.length >= 1);
+    fire(win, 'popstate', {});
+    assert.equal(backs, 1);
+    assert.equal(pushed.length, 2, 'spare again');
+  },
   'stage: Escape and a swipe in from the left edge are Back; a mouse at the edge is not': () => {
     let backs = 0;
     stage.onBack(() => backs++);

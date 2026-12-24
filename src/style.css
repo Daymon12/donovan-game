@@ -6,6 +6,7 @@ html, body {
   overflow: hidden;
   background: #0f1230;
   touch-action: none;
+  overscroll-behavior: none;
   -webkit-user-select: none;
   user-select: none;
   -webkit-touch-callout: none;
@@ -539,6 +540,8 @@ html, body {
 /* Top-right stats pill + circular pause button (matching mockups/ui-inspiration-wheels.jpg) and pause menu modal. */
 .top-hud {
   position: absolute;
+  transform: scale(var(--ui-boost, 1)); /* (bigger on a phone, core/stage.js) */
+  transform-origin: top right;
   top: 14px;
   right: 16px;
   display: flex;

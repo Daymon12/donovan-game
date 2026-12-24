@@ -227,36 +227,19 @@ const nearestStop = (v, stops) => stops.reduce((best, s, i) => (Math.abs(s - v) 
 
 const ZOOM_FACES = Object.freeze(['hammer', 'binoculars', 'focus']); // (what each step is for, on foot)
 const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
-  let base = null, dragPos = null, activeStop = null;
   const stops = () => zoomStopsOf(save);
   const stopIdx = () => s.zoomMode ?? nearestStop(follow?.inness ?? 0.5, stops());
   const apply = i => {
     if (i !== stopIdx() && onFoot()) game.sound?.click?.();
-    activeStop = i;
     s.zoomMode = i;
     const target = stops()[i];
     if (follow && (!isShip() || zoomsInShip())) follow.setZoom?.(target, { ease: true });
   };
-  const level = () => (dragPos !== null ? dragPos : stopIdx() / 2);
   return {
     shown: () => !!follow,
     select: apply,
     face: () => (onFoot() ? ZOOM_FACES[stopIdx()] : 'zoom'),
-    stopFaces: () => (onFoot() ? ZOOM_FACES : null),
     lit: () => isShip() && zoomsInShip(),
-    level,
-    down() { base = stopIdx() / 2; dragPos = base; },
-    move(dx, dy, rail = 88) {
-      if (base === null) base = stopIdx() / 2;
-      dragPos = Math.max(0, Math.min(1, base - dy / (rail || 88)));
-      const idx = dragPos < 1 / 3 ? 0 : dragPos < 2 / 3 ? 1 : 2;
-      if (idx !== activeStop) apply(idx);
-      return dragPos;
-    },
-    up() {
-      if (dragPos !== null) apply(dragPos < 1 / 3 ? 0 : dragPos < 2 / 3 ? 1 : 2);
-      base = dragPos = null;
-    },
     update() {},
     tap() {
       if (isShip()) return true;

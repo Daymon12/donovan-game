@@ -1,12 +1,14 @@
 // The stage: the one place that knows the real screen. The game is landscape only: it sizes a landscape board to the
 // shape of the screen it starts on (the short side is always 834 board pixels, an iPad Pro 11" in points) and scales it
 // to fit, also on a screen held upright (nothing asks the player to turn it), and asks a phone to lock sideways. It stops
-// the iPad's magnifier and zoom gestures, and turns a swipe in from the left edge (or Escape) into Back.
+// the iPad's magnifier and zoom gestures, and turns a swipe in from the left edge (or Escape) into Back. A phone's own back swipe is
+// held off, and on a small screen it says how much bigger the little buttons are drawn (--ui-boost).
 
 const SHORT_SIDE = 834;
 const ASPECT = { min: 1.3, max: 2.2 };
 const EDGE = 28;      // a back swipe starts this close to the left edge (CSS pixels)...
 const DISTANCE = 90;  // ...and slides this far right
+const SEEN = 0.85, MOST = 1.8; // a board shown smaller than SEEN has its little buttons drawn bigger, up to MOST times
 
 // Board size for a window of w x h: the short side is fixed, the long side follows the screen's shape.
 export function boardSize(w, h) {
@@ -69,6 +71,25 @@ function edgeSwipe(win, doc, back) {
   win.addEventListener('pointercancel', end, true);
 }
 
+// A phone's back swipe from a side would leave the game: a spare step of history takes it (and is Back), and a touch screen goes
+// full screen, where a swipe first only shows the phone's own bars. Both want a finger lifted before the browser allows them.
+function holdOn(win, doc, back) {
+  let held = false;
+  const spare = () => win.history?.pushState?.({ game: true }, '');
+  win.addEventListener('pointerup', e => {
+    if (e.pointerType !== 'touch') return;
+    if (!held) spare();
+    held = true;
+    const root = doc.documentElement;
+    if (!doc.fullscreenElement) root?.requestFullscreen?.({ navigationUI: 'hide' })?.catch?.(() => false);
+  }, true);
+  win.addEventListener('popstate', () => {
+    held = false;
+    back();
+    spare();
+  });
+}
+
 // {W, H, canvas, ui, pixelRatio(), onBack(fn), onPress(fn)}: the board, the 3D canvas, the layer for on-screen controls,
 // and every press anywhere (sound uses it to wake up on the iPad).
 export function createStage(win = globalThis.window, doc = globalThis.document) {
@@ -79,6 +100,7 @@ export function createStage(win = globalThis.window, doc = globalThis.document) 
   const fit = () => {
     const s = Math.min(win.innerWidth / W, win.innerHeight / H);
     stage.style.transform = `translate(-50%, -50%) scale(${s})`;
+    stage.style.setProperty?.('--ui-boost', String(Math.min(MOST, Math.max(1, SEEN / s))));
   };
   fit();
   win.addEventListener('resize', fit);
@@ -87,6 +109,7 @@ export function createStage(win = globalThis.window, doc = globalThis.document) 
   const backs = [];
   const back = () => backs.forEach(fn => fn());
   edgeSwipe(win, doc, back);
+  holdOn(win, doc, back);
   win.addEventListener('keydown', e => { if (e.key === 'Escape') back(); });
   return {
     W, H, canvas, ui,

@@ -13,7 +13,8 @@ export function dragButton(tile, tap, letGo) {
     if (!start) return;
     const dx = e.clientX - start.x, dy = e.clientY - start.y;
     dragging ||= Math.hypot(dx, dy) > DRAG;
-    if (dragging) Object.assign(tile.style, { transform: `translate(${dx}px, ${dy}px)`, zIndex: '5', opacity: '0.85' });
+    const k = (tile.getBoundingClientRect?.().width / tile.offsetWidth) || 1; // (the stage is scaled: finger pixels to board pixels)
+    if (dragging) Object.assign(tile.style, { transform: `translate(${dx / k}px, ${dy / k}px)`, zIndex: '5', opacity: '0.85' });
   });
   const end = e => {
     if (!start) return;
