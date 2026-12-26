@@ -233,17 +233,19 @@ const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
     if (i !== stopIdx() && onFoot()) game.sound?.click?.();
     s.zoomMode = i;
     const target = stops()[i];
-    if (follow && (!isShip() || zoomsInShip())) follow.setZoom?.(target, { ease: true });
+    if (!follow || (isShip() && !zoomsInShip())) return;
+    if (i === 0 && onFoot() && follow.to) follow.to(TUNING.loft.distance); // (up on his jetpack)
+    else follow.setZoom?.(target, { ease: true });
   };
   return {
     shown: () => !!follow,
     select: apply,
-    face: () => (onFoot() ? ZOOM_FACES[stopIdx()] : 'zoom'),
+    face: () => (!onFoot() ? 'zoom' : ZOOM_FACES[s.zoomMode === 0 ? 0 : Math.max(1, stopIdx())]), // (the hammer: he is up in the air)
     lit: () => isShip() && zoomsInShip(),
     update() {},
     tap() {
       if (isShip()) return true;
-      apply((stopIdx() + 1) % 3);
+      apply(!onFoot() ? (stopIdx() + 1) % 3 : s.zoomMode === 0 ? 2 : 0); // (on foot: up on his jetpack, or down again)
       return false;
     },
   };
@@ -357,6 +359,15 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
   return { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick };
 }
 
+// Up on his jetpack while the zoom button has him there; under a roof there is no room: he shakes his head and stays down (down()).
+function goUp(s, player, onFoot, down) {
+  const p = player.position, want = s.zoomMode === 0 && onFoot(), high = TUNING.loft.height;
+  const roof = want ? s.blockers?.ceilingAt?.(p.x, p.z, p.y, 1) ?? Infinity : Infinity;
+  const roofed = roof - (s.blockers?.floorAt?.(p.x, p.z, p.y) ?? 0) < high * 1.3;
+  if (roofed) { down(); player.explorer?.shakeHead?.(); }
+  s.walker.rise?.(want && !roofed ? high : 0);
+}
+
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
   const save = game.save, player = s.player, history = (s.history ??= createHistory());
   // (not sat in a chair, nor gone inside another ship: the big ship's, S592)
@@ -385,10 +396,13 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
   const stripZooms = () => group() !== 'ship' || zoomInShip;
   const zooms = () => ((save.controls ??= {}).zooms ??= {});
+  let was = null;
   const keepZoom = () => {
     if (!follow?.use) return;
     follow.reach(s.aboard ? s.camera.flying : s.camera.farthest); // (the site's own distances: the big ship's, S592)
     const g = group();
+    if (g === 'foot' && was !== g && s.zoomMode === 0 && was) s.zoomMode = 1; // (out of a vehicle he stays on the ground)
+    was = g;
     follow.use(g, zooms(), s.camera.distance * (START[g] ?? 1));
   };
   if (follow) {
@@ -448,6 +462,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
       keepZoom();
+      goUp(s, player, onFoot, () => z.select(2));
       buildMode();
       if (game.save.hands && !s.force?.active) emptyHands(s, game, player);
       if (s.backpackTarget != null && toolOf(save) !== 'scanner') s.backpackTarget = null;

@@ -338,7 +338,6 @@ const cases = {
     drag(99, 99);
     assert.deepEqual({ ...grid.size }, { across: TUNING.grid.least[0], deep: TUNING.grid.least[1] }, 'never too small to hold');
     assert.ok(Math.abs(s.follow.camera.alpha - TUNING.view.alpha) < 0.05, 'the build view looks the same way as the explore view');
-    assert.ok(Math.abs(s.follow.camera.beta - (TUNING.view.beta - 0.3)) < 0.01, 'from a bit higher, never straight down');
     scene.dispose();
   },
   async 'he stands in the left room, walks about it, and the walls, the screen and the far side of them stop him (S534)'() {

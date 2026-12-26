@@ -16,6 +16,7 @@ import { wheelLayout } from '../src/kit/controls/main-button.js';
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 
 const { looseOf, homeOf } = await import('../src/core/home.js');
+const { TUNING } = await import('../src/kit/site/tuning.js');
 
 run({
   'the small button lights the jetpack while held; the left stick pushed all the way only walks (S468)': () => {
@@ -152,16 +153,18 @@ run({
     steps(place, 2);
     assert.ok(s.building() && toolOf(save) === 'dig');
   },
-  'with no step picked (after a reload or a pinch), it is build mode exactly when the zoom button shows the top-down step': () => {
-    const { s, save, place } = enter();
-    save.controls = { ...save.controls, zoomStops: [0.41, 0.55, 1] };
+  'only the zoom button takes him up into build mode: a pinch out, however far, never does, and a pinch up there leaves him up': () => {
+    const { s, place } = enter(), pinch = scale => s.actions.handle({ type: 'pinch', scale });
     steps(place, 2);
+    for (let i = 0; i < 12; i++) pinch(0.7);
+    steps(place, 200);
+    assert.ok(!s.building() && !s.walker.lofty, 'on the ground');
+    assert.notEqual(s.hands.zoom.face(), 'hammer');
     s.hands.zoom.select(0);
-    steps(place, 300);
-    s.zoomMode = null;
     steps(place, 2);
-    assert.equal(s.hands.zoom.face(), 'hammer');
-    assert.ok(s.building(), 'the button says top-down, so it is');
+    pinch(1.2);
+    steps(place, 2);
+    assert.ok(s.building() && s.walker.lofty, 'still up');
   },
   'in build mode, and while the Force holds a thing, the main button is the scanner: its emblem and what a press does': () => {
     const { s, place } = enter();
@@ -380,23 +383,35 @@ run({
     stick.up();
     assert.deepEqual(events, ['focus:0', 'focus:none', 'empty:0', 'focus:1', 'grab:1', 'steer:R', 'focus:none', 'steer:stop', 'setDown', 'cancel']);
   },
-  'a tap on the zoom button goes round the 3 stops and the camera glides to each': () => {
-    const { s, place, follow } = enter(), cam = follow ?? place.camera;
+  'a tap on the zoom button takes him up on his jetpack, seen from behind and looking down, a ring under him; another brings him down': () => {
+    const { s, save, place, follow } = enter(), cam = (follow ?? place.camera).camera, p = s.player.position, floor = p.y;
+    s.hands.pick('main', 'blaster');
     steps(place, 2);
-    s.hands.zoom.select(1);
-    steps(place, 120);
-    const mid = cam.camera.radius;
+    const ring = s.loftMark.node; // (src/kit/site/loft-mark.js)
+    assert.equal(ring.isEnabled(), false);
     s.hands.zoom.tap();
-    assert.equal(s.hands.zoom.face(), 'focus');
-    assert.ok(cam.camera.radius > s.save.controls.zooms.foot, 'glides rather than jumps');
-    steps(place, 120);
-    assert.ok(cam.camera.radius < mid, 'closer');
-    s.hands.zoom.tap();
-    steps(place, 120);
     assert.equal(s.hands.zoom.face(), 'hammer');
-    assert.ok(cam.camera.radius > mid, 'round to the farthest');
+    steps(place, 400);
+    assert.ok(Math.abs(p.y - floor - TUNING.loft.height) < 1, `up there and staying (${p.y - floor})`);
+    assert.ok(s.walker.jetting, 'on his jetpack, which does not run out');
+    assert.ok(Math.abs(cam.beta - TUNING.loft.beta) < 0.01 && Math.abs(cam.radius - TUNING.loft.distance) < 5, 'dipped down, from behind');
+    assert.ok(ring.isEnabled() && ring.position.x === p.x && ring.position.z === p.z && ring.position.y < floor + 5, 'the ring is on the ground');
+    assert.equal(toolOf(save), 'scanner', 'he cannot shoot up there');
+    s.walker.jetpack(true); s.walker.jetpack(false);
+    steps(place, 60);
+    assert.ok(p.y - floor > TUNING.loft.height - 1, 'the jetpack button does not drop him');
     s.hands.zoom.tap();
-    assert.equal(s.hands.zoom.face(), 'binoculars');
+    steps(place, 200);
+    assert.ok(Math.abs(p.y - floor) < 1 && !s.walker.jetting && !ring.isEnabled(), 'down again');
+    assert.equal(s.hands.zoom.face(), 'focus');
+    assert.equal(toolOf(save), 'blaster', 'with what he held before');
+  },
+  'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
+    const { s, place } = enter(), floor = s.player.position.y;
+    s.blockers.ceilingAt = () => floor + 120;
+    s.hands.zoom.tap();
+    steps(place, 60);
+    assert.ok(s.player.position.y - floor < 1 && !s.building());
   },
   'backpack stick highlights the aimed ring mesh white (not overwriting pad.ring with its index)': () => {
     const { s, place, scene } = enter();

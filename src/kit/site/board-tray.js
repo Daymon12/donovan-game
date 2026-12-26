@@ -39,7 +39,7 @@ export function createBoardTray(s, ui) {
   let picked = [], shown = '', box = null; // (picked: [{ node, kind, name, from }], the first is the one the Force holds)
   let path = [], pending = null, held = []; // (the open folders, outermost first; to pick again; the buttons being dragged)
   const folders = createFolders(), tiles = new Map(); // (tiles: button element -> its button)
-  const showing = () => !!s.onBoard && !!s.building?.() && !s.aboard;
+  const showing = () => !!s.onBoard && !!s.building?.() && !s.aboard && !s.walker?.lofty; // (up in the air the ground is in view instead)
   const standing = () => (s.scannerStick?.things?.() ?? []).filter(n => !LEFT_OUT.has(n.kind) && n.isEnabled?.() !== false
     && !n.isDisposed?.() && s.onBoard(n.position.x, n.position.z));
   const items = () => folders.buttons([...picked, ...standing().filter(n => n !== s.player.forceTarget && !picked.some(p => p.node === n))

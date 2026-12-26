@@ -32,7 +32,7 @@ import { chickenFacts } from './inspect.js';
 import { attachGestures } from '../controls/gestures.js';
 import { ARROWS, RIGHT, TUNING as STICK, attachKeys, attachStick, cameraAxes, createCarryStick, createForceStick, createGunStick,
   createStick } from '../controls/stick.js';
-import { areaOf, toolOf, opacityOf, zoomStopsOf } from '../controls/areas.js';
+import { areaOf, toolOf, opacityOf } from '../controls/areas.js';
 import { homeOf, looseOf } from '../../core/home.js';
 import { createCargo } from './cargo.js';
 import { createFeel } from './feel.js';
@@ -64,6 +64,7 @@ import { createStanding } from './stand.js';
 import { createSiteScanner, lookAt } from './scanner.js';
 import { createBoardTray } from './board-tray.js';
 import { createCapsules } from './capsules.js';
+import { createLoftMark } from './loft-mark.js';
 import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
@@ -122,6 +123,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
     () => s.followers?.nodes());
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
+  s.loftMark = createLoftMark(scene, s);
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
   s.seedSpots = createSeedSpots(scene, s); // (the barn's, S312)
   s.shipRings = createShipRings(scene, s, game); // (S293)
@@ -135,22 +137,22 @@ function makeSiteCamera(scene, s, options) {
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
   const top = () => {
     if (!follow || s.aboard) return 0;
-    if (s.zoomMode === 0) return 1;
-    if (s.zoomMode != null) return 0;
-    const [far, mid] = zoomStopsOf(s.save); // (none picked: the step the zoom button shows, the one nearest how far in the view is)
-    return follow.inness < (far + mid) / 2 ? 1 : 0;
+    return s.zoomMode === 0 ? 1 : 0; // (only the zoom button takes him up, never a pinch)
   };
+  const up = () => !!s.walker.lofty; // (up on his jetpack, looking down from behind him)
   const tps = () => {
     if (!follow || s.aboard || top() > 0) return 0;
     if (s.zoomMode === 2) return 1;
     if (s.zoomMode === 1) return 0;
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
-  s.building = () => top() >= 0.5; // (the farthest view is build mode)
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
+  s.building = () => top() >= 0.5; // (up in the air is build mode)
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : up() ? s.player.position.y - TUNING.loft.under
+    : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
     if (s.shipRings.open) return TUNING.shipRings.cameraBeta;
+    if (up()) return TUNING.loft.beta;
     const tp = top();
     return tp > 0 ? tuning.beta - TUNING.build.raise * tp : tuning.beta + 0.25 * tps(); // (building: the explore view, from a bit higher)
   };
@@ -161,20 +163,29 @@ function makeSiteCamera(scene, s, options) {
     if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
     shoulder += (wantShoulder - shoulder) * 0.08;
     if (s.force?.active) return { alpha: follow.camera.alpha, rate: 0, cap: 0 }; // (steady camera yaw while moving a Force-held item)
-    if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
+    if (t <= 0.1 && !up()) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
     if (s.player.gunAiming) return { alpha: behind, rate: 0.0022, cap: 0.0022 };
     const da = Math.abs(Math.atan2(Math.sin(behind - cur), Math.cos(behind - cur)));
+    // (up in the air the view stays calm: it turns slowly, only while he flies, and never round when he comes back toward it)
+    if (up()) return { alpha: behind, rate: 0.001, cap: Math.hypot(dx, dz) > 0.5 && da < 2 ? TUNING.loft.swing : 0 };
     if (da < 0.12) return { alpha: cur, rate: 0.001, cap: 0.0011 };
     return { alpha: behind, rate: 0.001 + 0.0004 * t, cap: 0.0011 + 0.0003 * t };
   };
   const ahead = () => {
     const t = tps(), ry = s.player.rotation.y;
+    if (up()) return { x: -Math.cos(follow.camera.alpha) * TUNING.loft.ahead, z: -Math.sin(follow.camera.alpha) * TUNING.loft.ahead };
     if (!t || s.force?.active) return { x: 0, z: 0 };
     const a = follow.camera.alpha, side = shoulder * 32 * t;
     return { x: Math.sin(ry) * 45 * t - Math.sin(a) * side, z: Math.cos(ry) * 45 * t + Math.cos(a) * side };
   };
   return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead, frame: () => heldPoint(s) }));
+}
+
+function pinched(s, follow, { strip, scale }) {
+  if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
+  if (s.zoomMode !== 0) s.zoomMode = null; // (up on his jetpack he stays up)
+  follow.zoom(scale);
 }
 
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
@@ -239,7 +250,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => first(g) || actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
-  actions.pinch(g => (g.strip && s.hands && !s.hands.stripZooms() ? s.flight.raise(g.scale) : (s.zoomMode = null, follow.zoom(g.scale))));
+  actions.pinch(g => pinched(s, follow, g));
   s.sound = game.sound;
   return { s, follow };
 }
@@ -252,6 +263,7 @@ export function updateSite(s, follow, dtMs) {
   if (!s.aboard && !s.exiting && !s.seated) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);
   s.hands?.update(dtMs);
+  s.loftMark?.update();
   s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);

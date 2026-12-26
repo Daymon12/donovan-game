@@ -38,6 +38,11 @@ export function makeFollowCamera(scene, target,
       const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
       camera.radius = Math.min(farthest, Math.max(want, reach));
     },
+    // Glides to this far off.
+    to(distance) {
+      want = Math.min(farthest, Math.max(near(), distance));
+      if (kept && store) store[kept] = want;
+    },
     // The zoom kept for each way he goes (S471): group names the one now (on foot, a vehicle, the ship), into is where they are
     // kept ({ foot, vehicle, ship }, in the save), start the distance a group starts at before it was ever zoomed.
     use(group, into, start = want) {

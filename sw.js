@@ -130,6 +130,7 @@ const FILES = [
   'src/kit/site/layout.js',
   'src/kit/site/lift.js',
   'src/kit/site/loading.js',
+  'src/kit/site/loft-mark.js',
   'src/kit/site/move-undo.js',
   'src/kit/site/parking-pads.js',
   'src/kit/site/placed.js',
