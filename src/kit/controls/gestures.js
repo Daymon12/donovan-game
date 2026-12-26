@@ -66,10 +66,11 @@ export function createGestures(emit, { tuning = TUNING } = {}) {
 // area(): where the zoom strip is now (the player's, from the save). A finger pressed in the zoom strip and moved up or
 // down past the slop, before it is a hold, becomes a zoom:
 // the press is let go and each move after it is a pinch, with no tap, drag or hold after it.
+// Two fingers say how far they went sideways (dx, their middle); all that the mouse's right button does says right: true.
 export function attachGestures(target, emit, { now = () => performance.now(), strip = STRIP, area = () => AREAS.zoom } = {}) {
-  const g = createGestures(emit);
+  const g = createGestures(e => emit(right ? { ...e, right } : e));
   const fingers = new Map();
-  let active = null, pinching = false, spread = 0, start = null, zoomY = null;
+  let right = false, middle = 0, active = null, pinching = false, spread = 0, start = null, zoomY = null;
   const inStrip = (x, y) => inArea(area(), x, y, target.clientWidth, target.clientHeight);
   // Turns the pressing finger into a zoom if it went up or down from the strip; says whether it is a zoom now.
   const zoom = (x, y) => {
@@ -94,6 +95,7 @@ export function attachGestures(target, emit, { now = () => performance.now(), st
   const startPinch = () => {
     pinching = true;
     spread = gap();
+    middle = mid().x;
     if (active !== null && zoomY === null) { g.cancel(); emit({ type: 'release', x: 0, y: 0 }); }
     active = null;
     zoomY = null;
@@ -104,6 +106,7 @@ export function attachGestures(target, emit, { now = () => performance.now(), st
       if (fingers.size === 2) return startPinch();
       if (fingers.size > 2 || pinching || active !== null) return;
       active = e.pointerId;
+      right = e.button === 2;
       const [x, y] = at(e);
       start = { x, y, strip: inStrip(x, y) };
       g.down(x, y, now());
@@ -114,8 +117,9 @@ export function attachGestures(target, emit, { now = () => performance.now(), st
       fingers.set(e.pointerId, at(e));
       if (pinching && fingers.size === 2) {
         const now2 = gap();
-        emit({ type: 'pinch', scale: now2 / spread, ...mid() });
-        spread = now2;
+        const m = mid();
+        emit({ type: 'pinch', scale: now2 / spread, ...m, dx: m.x - middle });
+        [spread, middle] = [now2, m.x];
       } else if (e.pointerId === active && !zoom(...at(e))) g.move(...at(e), now());
     },
     pointerup: e => {

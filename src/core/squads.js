@@ -1,16 +1,20 @@
 // The groups of things he keeps together while building: each thing's own record says which group it is in (group: a number no other
 // group in the save has), so it goes with the thing wherever that goes, a capsule too. A part is what stands for a thing here: its record
-// in the place's save, or a vehicle's kind ('jeep', 'cruiser', ...). What moves by itself or is not a thing of its own (a chicken, a crop,
-// a capsule, a box in the ship) has no part. partOf(station, node), squadOf(station, part), keepTogether(save, station, parts),
-// setSquads(station, [[part, group]]).
+// in the save (a chicken's and a planted square's too), or a vehicle's kind ('jeep', 'cruiser', ...). What is in or on something (a box in
+// the ship, a chicken in the jeep), and a capsule that opens where it is set down, has no part. partOf(save, station, node),
+// squadOf(station, part), keepTogether(save, station, parts), setSquads(station, [[part, group]]).
 const VEHICLES = Object.freeze(['jeep', 'cruiser', 'tractor', 'trailer']);
 
-export function partOf(station, node) {
+const opens = thing => thing.item === 'capsule' && !!thing.holds?.loose?.length;
+
+export function partOf(save, station, node) {
   const { kind } = node ?? {};
   if (kind === 'crate' || kind === 'loose-item') {
     const thing = station.floor?.loose?.[node.loose];
-    return thing && thing.item !== 'capsule' ? thing : null;
+    return thing && !opens(thing) ? thing : null;
   }
+  if (kind === 'crop') return station.crops?.[node.key] ?? null;
+  if (kind === 'chicken') return save.chickens.find(c => c.id === node.who && c.at === 'station') ?? null;
   if (kind === 'storage') return station.storages?.[node.storage] ?? null;
   if (VEHICLES.includes(kind)) return kind === 'jeep' || station[kind] ? kind : null; // (no record: it is in or on something)
   return station.buildings?.includes(node?.entry) ? node.entry : null;

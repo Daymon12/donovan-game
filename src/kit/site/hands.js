@@ -164,7 +164,7 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
     if (tool !== 'dig') {
       if (!s.walker.lofty || !s.squad.size) return none;
       if (slot === 'two') return { icon: 'move', lit: false, press: () => s.aim.move() };
-      return s.squad.together ? { icon: 'rotate-right', lit: false, press: () => s.aim.turn() } : none;
+      return s.squad.turns ? { icon: 'rotate-right', lit: false, press: () => s.aim.turn() } : none;
     }
     if (slot === 'one') return { icon: `layer-${groundLayer(save)}`, lit: false, press: () => cycleIn(save, game, 'groundLayer', GROUND_LAYERS, 'green') };
     return { icon: `brush-${brushSize(save)}`, lit: brushSize(save) > 1, press: () => cycleIn(save, game, 'brushSize', BRUSH_SIZES, 1) };

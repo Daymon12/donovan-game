@@ -153,6 +153,11 @@ function makeSiteCamera(scene, s, options) {
     const { alpha, beta, target } = follow.camera, d = Math.max(0, target.y - ground) * Math.tan(Math.min(beta, 1.4));
     return { x: target.x - Math.cos(alpha) * d, z: target.z - Math.sin(alpha) * d };
   };
+  // Where the ground is under a spot on the screen (the canvas's own pixels): { x, z }, or null in the sky.
+  s.screenSpot = (x, y) => {
+    const { origin: o, direction: d } = scene.createPickingRay(x, y, BABYLON.Matrix.Identity(), follow.camera), k = (s.walker.ground - o.y) / d.y;
+    return d.y < -0.05 ? { x: o.x + d.x * k, z: o.z + d.z * k } : null;
+  };
   const up = () => !!s.walker.lofty; // (up in build mode, looking down from behind him)
   const tps = () => {
     if (!follow || s.aboard) return 0;
@@ -200,9 +205,9 @@ function makeSiteCamera(scene, s, options) {
     other: { on: () => (up() ? 1 : s.jetting ? LOFT.tilt : 0), goal: fromAbove, rate: LOFT.glide, follow: LOFT.follow } }));
 }
 
-function pinched(s, follow, { strip, scale }) {
+function pinched(s, follow, { strip, scale, dx = 0 }) {
   if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
-  if (s.walker.lofty) return; // (up on his jetpack a pinch does nothing)
+  if (s.walker.lofty) return void s.loftWay.turn(dx); // (up on his jetpack two fingers turn him, and do not zoom)
   s.zoomMode = null;
   follow.zoom(scale);
 }
@@ -265,7 +270,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
     } });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
   const first = options.firstGesture ?? (() => false), held = g => s.walker.lofty && s.aim.tap(g, actions.find(g));
-  const touched = g => first(g) || s.loftWay.gesture(g) || held(g) || actions.handle(g);
+  const touched = g => first(g) || s.loftWay.gesture(g) || s.aim.finger(g, () => actions.find(g)) || held(g) || actions.handle(g);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)

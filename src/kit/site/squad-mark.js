@@ -1,5 +1,5 @@
 // What shows which things are picked, up in build mode (squad.js): a golden ring on the ground round each, and the lasso while he draws it:
-// a golden line where the crosshair went, and a thin one straight back to where it began, which closes it.
+// a golden line where the crosshair or his finger went, and a thin one straight back to where it began, which closes it.
 // createSquadMark(scene, s) gives { update() }.
 import { glow, place } from '../paint.js';
 
@@ -30,7 +30,7 @@ export function createSquadMark(scene, s) {
   const drawLasso = points => {
     lasso.setEnabled(!!points);
     if (!points) return;
-    const now = s.pointer(), all = [...points, { x: now.x, z: now.z }], high = s.player.position.y;
+    const now = s.squad.tip, all = [...points, { x: now.x, z: now.z }], high = s.player.position.y;
     const lines = [...points.map((p, i) => [p, all[i + 1], WIDE]), [all.at(-1), all[0], THIN]];
     Object.assign(new BABYLON.VertexData(), strips(lines, (x, z) => s.blockers.floorAt(x, z, high) + OVER)).applyToMesh(lasso, true);
     lasso.refreshBoundingInfo?.();

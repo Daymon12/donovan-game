@@ -12,17 +12,40 @@ import { TUNING } from './tuning.js';
 const F = TUNING.fields, L = TUNING.life;
 const stageOf = crop => (!crop.wet ? 'sown' : ripe(crop) ? 'ripe' : crop.ms < CROPS[crop.kind].growMs / 2 ? 'young' : 'tall');
 
-// Building, the Force moves a planted square: it is set down on a free square of the board, or of the planet's dirt.
+// Building, the Force moves a planted square: it is set down on a free square of the board, or of the planet's dirt. Several go together
+// (squad.js): along(nodes) says which, so none keeps another from its square, middle(pt) is the middle of the square pt is on, and
+// shift([{ node, at }]) moves them all at once and gives what takes them back.
 function cropMover(scene, s, game, { grid, keyAt, draw, looks }) {
   const crops = () => cropsOf(s.station);
-  let held = null; // ({ key, node, ghost })
+  let held = null, going = new Set(); // (held: { key, node, ghost }; going: the squares of those moved together)
   const takes = (at, from) => {
     const g = grid(), { i, j, key } = keyAt(at), mid = g.middle(i, j);
     const on = g.paintable ? g.paintable(i, j) : g.canDig(i, j);
     const soil = s.ground?.board || DIRT.includes(s.ground?.colourAt(mid));
-    return key === from || (on && soil && !crops()[key] && !s.blockers.blocked(mid.x, mid.z)) ? key : null;
+    return key === from || (on && soil && (!crops()[key] || going.has(key)) && !s.blockers.blocked(mid.x, mid.z)) ? key : null;
+  };
+  const landing = (pt, from) => {
+    const g = grid(), { i, j } = keyAt(pt);
+    return landingBox(g.middle(i, j), 0, g.size, g.size, { ok: !!takes(pt, from) });
+  };
+  // Every [from, to] at once: one may go where another just was.
+  const swap = pairs => {
+    const moved = pairs.map(([from, to]) => [to, crops()[from]]);
+    for (const [from] of pairs) delete crops()[from];
+    Object.assign(crops(), Object.fromEntries(moved));
+    pairs.flat().forEach(draw);
   };
   return {
+    along(nodes) { going = new Set(nodes.map(n => n.key)); },
+    get size() { return grid().size; },
+    middle(pt) { const { i, j } = keyAt(pt); return grid().middle(i, j); },
+    landingOf: (node, pt) => landing(pt, node.key),
+    shift(list) {
+      const pairs = list.map(({ node, at }) => [node.key, keyAt(at).key]), mine = held && pairs.find(([from]) => from === held.key);
+      swap(pairs);
+      if (mine) [, held.key] = mine;
+      return () => { swap(pairs.map(([from, to]) => [to, from])); if (held && mine) [held.key] = mine; game.keep(); };
+    },
     lift(node) {
       const g = grid(), crop = crops()[node.key];
       if (!s.building?.() || !g || !crop) return null;
@@ -37,10 +60,7 @@ function cropMover(scene, s, game, { grid, keyAt, draw, looks }) {
     },
     over() {},
     // Where it would go, let go at pt (landing.js): its square.
-    landing(pt) {
-      const g = grid(), { i, j } = keyAt(pt);
-      return landingBox(g.middle(i, j), 0, g.size, g.size, { ok: !!takes(pt, held.key) });
-    },
+    landing: pt => landing(pt, held.key),
     put(pt) {
       const to = takes(pt, held.key);
       if (!to) return false;
@@ -52,11 +72,11 @@ function cropMover(scene, s, game, { grid, keyAt, draw, looks }) {
     },
     settle: () => true,
     done() {
-      const { key, node, ghost } = held;
+      const { node, ghost } = held;
       held = null;
       ghost.dispose();
       node.setEnabled(true);
-      draw(key);
+      draw(node.key);
       Object.keys(crops()).forEach(draw);
       game.keep();
     },

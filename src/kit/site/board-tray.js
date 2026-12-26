@@ -48,7 +48,7 @@ export function createBoardTray(s, ui) {
   const isPicked = node => picked.some(p => p.node === node);
   const back = p => { Object.assign(p.node.position, p.from); if (p.node.rotation) p.node.rotation.y = p.turn; };
   // (turned: how many quarter-turns those beside the held one have gone round it, each turning as it goes)
-  let turned = 0;
+  let turned = 0, gone = null; // (gone: { nodes, undo }: those squad.js has moved already, and what takes them back)
   const beside = p => {
     let [x, z] = [p.from.x - picked[0].from.x, p.from.z - picked[0].from.z];
     for (let i = 0; i < turned; i++) [x, z] = [z, -x];
@@ -156,6 +156,7 @@ export function createBoardTray(s, ui) {
     tap,
     drop,
     get size() { return picked.length; },
+    set gone(them) { gone = them; },
     // Turns those beside the held one a quarter-turn round it (squad.js turns the held one).
     spin() { turned = (turned + 1) % 4; float(); },
     // The held thing was set down (entry: where from and to) or put back (null): the rest follow it, or go back.
@@ -166,10 +167,11 @@ export function createBoardTray(s, ui) {
       rest.forEach(back);
       if (!entry?.to || !rest.length) return false;
       const dx = entry.to.x - entry.from.x, dz = entry.to.z - entry.from.z, along = p => p.from.x * dx + p.from.z * dz;
-      const moved = rest.sort((a, b) => along(b) - along(a)) // (the front ones first, out of the way of those behind)
+      const mine = p => !gone?.nodes.includes(p.node);
+      const moved = rest.filter(mine).sort((a, b) => along(b) - along(a)) // (the front ones first, out of the way of those behind)
         .map(p => [p, to.get(p)]).map(([p, { x, z, turn }]) => s.moveThing({ kind: p.kind, node: p.node, at: p.from,
           to: { x: entry.to.x + x, z: entry.to.z + z }, turn }));
-      s.recordMoves([entry, ...moved.filter(Boolean)]);
+      s.recordMoves([entry, ...moved.filter(Boolean)].filter(mine), gone?.undo);
       return true;
     },
     update() {

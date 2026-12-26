@@ -91,6 +91,31 @@ run({
     assert.ok(!tap(null), 'nothing to let go');
     steps(place, 2);
   },
+  'a finger or the mouse drawn over the ground draws the lasso there, and he does not turn; held still it is a click': () => {
+    const w = up(THREE), { s, place, mid } = w, way = s.loftWay.way, none = () => null;
+    s.screenSpot = (x, y) => (y < 0 ? null : { x: mid.x + x, z: mid.z + y });
+    const g = (type, x = 0, y = 0, thing = none) => { const his = s.aim.finger({ type, x, y }, thing); steps(place, 1); return his; };
+    const line = points => points.forEach(([x, y]) => g('drag', x, y));
+    assert.ok(g('dragStart', -40, 20));
+    line([[80, 20], [80, 90], [-40, 90]]);
+    assert.ok(far(s.squad.line[0], { x: mid.x - 40, z: mid.z + 20 }) < 1 && far(s.squad.tip, { x: mid.x - 40, z: mid.z + 90 }) < 1, 'under the finger');
+    assert.equal(s.squad.marked().length, 2);
+    assert.ok(g('dragEnd', -40, 90) && s.squad.size === 2 && !s.squad.line && !s.force.active);
+    assert.equal(s.loftWay.way, way);
+    g('dragStart', 100, 20);
+    line([[200, 20], [200, 90], [100, 90]]);
+    g('dragEnd', 100, 90);
+    assert.equal(s.squad.size, 3, 'it adds');
+    g('dragStart', -200, 0);
+    line([[300, 0]]);
+    g('release');
+    assert.ok(!s.squad.line && !g('dragEnd', 300, 0) && s.squad.size === 3, 'a second finger lets it go');
+    const [log] = s.cargo.nodes().filter(n => n.item === 'log');
+    assert.ok(g('hold', 0, 60) && g('holdEnd', 0, 60, () => log) && s.squad.size === 2, 'a slow tap is a tap');
+    assert.ok(!g('dragStart', 0, -5), 'nothing in the sky');
+    w.press('two');
+    assert.ok(!g('dragStart', 0, 0), 'not while he holds something: it turns him');
+  },
   'while the button is held the lasso shows, from the thing the crosshair was on, and what it has is marked and counted': () => {
     const w = up(THREE), { s, go, place, at } = w;
     go(-20, 40);
@@ -215,28 +240,43 @@ run({
     press('three');
     assert.ok(at('egg').group === at('log').group && at('rock').group === at('log').group, 'a bigger one');
   },
-  'a chicken or a capsule is selected alone, and moves': () => {
-    const w = up([['capsule', 0, 60], ['log', 60, 60]]), { s, go, press } = w;
+  'a capsule goes with the others; one that opens where it is set down is selected alone, and moves': () => {
+    const w = up([['capsule', 0, 60], ['log', 60, 60]]), { s, go, press, floor } = w;
     go(60, 60);
     w.click();
     go(0, 60);
     w.click();
-    assert.ok(s.squad.size === 1 && !s.squad.together && s.squad.marked()[0].item === 'capsule', 'alone');
+    assert.equal(s.squad.size, 2);
+    go(-150, -90);
+    w.click();
+    floor.find(c => c.item === 'capsule').holds = { kind: 'board', vehicles: {}, hens: [], loose: [{ item: 'log', count: 1, x: 0, z: 0 }] };
+    go(60, 60);
+    w.click();
+    go(0, 60);
+    w.click();
+    assert.ok(s.squad.size === 1 && !s.squad.turns && s.squad.marked()[0].item === 'capsule', 'alone');
     assert.deepEqual(['one', 'two'].map(w.icon), ['', 'move']);
     press('two');
     assert.ok(s.force.active);
     press('two');
     assert.ok(!s.force.active);
   },
-  'vehicles, buildings and boxes go in a group; chickens, crops and capsules do not': () => {
+  'vehicles, buildings, boxes, chickens, crops and capsules go in a group; what is in or on something does not': () => {
     const { s, save } = up(), station = homeOf(save);
-    assert.equal(partOf(station, { kind: 'jeep' }), 'jeep');
-    assert.equal(partOf(station, { kind: 'chicken', who: 'c1' }), null);
-    assert.equal(partOf(station, { kind: 'crop', key: '1,1' }), null);
+    assert.equal(partOf(save, station, { kind: 'jeep' }), 'jeep');
+    const hen = save.chickens[0], was = hen.at;
+    hen.at = 'station';
+    assert.equal(partOf(save, station, { kind: 'chicken', who: hen.id }), hen);
+    hen.at = 'jeep';
+    assert.equal(partOf(save, station, { kind: 'chicken', who: hen.id }), null, 'in the jeep');
+    hen.at = was;
+    assert.equal(partOf(save, station, { kind: 'slot', slot: 0 }), null);
+    station.crops = { '1,1': { kind: 'chicken-hay', wet: false, ms: 0 } };
+    assert.equal(partOf(save, station, { kind: 'crop', key: '1,1' }), station.crops['1,1']);
     looseOf(station).push({ item: 'capsule', count: 1, single: true, x: 0, z: 0 });
-    assert.equal(partOf(station, { kind: 'loose-item', loose: looseOf(station).length - 1 }), null);
+    assert.equal(partOf(save, station, { kind: 'loose-item', loose: looseOf(station).length - 1 }), looseOf(station).at(-1));
     station.storages = [{ x: 0, z: 0, slots: [] }];
-    assert.equal(partOf(station, { kind: 'storage', storage: 0 }), station.storages[0]);
+    assert.equal(partOf(save, station, { kind: 'storage', storage: 0 }), station.storages[0]);
     keepTogether(save, station, ['jeep', station.storages[0]]);
     assert.equal(squadOf(station, 'jeep'), squadOf(station, station.storages[0]));
     s.jeepKit.park.put?.({ x: 100, z: 100 });

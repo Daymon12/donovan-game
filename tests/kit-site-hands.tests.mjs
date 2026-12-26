@@ -402,7 +402,7 @@ run({
     assert.equal(s.hands.zoom.face(), 'focus');
     assert.equal(toolOf(save), 'blaster', 'with what he held before');
   },
-  'up there he faces straight ahead and slides every way; a finger drawn sideways turns him and the view (src/kit/site/loft-way.js)': () => {
+  'up there he faces straight ahead and slides every way; two fingers, or the mouse with its right button, turn him (src/kit/site/loft-way.js)': () => {
     const { s, place, follow } = enter(), cam = (follow ?? place.camera).camera, p = s.player.position;
     s.player.rotation.y = 0;
     s.hands.zoom.select(0);
@@ -417,9 +417,11 @@ run({
       assert.ok(facing() < 1e-6 && Math.abs(cam.alpha - view) < 0.01, 'still facing ahead, the view steady');
       steps(place, 60);
     }
-    assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), true);
-    s.loftWay.gesture({ type: 'drag', x: 200 });
-    s.loftWay.gesture({ type: 'dragEnd', x: 200 });
+    assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), false, 'one finger draws the lasso');
+    assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100, right: true }), true);
+    s.loftWay.gesture({ type: 'drag', x: 160, right: true });
+    s.loftWay.gesture({ type: 'dragEnd', x: 160, right: true });
+    s.actions.handle({ type: 'pinch', scale: 1, dx: 40 });
     assert.ok(Math.abs(s.loftWay.way - 100 * TUNING.loft.drag) < 1e-9, 'turned to the right');
     steps(place, 200);
     assert.ok(facing() < 0.01 && Math.abs(cam.alpha + Math.PI / 2 + s.loftWay.way) < 0.02, 'he and the view with it');

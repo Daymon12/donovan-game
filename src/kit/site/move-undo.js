@@ -20,6 +20,8 @@ export function undoable(rules, s, scene) {
   };
   let move = null; // ({ kind, node, from, turn, held, to })
   const find = ({ kind, node, to }) => {
+    const hen = HENS.includes(kind) && s.followers?.node(node.who); // (itself, however far it has walked)
+    if (hen) return hen;
     if (!gone(node) && node.isEnabled?.() !== false && far(where(node), to) <= REACH) return node;
     return [...scene?.transformNodes ?? [], ...scene?.meshes ?? []]
       .filter(n => kin(kind).includes(n.kind) && n.kind !== 'slot' && !gone(n) && n.isEnabled?.() !== false && far(where(n), to) <= REACH)
@@ -38,8 +40,12 @@ export function undoable(rules, s, scene) {
     return ok;
   };
   const back = entries => [...entries].reverse().forEach(e => replay(e, e.from, e.turn));
-  const record = entries => s.history?.record({ undo: () => (entries.length > 1 && s.squad // (moved together, they go back together)
-    ? s.squad.among(entries.map(find).filter(Boolean), () => back(entries)) : back(entries)) });
+  // (moved together, they go back together; also: takes back what was moved another way with them)
+  const record = (entries, also = null) => s.history?.record({ undo: () => {
+    also?.();
+    if (entries.length > 1 && s.squad) s.squad.among(entries.map(find).filter(Boolean), () => back(entries));
+    else back(entries);
+  } });
   // Another of the board's things moved along with the held one (board-tray.js): the entry to undo it, or null.
   s.moveThing = ({ kind, node, at, to, turn: now }) => {
     const turn = node.rotation?.y ?? 0, ok = replay({ kind, node, to: at }, to, now);

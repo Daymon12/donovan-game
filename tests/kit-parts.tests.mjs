@@ -626,6 +626,22 @@ run({
     assert.deepEqual(seen, ['press', 'dragStart', 'drag', 'dragEnd', 'release'], 'sideways from the strip is still a drag');
     stop();
   },
+  'two fingers say how far they went sideways, and the mouse says when it is its right button': () => {
+    const listeners = {}, seen = [];
+    const canvas = { clientWidth: 100, clientHeight: 100, getBoundingClientRect: () => ({ left: 0, top: 0, width: 100, height: 100 }),
+      addEventListener: (t, fn) => { listeners[t] = fn; }, removeEventListener() {} };
+    const stop = attachGestures(canvas, e => seen.push(e), { now: () => 0 });
+    const send = (type, id, x, y, button = 0) => listeners[type]({ pointerId: id, clientX: x, clientY: y, button });
+    send('pointerdown', 1, 40, 50); send('pointerdown', 2, 60, 50); send('pointermove', 1, 50, 50); send('pointermove', 2, 70, 50);
+    assert.deepEqual(seen.filter(e => e.type === 'pinch').map(e => e.dx), [5, 5]);
+    send('pointerup', 1, 50, 50); send('pointerup', 2, 70, 50);
+    for (const button of [2, 0]) {
+      seen.length = 0;
+      send('pointerdown', 3, 50, 50, button); send('pointermove', 3, 80, 50); send('pointerup', 3, 80, 50);
+      assert.deepEqual(seen.filter(e => e.type.startsWith('drag')).map(e => !!e.right), Array(3).fill(button === 2));
+    }
+    stop();
+  },
   'camera zoom: fingers together pull back, apart come in past the usual distance, between the closest and farthest, eased (S113, S258)': () => {
     const target = new BABYLON.TransformNode('t', scene), cam = makeFollowCamera(scene, target, { tuning: { distance: 900, closest: 250, farthest: 1500 } });
     cam.zoom(0.5);

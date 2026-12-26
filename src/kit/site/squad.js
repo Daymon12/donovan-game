@@ -2,11 +2,13 @@
 // selects the thing under the crosshair or lets it go, and held, the button draws a lasso on the ground as he flies: all it goes round or
 // over is selected too. Selecting one of a kept group selects them all. The buttons (hands.js) act on all that is selected: move lifts it
 // the board's buttons' way (board-tray.js), one held and the rest floating beside it, rotate turns it round its middle, and the count keeps
-// it as a group or splits it. What cannot go with others (a chicken, a crop, a capsule, a thing in a box) is selected alone.
-// createSquad(s, game) gives { size, together (may it go in a group, and turn on the ground?), line (the lasso's points while he draws it,
-// or null), marked() (the nodes to mark: squad-mark.js), look(things), begin(), draw(dtMs), end() (true when it was a lasso), toggle(node),
-// middle(), take(near) (lifts all of it), spin() (turns what is in the air a quarter), holding, lands(spot, land) (landing.js, for each),
-// setDown(spot), count() (the count button), clear(), update(), among(nodes, run) }.
+// it as a group or splits it. All that stands there goes together, chickens and planted squares too (those keep the group on the squares);
+// only what is in or on something, and a capsule that opens where it is set down, is selected alone.
+// createSquad(s, game) gives { size, turns (would a turn on the ground change it?), snap(spot) (that, on the squares), line (the lasso's
+// points while he draws it, or null), tip (where it is drawn to), marked() (the nodes to mark: squad-mark.js), look(things), begin(spot),
+// draw(dtMs, spot) (a finger's spot on the ground; none: the crosshair's), end() (true when it was a lasso), toggle(node), middle(),
+// take(near) (lifts all of it), spin() (turns what is in the air a quarter), holding, lands(spot, land) (landing.js, for each),
+// setDown(spot), count() (the count button), clear(), drop(), update(), among(nodes, run) }.
 import { keepTogether, partOf, setSquads, squadOf } from '../../core/squads.js';
 import { TUNING } from './tuning.js';
 
@@ -48,10 +50,15 @@ const keyOf = part => (typeof part === 'string' ? part : part[KEY] ??= ++keys);
 export function createSquad(s, game) {
   const { save, station } = s;
   // (picked: the keys of what is selected; loner: a thing's node, selected alone; press: the button's hold; held: the group in the air)
-  let things = [], picked = [], loner = null, press = null, held = null;
-  const part = node => partOf(station, node);
-  const all = () => things.map(node => ({ node, part: part(node) })).filter(e => e.part);
+  // (pivot: what it was last turned round on the ground, so planted squares turned again and again come back where they were)
+  let things = [], picked = [], loner = null, press = null, held = null, pivot = null;
+  const part = node => partOf(save, station, node), crops = () => s.floaters?.crop;
   const isPicked = part => picked.includes(typeof part === 'string' ? part : part[KEY]);
+  // (the chickens of a pen that is selected are not: they go home to it by themselves)
+  const all = () => {
+    const each = things.map(node => ({ node, part: part(node) })).filter(e => e.part), pens = each.filter(e => e.node.kind === 'pen' && isPicked(e.part));
+    return pens.length ? each.filter(e => !pens.some(p => p.part.id === e.part.roam?.pen)) : each;
+  };
   const selected = () => all().filter(e => isPicked(e.part));
   const same = (one, other) => one.length === other.length && one.every(p => other.includes(p));
   // All that go with this one: its group here, or only itself.
@@ -80,12 +87,16 @@ export function createSquad(s, game) {
     setSquads(station, parts.map(p => [p, null]));
     game.keep();
   };
-  const release = () => { held = null; s.blockers.overlook(null); };
+  const release = () => { held = null; s.blockers.overlook(null); crops()?.along([]); };
+  const isCrop = e => e.node.kind === 'crop';
+  // All in the air, the held one first, and where each goes with that one at spot.
+  const flying = spot => [{ node: held.lead, key: held.key, x: 0, z: 0 }, ...held.rest].map(e => ({ ...e, at: { x: spot.x + e.x, z: spot.z + e.z } }));
   return {
     get size() { return picked.length + (loner ? 1 : 0); },
-    get together() { return picked.length > 0; },
+    get turns() { return picked.length > 1 || selected().some(e => !['crop', 'chicken'].includes(e.node.kind)); },
     get holding() { return !!held; },
     get line() { return press?.on ? press.line : null; },
+    get tip() { return press?.tip ?? null; },
     marked() {
       if (s.force.active) return [];
       const now = caught().flatMap(mates);
@@ -99,15 +110,16 @@ export function createSquad(s, game) {
       picked = picked.filter(key => here.includes(key));
     },
     // (from the thing the crosshair is on, if any)
-    begin() {
-      const start = s.pointer(), { x, z } = s.aim.selected ? spotOf(s.aim.selected) : start;
-      press = { line: [{ x, z }], start: { x: start.x, z: start.z }, ms: 0, on: false };
+    begin(spot = null) {
+      const start = spot ?? s.pointer(), { x, z } = !spot && s.aim.selected ? spotOf(s.aim.selected) : start;
+      press = { line: [{ x, z }], start: { x: start.x, z: start.z }, tip: start, ms: 0, on: false };
     },
     // It begins once the button is held and he has flown a little: held still, it is only a slow click.
-    draw(dtMs) {
+    draw(dtMs, spot = null) {
       if (!press) return;
-      const { x, z } = s.pointer(), { line } = press;
+      const { x, z } = spot ?? s.pointer(), { line } = press;
       press.ms += dtMs;
+      press.tip = { x, z };
       if (!press.on && (press.ms < T.holdMs || far(press.start, { x, z }) < T.begins)) return;
       press.on = true;
       if (far(line.at(-1), { x, z }) >= T.step) line.push({ x, z });
@@ -126,11 +138,19 @@ export function createSquad(s, game) {
       else if (isPicked(mine)) picked = picked.filter(key => key !== keyOf(mine));
       else { loner = null; add([mine]); }
     },
-    // The middle of all that is selected.
+    // The middle of all that is selected; with a planted square among them the middle of a square, so each comes to stand on one.
     middle() {
       things = s.scannerStick.things();
-      const at = selected().map(e => spotOf(e.node)), mean = f => at.reduce((sum, p) => sum + f(p), 0) / at.length;
-      return { x: mean(p => p.x), z: mean(p => p.z) };
+      const them = selected(), at = them.map(e => spotOf(e.node)), mean = f => at.reduce((sum, p) => sum + f(p), 0) / at.length;
+      const mid = { x: mean(p => p.x), z: mean(p => p.z) };
+      if (!them.some(isCrop)) return mid;
+      const near = pivot && Math.max(Math.abs(mid.x - pivot.x), Math.abs(mid.z - pivot.z)) <= crops().size / 2 + 1;
+      return pivot = near ? pivot : crops().middle(mid);
+    },
+    // The spot nearest to this one where every planted square among them stands on a square.
+    snap(spot) {
+      const crop = held && flying(spot).find(isCrop), to = crop && crops().middle(crop.at);
+      return to ? { x: spot.x + to.x - crop.at.x, z: spot.z + to.z - crop.at.z } : spot;
     },
     // Lifts all that is selected, the one nearest near held and the rest beside it: true when it did.
     take(near) {
@@ -148,9 +168,10 @@ export function createSquad(s, game) {
       if (!s.force.active || nodes.length < 2) return s.force.active; // (it cannot be lifted now: it shook)
       things = s.scannerStick.things(); // (the loose ones were drawn again)
       const rest = selected().filter(e => keyOf(e.part) !== key);
-      held = { from, key, turned: 0, rest: rest.map(e => ({ node: e.node, key: keyOf(e.part), x: spotOf(e.node).x - x, z: spotOf(e.node).z - z })) };
+      held = { lead, from, key, turned: 0, rest: rest.map(e => ({ node: e.node, key: keyOf(e.part), x: spotOf(e.node).x - x, z: spotOf(e.node).z - z })) };
       rest.forEach(e => s.tray.toggle(e.node));
       s.blockers.overlook(free);
+      crops()?.along(flying(from).filter(isCrop).map(e => e.node));
       return true;
     },
     // Turns all in the air a quarter-turn round the held one.
@@ -165,24 +186,29 @@ export function createSquad(s, game) {
     // that would go into something, onto its parking space or off the board cannot.
     lands(spot, land) {
       if (!held) return [land];
-      const strict = (l, at) => {
-        const ok = l.ok && !l.into && far(l.at, at) < 2 && far(s.keepOnBoard?.(at, at) ?? at, at) < 1;
+      const strict = (l, { node, at }) => {
+        const home = l.into && node.kind === 'chicken' && s.pens?.at(at); // (a chicken may go into a pen)
+        const ok = l.ok && (!l.into || !!home) && far(l.at, at) < 2 && far(s.keepOnBoard?.(at, at) ?? at, at) < 1;
         return ok || !l.ok ? l : { ...l, ok, cells: l.cells.map(c => ({ ...c, bad: true })) };
       };
-      return [strict(land, spot), ...held.rest.map(({ node, x, z }) => {
-        const at = { x: spot.x + x, z: spot.z + z };
-        return strict(s.landing.of(node, at), at);
-      })];
+      return flying(spot).map((e, i) => strict(i ? s.landing.of(e.node, e.at) : land, e));
     },
     // Sets them all down where they float; when one of them did not go, they all go back where they stood.
     setDown(spot) {
-      const { from, rest, key, turned } = held;
+      const { from, turned } = held, all = flying(spot), planted = all.filter(isCrop);
       if (far(spot, from) < 2 && !turned) return s.force.cancel(), release(), true;
       s.blockers.overlook(() => true); // (each was just found free to stand there: now none hinders another)
-      if (!s.force.setDown()) return false;
+      const undo = planted.length ? crops().shift(planted) : null; // (all at once: one may go where another was)
+      s.tray.gone = undo && { nodes: planted.map(e => e.node), undo };
+      const down = s.force.setDown();
+      s.tray.gone = null;
+      if (!down) return undo?.(), false;
       things = s.scannerStick.things();
-      const there = new Map(selected().map(e => { e.node.computeWorldMatrix?.(true); return [keyOf(e.part), spotOf(e.node)]; }));
-      const went = [{ x: 0, z: 0, key }, ...rest].every(d => there.has(d.key) && far(there.get(d.key), { x: spot.x + d.x, z: spot.z + d.z }) < T.slack);
+      const there = new Map(selected().map(e => { e.node.computeWorldMatrix?.(true); return [keyOf(e.part), e]; }));
+      const went = all.every(({ key, node, at }) => {
+        const e = there.get(key), pen = node.kind === 'chicken' && s.pens?.at(at);
+        return !!e && (pen ? e.part.roam?.pen === pen.id : far(spotOf(e.node), at) < T.slack);
+      });
       if (!went) { s.history?.undo(); s.player.explorer?.shakeHead?.(); }
       release();
       return went;
@@ -195,6 +221,7 @@ export function createSquad(s, game) {
       return { icon: `group:${n}`, lit: !one, press: onPress };
     },
     clear() { [picked, loner, press] = [[], null, null]; },
+    drop() { press = null; }, // (the lasso is let go with nothing caught)
     update() { if (held && !s.force.active) release(); },
     // Runs f while these things do not stand in each other's way.
     among(nodes, f) {

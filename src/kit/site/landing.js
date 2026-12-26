@@ -80,6 +80,8 @@ export function createLanding(s, { save }, held) {
   land.of = (node, pt) => {
     const { kind } = node, thing = Number.isInteger(node.loose) && s.station.floor.loose[node.loose];
     if (thing) return loose(thing, pt);
+    if (kind === 'chicken') return loose({ item: 'chicken', count: 1, who: node.who }, pt);
+    if (kind === 'crop') return s.floaters.crop.landingOf(node, pt);
     if (kind === 'jeep') return jeep(pt);
     if (['trailer', 'tractor', 'cruiser'].includes(kind)) return vehicle(pt, s[kind], s[kind].size);
     return building(pt, { id: kind, node, keeper: kind === 'storage' ? s.storages : s.placed });
