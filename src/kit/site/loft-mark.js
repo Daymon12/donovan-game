@@ -16,10 +16,16 @@ export function createLoftMark(scene, s) {
   for (const mesh of [ring, dot, beam]) mesh.isPickable = false;
   const show = on => { node.setEnabled(on); beam.setEnabled(on); };
   show(false);
+  // How far ahead of him that is, whether there is ground there or not: { x, z }.
+  s.pointerAhead = () => {
+    const { low, beta, far } = TUNING.loft, up = s.player.position.y - s.walker.ground + low * Math.sin(beta), { way } = s.loftWay;
+    const d = Math.min(far, up * Math.tan(beta) + low * Math.cos(beta));
+    return { x: Math.sin(way) * d, z: Math.cos(way) * d };
+  };
   // Where the middle of the view meets the ground, as far toward it as there is ground.
   s.pointer = () => {
     if (!s.walker.lofty) return null;
-    const p = s.player.position, spot = s.viewSpot(s.blockers.floorAt(p.x, p.z, p.y)), dx = spot.x - p.x, dz = spot.z - p.z;
+    const p = s.player.position, spot = s.viewSpot(s.walker.ground), dx = spot.x - p.x, dz = spot.z - p.z;
     const part = Math.min(1, TUNING.loft.far / (Math.hypot(dx, dz) || 1)) / STEPS, at = i => ({ x: p.x + dx * part * i, z: p.z + dz * part * i });
     for (let i = STEPS; i > 0; i--) if (s.hasFloor?.(at(i)) !== false) return at(i);
     return at(0);

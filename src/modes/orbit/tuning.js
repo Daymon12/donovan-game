@@ -22,9 +22,10 @@ export const TUNING = Object.freeze({
   // On board (aboard.js), in metres: tall, the player (S536, S540); start, where he stands at first and is put back when he falls; drop, how far he
   // falls first; reach, how high the things on the floors stop him; ladder, how near it he is on it; nubs, nub, front: where across
   // the projector's nubs are, how wide, and where the lower floor ends; behind, seat: where he stands to sit in the captain's chair,
-  // and how high its seat is; sinks, how far under the board he drops out in space before he is over it, and over, how high he falls from there.
+  // and how high its seat is; back, how fast he is drawn back in over the board
+  // (metres a second); sinks, how far under it he may be and still just land on it; from farther under he falls on it from over it.
   aboard: { behind: m(0.35), seat: m(0.3), tall: 1.65, start: [m(-2), m(-0.8), m(-1.9)], drop: 12, reach: 1.7, ladder: m(0.3),
-    nubs: [m(-5.15), m(6.45)], nub: m(0.45), front: m(-2.6), climb: 1, sinks: 1.5, over: 9 }, // (climb: S590)
+    nubs: [m(-5.15), m(6.45)], nub: m(0.45), front: m(-2.6), climb: 1, back: 60, sinks: 1.5, over: 9 }, // (climb: S590)
   clouds: 1.04, // (how much faster than the land the clouds go by)
   air: 14, // (how high the planet's blue air reaches)
   stars: 520, starsAway: 1300,

@@ -134,6 +134,8 @@ function board(world, s, decks) {
     docked: false, blockers: () => decks.blockers, start: decks.start, camera, firstGesture: g => s.first(g), mover }));
   Object.assign(s.follow.camera, { fov: V.fov, maxZ: V.sees / K });
   s.floors = decks;
+  // Up on his jetpack he may go out past an edge of the board as long as his pointer is on it, so it reaches every corner.
+  s.site.walker.over = (x, z) => { const a = s.site.pointerAhead(); return decks.floorOut(x + a.x, z + a.z); };
   s.site.ladders.push(decks.ladder);
   s.site.heightAt = decks.heightAt; // (what stands on the lower rooms' floors: crates, vehicles, chickens)
   s.site.standing.sources.push(() => s.site.cargo.nodes());

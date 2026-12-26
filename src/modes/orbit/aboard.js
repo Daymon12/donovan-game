@@ -121,16 +121,20 @@ export function createAboard({ decks, ladder, squares, base, blockers, toMetres,
     player.position.set(start.x, start.y + 1, start.z);
     player.position.y = blockers.floorAt(player.position.x, player.position.z, player.position.y);
   };
-  // Out in space with no floor under him he drops, and lands on the board: over the nearest spot of it he falls the last of the way.
-  const overBoard = () => {
-    const p = player.position, spot = blockers.bottomless(p.x, p.z) && nearest(p);
-    if (!spot) return;
-    if (p.y > blockers.floorAt(spot.x, spot.z, 1e5) - A.sinks / K) return;
-    if (walker.lofty) s.hands?.zoom?.select?.(2); // (down off his jetpack)
-    walker.stop();
-    walker.jetpack(false);
-    walker.rise(0);
-    player.position.set(spot.x, blockers.floorAt(spot.x, spot.z, 1e5) + A.over / K, spot.z);
+  // Out past the edge with no floor under him he drops, and always hits the board: he comes in over its nearest spot as he falls. Up on
+  // his jetpack he stays up while his pointer is on the board, else he is drawn back in over it.
+  let above = 0; // (how high he was, last frame)
+  const overBoard = dtMs => {
+    const p = player.position, was = above, spot = blockers.bottomless(p.x, p.z) && nearest(p);
+    above = p.y;
+    if (!spot) return blockers.bottomless(p.x, p.z) && walker.lofty ? s.hands?.zoom?.select?.(2) : undefined; // (the board is gone)
+    const dx = spot.x - p.x, dz = spot.z - p.z, top = blockers.floorAt(spot.x, spot.z, 1e5);
+    const to = k => { p.x += dx * k; p.z += dz * k; };
+    if (walker.lofty) return walker.over(p.x, p.z) ? undefined : to(Math.min(1, A.back / K * dtMs / 1000 / (Math.hypot(dx, dz) || 1)));
+    if (p.y > top) return to(Math.min(1, Math.max(0, was - p.y) / Math.max(1, was - top)));
+    to(1);
+    p.y = above = p.y < top - A.sinks / K ? top + A.over / K : top;
+    return undefined;
   };
   home();
   let after = null, was = false; // (where he goes once he is off the ladder; was he climbing, last frame)
@@ -199,10 +203,10 @@ export function createAboard({ decks, ladder, squares, base, blockers, toMetres,
       else walker.goTo(point);
     },
     // (the site's walker has moved him this frame)
-    update() {
+    update(dtMs = 16) {
       if (was && !walker.climbing && after) { go(after.point, after.arrive); after = null; }
       was = walker.climbing;
-      overBoard();
+      overBoard(dtMs);
       if (player.position.y <= FALL + 1) home(); // (he fell off, and the board is not out)
     },
   };

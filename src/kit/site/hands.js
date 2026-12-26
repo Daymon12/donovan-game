@@ -7,7 +7,7 @@
 // ship (S471, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives { gun, gunStick, jet, zoom, swap(slot),
 // pick(slot, tool), wire(stick, leftStick), update(dtMs), dispose() }.
 import { attachMainButton, attachLeftWheel } from '../controls/main-button.js';
-import { areaOf, opacityOf, toolOf, equip, equippedOf, zoomStopsOf } from '../controls/areas.js';
+import { areaOf, opacityOf, toolOf, equip, equippedOf, zoomStopsOf, flyHighOf } from '../controls/areas.js';
 import { TUNING } from './tuning.js';
 import { dropHeld } from '../../core/backpack.js';
 import { createToolPanel } from '../controls/tool-panel.js';
@@ -234,8 +234,7 @@ const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
     s.zoomMode = i;
     const target = stops()[i];
     if (!follow || (isShip() && !zoomsInShip())) return;
-    if (i === 0 && onFoot()) [s.loftHigh] = TUNING.loft.high; // (up on his jetpack)
-    else follow.setZoom?.(target, { ease: true });
+    if (i || !onFoot()) follow.setZoom?.(target, { ease: true });
   };
   return {
     shown: () => !!follow,
@@ -361,7 +360,7 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
 
 // Up on his jetpack while the zoom button has him there; under a roof there is no room: he shakes his head and stays down (down()).
 function goUp(s, player, onFoot, follow, down) {
-  const p = player.position, want = s.zoomMode === 0 && onFoot(), high = s.loftHigh ??= TUNING.loft.high[0];
+  const p = player.position, want = s.zoomMode === 0 && onFoot(), [low, top] = TUNING.loft.high, high = low + (top - low) * flyHighOf(s.save);
   const roof = want ? s.blockers?.ceilingAt?.(p.x, p.z, p.y, 1) ?? Infinity : Infinity;
   const roofed = roof - (s.blockers?.floorAt?.(p.x, p.z, p.y) ?? 0) < high * 1.3;
   if (roofed) { down(); player.explorer?.shakeHead?.(); }

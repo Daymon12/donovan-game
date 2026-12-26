@@ -195,10 +195,7 @@ function makeSiteCamera(scene, s, options) {
 
 function pinched(s, follow, { strip, scale }) {
   if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
-  if (s.zoomMode === 0) { // (up on his jetpack: fingers together takes him higher, apart lower; he stays as big)
-    s.loftHigh = Math.max(LOFT.high[1], Math.min(LOFT.high[2], (s.loftHigh ?? LOFT.high[0]) / scale));
-    return;
-  }
+  if (s.walker.lofty) return; // (up on his jetpack a pinch does nothing: how high he flies is set in the controller settings)
   s.zoomMode = null;
   follow.zoom(scale);
 }

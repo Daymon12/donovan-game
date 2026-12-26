@@ -7,7 +7,7 @@
 import { run, assert, enter } from './helpers/site-world.mjs';
 import { BLASTER, createHands } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
-import { stepOpacity, toolOf } from '../src/kit/controls/areas.js';
+import { stepOpacity, toolOf, setFlyHigh } from '../src/kit/controls/areas.js';
 import { openBoard } from '../src/core/board.js';
 import { createBackpackStick } from '../src/kit/controls/stick.js';
 import { areaOf } from '../src/kit/controls/areas.js';
@@ -392,7 +392,7 @@ run({
     s.hands.zoom.tap();
     assert.equal(s.hands.zoom.face(), 'hammer');
     steps(place, 400);
-    assert.ok(Math.abs(p.y - floor - TUNING.loft.high[0]) < 1, `up there and staying (${p.y - floor})`);
+    assert.ok(Math.abs(p.y - floor - 262.3) < 1, `up there and staying (${p.y - floor})`);
     assert.ok(s.walker.jetting, 'on his jetpack, which does not run out');
     assert.ok(Math.abs(cam.beta - TUNING.loft.beta) < 0.01 && Math.abs(cam.radius - TUNING.loft.near) < 2, 'dipped down, as near him as on the ground');
     const far = Math.hypot(ring.position.x - p.x, ring.position.z - p.z);
@@ -400,11 +400,14 @@ run({
     const eye = { y: cam.target.y + cam.radius * Math.cos(cam.beta), back: cam.radius * Math.sin(cam.beta) };
     const hits = eye.y - floor - (Math.hypot(ring.position.x - cam.target.x, ring.position.z - cam.target.z) + eye.back) / Math.tan(cam.beta);
     assert.ok(Math.abs(hits) < 3, `in the middle of the view (${hits})`);
-    for (const [scale, way] of [[0.7, 1], [1.8, -1]]) {
-      const was = p.y;
-      s.actions.handle({ type: 'pinch', scale });
+    const was = p.y;
+    s.actions.handle({ type: 'pinch', scale: 0.5 });
+    steps(place, 200);
+    assert.ok(Math.abs(p.y - was) < 1, 'a pinch does nothing up there');
+    for (const share of [0, 1]) { // (the controller settings)
+      setFlyHigh(s.save, share);
       steps(place, 200);
-      assert.ok((p.y - was) * way > 40, 'a pinch takes him higher or lower');
+      assert.ok(Math.abs(p.y - floor - TUNING.loft.high[share]) < 1, 'as high as the player set it');
       assert.ok(Math.abs(cam.radius - TUNING.loft.near) < 2, 'and he stays as big');
       assert.equal(ring.scaling.x, 1, 'the pointer keeps its size on the ground, so it looks smaller from higher up');
     }
@@ -415,7 +418,7 @@ run({
     assert.equal(toolOf(save), 'scanner', 'he cannot shoot up there');
     s.walker.jetpack(true); s.walker.jetpack(false);
     steps(place, 60);
-    assert.ok(p.y - floor > TUNING.loft.high[1] - 1, 'the jetpack button does not drop him');
+    assert.ok(p.y - floor > TUNING.loft.high[0] - 1, 'the jetpack button does not drop him');
     s.hands.zoom.tap();
     steps(place, 200);
     assert.ok(Math.abs(p.y - floor) < 1 && !s.walker.jetting && !ring.isEnabled(), 'down again');
@@ -446,6 +449,14 @@ run({
     s.hands.zoom.tap();
     steps(place, 100);
     assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), false, 'on the ground a drag is not a turn');
+  },
+  'brought down off his jetpack he drops like a rock': () => {
+    const { s, place } = enter(), p = s.player.position, floor = p.y;
+    s.hands.zoom.select(0);
+    steps(place, 200);
+    s.hands.zoom.tap();
+    steps(place, 45); // (from 7 m, in under three quarters of a second)
+    assert.ok(Math.abs(p.y - floor) < 1, `down (${p.y - floor})`);
   },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;

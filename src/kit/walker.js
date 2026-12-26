@@ -18,15 +18,19 @@ export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetH
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
   climbSpeed: 0.1, climbFast: 1.6, hopMs: 450,
   carrySpeed: 2, carryRampMs: 300, carryHeight: 45, // (carrying with the Force: he hovers along, with no cut-off)
-  riseSpeed: 0.3 }); // (going up to look down from above, and down again)
+  riseSpeed: 0.3 }); // (going up to look down from above; he drops down again like a rock)
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
   let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)
-  let afterClimb = null, hovering = false, loft = 0, settling = false; // (loft: how high he stays up, 0 for not; settling: coming down)
-  const hovers = () => hovering || loft > 0 || settling;
+  let afterClimb = null, hovering = false, loft = 0, stood = 0; // (loft: how high he stays up, 0 for not; stood: the last floor under him)
+  const hovers = () => hovering || loft > 0;
   let goal = null, pace = 1, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
-  const floor = () => blockers?.floorAt?.(node.position.x, node.position.z, node.position.y) ?? 0;
+  const floor = () => {
+    const { x, y, z } = node.position;
+    if (loft && blockers?.bottomless?.(x, z)) return stood; // (up there past an edge he keeps his height)
+    return (stood = blockers?.floorAt?.(x, z, y) ?? 0);
+  };
   const push = tuning.upMs ? createPush(tuning) : null; // (the player builds up speed and swings round, gait.js; a hen just goes)
   let last = null;
   const light = on => {
@@ -157,10 +161,13 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (on) [spent, sputter] = [false, 0];
       light(hovers() || (held && !spent));
     },
-    // Up on his jetpack at this height above the ground and staying there (it never runs out), or 0: he comes down on it.
+    // Up on his jetpack at this height above the ground and staying there (it never runs out), or 0: he drops down on it. A place may
+    // give over(x, z): may he go there, up on his jetpack, though there is no floor under it?
+    over: null,
+    get ground() { return floor(); },
     rise(height) {
       if (height === loft || (height && climbing)) return;
-      [loft, settling] = [height, !height && node.position.y > floor() + 1];
+      loft = height;
       if (height) [spent, sputter] = [false, 0];
       light(hovers() || (held && !spent));
     },
@@ -190,11 +197,10 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const lit = sputter > 0 ? spit(dtMs) : false;
     if (jet) {
       fallV = 0;
-      const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity, rise = (loft || settling ? num('riseSpeed') : tuning.jetLift) * dtMs;
-      const high = loft || (settling ? 0 : num('carryHeight'));
+      const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity, rise = (loft ? num('riseSpeed') : tuning.jetLift) * dtMs;
+      const high = loft || num('carryHeight');
       const up = hovers() ? Math.max(p.y - rise, Math.min(floor() + high, p.y + rise)) : Math.min(from + tuning.jetHeight, p.y + rise);
       p.y = Math.max(floor(), Math.min(up, overhead - HEIGHT));
-      if (settling && p.y <= floor() + 0.5) { settling = false; light(hovering); }
     } else {
       // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
       fallV = Math.min(num('fallMax'), fallV + num('gravity') * dtMs * (lit ? 1 - num('sputterThrust') : 1));
@@ -205,7 +211,10 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const pose = d => node.legs && (p.y > floor() + 0.5 ? hover(node, clock) : swing(node, d));
     // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
     // Never out where there is no floor at all, not even to get out of something solid.
-    const free = (x, z) => !blockers || (!blockers.bottomless?.(x, z) && (!blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y)));
+    const free = (x, z) => {
+      if (blockers?.bottomless?.(x, z)) return !!(loft && walker.over?.(x, z));
+      return !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
+    };
     if (!goal) return push?.speed ? coast(dtMs, free, pose) : pose(0);
     const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
     node.heading = Math.atan2(dx, dz); // (the way he goes, even when the laser turns him to face another)
@@ -276,7 +285,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     return false;
   }
   function startClimb(ladder, dir) {
-    [loft, settling] = [0, false];
+    loft = 0;
     jet = false;
     spent = false;
     sputter = 0;

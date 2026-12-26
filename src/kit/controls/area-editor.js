@@ -23,7 +23,8 @@ function seeButton(see, name) {
   return node;
 }
 
-const ZOOM_LABELS = Object.freeze([[0, 'TOP-DOWN'], [1, 'MID'], [2, 'CLOSE']]);
+// (the first is how high he flies up on his jetpack: right is higher; the others how near the view is on the ground)
+const ZOOM_LABELS = Object.freeze([[0, 'FLYING'], [1, 'MID'], [2, 'CLOSE']]);
 
 function zoomPanel(zooms) {
   const stop = e => e.stopPropagation?.();
