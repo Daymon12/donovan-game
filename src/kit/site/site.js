@@ -134,6 +134,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
     armed: () => s.flight.state === 'flying' && weaponsOf(game.save).includes('turret') }); // (S295, S302)
 }
 
+const LOFT = TUNING.loft;
 function makeSiteCamera(scene, s, options) {
   let follow = null, lx = s.player.position.x, lz = s.player.position.z, shoulder = 1, wantShoulder = 1;
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
@@ -141,7 +142,11 @@ function makeSiteCamera(scene, s, options) {
     if (!follow || s.aboard) return 0;
     return s.zoomMode === 0 ? 1 : 0; // (only the zoom button takes him up, never a pinch)
   };
-  s.lookAlpha = () => follow.camera.alpha;
+  // Where the middle of the view meets ground this high: { x, z }.
+  s.viewSpot = ground => {
+    const { alpha, beta, target } = follow.camera, d = Math.max(0, target.y - ground) * Math.tan(Math.min(beta, 1.4));
+    return { x: target.x - Math.cos(alpha) * d, z: target.z - Math.sin(alpha) * d };
+  };
   const up = () => !!s.walker.lofty; // (up on his jetpack, looking down from behind him)
   const tps = () => {
     if (!follow || s.aboard || top() > 0) return 0;
@@ -150,12 +155,12 @@ function makeSiteCamera(scene, s, options) {
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
   s.building = () => top() >= 0.5; // (up in the air is build mode)
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : up() ? s.player.position.y - TUNING.loft.height
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : up() ? s.player.position.y + LOFT.low * Math.sin(follow.camera.beta)
     : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
     if (s.shipRings.open) return TUNING.shipRings.cameraBeta;
-    if (up()) return TUNING.loft.beta;
+    if (up()) return LOFT.beta;
     const tp = top();
     return tp > 0 ? tuning.beta - TUNING.build.raise * tp : tuning.beta + 0.25 * tps(); // (building: the explore view, from a bit higher)
   };
@@ -176,17 +181,25 @@ function makeSiteCamera(scene, s, options) {
   };
   const ahead = () => {
     const t = tps(), ry = s.player.rotation.y;
-    if (up()) return { x: -Math.cos(follow.camera.alpha) * TUNING.loft.ahead, z: -Math.sin(follow.camera.alpha) * TUNING.loft.ahead };
+    if (up()) {
+      const { alpha, beta } = follow.camera, d = LOFT.low * Math.cos(beta);
+      return { x: -Math.cos(alpha) * d, z: -Math.sin(alpha) * d };
+    }
     if (!t || s.force?.active) return { x: 0, z: 0 };
     const a = follow.camera.alpha, side = shoulder * 32 * t;
     return { x: Math.sin(ry) * 45 * t - Math.sin(a) * side, z: Math.cos(ry) * 45 * t + Math.cos(a) * side };
   };
-  return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead, frame: () => heldPoint(s) }));
+  return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead,
+    frame: () => (up() ? null : heldPoint(s)), follows: () => (up() ? LOFT.follow : tuning.follow) }));
 }
 
 function pinched(s, follow, { strip, scale }) {
   if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
-  if (s.zoomMode !== 0) s.zoomMode = null; // (up on his jetpack he stays up)
+  if (s.zoomMode === 0) { // (up on his jetpack: fingers together takes him higher, apart lower; he stays as big)
+    s.loftHigh = Math.max(LOFT.high[1], Math.min(LOFT.high[2], (s.loftHigh ?? LOFT.high[0]) / scale));
+    return;
+  }
+  s.zoomMode = null;
   follow.zoom(scale);
 }
 

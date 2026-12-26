@@ -43,11 +43,12 @@ export const TUNING = Object.freeze({
   solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
   build: { raise: 0.3 }, // (build mode looks from this much higher than the explore view, in radians)
-  // Up on his jetpack (the zoom button, on foot): how high over the ground he stays; how far off the view is, how steeply it looks down
-  // (0 is straight down); how far ahead of him the pointer lies on the ground, the middle of the view; how big its ring is; drag:
-  // how far a finger drawn sideways turns him (radians a pixel); face: how fast he turns back to straight ahead (radians a ms); and how
-  // near the pointer a thing is for the scanner to take it first.
-  loft: { height: 170, distance: 640, beta: 0.8, ahead: 330, ring: 30, drag: 0.005, face: 0.012, near: 240 },
+  // Up on his jetpack (the zoom button, on foot). high: how high over the ground he goes at first, and the lowest and highest a pinch
+  // takes him. The view keeps to him, so he is as big as on the ground: near, how far off it is; low, how far under its middle he is;
+  // beta, how steeply it looks down (0 is straight down); follow, how closely it keeps up. The pointer is where the middle of the view
+  // meets the ground, at most far ahead of him; ring, how big it is from height high[0]. drag: how far a finger drawn sideways turns him
+  // (radians a pixel); face: how fast he turns back to straight ahead (radians a ms); reach: how near the pointer the scanner takes first.
+  loft: { high: [260, 130, 620], near: 190, low: 70, beta: 0.8, follow: 0.02, far: 1100, ring: 30, drag: 0.005, face: 0.012, reach: 240 },
   hands: { drop: 22 }, // (how far in front of his feet what the Force had is set down, after a game shut while it was held)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
   henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },

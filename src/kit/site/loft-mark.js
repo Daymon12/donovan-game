@@ -16,14 +16,12 @@ export function createLoftMark(scene, s) {
   for (const mesh of [ring, dot, beam]) mesh.isPickable = false;
   const show = on => { node.setEnabled(on); beam.setEnabled(on); };
   show(false);
-  // Straight ahead in the view, as far as there is ground.
+  // Where the middle of the view meets the ground, as far toward it as there is ground.
   s.pointer = () => {
     if (!s.walker.lofty) return null;
-    const p = s.player.position, a = s.lookAlpha(), at = d => ({ x: p.x - Math.cos(a) * d, z: p.z - Math.sin(a) * d });
-    for (let i = STEPS; i > 0; i--) {
-      const spot = at(TUNING.loft.ahead * i / STEPS);
-      if (s.hasFloor?.(spot) !== false) return spot;
-    }
+    const p = s.player.position, spot = s.viewSpot(s.blockers.floorAt(p.x, p.z, p.y)), dx = spot.x - p.x, dz = spot.z - p.z;
+    const part = Math.min(1, TUNING.loft.far / (Math.hypot(dx, dz) || 1)) / STEPS, at = i => ({ x: p.x + dx * part * i, z: p.z + dz * part * i });
+    for (let i = STEPS; i > 0; i--) if (s.hasFloor?.(at(i)) !== false) return at(i);
     return at(0);
   };
   return {
@@ -34,6 +32,8 @@ export function createLoftMark(scene, s) {
       if (!spot) return;
       node.position.set(spot.x, s.blockers.floorAt(spot.x, spot.z, p.y) + OVER, spot.z);
       const to = node.position, dx = to.x - p.x, dy = to.y - p.y - HAND, dz = to.z - p.z, flat = Math.hypot(dx, dz);
+      const size = Math.max(0.6, (p.y - to.y) / TUNING.loft.high[0]); // (as big on the screen from any height)
+      node.scaling.setAll(size);
       beam.position.set(p.x + dx / 2, p.y + HAND + dy / 2, p.z + dz / 2);
       beam.scaling.y = Math.hypot(flat, dy);
       beam.rotation.set(Math.atan2(flat, dy), Math.atan2(dx, dz), 0);

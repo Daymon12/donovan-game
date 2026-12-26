@@ -234,7 +234,7 @@ const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
     s.zoomMode = i;
     const target = stops()[i];
     if (!follow || (isShip() && !zoomsInShip())) return;
-    if (i === 0 && onFoot() && follow.to) follow.to(TUNING.loft.distance); // (up on his jetpack)
+    if (i === 0 && onFoot()) [s.loftHigh] = TUNING.loft.high; // (up on his jetpack)
     else follow.setZoom?.(target, { ease: true });
   };
   return {
@@ -360,12 +360,13 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
 }
 
 // Up on his jetpack while the zoom button has him there; under a roof there is no room: he shakes his head and stays down (down()).
-function goUp(s, player, onFoot, down) {
-  const p = player.position, want = s.zoomMode === 0 && onFoot(), high = TUNING.loft.height;
+function goUp(s, player, onFoot, follow, down) {
+  const p = player.position, want = s.zoomMode === 0 && onFoot(), high = s.loftHigh ??= TUNING.loft.high[0];
   const roof = want ? s.blockers?.ceilingAt?.(p.x, p.z, p.y, 1) ?? Infinity : Infinity;
   const roofed = roof - (s.blockers?.floorAt?.(p.x, p.z, p.y) ?? 0) < high * 1.3;
   if (roofed) { down(); player.explorer?.shakeHead?.(); }
   s.walker.rise?.(want && !roofed ? high : 0);
+  if (s.walker.lofty) follow?.to?.(TUNING.loft.near); // (as big as on the ground)
 }
 
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
@@ -462,7 +463,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
       keepZoom();
-      goUp(s, player, onFoot, () => z.select(2));
+      goUp(s, player, onFoot, follow, () => z.select(2));
       buildMode();
       if (game.save.hands && !s.force?.active) emptyHands(s, game, player);
       if (s.backpackTarget != null && toolOf(save) !== 'scanner') s.backpackTarget = null;

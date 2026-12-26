@@ -392,12 +392,21 @@ run({
     s.hands.zoom.tap();
     assert.equal(s.hands.zoom.face(), 'hammer');
     steps(place, 400);
-    assert.ok(Math.abs(p.y - floor - TUNING.loft.height) < 1, `up there and staying (${p.y - floor})`);
+    assert.ok(Math.abs(p.y - floor - TUNING.loft.high[0]) < 1, `up there and staying (${p.y - floor})`);
     assert.ok(s.walker.jetting, 'on his jetpack, which does not run out');
-    assert.ok(Math.abs(cam.beta - TUNING.loft.beta) < 0.01 && Math.abs(cam.radius - TUNING.loft.distance) < 5, 'dipped down, from behind');
+    assert.ok(Math.abs(cam.beta - TUNING.loft.beta) < 0.01 && Math.abs(cam.radius - TUNING.loft.near) < 2, 'dipped down, as near him as on the ground');
     const far = Math.hypot(ring.position.x - p.x, ring.position.z - p.z);
-    assert.ok(ring.isEnabled() && Math.abs(far - TUNING.loft.ahead) < 1 && ring.position.y < floor + 5, 'the pointer is on the ground ahead');
-    assert.ok(Math.hypot(ring.position.x - cam.target.x, ring.position.z - cam.target.z) < 5, 'in the middle of the view');
+    assert.ok(ring.isEnabled() && far > 300 && far < 500 && ring.position.y < floor + 5, 'the pointer is on the ground ahead');
+    const eye = { y: cam.target.y + cam.radius * Math.cos(cam.beta), back: cam.radius * Math.sin(cam.beta) };
+    const hits = eye.y - floor - (Math.hypot(ring.position.x - cam.target.x, ring.position.z - cam.target.z) + eye.back) / Math.tan(cam.beta);
+    assert.ok(Math.abs(hits) < 3, `in the middle of the view (${hits})`);
+    for (const [scale, way] of [[0.7, 1], [1.8, -1]]) {
+      const was = p.y;
+      s.actions.handle({ type: 'pinch', scale });
+      steps(place, 200);
+      assert.ok((p.y - was) * way > 40, 'a pinch takes him higher or lower');
+      assert.ok(Math.abs(cam.radius - TUNING.loft.near) < 2, 'and he stays as big');
+    }
     s.hasFloor = pt => Math.hypot(pt.x - p.x, pt.z - p.z) < 120;
     steps(place, 2);
     assert.ok(Math.hypot(ring.position.x - p.x, ring.position.z - p.z) < 120, 'it stops at the edge of the ground');
@@ -405,7 +414,7 @@ run({
     assert.equal(toolOf(save), 'scanner', 'he cannot shoot up there');
     s.walker.jetpack(true); s.walker.jetpack(false);
     steps(place, 60);
-    assert.ok(p.y - floor > TUNING.loft.height - 1, 'the jetpack button does not drop him');
+    assert.ok(p.y - floor > TUNING.loft.high[1] - 1, 'the jetpack button does not drop him');
     s.hands.zoom.tap();
     steps(place, 200);
     assert.ok(Math.abs(p.y - floor) < 1 && !s.walker.jetting && !ring.isEnabled(), 'down again');

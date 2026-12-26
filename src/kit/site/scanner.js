@@ -65,7 +65,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   // Up on his jetpack, what is near the pointer comes first (all round it, or the way the thumbstick is pushed).
   const around = way => {
     const spot = s.pointer?.(), ry = player.rotation.y, round = way.x * Math.sin(ry) + way.z * Math.cos(ry) > 0.999;
-    const near = spot ? within(spot, way, TUNING.loft.near, round ? -1 : SCAN.snapCone) : [];
+    const near = spot ? within(spot, way, TUNING.loft.reach, round ? -1 : SCAN.snapCone) : [];
     return [...new Set([...near, ...within(player.position, way, SCAN.snapRange, SCAN.snapCone)])];
   };
   const within = (at, way, range, cone) => {

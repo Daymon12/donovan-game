@@ -7,11 +7,12 @@ export const TUNING = Object.freeze({ distance: 900, closest: 250, farthest: 150
 const TILT_MS = 320;
 // height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given. The view
 // moves only when a pinch zooms it (the zoom by itself is gone, owner 2026-12-13).
+// follows(): how closely it keeps up with him (its share of the way each ms).
 // frame(): a point to keep in view with him, or null (what the Force holds, S475): zoomed in, the view pulls back far enough to show
 // it, and comes back in when it is gone; the zoom kept is not changed.
 export const FRAME = 2.3;
 export function makeFollowCamera(scene, target,
-  { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, yaw = null, ahead = null, frame = () => null } = {}) {
+  { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, yaw = null, ahead = null, frame = () => null, follows = () => tuning.follow } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
@@ -38,11 +39,8 @@ export function makeFollowCamera(scene, target,
       const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
       camera.radius = Math.min(farthest, Math.max(want, reach));
     },
-    // Glides to this far off.
-    to(distance) {
-      want = Math.min(farthest, Math.max(near(), distance));
-      if (kept && store) store[kept] = want;
-    },
+    // Glides to this far off, nearer than a pinch may go too. The zoom kept is not changed.
+    to(distance) { want = distance; },
     // The zoom kept for each way he goes (S471): group names the one now (on foot, a vehicle, the ship), into is where they are
     // kept ({ foot, vehicle, ship }, in the save), start the distance a group starts at before it was ever zoomed.
     use(group, into, start = want) {
@@ -89,7 +87,7 @@ export function makeFollowCamera(scene, target,
         const maxStep = (typeof y === 'number' ? 0.006 : y.cap ?? 0.0018) * dtMs;
         camera.alpha += Math.max(-maxStep, Math.min(maxStep, da * Math.min(1, rate * dtMs)));
       }
-      const k = Math.min(1, tuning.follow * dtMs), off = ahead?.() ?? { x: 0, z: 0 };
+      const k = Math.min(1, follows() * dtMs), off = ahead?.() ?? { x: 0, z: 0 };
       camera.target.x += (target.position.x + off.x - camera.target.x) * k;
       camera.target.z += (target.position.z + off.z - camera.target.z) * k;
       camera.target.y += (height() - camera.target.y) * k;
