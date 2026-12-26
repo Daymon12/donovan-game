@@ -90,9 +90,10 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
   }
   // Let go there it stands on the floor, clear of the trailer too.
   function clearAt({ x, z }, turn) {
+    const was = floating;
     floating = false;
     const ok = lane(x, z, turn) === 'clear' && fits(x, z, turn);
-    floating = true;
+    floating = was;
     return ok;
   }
   // It drives and steers the jeep's way (S331): the jeep's turning, at its own slower top speed.
@@ -160,7 +161,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     placeTractor(save, station, null);
     game.keep();
   }
-  s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: T.solid, h: 40,
+  s.blockers.add({ node, get x() { return position().x; }, get z() { return position().z; }, r: T.solid, h: 40,
     open: () => checking || floating || !here() || !!parked() });
 
   const api = {

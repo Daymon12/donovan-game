@@ -49,23 +49,28 @@ run({
     const near = { x: 0, z: 72 }, other = { x: 10, z: 76 };
     assert.equal(pick({ x: 0, z: 0 }, other, [near, other]), other, 'two as near: it stays on the one it has');
     assert.equal(pick({ x: 0, z: 0 }, null, [{ x: 900, z: 0 }]), null, 'nothing in reach');
+    const edge = { x: 100, z: 0 }, wide = (way, now = null) => pickNearest([edge], { from, way, now, reach: 40, spot: t => t, size: () => 50 });
+    assert.equal(wide({ x: 1, z: 0 }), null, 'its edge 50 off, flying at it: too far to snap to');
+    assert.equal(wide({ x: 0, z: 0 }, edge), edge, 'but one it is on is kept a little farther out');
     const jeep = { x: 5, z: 0 }, barn = { x: 60, z: 0 }, size = t => (t === barn ? 90 : 40);
     assert.equal(pickNearest([barn, jeep], { from, reach: 240, spot: t => t, size }), jeep, 'over a small one beside a big one: the small one');
   },
   'up there the crosshair goes to the closest thing, round it; flying another way it finds the one that way, and hovering it stays': () => {
-    const w = up([at('log', 30, 120), at('rock', -170, 0)]), { s, place, thing, fly } = w, ring = s.loftMark.node;
+    const w = up([at('log', 20, 20), at('rock', -170, 0)]), { s, place, thing, fly } = w, ring = s.loftMark.node;
     same(s.aim.selected, thing('log'), 'the closest');
     assert.ok(far(ring.position, thing('log').position) < 2, 'the crosshair is on it');
-    fly(-1, 0, 25);
+    while (s.pointer().x > mid.x - 120) fly(-1, 0, 1);
+    steps(place, 40); // (he glides on a little)
     same(s.aim.selected, thing('rock'), 'left: the one on the left');
     steps(place, 200);
     same(s.aim.selected, thing('rock'), 'and there it stays while he hovers');
     assert.ok(far(ring.position, thing('rock').position) < 2);
-    fly(1, 0, 60);
+    while (s.pointer().x < mid.x - 30) fly(1, 0, 1);
+    steps(place, 40); // (he glides on a little)
     same(s.aim.selected, thing('log'), 'right again: back to the other');
   },
   'between two as near it does not flicker': () => {
-    const w = up([at('log', -60, 0), at('rock', 60, 0)]), { s, fly } = w, seen = [];
+    const w = up([at('log', -30, 0), at('rock', 30, 0)]), { s, fly } = w, seen = [];
     for (let i = 0; i < 40; i++) {
       fly(i % 2 ? 0.02 : -0.02, 1, 2);
       if (seen.at(-1) !== s.aim.selected) seen.push(s.aim.selected);
@@ -82,15 +87,14 @@ run({
     click();
     assert.ok(!s.force.active && shakes === 1);
   },
-  'a click picks it up, it floats over the crosshair as he flies, and a click sets it down there; held, the button does it once': () => {
-    const w = up([at('log', -40, 60)]), { s, save, place, thing, fly, click, floor, white, red } = w, was = { ...floor[0] };
+  'a click picks it up, it floats over the crosshair as he flies, and a click sets it down there': () => {
+    const w = up([at('log', -20, 30)]), { s, save, place, thing, fly, click, floor, white, red } = w, was = { ...floor[0] };
     const button = s.hands.mainStick();
     button.down(0, 0);
-    steps(place, 60);
-    assert.ok(s.force.active, 'up on the press');
+    steps(place, 4);
     button.up();
     steps(place, 20);
-    assert.ok(s.force.active && save.hands.item === 'log', 'letting go does not drop it');
+    assert.ok(s.force.active && save.hands.item === 'log', 'up at the click');
     const held = () => s.player.forceTarget.position;
     assert.ok(far(held(), was) < 2 && held().y > 60, 'hovering still, it is well over where it stood');
     assert.ok(!s.loftMark.ring.isEnabled() && white() === 4 && red() === 0, 'the crosshair is its square, in white');
@@ -108,7 +112,7 @@ run({
     assert.ok(far(floor[0], was) < 3, 'undo puts it back');
   },
   'two clicks without flying leave it where it was': () => {
-    const w = up([at('log', -120, -60)]), was = { ...w.floor[0] };
+    const w = up([at('log', -30, -20)]), was = { ...w.floor[0] };
     w.click();
     steps(w.place, 30);
     w.click();
@@ -170,7 +174,7 @@ run({
     assert.ok(land.ok && far(land.at, to) < 1);
   },
   'there is no laser up there, picking or holding; a finger drawn sideways turns him with what he holds': () => {
-    const w = up([at('log', 0, 60)]), { s, place, click } = w;
+    const w = up([at('log', 0, 30)]), { s, place, click } = w;
     assert.ok(s.player.noLaser && !s.player.pointing && !s.player.scanTarget);
     click();
     steps(place, 5);
@@ -185,13 +189,13 @@ run({
     assert.ok(!s.player.noLaser && s.force.active, 'on the ground as before, still holding it');
   },
   'round a thing under a roof the ring lies on the floor there, not on the roof': () => {
-    const w = up([at('log', 0, 60)]), { s, place, thing } = w, own = s.blockers.floorAt;
-    s.blockers.floorAt = (x, z, y) => (y > 100 ? 90 : own(x, z, y));
+    const w = up([at('log', 0, 30)]), { s, place, thing } = w, own = s.blockers.floorAt;
+    s.blockers.floorAt = (x, z, y) => (y > 100 && Math.abs(z - thing('log').position.z) < 20 ? 90 : own(x, z, y)); // (over the log, not where the pointer is)
     steps(place, 5);
     assert.ok(s.aim.selected === thing('log') && s.loftMark.node.position.y < 20, `at ${s.loftMark.node.position.y}`);
   },
   'with the fence or digging in hand nothing is picked: the ring is where they work': () => {
-    const w = up([at('log', 0, 60)]), { s, place } = w;
+    const w = up([at('log', 0, 10)]), { s, place } = w;
     s.hands.press('three');
     steps(place, 40);
     same(s.aim.selected, null);

@@ -25,6 +25,7 @@ export function clearExit(blockers, origin, yaw, side, along) {
 
 export function createBlockers(limits = null, { ground = 0 } = {}) {
   const solids = [], surfaces = [];
+  let overlooked = null;
   const at = (value, x, z) => (typeof value === 'function' ? value(x, z) : value);
   const inside = (s, x, z) => s.contains?.(x, z) ?? (s.r === undefined
     ? Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.d / 2
@@ -66,8 +67,10 @@ export function createBlockers(limits = null, { ground = 0 } = {}) {
       if (bottomless(x, z)) return true;
       if (limits && (x < limits.minX || x > limits.maxX || z < limits.minZ || z > limits.maxZ)) return true;
       if (!solidOnly && surfaces.some(s => !s.under && !s.open?.() && inside(s, x, z) && at(s.top, x, z) > y + (s.step ?? STEP))) return true;
-      return solids.some(s => !s.open?.() && inside(s, x, z) && y < at(s.h, x, z) && y >= (at(s.y0, x, z) ?? -Infinity));
+      return solids.some(s => !s.open?.() && inside(s, x, z) && y < at(s.h, x, z) && y >= (at(s.y0, x, z) ?? -Infinity) && !overlooked?.(x, z, s));
     },
+    // A solid f(x, z, solid) names stops nothing there, until overlook(null): things that are being moved together.
+    overlook(f) { overlooked = f; },
     count: () => solids.length,
   };
 }

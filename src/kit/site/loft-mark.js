@@ -16,7 +16,14 @@ export function createLoftMark(scene, s) {
   const ring = place(BABYLON.MeshBuilder.CreateTorus('loft-ring', { diameter: r * 2, thickness: 4, tessellation: 40 }, scene), mat, node);
   const dot = place(BABYLON.MeshBuilder.CreateCylinder('loft-dot', { diameter: 12, height: 2, tessellation: 20 }, scene), mat, node);
   const beam = place(BABYLON.MeshBuilder.CreateCylinder('loft-beam', { diameter: 2.5, height: 1, tessellation: 8 }, scene), mat, null);
-  const foot = new BABYLON.TransformNode('loft-squares', scene), grid = createGrid(scene, 'loft-foot', foot, { seen: true });
+  const feet = []; // (the squares of each thing in the air: one, or a group's)
+  const footOf = i => {
+    if (!feet[i]) {
+      const foot = new BABYLON.TransformNode('loft-squares', scene);
+      feet[i] = { foot, grid: createGrid(scene, 'loft-foot', foot, { seen: true }) };
+    }
+    return feet[i];
+  };
   let grown = 0, on = null, slid = 1, from = null, size = 1; // (grown: it grows out as he goes up; on: the thing it is round; slid: how far on its way there)
   for (const mesh of [ring, dot, beam]) mesh.isPickable = false;
   const show = (seen, held = false) => {
@@ -24,7 +31,7 @@ export function createLoftMark(scene, s) {
     beam.setEnabled(seen);
     ring.setEnabled(seen && !held);
     dot.setEnabled(seen && !held && !on);
-    if (!held) grid.hide();
+    if (!held) feet.forEach(({ grid }) => grid.hide());
   };
   show(false);
   // How far ahead of him that is, whether there is ground there or not: { x, z }.
@@ -43,13 +50,17 @@ export function createLoftMark(scene, s) {
   };
   const groundAt = (x, z, from = s.player.position.y) => s.blockers.floorAt(x, z, from);
   // The squares lie flat, over the highest ground any of them is on.
-  const squares = ({ at, turn, cells }) => {
-    const c = Math.cos(turn), t = Math.sin(turn);
+  const squares = ({ at, turn, cells }, i) => {
+    const { foot, grid } = footOf(i), c = Math.cos(turn), t = Math.sin(turn);
     const high = Math.max(...cells.map(q => groundAt(at.x + q.x * c + q.z * t, at.z - q.x * t + q.z * c)));
     foot.position.set(at.x, high, at.z);
     foot.rotation.y = turn;
     grid.show(cells.map(q => ({ x: tidy(q.x), z: tidy(q.z), w: tidy(q.w), d: tidy(q.d), bad: q.bad })));
-    return { x: at.x, z: at.z };
+  };
+  const allSquares = lands => {
+    lands.forEach(squares);
+    feet.slice(lands.length).forEach(({ grid }) => grid.hide());
+    return lands[0].at;
   };
   // Where the ring lies: on its way to the thing picked, or back to the middle of the view.
   const ringAt = (spot, dtMs) => {
@@ -72,7 +83,7 @@ export function createLoftMark(scene, s) {
       const spot = s.pointer(), held = !!spot && !!s.aim?.landing;
       grown = spot ? Math.min(1, grown + dtMs / GROWS) : 0;
       if (!spot) { [on, size] = [null, 1]; return show(false); }
-      const at = held ? squares(s.aim.landing) : ringAt(spot, dtMs), out = grown * (2 - grown);
+      const at = held ? allSquares(s.aim.landings) : ringAt(s.squad?.box?.to ?? spot, dtMs), out = grown * (2 - grown);
       if (held) [on, slid, size] = [null, 1, 1];
       show(true, held);
       const under = on ? (on.getAbsolutePosition?.() ?? on.position).y + 20 : undefined; // (the floor it stands on, not a roof over it)

@@ -67,6 +67,8 @@ import { createCapsules } from './capsules.js';
 import { createLoftWay } from './loft-way.js';
 import { createLoftMark } from './loft-mark.js';
 import { createLoftAim } from './loft-aim.js';
+import { createSquad } from './squad.js';
+import { createSquadMark } from './squad-mark.js';
 import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
@@ -128,6 +130,8 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
   s.loftMark = createLoftMark(scene, s);
   s.loftWay = createLoftWay(s);
   s.aim = createLoftAim(s); // (the crosshair's: what he would pick up, and where what he holds would go)
+  s.squad = createSquad(s, game); // (several picked at once, and the groups he keeps)
+  s.squadMark = createSquadMark(scene, s);
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
   s.seedSpots = createSeedSpots(scene, s); // (the barn's, S312)
   s.shipRings = createShipRings(scene, s, game); // (S293)
@@ -260,7 +264,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
       return { x: Math.sin(way), z: Math.cos(way) };
     } });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
-  const first = options.firstGesture ?? (() => false), held = g => s.walker.lofty && s.force.active && s.aim.tap(g, actions.find(g));
+  const first = options.firstGesture ?? (() => false), held = g => s.walker.lofty && s.aim.tap(g, actions.find(g));
   const touched = g => first(g) || s.loftWay.gesture(g) || held(g) || actions.handle(g);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
@@ -281,6 +285,7 @@ export function updateSite(s, follow, dtMs) {
   s.loftWay.update(dtMs);
   s.aim.update(dtMs);
   s.loftMark.update(dtMs);
+  s.squadMark.update();
   s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);
@@ -289,11 +294,11 @@ export function updateSite(s, follow, dtMs) {
   if (capHeld && s.capsuleUi) { s.hologram?.close?.(); s.capsuleUi.open(s.save.hands); }
   else { s.capsuleUi?.close?.(); if (s.force?.active && s.hologram && !s.hologram.holding && held) lookAt(s, held); }
   s.hologram?.update(dtMs);
-  s.tray?.update();
   for (const part of [s.jeepKit, s.jeepKit.park]) part.update(dtMs);
   s.trailer.update();
   s.tractor.update(dtMs);
   s.cruiser.update(dtMs);
+  s.tray?.update(); // (after the vehicles: one of a group floats beside the held thing, not where it is parked)
   s.chop?.update(dtMs);
   s.seedSpots.update();
   s.backpack.update();

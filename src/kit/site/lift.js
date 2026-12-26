@@ -250,7 +250,7 @@ export function stationLifting({ game, s, scene = null }) {
     return false;
   };
   // The squares building would take there, each bad where it cannot go.
-  const squares = at => floatingFoot(s, building, at) ?? L.cells(building.id, at).map(cell => ({ ...cell,
+  const squares = (at, b = building) => floatingFoot(s, b, at) ?? L.cells(building.id, at).map(cell => ({ ...cell,
     bad: cell.bad || s.inspection.overlaps(cell) || (dirtBound(s, building) && !dirtUnder(s, cell)) }));
   // Up in build mode the crosshair is what shows where it will land (loft-mark.js): nothing here does.
   const aloft = at => {

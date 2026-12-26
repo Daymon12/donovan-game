@@ -41,6 +41,7 @@ const SHAPES = Object.freeze({
   'rotate-left': [line('M16 -6 A17 17 0 1 1 2 -20', 5), fill('M-6 -22 L8 -28 L4 -12 Z')],
   'rotate-right': [line('M-16 -6 A17 17 0 1 0 -2 -20', 5), fill('M6 -22 L-8 -28 L-4 -12 Z')],
   check: [line('M-20 2 L-6 16 L22 -14', 6)],
+  group: [line('M-24 -14 V-24 H-14 M14 -24 H24 V-14 M24 14 V24 H14 M-14 24 H-24 V14', 5)],
   clear: [line('M-14 -14 L14 14 M14 -14 L-14 14', 5.5)],
   strafe: [line('M-24 0 H-10 M10 0 H24', 5), fill('M-28 0 L-16 -10 V10 Z M28 0 L16 -10 V10 Z'),
     fill('M5 0 A5 5 0 1 1 -5 0 A5 5 0 1 1 5 0 Z')],
@@ -73,7 +74,7 @@ export function toolIcon(name) {
   if (count !== undefined) {
     const wide = String(count).length > 2;
     const label = svg('text', { x: 0, y: wide ? 9 : 12, 'text-anchor': 'middle',
-      fill: count === 'MAX' ? '#ff9f43' : '#e8fbff', stroke: '#06202e', 'stroke-width': wide ? 3 : 0, 'paint-order': 'stroke',
+      fill: count === 'MAX' ? '#ff9f43' : base === 'group' ? '#06202e' : '#e8fbff', stroke: '#06202e', 'stroke-width': wide ? 3 : 0, 'paint-order': 'stroke',
       'font-size': wide ? 15 : 22, 'font-weight': 900, 'font-family': 'system-ui, sans-serif' });
     setText(label, count);
     kids.push(label);

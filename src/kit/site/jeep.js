@@ -67,7 +67,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   const shooting = () => driving && seat === 'gunner' && seats.shoots(); // (he is on the gun and someone drives: a hold fires)
   // He cannot walk through the jeep, and the jeep does not stop itself while he drives it.
   const away = () => driving || api.floating || !!api.park?.busy || !!api.park?.absent; // (not in the way of itself while it moves; S343)
-  s.blockers.add({ get x() { return jeep.position.x; }, get z() { return jeep.position.z; }, r: at.solid, h: 60, open: away });
+  s.blockers.add({ node: jeep, get x() { return jeep.position.x; }, get z() { return jeep.position.z; }, r: at.solid, h: 60, open: away });
   const api = {
     jeep,
     drive,

@@ -169,7 +169,7 @@ export function createStationTrailer(scene, s, game) {
 
   pose();
   refresh();
-  s.blockers.add({ get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40,
+  s.blockers.add({ node, get x() { return position().x; }, get z() { return position().z; }, r: 24, h: 40,
     open: () => absent() || floating || towing() || !!s.tractor?.entering }); // (the tractor drives up its ramp lane, S219)
 
   // The ramp is down while it stands still out of the ship: towed along or packed, it is up.

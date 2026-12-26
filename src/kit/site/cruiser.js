@@ -93,7 +93,7 @@ export function createSiteCruiser(scene, s, game, walker) {
     placeCruiser(save, station, null);
     game.keep();
   }
-  s.blockers.add({ get x() { return node.position.x; }, get z() { return node.position.z; }, r: T.solid, h: 30,
+  s.blockers.add({ node, get x() { return node.position.x; }, get z() { return node.position.z; }, r: T.solid, h: 30,
     open: () => checking || floating || driving() || !here() });
 
   const api = {

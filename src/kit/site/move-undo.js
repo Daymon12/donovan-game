@@ -7,7 +7,8 @@ const REACH = 80; // (how near where it was set down the thing is looked for)
 
 const kin = kind => [LOOSE, HENS].find(k => k.includes(kind)) ?? [kind];
 const gone = node => node.isDisposed?.() ?? node.disposed; // (a redrawn crate is a new node)
-const where = node => node.getAbsolutePosition?.() ?? node.position;
+// (worked out anew: one of a group was floating elsewhere a moment ago, and the engine keeps where it drew it)
+const where = node => { node.computeWorldMatrix?.(true); return node.getAbsolutePosition?.() ?? node.position; };
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function undoable(rules, s, scene) {
@@ -30,7 +31,9 @@ export function undoable(rules, s, scene) {
     rules.done('put');
     return ok;
   };
-  const record = entries => s.history?.record({ undo: () => [...entries].reverse().forEach(e => replay(e, e.from, e.turn)) });
+  const back = entries => [...entries].reverse().forEach(e => replay(e, e.from, e.turn));
+  const record = entries => s.history?.record({ undo: () => (entries.length > 1 && s.squad // (moved together, they go back together)
+    ? s.squad.among(entries.map(find).filter(Boolean), () => back(entries)) : back(entries)) });
   // Another of the board's things moved along with the held one (board-tray.js): the entry to undo it, or null.
   s.moveThing = ({ kind, node, at, to }) => {
     const turn = node.rotation?.y ?? 0, ok = replay({ kind, node, to: at }, to);

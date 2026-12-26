@@ -2,6 +2,7 @@
 // and a click asks it first (loft-aim.js), so what shows and what happens are one. createLanding(s, game, held) gives land(pt):
 // { at: { x, z }, turn, cells, ok }: at, where it will really stand (its parking space, a storage, a ship's circle when it goes there),
 // and the squares it takes there, { x, z, w, d, bad } round at, in the frame turned by turn; bad: what is there keeps it from going.
+// land.of(node, pt) is the same for a thing still standing there, moved along with what it holds (squad.js). into: it would go into something.
 // held is lift.js's: what it holds now, and its own rules for each.
 import { SIZE as JEEP } from '../jeep.js';
 import { looseCrates } from '../../core/home.js';
@@ -47,7 +48,7 @@ export function createLanding(s, { save }, held) {
   };
   const building = (pt, { id, node, keeper }) => {
     const at = { ...round(pt), turn: quarter(node.rotation.y) };
-    return placed(at, held.squares(at), keeper ? keeper.fits(node, at, at.turn) : held.buildingFits(at));
+    return placed(at, held.squares(at, { id, node, keeper }), keeper ? keeper.fits(node, at, at.turn) : held.buildingFits(at));
   };
   // A log, a crate, a chicken, a capsule: it stands there, or goes into what is there.
   const cargo = pt => {
@@ -56,9 +57,9 @@ export function createLanding(s, { save }, held) {
     if (spread && (!to || to.kind === 'deploy')) return placed(pt, spread, !!to);
     const room = to?.kind !== 'floor' || save.hands.single || save.hands.who
       || (s.inspection.canPlace(pt) && looseCrates(s.station) < RULES.looseAtFirst);
-    return landingBox(to?.at ?? pt, 0, size, size, { ok: !!to && room && (to.fits?.() ?? true) });
+    return { ...landingBox(to?.at ?? pt, 0, size, size, { ok: !!to && room && (to.fits?.() ?? true) }), into: !!to && to.kind !== 'floor' };
   };
-  return function land(pt) {
+  const land = pt => {
     const { floater, parking } = held, ride = floatingRide(s);
     if (floater) return floater.landing?.(pt) ?? landingBox(pt, 0, SMALL, SMALL);
     if (parking.active) return parking.landing(pt);
@@ -68,4 +69,20 @@ export function createLanding(s, { save }, held) {
     if (held.building) return building(pt, held.building);
     return save.hands ? cargo(pt) : landingBox(pt, 0, SMALL, SMALL, { ok: false });
   };
+  // (a loose thing is asked about as if it were the one in the Force's hands)
+  const loose = (thing, pt) => {
+    const was = save.hands, { x, z, ...hands } = thing;
+    save.hands = hands;
+    const at = cargo(pt);
+    save.hands = was;
+    return at;
+  };
+  land.of = (node, pt) => {
+    const { kind } = node, thing = Number.isInteger(node.loose) && s.station.floor.loose[node.loose];
+    if (thing) return loose(thing, pt);
+    if (kind === 'jeep') return jeep(pt);
+    if (['trailer', 'tractor', 'cruiser'].includes(kind)) return vehicle(pt, s[kind], s[kind].size);
+    return building(pt, { id: kind, node, keeper: kind === 'storage' ? s.storages : s.placed });
+  };
+  return land;
 }

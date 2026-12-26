@@ -50,18 +50,21 @@ export const TUNING = Object.freeze({
   // motion of the view there and back is (about a second at 0.005);
   // tilt, how much of the way there the view goes while he only flies off his jetpack button. The pointer is where the middle of the view
   // meets the ground, at most far ahead of him; ring, how big it is on the ground. drag: how far a finger drawn sideways turns him
-  // (radians a pixel); face: how fast he turns back to straight ahead (radians a ms); reach: how near the pointer a thing is for the
-  // crosshair to go to it, or share of how far ahead the pointer is, when that is more.
+  // (radians a pixel); face: how fast he turns back to straight ahead (radians a ms); reach: how near the pointer a thing's edge is
+  // for the crosshair to go to it.
   // over: how high what the Force holds floats there, clear of the squares under it.
   // pick (loft-aim.js): inside, how much of the way from its edge to its middle counts;
   // ahead, how much closer a thing the way he flies counts (and one behind him farther); keep, how much closer the one
   // it is on counts; speed, the pointer's pace that is full speed, still, the share of it that is hovering, easeMs, how soon a new way counts;
-  // stayMs, the least time on one; leash, how many times the reach the one it is on may be off while he hovers; lookMs, how often it looks
+  // stayMs, the least time on one; leash, how many times the reach the one it is on may be off before it lets go; lookMs, how often it looks
   // for what there is, hideMs, how long one he cannot see is passed over; centre: how much nearer the pointer what he holds comes, for each unit flown.
+  // box (squad.js): holdMs, how long the main button is held before it stretches a box; touch, how much of a thing's size counts for the box
+  // touching it; margin, how far round where a group stood does not hinder it; slack, how far off one may stand and still have gone.
   loft: { high: [130, 620], lift: 0.2, near: 190, low: 70, beta: 0.8, follow: 0.02, glide: 0.005, tilt: 0.35,
-    far: 1100, ring: 30, drag: 0.005, face: 0.012, reach: 240, over: 110,
-    pick: { inside: 0.25, share: 0.8, ahead: 0.5, keep: 0.75, speed: 0.2, still: 0.15, easeMs: 90,
-      stayMs: 150, leash: 1.3, lookMs: 250, hideMs: 1000, centre: 0.6 } },
+    far: 1100, ring: 30, drag: 0.005, face: 0.012, reach: 40, over: 110,
+    pick: { inside: 0.25, ahead: 0.5, keep: 0.75, speed: 0.2, still: 0.15, easeMs: 90,
+      stayMs: 150, leash: 1.4, lookMs: 250, hideMs: 1000, centre: 0.6 },
+    box: { holdMs: 250, touch: 0.6, margin: 10, slack: 5 } },
   hands: { drop: 22 }, // (how far in front of his feet what the Force had is set down, after a game shut while it was held)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
   henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },
