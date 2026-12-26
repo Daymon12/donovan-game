@@ -1,20 +1,22 @@
-// Cruiser Kid uses the explorer's bones and clips for the player on foot and in vehicle seats.
+// The kid in the red jacket (the Street Raider): the player on foot and in vehicle seats, his bones, his clips and what is on his arm.
 import { loadModel } from '../core/assets.js';
 import { createScannerEffect } from './scanner-effect.js';
-import { createWristGun } from './wrist-gun.js';
+import { createRifle } from './rifle.js';
 import { GAIT, aiming, turnToward } from './gait.js';
-import { STANCE, createAimPose } from './aim-pose.js';
+import { HOLDS, createAimPose } from './aim-pose.js';
+import { createBallPose } from './ball-pose.js';
+import { createBlink } from './blink.js';
 import { createRidePose } from './ride-pose.js';
 import { BLEND, CLIPS, STRIDE, createTurnSense, easeHold, moveMix, strideMs } from './kid-moves.js';
 
-const MODEL = 'assets/characters/cruiser-kid.glb';
+const MODEL = 'assets/characters/street-raider.glb'; // (made by tools/blender/kid-into-game.py, then kid_eyelids.py)
 const WAVE = 'Explorer_Wave', POSE = 'Explorer_Idle'; // (POSE: his arms and legs hanging: what the carry, point and seat poses turn from)
-const AIM = 'Kid_Aim'; // (never played: the owner's aiming pose and one shot's kick, read by kit/aim-pose.js)
-const BLINK = 'Kid_Blink'; // (runs under every clip; as long as the look round and starts with it, so he blinks as he turns his head)
-// Model height in Blender units and the default offsets used before the loaded model's own nozzles take over.
-export const KID = Object.freeze({ height: 3.075, nozzle: Object.freeze({ up: 1.208, back: 0.488, side: 0.335, width: 0.2 }) });
+// (never played: the poses he aims in, one shot's kick and the rifle taking shape, read by kit/aim-pose.js)
+const AIMS = Object.freeze({ device: { pose: 'Kid_Aim' }, rifle: { pose: 'Rifle_Aim', shot: 'Rifle_Fire', make: 'Rifle_Form' } });
+// Model height in his file's metres and the default offsets used before the loaded model's own nozzles take over.
+export const KID = Object.freeze({ height: 1.65, nozzle: Object.freeze({ up: 0.581, back: 0.262, side: 0.105, width: 0.107 }) });
 const MODEL_HEIGHT = KID.height;
-const ARM_UP = 0.75; // (how far into the pose, and the blaster out, before he fires)
+const ARM_UP = 0.75; // (how far into the pose, and the rifle out, before he fires)
 
 // Turning the existing player root also makes his head face the current camera. Movement cancels the greeting.
 export function faceCamera(person, camera) {
@@ -28,7 +30,7 @@ const STEPS = Object.keys(STRIDE);
 const findClip = (state, name) => state.groups.find(group => group.name === name);
 
 function stopClips(state) {
-  for (const group of state.groups) if (group.name !== BLINK) group.stop();
+  for (const group of state.groups) group.stop();
 }
 
 function play(state, name, loop = true) {
@@ -63,7 +65,6 @@ function startClip(state, name) {
   const into = steps ? strideAt(state) : 0;
   clip.start(true, 1, clip.from, clip.to);
   cueClip(clip, clip.from + (clip.to - clip.from) * into);
-  if (name === CLIPS.look) { const blink = findClip(state, BLINK); if (blink) cueClip(blink, blink.from); }
 }
 
 // Each frame the clips' weights ease toward the mix ({ clip: share }); only clips that show are playing. The steps share one stride,
@@ -96,17 +97,8 @@ function senseSpeed(person, state, dtMs) {
   if (now < 1) state.speed += (now - state.speed) * Math.min(1, dtMs / 40); // (faster than that he was set down somewhere else)
 }
 
-function matchStrides(state) {
-  const share = names => names.reduce((sum, name) => sum + (state.weights[name] ?? 0), 0);
-  const length = name => { const clip = findClip(state, name); return clip ? clip.to - clip.from : 1; };
-  const walks = share(WALKS), runs = share(RUNS);
-  if (!walks && !runs) return;
-  const k = runs / (walks + runs), stride = length(CLIPS.walk) * (1 - k) + length(CLIPS.run) * k;
-  for (const name of [...WALKS, ...RUNS]) if (state.weights[name]) { const clip = findClip(state, name); if (clip) clip.speedRatio = length(name) / stride; }
-}
-
 function handsBusy(person, state) {
-  return !!(state.air || aiming(person));
+  return !!(state.air || aiming(person) || state.ball?.busy);
 }
 
 function interrupted(person, state) {
@@ -136,7 +128,7 @@ function showMoves(person, state, dtMs) {
   const moving = state.moving && !state.air, busy = !!person.seated || handsBusy(person, state);
   senseSpeed(person, state, dtMs);
   const turn = state.turns.update(state.facing, dtMs);
-  const mix = moveMix({ moving, busy, speed: state.speed,
+  const mix = moveMix({ moving, busy, speed: state.speed, armed: !!person.gunAiming && !state.air,
     rel: aiming(person) ? (person.heading ?? state.facing) - state.facing : 0, turn: person.seated || state.air ? null : turn });
   locomote(state, mix, dtMs);
 }
@@ -177,15 +169,21 @@ export function attachExplorer(person, scene, height, { retryMs = 1500 } = {}) {
       if (state.waving && interrupted(person, state)) state.waving = false;
       swingRound(person, state, dtMs);
       if (!state.waving) showMoves(person, state, dtMs);
-      syncJacket(person, state);
     },
     // Where his gun's rounds leave from in the world: null until his arm is up, undefined without his model (the gun then has its own).
     muzzle() {
-      if (!state.wristGun || !state.aim) return undefined;
-      return aiming(person) && state.aim.k >= ARM_UP && state.wristGun.opened >= ARM_UP ? worldPlace(state.muzzle) : null;
+      if (!state.rifle || !state.gun) return undefined;
+      return person.gunAiming && state.gun.k >= ARM_UP ? worldPlace(state.muzzle) : null;
     },
     // A round has left: the kick and the flash.
-    shot(recoil = 1) { state.aim?.shot(recoil); state.wristGun?.shot(); },
+    shot(recoil = 1) { state.gun?.shot(recoil); state.rifle?.shot(); },
+    // The building ball (kit/ball-pose.js): hold() has it ready in his hand; throw(done) throws it, done(place) as it leaves his hand
+    // (null, at once, while his model is not there); drop() puts it away.
+    ball: {
+      hold: () => state.ball?.hold(),
+      throw: done => (state.ball ? state.ball.throw(done) : done(null)),
+      drop: () => state.ball?.drop(),
+    },
     // Shakes his head "no" (e.g. backpack is full / at MAX).
     shakeHead() { state.headShake = 520; },
   };
@@ -216,11 +214,7 @@ function setupExplorer(person, scene, container, state, height) {
   const nodes = [...container.transformNodes, ...container.meshes];
   for (const node of nodes) if (!node.parent) node.parent = model;
   state.visual = model;
-  state.jacket = person.jacket.diffuseColor.toHexString();
-  state.shirt = container.materials.find(mat => mat.name.startsWith('Outfit | Slate jacket'));
   state.nozzles = ['Left', 'Right'].map(side => nodes.find(node => node.name === `Jet_Nozzle_${side}`));
-  const blink = findClip(state, BLINK);
-  blink?.start(true, 1, blink.from, blink.to);
   const wave = findClip(state, WAVE);
   if (!wave) throw Error('Explorer_Wave is missing from the character asset');
   wave.onAnimationGroupEndObservable.add(() => { state.waving = false; });
@@ -228,12 +222,14 @@ function setupExplorer(person, scene, container, state, height) {
   setupDevice(scene, container, state, name => nodes.find(node => node.name === name));
 }
 
-// His wrist device: the laser from its front, and the blaster that grows out of it (S490).
+// The device on his left arm: the laser from its front, and the rifle and the building ball that grow out of it (S490).
 function setupDevice(scene, container, state, find) {
-  const emitter = find('Scanner_Emitter'), blaster = find('Scanner_Blaster'), pulse = find('Scanner_Pulse'), { materials } = container;
-  if (emitter) state.effect = createScannerEffect(scene, () => worldPlace(emitter), materials.find(mat => mat.name === 'Scanner | Cyan emitter'));
-  if (blaster && pulse) state.wristGun = createWristGun({ blaster, pulse, materials });
-  state.muzzle = pulse;
+  const emitter = find('Scanner_Emitter'), rifle = find('StreetRaider2_Rifle'), ball = find('StreetRaider2_Ball');
+  if (emitter) state.effect = createScannerEffect(scene, () => worldPlace(emitter));
+  state.muzzle = find('Muzzle');
+  if (rifle && state.muzzle) state.rifle = createRifle(scene, { rifle, muzzle: state.muzzle, materials: container.materials });
+  state.ball = createBallPose(state.groups, find, ball);
+  state.blink = createBlink(container.meshes);
 }
 
 function worldPlace(node) {
@@ -241,42 +237,36 @@ function worldPlace(node) {
   return node.getAbsolutePosition().clone();
 }
 
-function syncJacket(person, state) {
-  const color = person.jacket.diffuseColor.toHexString();
-  if (color === state.jacket) return;
-  state.jacket = color;
-  state.shirt?.albedoColor?.copyFrom(person.jacket.diffuseColor);
-}
-
 // The game already expresses carry, point and tool use as arm angles. Apply those over the idle pose after skeletal
 // animation, so swapping the drawing does not remove the existing controls. The old limb nodes stay as pose inputs.
 function setupPoses(person, scene, state, nodes) {
+  const find = name => nodes.find(node => node.name === name), clipsOf = names => Object.fromEntries(Object.entries(names)
+    .map(([key, name]) => [key, findClip(state, name)]));
+  state.aim = createAimPose(find, state.visual, clipsOf(AIMS.device)); // (read while he still rests)
+  state.gun = createAimPose(find, state.visual, clipsOf(AIMS.rifle), HOLDS.rifle);
   const idle = findClip(state, POSE);
   idle?.start(true, 1, idle.from, idle.to);
   idle?.goToFrame(idle.from);
-  const find = name => nodes.find(node => node.name === `mixamorig:${name}`);
-  state.limbs = ['RightArm', 'LeftArm', 'RightUpLeg', 'LeftUpLeg'].map(name => {
+  state.limbs = ['UpperArm.R', 'UpperArm.L', 'UpperLeg.R', 'UpperLeg.L'].map(name => {
     const node = find(name);
     return { node, down: node?.rotationQuaternion?.clone(), hold: 0, posed: null };
   });
   state.head = find('Head');
   state.ride = createRidePose(state.groups);
-  state.aim = createAimPose(find, state.visual, findClip(state, AIM));
-  state.lids = nodes.filter(node => node.morphTargetManager).map(({ morphTargetManager: all }) => {
-    const shape = name => Array.from({ length: all.numTargets }, (_, i) => all.getTarget(i)).find(t => t.name === name);
-    return { half: shape('Blink_Half'), closed: shape('Blink_Closed') };
-  }).filter(lid => lid.half && lid.closed);
   idle?.stop();
   state.poseObserver = scene.onAfterAnimationsObservable?.add(() => {
     if (!person.riding) applyPoses(person, state);
     applyAim(person, state);
+    if (!person.seated && !person.riding) state.ball?.update(state.dtMs ?? 16, state.moving || state.air);
     applyHeadShake(state);
     state.ride?.update(state.dtMs ?? 16, person.riding);
     syncJetNozzles(person, state.nozzles);
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
     state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
       { scanning: !!person.scanning }); // (a scan fills the ring)
-    state.wristGun?.update(state.dtMs ?? 16, !!person.gunAiming, state.aim?.k ?? 0, person.gunColor ?? null,
+    const gun = state.gun?.k ?? 0;
+    state.blink?.update(state.dtMs ?? 16, Math.max(gun, state.aim?.k ?? 0));
+    state.rifle?.update(state.dtMs ?? 16, gun, Math.max(gun, state.aim?.k ?? 0, person.throwing ? 1 : 0), person.gunColor ?? null,
       { heat: person.gunHeat ?? 0, overheated: !!person.gunOverheated });
   });
 }
@@ -298,15 +288,13 @@ function applyHeadShake(state) {
   state.head.rotationQuaternion.multiplyInPlace(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Y, yaw));
 }
 
-// Aiming (kit/aim-pose.js): the owner's pose, turned to the laser, the held thing or straight ahead for the gun; he narrows his eyes
-// (but still blinks).
+// Aiming (kit/aim-pose.js): with the device out at the laser or the held thing, or with the rifle, straight ahead.
 function applyAim(person, state) {
   const at = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
   const target = person.pointing && at ? (at.x === undefined ? at.getAbsolutePosition() : at) : null;
-  state.aim?.update(state.dtMs ?? 16, aiming(person) && !person.seated && !state.waving, target);
-  const squint = STANCE.squint * (state.aim?.k ?? 0);
-  if (!squint) return;
-  for (const { half, closed } of state.lids) half.influence = Math.max(half.influence, squint * (1 - closed.influence));
+  const free = !person.seated && !state.waving, gun = !!person.gunAiming && !person.pointing;
+  state.gun?.update(state.dtMs ?? 16, free && gun, null);
+  state.aim?.update(state.dtMs ?? 16, free && !gun && !person.throwing && aiming(person), target);
 }
 
 // Each arm and leg eases into its pose and back out to the clip, from wherever it was held, so letting go never snaps it.
@@ -338,6 +326,7 @@ function disposeExplorer(scene, state) {
   state.disposed = true;
   if (state.poseObserver) scene.onAfterAnimationsObservable?.remove(state.poseObserver);
   state.effect?.dispose();
+  state.rifle?.dispose();
   state.container?.dispose();
   state.visual?.dispose();
 }

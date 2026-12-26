@@ -4,7 +4,7 @@ import fixture from './helpers/fixture.cjs';
 import { install } from './helpers/fake-babylon.mjs';
 const { run, assert } = fixture;
 install();
-const { STANCE, aimWay, createAimPose, turnFrom } = await import('../src/kit/aim-pose.js');
+const { HOLDS, STANCE, aimWay, createAimPose, turnFrom } = await import('../src/kit/aim-pose.js');
 
 const len = v => Math.hypot(v.x, v.y, v.z), near = (a, b, e = 1e-6) => Math.abs(a - b) < e;
 const ahead = { x: 0, y: 0, z: 1 }, side = { x: 1, y: 0, z: 0 };
@@ -23,7 +23,7 @@ run({
     assert.equal(turnFrom(ahead, ahead).angle, 0);
   },
   'without his bones or the aiming clip there is no pose, and nothing breaks'() {
-    assert.equal(createAimPose(() => undefined, {}, null), null);
-    assert.equal(createAimPose(() => undefined, {}, { targetedAnimations: [] }), null);
+    assert.equal(createAimPose(() => undefined, {}, {}), null);
+    assert.equal(createAimPose(() => undefined, {}, { pose: { targetedAnimations: [] } }, HOLDS.rifle), null);
   },
 });

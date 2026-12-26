@@ -25,7 +25,7 @@ function setup(loader) {
 }
 function container() {
   const bone = { rotationQuaternion: 'his own pose' };
-  const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Kid_Walk', 'Kid_Run', 'Explorer_Scan', 'Kid_Idle', 'Kid_Blink',
+  const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Kid_Walk', 'Kid_Run', 'Explorer_Scan', 'Kid_Idle',
     'Kid_Stand', 'Kid_Strafe_Run_Right', 'Kid_Turn90_Right', 'Kid_Jump'].map(name => ({
     name, from: 0, to: name === 'Kid_Run' ? 21 : name === 'Kid_Walk' ? 29 : 120, weight: -1, speedRatio: 1, onAnimationGroupEndObservable: observable(),
     targetedAnimations: [{ target: bone, animation: { targetProperty: 'rotationQuaternion' } }],
@@ -45,29 +45,21 @@ function glbJson(file) {
   return JSON.parse(bytes.subarray(20, 20 + length).toString('utf8'));
 }
 const cases = {
-  'Cruiser Kid has the player clips, a wrist scanner, and two jetpack nozzles'() {
-    const gltf = glbJson('assets/characters/cruiser-kid.glb'), names = gltf.nodes.map(node => node.name);
-    for (const clip of ['Explorer_Wave', 'Explorer_Idle', 'Kid_Walk', 'Kid_Run', 'Explorer_Scan', 'Kid_Aim'])
-      assert.ok(gltf.animations.some(a => a.name === clip), `${clip} is in cruiser-kid.glb`);
-    for (const bone of ['Head', 'LeftArm', 'RightArm', 'LeftUpLeg', 'RightUpLeg', 'LeftForeArm']) assert.ok(names.includes(`mixamorig:${bone}`), bone);
+  'the kid in the red jacket has the player\'s clips, the device on his left arm, his rifle and ball, and two jetpack nozzles'() {
+    const gltf = glbJson('assets/characters/street-raider.glb'), names = gltf.nodes.map(node => node.name);
+    for (const clip of ['Explorer_Wave', 'Explorer_Idle', 'Kid_Walk', 'Kid_Run', 'Kid_Aim',
+      'Rifle_Form', 'Rifle_Aim', 'Rifle_Fire', 'Ball_Form', 'Ball_Aim', 'Ball_Throw'])
+      assert.ok(gltf.animations.some(a => a.name === clip), `${clip} is in his file`);
     assert.equal(gltf.skins.length, 1);
-    for (const mesh of gltf.meshes) for (const p of mesh.primitives)
-      assert.ok(!('COLOR_0' in p.attributes), `${mesh.name}: no leftover vertex paint (it reddens his face)`);
-    assert.ok(names.includes('Cruiser_Kid_Body'), 'the Cruiser Kid mesh is present');
-    assert.ok(!gltf.materials.some(m => m.name === 'Explorer | Clear helmet dome'), 'Cruiser Kid goes without a helmet');
-    for (const name of ['Scanner | Cyan emitter', 'Scanner | Blue projector diode', 'Scanner | Glowing teal trim', 'Outfit | Slate jacket'])
-      assert.ok(gltf.materials.some(m => m.name === name), `${name}: the game lights or colours it`);
-    assert.ok(!gltf.animations.some(a => /mixamo|\.001$|Before_Pack|shots/.test(a.name)), 'no leftover clips');
-    const emitter = gltf.nodes.findIndex(node => node.name === 'Scanner_Emitter');
-    const arm = gltf.nodes.find(node => node.name === 'mixamorig:LeftForeArm').children;
-    assert.ok(arm.includes(emitter), 'the laser rides his left forearm');
-    for (const part of ['Cruiser_Wrist_Scanner', 'Scanner_Blaster']) assert.ok(arm.includes(names.indexOf(part)), `${part} is on it too`);
-    assert.ok(gltf.nodes[names.indexOf('Scanner_Blaster')].children.includes(names.indexOf('Scanner_Pulse')), 'the flash is at the blaster\'s muzzle');
-    const spine = gltf.nodes.find(node => node.name === 'mixamorig:Spine1');
-    for (const side of ['Left', 'Right']) {
-      const nozzle = gltf.nodes.findIndex(node => node.name === `Jet_Nozzle_${side}`);
-      assert.ok(spine.children.includes(nozzle), `${side} nozzle moves with his jetpack`);
-    }
+    for (const part of ['StreetRaider2_Near', 'StreetRaider2_Jetpack_Near', 'StreetRaider2_ArmDevice_Near', 'StreetRaider2_Rifle', 'StreetRaider2_Ball'])
+      assert.ok(names.includes(part), part);
+    assert.ok(!names.some(name => name.endsWith('_Far')), 'one of him, not the far-off copy too');
+    const holds = (bone, part) => gltf.nodes[names.indexOf(bone)].children.includes(names.indexOf(part));
+    assert.ok(holds('LowerArm.L', 'Scanner_Emitter'), 'the laser rides his left forearm');
+    assert.ok(holds('Rifle', 'Muzzle') && holds('Hand.L', 'Ball'), 'the muzzle is the rifle\'s and the ball is in his left hand');
+    for (const side of ['Left', 'Right']) assert.ok(holds('Chest', `Jet_Nozzle_${side}`), `${side} nozzle moves with his jetpack`);
+    const kb = readFileSync(new URL('../assets/characters/street-raider.glb', import.meta.url)).length / 1024;
+    assert.ok(kb < 3000, `light enough for a phone (${kb.toFixed(0)} KB)`);
   },
   async 'the first clip faces the camera, waves once, then idles'() {
     const model = container();
@@ -75,7 +67,7 @@ const cases = {
     const { scene, person } = setup(async (_, url) => { requested = url; return model; });
     const explorer = attachExplorer(person, scene, 60);
     assert.equal(await explorer.ready, true);
-    assert.equal(requested, 'assets/characters/cruiser-kid.glb');
+    assert.equal(requested, 'assets/characters/street-raider.glb');
     explorer.update();
     assert.equal(explorer.state.current, 'Explorer_Wave');
     assert.equal(model.animationGroups[0].loop, false);
@@ -119,7 +111,7 @@ const cases = {
     const { ms, ground } = STRIDE.Kid_Run, over = ground * clip('Kid_Run').speedRatio / ms;
     assert.ok(Math.abs(over - GAIT.speed) < 0.003, `running, his steps cover the ground he covers (${over})`);
     frames(4, 0.6);
-    const w = model.animationGroups.filter(g => g.playing && g.name !== 'Kid_Blink').reduce((sum, g) => sum + g.weight, 0);
+    const w = model.animationGroups.filter(g => g.playing).reduce((sum, g) => sum + g.weight, 0);
     assert.ok(Math.abs(w - 1) < 1e-6, 'the weights always add up to one');
     frames(60, 0, false);
     assert.ok(clip('Kid_Idle').weight > 0.99, 'standing still: he idles');
@@ -142,27 +134,15 @@ const cases = {
     assert.ok(clip('Kid_Stand').weight > 0.99);
     person.dispose(); scene.dispose();
   },
-  'his own face and eyes carry the blink, the wide eyes and the looks, apart, so neither clip moves the other (S487, S488)'() {
-    const gltf = glbJson('assets/characters/cruiser-kid.glb');
-    const shapes = name => gltf.meshes[gltf.nodes.find(node => node.name === name).mesh].extras.targetNames;
-    assert.deepEqual(shapes('Cruiser_Kid_Face'), ['Blink_Half', 'Blink_Closed', 'Eyes_Wide']);
-    assert.deepEqual(shapes('Cruiser_Kid_Eyes'), ['Look_Left', 'Look_Right']);
-    const moved = clip => gltf.animations.find(a => a.name === clip).channels.map(c => c.target)
-      .filter(t => t.path === 'weights').map(t => gltf.nodes[t.node].name);
-    assert.deepEqual(moved('Kid_Blink'), ['Cruiser_Kid_Face']); assert.deepEqual(moved('Kid_Idle'), ['Cruiser_Kid_Eyes']);
-    for (const mesh of gltf.meshes) assert.ok((mesh.weights ?? []).every(w => w === 0), 'at rest he wears his normal, relaxed face');
-  },
-  async 'left alone he looks around from the start of the clip; busy hands or a seat keep him still; he blinks throughout (S487)'() {
+  async 'left alone he looks around from the start of the clip; busy hands or a seat keep him still (S487)'() {
     const model = container(), { scene, person } = setup(async () => model);
     const explorer = attachExplorer(person, scene, 60), clip = name => model.animationGroups.find(g => g.name === name);
     await explorer.ready; explorer.update();
-    assert.ok(clip('Kid_Blink').playing && clip('Kid_Blink').loop, 'he blinks while he waves');
     const frames = moving => { for (let i = 0; i < 120; i++) { explorer.pose(moving, false);
       if (moving) person.position.z += GAIT.speed * 16;
       explorer.update(16);
     } };
     frames(true);
-    assert.ok(clip('Kid_Blink').playing, 'and while he runs');
     clip('Kid_Idle').went = null; frames(false);
     assert.equal(clip('Kid_Idle').went, 0, 'stopping starts the idle over, so he never stops mid-look');
     for (const busy of ['pointing', 'seated']) {
@@ -185,13 +165,6 @@ const cases = {
     person.rotation.y = 1.5; explorer.update(16);
     assert.ok(clip('Kid_Turn90_Right').playing, 'a quick turn');
     person.dispose(); scene.dispose();
-  },
-  'his face, hands, arms and legs are one skin colour'() {
-    const gltf = glbJson('assets/characters/cruiser-kid.glb'), colour = m => (m.pbrMetallicRoughness.baseColorFactor ?? [1, 1, 1, 1]).join();
-    const used = name => gltf.meshes[gltf.nodes.find(n => n.name === name).mesh].primitives.map(p => gltf.materials[p.material]);
-    const skin = used('Cruiser_Kid_Body').find(m => m.name === 'Warm peach | skin');
-    assert.ok(used('Cruiser_Kid_Face').includes(skin), 'his face is the skin of his arms and legs');
-    assert.ok(!used('Cruiser_Kid_Body').some(m => colour(m) === '1,1,1,1'), 'nothing is left plain white (his hands were)');
   },
   async 'every seat shows the kid, sitting: the jeep and tractor drivers and the ship pilot (S427)'() {
     const { seatedPerson } = await import('../src/kit/person.js');
@@ -216,7 +189,7 @@ const cases = {
     finish(container()); assert.equal(await person.explorer.ready, true);
     person.dispose(); scene.dispose();
     const files = readdirSync(new URL('../assets/characters/', import.meta.url)).filter(f => /\.(glb|blend)$/.test(f));
-    assert.ok(files.every(f => f.startsWith('cruiser-kid')), `no other character's files: ${files}`);
+    assert.ok(files.every(f => f.startsWith('cruiser-kid') || f.startsWith('street-raider')), `no other player's files: ${files}`);
   },
   async 'a load that fails is tried again; one that never works says why'() {
     let calls = 0;

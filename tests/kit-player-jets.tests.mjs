@@ -19,9 +19,9 @@ run({
     assert.ok(r.rotation.z === 0 && l.rotation.z === 0, 'not out to the sides');
     assert.ok(r.rotation.x > 0.15 && l.rotation.x === r.rotation.x, 'back, away from his legs');
     // Default offsets while the model loads.
-    const k = HEIGHT / 3.075, near = (a, b) => Math.abs(a - b) < 1e-9;
-    assert.ok(near(person.flame.position.y, 1.208 * k) && near(person.flame.position.z, -0.488 * k), 'height and depth of the jets');
-    assert.ok(near(r.position.x, 0.335 * k), 'one under each tank');
+    const k = HEIGHT / 1.65, near = (a, b) => Math.abs(a - b) < 1e-9;
+    assert.ok(near(person.flame.position.y, 0.581 * k) && near(person.flame.position.z, -0.262 * k), 'height and depth of the jets');
+    assert.ok(near(r.position.x, 0.105 * k), 'one under each side of the pack');
     for (const jet of person.jetFlames) {
       assert.equal(jet.parent.parent, person.flame);
       assert.equal(jet.position.x, 0); assert.equal(jet.position.z, 0);

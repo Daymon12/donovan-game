@@ -102,16 +102,13 @@ A double tap on something with no double tap is a tap. A tap near a small thing 
 Touching a thing makes it glow.
 
 ### On foot
-- Cruiser Kid is the only character; nothing stands in for him while his file loads, and a load that fails is tried again. He has swept brown hair, a slate grey jacket, a teal scarf, charcoal cargo shorts,
-  grey boots with teal toes, a grey and teal twin-tank jetpack and a wrist scanner strapped to his left forearm, with two small screens; the
-  scanner's beam comes out of the blue laser at its front. On arrival he faces the camera and waves once,
-  yielding immediately to movement or actions.
+- The kid in the red jacket (the Street Raider) is the only player character; nothing stands in for him while his file loads, and a load that fails is tried again. He has swept brown hair, blue eyes, a red jacket with a white and grey collar, a teal scarf, charcoal cargo shorts, knee and shin guards, dark boots with red toes, a red and grey jetpack with glowing cyan lines, and the scanner device on his bare left forearm, its round front glowing; the scanner's beam comes out of it. On arrival he faces the camera and waves once, yielding immediately to movement or actions.
 - The kid moves with his Mixamo locomotion pack: a light push on the left stick walks him, a strong one runs him, and the walk blends smoothly into the run with their steps kept in time. He can face one way and go another: while the laser or the Force turns him, he strafes left or right or goes backward, and blends between them on a diagonal.
 - His feet never skate: his steps go as fast as the ground he covers. From standing he builds up to his run in a little over a quarter of a second, through a walk, eases to a stop when let go, and swings round instead of snapping; going sideways or backward while he aims, he is a quarter slower.
-- Aiming (the laser, the Force or his wrist gun) he takes the owner's own aiming pose: his left forearm out in front along the aim with the device on it, his right hand under it, his chest and head turned to the aim and his eyes narrowed; he eases into it and back out, whatever his legs are doing, standing, strafing or in the air.
+- Aiming the laser or the Force, his left forearm is out in front along the aim with the device on it, his right hand under it, his chest and head turned to the aim. Aiming the gun, he holds the rifle in both hands and its barrel lies along the aim, his eyes narrowed a little either way; standing and walking he steps as one does with a rifle, and he runs as ever. He eases into either pose and back out, whatever his legs are doing, standing, strafing or in the air.
 - Turned on the spot, he steps round, quickly for a quick turn. On the jetpack he stands upright with his legs still, going up, hovering, sputtering and coming down: no jump, kick or falling animation; landing, he eases straight into standing or running.
-- Left standing, he breathes, shifts his weight and looks left and right, from the start each time he stops; sitting or in the air he only stands. He blinks all the time, whatever he is doing, and his normal face has easy, only slightly lowered eyelids, a little white showing above the blue. Ordinary controls keep their point and flight poses.
-- The player's jetpack fires two blue flames, one under each of its two tanks, each angled a little back, away from his body; they flicker, sputter and switch off together.
+- Left standing, he breathes, shifts his weight and looks left and right, from the start each time he stops; sitting or in the air he only stands. He blinks all the time, whatever he is doing: every few seconds, never evenly, sometimes twice, with eyelids of his own skin colour. Ordinary controls keep their point and flight poses.
+- The player's jetpack fires two blue flames, one under each side of the pack, each angled a little back, away from his body; they flicker, sputter and switch off together.
 
 | Thing | Tap | Double tap | Hold |
 |---|---|---|---|
@@ -143,7 +140,7 @@ Touching a thing makes it glow.
 - Digging (build mode): no arm out and no beam: he works on the ground right under him. A square under him, as wide as the brush, shows the colour that will go there. A press of the main button puts it there, and held it goes on doing so wherever he goes. The left thumbstick walks him; only while the button is held does it fly him on his jetpack (twice his walk; off when he stands). On a painted board it paints the chosen layer; on other ground each press takes one layer off each square he is over. It works on a capsule's land and on chicken planet, not under a standing tree, a rock or a crop.
 - Fence (build mode): it lays a fence on the nearest edge between two layers of the ground ahead of him, for 1 log; with no log he shakes.
 - The scanner is also the Force. With the blaster in hand the button fires the way he faces: glowing rounds, faster and a little bigger than the UTV gun's, that hit the enemies.
-- As he raises his arm to aim the gun, a see-through blaster of blue light, the laser's colour, grows out of his wrist device, and it folds back in as he lowers his arm; the scanner stays the bare device. He fires once his arm is up: each round leaves from the blaster's muzzle with a flash and kicks his arm and chest back.
+- As he aims the gun, a see-through rifle of blue light, the laser's colour, grows out of the device on his arm into his hands, and it folds away as he lowers it; the scanner stays the bare device. He fires once it is up: each round leaves from the rifle's muzzle with a flash and kicks him back. It turns amber as it heats and red when it is too hot.
 - Vehicles the same way (the UTV, the tractor, the hover bike, the small ship): a push steers it at a pace up to its top speed, and the stick's full reach (or Space) boosts it; letting go slows it to a stop. Not on the UTV's gun.
 
 ### Vehicles
@@ -174,7 +171,7 @@ Touching a thing makes it glow.
 - Hold a thing: he stops and points, it floats and follows the finger (from afar, seven tenths as far as the finger slides; he flies after it at up to twice his walk), and stays floating where you let go until the panel's check sets it down.
 - A grid shows green where it can land, red where it cannot. A building or vehicle shows no emblems beside it; a parking pad has rotate (a quarter turn) and a check mark (set down).
 - He can use the Force from the UTV, the tractor or the hover bike while he drives it, on anything but a vehicle: the main button's scanner works from the seat.
-- Whoever sits in the UTV, the tractor, the hover bike or the ship's cockpit is Cruiser Kid, seated.
+- Whoever sits in the UTV, the tractor, the hover bike or the ship's cockpit is the same kid, seated.
 - The Force never deletes cargo and never deletes a chicken.
 - While it holds something, it also follows a tap on the floor or a finger that holds the thing itself. The arrow keys move it on a PC.
 - The rotate button on the left wheel turns the floating thing a quarter turn (held cargo, a building, a vehicle or a parking pad), and so does R on a PC. Held cargo keeps its orientation when redrawn or set down.
@@ -289,7 +286,7 @@ Touching a thing makes it glow.
 
 ### Chickens (everywhere)
 - Every chicken is someone: a name and a rank. It leaves your slots only through a recorded event.
-- Chickens have no jetpacks. The player carries nothing in his hands, ever: every thing and every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
+- Chickens have no jetpacks. The player carries no thing in his hands, ever (only his rifle of light): every thing and every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
 - A rank-5 chicken leads up to five young hens on foot or behind the UTV, and can take the UTV's wheel.
 - The UTV's own chicken is a military one, so it rides on the gun; when a person takes the gun it moves to the seat beside the wheel. One more chicken can ride in that seat, others in the trailer. It follows you if you walk away and hops back in when you return.
 
@@ -357,6 +354,8 @@ Touching a thing makes it glow.
 - It is the only way to go down in person, and it is free: what is loaded goes with him.
 - It carries 6 capsules and one vehicle, and nothing else: whatever goes aboard is in a capsule, except a vehicle that fits. A vehicle is driven in, or goes in a capsule too. Players walk on. Chickens ride in a capsule, or one in the UTV, on its gun or beside the driver.
 - On a planet it lands on a **helipad**, and the dock goes. The farm starts with one where the dock is. Anywhere else the helipad is part of a capsule opened there; a capsule without one builds one, or shows red wherever he tries to put it. Flying over a place, he opens the ship's slots and drags a capsule down onto the ground; then he can land on it. There can be several, such as on the summit and in the meadow.
+- It has a holder for one capsule, seen in its hull, that works like the big ship's pod: wherever it lands, that capsule's board forms beside it, and the farthest view (build mode) shows the board and edits it. When he leaves, everything on that board goes back into the capsule and comes with him; anything off the board stays on the planet. So the small ship is his home wherever it is.
+- The board on the big ship is finished before any board opens on a planet. Whether a capsule can also be laid down away from the ship and form its board there is not settled.
 - A landing place is fenced and safe: no enemy gets in. What he wants to leave, he leaves in a capsule.
 - It can be changed and upgraded later; its weapons are the first of that.
 - Wrecked, it explodes: its capsules and all in them are lost, and he wakes on the big ship. A plain new small ship stands on the helipad, free; the old one's upgrades are lost with it. If he has fewer than four capsules left, he gets empty ones up to four.
@@ -372,6 +371,7 @@ Touching a thing makes it glow.
 ### Him
 - His tools are abilities of the device on his arm, not things he finds. Aimed at a tree he knows, it chops; a rock, it breaks; ripe hay, it cuts. It digs too, square by square, anywhere on the land. Fences and gates are laid from it too, only on the edges where grass, brown dirt and tan meet. Each tool is formed from the device in the owner's own animations. The digging colour and the kind of fence are picked from rings round him.
 - The thumbstick alone moves him. A tap on a thing still uses it: he walks there by himself and gets in the UTV, or chops the tree; pushing the stick stops him. A tap on bare ground does nothing. Vehicles and ships are the same: the stick alone moves them.
+- **The throw:** a see-through ball in the rifle's blue light, a little bigger than a softball, forms out of the device into his hand; he aims at a spot, throws, and what is in it appears where it lands: a building, a turret, a piece of meat. He can do this from over the shoulder. His moves for it are made; which button it has, and whether the ball is a capsule, are not decided.
 - His eyes open wide when he is surprised.
 - The capsules he carries and those in the ship are always on screen on a planet, as a small bar of pictures, and he can drop one from it at any time. The ones he carries go aboard when he boards; if they do not fit, he drops one first.
 

@@ -31,15 +31,15 @@ const cases = {
   async 'he starts standing on the floor at its left, and ends on the saddle, hands at the grips, feet up on the pegs'() {
     const w = await rider();
     w.sit(0);
-    const stood = w.at('Hips'), foot = w.at('LeftFoot');
+    const stood = w.at('Hips'), foot = w.at('Foot.L');
     assert.ok(stood.x < -14 && foot.y < 8, `beside it on the floor (${stood.x.toFixed(1)}, ${foot.y.toFixed(1)})`);
     w.sit(1);
     const hips = w.at('Hips');
     assert.ok(Math.abs(hips.x) < 1.5 && hips.y > 15 && hips.y < 24, `on the saddle (${hips.x.toFixed(1)}, ${hips.y.toFixed(1)})`);
-    for (const [side, sign] of [['Left', -1], ['Right', 1]]) {
-      const hand = w.at(`${side}Hand`), ankle = w.at(`${side}Foot`);
-      assert.ok(Math.abs(hand.x - sign * 14.4) < 3.5 && Math.abs(hand.y - 32) < 4, `${side} hand on its grip (${hand.x.toFixed(1)}, ${hand.y.toFixed(1)})`);
-      assert.ok(ankle.x * sign > 11 && ankle.y > 10, `${side} foot up on its peg`);
+    for (const [side, sign, name] of [['L', -1, 'left'], ['R', 1, 'right']]) {
+      const hand = w.at(`Hand.${side}`), ankle = w.at(`Foot.${side}`);
+      assert.ok(Math.abs(hand.x - sign * 14.4) < 3.5 && Math.abs(hand.y - 32) < 4, `${name} hand on its grip (${hand.x.toFixed(1)}, ${hand.y.toFixed(1)})`);
+      assert.ok(ankle.x * sign > 11 && ankle.y > 10, `${name} foot up on its peg`);
     }
     w.dispose();
   },

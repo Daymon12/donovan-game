@@ -5,10 +5,9 @@
 import { modelRoot } from './paint.js';
 import { loadModel } from '../core/assets.js';
 import { HEIGHT } from './person.js';
-import { KID } from './explorer.js';
 
 const MODEL = 'assets/vehicles/cruiser.glb';
-const K = HEIGHT / KID.height; // (the file's units are the kid's)
+const K = HEIGHT / 3.075; // (in the file's units he stands this tall beside it)
 // half, front, rear: the floor it takes; tall: its handlebars; pivot: how high the point is it leans about; lean: how far over it goes
 // (radians) and up: how far that lifts it, both as in the owner's lean; back: how far back its rear pad is, which stays down when the nose lifts.
 export const CRUISER = Object.freeze({ half: 18, front: 45, rear: 42, tall: 33, pivot: 0.2792 * K, lean: 0.3316, up: 0.0827 * K, back: 1.44 * K });

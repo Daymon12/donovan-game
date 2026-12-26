@@ -5,6 +5,9 @@ export const CLIPS = Object.freeze({ look: 'Kid_Idle', stand: 'Kid_Stand', walk:
   runBack: 'Kid_Run_Back', walkLeft: 'Kid_Strafe_Walk_Left', runLeft: 'Kid_Strafe_Run_Left', walkRight: 'Kid_Strafe_Walk_Right',
   runRight: 'Kid_Strafe_Run_Right', turnLeft: 'Kid_Turn_Left', turnRight: 'Kid_Turn_Right', quickLeft: 'Kid_Turn90_Left',
   quickRight: 'Kid_Turn90_Right' });
+// With the rifle out he stands and walks as one does with a rifle; running he runs as ever.
+export const ARMED = Object.freeze({ [CLIPS.look]: 'Rifle_Idle', [CLIPS.stand]: 'Rifle_Idle', [CLIPS.walk]: 'Rifle_Walk',
+  [CLIPS.walkBack]: 'Rifle_WalkBack', [CLIPS.walkLeft]: 'Rifle_StrafeLeft', [CLIPS.walkRight]: 'Rifle_StrafeRight' });
 // The clips that step along: they share one stride, so their feet stay together while they blend.
 export const WALKS = Object.freeze([CLIPS.walk, CLIPS.walkBack, CLIPS.walkLeft, CLIPS.walkRight]);
 export const RUNS = Object.freeze([CLIPS.run, CLIPS.runBack, CLIPS.runLeft, CLIPS.runRight]);
@@ -15,9 +18,11 @@ export const BLEND = Object.freeze({ runFrom: 0.05, runAt: 0.16, fadeMs: 180, st
 // The step clips as they were made: how long one stride (both feet) takes, and the ground it covers at his size in the game (the
 // run's thighs swing half as far again as the pack's, so he runs in long strides; its ground is as measured in the game).
 const walkStride = ground => Object.freeze({ ms: 1033, ground }), runStride = ground => Object.freeze({ ms: 700, ground });
-export const STRIDE = Object.freeze({ [CLIPS.walk]: walkStride(37.9), [CLIPS.walkBack]: walkStride(37.9), [CLIPS.walkLeft]: walkStride(39.4),
-  [CLIPS.walkRight]: walkStride(39.4), [CLIPS.run]: runStride(94), [CLIPS.runBack]: runStride(94), [CLIPS.runLeft]: runStride(66.6),
-  [CLIPS.runRight]: runStride(66.6) });
+const step = (ms, ground) => Object.freeze({ ms, ground });
+export const STRIDE = Object.freeze({ [CLIPS.walk]: walkStride(38.5), [CLIPS.walkBack]: walkStride(38.5), [CLIPS.walkLeft]: walkStride(40),
+  [CLIPS.walkRight]: walkStride(40), [CLIPS.run]: runStride(95.6), [CLIPS.runBack]: runStride(95.6), [CLIPS.runLeft]: runStride(67.7),
+  [CLIPS.runRight]: runStride(67.7), Rifle_Walk: step(1367, 31.7), Rifle_WalkBack: step(1400, 36.1), Rifle_StrafeLeft: step(1433, 25.3),
+  Rifle_StrafeRight: step(1033, 33.5) });
 // The quickest and slowest a stride may go (ms): pushing at a wall he treads slowly; half way through turning back he does not buzz.
 const QUICKEST = 300, SLOWEST = 2400;
 // Turning on the spot: he steps round from slow (radians a ms) on, quickly from quick on, and for holdMs after he stops turning.
@@ -28,7 +33,12 @@ export const HOLD_MS = 180;
 const wrap = angle => Math.atan2(Math.sin(angle), Math.cos(angle));
 
 // { clip: how much of it }, adding up to one. rel: the way he goes less the way he faces (positive: to his right).
-export function moveMix({ moving = false, speed = 0, rel = 0, busy = false, turn = null } = {}) {
+export function moveMix({ armed = false, ...how } = {}) {
+  const mix = plainMix(how);
+  return armed ? Object.fromEntries(Object.entries(mix).map(([clip, share]) => [ARMED[clip] ?? clip, share])) : mix;
+}
+
+function plainMix({ moving = false, speed = 0, rel = 0, busy = false, turn = null }) {
   if (!moving) return { [turn ?? (busy ? CLIPS.stand : CLIPS.look)]: 1 };
   const run = Math.max(0, Math.min(1, (speed - BLEND.runFrom) / (BLEND.runAt - BLEND.runFrom)));
   const ahead = Math.cos(rel), side = Math.sin(rel), all = Math.abs(ahead) + Math.abs(side), mix = {};
@@ -48,8 +58,9 @@ export function moveMix({ moving = false, speed = 0, rel = 0, busy = false, turn
 export function strideMs(weights, speed) {
   const ground = name => (weights[name] ?? 0) * STRIDE[name].ground;
   const all = Object.keys(STRIDE).reduce((sum, name) => sum + (weights[name] ?? 0), 0) || 1;
-  const ahead = ground(CLIPS.walk) + ground(CLIPS.run) - ground(CLIPS.walkBack) - ground(CLIPS.runBack);
-  const side = ground(CLIPS.walkRight) + ground(CLIPS.runRight) - ground(CLIPS.walkLeft) - ground(CLIPS.runLeft);
+  const both = clip => ground(clip) + ground(ARMED[clip]); // (with the rifle or without)
+  const ahead = both(CLIPS.walk) + ground(CLIPS.run) - both(CLIPS.walkBack) - ground(CLIPS.runBack);
+  const side = both(CLIPS.walkRight) + ground(CLIPS.runRight) - both(CLIPS.walkLeft) - ground(CLIPS.runLeft);
   return Math.max(QUICKEST, Math.min(SLOWEST, Math.hypot(ahead, side) / all / Math.max(speed, 1e-6)));
 }
 

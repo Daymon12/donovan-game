@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { install } from './helpers/fake-babylon.mjs';
 const { run, assert } = fixture;
 install();
-const { moveMix, createTurnSense, easeHold, CLIPS } = await import('../src/kit/kid-moves.js');
+const { moveMix, createTurnSense, easeHold, ARMED, CLIPS, STRIDE, strideMs } = await import('../src/kit/kid-moves.js');
 const { GAIT } = await import('../src/kit/gait.js');
 const { createWalker } = await import('../src/kit/walker.js');
 
@@ -13,10 +13,10 @@ const most = mix => Object.entries(mix).sort((a, b) => b[1] - a[1])[0][0];
 
 run({
   'every clip he can show is in his file'() {
-    const bytes = readFileSync(new URL('../assets/characters/cruiser-kid.glb', import.meta.url));
+    const bytes = readFileSync(new URL('../assets/characters/street-raider.glb', import.meta.url));
     const gltf = JSON.parse(bytes.subarray(20, 20 + bytes.readUInt32LE(12)).toString('utf8'));
     const names = gltf.animations.map(a => a.name);
-    for (const clip of Object.values(CLIPS)) assert.ok(names.includes(clip), clip);
+    for (const clip of [...Object.values(CLIPS), ...Object.values(ARMED)]) assert.ok(names.includes(clip), clip);
   },
   'facing one way and going another he strafes or walks backward (S489)'() {
     const go = (rel, pace) => moveMix({ moving: true, rel, speed: pace * GAIT.speed });
@@ -27,6 +27,12 @@ run({
     const diagonal = go(Math.PI / 4, 0.2);
     assert.ok(Math.abs(diagonal[CLIPS.walk] - 0.5) < 1e-9 && Math.abs(diagonal[CLIPS.walkRight] - 0.5) < 1e-9, 'half and half on a diagonal');
     for (let a = -7; a < 7; a += 0.3) for (const pace of [0.2, 0.7, 1]) assert.ok(Math.abs(total(go(a, pace)) - 1) < 1e-9);
+  },
+  'with the rifle out he stands and walks the rifle way and runs as ever, and his feet still cover the ground'() {
+    assert.deepEqual(moveMix({ armed: true, busy: true }), { Rifle_Idle: 1 });
+    const walk = moveMix({ armed: true, moving: true, rel: Math.PI, speed: 0.03 }), run = moveMix({ armed: true, moving: true, speed: GAIT.speed });
+    assert.equal(most(walk), 'Rifle_WalkBack'); assert.equal(most(run), CLIPS.run);
+    assert.ok(Math.abs(STRIDE.Rifle_WalkBack.ground / strideMs(walk, 0.03) - 0.03) < 1e-9);
   },
   'standing he looks around, stands still when busy, and steps round as he turns'() {
     assert.deepEqual(moveMix({}), { [CLIPS.look]: 1 });

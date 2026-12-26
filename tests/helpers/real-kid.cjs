@@ -1,5 +1,5 @@
 'use strict';
-// Cruiser Kid's real file in the real Babylon, with no screen: for tests of how his bones stand. kidWorld() gives { scene, person,
+// The player's real file in the real Babylon, with no screen: for tests of how his bones stand. kidWorld() gives { scene, person,
 // frames(n, each), at(name), dispose }: the player as the game makes him, loaded, his greeting over; frames() runs the game's frames.
 const fs = require('node:fs');
 const path = require('node:path');
@@ -31,7 +31,7 @@ async function kidWorld() {
   if (!await explorer.ready) throw Error(explorer.state.error);
   explorer.state.greeted = true;
   const nodes = [...explorer.state.container.transformNodes, ...explorer.state.container.meshes];
-  const find = name => nodes.find(n => n.name === name) ?? nodes.find(n => n.name === `mixamorig:${name}`);
+  const find = name => nodes.find(n => n.name === name);
   return { engine, scene, person, explorer, find, STEP,
     frames(n, each = () => {}) { for (let i = 0; i < n; i++) { each(i); explorer.update(STEP); scene.render(); } },
     at(name) { const node = find(name); node.parent?.computeWorldMatrix(true); node.computeWorldMatrix(true); return node.getAbsolutePosition().clone(); },

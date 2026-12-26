@@ -9,8 +9,8 @@ export const RIDE = Object.freeze({ outMs: 200, looks: 0.7 }); // (off the bike,
 // looks: from how far on he starts to turn his head into a lean, all the way once he sits)
 
 // A clip as a function of how far through it (0 to 1): [[node, property, value]].
-function reader(clip) {
-  const parts = clip.targetedAnimations.filter(t => ['rotationQuaternion', 'position'].includes(t.animation.targetProperty));
+export function reader(clip, properties = ['rotationQuaternion', 'position']) {
+  const parts = clip.targetedAnimations.filter(t => properties.includes(t.animation.targetProperty));
   return k => parts.map(({ target, animation }) => [target, animation.targetProperty, animation.evaluate(clip.from + (clip.to - clip.from) * k).clone()]);
 }
 
