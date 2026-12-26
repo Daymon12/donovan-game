@@ -25,17 +25,8 @@ export function setZoomStop(save, i, value) {
   save.controls = { ...save.controls, zoomStops: stops };
   return stops;
 }
-// How high he flies up on his jetpack (the zoom button), as a share from the lowest (0) to the highest (1).
-export const FLY_HIGH = 0.27;
-export function flyHighOf(save) {
-  const v = save?.controls?.flyHigh;
-  return Number.isFinite(v) && v >= 0 && v <= 1 ? v : FLY_HIGH;
-}
-export function setFlyHigh(save, value) {
-  save.controls = { ...save.controls, flyHigh: Math.round(Math.max(0, Math.min(1, value)) * 100) / 100 };
-}
 export function resetZoomStops(save) {
-  const { zoomStops: _z, flyHigh: _f, ...controls } = save.controls ?? {};
+  const { zoomStops: _z, ...controls } = save.controls ?? {};
   save.controls = controls;
   return [...ZOOM_STOPS];
 }

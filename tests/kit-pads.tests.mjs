@@ -18,7 +18,7 @@ const W = 1180, H = 820, at = (slot, l = wheelLayout(AREAS.right, W, H)) => { //
   return [l.x + Math.cos(a) * far * l.k, l.y - Math.sin(a) * far * l.k];
 };
 const atLeft = (slot, l = leftWheelLayout(AREAS.left, W, H)) => {
-  const [angle, far] = { main: [0, 0], three: [85, 115], four: [35, 115], zoom: [340, 123] }[slot], a = angle * Math.PI / 180;
+  const [angle, far] = { main: [0, 0], three: [85, 115], four: [35, 115] }[slot], a = angle * Math.PI / 180;
   return [l.x + Math.cos(a) * far * l.k, l.y - Math.sin(a) * far * l.k];
 };
 function world() {
@@ -112,8 +112,7 @@ run({
     for (const [angle, far] of [[85, 85], [85, 146], [110, 115], [60, 115], [0, 90], [200, 90]]) {
       assert.equal(hitLeftWheel(left, ...on(angle, far, left)), null, `left ${angle}, ${far}`);
     }
-    const [zx, zy] = on(340, 128, left);
-    assert.equal(hitLeftWheel(left, zx + 33 * left.k, zy), null, 'beside the zoom button');
+    assert.equal(hitLeftWheel(left, ...on(340, 128, left)), null, 'no zoom button any more');
   },
   'the small button is the jetpack’s while held, and so is Space; where it has no use it is not there': () => {
     const w = world();
@@ -138,14 +137,14 @@ run({
     assert.deepEqual(worn(), ['scanner', 'blaster', 'dig'], 'duplicate favourites fall back to defaults');
     save.controls = { equipped: { probe: 'fence', gun: 'dig' }, stick: 'gun' };
     assert.deepEqual(worn(), ['dig', 'fence', 'blaster']);
-    for (const name of [...TOOLS, ...ACTIONS, 'jet', 'zoom', 'hammer', 'binoculars', 'focus'])
+    for (const name of [...TOOLS, ...ACTIONS, 'jet'])
       assert.ok(toolIcon(name).children.length, `${name} has an emblem`);
   },
-  'the left wheel mirrors the right wheel on every screen, holds two more favourites and a round zoom button': () => {
+  'the left wheel mirrors the right wheel on every screen, and holds two more favourites': () => {
     for (const [w, h] of [[1180, 820], [1024, 768], [812, 375], [667, 375], [1920, 1080]]) {
       const l = leftWheelLayout(AREAS.left, w, h);
       assert.ok(l.x - 82 * l.k >= 0 && l.y + 82 * l.k < h && l.x + 160 * l.k <= w && l.y - 142 * l.k >= 0, `${w} x ${h}: whole`);
-      for (const slot of ['main', 'three', 'four', 'zoom']) assert.equal(hitLeftWheel(l, ...atLeft(slot, l)), slot, `${w} x ${h}`);
+      for (const slot of ['main', 'three', 'four']) assert.equal(hitLeftWheel(l, ...atLeft(slot, l)), slot, `${w} x ${h}`);
       assert.equal(hitLeftWheel(l, l.x + 260 * l.k, l.y), null);
     }
     const listeners = {}, ui = document.createElement('div'), log = [], save = {};
@@ -155,37 +154,14 @@ run({
     const stick = { ready: () => true, down: () => log.push('walk down'),
       move: () => (log.push('walk move'), { x: 10, y: 0 }), up: () => log.push('walk up') };
     const left = attachLeftWheel(target, ui, { area: () => AREAS.left, stick: () => stick, tool: slot => equippedOf(save, slot),
-      swap: slot => log.push(`swap:${slot}`), open: slot => log.push(`open:${slot}`), zoom: { shown: () => true, tap: () => log.push('zoom') } });
+      swap: slot => log.push(`swap:${slot}`), open: slot => log.push(`open:${slot}`) });
     const fire = (type, [x, y], id = 1) => {
       for (const fn of [...listeners[type] ?? []]) fn({ pointerId: id, clientX: x, clientY: y, stopImmediatePropagation() {} });
     };
     fire('pointerdown', atLeft('main')); fire('pointermove', [atLeft('main')[0] + 30, atLeft('main')[1]]); fire('pointerup', atLeft('main'));
-    fire('pointerdown', atLeft('zoom')); fire('pointerup', atLeft('zoom'));
     fire('pointerdown', atLeft('three')); fire('pointerup', atLeft('three'));
     fire('pointerdown', atLeft('four')); fire('pointerup', atLeft('four'));
-    assert.deepEqual(log, ['walk down', 'walk move', 'walk up', 'zoom', 'swap:three', 'swap:four']);
-    left.dispose();
-  },
-  'the zoom is one round button clear of the thumbstick and the arcs; a tap goes on, a finger sliding off it drags nothing': () => {
-    const l = leftWheelLayout(AREAS.left, W, H), [zx, zy] = [Math.cos(340 * Math.PI / 180) * 128, -Math.sin(340 * Math.PI / 180) * 128];
-    assert.ok(Math.hypot(zx, zy) >= 82 + 26 + 8, 'clear of the thumbstick rim');
-    assert.equal(hitLeftWheel(l, l.x + zx * l.k, l.y + zy * l.k), 'zoom');
-    assert.notEqual(hitLeftWheel(l, l.x + zx * l.k, l.y + (zy - 70) * l.k), 'zoom', 'no rail over the other buttons');
-    const listeners = {}, ui = document.createElement('div');
-    let taps = 0;
-    const target = { clientWidth: W, clientHeight: H, getBoundingClientRect: () => ({ left: 0, top: 0, width: W, height: H }),
-      addEventListener: (t, fn) => { (listeners[t] ??= []).push(fn); },
-      removeEventListener: (t, fn) => { listeners[t] = listeners[t].filter(f => f !== fn); } };
-    const left = attachLeftWheel(target, ui, { area: () => AREAS.left, stick: () => null, tool: () => 'undo',
-      swap: () => {}, open: () => {}, zoom: { shown: () => true, tap: () => taps++ } });
-    const fire = (type, x, y) => {
-      for (const fn of [...listeners[type] ?? []]) fn({ pointerId: 1, clientX: x, clientY: y, stopImmediatePropagation() {} });
-    };
-    const [sx, sy] = [l.x + zx * l.k, l.y + zy * l.k];
-    fire('pointerdown', sx, sy);
-    fire('pointermove', sx, sy - 44 * l.k);
-    fire('pointerup', sx, sy - 44 * l.k);
-    assert.equal(taps, 1);
+    assert.deepEqual(log, ['walk down', 'walk move', 'walk up', 'swap:three', 'swap:four']);
     left.dispose();
   },
   'undo and backpack both equip onto main without changing their favourite slots; old 3-slot saves gain three and four': () => {

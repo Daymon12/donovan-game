@@ -14,7 +14,7 @@ import { loadMaps } from './core/maps.js';
 import { routeSpace } from './shell/travel.js';
 import { exportScene } from './core/export.js';
 import { buildShelf, shelfSpot } from './kit/shelf.js';
-import { areaOf, setArea, opacityOf, stepOpacity, zoomStopsOf, setZoomStop, resetZoomStops, flyHighOf, setFlyHigh } from './kit/controls/areas.js';
+import { areaOf, setArea, opacityOf, stepOpacity, zoomStopsOf, setZoomStop, resetZoomStops } from './kit/controls/areas.js';
 import { openAreaEditor } from './kit/controls/area-editor.js';
 import { createPauseHud } from './kit/controls/pause-hud.js';
 
@@ -67,10 +67,8 @@ export function start(win = window, doc = document, { storage } = {}) {
       preview: (name, box) => setArea(save, name, box),
       set: (name, box) => { setArea(save, name, box); game.keep(); },
       see: { get: name => opacityOf(save, name), step: name => { stepOpacity(save, name); game.keep(); } },
-      zooms: { get: () => [flyHighOf(save), ...zoomStopsOf(save).slice(1)], active: () => game.zoomStop?.() ?? 1,
-        set: (i, v) => { if (i) setZoomStop(save, i, v); else setFlyHigh(save, v); game.keep(); game.previewZoom?.(zoomStopsOf(save)[i], i); },
-        select: i => game.previewZoom?.(zoomStopsOf(save)[i], i),
-        reset: () => { const s = resetZoomStops(save), i = game.zoomStop?.() ?? 1; game.keep(); game.previewZoom?.(s[i], i); } } }); // (S480, S481)
+      zoom: { get: () => zoomStopsOf(save)[2], set: v => { setZoomStop(save, 2, v); game.keep(); game.previewZoom?.(v, 2); },
+        reset: () => { const stops = resetZoomStops(save); game.keep(); game.previewZoom?.(stops[2], 2); } } }); // (S480, S481)
   };
   const visit = level => {
     if (level === 'update') return game.keep() && win.location?.reload?.();

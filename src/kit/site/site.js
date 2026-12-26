@@ -140,7 +140,7 @@ function makeSiteCamera(scene, s, options) {
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
   const top = () => {
     if (!follow || s.aboard) return 0;
-    return s.zoomMode === 0 ? 1 : 0; // (only the zoom button takes him up, never a pinch)
+    return s.zoomMode === 0 ? 1 : 0; // (only the jetpack button takes him up, never a pinch)
   };
   // Where the middle of the view meets ground this high: { x, z }.
   s.viewSpot = ground => {
@@ -195,7 +195,7 @@ function makeSiteCamera(scene, s, options) {
 
 function pinched(s, follow, { strip, scale }) {
   if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
-  if (s.walker.lofty) return; // (up on his jetpack a pinch does nothing: how high he flies is set in the controller settings)
+  if (s.walker.lofty) return; // (up on his jetpack a pinch does nothing: the jetpack button is how high he flies)
   s.zoomMode = null;
   follow.zoom(scale);
 }
@@ -261,7 +261,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const first = options.firstGesture ?? (() => false), touched = g => first(g) || s.loftWay.gesture(g) || actions.handle(g);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
-  // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
+  // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, S472)
   actions.pinch(g => pinched(s, follow, g));
   s.sound = game.sound;
   return { s, follow };

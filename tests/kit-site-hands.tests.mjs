@@ -7,7 +7,7 @@
 import { run, assert, enter } from './helpers/site-world.mjs';
 import { BLASTER, createHands } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
-import { stepOpacity, toolOf, setFlyHigh } from '../src/kit/controls/areas.js';
+import { stepOpacity, toolOf } from '../src/kit/controls/areas.js';
 import { openBoard } from '../src/core/board.js';
 import { createBackpackStick } from '../src/kit/controls/stick.js';
 import { areaOf } from '../src/kit/controls/areas.js';
@@ -99,7 +99,7 @@ run({
     const { s, save, place } = enter();
     steps(place, 2);
     s.hands.pick('main', 'blaster');
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 2);
     assert.ok(s.building());
     assert.equal(toolOf(save), 'scanner', 'the scanner on the main button');
@@ -112,7 +112,7 @@ run({
     s.hands.press('four');
     assert.equal(toolOf(save), 'scanner', 'tapped again: put away');
     s.hands.press('three');
-    s.hands.zoom.select(1);
+    s.hands.view(1);
     steps(place, 2);
     assert.ok(!s.building());
     assert.equal(toolOf(save), 'blaster', 'what he held before');
@@ -121,7 +121,7 @@ run({
   'in build mode a tap on anything the Force lifts turns him to it and takes it at once, whatever is in his hand': () => {
     const { s, tap, place } = enter(), jeep = s.jeepKit.jeep;
     steps(place, 2);
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 2);
     s.hands.press('three'); // (the fence in hand)
     steps(place, 2);
@@ -138,7 +138,7 @@ run({
     steps(place, 2);
     assert.ok(!save.hands, 'set down outside build mode too');
     save.hands = { item: 'log', count: 5 };
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 3);
     assert.ok(!save.hands, 'set down');
     assert.equal(s.hands.mainStick(), s.scannerStick);
@@ -153,14 +153,13 @@ run({
     steps(place, 2);
     assert.ok(s.building() && toolOf(save) === 'dig');
   },
-  'only the zoom button takes him up into build mode: a pinch out, however far, never does, and a pinch up there leaves him up': () => {
+  'only the jetpack button takes him up into build mode: a pinch out, however far, never does, and a pinch up there leaves him up': () => {
     const { s, place } = enter(), pinch = scale => s.actions.handle({ type: 'pinch', scale });
     steps(place, 2);
     for (let i = 0; i < 12; i++) pinch(0.7);
     steps(place, 200);
     assert.ok(!s.building() && !s.walker.lofty, 'on the ground');
-    assert.notEqual(s.hands.zoom.face(), 'hammer');
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 2);
     pinch(1.2);
     steps(place, 2);
@@ -171,7 +170,7 @@ run({
     steps(place, 2);
     assert.equal(s.hands.icon('main'), 'blaster');
     assert.ok(s.hands.mainStick() !== s.scannerStick, 'it shoots');
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 3);
     assert.equal(s.hands.icon('main'), 'scanner');
     assert.ok(s.hands.mainStick() === s.scannerStick, 'a press snaps');
@@ -180,7 +179,7 @@ run({
     assert.equal(s.hands.icon('main'), 'dig');
     assert.ok(s.hands.mainStick() !== s.scannerStick, 'digging');
     s.hands.press('four');
-    s.hands.zoom.select(1);
+    s.hands.view(1);
     steps(place, 3);
     Object.defineProperty(s.force, 'active', { get: () => true, configurable: true });
     assert.equal(s.hands.icon('main'), 'scanner', 'holding, out of build mode too');
@@ -189,7 +188,7 @@ run({
   'in build mode the left wheel is the fence and digging, in place of the strafe slider; the tool in hand has its choices on the right': () => {
     const { s, place } = enter();
     steps(place, 2);
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 3);
     assert.ok(!s.hands.strafe.shown(), 'no strafe slider');
     s.hands.press('three');
@@ -202,7 +201,7 @@ run({
     const { s, place, scene } = enter();
     scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
     steps(place, 2);
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 3);
     assert.ok(!s.player.pointing && !s.player.scanPoint, 'nothing pressed: no laser');
     s.player.position.set(0, 0, 0);
@@ -266,7 +265,7 @@ run({
     steps(place, 2);
     assert.equal(s.player.gunMode, false);
   },
-  'the zoom is kept apart on foot, in a vehicle and in the ship; in the ship the zoom strip sets its height until the emblem is tapped (S471, S472)': () => {
+  'the zoom is kept apart on foot, in a vehicle and in the ship; in the ship the zoom strip is its height, and a pinch zooms (S471, S472)': () => {
     const { s, save, place } = enter();
     steps(place, 2);
     s.actions.handle({ type: 'pinch', scale: 2 });
@@ -293,24 +292,8 @@ run({
     steps(place, 400);
     assert.ok(s.flight.height > low, 'the strip raises the ship');
     assert.equal(save.controls.zooms.ship, undefined, 'and does not zoom');
-    s.hands.flipShipStrip();
-    s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
-    assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
-  },
-  'on foot the zoom button wears its step’s emblem (hammer, binoculars, focus ring) and clicks on a change; a magnifier elsewhere': () => {
-    const { s, place, game } = enter();
-    steps(place, 2);
-    let clicks = 0;
-    game.sound = { ...game.sound, click: () => clicks++ };
-    const faces = [0, 1, 2].map(i => (s.hands.zoom.select(i), s.hands.zoom.face()));
-    assert.deepEqual(faces, ['hammer', 'binoculars', 'focus']);
-    const before = clicks;
-    assert.ok(before >= 2, 'a click for each change');
-    s.hands.zoom.select(2);
-    assert.equal(clicks, before, 'none without one');
-    s.jeepKit.board();
-    steps(place, 5);
-    assert.equal(s.hands.zoom.face(), 'zoom');
+    s.actions.handle({ type: 'pinch', scale: 1.5 });
+    assert.ok(save.controls.zooms.ship > 0, 'a pinch zooms');
   },
   'the left wheel is always on the screen at its see-through level, and backpack toggles while undo equips and runs undo/redo': () => {
     const { s, save, place, ui } = enter();
@@ -383,16 +366,15 @@ run({
     stick.up();
     assert.deepEqual(events, ['focus:0', 'focus:none', 'empty:0', 'focus:1', 'grab:1', 'steer:R', 'focus:none', 'steer:stop', 'setDown', 'cancel']);
   },
-  'a tap on the zoom button takes him up on his jetpack, seen from behind and looking down on the pointer; another brings him down': () => {
+  'up on his jetpack he is seen from behind, looking down on the pointer, and stays there till he is brought down': () => {
     const { s, save, place, follow } = enter(), cam = (follow ?? place.camera).camera, p = s.player.position, floor = p.y;
     s.hands.pick('main', 'blaster');
     steps(place, 2);
     const ring = s.loftMark.node; // (src/kit/site/loft-mark.js)
     assert.equal(ring.isEnabled(), false);
-    s.hands.zoom.tap();
-    assert.equal(s.hands.zoom.face(), 'hammer');
+    s.hands.view(0);
     steps(place, 400);
-    assert.ok(Math.abs(p.y - floor - 262.3) < 1, `up there and staying (${p.y - floor})`);
+    assert.ok(Math.abs(p.y - floor - TUNING.loft.first) < 1, `up there and staying (${p.y - floor})`);
     assert.ok(s.walker.jetting, 'on his jetpack, which does not run out');
     assert.ok(Math.abs(cam.beta - TUNING.loft.beta) < 0.01 && Math.abs(cam.radius - TUNING.loft.near) < 2, 'dipped down, as near him as on the ground');
     const far = Math.hypot(ring.position.x - p.x, ring.position.z - p.z);
@@ -404,10 +386,10 @@ run({
     s.actions.handle({ type: 'pinch', scale: 0.5 });
     steps(place, 200);
     assert.ok(Math.abs(p.y - was) < 1, 'a pinch does nothing up there');
-    for (const share of [0, 1]) { // (the controller settings)
-      setFlyHigh(s.save, share);
+    for (const high of TUNING.loft.high) {
+      s.loftHigh = high;
       steps(place, 200);
-      assert.ok(Math.abs(p.y - floor - TUNING.loft.high[share]) < 1, 'as high as the player set it');
+      assert.ok(Math.abs(p.y - floor - high) < 1, 'as high as he is to be');
       assert.ok(Math.abs(cam.radius - TUNING.loft.near) < 2, 'and he stays as big');
       assert.equal(ring.scaling.x, 1, 'the pointer keeps its size on the ground, so it looks smaller from higher up');
     }
@@ -416,19 +398,15 @@ run({
     assert.ok(Math.hypot(ring.position.x - p.x, ring.position.z - p.z) < 120, 'it stops at the edge of the ground');
     s.hasFloor = null;
     assert.equal(toolOf(save), 'scanner', 'he cannot shoot up there');
-    s.walker.jetpack(true); s.walker.jetpack(false);
-    steps(place, 60);
-    assert.ok(p.y - floor > TUNING.loft.high[0] - 1, 'the jetpack button does not drop him');
-    s.hands.zoom.tap();
+    s.hands.view(2);
     steps(place, 200);
     assert.ok(Math.abs(p.y - floor) < 1 && !s.walker.jetting && !ring.isEnabled(), 'down again');
-    assert.equal(s.hands.zoom.face(), 'focus');
     assert.equal(toolOf(save), 'blaster', 'with what he held before');
   },
   'up there he faces straight ahead and slides every way; a finger drawn sideways turns him and the view (src/kit/site/loft-way.js)': () => {
     const { s, place, follow } = enter(), cam = (follow ?? place.camera).camera, p = s.player.position;
     s.player.rotation.y = 0;
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 300);
     const facing = () => Math.abs(Math.atan2(Math.sin(s.player.rotation.y - s.loftWay.way), Math.cos(s.player.rotation.y - s.loftWay.way)));
     const view = cam.alpha;
@@ -446,22 +424,52 @@ run({
     assert.ok(Math.abs(s.loftWay.way - 100 * TUNING.loft.drag) < 1e-9, 'turned to the right');
     steps(place, 200);
     assert.ok(facing() < 0.01 && Math.abs(cam.alpha + Math.PI / 2 + s.loftWay.way) < 0.02, 'he and the view with it');
-    s.hands.zoom.tap();
+    s.hands.view(2);
     steps(place, 100);
     assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), false, 'on the ground a drag is not a turn');
   },
   'brought down off his jetpack he drops like a rock': () => {
     const { s, place } = enter(), p = s.player.position, floor = p.y;
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 200);
-    s.hands.zoom.tap();
+    s.hands.view(2);
     steps(place, 45); // (from 7 m, in under three quarters of a second)
     assert.ok(Math.abs(p.y - floor) < 1, `down (${p.y - floor})`);
+  },
+  'the jetpack button is how high he flies: held he goes up, held on he flips to always flying, taps bring him down (src/kit/site/jet-button.js)': () => {
+    const { s, place } = enter(), p = s.player.position, floor = p.y, { jet } = s.hands, L = TUNING.loft, at = () => p.y - floor;
+    const press = (ms, after = 0) => { jet.down(); steps(place, Math.round(ms / 16)); jet.up(); steps(place, Math.round(after / 16)); };
+    steps(place, 2);
+    press(400);
+    assert.ok(at() > 30 && !s.walker.lofty, 'let go early he is only up a little');
+    steps(place, 80);
+    assert.ok(at() < 1 && !s.building(), 'and falls');
+    press(L.flipMs + 100, 600);
+    assert.ok(s.walker.lofty && s.building() && s.loftMark.node.isEnabled(), 'held on: always flying, the pointer out');
+    const first = at();
+    assert.ok(first >= L.high[0] - 1 && first < 220, `where he let go (${first})`);
+    press(800, 800);
+    const second = at();
+    assert.ok(second > first + 100, `held again, higher (${second})`);
+    steps(place, 200);
+    assert.ok(Math.abs(at() - second) < 1, 'and there he stays');
+    press(64, 900);
+    assert.ok(Math.abs(at() - (second - L.step)) < 1, `a tap: a step down (${at()})`);
+    press(5000, 300);
+    assert.ok(Math.abs(at() - L.high[1]) < 1, 'never higher than the highest');
+    press(64, 100); press(64, 1000);
+    assert.ok(at() < 1 && !s.walker.lofty && !s.building(), 'two quick taps drop him');
+    press(L.flipMs + 40, 600);
+    for (let i = 0; i < 3 && s.walker.lofty; i++) press(64, 900);
+    assert.ok(at() < 1 && !s.walker.lofty, 'and so does a tap at the lowest');
+    s.blockers.ceilingAt = () => floor + 120;
+    press(2000, 32);
+    assert.ok(!s.walker.lofty && !s.building(), 'under a roof he never flips');
   },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;
     s.blockers.ceilingAt = () => floor + 120;
-    s.hands.zoom.tap();
+    s.hands.view(0);
     steps(place, 60);
     assert.ok(s.player.position.y - floor < 1 && !s.building());
   },
@@ -613,7 +621,7 @@ run({
   'in build mode the Force takes what was never scanned; holding, the right ring is rotate, check and undo, and undo takes a move back': () => {
     const { s, save, tap, place } = enter(), jeep = s.jeepKit.jeep;
     steps(place, 2);
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 2);
     save.known = [];
     const at = () => [jeep.position.x, jeep.position.z], was = at(), turn = jeep.rotation.y;
@@ -646,7 +654,7 @@ run({
     s.cargo.refresh();
     s.onBoard = () => true;
     steps(place, 2);
-    s.hands.zoom.select(0);
+    s.hands.view(0);
     steps(place, 3);
     const thing = item => s.cargo.nodes().find(n => n.kind === 'loose-item' && n.item === item);
     const spots = () => ['log', 'rock'].map(item => floor.find(c => c.item === item)).map(c => `${c.x},${c.z}`);

@@ -43,12 +43,15 @@ export const TUNING = Object.freeze({
   solid: { fence: 12, fenceH: 34, crateH: 34, ship: { r: 110, h: 110 }, rail: 8, margin: 30 },
   // What he carries: out in front of his chest (height and distance from his middle) at this size.
   build: { raise: 0.3 }, // (build mode looks from this much higher than the explore view, in radians)
-  // Up on his jetpack (the zoom button, on foot). high: the lowest and the highest over the ground the player can set him to fly
-  // (controller settings). The view keeps to him, so he is as big as on the ground: near, how far off it is; low, how far under its middle he is;
+  // Up on his jetpack (jet-button.js). high: the lowest and the highest over the ground he flies, and first, where he starts when a
+  // board's emblem sends him up. The button held flipMs flips him to always flying, and then lifts him climb a ms; a press shorter than tapMs
+  // is a tap, down a step, and a second within twiceMs drops him. The view keeps to him, so he is as big as on the ground: near, how far
+  // off it is; low, how far under its middle he is;
   // beta, how steeply it looks down (0 is straight down); follow, how closely it keeps up. The pointer is where the middle of the view
   // meets the ground, at most far ahead of him; ring, how big it is on the ground. drag: how far a finger drawn sideways turns him
   // (radians a pixel); face: how fast he turns back to straight ahead (radians a ms); reach: how near the pointer the scanner takes first.
-  loft: { high: [130, 620], near: 190, low: 70, beta: 0.8, follow: 0.02, far: 1100, ring: 30, drag: 0.005, face: 0.012, reach: 240 },
+  loft: { high: [130, 620], first: 262, flipMs: 800, climb: 0.25, tapMs: 220, step: 110, twiceMs: 350,
+    near: 190, low: 70, beta: 0.8, follow: 0.02, far: 1100, ring: 30, drag: 0.005, face: 0.012, reach: 240 },
   hands: { drop: 22 }, // (how far in front of his feet what the Force had is set down, after a game shut while it was held)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
   henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },

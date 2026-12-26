@@ -1,13 +1,13 @@
 // What his hands do on a landing site (S465, S468, S710): the round controls at the bottom right (controls/main-button.js) and their mirrored
-// left wheel (the walking stick, two more favourites, and a round zoom button). The right main button is the right thumbstick with the tool in
+// left wheel (the walking stick and two more favourites). The right main button is the right thumbstick with the tool in
 // his hand: the scanner and the Force (scanner.js), digging or fences (hand-tools.js), or his blaster, which is the jeep's gun (kit/jeep-gun.js)
 // with him as the turret: he turns to aim. A tap on any of the four favourites (two right, two left) puts a tool on the main button, or runs
-// an action (undo, backpack); held, a panel changes the favourite. The right small button is always the jetpack, lit while held, or boosts what
-// he drives; the left small button cycles zoom (and in the ship switches height/zoom). The zoom is kept apart on foot, in a vehicle and in the
-// ship (S471, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives { gun, gunStick, jet, zoom, swap(slot),
+// an action (undo, backpack); held, a panel changes the favourite. The right small button is always the jetpack (jet-button.js), or boosts
+// what he drives. The zoom is kept apart on foot, in a vehicle and in the ship (S471, S472); in the ship the zoom strip is its height, not
+// the zoom: stripZooms() says so. createHands(scene, s, game, { canvas, ui, follow }) gives { gun, gunStick, jet, view(i), swap(slot),
 // pick(slot, tool), wire(stick, leftStick), update(dtMs), dispose() }.
 import { attachMainButton, attachLeftWheel } from '../controls/main-button.js';
-import { areaOf, opacityOf, toolOf, equip, equippedOf, zoomStopsOf, flyHighOf } from '../controls/areas.js';
+import { areaOf, opacityOf, toolOf, equip, equippedOf, zoomStopsOf } from '../controls/areas.js';
 import { TUNING } from './tuning.js';
 import { dropHeld } from '../../core/backpack.js';
 import { createToolPanel } from '../controls/tool-panel.js';
@@ -15,6 +15,7 @@ import { createScanHud } from '../controls/scan-hud.js';
 import { createCrosshair } from '../controls/crosshair.js';
 import { looseOf } from '../../core/home.js';
 import { boostOf } from './flight.js';
+import { createJetButton, roofOver } from './jet-button.js';
 import { createHandTools } from './hand-tools.js';
 import { attachKeys, createGunStick, createBrushStick, createUndoStick, createBackpackStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
 import { createJeepGun, GUN, BLASTER_RAMP } from '../jeep-gun.js';
@@ -225,28 +226,14 @@ const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }) => 
 
 const nearestStop = (v, stops) => stops.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(stops[best] - v) ? i : best), 0);
 
-const ZOOM_FACES = Object.freeze(['hammer', 'binoculars', 'focus']); // (what each step is for, on foot)
-const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
-  const stops = () => zoomStopsOf(save);
-  const stopIdx = () => s.zoomMode ?? nearestStop(follow?.inness ?? 0.5, stops());
-  const apply = i => {
-    if (i !== stopIdx() && onFoot()) game.sound?.click?.();
+// How he is seen on foot: 0 up on his jetpack, 1 halfway, 2 close behind his back.
+const makeView = (follow, save, s, { game, onFoot }) => {
+  const now = () => s.zoomMode ?? nearestStop(follow?.inness ?? 0.5, zoomStopsOf(save));
+  return i => {
+    if (i !== now() && onFoot()) game.sound?.click?.();
     s.zoomMode = i;
-    const target = stops()[i];
-    if (!follow || (isShip() && !zoomsInShip())) return;
-    if (i || !onFoot()) follow.setZoom?.(target, { ease: true });
-  };
-  return {
-    shown: () => !!follow,
-    select: apply,
-    face: () => (!onFoot() ? 'zoom' : ZOOM_FACES[s.zoomMode === 0 ? 0 : Math.max(1, stopIdx())]), // (the hammer: he is up in the air)
-    lit: () => isShip() && zoomsInShip(),
-    update() {},
-    tap() {
-      if (isShip()) return true;
-      apply(!onFoot() ? (stopIdx() + 1) % 3 : s.zoomMode === 0 ? 2 : 0); // (on foot: up on his jetpack, or down again)
-      return false;
-    },
+    if (i === 0 && onFoot()) s.loftHigh = TUNING.loft.first;
+    else follow?.setZoom?.(zoomStopsOf(save)[i], { ease: true });
   };
 };
 
@@ -358,11 +345,9 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
   return { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick };
 }
 
-// Up on his jetpack while the zoom button has him there; under a roof there is no room: he shakes his head and stays down (down()).
+// Up on his jetpack while the view is the one up there; under a roof there is no room: he shakes his head and stays down (down()).
 function goUp(s, player, onFoot, follow, down) {
-  const p = player.position, want = s.zoomMode === 0 && onFoot(), [low, top] = TUNING.loft.high, high = low + (top - low) * flyHighOf(s.save);
-  const roof = want ? s.blockers?.ceilingAt?.(p.x, p.z, p.y, 1) ?? Infinity : Infinity;
-  const roofed = roof - (s.blockers?.floorAt?.(p.x, p.z, p.y) ?? 0) < high * 1.3;
+  const want = s.zoomMode === 0 && onFoot(), high = s.loftHigh ??= TUNING.loft.first, roofed = want && roofOver(s, Math.min(high, TUNING.loft.first));
   if (roofed) { down(); player.explorer?.shakeHead?.(); }
   s.walker.rise?.(want && !roofed ? high : 0);
   if (s.walker.lofty) follow?.to?.(TUNING.loft.near); // (as big as on the ground)
@@ -374,7 +359,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
   const crosshair = ui ? createCrosshair(ui) : null;
   const { gun, capGun, tools } = makeGunPair(scene, s, game, player, crosshair);
-  let packFromTool = false, capAimMs = 0, zoomInShip = false, strafeMode = false, strafeHeld = false, lastXhairShow = false;
+  let packFromTool = false, capAimMs = 0, strafeMode = false, strafeHeld = false, lastXhairShow = false;
   const muzzleOff = { r: -11, f: 16, y: AIM_Y };
   const trackMuzzle = () => {
     const m = player.explorer?.muzzle?.();
@@ -390,11 +375,10 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   backpackStick.up = () => { origTap(); packFromTool = !!s.backpack?.open; };
   const area = name => () => areaOf(save, name);
   // The small button: the jetpack on foot; driving or flying, a boost.
-  const jet = { shown: () => onFoot() || !!boostOf(s), lit: () => !!s.walker.jetting,
-    down: () => (onFoot() ? s.walker.jetpack(true) : boostOf(s)?.()), up: () => s.walker.jetpack(false) };
-  const { building, buildMode, build } = makeBuildMode(s, save, { pick, onFoot, zoomOut: () => z.select(0) });
+  const view = makeView(follow, save, s, { game, onFoot }), jet = createJetButton(s, { onFoot, boost: () => boostOf(s), view });
+  const { building, buildMode, build } = makeBuildMode(s, save, { pick, onFoot, zoomOut: () => view(0) });
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
-  const stripZooms = () => group() !== 'ship' || zoomInShip;
+  const stripZooms = () => group() !== 'ship';
   const zooms = () => ((save.controls ??= {}).zooms ??= {});
   let was = null;
   const keepZoom = () => {
@@ -407,10 +391,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   };
   if (follow) {
     game.previewZoom = (v, mode) => { if (mode != null) s.zoomMode = mode; follow.setZoom?.(v); };
-    game.zoomStop = () => s.zoomMode ?? nearestStop(follow.inness ?? 0.5, zoomStopsOf(save));
   }
-  const z = makeZoom(follow, save, s, { game, onFoot, isShip: () => group() === 'ship', zoomsInShip: () => zoomInShip });
-  const zoom = { ...z, tap() { if (z.tap()) zoomInShip = !zoomInShip; } };
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) parts.push({ dispose: attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null }) });
   const { capSelection, scanHud, tryCapsulize } = makeCapState(scene, s, game, save, ui);
@@ -432,7 +413,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       trio: () => building() && !capSelection.length, tapOpen: true, swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
     const leftWheel = attachLeftWheel(canvas, ui, { area: area('left'), alpha: () => opacityOf(save, 'left'), stick: leftStick,
       tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: tempLeftArcs,
-      swap: slot => slotMeta(slot).press(), open: () => {}, zoom, strafe });
+      swap: slot => slotMeta(slot).press(), open: () => {}, strafe });
     parts.push(wheel, leftWheel);
   }
   return {
@@ -448,7 +429,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     undoStick,
     backpackStick,
     jet,
-    zoom,
+    view,
     strafe,
     swap,
     build,
@@ -459,10 +440,10 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     toggleStrafe,
     wire,
     stripZooms,
-    flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
       keepZoom();
-      goUp(s, player, onFoot, follow, () => z.select(2));
+      jet.update(dtMs);
+      goUp(s, player, onFoot, follow, () => view(2));
       buildMode();
       if (game.save.hands && !s.force?.active) emptyHands(s, game, player);
       if (s.backpackTarget != null && toolOf(save) !== 'scanner') s.backpackTarget = null;
@@ -481,7 +462,6 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       blasterStick.update();
       brushStick.update();
       backpackStick.update(dtMs);
-      zoom.update(dtMs);
       gun.update(dtMs);
       capGun.update(dtMs);
       if (gun.firing || gun.overheated) { capAimMs = 0; player.gunColor = null; }

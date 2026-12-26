@@ -1,4 +1,4 @@
-// The pointer: up on his jetpack (after the zoom button took him up) a ring of light lies on the ground ahead of him, in the middle of the
+// The pointer: up on his jetpack (jet-button.js) a ring of light lies on the ground ahead of him, in the middle of the
 // view, with a thin beam to it from his hand. It is where things happen: digging, fences and what the scanner takes. It never leaves
 // the ground there is: at an edge it stops short. createLoftMark(scene, s) gives { node, update() } and s.pointer(), the spot { x, z }
 // or null while he is down.

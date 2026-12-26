@@ -23,33 +23,23 @@ function seeButton(see, name) {
   return node;
 }
 
-// (the first is how high he flies up on his jetpack: right is higher; the others how near the view is on the ground)
-const ZOOM_LABELS = Object.freeze([[0, 'FLYING'], [1, 'MID'], [2, 'CLOSE']]);
-
-function zoomPanel(zooms) {
+// How near the view is behind his back, on the ground: a slider and a reset. zoom: { get(), set(share), reset() }.
+function zoomPanel(zoom) {
   const stop = e => e.stopPropagation?.();
-  let cur = zooms.active?.() ?? 1, dragging = null;
+  let dragging = null;
   const val = el('span', { class: 'area-zoom-val' });
   const fill = el('div', { class: 'area-zoom-fill' }), thumb = el('div', { class: 'area-zoom-thumb' });
   const track = el('div', { class: 'area-zoom-track' }, fill, thumb);
-  const tabs = ZOOM_LABELS.map(([idx, name]) => {
-    const tab = el('div', { class: 'area-zoom-tab', role: 'button' });
-    setText(tab, name);
-    tab.addEventListener('pointerdown', stop);
-    tab.addEventListener('pointerup', e => { stop(e); cur = idx; zooms.select?.(cur); sync(); });
-    return { idx, tab };
-  });
   const sync = () => {
-    const pct = Math.round((zooms.get()[cur] ?? 0.5) * 100);
+    const pct = Math.round(zoom.get() * 100);
     fill.style.width = `${pct}%`;
     thumb.style.left = `${pct}%`;
     setText(val, `${pct}%`);
-    for (const { idx, tab } of tabs) tab.className = `area-zoom-tab${idx === cur ? ' active' : ''}`;
   };
   const slideAt = e => {
     const r = track.getBoundingClientRect?.();
     if (!r?.width) return;
-    zooms.set(cur, Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
+    zoom.set(Math.max(0, Math.min(1, (e.clientX - r.left) / r.width)));
     sync();
   };
   track.addEventListener('pointerdown', e => { stop(e); dragging = e.pointerId; track.setPointerCapture?.(e.pointerId); slideAt(e); });
@@ -61,10 +51,9 @@ function zoomPanel(zooms) {
   setText(title, 'ZOOM VIEW');
   setText(reset, 'RESET');
   reset.addEventListener('pointerdown', stop);
-  reset.addEventListener('pointerup', e => { stop(e); zooms.reset?.(); sync(); });
+  reset.addEventListener('pointerup', e => { stop(e); zoom.reset(); sync(); });
   const box = el('div', { class: 'area-zooms', on: { pointerdown: stop, pointerup: stop } },
     el('div', { class: 'area-zoom-head' }, title, reset),
-    el('div', { class: 'area-zoom-tabs' }, ...tabs.map(t => t.tab)),
     el('div', { class: 'area-zoom-row' }, track, val));
   sync();
   return box;
@@ -72,7 +61,7 @@ function zoomPanel(zooms) {
 
 // ui: the layer for on-screen controls. get(name) and set(name, box or null for its default): the areas. onClose(): it closed.
 // Returns { close() }: true when it was open.
-export function openAreaEditor({ ui, get, set, preview = null, onClose = () => {}, now = () => performance.now(), see = null, zooms = null }) {
+export function openAreaEditor({ ui, get, set, preview = null, onClose = () => {}, now = () => performance.now(), see = null, zoom = null }) {
   const sheet = el('div', { class: 'areas' }), boxes = {}, taps = {};
   let held = null, outside = false, open = true;
   const share = e => {
@@ -131,7 +120,7 @@ export function openAreaEditor({ ui, get, set, preview = null, onClose = () => {
   };
   on.pointercancel = () => { held = null; outside = false; };
   for (const [type, fn] of Object.entries(on)) sheet.addEventListener(type, fn);
-  if (zooms) sheet.append(zoomPanel(zooms));
+  if (zoom) sheet.append(zoomPanel(zoom));
   ui.append(sheet);
   return { close };
 }
