@@ -406,6 +406,7 @@ run({
       steps(place, 200);
       assert.ok((p.y - was) * way > 40, 'a pinch takes him higher or lower');
       assert.ok(Math.abs(cam.radius - TUNING.loft.near) < 2, 'and he stays as big');
+      assert.equal(ring.scaling.x, 1, 'the pointer keeps its size on the ground, so it looks smaller from higher up');
     }
     s.hasFloor = pt => Math.hypot(pt.x - p.x, pt.z - p.z) < 120;
     steps(place, 2);

@@ -32,8 +32,6 @@ export function createLoftMark(scene, s) {
       if (!spot) return;
       node.position.set(spot.x, s.blockers.floorAt(spot.x, spot.z, p.y) + OVER, spot.z);
       const to = node.position, dx = to.x - p.x, dy = to.y - p.y - HAND, dz = to.z - p.z, flat = Math.hypot(dx, dz);
-      const size = Math.max(0.6, (p.y - to.y) / TUNING.loft.high[0]); // (as big on the screen from any height)
-      node.scaling.setAll(size);
       beam.position.set(p.x + dx / 2, p.y + HAND + dy / 2, p.z + dz / 2);
       beam.scaling.y = Math.hypot(flat, dy);
       beam.rotation.set(Math.atan2(flat, dy), Math.atan2(dx, dz), 0);
