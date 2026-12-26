@@ -41,7 +41,7 @@ const cases = {
     const land = s.toWorld({ x: m(-2), y: m(-1.17), z: m(-8) });
     tryAll({ ...land, y: land.y + 1 });
     p.set(land.x, land.y + 1, land.z);
-    s.site.hands.view(0);
+    s.site.hands.zoom.select(0);
     frames(100);
     assert.ok(s.site.walker.lofty && p.y > land.y + 200, 'up on his jetpack');
     const air = { x: land.x, y: p.y, z: land.z };
@@ -49,7 +49,7 @@ const cases = {
     const inside = s.site.blockers.add({ x: land.x, z: land.z, r: 60, h: 1e5 }); // (he can get out of a solid thing, but not into space)
     tryAll(air);
     inside.r = 0;
-    s.site.hands.view(2);
+    s.site.hands.zoom.select(2);
     frames(100);
     tryAll({ x: deck.x, y: blockers.floorAt(deck.x, deck.z, 1e5) + 1, z: deck.z }); // (the highest floor over the deck)
     tryAll(deck);
@@ -66,11 +66,11 @@ const cases = {
     const land = s.toWorld({ x: m(-2), y: m(-1.17), z: m(-8) });
     p.set(land.x, land.y + 1, land.z);
     for (const facing of [0, Math.PI / 2, -Math.PI / 2]) {
-      site.hands.view(2);
+      site.hands.zoom.select(2);
       frames(80);
       p.set(land.x, land.y + 1, land.z);
       aboard.player.rotation.y = facing;
-      site.hands.view(0);
+      site.hands.zoom.select(0);
       frames(300);
       for (const mark of marks) {
         const a = site.pointerAhead(), to = { x: mark.x - a.x, z: mark.z - a.z };
@@ -80,7 +80,7 @@ const cases = {
         assert.ok(off < 60, `facing ${facing}, ${off | 0} off the mark at ${mark.x | 0}, ${mark.z | 0} (he: ${p.x | 0}, ${p.z | 0})`);
       }
     }
-    site.hands.view(2);
+    site.hands.zoom.select(2);
     frames(80);
     assert.ok(s.floors.floorOut(p.x, p.z) && Math.abs(p.y - site.blockers.floorAt(p.x, p.z, p.y)) < 1, 'down on the board');
     scene.dispose();
@@ -90,7 +90,7 @@ const cases = {
     frames(Math.ceil((P.first + P.ms) / 16) + 5);
     const land = s.toWorld({ x: m(-2), y: m(-1.17), z: m(-8) });
     p.set(land.x, land.y + 1, land.z);
-    s.site.hands.view(0);
+    s.site.hands.zoom.select(0);
     frames(100);
     aboard.walker.goTo({ x: deck.x, z: deck.z });
     frames(400);

@@ -127,7 +127,6 @@ const FILES = [
   'src/kit/site/jeep-flock.js',
   'src/kit/site/jeep-park.js',
   'src/kit/site/jeep.js',
-  'src/kit/site/jet-button.js',
   'src/kit/site/jobs.js',
   'src/kit/site/layout.js',
   'src/kit/site/lift.js',

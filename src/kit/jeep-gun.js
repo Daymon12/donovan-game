@@ -26,7 +26,6 @@ export function rampStats(heat, r = BLASTER_RAMP) {
   return { ms: r.fastMs, spread: r.midSpreadDeg + (r.hotSpreadDeg - r.midSpreadDeg) * k, recoil: r.recoil.mid + (r.recoil.hot - r.recoil.mid) * k };
 }
 
-const TALL = 70; // (how high over the ground a round from the air hits what stands there)
 const wrap = a => Math.atan2(Math.sin(a), Math.cos(a));
 const HEAT_RGB = Object.freeze({ cool: [125, 249, 255], warm: [255, 140, 26], hot: [255, 59, 48] });
 const toHex = rgb => '#' + rgb.map(v => Math.round(v).toString(16).padStart(2, '0')).join('');
@@ -143,9 +142,8 @@ function stepFx(fx, dtMs) {
 
 // gun: its numbers (GUN unless given: his blaster fires faster, bigger rounds, S474). muzzle(): where its rounds leave from in the
 // world, if not the turret's own end (undefined), or null while it cannot fire yet (his arm is not up); onFire(): each round.
-// aimAt(): a spot { x, y, z } its rounds fly to, up or down, and burst at (the pointer, from the air), or null: level, the way it faces.
 export function createJeepGun(scene, jeep,
-  { targets = () => [], gun = GUN, muzzle: own = () => undefined, aimAt = () => null, onFire = () => {}, onOverheat = () => {}, rand = Math.random } = {}) {
+  { targets = () => [], gun = GUN, muzzle: own = () => undefined, onFire = () => {}, onOverheat = () => {}, rand = Math.random } = {}) {
   const turret = jeep.turret, rounds = [], fx = [], mats = makeMats(scene, gun.color), GUN = gun, ramp = gun.ramp ?? null;
   let aim = null, held = false, wait = 0, heat = 0, cooldown = 0, ventWait = 0;
   const nearest = () => {
@@ -170,15 +168,11 @@ export function createJeepGun(scene, jeep,
   };
   const fire = (out, spread = 0, recoil = 1) => {
     const at = { ...muzzle(), ...(out && { x: out.x, y: out.y, z: out.z }) };
-    const spot = aimAt(), flat = spot && Math.hypot(spot.x - at.x, spot.z - at.z), far = spot && Math.hypot(flat, spot.y - at.y);
-    if (spot) Object.assign(at, { heading: Math.atan2(spot.x - at.x, spot.z - at.z), pitch: Math.atan2(at.y - spot.y, flat) });
     if (spread) at.heading += (rand() * 2 - 1) * spread * Math.PI / 180;
     const m = shotMats();
     const { mesh, ring } = makeBolt(scene, at, GUN, m);
     spawnFlash(scene, at, GUN, m, fx);
-    const over = Math.cos(at.pitch ?? 0) * GUN.speed;
-    rounds.push({ mesh, ring, mats: m, vx: Math.sin(at.heading) * over, vy: -Math.sin(at.pitch ?? 0) * GUN.speed, vz: Math.cos(at.heading) * over,
-      age: 0, spot, life: spot ? far / GUN.speed * 1000 : GUN.life });
+    rounds.push({ mesh, ring, mats: m, vx: Math.sin(at.heading) * GUN.speed, vy: 0, vz: Math.cos(at.heading) * GUN.speed, age: 0 });
     onFire({ heat, recoil });
   };
   const ventNow = () => {
@@ -209,15 +203,13 @@ export function createJeepGun(scene, jeep,
         r.mesh.position.y += (r.vy ?? 0) * dtMs / 1000;
         r.mesh.position.z += r.vz * dtMs / 1000;
         if (r.ring) r.ring.rotation.z += dtMs * 0.015;
-        const low = !r.spot || r.mesh.position.y - r.spot.y < TALL; // (from the air it goes over what it has not come down to)
-        r.struck = low && targets().find(t => t.hit && Math.hypot(t.x - r.mesh.position.x, t.z - r.mesh.position.z) < (t.r ?? 0));
+        r.struck = targets().find(t => t.hit && Math.hypot(t.x - r.mesh.position.x, t.z - r.mesh.position.z) < (t.r ?? 0));
       }
       for (let i = rounds.length - 1; i >= 0; i--) {
         const r = rounds[i];
         if (r.struck) spawnBurst(scene, r.mesh.position, GUN, r.mats ?? mats, fx, r.struck);
-        else if (r.spot && r.age > r.life) spawnBurst(scene, r.spot, GUN, r.mats ?? mats, fx, r.spot);
-        if (r.struck || r.age > r.life) rounds.splice(i, 1)[0].mesh.dispose();
-        if (r.struck) r.struck.hit();
+        if (r.struck || r.age > GUN.life) rounds.splice(i, 1)[0].mesh.dispose();
+        r.struck?.hit();
       }
       if (ramp && cooldown > 0) return stepCool(dtMs);
       const target = goal();

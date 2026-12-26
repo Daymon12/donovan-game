@@ -19,9 +19,9 @@ export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetH
   climbSpeed: 0.1, climbFast: 1.6, hopMs: 450,
   carrySpeed: 2, carryRampMs: 300, carryHeight: 45, // (carrying with the Force: he hovers along, with no cut-off)
   riseSpeed: 0.3, // (going up to look down from above; he drops down again like a rock)
-  // Off his jetpack button he climbs as one motion: jetHold, the highest until it locks; settle, how softly he comes to the height he is to
-  // be at (his speed for each unit still to go); rouse, how quickly he takes on a new speed (both a ms).
-  jetHold: 262, settle: 0.006, rouse: 0.024 });
+  // He climbs there as one motion: settle, how softly he comes to the height he is to be at (his speed for each unit still to go); rouse,
+  // how quickly he takes on a new speed (both a ms).
+  settle: 0.006, rouse: 0.024 });
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
   let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)
@@ -49,7 +49,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   // The cut-off: at jetHeight above the take-off spot it starts to sputter, and when that is over the flame is out.
   const burn = () => {
     const y = node.position.y;
-    if (jet && !hovers() && !walker.slides?.() && y - from >= tuning.jetHeight) {
+    if (jet && !hovers() && y - from >= tuning.jetHeight) {
       jet = false;
       spent = true;
       sputter = num('sputterMs');
@@ -167,10 +167,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // Up on his jetpack at this height above the ground and staying there (it never runs out), or 0: he drops down on it. A place may
     // give over(x, z): may he go there, up on his jetpack, though there is no floor under it?
     over: null,
-    slides: null, // (slides(): he keeps facing the way he does as he goes, in the air off his jetpack button; his jets then hold him at their top)
     get ground() { return floor(); },
-    // How much higher he would still go before he comes to rest.
-    get lead() { return Math.max(0, riseV / num('settle')); },
     rise(height) {
       if (height === loft || (height && climbing)) return;
       loft = height;
@@ -210,8 +207,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     if (jet) {
       fallV = 0;
       const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity, rise = (loft ? num('riseSpeed') : tuning.jetLift) * dtMs;
-      const high = loft || num('carryHeight');
-      const up = walker.slides?.() ? climb(hovers() ? floor() + high : from + num('jetHold'), rise / dtMs, dtMs)
+      const high = num('carryHeight');
+      const up = loft ? climb(floor() + loft, rise / dtMs, dtMs)
         : hovers() ? Math.max(p.y - rise, Math.min(floor() + high, p.y + rise)) : Math.min(from + tuning.jetHeight, p.y + rise);
       p.y = Math.max(floor(), Math.min(up, overhead - HEIGHT));
     } else {
@@ -237,7 +234,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const speed = tuning.speed * aside * fly, full = speed * dtMs;
     // (up there he slides every way, facing straight ahead: site/loft-way.js)
     if (!push) node.rotation.y = node.heading;
-    else if (!loft && !walker.slides?.() && (!aiming(node) || node.steering)) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
+    else if (!loft && (!aiming(node) || node.steering)) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
     if (d <= Math.max(full, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);
     if (!mid && !jet && d <= num('touch') && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
     if (!d) return pose(0);

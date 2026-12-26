@@ -83,7 +83,7 @@ run({
     const world = withBarn(), { s, place } = world;
     const key = ripeAt(s, 60, -200), to = square(s, 150, -200);
     steps(place, 80);
-    s.hands.view(0);
+    s.hands.zoom.select(0);
     steps(place, 3);
     const patch = s.farmyard.fields.nodes().find(n => n.key === key);
     carry(world, patch, [{ x: 150, z: -200 }]);

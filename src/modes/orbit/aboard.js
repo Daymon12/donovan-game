@@ -127,7 +127,7 @@ export function createAboard({ decks, ladder, squares, base, blockers, toMetres,
   const overBoard = dtMs => {
     const p = player.position, was = above, spot = blockers.bottomless(p.x, p.z) && nearest(p);
     above = p.y;
-    if (!spot) return blockers.bottomless(p.x, p.z) && walker.lofty ? s.hands?.view?.(2) : undefined; // (the board is gone)
+    if (!spot) return blockers.bottomless(p.x, p.z) && walker.lofty ? s.hands?.zoom?.down?.() : undefined; // (the board is gone)
     const dx = spot.x - p.x, dz = spot.z - p.z, top = blockers.floorAt(spot.x, spot.z, 1e5);
     const to = k => { p.x += dx * k; p.z += dz * k; };
     if (walker.lofty) return walker.over(p.x, p.z) ? undefined : to(Math.min(1, A.back / K * dtMs / 1000 / (Math.hypot(dx, dz) || 1)));

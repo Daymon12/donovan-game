@@ -140,27 +140,27 @@ function makeSiteCamera(scene, s, options) {
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
   const top = () => {
     if (!follow || s.aboard) return 0;
-    return s.zoomMode === 0 ? 1 : 0; // (only the jetpack button takes him up, never a pinch)
+    return s.zoomMode === 0 ? 1 : 0; // (only the zoom button takes him up, never a pinch)
   };
   // Where the middle of the view meets ground this high: { x, z }.
   s.viewSpot = ground => {
     const { alpha, beta, target } = follow.camera, d = Math.max(0, target.y - ground) * Math.tan(Math.min(beta, 1.4));
     return { x: target.x - Math.cos(alpha) * d, z: target.z - Math.sin(alpha) * d };
   };
-  const up = () => !!s.aloft?.(); // (up on his jetpack or coming down off it, looking down from behind him)
+  const up = () => !!s.walker.lofty; // (up in build mode, looking down from behind him)
   const tps = () => {
-    if (!follow || s.aboard || top() > 0) return 0;
-    if (s.zoomMode === 2) return 1;
-    if (s.zoomMode === 1) return 0;
+    if (!follow || s.aboard) return 0;
+    const mode = s.zoomMode === 0 ? s.zoomBefore : s.zoomMode; // (up in the air this view waits as it was, under the glide)
+    if (mode === 2) return 1;
+    if (mode === 1) return 0;
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
-  s.building = () => top() >= 0.5; // (locked up in the air is build mode)
+  s.building = () => top() >= 0.5; // (up in the air is build mode)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
     if (s.shipRings.open) return TUNING.shipRings.cameraBeta;
-    const tp = top();
-    return tp > 0 ? tuning.beta - TUNING.build.raise * tp : tuning.beta + 0.25 * tps(); // (building: the explore view, from a bit higher)
+    return tuning.beta + 0.25 * tps();
   };
   const yaw = () => {
     const px = s.player.position.x, pz = s.player.position.z, dx = px - lx, dz = pz - lz;
@@ -193,7 +193,7 @@ function makeSiteCamera(scene, s, options) {
 
 function pinched(s, follow, { strip, scale }) {
   if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
-  if (s.aloft?.()) return; // (up on his jetpack a pinch does nothing: the jetpack button is how high he flies)
+  if (s.walker.lofty) return; // (up on his jetpack a pinch does nothing)
   s.zoomMode = null;
   follow.zoom(scale);
 }
@@ -259,7 +259,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const first = options.firstGesture ?? (() => false), touched = g => first(g) || s.loftWay.gesture(g) || actions.handle(g);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
-  // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, S472)
+  // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
   actions.pinch(g => pinched(s, follow, g));
   s.sound = game.sound;
   return { s, follow };
