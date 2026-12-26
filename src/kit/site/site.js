@@ -183,12 +183,15 @@ function makeSiteCamera(scene, s, options) {
     return { x: Math.sin(ry) * 45 * t - Math.sin(a) * side, z: Math.cos(ry) * 45 * t + Math.cos(a) * side };
   };
   // Up on his jetpack: straight behind him, always, dipped down, and he is low in the view.
-  const fromAbove = () => {
-    const { way } = s.loftWay, { x, y, z } = s.player.position, { low, near, beta } = LOFT, d = low * Math.cos(beta);
+  // Only flying off his jetpack button the view goes a part of the way there (LOFT.tilt), looking the way it did.
+  const fromAbove = seen => {
+    const way = up() ? s.loftWay.way : -Math.PI / 2 - seen;
+    const { x, y, z } = s.player.position, { low, near, beta } = LOFT, d = low * Math.cos(beta);
     return { alpha: -Math.PI / 2 - way, beta, radius: near, x: x + Math.sin(way) * d, y: y + low * Math.sin(beta), z: z + Math.cos(way) * d };
   };
   return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead,
-    frame: () => (up() ? null : heldPoint(s)), other: { on: up, goal: fromAbove, rate: LOFT.glide, follow: LOFT.follow } }));
+    frame: () => (up() ? null : heldPoint(s)),
+    other: { on: () => (up() ? 1 : s.jetting ? LOFT.tilt : 0), goal: fromAbove, rate: LOFT.glide, follow: LOFT.follow } }));
 }
 
 function pinched(s, follow, { strip, scale }) {

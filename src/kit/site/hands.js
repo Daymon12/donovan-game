@@ -377,6 +377,18 @@ function goUp(s, player, onFoot, down) {
   s.walker.rise?.(want && !roofed ? high : 0);
 }
 
+// Every frame, with the jetpack button held or not. s.jetting: he flies off it, or is coming down from it (not under a roof, nor carrying
+// with the Force). Held up in build mode it takes him higher (s.loftMore), and he stays where it is let go, till he comes down.
+function jetHeld(s, held, onFoot, dtMs) {
+  const { x, y, z } = s.player.position, ground = s.walker.ground, { high: [low, top], lift } = TUNING.loft;
+  const open = (s.blockers?.ceilingAt?.(x, z, y, 1) ?? Infinity) - ground > low * 1.3;
+  if (!onFoot || s.force?.active) s.jetting = false;
+  else if (held && s.walker.jetting && open) s.jetting = true;
+  else if (!s.walker.jetting && y - ground < 1) s.jetting = false;
+  const room = (top - low) * (1 - flyHighOf(s.save));
+  s.loftMore = !s.walker.lofty ? 0 : Math.min(room, (s.loftMore ?? 0) + (held ? lift * dtMs : 0));
+}
+
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
   const save = game.save, player = s.player, history = (s.history ??= createHistory());
   // (not sat in a chair, nor gone inside another ship: the big ship's, S592)
@@ -402,11 +414,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const jet = { shown: () => onFoot() || !!boostOf(s), lit: () => !!s.walker.jetting,
     down: () => { jet.held = true; if (onFoot()) s.walker.jetpack(true); else boostOf(s)?.(); }, up: () => { jet.held = false; s.walker.jetpack(false); },
     held: false,
-    // Held up in build mode it takes him higher, and he stays where it is let go, till he comes down.
-    update(dtMs) {
-      const { high: [low, top], lift } = TUNING.loft, room = (top - low) * (1 - flyHighOf(s.save));
-      s.loftMore = !s.walker.lofty ? 0 : Math.min(room, (s.loftMore ?? 0) + (jet.held ? lift * dtMs : 0));
-    } };
+    update: dtMs => jetHeld(s, jet.held, onFoot(), dtMs) };
   const { building, buildMode, build } = makeBuildMode(s, save, { pick, onFoot, zoomOut: () => z.select(0) });
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
   const stripZooms = () => group() !== 'ship' || zoomInShip;

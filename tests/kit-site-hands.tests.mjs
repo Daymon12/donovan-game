@@ -482,18 +482,19 @@ run({
     assert.ok(Math.abs(cam.beta - from[0]) < 0.01 && Math.abs(cam.radius - from[1]) < 2 && p.y - floor < 1, 'and back where it was');
     assert.ok(jolt(0) < Math.abs(from[0] - L.beta) * 0.007 && jolt(1) < Math.abs(from[1] - L.near) * 0.007, 'no jolt from one frame to the next');
   },
-  'the jetpack button only flies him: the view and build mode stay as they are; held up in build mode it takes him higher': () => {
+  'the jetpack button flies him, the view tipping a little and back, and never goes into build mode; held up in build mode it takes him higher': () => {
     const { s, place, follow } = enter(), cam = (follow ?? place.camera).camera, p = s.player.position, floor = p.y, { jet, zoom } = s.hands, L = TUNING.loft;
+    zoom.select(2);
     steps(place, 300);
     const beta = cam.beta;
     jet.down();
     steps(place, 60);
-    assert.ok(p.y - floor > 60 && !s.building() && !s.loftMark.node.isEnabled() && Math.abs(cam.beta - beta) < 0.01, 'he flies, seen as before');
+    assert.ok(p.y - floor > 60 && !s.building() && !s.loftMark.node.isEnabled() && cam.beta < beta - 0.1, 'he flies, seen a little from above');
     steps(place, 200);
-    assert.ok(!s.building(), 'however long it is held');
+    assert.ok(!s.building() && cam.beta > L.beta + 0.25, `however long it is held, only a little (${cam.beta})`);
     jet.up();
     steps(place, 200);
-    assert.ok(p.y - floor < 1, 'let go he lands');
+    assert.ok(p.y - floor < 1 && Math.abs(cam.beta - beta) < 0.01, 'let go he lands, and the view is as it was');
     zoom.tap();
     steps(place, 200);
     const up = p.y - floor;
