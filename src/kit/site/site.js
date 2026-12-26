@@ -64,6 +64,7 @@ import { createStanding } from './stand.js';
 import { createSiteScanner, lookAt } from './scanner.js';
 import { createBoardTray } from './board-tray.js';
 import { createCapsules } from './capsules.js';
+import { createLoftWay } from './loft-way.js';
 import { createLoftMark } from './loft-mark.js';
 import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
@@ -124,6 +125,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
   s.fences = createFences(scene, s, game); // (S229, S248)
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.loftMark = createLoftMark(scene, s);
+  s.loftWay = createLoftWay(s);
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
   s.seedSpots = createSeedSpots(scene, s); // (the barn's, S312)
   s.shipRings = createShipRings(scene, s, game); // (S293)
@@ -163,13 +165,12 @@ function makeSiteCamera(scene, s, options) {
     const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry), t = tps();
     if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
     shoulder += (wantShoulder - shoulder) * 0.08;
+    if (up()) return { alpha: -Math.PI / 2 - s.loftWay.way, rate: 0.01, cap: 0.006 }; // (straight behind him, always)
     if (s.force?.active) return { alpha: follow.camera.alpha, rate: 0, cap: 0 }; // (steady camera yaw while moving a Force-held item)
-    if (t <= 0.1 && !up()) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
+    if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
     if (s.player.gunAiming) return { alpha: behind, rate: 0.0022, cap: 0.0022 };
     const da = Math.abs(Math.atan2(Math.sin(behind - cur), Math.cos(behind - cur)));
-    // (up in the air the view stays calm: it turns slowly, only while he flies, and never round when he comes back toward it)
-    if (up()) return { alpha: behind, rate: 0.001, cap: Math.hypot(dx, dz) > 0.5 && da < 2 ? TUNING.loft.swing : 0 };
     if (da < 0.12) return { alpha: cur, rate: 0.001, cap: 0.0011 };
     return { alpha: behind, rate: 0.001 + 0.0004 * t, cap: 0.0011 + 0.0003 * t };
   };
@@ -247,8 +248,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
       return { x: Math.sin(way), z: Math.cos(way) };
     } });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
-  const first = options.firstGesture ?? (() => false);
-  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, g => first(g) || actions.handle(g), { area: () => areaOf(game.save, 'zoom') }));
+  const first = options.firstGesture ?? (() => false), touched = g => first(g) || s.loftWay.gesture(g) || actions.handle(g);
+  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
   actions.pinch(g => pinched(s, follow, g));
@@ -264,7 +265,8 @@ export function updateSite(s, follow, dtMs) {
   if (!s.aboard && !s.exiting && !s.seated) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);
   s.hands?.update(dtMs);
-  s.loftMark?.update();
+  s.loftWay.update(dtMs);
+  s.loftMark.update();
   s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);

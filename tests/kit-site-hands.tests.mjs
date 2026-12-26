@@ -412,6 +412,31 @@ run({
     assert.equal(s.hands.zoom.face(), 'focus');
     assert.equal(toolOf(save), 'blaster', 'with what he held before');
   },
+  'up there he faces straight ahead and slides every way; a finger drawn sideways turns him and the view (src/kit/site/loft-way.js)': () => {
+    const { s, place, follow } = enter(), cam = (follow ?? place.camera).camera, p = s.player.position;
+    s.player.rotation.y = 0;
+    s.hands.zoom.select(0);
+    steps(place, 300);
+    const facing = () => Math.abs(Math.atan2(Math.sin(s.player.rotation.y - s.loftWay.way), Math.cos(s.player.rotation.y - s.loftWay.way)));
+    const view = cam.alpha;
+    for (const [x, z] of [[100, 0], [-100, 0], [0, -100], [0, 100]]) {
+      const from = { x: p.x, z: p.z };
+      s.walker.goTo({ x: from.x + x, z: from.z + z });
+      steps(place, 40);
+      assert.ok((p.x - from.x) * x + (p.z - from.z) * z > 0, 'he goes that way');
+      assert.ok(facing() < 1e-6 && Math.abs(cam.alpha - view) < 0.01, 'still facing ahead, the view steady');
+      steps(place, 60);
+    }
+    assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), true);
+    s.loftWay.gesture({ type: 'drag', x: 200 });
+    s.loftWay.gesture({ type: 'dragEnd', x: 200 });
+    assert.ok(Math.abs(s.loftWay.way - 100 * TUNING.loft.drag) < 1e-9, 'turned to the right');
+    steps(place, 200);
+    assert.ok(facing() < 0.01 && Math.abs(cam.alpha + Math.PI / 2 + s.loftWay.way) < 0.02, 'he and the view with it');
+    s.hands.zoom.tap();
+    steps(place, 100);
+    assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), false, 'on the ground a drag is not a turn');
+  },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;
     s.blockers.ceilingAt = () => floor + 120;
