@@ -45,6 +45,7 @@ const FILES = [
   'src/kit/aim-pose.js',
   'src/kit/ball-pose.js',
   'src/kit/blink.js',
+  'src/kit/camera-glide.js',
   'src/kit/camera.js',
   'src/kit/capsule-model.js',
   'src/kit/collide.js',

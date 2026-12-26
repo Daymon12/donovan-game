@@ -155,12 +155,10 @@ function makeSiteCamera(scene, s, options) {
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
   s.building = () => top() >= 0.5; // (locked up in the air is build mode)
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : up() ? s.player.position.y + LOFT.low * Math.sin(follow.camera.beta)
-    : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
     if (s.shipRings.open) return TUNING.shipRings.cameraBeta;
-    if (up()) return LOFT.beta;
     const tp = top();
     return tp > 0 ? tuning.beta - TUNING.build.raise * tp : tuning.beta + 0.25 * tps(); // (building: the explore view, from a bit higher)
   };
@@ -170,7 +168,6 @@ function makeSiteCamera(scene, s, options) {
     const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry), t = tps();
     if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
     shoulder += (wantShoulder - shoulder) * 0.08;
-    if (up()) return { alpha: -Math.PI / 2 - s.loftWay.way, rate: 0.01, cap: 0.006 }; // (straight behind him, always)
     if (s.force?.active) return { alpha: follow.camera.alpha, rate: 0, cap: 0 }; // (steady camera yaw while moving a Force-held item)
     if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
@@ -181,16 +178,17 @@ function makeSiteCamera(scene, s, options) {
   };
   const ahead = () => {
     const t = tps(), ry = s.player.rotation.y;
-    if (up()) {
-      const { alpha, beta } = follow.camera, d = LOFT.low * Math.cos(beta);
-      return { x: -Math.cos(alpha) * d, z: -Math.sin(alpha) * d };
-    }
     if (!t || s.force?.active) return { x: 0, z: 0 };
     const a = follow.camera.alpha, side = shoulder * 32 * t;
     return { x: Math.sin(ry) * 45 * t - Math.sin(a) * side, z: Math.cos(ry) * 45 * t + Math.cos(a) * side };
   };
+  // Up on his jetpack: straight behind him, always, dipped down, and he is low in the view.
+  const fromAbove = () => {
+    const { way } = s.loftWay, { x, y, z } = s.player.position, { low, near, beta } = LOFT, d = low * Math.cos(beta);
+    return { alpha: -Math.PI / 2 - way, beta, radius: near, x: x + Math.sin(way) * d, y: y + low * Math.sin(beta), z: z + Math.cos(way) * d };
+  };
   return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead,
-    frame: () => (up() ? null : heldPoint(s)), follows: () => (up() ? LOFT.follow : tuning.follow) }));
+    frame: () => (up() ? null : heldPoint(s)), other: { on: up, goal: fromAbove, rate: LOFT.glide, follow: LOFT.follow } }));
 }
 
 function pinched(s, follow, { strip, scale }) {

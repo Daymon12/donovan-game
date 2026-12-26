@@ -2,17 +2,20 @@
 // player), with the distance and angle each place picks from its tuning. update(dtMs) moves it a little each frame.
 // zoom(scale) takes a pinch (S113): fingers apart zooms in and together zooms out, between closest (near enough to see the
 // player's face, S258) and farthest, easing there; the view starts at distance. The same in every place.
+import { createGlide } from './camera-glide.js';
 
 export const TUNING = Object.freeze({ distance: 900, closest: 250, farthest: 1500, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006, ease: 0.012 });
 const TILT_MS = 320;
 // height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given. The view
 // moves only when a pinch zooms it (the zoom by itself is gone, owner 2026-12-13).
 // follows(): how closely it keeps up with him (its share of the way each ms).
+// other: another view it glides over to and back as one motion (camera-glide.js), or null.
 // frame(): a point to keep in view with him, or null (what the Force holds, S475): zoomed in, the view pulls back far enough to show
 // it, and comes back in when it is gone; the zoom kept is not changed.
 export const FRAME = 2.3;
 export function makeFollowCamera(scene, target,
-  { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, yaw = null, ahead = null, frame = () => null, follows = () => tuning.follow } = {}) {
+  { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, yaw = null, ahead = null, frame = () => null,
+    follows = () => tuning.follow, other = null } = {}) {
   const look = new BABYLON.Vector3(target.position.x, 0, target.position.z);
   const camera = new BABYLON.ArcRotateCamera('camera', tuning.alpha, tuning.beta, tuning.distance, look, scene);
   camera.minZ = 1;
@@ -22,7 +25,7 @@ export function makeFollowCamera(scene, target,
   let want = tuning.distance;
   let tiltFrom = camera.beta, tiltTo = camera.beta, tiltElapsed = TILT_MS;
   let kept = null, store = null; // (the zoom kept for each way he goes, S471: which one now, and where they are kept)
-  const near = () => tuning.closest ?? tuning.distance;
+  const near = () => tuning.closest ?? tuning.distance, glide = other && createGlide(camera, other);
   return {
     camera,
     // Fingers apart (scale above 1) zoom in; together, out.
@@ -39,8 +42,6 @@ export function makeFollowCamera(scene, target,
       const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
       camera.radius = Math.min(farthest, Math.max(want, reach));
     },
-    // Glides to this far off, nearer than a pinch may go too. The zoom kept is not changed.
-    to(distance) { want = distance; },
     // The zoom kept for each way he goes (S471): group names the one now (on foot, a vehicle, the ship), into is where they are
     // kept ({ foot, vehicle, ship }, in the save), start the distance a group starts at before it was ever zoomed.
     use(group, into, start = want) {
@@ -67,6 +68,7 @@ export function makeFollowCamera(scene, target,
       return farthest > near ? (farthest - camera.radius) / (farthest - near) : 1;
     },
     update(dtMs) {
+      glide?.before();
       const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
       const goal = Math.min(farthest, Math.max(want, reach)); // (zoom extents: him and what he holds, S475)
       camera.radius += (goal - camera.radius) * Math.min(1, Math.min(ease, 0.0055) * dtMs);
@@ -91,6 +93,7 @@ export function makeFollowCamera(scene, target,
       camera.target.x += (target.position.x + off.x - camera.target.x) * k;
       camera.target.z += (target.position.z + off.z - camera.target.z) * k;
       camera.target.y += (height() - camera.target.y) * k;
+      glide?.after(dtMs);
     },
   };
 }

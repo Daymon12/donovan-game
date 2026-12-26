@@ -477,19 +477,18 @@ run({
     press(2000, 32);
     assert.ok(!s.walker.lofty && !s.building(), 'under a roof he never flips');
   },
-  'a second up the view tips down and he shoots at its middle until he lands; the pointer is out only when locked (src/kit/site/loft-mark.js)': () => {
+  'lifting off, the view glides over him and he shoots at its middle until he lands; the pointer is out only when locked (src/kit/site/loft-mark.js)': () => {
     const { s, place } = enter(), p = s.player.position, floor = p.y, { jet, gun, blasterStick } = s.hands, L = TUNING.loft, ring = s.loftMark.node;
     s.zoomMode = 2;
     steps(place, 2);
     s.hands.pick('main', 'blaster');
     assert.ok(!s.aloft() && !s.aimPoint() && !ring.isEnabled(), 'on the ground there is no pointer');
     jet.down();
-    steps(place, Math.round((L.aimMs - 100) / 16));
-    assert.ok(p.y > floor + 60 && !s.aloft() && !s.aimPoint(), 'first he just flies');
-    steps(place, 10);
-    assert.ok(s.aloft() && s.aimPoint() && !ring.isEnabled() && !s.building(), 'then he aims down: no pointer, and not build mode yet');
+    steps(place, 3);
+    assert.ok(s.aloft() && s.aimPoint() && !ring.isEnabled() && !s.building(), 'at once: no pointer, and not build mode yet');
+    steps(place, 40);
     blasterStick.down(1000, 900);
-    steps(place, Math.round((L.flipMs - L.aimMs + 100) / 16));
+    steps(place, Math.round((L.flipMs + 100) / 16));
     assert.ok(gun.rounds.length && !s.walker.lofty && !s.building(), 'he shoots, and it does not lock');
     const round = gun.rounds.at(-1), at = round.mesh.position, to = round.spot, drop = at.y;
     assert.ok(Math.hypot(to.x - s.aimPoint().x, to.z - s.aimPoint().z) < 60 && round.vy < 0, 'down at the pointer');
@@ -512,6 +511,27 @@ run({
     jet.down(); steps(place, 2); jet.up();
     steps(place, 4);
     assert.ok(!s.building() && !ring.isEnabled() && s.aimPoint() && s.hands.icon('main') === 'blaster', 'a tap: out of build mode, he can shoot as he falls');
+  },
+  'the view goes up with him and comes back as one smooth motion, at every height and through the lock (src/kit/camera-glide.js)': () => {
+    const { s, place, follow } = enter(), cam = (follow ?? place.camera).camera, { jet } = s.hands, eyes = [], L = TUNING.loft;
+    const film = n => { for (let i = 0; i < n; i++) { steps(place, 1); eyes.push([cam.beta, cam.radius]); } };
+    s.zoomMode = 2;
+    steps(place, 300);
+    const from = [cam.beta, cam.radius];
+    jet.down();
+    film(8);
+    assert.ok(cam.beta < from[0], 'it starts as he lifts off');
+    film(Math.round(L.flipMs / 16) + 20);
+    assert.ok(s.walker.lofty && Math.abs(cam.beta - L.beta) < 0.01, 'over him, and locked');
+    jet.up();
+    film(20);
+    jet.down(); film(2); jet.up();
+    film(250);
+    assert.ok(Math.abs(cam.beta - from[0]) < 0.01 && Math.abs(cam.radius - from[1]) < 2, 'back where it was');
+    for (const [k, trip] of [[0, from[0] - L.beta], [1, from[1] - L.near]]) {
+      const pace = eyes.slice(1).map((e, i) => e[k] - eyes[i][k]), jolt = Math.max(...pace.slice(1).map((v, i) => Math.abs(v - pace[i])));
+      assert.ok(jolt < Math.abs(trip) * 0.007, `no jolt from one frame to the next (${k}: ${jolt})`);
+    }
   },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;

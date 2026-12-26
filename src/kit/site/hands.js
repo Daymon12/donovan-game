@@ -226,12 +226,16 @@ const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }, spo
 
 const nearestStop = (v, stops) => stops.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(stops[best] - v) ? i : best), 0);
 
-// How he is seen on foot: 0 up on his jetpack, 1 halfway, 2 close behind his back.
+// How he is seen on foot: 0 up on his jetpack, 1 halfway, 2 close behind his back. Brought down off his jetpack, as he was before.
 const makeView = (follow, save, s, { game, onFoot }) => {
+  let before = null;
   const now = () => s.zoomMode ?? nearestStop(follow?.inness ?? 0.5, zoomStopsOf(save));
   return i => {
     if (i !== now() && onFoot()) game.sound?.click?.();
-    s.zoomMode = i;
+    const down = i !== 0 && s.zoomMode === 0;
+    if (i === 0 && s.zoomMode !== 0) before = s.zoomMode;
+    s.zoomMode = down ? before : i;
+    if (down) return;
     if (i === 0 && onFoot()) s.loftHigh = TUNING.loft.first;
     else follow?.setZoom?.(zoomStopsOf(save)[i], { ease: true });
   };
@@ -347,18 +351,10 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
 }
 
 // Up on his jetpack while the view is the one up there; under a roof there is no room: he shakes his head and stays down.
-function goUp(s, player, onFoot, follow, view) {
+function goUp(s, player, onFoot, view) {
   const want = s.zoomMode === 0 && onFoot(), high = s.loftHigh ??= TUNING.loft.first, roofed = want && roofOver(s, Math.min(high, TUNING.loft.first));
   if (roofed) { view(2); player.explorer?.shakeHead?.(); }
   s.walker.rise?.(want && !roofed ? high : 0);
-  if (s.aloft()) { // (as big as on the ground; landed, the view is as far off as it was)
-    s.viewBefore ??= follow?.distance;
-    follow?.to?.(TUNING.loft.near);
-  } else if (s.viewBefore != null) {
-    if (onFoot() && s.zoomMode == null) follow.to?.(s.viewBefore);
-    else if (onFoot()) view(s.zoomMode);
-    s.viewBefore = null;
-  }
 }
 
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
@@ -452,7 +448,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     update(dtMs) {
       keepZoom();
       jet.update(dtMs);
-      goUp(s, player, onFoot, follow, view);
+      goUp(s, player, onFoot, view);
       buildMode();
       if (game.save.hands && !s.force?.active) emptyHands(s, game, player);
       if (s.backpackTarget != null && toolOf(save) !== 'scanner') s.backpackTarget = null;
