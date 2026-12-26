@@ -1,6 +1,6 @@
 // The way he faces up on his jetpack: always straight ahead in the view, so the thumbstick slides him forward, back, left and right
 // without turning him. A finger drawn sideways over the ground turns him and the view with him, also while the Force holds a thing; only
-// then does he turn to it.
+// then does he turn to it. A finger held still does nothing: things are selected by a tap, and lifted by the move button (loft-aim.js).
 // createLoftWay(s) gives { way (radians, as his rotation), gesture(g) (true when it was a turn), update(dtMs) }.
 import { turnToward } from '../gait.js';
 import { TUNING } from './tuning.js';
@@ -20,7 +20,7 @@ export function createLoftWay(s) {
         way += (x - from) * TUNING.loft.drag;
         from = x;
       }
-      return type !== 'hold' || holding; // (held still on a thing, the Force may lift it)
+      return true;
     },
     update(dtMs) {
       if (up() && !was) way = player.rotation.y;

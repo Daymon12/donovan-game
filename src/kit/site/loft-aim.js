@@ -1,9 +1,11 @@
 // Up in build mode (the zoom button) his crosshair picks by itself: it goes onto a thing he can move when it comes close to it, the way he flies
-// counting for more, and a click of the main button lifts that thing. What he holds floats over the crosshair as he flies, and another click sets
-// it down there, or nothing happens where it cannot go (landing.js). The button held draws a lasso that picks several (squad.js).
+// counting for more, and a click of the main button selects that thing or lets it go (squad.js).
+// What he holds floats over the crosshair as he flies, and another click sets
+// it down there, or nothing happens where it cannot go (landing.js). The button held draws a lasso that selects several.
 // createLoftAim(s) gives { selected (the thing it is on, or null), face (the main button's icon),
 // spot (where what he holds would go, or null), landing (landing.js,
-// there), landings (that, for each of a group), sizeOf(node), stick (the main button), tap(gesture, thing), setDown(), update(dtMs) }.
+// there), landings (that, for each of a group), sizeOf(node), stick (the main button), tap(gesture, thing), setDown(), move() (the move button: lifts
+// all that is selected, or sets it down), turn() (the rotate button), update(dtMs) }.
 // pickNearest is the choice itself.
 import { membersOf } from '../../core/groups.js';
 import { trailerOf } from '../../core/trailer.js';
@@ -102,13 +104,29 @@ export function createLoftAim(s) {
     drop();
     return true;
   };
-  // A click: what the crosshair was on at the press is lifted, with all its group, or with things picked, is picked too or let go.
+  // A click: what the crosshair was on at the press is selected too, or let go; on nothing, all is let go.
   const click = () => {
     const thing = aimed && there(aimed) ? aimed : selected;
-    if (thing && s.squad.size) return s.squad.toggle(thing);
-    if (thing && (s.squad.lift(thing) || s.scannerStick.take(thing))) return holding();
-    player.explorer?.shakeHead?.();
-    return false;
+    if (thing) s.squad.toggle(thing);
+    else s.squad.clear();
+  };
+  // Turned a quarter: in the air round what he holds; on the ground all of it round its middle, set down at once or, where it has no room
+  // turned, left as it was.
+  const turn = () => {
+    landed = null;
+    if (holding()) return s.squad.spin();
+    if (!s.squad.together) return;
+    const mid = s.squad.middle();
+    if (!s.squad.take(s.pointer())) return;
+    carry(s.pointer());
+    const { x, z } = spot;
+    s.squad.spin();
+    spot = { x: mid.x + z - mid.z, z: mid.z - x + mid.x };
+    s.force.update(0); // (it goes there now)
+    if (setDown()) return;
+    s.force.cancel();
+    s.squad.update();
+    drop();
   };
   let pressed = false, aimed = null, spent = false; // (aimed: what it was on at the press; spent: the press set something down)
   return {
@@ -117,12 +135,19 @@ export function createLoftAim(s) {
     get spot() { return spot; },
     get landing() { return land; },
     get landings() { return lands; },
-    sizeOf, setDown,
-    // A tap on the screen while he holds a thing: on it, it is set down; anywhere else nothing happens. With things picked, a tap on
-    // one adds it or takes it out. True when the tap was his.
+    sizeOf, setDown, turn,
+    move() { return holding() ? setDown() : s.squad.take(s.pointer()); },
+    // A tap on the screen is a click there: it selects a thing or lets it go, and on nothing lets all go. While he holds a thing, on it,
+    // it is set down; anywhere else nothing happens. True when the tap was his.
     tap({ type }, thing) {
-      if (!up() || !(holding() || s.squad.size) || (type !== 'tap' && type !== 'doubleTap')) return false;
-      if (!holding()) return (thing?.kind && pickable(thing) && s.squad.toggle(thing)), true;
+      if (!up() || !scanning() || (type !== 'tap' && type !== 'doubleTap')) return false;
+      if (!holding()) {
+        const his = thing && things.includes(thing);
+        if (his) s.squad.toggle(thing);
+        else if (!thing && s.squad.size) s.squad.clear();
+        else return false;
+        return true;
+      }
       if (thing && thing === player.forceTarget) setDown();
       return true;
     },
@@ -141,7 +166,7 @@ export function createLoftAim(s) {
         pressed = false;
         if (was && up() && !s.squad.end() && !holding()) click();
       },
-      tap() { if (holding() && !s.squad.holding) s.force.rotate(1); },
+      tap: turn,
       get active() { return pressed; },
     },
     update(dtMs) {
@@ -156,6 +181,7 @@ export function createLoftAim(s) {
         carry(from);
         return void landing();
       }
+      if (spot) looked = Infinity; // (just let go: the loose things were drawn again)
       drop();
       if (!scanning()) { selected = null; return void s.squad.clear(); }
       if (pressed && !spent) s.squad.draw(dtMs);

@@ -1,6 +1,6 @@
-// Tests picking several things and keeping them as a group, up in build mode (src/kit/site/squad.js, src/kit/site/squad-mark.js,
-// src/core/squads.js): the main button held draws a lasso with the crosshair, a click then adds or takes out one more, the count
-// button keeps them as a group, and a click on one of a group lifts them all, which are set down together or not at all.
+// Tests selecting things up in build mode, and what the buttons then do with them all (src/kit/site/squad.js, src/kit/site/squad-mark.js,
+// src/core/squads.js): a click selects one or lets it go, a lasso selects all it goes round, a click on nothing lets all go; move lifts
+// them all and sets them down together or not at all, rotate turns them round their middle, and the count keeps them as a group.
 import { run, assert, enter } from './helpers/site-world.mjs';
 import { inLasso } from '../src/kit/site/squad.js';
 import { keepTogether, squadOf, partOf } from '../src/core/squads.js';
@@ -35,7 +35,7 @@ function up(things = [], kinds = ['loose-item']) {
     for (let i = 0; i < 20; i++) { p.x += dx; p.z += dz; steps(place, 1); }
     steps(place, 30);
   };
-  return { ...w, blocked, p, floor, mid, go, at, icon: () => s.hands.icon('two'),
+  return { ...w, blocked, p, floor, mid, go, at, icon: slot => s.hands.icon(slot), press: slot => { s.hands.press(slot); steps(place, 2); },
     click() { button().down(0, 0); steps(place, 2); button().up(); steps(place, 2); },
     // (round from where the pointer is to the corner x, z, and let go)
     lasso(x, z) {
@@ -58,26 +58,40 @@ run({
     assert.ok(!inLasso(loop, { x: -8, z: 50 }, 10), 'the side not drawn yet only closes it');
     assert.ok(!inLasso([], { x: 0, z: 0 }, 10));
   },
-  'held, the button draws a lasso and all in it stay picked; a click adds one more or takes one out; nothing is lifted': () => {
-    const w = up(THREE), { s, go, icon } = w;
-    assert.equal(icon(), '', 'no button with nothing picked');
+  'a click selects one more or lets it go, the lasso selects all it goes round, and a click on nothing lets all go; nothing is lifted': () => {
+    const w = up(THREE), { s, go, icon } = w, right = () => ['one', 'two'].map(icon);
+    assert.deepEqual(right(), ['', ''], 'no buttons with nothing selected');
     go(-40, 20);
     w.lasso(80, 90);
-    assert.ok(!s.force.active, 'letting go lifts nothing');
     assert.equal(s.squad.size, 2);
-    assert.equal(icon(), 'group:2');
+    assert.deepEqual(right(), ['rotate-right', 'move']);
+    assert.equal(icon('three'), 'group:2');
     go(150, 60);
     w.click();
-    assert.equal(icon(), 'group:3', 'one more');
-    assert.ok(!s.force.active);
+    assert.equal(s.squad.size, 3, 'one more');
+    assert.equal(s.squad.marked().length, 3, 'each is marked');
     w.click();
-    assert.equal(icon(), 'group:2', 'and out again');
-    assert.equal(s.squad.marked().length, 2, 'each picked thing is marked');
-    s.hands.press('undo');
-    assert.equal(s.squad.size, 0, 'undo lets them all go');
-    assert.equal(icon(), '');
+    assert.equal(s.squad.size, 2, 'and let go again');
+    go(-150, -90);
+    w.click();
+    assert.equal(s.squad.size, 0, 'on nothing: all let go');
+    assert.deepEqual(right(), ['', '']);
+    assert.equal(icon('three'), 'fence');
+    go(0, 60);
+    w.click();
+    assert.ok(s.squad.size === 1 && !s.force.active && s.squad.marked().length === 1, 'selected, not lifted');
+    assert.equal(icon('two'), 'move');
   },
-  'a quick click is still a click, and while the button is held the count shows what the lasso has': () => {
+  'a tap on the screen is a click there': () => {
+    const { s, place } = up(THREE), [a, b] = s.cargo.nodes().filter(n => n.kind === 'loose-item'), tap = thing => s.aim.tap({ type: 'tap' }, thing);
+    assert.ok(tap(a) && tap(b) && s.squad.size === 2 && !s.force.active);
+    assert.ok(tap(a) && s.squad.size === 1);
+    assert.ok(!tap({ kind: 'pod' }) && s.squad.size === 1, 'what cannot be moved does what it did');
+    assert.ok(tap(null) && s.squad.size === 0);
+    assert.ok(!tap(null), 'nothing to let go');
+    steps(place, 2);
+  },
+  'while the button is held the lasso shows, from the thing the crosshair was on, and what it has is marked and counted': () => {
     const w = up(THREE), { s, go, place, at } = w;
     go(-20, 40);
     const b = s.hands.mainStick();
@@ -87,12 +101,10 @@ run({
     const { line } = s.squad;
     assert.ok(far(line[0], at('log')) < 1 && far(line.at(-1), s.pointer()) < 13 && line.length > 4, 'drawn from the thing the crosshair was on');
     assert.ok(far(s.loftMark.node.position, s.pointer()) < 3, 'the crosshair draws it');
-    assert.equal(w.icon(), 'group:2');
+    assert.equal(w.icon('three'), 'group:2');
+    assert.equal(s.squad.marked().length, 2);
     b.up();
-    s.hands.press('undo');
-    go(0, 60);
-    w.click();
-    assert.ok(s.force.active, 'lifted');
+    assert.ok(s.squad.size === 2 && !s.squad.line);
   },
   'the button is lit all the time up there: a lasso with nothing under the crosshair, the scanner on a thing': () => {
     const { s, go, place } = up(THREE), b = s.hands.mainStick();
@@ -107,77 +119,114 @@ run({
     steps(place, 60);
     assert.equal(s.squad.line, null, 'held still it draws nothing');
     b.up();
-    assert.ok(s.force.active, 'a slow click is a click');
-    assert.equal(s.hands.icon('main'), 'scanner');
+    assert.equal(s.squad.size, 1, 'a slow click is a click');
   },
-  'the count button keeps them as a group; the crosshair on one shows them all, and a click lifts them all, down again together': () => {
-    const w = up(THREE), { s, save, go, at, place } = w, was = { log: at('log'), rock: at('rock'), egg: at('egg') };
+  'the move button lifts all that is selected, and again sets them down; they stay selected, and one undo puts them all back': () => {
+    const w = up(THREE), { s, save, go, at, place, press } = w, was = { log: at('log'), rock: at('rock'), egg: at('egg') };
     go(-40, 20);
     w.lasso(80, 90);
-    s.hands.press('two');
-    assert.ok(s.squad.size === 0 && at('log').group && at('log').group === at('rock').group && !at('egg').group);
-    go(0, 60);
-    assert.equal(w.icon(), 'group:2', 'the crosshair on one of them: how many');
-    assert.equal(s.squad.marked().length, 2);
-    w.click();
+    press('two');
     assert.ok(s.force.active && s.tray.size === 2, 'both up');
-    assert.equal(w.icon(), 'group:2');
-    assert.equal(s.hands.icon('one'), '', 'a group does not turn');
+    assert.deepEqual(['one', 'two', 'three'].map(w.icon), ['rotate-right', 'move', 'group:2']);
+    assert.equal(s.squad.marked().length, 0, 'their squares show where they are');
     go(0, -90);
     steps(place, 60);
     assert.equal(s.aim.landings.length, 2, 'squares under each');
-    w.click();
+    press('two');
     assert.ok(!s.force.active && !save.hands);
     const by = item => ({ x: at(item).x - was[item].x, z: at(item).z - was[item].z });
     assert.ok(far(by('log'), { x: 0, z: 0 }) > 60 && far(by('log'), by('rock')) < 2, `${JSON.stringify([by('log'), by('rock')])}`);
-    assert.ok(far(at('egg'), was.egg) < 1 && at('log').group === at('rock').group, 'still a group');
-    s.hands.press('undo');
+    assert.ok(far(at('egg'), was.egg) < 1);
+    assert.equal(s.squad.size, 2, 'still selected');
+    press('undo');
     assert.ok(far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2, 'one undo puts both back');
+    assert.equal(s.squad.size, 2);
+    press('two');
+    go(0, -90);
+    press('undo');
+    assert.ok(!s.force.active && far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2 && s.squad.size === 2, 'undo in the air puts them back');
   },
-  'one of the group cannot go there: only its square is red, and a click sets none of them down': () => {
-    const w = up(THREE), { s, go, place } = w;
+  'one of them cannot go there: only its square is red, and none are set down': () => {
+    const w = up(THREE), { s, go, place, press } = w;
     go(-40, 20);
     w.lasso(80, 90);
-    s.hands.press('two');
-    go(0, 60);
-    w.click();
+    press('two');
     go(0, -60);
     steps(place, 30);
     const [first, second] = s.aim.landings.map(l => l.at.x), edge = (first + second) / 2, right = Math.max(first, second);
     s.blockers.blocked = x => x > edge;
     steps(place, 30);
     assert.deepEqual(s.aim.landings.map(l => l.ok), [first !== right, second !== right]);
-    w.click();
+    press('two');
     assert.ok(s.force.active && s.tray.size === 2, 'all still up');
   },
-  'on a group the count button splits it, its things still picked; pressed again they are a group; a tap lifts just one': () => {
-    const w = up(THREE), { s, go, at } = w;
+  'the rotate button turns all that is selected a quarter round its middle, on the ground too; four are all the way round': () => {
+    const w = up(THREE), { s, save, go, at, press } = w, was = { log: at('log'), rock: at('rock') };
     go(-40, 20);
     w.lasso(80, 90);
-    s.hands.press('two');
-    go(0, 60);
-    s.hands.press('two');
-    assert.ok(!at('log').group && !at('rock').group && s.squad.size === 2);
-    s.hands.press('two');
-    assert.ok(at('log').group && s.squad.size === 0);
-    s.hands.press('undo');
-    assert.ok(!at('log').group, 'undo takes the group back');
-    s.hands.press('undo');
-    assert.ok(at('log').group && at('log').group === at('rock').group, 'and the split');
-    s.scannerStick.take(s.aim.selected);
-    assert.ok(s.force.active && s.tray.size < 2, 'just the one');
+    press('one');
+    assert.ok(!s.force.active && !save.hands && s.squad.size === 2);
+    const mid = { x: was.log.x + 30, z: was.log.z };
+    assert.ok(far(at('log'), { x: mid.x, z: mid.z + 30 }) < 2 && far(at('rock'), { x: mid.x, z: mid.z - 30 }) < 2,
+      JSON.stringify([was, at('log'), at('rock')]));
+    assert.ok(Math.abs(at('log').turn - Math.PI / 2) < 0.01 && Math.abs(at('rock').turn - Math.PI / 2) < 0.01, 'each turns too');
+    press('undo');
+    assert.ok(far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2 && !at('log').turn && !at('rock').turn, 'one undo');
+    for (let i = 0; i < 4; i++) press('one');
+    assert.ok(far(at('log'), was.log) < 3 && far(at('rock'), was.rock) < 3, `all the way round ${JSON.stringify([was, at('log'), at('rock')])}`);
+    s.blockers.blocked = () => true;
+    press('one');
+    assert.ok(!s.force.active && far(at('log'), was.log) < 3 && far(at('rock'), was.rock) < 3 && s.squad.size === 2, 'no room: as it was');
   },
-  'picking one of a group picks them all': () => {
-    const w = up(THREE), { s, go } = w;
+  'turned in the air they go round the held one, and undo in the air turns them back': () => {
+    const w = up(THREE), { s, go, at, press, place } = w, was = { log: at('log'), rock: at('rock') };
     go(-40, 20);
     w.lasso(80, 90);
-    s.hands.press('two');
+    press('two');
+    go(0, -90);
+    steps(place, 40);
+    press('one');
+    const [a, b] = s.aim.landings.map(l => l.at);
+    steps(place, 5);
+    const [c, d] = s.aim.landings.map(l => l.at);
+    assert.ok(Math.abs(c.x - d.x) < 2 && Math.abs(Math.abs(c.z - d.z) - 60) < 2, JSON.stringify([a, b, c, d]));
+    press('undo');
+    assert.ok(far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2 && !at('log').turn && !at('rock').turn);
+  },
+  'the count button keeps them as a group: selecting one selects them all; pressed again it splits them': () => {
+    const w = up(THREE), { s, go, at, press, icon } = w;
+    go(-40, 20);
+    w.lasso(80, 90);
+    press('three');
+    assert.ok(at('log').group && at('log').group === at('rock').group && !at('egg').group && s.squad.size === 2);
+    go(-150, -90);
+    w.click();
+    go(0, 60);
+    assert.equal(s.squad.size, 0);
+    w.click();
+    assert.equal(s.squad.size, 2, 'one click, both');
+    press('three');
+    assert.ok(!at('log').group && !at('rock').group && s.squad.size === 2, 'split, still selected');
+    press('undo');
+    assert.ok(at('log').group && at('log').group === at('rock').group, 'undo takes the split back');
     go(150, 60);
-    w.lasso(180, 90);
-    assert.equal(s.squad.size, 1);
+    w.click();
+    assert.equal(icon('three'), 'group:3');
+    press('three');
+    assert.ok(at('egg').group === at('log').group && at('rock').group === at('log').group, 'a bigger one');
+  },
+  'a chicken or a capsule is selected alone, and moves': () => {
+    const w = up([['capsule', 0, 60], ['log', 60, 60]]), { s, go, press } = w;
+    go(60, 60);
+    w.click();
     go(0, 60);
     w.click();
-    assert.equal(s.squad.size, 3);
+    assert.ok(s.squad.size === 1 && !s.squad.together && s.squad.marked()[0].item === 'capsule', 'alone');
+    assert.deepEqual(['one', 'two'].map(w.icon), ['', 'move']);
+    press('two');
+    assert.ok(s.force.active);
+    press('two');
+    assert.ok(!s.force.active);
   },
   'vehicles, buildings and boxes go in a group; chickens, crops and capsules do not': () => {
     const { s, save } = up(), station = homeOf(save);
@@ -204,6 +253,7 @@ run({
     const was = { ...floor[0] };
     go(0, 60);
     w.click();
+    w.press('two');
     assert.equal(s.tray.size, 2);
     go(-200, -160); // (well away from its own parking space)
     steps(place, 40);
@@ -228,6 +278,7 @@ run({
     });
     go(0, 60);
     w.click();
+    w.press('two');
     assert.equal(s.tray.size, 3);
     go(-200, -160);
     steps(place, 40);
@@ -241,6 +292,26 @@ run({
     s.hands.press('undo');
     assert.deepEqual(moved(), [[0, 0], [0, 0]]);
     assert.ok(far(station.tractor.at ?? s.layout.parkingOf('tractor'), at) < 3, JSON.stringify(station.tractor.at));
+  },
+  'a vehicle turns with what is selected with it': () => {
+    const w = up([['log', 200, -100]], ['loose-item', 'cruiser']), { s, save, go, place, floor, press } = w, station = homeOf(save);
+    const at = { x: Math.round(w.mid.x + 350), z: Math.round(w.mid.z - 100), turn: 0 };
+    s.cruiser.lift();
+    assert.ok(s.cruiser.placeLifted(at));
+    s.cruiser.finishLift();
+    steps(place, 5);
+    go(200, -100);
+    w.click();
+    go(350, -100);
+    w.click();
+    assert.equal(s.squad.size, 2);
+    const mid = { x: (floor[0].x + at.x) / 2, z: at.z };
+    press('one');
+    const now = station.cruiser.at;
+    assert.ok(far(now, { x: mid.x, z: mid.z - 75 }) < 3 && Math.abs(now.turn - Math.PI / 2) < 0.02, JSON.stringify([mid, now, floor[0]]));
+    assert.ok(far(floor[0], { x: mid.x, z: mid.z + 75 }) < 3);
+    press('undo');
+    assert.ok(far(station.cruiser.at, at) < 3 && Math.abs(station.cruiser.at.turn) < 0.02, JSON.stringify(station.cruiser.at));
   },
   'a group goes into the capsule with the board and comes out of it still a group': () => {
     const { save } = up(), station = homeOf(save), origin = { x: 0, z: 0 };

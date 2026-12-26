@@ -638,7 +638,7 @@ run({
     assert.equal(s.backpack.open, true, 'reopens when container is brought back near');
     s.force.cancel();
   },
-  'in build mode the Force takes what was never scanned; holding, the right ring is rotate, check and undo, and undo takes a move back': () => {
+  'in build mode the Force takes what was never scanned; holding, the right ring is rotate, move and undo, and undo takes a move back': () => {
     const { s, save, tap, place } = enter(), jeep = s.jeepKit.jeep;
     steps(place, 2);
     s.hands.zoom.select(0);
@@ -648,7 +648,7 @@ run({
     tap(jeep);
     assert.ok(s.force.active, 'no scan needed');
     steps(place, 2);
-    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['rotate-right', 'check', 'undo']);
+    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['rotate-right', 'move', 'undo']);
     s.hands.press('one');
     assert.ok(Math.abs(jeep.rotation.y - turn) > 1, 'turned');
     s.hands.press('undo');

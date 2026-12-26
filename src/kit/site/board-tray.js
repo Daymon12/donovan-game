@@ -23,6 +23,7 @@ const OPEN = Object.freeze({ width: '100%', display: 'flex', flexWrap: 'wrap', g
 const HENS = new Set(['chicken', 'walking-hen', 'jeep-hen']);
 const text = (style, words) => Object.assign(el('div', { style }), { textContent: words });
 const spot = node => ({ x: node.position.x, y: node.position.y, z: node.position.z });
+const QUARTER = Math.PI / 2;
 const nameOf = node => (node.kind === 'loose-item' ? node.item : node.kind === 'crate' ? 'box' : HENS.has(node.kind) ? 'chicken' : node.kind);
 const words = (style, content) => text({ ...style, pointerEvents: 'none' }, content);
 const icon = name => FACES[name] ?? '❔';
@@ -45,7 +46,23 @@ export function createBoardTray(s, ui) {
   const items = () => folders.buttons([...picked, ...standing().filter(n => n !== s.player.forceTarget && !picked.some(p => p.node === n))
     .map(node => ({ node, name: nameOf(node) }))]);
   const isPicked = node => picked.some(p => p.node === node);
-  const back = p => Object.assign(p.node.position, p.from);
+  const back = p => { Object.assign(p.node.position, p.from); if (p.node.rotation) p.node.rotation.y = p.turn; };
+  // (turned: how many quarter-turns those beside the held one have gone round it, each turning as it goes)
+  let turned = 0;
+  const beside = p => {
+    let [x, z] = [p.from.x - picked[0].from.x, p.from.z - picked[0].from.z];
+    for (let i = 0; i < turned; i++) [x, z] = [z, -x];
+    return { x, z, turn: p.turn + turned * QUARTER };
+  };
+  const float = () => {
+    const held = s.player.forceTarget;
+    if (!picked.length || !s.force.active || !held) return;
+    for (const p of picked.slice(1)) {
+      const { x, z, turn } = beside(p);
+      Object.assign(p.node.position, { x: held.position.x + x, y: held.position.y, z: held.position.z + z });
+      if (turned) p.node.rotation.y = turn;
+    }
+  };
   const lift = entry => !!s.scannerStick?.take(entry.node) && !!s.force.active;
   const toggle = node => {
     const i = picked.findIndex(p => p.node === node);
@@ -58,9 +75,9 @@ export function createBoardTray(s, ui) {
       pending = rest.length ? rest.map(p => p.node) : null;
       return;
     }
-    const entry = { node, kind: node.kind, name: nameOf(node), from: spot(node) };
+    const entry = { node, kind: node.kind, name: nameOf(node), from: spot(node), turn: node.rotation?.y ?? 0 };
     if (picked.length && s.force.active) picked.push(entry);
-    else if (lift(entry)) picked = [entry];
+    else if (lift(entry)) [picked, turned] = [[entry], 0];
   };
   // Picks all a button stands for, or puts them all back.
   const pick = item => {
@@ -139,28 +156,25 @@ export function createBoardTray(s, ui) {
     tap,
     drop,
     get size() { return picked.length; },
+    // Turns those beside the held one a quarter-turn round it (squad.js turns the held one).
+    spin() { turned = (turned + 1) % 4; float(); },
     // The held thing was set down (entry: where from and to) or put back (null): the rest follow it, or go back.
     landed(entry) {
-      const rest = picked.slice(1);
+      const rest = picked.slice(1), to = entry?.to && new Map(rest.map(p => [p, beside(p)]));
       picked = [];
       path = [];
       rest.forEach(back);
       if (!entry?.to || !rest.length) return false;
       const dx = entry.to.x - entry.from.x, dz = entry.to.z - entry.from.z, along = p => p.from.x * dx + p.from.z * dz;
       const moved = rest.sort((a, b) => along(b) - along(a)) // (the front ones first, out of the way of those behind)
-        .map(p => s.moveThing({ kind: p.kind, node: p.node, at: p.from, to: { x: p.from.x + dx, z: p.from.z + dz } }));
+        .map(p => [p, to.get(p)]).map(([p, { x, z, turn }]) => s.moveThing({ kind: p.kind, node: p.node, at: p.from,
+          to: { x: entry.to.x + x, z: entry.to.z + z }, turn }));
       s.recordMoves([entry, ...moved.filter(Boolean)]);
       return true;
     },
     update() {
       again();
-      const lead = picked[0], held = s.player.forceTarget;
-      if (lead && s.force.active && held) {
-        for (const p of picked.slice(1)) {
-          Object.assign(p.node.position, { x: p.from.x + held.position.x - lead.from.x, y: held.position.y,
-            z: p.from.z + held.position.z - lead.from.z });
-        }
-      }
+      float();
       if (!box) return;
       box.style.display = showing() ? 'flex' : 'none';
       if (showing()) draw();

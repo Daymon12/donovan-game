@@ -41,6 +41,7 @@ const SHAPES = Object.freeze({
   'rotate-left': [line('M16 -6 A17 17 0 1 1 2 -20', 5), fill('M-6 -22 L8 -28 L4 -12 Z')],
   'rotate-right': [line('M-16 -6 A17 17 0 1 0 -2 -20', 5), fill('M6 -22 L-8 -28 L-4 -12 Z')],
   check: [line('M-20 2 L-6 16 L22 -14', 6)],
+  move: [line('M-16 0 H16 M0 -16 V16', 5), fill('M-28 0 L-16 -8 V8 Z M28 0 L16 -8 V8 Z M0 -28 L-8 -16 H8 Z M0 28 L-8 16 H8 Z')],
   lasso: [line('M22 -9 A22 14 0 1 1 -22 -9 A22 14 0 1 1 22 -9', 5), line('M-8 5 C-16 12 -2 16 -10 26', 5),
     fill('M-3 5 A5 5 0 1 1 -13 5 A5 5 0 1 1 -3 5 Z')],
   group: [line('M-24 -14 V-24 H-14 M14 -24 H24 V-14 M24 14 V24 H14 M-14 24 H-24 V14', 5)],

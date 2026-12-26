@@ -140,25 +140,32 @@ const gunVariantOf = save => (GUN_VARIANTS.includes(save.controls?.gunVariant) ?
 
 function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, scanning, onDoneEdit,
   isStrafe, onToggleStrafe, building, onBuildTool }) {
-  // Build mode: the fence and digging on the left (tapped again, put away); on the right rotate and check for what he holds (else what
-  // the tool in hand is set to, or the count of what is picked, squad.js), and undo, which puts a held thing back.
+  // Build mode: the fence and digging on the left (tapped again, put away), or in the fence's place, with two or more selected, their count,
+  // which keeps them as a group (squad.js); on the right rotate and move for what is selected or held (else what the tool in hand is set
+  // to), and undo, which puts a held thing back.
   const buildSlot = (slot, tool) => {
     if (slot === 'three' || slot === 'four') {
+      const count = slot === 'three' && s.walker.lofty && tool === 'scanner' && s.squad.count();
+      if (count) return count;
       const pick = slot === 'three' ? 'fence' : 'dig';
       return { icon: pick, lit: tool === pick, press: () => onBuildTool(tool === pick ? 'scanner' : pick) };
     }
     const held = !!s.force?.active, none = { icon: '', lit: false, press: () => {} };
-    if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.force.cancel() : s.squad?.clear() || history.undo()) };
+    if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.force.cancel() : history.undo()) };
     if (held) {
-      if (slot === 'one' && s.tray?.size > 1) return none; // (a group does not turn)
-      if (slot === 'two') return { icon: s.tray?.size > 1 ? `group:${s.tray.size}` : 'check', lit: true, press: () => s.aim.setDown() };
-      return s.force.canRotate ? { icon: 'rotate-right', lit: false, press: () => s.force.rotate(1) } : none;
+      if (slot === 'two') return { icon: 'move', lit: true, press: () => s.aim.setDown() };
+      const turns = s.squad.holding || (s.force.canRotate && !(s.tray?.size > 1)); // (what the board's buttons picked does not turn)
+      return turns ? { icon: 'rotate-right', lit: false, press: () => s.aim.turn() } : none;
     }
     if (tool === 'fence') {
       if (slot === 'two') return { icon: 'check', lit: true, press: onDoneEdit };
       return { icon: 'fenceType', lit: false, press: () => cycleIn(save, game, 'fenceType', FENCE_TYPES, 'wood') };
     }
-    if (tool !== 'dig') return slot === 'two' && s.walker.lofty ? s.squad.count(s.aim.selected) : none;
+    if (tool !== 'dig') {
+      if (!s.walker.lofty || !s.squad.size) return none;
+      if (slot === 'two') return { icon: 'move', lit: false, press: () => s.aim.move() };
+      return s.squad.together ? { icon: 'rotate-right', lit: false, press: () => s.aim.turn() } : none;
+    }
     if (slot === 'one') return { icon: `layer-${groundLayer(save)}`, lit: false, press: () => cycleIn(save, game, 'groundLayer', GROUND_LAYERS, 'green') };
     return { icon: `brush-${brushSize(save)}`, lit: brushSize(save) > 1, press: () => cycleIn(save, game, 'brushSize', BRUSH_SIZES, 1) };
   };
@@ -332,7 +339,7 @@ function makeBuildMode(s, save, { pick, onFoot, zoomOut }) {
 }
 
 // The main button is the scanner in build mode and while the Force holds a thing: what it shows, and what a press does now. Up in build
-// mode a click picks up what the crosshair is on and sets it down again (loft-aim.js); held, it draws a lasso that picks several (squad.js).
+// mode a click selects what the crosshair is on (loft-aim.js); held, it draws a lasso that selects several (squad.js).
 function makeMain(s, save, building, { brushStick, blasterStick, gunStick }) {
   const scanning = () => !!s.force?.active || (building() && toolOf(save) === 'scanner');
   const mainStick = () => (s.walker.lofty && scanning() ? s.aim.stick : null)

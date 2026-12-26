@@ -28,7 +28,9 @@ function up(things = [], at = { x: 0, z: -700 }) {
   things.forEach(t => floor.push({ count: 1, single: true, ...t }));
   s.cargo.refresh();
   const thing = item => s.cargo.nodes().find(n => n.item === item && n.kind === 'loose-item');
-  const click = () => { const b = s.hands.mainStick(); b.down(0, 0); b.up(); };
+  const press = () => { const b = s.hands.mainStick(); b.down(0, 0); b.up(); };
+  // (selects what the crosshair is on, and the move button lifts it; holding it, a press sets it down)
+  const click = () => { const held = s.force.active; press(); if (!held) s.hands.press('two'); };
   const fly = (x, z, n) => { for (let i = 0; i < n; i++) { s.walker.goTo({ x: p.x + x * 300, z: p.z + z * 300 }); place.update(16); } s.walker.stop(); };
   const lines = color => scene.meshes.filter(m => m.name === 'loft-foot' && m.isEnabled() && m.material?.emissiveColor?.hex === color);
   steps(place, 30);
@@ -77,24 +79,19 @@ run({
     }
     assert.ok(seen.length <= 2, `changed ${seen.length} times`);
   },
-  'with nothing in reach it is the plain ring on the ground, and a click shakes his head': () => {
+  'with nothing in reach it is the plain ring on the ground, and a click does nothing': () => {
     const w = up([]), { s, click } = w;
-    let shakes = 0;
-    (s.player.explorer ??= { update() {} }).shakeHead = () => shakes++;
     same(s.aim.selected, null);
     assert.ok(far(s.loftMark.node.position, s.pointer()) < 2 && s.loftMark.node.scaling.x === 1);
     assert.ok(!s.hands.mainStick().idle, 'the button is lit: it can still draw a lasso');
     click();
-    assert.ok(!s.force.active && shakes === 1);
+    assert.ok(!s.force.active && s.squad.size === 0);
   },
   'a click picks it up, it floats over the crosshair as he flies, and a click sets it down there': () => {
     const w = up([at('log', -20, 30)]), { s, save, place, thing, fly, click, floor, white, red } = w, was = { ...floor[0] };
-    const button = s.hands.mainStick();
-    button.down(0, 0);
-    steps(place, 4);
-    button.up();
+    click();
     steps(place, 20);
-    assert.ok(s.force.active && save.hands.item === 'log', 'up at the click');
+    assert.ok(s.force.active && save.hands.item === 'log', 'up at the move button');
     const held = () => s.player.forceTarget.position;
     assert.ok(far(held(), was) < 2 && held().y > 60, 'hovering still, it is well over where it stood');
     assert.ok(!s.loftMark.ring.isEnabled() && white() === 4 && red() === 0, 'the crosshair is its square, in white');

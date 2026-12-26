@@ -12,6 +12,12 @@ const where = node => { node.computeWorldMatrix?.(true); return node.getAbsolute
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 export function undoable(rules, s, scene) {
+  // (a loose thing in his hands keeps its turn on its record)
+  const face = (node, turn) => {
+    const hands = s.save?.hands;
+    node.rotation.y = turn;
+    if (hands && !hands.who && (hands.turn ?? 0) !== turn) hands.turn = turn;
+  };
   let move = null; // ({ kind, node, from, turn, held, to })
   const find = ({ kind, node, to }) => {
     if (!gone(node) && node.isEnabled?.() !== false && far(where(node), to) <= REACH) return node;
@@ -23,7 +29,7 @@ export function undoable(rules, s, scene) {
   const replay = (entry, to, turn) => {
     const node = find(entry), lifted = node && api.liftRaw({ kind: node.kind, node });
     if (!lifted) return false;
-    if (turn !== undefined) lifted.node.rotation.y = turn;
+    if (turn !== undefined) face(lifted.node, turn);
     lifted.node.position.x = to.x;
     lifted.node.position.z = to.z;
     const ok = rules.put(to, null);
@@ -35,8 +41,8 @@ export function undoable(rules, s, scene) {
   const record = entries => s.history?.record({ undo: () => (entries.length > 1 && s.squad // (moved together, they go back together)
     ? s.squad.among(entries.map(find).filter(Boolean), () => back(entries)) : back(entries)) });
   // Another of the board's things moved along with the held one (board-tray.js): the entry to undo it, or null.
-  s.moveThing = ({ kind, node, at, to }) => {
-    const turn = node.rotation?.y ?? 0, ok = replay({ kind, node, to: at }, to);
+  s.moveThing = ({ kind, node, at, to, turn: now }) => {
+    const turn = node.rotation?.y ?? 0, ok = replay({ kind, node, to: at }, to, now);
     return ok ? { kind, node, from: { x: at.x, z: at.z }, to, turn } : null;
   };
   s.recordMoves = record;
@@ -56,6 +62,7 @@ export function undoable(rules, s, scene) {
       return ok;
     },
     settle() {
+      if (move && s.save?.hands) face(move.held, move.turn); // (back as it was, however it was turned in the air)
       move = null;
       return rules.settle();
     },
