@@ -1,12 +1,12 @@
 // Tests kit/shelf.js (the asset shelf for the Blender export): one of every asset the farm can show stands on it, chicken
-// buildings, vehicles, every hen look and rank, every zombie kind, every cargo item, and the rows never overlap.
+// buildings, vehicles, every chicken's look, every zombie kind, every cargo item, and the rows never overlap.
 import fixture from './helpers/fixture.cjs';
 
 const { run, assert } = fixture;
 const { SHELF, layRow, shelfSpot } = await import('../src/kit/shelf.js');
 const { FARM_KINDS } = await import('../src/kit/farm-buildings.js');
 const { LOOKS } = await import('../src/kit/zombie.js');
-const { HEN_COLORS } = await import('../src/kit/hen.js');
+const { FEATHERS } = await import('../src/kit/hen.js');
 
 const names = SHELF.flatMap(row => row.things.map(t => t.name));
 
@@ -16,9 +16,11 @@ run({
       assert.ok(names.includes(kind), `${kind} missing`);
     }
   },
-  'every hen colour, a chick and every rank of hen are on the shelf'() {
-    HEN_COLORS.forEach((_, i) => assert.ok(names.includes(`hen-${i}`), `hen-${i} missing`));
-    for (const n of ['chick', 'hen-rank-2', 'hen-rank-3', 'hen-rank-4', 'hen-rank-5']) assert.ok(names.includes(n), `${n} missing`);
+  'a hen, a farmer and a soldier in every kind of feathers and a chick are on the shelf'() {
+    for (const look of ['hen', 'hen-farmer', 'hen-military']) {
+      for (const feathers of FEATHERS) assert.ok(names.includes(`${look}-${feathers}`), `${look}-${feathers} missing`);
+    }
+    assert.ok(names.includes('chick'));
   },
   'every zombie kind and cargo item is on the shelf'() {
     for (const kind of Object.keys(LOOKS)) assert.ok(names.includes(kind), `${kind} missing`);

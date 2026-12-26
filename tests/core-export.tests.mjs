@@ -20,7 +20,7 @@ globalThis.BABYLON = { GLTF2Export: { GLBAsync: async (scene, name, opts) => {
 } } };
 const scene = { meshes: [] };
 const extra = { disposed: false, dispose() { this.disposed = true; } };
-const saved = await exportScene(scene, 'farm', { extras: () => [extra] });
+const saved = await exportScene(scene, 'farm', { extras: async () => [extra] });
 globalThis.BABYLON = {};
 const missing = await exportScene({}, 'farm').then(() => null, error => error);
 
@@ -38,6 +38,7 @@ run({
   },
   'a mesh drawn many times (thin instances) is left out: its baked copy goes in its place, so Blender 3.5 sees every tree'() {
     assert.equal(keeps({ ...node('Mesh'), thinInstanceCount: 40 }), false);
+    assert.equal(keeps({ ...node('Mesh'), visibility: 0 }), false, 'a box only a finger finds is not in the file');
   },
   'baking copies the shape once per instance, moved and sized by it, and skips removed (zero-size) instances'() {
     assert.equal(baked.indices.length, 6);

@@ -95,7 +95,7 @@ export const TUNING = Object.freeze({
   // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
   // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
-  follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, hop: 50, touch: 50, retarget: 10,
+  follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, sink: 0.15, hop: 50, touch: 50, retarget: 10,
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
   // The trailer: offset, how far its middle hangs behind the jeep's back on its long drawbar (S336); stowed, how far once the drawbar
   // has slid short in the ship's hold, so the crates fit behind it (S339); slide, how fast the drawbar slides (per second).
@@ -131,6 +131,9 @@ export const TUNING = Object.freeze({
   // Placed buildings (the barn and what it builds, S309-S325, placed.js): how thick a pen's fence is solid, how tall walls and a pen's
   // fence are to jet over, how far he stands from one to use it.
   placed: { fence: 4, h: 150, fenceH: 30, stand: 30 },
+  // Room for a pen saved when pens were smaller (pen-room.js): how far it may move, by what steps, how clear of the rest it stands, and how
+  // close together the spots are that are looked at under it.
+  penRoom: { reach: 500, step: 10, gap: 6, cell: 18 },
   // A bundle the Force carries (S262): how far apart its pieces lie (heaped, and set down), and how high each layer of five sits.
   bundle: { gap: 14, rise: 6 },
   capsule: { touch: 22 }, // (anything this near a capsule lying on the ground breaks it, S447)

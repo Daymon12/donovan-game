@@ -166,7 +166,7 @@ export function chickenCapsule(save, at, { vehicles = {} } = {}) {
   for (let i = -14; i <= 13; i++) for (let j = 2; j <= 16; j++) cuts[`${i},${j}`] = 'tan';
   const buildings = [
     { id: 'board-barn', kind: 'barn', x: -240, z: -125, turn: 0 },
-    { id: 'board-pen', kind: 'pen', x: 105, z: -165, turn: 0, food: 12, water: 12, eggs: [] },
+    { id: 'board-pen', kind: 'pen', x: 105, z: -215, turn: 0, food: 12, water: 12, eggs: [] },
     { id: 'board-school', kind: 'school', x: -260, z: -315, turn: 0 },
     { id: 'board-military', kind: 'military', x: -115, z: -315, turn: 0 },
   ];

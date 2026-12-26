@@ -1,8 +1,8 @@
 // The asset shelf (for the Blender export, S375): one of every asset the farm can show, built fresh and stood in rows beside the
-// map, each named after its kind, so the exported file carries the chicken buildings, vehicles, every hen look and rank, every
+// map, each named after its kind, so the exported file carries the chicken buildings, vehicles, every chicken's look, every
 // zombie kind, every cargo item, even when the save has none of them out. Built only for the export, then taken away.
 import { makeFarmBuilding, FARM_KINDS, makePail } from './farm-buildings.js';
-import { makeHen, HEN_COLORS } from './hen.js';
+import { makeHen, FEATHERS, HATCHES } from './hen.js';
 import { makeZombie, LOOKS } from './zombie.js';
 import { makeCargoItem, makeCrate } from './crate.js';
 import { makeJeep } from './jeep.js';
@@ -11,9 +11,9 @@ import { makeTractor } from './site/tractor.js';
 import { makeTrailer } from './site/trailer.js';
 import { makeFence } from './site/fences.js';
 import { makeStorage } from './site/storage.js';
-import { RANK_XP } from '../core/chickens.js';
 
 const thing = (name, make) => ({ name, make });
+const LOOKS_OF_HENS = [['hen', {}], ['hen-farmer', { farmer: true }], ['hen-military', { soldier: true }]];
 
 // The rows, front to back; each thing is { name, make(scene) -> node }.
 export const SHELF = Object.freeze([
@@ -27,9 +27,8 @@ export const SHELF = Object.freeze([
     thing('trailer', s => makeTrailer(s).node), thing('turret', s => makeTurret(s)),
   ] },
   { row: 'chickens', things: [
-    ...HEN_COLORS.map((_, color) => thing(`hen-${color}`, s => makeHen(s, { color }))),
+    ...LOOKS_OF_HENS.flatMap(([look, job]) => HATCHES.map(color => thing(`${look}-${FEATHERS[color]}`, s => makeHen(s, { color, ...job })))),
     thing('chick', s => makeHen(s, { age: 0 })),
-    ...RANK_XP.slice(1).map((xp, i) => thing(`hen-rank-${i + 2}`, s => makeHen(s, { xp }))),
   ] },
   { row: 'zombies', things: Object.keys(LOOKS).map(kind => thing(kind, s => makeZombie(s, kind))) },
   { row: 'items', things: [
@@ -69,15 +68,18 @@ function groundAt(scene, x, z, shelf) {
   return hit?.hit ? hit.pickedPoint.y : 0;
 }
 
-// Builds the shelf at (x, z): rows run along x, one behind the other along z (dir: +1 or -1). Returns its root (dispose() takes it all away).
+// Builds the shelf at (x, z): rows run along x, one behind the other along z (dir: +1 or -1). Returns its root (dispose() takes it all away;
+// ready: when the models that come from files are in).
 export function buildShelf(scene, { x = 0, z = 0, dir = 1, gap = 20 } = {}) {
   const root = new BABYLON.TransformNode('asset-shelf', scene);
+  const files = [];
   let back = z;
   for (const { row, things } of SHELF) {
     const holder = new BABYLON.TransformNode(`shelf-${row}`, scene);
     holder.parent = root;
     const built = things.map(({ name, make }) => {
       const node = make(scene);
+      files.push(node.ready);
       node.name = name;
       node.parent = holder;
       node.setEnabled?.(true);
@@ -94,5 +96,6 @@ export function buildShelf(scene, { x = 0, z = 0, dir = 1, gap = 20 } = {}) {
     });
     back += dir * (depth + gap * 2);
   }
+  root.ready = Promise.all(files);
   return root;
 }

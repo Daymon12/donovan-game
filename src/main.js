@@ -93,7 +93,11 @@ export function start(win = window, doc = document, { storage } = {}) {
     return scene;
   });
   // rebuild.exportScene() in the console saves the open place as a .glb for Blender (S375), with the asset shelf beside it.
-  const extras = scene => [buildShelf(scene, shelfSpot(scene))];
+  const extras = async scene => {
+    const shelf = buildShelf(scene, shelfSpot(scene));
+    await shelf.ready;
+    return [shelf];
+  };
   return { stage, engine, places, game, exportScene: () => exportScene(places.scene, places.current, { extras }) };
 }
 

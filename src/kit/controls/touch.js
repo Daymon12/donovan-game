@@ -14,10 +14,12 @@ export function lightPad(pad, level) {
 }
 
 // A model: every plain material under node glows a little when touched, and goes back to what it was. skip: a mesh
-// whose material something else lights (the pen's floor, lit as a place to go).
+// whose material something else lights (the pen's floor, lit as a place to go). A mesh that
+// shares its material with other things lights itself (mesh.light: a chicken, kit/hen.js).
 export function lightModel(scene, node, level, { amount = 0.35, skip = null } = {}) {
   const inside = mesh => { for (let n = mesh; n; n = n.parent) if (n === node) return true; return false; };
   for (const mesh of scene.meshes) {
+    if (mesh.light && inside(mesh)) { mesh.light(level); continue; }
     const m = mesh.material;
     if (!m || m.isGlow || m === skip?.material || !inside(mesh)) continue;
     m.touchBase ??= m.emissiveColor ? [m.emissiveColor.r, m.emissiveColor.g, m.emissiveColor.b] : [0, 0, 0];

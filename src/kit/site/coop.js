@@ -3,9 +3,11 @@
 // chickens wander fenced ground (or the board, which is bounded like a pen so they never walk onto the ship).
 import { inFrame, outOfFrame } from './placed.js';
 import { SHAPES } from '../farm-buildings.js';
-import { HEN_COLORS } from '../hen.js';
+import { HATCHES } from '../hen.js';
 import { placedOf, fencesOf } from '../../core/storage.js';
+import { cropsOf } from '../../core/crops.js';
 import { fencedGround } from './fenced.js';
+import { makeRoom } from './pen-room.js';
 import { letChickenRoam } from '../../core/home.js';
 import { chickenRank } from '../../core/chickens.js';
 import { TUNING } from './tuning.js';
@@ -68,11 +70,14 @@ const STAND = {
   water: () => ({ x: P.pail.x - 20, z: P.pail.z }),
   coop: () => ({ x: P.coop.x, z: P.coop.z - P.coop.d / 2 - 6 }),
 };
-function wanderSpot(rand) {
-  const m = 22, C = P.coop;
+// Whether a spot in a pen's own frame is in its coop, its trough or its pail, or closer to them than a chicken's room.
+const taken = p => [P.coop, { ...P.trough, w: 56, d: 26 }, { ...P.pail, w: 22, d: 22 }]
+  .some(o => Math.abs(p.x - o.x) <= o.w / 2 + 12 && Math.abs(p.z - o.z) <= o.d / 2 + 12);
+export function wanderSpot(rand) {
+  const m = 22;
   for (let n = 0; n < 20; n++) {
-    const x = (rand() - 0.5) * (P.w - m * 2), z = (rand() - 0.5) * (P.d - m * 2);
-    if (Math.abs(x - C.x) > C.w / 2 + 12 || Math.abs(z - C.z) > C.d / 2 + 12) return { x, z };
+    const p = { x: (rand() - 0.5) * (P.w - m * 2), z: (rand() - 0.5) * (P.d - m * 2) };
+    if (!taken(p)) return p;
   }
   return { x: 0, z: -20 };
 }
@@ -160,7 +165,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
   const hatch = pen => {
     station.hatched = (station.hatched ?? 0) + 1;
     const id = `${station.id}-chick-${station.hatched}`, door = STAND.coop(), at = outOfFrame(pen, door.x, door.z - 10);
-    save.chickens.push({ id, color: Math.floor(rand() * HEN_COLORS.length), xp: 0, age: 0, soldier: false, farmer: false, home: pen.id,
+    save.chickens.push({ id, color: HATCHES[Math.floor(rand() * HATCHES.length)], xp: 0, age: 0, soldier: false, farmer: false, home: pen.id,
       at: 'station', roam: { station: station.id, x: at.x, z: at.z, pen: pen.id } });
     followers.add(id, at);
     game.sound?.cluck?.();
@@ -173,6 +178,22 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     pen.eggs = pen.eggs.filter(ms => ms > 0);
     for (let i = 0; i < ready && pennedIn(save, pen).length < L.perPen; i++) hatch(pen);
     show(pen);
+    game.keep();
+  };
+  // A pen from when pens were smaller finds its room once (pen-room.js), its chickens with it; none is left inside its coop or trough.
+  const settleIn = pen => {
+    const was = { x: pen.x, z: pen.z }, g = grid(), middles = g ? Object.keys(cropsOf(station)).map(k => g.middle(...k.split(',').map(Number))) : [];
+    const moved = makeRoom(s, pen, middles);
+    if (moved === null) return;
+    for (const c of pennedIn(save, pen).filter(one => !one.roam.inside)) {
+      const at = followers.node(c.id)?.position ?? c.roam, home = inFrame({ ...pen, ...was }, at.x, at.z);
+      if (Math.abs(home.x) >= P.w / 2 || Math.abs(home.z) >= P.d / 2 || (!moved && !taken(home))) continue;
+      const spot = taken(home) ? wanderSpot(rand) : home, to = outOfFrame(pen, spot.x, spot.z);
+      Object.assign(c.roam, to);
+      if (!followers.has(c.id)) continue;
+      followers.remove(c.id);
+      followers.add(c.id, to);
+    }
     game.keep();
   };
   const live = (c, pen, dtMs) => {
@@ -233,6 +254,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     ground: groundOf,
     update(dtMs) {
       time += dtMs;
+      pens().filter(p => !p.roomy && !s.placed.holds(p)).forEach(settleIn);
       const ids = pens().map(p => p.id);
       save.chickens.filter(c => c.roam?.pen && c.roam.station === station.id && !ids.includes(c.roam.pen)).forEach(c => delete c.roam.pen);
       save.chickens.filter(c => c.roam?.inside && c.roam.station === station.id).forEach(c => study(c, dtMs));

@@ -1,5 +1,5 @@
 // Chicken planet's farm buildings (S309-S325): the big red barn (170 by 90, triangular roof, white door and loft), the small blue school
-// and the small green military with its round bow-and-arrow targets beside it (each 90 by 60), and the pen: a fenced square with a
+// and the small green military with its round bow-and-arrow targets beside it (each 90 by 60), and the pen: a fenced yard with a
 // gate at its front, its own little coop built on at the back, a water pail and a food trough (S316, S317). Each faces -z (its door
 // towards you). SHAPES is each one's footprint (w across, d deep, h tall) and, for the pen, where its parts stand in its own frame.
 // make(kind, scene, { grey }) draws one; grey: the white spot's model before it can be afforded. A pen's model has setFood(0-1),
@@ -10,7 +10,7 @@ export const SHAPES = Object.freeze({
   barn: { w: 170, d: 90, h: 140 },
   school: { w: 90, d: 60, h: 118 },
   military: { w: 90, d: 60, h: 70, targets: [{ x: 75, z: -10 }, { x: 75, z: 30 }] },
-  pen: { w: 240, d: 180, h: 30, gate: 60, coop: { x: -60, z: 50, w: 80, d: 56 }, pail: { x: 85, z: -50 }, trough: { x: 70, z: 55 } },
+  pen: { w: 240, d: 280, h: 30, gate: 60, coop: { x: -60, z: 100, w: 80, d: 56 }, pail: { x: 85, z: -100 }, trough: { x: 70, z: 105 } },
 });
 
 const GREY = c => { // (the colour's brightness, in grey)

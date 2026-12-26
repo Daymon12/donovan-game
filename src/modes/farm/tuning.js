@@ -33,7 +33,7 @@ const ZOMBIES = Object.freeze({
   flashMs: 150, burstMs: 600, // (a hit flashes, a knock-out bursts)
   // Buildings (S307): a zombie this near one walks up to it, stops this close and hits it every hitMs (core/damage.js HIT_MS). How
   // far round its middle each kind of building is solid to them, and how big its explosion is.
-  smash: { sight: 450, reach: 4, hitMs: HIT_MS, r: { storage: 40, barn: 90, pen: 110, school: 50, military: 50 }, boom: { size: 5, ms: 2500 } },
+  smash: { sight: 450, reach: 4, hitMs: HIT_MS, r: { storage: 40, barn: 90, pen: 140, school: 50, military: 50 }, boom: { size: 5, ms: 2500 } },
 });
 
 export const TUNING = Object.freeze({
@@ -91,6 +91,6 @@ export const TUNING = Object.freeze({
   // What stands there from the start, since nothing is built on the planet itself (building is the big ship's board's, S617): each
   // kind's spot and turn on the yard, and a storage's.
   // (flat tan on the map's yard, clear of the ship, the parking places and the trees: tests/mode-farm-barn.tests.mjs)
-  stands: { barn: { x: -235, z: 150, turn: 0 }, pen: { x: 40, z: 110, turn: 0 }, school: { x: -220, z: -190, turn: 0 },
+  stands: { barn: { x: -235, z: 150, turn: 0 }, pen: { x: 40, z: 70, turn: 0 }, school: { x: -220, z: -190, turn: 0 },
     military: { x: -90, z: -330, turn: 0 }, storage: { x: 90, z: 250, turn: 0 } },
 });

@@ -2,7 +2,7 @@
 // metre, as in Blender), to open in Blender as a map to build from. Cameras, lights and anything switched off are left out;
 // the on-screen controls are page elements, never in the scene. Uses Babylon's glTF serializer (lib/babylonjs.serializers.min.js).
 // Things drawn many times from one shape (trees, rocks, ground squares, the trail: thin instances) are baked into one plain mesh
-// each, since Blender's importer before 4.x drops glTF instancing. extras() adds things for the file only (the asset shelf).
+// each, since Blender's importer before 4.x drops glTF instancing. extras() adds things for the file only (the asset shelf), at once or when they are ready.
 
 // The file each place saves as; a place not named here saves under its own name.
 export const FILE_NAMES = { farm: 'chicken-planet' };
@@ -11,10 +11,11 @@ export function fileNameFor(place) {
   return `${FILE_NAMES[place] ?? place ?? 'scene'}.glb`;
 }
 
-// Kept in the file: a node that is on, is not a camera or a light, and is not drawn by thin instances (its baked copy is kept).
+// Kept in the file: a node that is on, is not a camera or a light, is not a box only a finger finds
+// (never drawn), and is not drawn by thin instances (its baked copy is kept).
 export function keeps(node) {
   if (!node || (node.isEnabled && !node.isEnabled())) return false;
-  if (node.thinInstanceCount > 0) return false;
+  if (node.thinInstanceCount > 0 || node.visibility === 0) return false;
   const cls = node.getClassName?.() ?? '';
   return !/Camera|Light/.test(cls);
 }
@@ -75,7 +76,7 @@ export async function exportScene(scene, place, { extras = () => [] } = {}) {
   if (!scene) throw new Error('export: no place is open');
   if (!gltf) throw new Error('export: lib/babylonjs.serializers.min.js is not loaded');
   const file = fileNameFor(place);
-  const added = [...extras(scene), ...bakeInstances(scene)];
+  const added = [...await extras(scene), ...bakeInstances(scene)];
   try {
     const data = await gltf.GLBAsync(scene, file.replace(/\.glb$/, ''), { shouldExportNode: keeps });
     data.downloadFiles();

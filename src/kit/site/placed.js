@@ -90,6 +90,19 @@ export function createPlaced(scene, s, game, kinds = {}) {
       game.keep();
       return true;
     },
+    // What f gives while entry is not solid, as if it were not there; and entry stood somewhere else at once, turned as it is.
+    without(entry, f) {
+      const was = lifted;
+      lifted = entry;
+      const found = f();
+      lifted = was;
+      return found;
+    },
+    holds: entry => lifted === entry,
+    stand(entry, at) {
+      Object.assign(entry, { x: at.x, z: at.z });
+      shown.find(n => n.entry === entry)?.position.set(at.x, 0, at.z);
+    },
     // Back where it stood, turned as it was.
     settle(node) {
       lifted = null;

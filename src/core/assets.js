@@ -11,6 +11,12 @@ export async function loadModel(url, scene) {
   return BABYLON.SceneLoader.LoadAssetContainerAsync('', url, scene);
 }
 
+// A picture for a model (the way up a .glb file has them).
+export function loadTexture(url, scene) {
+  if (!isAsset(url)) throw Error(`${url} is not under assets/`);
+  return new BABYLON.Texture(url, scene, false, false);
+}
+
 export async function loadBytes(url, fetcher = globalThis.fetch) {
   if (!isAsset(url)) throw Error(`${url} is not under assets/`);
   return (await fetcher(url)).arrayBuffer();

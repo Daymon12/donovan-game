@@ -1,4 +1,4 @@
-// Faceted headgear for the rigged explorer and military chickens.
+// Faceted headgear for the rigged explorer.
 import { modelRoot, place } from './paint.js';
 
 function shell(scene, name, rings, material, parent) {
@@ -36,16 +36,4 @@ export function makeCowboyHat(scene, head) {
   shell(scene, 'cowboy-leather-band', [[0.316, 0.17, 0.157], [0.338, 0.164, 0.152]], band, hat);
   for (const mesh of hat.getChildMeshes?.() ?? scene.meshes.filter(mesh => mesh.parent === hat)) mesh.isPickable = false;
   return hat;
-}
-
-export function makeMilitaryHelmet(scene, hen, body) {
-  const olive = hen.material('#6a713d'), trim = hen.material('#3f4829');
-  olive.backFaceCulling = trim.backFaceCulling = false;
-  const crown = shell(scene, 'army-helmet', [[0, 6.6, 6.65, 0, 0.2], [2.4, 6.05, 5.75],
-    [5, 4.05, 4.1], [5.5, 0, 0]], olive, body);
-  const rim = shell(scene, 'army-helmet-rim', [[-0.61, 6.68, 6.78, 0, 0.2], [0.15, 6.7, 6.8, 0, 0.2]], trim, body);
-  crown.position.set(0, 26.6, 6);
-  rim.position.set(0, 26.6, 6);
-  const badge = BABYLON.MeshBuilder.CreateCylinder('army-helmet-badge', { diameter: 1.6, height: 0.3, tessellation: 5 }, scene);
-  place(badge, hen.material('#e7d6a4'), body, 0, 28, 12.23).rotation.x = Math.PI / 2;
 }

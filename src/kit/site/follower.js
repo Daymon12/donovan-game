@@ -16,6 +16,12 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 export function createFollowers(scene, s) {
   const all = new Map(), T = TUNING.follow;
   const tuning = { speed: T.speed, reach: 4, jetLift: 0, jetHeight: 0, touch: T.touch };
+  const groundAt = ({ x, z }) => (s.ground?.heightAt ?? s.heightAt)?.(x, z) ?? 0;
+  // One that stopped on its way down a step comes down all the way.
+  const sink = (node, dtMs) => {
+    const ground = groundAt(node.position);
+    if (node.position.y > ground) node.position.y = Math.max(ground, node.position.y - dtMs * T.sink);
+  };
   const go = (hen, point, then) => {
     hen.walker.goTo(point, then);
   };
@@ -25,6 +31,8 @@ export function createFollowers(scene, s) {
       const node = makeHen(scene, s.save.chickens.find(c => c.id === who));
       Object.assign(node, { who, following: true, parent: s.root ?? null });
       node.position.set(from.x, 0, from.z);
+      // (its walker may have stood it on the ground already: only what is missing is added, stand.js)
+      node.stands = () => Math.max(0, groundAt(node.position) - node.position.y);
       const pace = { ...tuning };
       all.set(who, { node, pace, walker: createWalker(node, { tuning: pace, blockers: s.blockers }), to: null });
       return node;
@@ -63,6 +71,7 @@ export function createFollowers(scene, s) {
       for (const hen of [...all.values()]) {
         const before = { x: hen.node.position.x, z: hen.node.position.z };
         if (hen.walker.walking) hen.walker.update(dtMs);
+        else sink(hen.node, dtMs);
         if (all.has(hen.node.who)) hen.node.animateHen(dtMs, far(before, hen.node.position) > 0.01, hen.scared);
       }
     },

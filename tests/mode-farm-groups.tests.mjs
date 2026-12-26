@@ -51,7 +51,7 @@ run({
       touch(world, 'hold', node, node.position, 30);
       assert.equal(s.force.active, true, `${kind}: the Force lifts it`);
       turn();
-      const to = { x: 60, z: -120 }; // (flat tan on the map's yard, G31)
+      const to = { x: 10, z: 20 }; // (flat tan on the map's yard, G31, with room for the pen beside the ship)
       for (const [dx, dz] of [[40, 30], [0, 0]]) {
         scene.pickResult = { hit: true, pickedMesh: scene.meshes.find(m => m.isGround), pickedPoint: { x: to.x + dx, y: 0, z: to.z + dz } };
         s.actions.handle({ type: 'holdMove', x: 5, y: 5 });

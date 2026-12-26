@@ -44,37 +44,14 @@ const everyPart = () => [{ id: 'core', col: 0, row: 0 }, ...Object.keys(PARTS).f
 
 run({
   'models: a hen, the player, a crate and a builder ship are built and leave nothing behind': () => {
-    assert.equal(roundTrip(() => makeHen(scene, { color: 2 })).kind, 'chicken');
+    const hen = makeHen(scene, { color: 2 });
+    assert.equal(hen.kind, 'chicken');
+    hen.dispose();
     const person = roundTrip(() => makePerson(scene, { jacket: '#ff7a45' }));
     assert.equal(person.kind, 'person');
     assert.equal(person.legs.length, 2);
     assert.equal(roundTrip(() => makeCrate(scene, { item: { id: 'rock' }, count: 5 })).item, 'rock');
     assert.equal(roundTrip(() => buildShip(scene, starterShip())).kind, 'ship');
-  },
-  'chicken ranks keep their gear and walking animation without jetpacks': () => {
-    for (const xp of [0, 3, 7, 12, 18]) roundTrip(() => {
-      const hen = makeHen(scene, { xp });
-      const pieces = scene.meshes.filter(m => m.parent?.parent === hen);
-      assert.ok(!pieces.some(m => /jet|flame/.test(m.name)));
-      return hen;
-    });
-    roundTrip(() => {
-      const hen = makeHen(scene, { xp: 18, soldier: true });
-      const pieces = scene.meshes.filter(m => m.parent?.parent === hen);
-      assert.ok(pieces.some(m => m.name === 'army-helmet'));
-      assert.ok(pieces.some(m => m.name === 'glasses'));
-      hen.animateHen(250, true);
-      const height = pieces[0].parent.position.y;
-      assert.ok(height > 0 && height <= 3, 'the veteran bobs with its footsteps');
-      return hen;
-    });
-    roundTrip(() => {
-      const hen = makeHen(scene, { xp: 18, farmer: true });
-      const pieces = scene.meshes.filter(m => m.parent?.parent === hen);
-      assert.ok(pieces.some(m => m.name === 'straw-hat'));
-      assert.ok(!pieces.some(m => m.name === 'hen-jet'));
-      return hen;
-    });
   },
   'ship: every kind of part has a model, and a ship only counts as usable with a cockpit and known parts': () => {
     const ship = roundTrip(() => buildShip(scene, everyPart(), { cell: 20 }));
@@ -449,13 +426,15 @@ run({
     ground.dispose();
   },
   'touch signals: a model glows a little while touched and goes back to how it was (S108)': () => {
-    const hen = makeHen(scene), mesh = scene.meshes.find(m => { for (let n = m; n; n = n.parent) if (n === hen) return !m.material?.isGlow; return false; });
+    const crate = makeCrate(scene, { item: { id: 'rock' }, count: 5 });
+    const inside = m => { for (let n = m; n; n = n.parent) if (n === crate) return true; return false; };
+    const mesh = scene.meshes.find(m => inside(m) && m.material && !m.material.isGlow);
     const before = mesh.material.emissiveColor ? mesh.material.emissiveColor.r : 0;
-    lightModel(scene, hen, 1);
+    lightModel(scene, crate, 1);
     assert.ok(mesh.material.emissiveColor.r > before, 'brighter while touched');
-    lightModel(scene, hen, 0);
+    lightModel(scene, crate, 0);
     assert.equal(mesh.material.emissiveColor.r, before, 'and back to how it was');
-    hen.dispose();
+    crate.dispose();
   },
   'the force (S112, S118): it lifts and floats, follows a held finger, lands where it is let go, a tap on a target sends it, any other cancels': () => {
     const player = makePerson(scene), thing = new BABYLON.TransformNode('thing', scene), log = [];

@@ -193,7 +193,7 @@ run({
     const within = (m, kind) => { for (let n = m.parent; n; n = n.parent) if (n.name === kind) return true; return false; };
     dock(world, 0);
     for (let i = 0; i < 400 && s.loading.busy; i++) place.update(16);
-    const boxed = scene.meshes.filter(m => m.name === 'henBody' && !m.disposed && within(m, 'open-crate') === false && within(m, 'crate'));
+    const boxed = scene.meshes.filter(m => m.name === 'hen-touch' && !m.disposed && within(m, 'open-crate') === false && within(m, 'crate'));
     assert.ok(boxed.length >= 9, `unloaded: they stand in their two open crates on the circles (${boxed.length}; the first may be hopping out)`);
     assert.ok(crates() >= 8, 'open crates');
     const seen = [];

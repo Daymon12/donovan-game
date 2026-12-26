@@ -1,14 +1,13 @@
 // What the game draws by code, for the scale scene in Blender (S611, build-scale-scene.py): run in the game's own page, in the console of
 // http://localhost:8080/, with the game loaded:
 //   await (await import('/tools/blender/scale-things.js')).save()
-// It makes one of everything on the asset shelf (src/kit/shelf.js), the farm's crops, chickens with their hats, a pine as it stands on
+// It makes one of everything on the asset shelf (src/kit/shelf.js), the farm's crops, a pine as it stands on
 // the farm, and the station's rooms, bench and door, measures each as the game draws it, measures the person, the vehicles and the ships
 // the same way, and downloads scale-things.glb and, for the station, scale-rooms.glb (the models, in game units, each under a node
 // 'scale|row|name') and scale-things.json (every size, across, tall and deep, in metres). Put all three in
 // blender/. save(url) sends them to url + the file's name instead.
 // The game is left as it was, but for the place that is open.
 import { SHELF } from '../../src/kit/shelf.js';
-import { makeHen } from '../../src/kit/hen.js';
 import { makePerson, HEIGHT } from '../../src/kit/person.js';
 import { makeJeep } from '../../src/kit/jeep.js';
 import { makeCruiser } from '../../src/kit/cruiser.js';
@@ -96,13 +95,12 @@ async function open(place, ready) {
   return globalThis.rebuild.places.scene;
 }
 
-// The things of the place that is open, to [row, name, node]; the farm's: the shelf, the hats, the crops and the pine.
+// The things of the place that is open, to [row, name, node]; the farm's: the shelf, the crops and the pine.
 function farmThings(scene) {
   const out = [];
   for (const { row, things } of SHELF) {
     for (const { name, make } of things) if (name !== 'jeep') out.push([row, name, make(scene)]); // (the UTV comes from its own Blender scene)
   }
-  out.push(['chickens', 'hen-military', makeHen(scene, { soldier: true })], ['chickens', 'hen-farmer', makeHen(scene, { farmer: true })]);
   out.push(...crops(scene).made.map(([name, node]) => ['items', name, node]), ['trees', 'pine', pine(scene)]);
   return out;
 }
@@ -141,6 +139,7 @@ async function bigShip(sizes) {
 }
 
 async function pack(scene, list, sizes) {
+  await Promise.all(list.map(([, , thing]) => thing.ready)); // (the models that come from files are in)
   const roots = new Set();
   for (const [row, name, thing] of list) {
     const node = lift(thing), top = new B.TransformNode(`scale|${row}|${name}`, scene);
