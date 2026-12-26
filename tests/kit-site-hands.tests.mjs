@@ -383,7 +383,7 @@ run({
     stick.up();
     assert.deepEqual(events, ['focus:0', 'focus:none', 'empty:0', 'focus:1', 'grab:1', 'steer:R', 'focus:none', 'steer:stop', 'setDown', 'cancel']);
   },
-  'a tap on the zoom button takes him up on his jetpack, seen from behind and looking down, a ring under him; another brings him down': () => {
+  'a tap on the zoom button takes him up on his jetpack, seen from behind and looking down on the pointer; another brings him down': () => {
     const { s, save, place, follow } = enter(), cam = (follow ?? place.camera).camera, p = s.player.position, floor = p.y;
     s.hands.pick('main', 'blaster');
     steps(place, 2);
@@ -395,7 +395,13 @@ run({
     assert.ok(Math.abs(p.y - floor - TUNING.loft.height) < 1, `up there and staying (${p.y - floor})`);
     assert.ok(s.walker.jetting, 'on his jetpack, which does not run out');
     assert.ok(Math.abs(cam.beta - TUNING.loft.beta) < 0.01 && Math.abs(cam.radius - TUNING.loft.distance) < 5, 'dipped down, from behind');
-    assert.ok(ring.isEnabled() && ring.position.x === p.x && ring.position.z === p.z && ring.position.y < floor + 5, 'the ring is on the ground');
+    const far = Math.hypot(ring.position.x - p.x, ring.position.z - p.z);
+    assert.ok(ring.isEnabled() && Math.abs(far - TUNING.loft.ahead) < 1 && ring.position.y < floor + 5, 'the pointer is on the ground ahead');
+    assert.ok(Math.hypot(ring.position.x - cam.target.x, ring.position.z - cam.target.z) < 5, 'in the middle of the view');
+    s.hasFloor = pt => Math.hypot(pt.x - p.x, pt.z - p.z) < 120;
+    steps(place, 2);
+    assert.ok(Math.hypot(ring.position.x - p.x, ring.position.z - p.z) < 120, 'it stops at the edge of the ground');
+    s.hasFloor = null;
     assert.equal(toolOf(save), 'scanner', 'he cannot shoot up there');
     s.walker.jetpack(true); s.walker.jetpack(false);
     steps(place, 60);

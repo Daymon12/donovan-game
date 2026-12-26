@@ -20,6 +20,8 @@ export function createHandTools(scene, s, game, blaster) {
   mark.setEnabled(false);
   let aim = null, wait = T.firstMs, target = null, was = null, did = 0, left = 0; // (did: worked since pressed; left: ms to go on after a tap)
   const ahead = () => {
+    const spot = s.pointer?.(), near = (s.ground?.size ?? 0) * 0.8; // (up on his jetpack: at the pointer, or right beside it)
+    if (spot) return [spot, ...[[0, 1], [1, 0], [0, -1], [-1, 0]].map(([x, z]) => ({ x: spot.x + x * near, z: spot.z + z * near }))];
     const p = player.position, d = Math.hypot(aim.x - p.x, aim.z - p.z) || 1;
     return samples.map(r => ({ x: p.x + (aim.x - p.x) / d * r, z: p.z + (aim.z - p.z) / d * r }));
   };
@@ -63,7 +65,8 @@ export function createHandTools(scene, s, game, blaster) {
     target = s.ground ? FIND.fence() : null;
     const beam = target ?? ahead()[0], y = s.ground?.heightAt(beam.x, beam.z) ?? p.y;
     Object.assign(player, { pointing: true, scanPoint: new BABYLON.Vector3(beam.x, y + 1, beam.z) });
-    player.rotation.y = Math.atan2(aim.x - p.x, aim.z - p.z);
+    const to = s.pointer?.() ?? aim;
+    player.rotation.y = Math.atan2(to.x - p.x, to.z - p.z);
     mark.setEnabled(!!target);
     if (target) {
       mark.position.set(target.x, y + 1, target.z);

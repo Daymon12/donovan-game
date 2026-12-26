@@ -139,6 +139,7 @@ function makeSiteCamera(scene, s, options) {
     if (!follow || s.aboard) return 0;
     return s.zoomMode === 0 ? 1 : 0; // (only the zoom button takes him up, never a pinch)
   };
+  s.lookAlpha = () => follow.camera.alpha;
   const up = () => !!s.walker.lofty; // (up on his jetpack, looking down from behind him)
   const tps = () => {
     if (!follow || s.aboard || top() > 0) return 0;
@@ -147,7 +148,7 @@ function makeSiteCamera(scene, s, options) {
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
   s.building = () => top() >= 0.5; // (up in the air is build mode)
-  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : up() ? s.player.position.y - TUNING.loft.under
+  const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : up() ? s.player.position.y - TUNING.loft.height
     : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;

@@ -1,34 +1,42 @@
-// Where he is over the ground while he is up on his jetpack: a ring of light on the ground right under him, its arrow pointing the way
-// he faces, and a thin beam from him down to it. createLoftMark(scene, s) gives { node, update() }; it shows only while he is in the air
-// after the zoom button took him up.
+// The pointer: up on his jetpack (after the zoom button took him up) a ring of light lies on the ground ahead of him, in the middle of the
+// view, with a thin beam to it from his hand. It is where things happen: digging, fences and what the scanner takes. It never leaves
+// the ground there is: at an edge it stops short. createLoftMark(scene, s) gives { node, update() } and s.pointer(), the spot { x, z }
+// or null while he is down.
 import { glow, place } from '../paint.js';
 import { TUNING } from './tuning.js';
 
-const LIGHT = '#7fe9ff', OVER = 2.5; // (OVER: how far over the ground it lies)
+const LIGHT = '#7fe9ff', OVER = 2.5, HAND = 30, STEPS = 12; // (OVER: how far over the ground it lies; HAND: how high on him the beam starts)
 
 export function createLoftMark(scene, s) {
   const node = new BABYLON.TransformNode('loft-mark', scene), r = TUNING.loft.ring, mat = glow(scene, LIGHT);
   const ring = place(BABYLON.MeshBuilder.CreateTorus('loft-ring', { diameter: r * 2, thickness: 4, tessellation: 40 }, scene), mat, node);
   const dot = place(BABYLON.MeshBuilder.CreateCylinder('loft-dot', { diameter: 12, height: 2, tessellation: 20 }, scene), mat, node);
-  const arrow = place(BABYLON.MeshBuilder.CreateCylinder('loft-arrow', { diameterTop: 0, diameterBottom: 20, height: 20, tessellation: 3 }, scene),
-    mat, node, 0, 0, r + 14);
-  arrow.rotation.x = Math.PI / 2;
-  arrow.scaling.z = 0.2; // (flat on the ground)
-  const beam = place(BABYLON.MeshBuilder.CreateCylinder('loft-beam', { diameter: 2.5, height: 1, tessellation: 8 }, scene), mat, node);
+  const beam = place(BABYLON.MeshBuilder.CreateCylinder('loft-beam', { diameter: 2.5, height: 1, tessellation: 8 }, scene), mat, null);
   beam.visibility = 0.35;
-  for (const mesh of [ring, dot, arrow, beam]) mesh.isPickable = false;
-  node.setEnabled(false);
+  for (const mesh of [ring, dot, beam]) mesh.isPickable = false;
+  const show = on => { node.setEnabled(on); beam.setEnabled(on); };
+  show(false);
+  // Straight ahead in the view, as far as there is ground.
+  s.pointer = () => {
+    if (!s.walker.lofty) return null;
+    const p = s.player.position, a = s.lookAlpha(), at = d => ({ x: p.x - Math.cos(a) * d, z: p.z - Math.sin(a) * d });
+    for (let i = STEPS; i > 0; i--) {
+      const spot = at(TUNING.loft.ahead * i / STEPS);
+      if (s.hasFloor?.(spot) !== false) return spot;
+    }
+    return at(0);
+  };
   return {
     node,
     update() {
-      const p = s.player.position, on = !!s.walker.lofty;
-      node.setEnabled(on);
-      if (!on) return;
-      const ground = s.blockers.floorAt(p.x, p.z, p.y), tall = Math.max(1, p.y - ground - OVER);
-      node.position.set(p.x, ground + OVER, p.z);
-      node.rotation.y = s.player.rotation.y;
-      beam.scaling.y = tall;
-      beam.position.y = tall / 2;
+      const spot = s.pointer(), p = s.player.position;
+      show(!!spot);
+      if (!spot) return;
+      node.position.set(spot.x, s.blockers.floorAt(spot.x, spot.z, p.y) + OVER, spot.z);
+      const to = node.position, dx = to.x - p.x, dy = to.y - p.y - HAND, dz = to.z - p.z, flat = Math.hypot(dx, dz);
+      beam.position.set(p.x + dx / 2, p.y + HAND + dy / 2, p.z + dz / 2);
+      beam.scaling.y = Math.hypot(flat, dy);
+      beam.rotation.set(Math.atan2(flat, dy), Math.atan2(dx, dz), 0);
     },
   };
 }

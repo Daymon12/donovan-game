@@ -1,4 +1,5 @@
-// Digging (S707, S708): the ground under him, as wide as the brush, with no arm out and no beam. A square under him shows what will go
+// Digging (S707, S708): the ground under him (up on his jetpack, at the pointer: loft-mark.js),
+// as wide as the brush, with no arm out and no beam. A square under him shows what will go
 // there; the main button, pressed or held while he flies about, puts it there. On a painted board it is the chosen layer; on other
 // ground it takes the top layer off, once a square each press. createDigUnder(scene, s, game, root) gives { press(), release(tapped),
 // update(), hide(), worked }.
@@ -75,7 +76,7 @@ export function createDigUnder(scene, s, game, root) {
     }
     return any;
     };
-  const under = () => ({ x: player.position.x, z: player.position.z });
+  const under = () => s.pointer?.() ?? { x: player.position.x, z: player.position.z };
   // The squares a press would change now.
   const squares = () => {
     const grid = s.ground ?? s.turf;

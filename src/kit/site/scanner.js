@@ -6,6 +6,7 @@ import { thingFacts } from './inspect.js';
 import { knows, learn, kindOf, scanTimeOf } from '../../core/known.js';
 import { trailerOf } from '../../core/trailer.js';
 import { ridden } from './ridden.js';
+import { TUNING } from './tuning.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
 
@@ -61,10 +62,16 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     return best;
   };
   // Build mode's snap: all he can grab within the cone the way he faces, nearest first.
+  // Up on his jetpack, what is near the pointer comes first (all round it, or the way the thumbstick is pushed).
   const around = way => {
-    const at = player.position, far = node => { const p = node.getAbsolutePosition?.() ?? node.position; return [p.x - at.x, p.z - at.z]; };
+    const spot = s.pointer?.(), ry = player.rotation.y, round = way.x * Math.sin(ry) + way.z * Math.cos(ry) > 0.999;
+    const near = spot ? within(spot, way, TUNING.loft.near, round ? -1 : SCAN.snapCone) : [];
+    return [...new Set([...near, ...within(player.position, way, SCAN.snapRange, SCAN.snapCone)])];
+  };
+  const within = (at, way, range, cone) => {
+    const far = node => { const p = node.getAbsolutePosition?.() ?? node.position; return [p.x - at.x, p.z - at.z]; };
     return things().map(node => { const [x, z] = far(node); return { node, x, z, d: Math.hypot(x, z) }; })
-      .filter(({ node, x, z, d }) => d >= 1 && d <= SCAN.snapRange && (x * way.x + z * way.z) / d >= SCAN.snapCone &&
+      .filter(({ node, x, z, d }) => d >= 1 && d <= range && (x * way.x + z * way.z) / d >= cone &&
         node.isEnabled?.() !== false && !node.isDisposed?.() && visible(node))
       .sort((a, b) => a.d - b.d).map(({ node }) => node);
   };
