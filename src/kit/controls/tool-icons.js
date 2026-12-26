@@ -26,6 +26,7 @@ const SHAPES = Object.freeze({
   redo: [line('M16 -8 H-8 A14 14 0 0 0 -8 20 H6', 5), fill('M24 -8 L10 -19 V3 Z')],
   tools: [fill('M-22 -22 H-4 V-4 H-22 Z M4 -22 H22 V-4 H4 Z M-22 4 H-4 V22 H-22 Z M4 4 H22 V22 H4 Z')],
   layer: [fill('M0 -22 L24 -10 L0 2 L-24 -10 Z'), line('M-22 2 L0 13 L22 2 M-22 13 L0 24 L22 13', 4.5)],
+  gate: [fill('M-28 24 V-20 L-23 -26 L-18 -20 V24 Z M18 24 V-20 L23 -26 L28 -20 V24 Z'), line('M-11 -12 H11 V16 H-11 Z M-11 16 L11 -12', 4.5)],
   fenceType: [fill('M-20 20 V-10 L-14 -18 L-8 -10 V20 Z M8 20 V-10 L14 -18 L20 -10 V20 Z'),
     line('M-25 -2 H25 M-25 10 H25', 4.5), fill('M0 -24 L7 -14 H-7 Z')],
   packToggle: [line('M-10 -16 V-22 A10 10 0 0 1 10 -22 V-16', 5),

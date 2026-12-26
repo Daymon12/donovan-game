@@ -17,7 +17,7 @@ import { chickenIds, makeContainer, put, putChicken } from '../src/core/inventor
 import { startTrip, earnAway, explode, dieOnPlanet, quitAway } from '../src/core/trip.js';
 import { packTrailer, trailerOf, unpackTrailer } from '../src/core/trailer.js';
 import {
-  chopTree, intoStorage, buildStorage, buildCrate, buildFence, fencesOf, storagesOf, logsIn, canBuild, buildPlaced, placedOf,
+  chopTree, intoStorage, buildStorage, buildCrate, buildFence, takeFence, fencesOf, storagesOf, logsIn, canBuild, buildPlaced, placedOf,
 } from '../src/core/storage.js';
 import { canPutBoxItem, putBoxItem, takeBoxItem, intoShip } from '../src/core/home.js';
 import { backpackOf, intoBackpack, outOfBackpack, pickUpCapsule, dropHeld } from '../src/core/backpack.js';
@@ -148,6 +148,19 @@ const tests = {
   },
   'doubleGateLogs: a double gate, two gates wide, costs twice a gate (S260)': () => {
     assert.equal(RULES.doubleGateLogs, 2 * RULES.gateLogs);
+  },
+  'a fence or gate taken down gives back what it cost: to a storage with room, else loose where it stood': () => {
+    const save = newSave(), station = save.stations[0];
+    station.storages = [{ x: 0, z: 0, turn: 0, slots: [{ item: 'log', count: RULES.storageSlots }] }];
+    buildFence(save, station, { x: 0, z: 0, turn: 0, kind: 'gate', len: 60 });
+    assert.ok(takeFence(save, station, 0));
+    assert.deepEqual([station.fences.length, logsIn(station)], [0, RULES.storageSlots]);
+    buildFence(save, station, { x: 5, z: 7, turn: 0 });
+    station.storages[0].slots[0].count = RULES.storageSlots;
+    const lying = () => station.floor.loose.filter(c => c.item === 'log' && c.single).length, had = lying();
+    assert.ok(takeFence(save, station, 0));
+    assert.equal(lying() - had, RULES.fenceLogs);
+    assert.equal(takeFence(save, station, 0), false, 'none there');
   },
   'gateLogs: a gate is paid in logs, a double gate in doubleGateLogs; never on an edge touching a gate (S260, S261)': () => {
     const save = newSave(), station = save.stations[0];

@@ -158,7 +158,7 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
       return turns ? { icon: 'rotate-right', lit: false, press: () => s.aim.turn() } : none;
     }
     if (tool === 'fence') {
-      if (slot === 'two') return { icon: 'check', lit: true, press: onDoneEdit };
+      if (slot === 'two') return { icon: 'gate', lit: !!s.hands?.tools.hole, press: () => s.hands.tools.gate() };
       return { icon: 'fenceType', lit: false, press: () => cycleIn(save, game, 'fenceType', FENCE_TYPES, 'wood') };
     }
     if (tool !== 'dig') {

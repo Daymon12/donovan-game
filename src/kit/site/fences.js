@@ -5,7 +5,7 @@
 // now: building is the board's (S617), which will ask lay(). makeFence(scene, { metal, kind, len }) is the model; createFences(scene,
 // s, game) draws the place's fences.
 import { modelRoot, place } from '../paint.js';
-import { buildFence, fencesOf, GATES } from '../../core/storage.js';
+import { buildFence, fencesOf, GATES, takeFence } from '../../core/storage.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.fence;
@@ -73,12 +73,12 @@ export function createFences(scene, s, game) {
     const c = Math.cos(e.turn), t = Math.sin(e.turn), x = point.x - e.x, z = point.z - e.z;
     return Math.hypot(Math.max(0, Math.abs(x * c - z * t) - S() / 2), x * t + z * c);
   };
-  // The edge nearest point, up to a square away, whichever side of whichever square it is, or null.
-  const nearest = point => {
+  // The edge nearest point, up to a square away, whichever side of whichever square it is, or null; free: only one with no fence on it.
+  const nearest = (point, free = false) => {
     const size = S(), steps = [0, 0.45, -0.45, 0.9, -0.9], found = new Map();
     for (const u of steps) for (const v of steps) {
       const e = s.ground?.edgeNear({ x: point.x + u * size, z: point.z + v * size });
-      if (e) found.set(`${e.x},${e.z}`, e);
+      if (e && !(free && taken({ ...e, len: size }))) found.set(`${e.x},${e.z}`, e);
     }
     const [best] = [...found.values()].sort((a, b) => off(a, point) - off(b, point));
     return best && off(best, point) <= size ? best : null;
@@ -94,39 +94,62 @@ export function createFences(scene, s, game) {
     const [best] = on.sort((a, b) => off(a, point) - off(b, point));
     return best && off(best, point) < off(edge, point) - 0.01 ? best : null;
   };
+  // The free edge next to this one on the same line, that way (k 1 or -1), or null.
+  const along = (edge, k) => {
+    const x = edge.x + k * Math.cos(edge.turn) * S(), z = edge.z - k * Math.sin(edge.turn) * S(), e = s.ground.edgeNear({ x, z });
+    return e && e.turn === edge.turn && Math.hypot(e.x - x, e.z - z) < 1 && !taken({ ...e, len: S() }) ? e : null;
+  };
   // Where a fence of kind goes for point: on the colour edge there; a double gate on it and the next edge along the same line.
-  const spot = (point, kind) => {
-    const edge = s.ground?.edgeNear(point);
+  const spot = (point, kind, edge = s.ground?.edgeNear(point)) => {
     if (!edge) return null;
     const at = { x: edge.x, z: edge.z, turn: edge.turn, kind, len: S(), ...(S() === T.w ? {} : { short: true }) };
     if (kind !== 'double-gate') return at;
-    const dx = Math.cos(edge.turn) * S(), dz = -Math.sin(edge.turn) * S();
-    for (const k of [1, -1]) {
-      const next = s.ground.edgeNear({ x: edge.x + k * dx, z: edge.z + k * dz });
-      if (next && next.turn === edge.turn && Math.hypot(next.x - edge.x - k * dx, next.z - edge.z - k * dz) < 1) {
-        return { ...at, x: edge.x + k * dx / 2, z: edge.z + k * dz / 2, len: 2 * S() };
-      }
+    const beside = [1, -1].map(k => along(edge, k)).find(Boolean);
+    return beside ? { ...at, x: (edge.x + beside.x) / 2, z: (edge.z + beside.z) / 2, len: 2 * S() } : null;
+  };
+  // The gate that fills the hole at point: a double one where just two free edges lie side by side, else a single one; null: no hole.
+  const gateAt = point => {
+    const edge = nearest(point, true);
+    if (!edge) return null;
+    const run = 1 + [1, -1].reduce((n, k) => {
+      const one = along(edge, k);
+      return n + (one ? 1 + (along(one, k) ? 1 : 0) : 0);
+    }, 0);
+    return spot(point, run === 2 ? 'double-gate' : 'gate', edge);
+  };
+  // The fence or gate standing at point, no farther off than T.touch squares, or null.
+  const standing = point => {
+    const far = f => Math.min(...covers(f).map(c => off({ ...c, turn: f.turn ?? 0 }, point)));
+    const [best] = [...list()].sort((a, b) => far(a) - far(b));
+    return best && far(best) <= T.touch * S() ? best : null;
+  };
+  // Builds what stands at at; one he cannot pay for, or a gate touching a gate, shakes what lays it, once for each place.
+  const put = (at, held) => {
+    if (!buildFence(game.save, station, at)) {
+      const key = `${at.x},${at.z}`;
+      if (refused !== key) s.feel.shake(held);
+      refused = key;
+      return false;
     }
-    return null;
+    refresh();
+    game.keep();
+    return true;
   };
   refresh();
   return {
     refresh,
     nodes: () => shown,
-    nearest, next, heightOn,
+    nearest, next, heightOn, gateAt, standing, put,
     again() { refused = null; }, // (pressed anew: one he cannot pay for shakes again)
     freeAt: edge => !taken({ ...edge, len: S() }), // (does no fence stand on that edge?)
-    // Lays one of kind at point: it goes on the colour edge there, if nothing stands on it. One it cannot pay
-    // for, or a gate touching a gate, shakes what lays it (held), once for each edge.
+    // Lays one of kind at point: it goes on the colour edge there, if nothing stands on it (put, above).
     lay(point, held, kind = 'fence') {
       const at = spot(point, kind);
-      if (!at || taken(at)) return false;
-      if (!buildFence(game.save, station, at)) {
-        const key = `${at.x},${at.z}`;
-        if (refused !== key) s.feel.shake(held);
-        refused = key;
-        return false;
-      }
+      return !!at && !taken(at) && put(at, held);
+    },
+    // Takes that fence or gate down; what it cost comes back.
+    take(fence) {
+      if (!takeFence(game.save, station, list().indexOf(fence))) return false;
       refresh();
       game.keep();
       return true;

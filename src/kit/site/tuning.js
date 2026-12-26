@@ -160,7 +160,8 @@ export const TUNING = Object.freeze({
   // A fence section (S229): how long and tall it is, and how big a solid; a gate (S260): how near he is when it opens, how far its
   // leaves swing (radians) and how fast.
   // follow: how many squares from the edge the pointer may be for a fence being laid to go on along it.
-  fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008, follow: 2.5 },
+  // touch: how many squares from a fence the pointer may be for a click to take it down.
+  fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008, follow: 2.5, touch: 0.6 },
   // The chickens' life in a pen (S316-S318, S321-S324): shared by chicken planet and the big ship's chicken farm board.
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
     perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,

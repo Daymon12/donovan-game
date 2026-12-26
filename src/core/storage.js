@@ -128,6 +128,24 @@ const ends = ({ x, z, turn = 0, len }) => [1, -1].map(k => ({ x: x + k * Math.co
 export const gateTouches = (station, at) => fencesOf(station).some(f => GATES.includes(f.kind)
   && ends(f).some(a => ends(at).some(b => Math.hypot(a.x - b.x, a.z - b.z) < 1)));
 
+// Takes fence or gate i down: what it cost comes back, into a storage here that has room for it, a crate of it lying here, or else
+// loose on the ground where it stood.
+export function takeFence(save, station, i) {
+  const fence = fencesOf(station)[i];
+  if (!canAct(save, station) || !fence) return false;
+  const kind = fence.metal ? 'metal-fence' : fence.kind ?? 'fence', item = paidIn(kind);
+  let owed = buildCost(station, kind);
+  fencesOf(station).splice(i, 1);
+  for (const box of (station.storages ?? []).map(s => s.slots[0]).filter(b => b?.item === item)) {
+    const back = Math.max(0, Math.min(owed, RULES.storageSlots - box.count));
+    [owed, box.count] = [owed - back, box.count + back];
+  }
+  const crate = lying(station, item).find(c => !c.single);
+  if (crate) crate.count += owed;
+  else for (let k = 0; k < owed; k++) looseOf(station).push({ item, count: 1, x: fence.x + k * 12, z: fence.z, single: true });
+  return true;
+}
+
 // Builds a fence section at { x, z, turn, kind, len } (where it may stand is the place's rule: on an edge between two colours of
 // ground, S244), paid in logs; a metal one (at.kind 'metal-fence', S407) is paid in rock. A gate or double
 // gate (at.kind, S260) never touches another gate (S261); len is how long it is, for that.

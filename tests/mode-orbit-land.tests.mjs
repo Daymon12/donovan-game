@@ -155,8 +155,6 @@ run({
     assert.equal(station.fences.length, 1, 'a click builds one');
     assert.ok(Math.abs(station.fences[0].x - mud.x - S / 2) < 1 && Math.abs(station.fences[0].z - mud.z) < 1, 'where it showed');
     assert.equal(ghost(), null, 'a fence stands there now');
-    click();
-    assert.equal(station.fences.length, 1, 'never two on one edge');
     go(mud.x + S * 3, mud.z);
     assert.equal(ghost(), null, 'too far from any edge');
     station.floor.loose = station.floor.loose.filter(c => c.item !== 'log');
@@ -168,6 +166,49 @@ run({
     site.hands.press('three');
     w.frames(3);
     assert.ok(!ghost() && save, 'put away');
+  },
+  async 'with the fence in hand the gate button fills the hole at the pointer, one edge or two, and a click or a tap on a fence takes it down'() {
+    const w = await aboard(), { site, station, scene } = w, p = site.player.position, { ground } = site, S = ground.size;
+    const ghost = () => scene.nodes.find(n => n.name === 'fence-ghost' && n.isEnabled()) ?? null, stick = () => site.hands.mainStick();
+    const click = () => { stick().down(0, 0); w.frames(3); stick().up(); w.frames(3); };
+    const go = (x, z) => { for (let i = 0; i < 4; i++) { const now = site.pointer(); p.x += x - now.x; p.z += z - now.z; w.frames(60); } };
+    const logs = () => station.floor.loose.filter(c => c.item === 'log').reduce((n, c) => n + c.count, 0), mid = i => ground.middle(i, 6);
+    const gates = () => station.fences.filter(f => f.kind).map(f => f.kind), back = mid(0).z + S / 2;
+    for (const i of [0, 1, 2, 3]) ground.paint(mid(i), 'brown');
+    Object.assign(p, { x: mid(1).x, z: back - 300 });
+    w.frames(5);
+    site.hands.zoom.select(0);
+    w.frames(250);
+    site.hands.press('three');
+    for (const i of [0, 3]) assert.ok(site.fences.lay({ x: mid(i).x, z: back }, site.player));
+    const had = logs();
+    go(mid(1).x, back - S * 0.2);
+    site.hands.press('two');
+    assert.deepEqual([gates(), logs()], [['double-gate'], had - 4], 'a hole of two');
+    const double = station.fences.at(-1);
+    assert.ok(Math.abs(double.x - (mid(1).x + mid(2).x) / 2) < 1 && Math.abs(double.z - back) < 1, 'filling it');
+    site.hands.press('undo');
+    assert.deepEqual([gates(), logs()], [[], had]);
+    assert.ok(site.fences.lay({ x: mid(2).x, z: back }, site.player));
+    go(mid(2).x - S * 0.45, back - S * 0.1); // (nearer the hole's edge, beside a fence)
+    site.hands.press('two');
+    assert.deepEqual(gates(), ['gate'], 'a hole of one');
+    assert.ok(Math.abs(station.fences.at(-1).x - mid(1).x) < 1);
+    go(mid(3).x, back);
+    const n = station.fences.length, before = logs();
+    assert.ok(ghost(), 'golden');
+    assert.ok(scene.meshes.filter(m => m.parent === ghost()).every(m => m.material.emissiveColor.hex === '#ffd45e'));
+    click();
+    assert.deepEqual([station.fences.length, logs()], [n - 1, before + 1], 'taken down, its log back');
+    site.hands.press('undo');
+    assert.deepEqual([station.fences.length, logs()], [n, before], 'undone');
+    const i = station.fences.findIndex(f => f.kind === 'gate'), node = site.fences.nodes()[i];
+    assert.ok(site.hands.tools.tapFence(node), 'a tap on a gate');
+    assert.deepEqual([gates(), logs()], [[], before + 2]);
+    site.hands.press('undo');
+    site.hands.press('three');
+    assert.ok(!site.hands.tools.tapFence(site.fences.nodes()[0]), 'only with the fence in hand');
+    assert.equal(station.fences.length, n);
   },
   async 'held while he flies, the fence follows the edge the way he goes, round the corner, and stays on it; one undo takes it all up'() {
     const w = await aboard(), { site, station } = w, p = site.player.position, { ground } = site, S = ground.size, stick = () => site.hands.mainStick();

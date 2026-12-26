@@ -3,8 +3,9 @@
 // on the ground under him (dig-under.js). Fencing lays a fence on the nearest edge between two layers ahead of him (S662), a log each, and
 // tapped on foot goes on a moment till it has laid one; with no log he shakes. A see-through fence stands where the next one goes, red when
 // he has no log for it: up in build mode all the time, on the edge nearest the pointer; there the main button held goes on laying along
-// that edge, round its corners too, the way he flies, and one undo takes it all up. Fencing, he faces that way with his arm up, the beam on
-// the spot. createHandTools(scene, s, game, blaster) gives { hold, release, worked(), firing, target, tool, update(dtMs), dispose() }.
+// that edge, round its corners too, the way he flies, and one undo takes it all up. A click on a fence or gate there, golden under the
+// pointer, takes it down; gate() puts one in the hole at the pointer. Fencing, he faces that way with his arm up, the beam on the spot.
+// createHandTools(scene, s, game, blaster) gives { hold, release, worked(), firing, target, tool, update(dtMs), dispose() }.
 import { toolOf } from '../controls/areas.js';
 import { glow, modelRoot } from '../paint.js';
 import { canBuild } from '../../core/storage.js';
@@ -18,20 +19,21 @@ const samples = Array.from({ length: Math.round((T.far - T.near) / T.step) + 1 }
 export function createHandTools(scene, s, game, blaster) {
   const { save } = game, { player } = s, root = modelRoot('hand-tool', scene);
   root.parent = s.root ?? null;
-  const looks = { free: glow(scene, '#65e8ff'), red: glow(scene, '#ff3b3b') };
-  let ghost = null, ghostLen = 0, meshes = []; // (made again only when the ground's squares are another size)
-  // The fence to be, standing on edge at; none: put away.
+  const looks = { free: glow(scene, '#65e8ff'), red: glow(scene, '#ff3b3b'), gold: glow(scene, '#ffd45e') };
+  let ghost = null, made = '', meshes = []; // (made again only when it is another size or kind)
+  const within = mesh => { for (let n = mesh; n; n = n.parent) if (n === ghost) return true; return false; };
+  // The fence to be, standing on edge at, or a little bigger and golden round the one a click takes down (at.fence); none: put away.
   const show = at => {
     if (!at) return void ghost?.setEnabled(false);
-    if (ghostLen !== at.w) {
+    const kind = at.fence?.kind ?? 'fence', look = at.fence ? looks.gold : canBuild(s.station, 'fence') ? looks.free : looks.red;
+    if (made !== `${kind},${at.w}`) {
       ghost?.dispose();
-      [ghost, ghostLen] = [makeFence(scene, { len: at.w }), at.w];
+      [ghost, made] = [makeFence(scene, { len: at.w, kind }), `${kind},${at.w}`];
       Object.assign(ghost, { name: 'fence-ghost', kind: null, parent: root });
-      meshes = ghost.getChildMeshes?.() ?? scene.meshes.filter(mesh => mesh.parent === ghost);
+      meshes = ghost.getChildMeshes?.() ?? scene.meshes.filter(within);
     }
-    for (const mesh of meshes) {
-      Object.assign(mesh, { material: canBuild(s.station, 'fence') ? looks.free : looks.red, visibility: 0.55, isPickable: false });
-    }
+    for (const mesh of meshes) Object.assign(mesh, { material: look, visibility: 0.55, isPickable: false });
+    ghost.scaling.set(1, at.fence ? 1.05 : 1, at.fence ? 1.4 : 1);
     ghost.position.set(at.x, s.fences.heightOn(at), at.z);
     ghost.rotation.y = at.turn;
     ghost.setEnabled(true);
@@ -51,12 +53,13 @@ export function createHandTools(scene, s, game, blaster) {
     }
     return mine(ahead().map(point => s.ground.edgeNear(point)).find(edge => edge && s.fences.freeAt(edge)) ?? null);
   };
-  // Lays a fence and keeps it for undo, which takes it up again and gives back what it cost.
-  const layFence = (at, more = false) => {
+  // Does what changes the fences, and keeps it for undo, which puts them and what they cost back; more: part of the one before.
+  const change = (work, more = false) => {
     const { station } = s, kept = () => structuredClone({ fences: station.fences, storages: station.storages, loose: station.floor?.loose });
     const before = kept();
-    if (!s.fences.lay(at, player)) return false;
-    s.cargo.refresh(); // (the log it cost is gone from where it lay)
+    if (!work()) return false;
+    s.storages?.refresh?.();
+    s.cargo.refresh(); // (the logs it cost are gone from where they lay, or back)
     if (more) return true; // (the first of them undoes them all)
     s.history?.record({ undo: () => {
       const { fences, storages, loose } = structuredClone(before);
@@ -69,6 +72,16 @@ export function createHandTools(scene, s, game, blaster) {
     } });
     return true;
   };
+  let fresh = null; // (the fence just laid: not golden till the pointer has left it)
+  const layFence = (at, more) => change(() => s.fences.lay(at, player), more) && !!(fresh = s.station.fences.at(-1));
+  const takeDown = fence => !!fence && change(() => s.fences.take(fence)) && (game.sound?.drum?.(false, 0.2), true);
+  // The fence a click would take down now: at the pointer, with no free edge nearer.
+  const doomed = () => {
+    const spot = s.pointer?.(), fence = spot && s.ground && !find() ? s.fences.standing(spot) : null;
+    if (fence !== fresh) fresh = null;
+    return fence;
+  };
+  const golden = fence => (fence && !fresh ? { x: fence.x, z: fence.z, turn: fence.turn ?? 0, w: fence.len ?? TUNING.fence.w, fence } : null);
   // Up on his jetpack: the edge at the pointer, and from there on along it after the pointer, each with a fence.
   let run = null; // (the edge it has come to)
   const follow = spot => {
@@ -85,7 +98,7 @@ export function createHandTools(scene, s, game, blaster) {
   };
   const still = () => {
     if (was !== null) Object.assign(player, { pointing: false, scanPoint: null });
-    show(s.pointer?.() && toolOf(save) === 'fence' && !s.force?.active ? find() : null);
+    show(s.pointer?.() && toolOf(save) === 'fence' && !s.force?.active ? find() ?? golden(doomed()) : null);
     [was, target, wait] = [null, null, T.firstMs];
   };
   const dig = createDigUnder(scene, s, game, root);
@@ -125,12 +138,25 @@ export function createHandTools(scene, s, game, blaster) {
       if (tapped && this.tool === 'fence' && aim && !did && !s.force?.active) {
         if (!s.pointer?.()) return void (left = Math.max(450, T.tapMs));
         fencing(0); // (at the pointer it is there or not at all: a tap quicker than a frame)
+        if (!did && !target) takeDown(doomed());
       }
       dig.release(tapped);
       blaster.release();
       [aim, left, run] = [null, 0, null];
     },
     worked: () => { did++; }, // (a shot left the blaster)
+    // The gate that would fill the hole at the pointer (fences.js gateAt), and putting it there; with none, or no logs, he shakes.
+    get hole() { const spot = s.pointer?.(); return spot && s.ground ? s.fences.gateAt(spot) : null; },
+    gate() {
+      const at = this.hole;
+      s.fences?.again();
+      if (!at) return void s.feel?.shake?.(player);
+      if (!change(() => s.fences.put(at, player))) return;
+      fresh = s.station.fences.at(-1);
+      game.sound?.drum?.(true, 0.3);
+    },
+    // A tap on the screen on fence or gate node, with the fence in hand up on his jetpack, takes it down: true when it did.
+    tapFence: node => !!s.walker.lofty && toolOf(save) === 'fence' && takeDown(s.station.fences[s.fences.nodes().indexOf(node)]),
     update(dtMs) {
       const { tool } = this;
       if (left && (did || (left -= dtMs) <= 0)) this.release();

@@ -194,9 +194,9 @@ run({
     assert.ok(!s.hands.strafe.shown(), 'no strafe slider');
     s.hands.press('three');
     steps(place, 2);
-    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['fenceType', 'check', 'undo']);
-    s.hands.press('two');
-    assert.deepEqual(['one', 'two'].map(slot => s.hands.icon(slot)), ['', ''], 'the check puts it away');
+    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['fenceType', 'gate', 'undo']);
+    s.hands.press('three');
+    assert.deepEqual(['one', 'two'].map(slot => s.hands.icon(slot)), ['', ''], 'its own button puts it away');
   },
   'while the Force holds a thing the left stick moves it and he follows; stopped, it goes on without him': () => {
     const { s, place, scene } = enter();

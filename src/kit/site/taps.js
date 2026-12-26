@@ -193,6 +193,7 @@ export function stationTaps(scene, game, s, walker, { ui = null, canvas = null }
   addCargoTaps({ on, game, s, sound, force });
   addChickenTaps({ on, s, walk, force });
   addTrailerTaps({ on, go, s, force });
+  on('fence', { tap: ({ node, point }) => s.hands?.tools?.tapFence(node) || walk(point) });
   on('parking-pad', { tap: ({ node }) => s.parkingPads.tap(node), hold: ({ node, gesture }) => force.begin({ kind: node.kind, node }, gesture) });
   // A tap on him (S364) opens or shuts his backpack (S236), unless he is aboard, driving or climbing.
   const togglePack = () => {
