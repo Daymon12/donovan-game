@@ -32,7 +32,7 @@ export function createHandTools(scene, s, game, blaster) {
     for (const mesh of meshes) {
       Object.assign(mesh, { material: canBuild(s.station, 'fence') ? looks.free : looks.red, visibility: 0.55, isPickable: false });
     }
-    ghost.position.set(at.x, s.ground.heightAt(at.x, at.z), at.z);
+    ghost.position.set(at.x, s.fences.heightOn(at), at.z);
     ghost.rotation.y = at.turn;
     ghost.setEnabled(true);
   };

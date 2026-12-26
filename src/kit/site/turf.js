@@ -106,12 +106,15 @@ export function createTurf(scene, s, { origin, size, y, squares, parent = null }
       api.refresh();
       return true;
     },
-    // A fence goes only between two layers of the land (S662), never along the board's own edge.
+    // A fence goes only between two layers of the land (S662), or a layer and the bare board, never along the board's own edge.
     edgeNear(point) {
       const edge = edgeOf(grid, layer, point);
       if (!edge) return null;
       const dx = edge.turn ? size / 2 : 0, dz = edge.turn ? 0 : size / 2;
-      return [1, -1].every(k => colourAt({ x: edge.x + k * dx, z: edge.z + k * dz })) ? edge : null;
+      return [1, -1].every(k => {
+        const { i, j } = square(edge.x + k * dx, edge.z + k * dz);
+        return on(i, j);
+      }) ? edge : null;
     },
     board: true, // (the board he builds on: what he moves there is set down on any of it)
     // A building's box stands on the land only where it is all dug to tan (G31); off the land it is all floor.

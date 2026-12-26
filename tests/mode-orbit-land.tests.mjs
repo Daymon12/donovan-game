@@ -201,6 +201,18 @@ run({
     site.hands.press('undo');
     assert.ok(n() === 0 && logs() === had, 'one undo');
   },
+  async 'a fence goes where a layer meets the bare board too, standing on the higher side all round, but not on the board\'s outer rim'() {
+    const w = await aboard(), { site, station } = w, { ground } = site, S = ground.size, hole = ground.middle(2, 6), high = ground.heightAt(hole.x, hole.z);
+    ground.paint(hole, 'blank');
+    assert.equal(ground.colourAt(hole), null);
+    const sides = [[0, 1], [0, -1], [1, 0], [-1, 0]].map(([x, z]) => ({ x: hole.x + x * S / 2, z: hole.z + z * S / 2 }));
+    for (const side of sides) assert.ok(site.fences.lay(side, site.player), JSON.stringify(side));
+    w.frames(3);
+    assert.equal(station.fences.length, 4);
+    for (const node of site.fences.nodes()) assert.ok(Math.abs(node.position.y - high) < 0.01, `on the grass: ${node.position.y}, ${high}`);
+    const rim = ground.middle(13, 6);
+    assert.equal(ground.edgeNear({ x: rim.x + S * 0.45, z: rim.z }), null, 'the rim of the board');
+  },
   async 'lifted off, the land, its holes and fences go into the capsule and the board is bare; back on, and after a reload, they are there'() {
     const w = await aboard(), { s, site, station, save } = w, at = spot(w);
     site.ground.paint({ x: at.x, z: at.z - 60 }, 'brown');

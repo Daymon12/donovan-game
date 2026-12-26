@@ -41,6 +41,11 @@ export function createFences(scene, s, game) {
   const { station } = s, list = () => fencesOf(station), S = () => s.ground?.size ?? T.w;
   let shown = [], solids = 0, refused = null;
   const near = f => Math.hypot(s.player.position.x - f.x, s.player.position.z - f.z) < T.open; // (a gate opens for him, S260)
+  // How high one stands: on the higher ground of its two sides.
+  const heightOn = ({ x, z, turn = 0 }) => {
+    const dx = Math.sin(turn), dz = Math.cos(turn), at = s.ground?.heightAt ?? s.heightAt;
+    return at ? Math.max(at(x + dx, z + dz), at(x - dx, z - dz)) : 0;
+  };
   const refresh = () => {
     shown.forEach(n => n.dispose());
     shown = list().map(fence => {
@@ -48,12 +53,13 @@ export function createFences(scene, s, game) {
       node.parent = s.root ?? null;
       node.position.set(fence.x, 0, fence.z);
       node.rotation.y = fence.turn ?? 0;
+      node.stands = () => heightOn(fence);
       return node;
     });
     for (; solids < list().length; solids++) { // (each is solid; he walks round it, or through a gate as it opens)
       const i = solids, f = () => list()[i];
       s.blockers.add({ get x() { return f()?.x ?? 0; }, get z() { return f()?.z ?? 0; }, get r() { return T.solid * ((f()?.len ?? T.w) / T.w); },
-        h: (x, z) => T.h + (s.ground?.heightAt(x, z) ?? 0), open: () => !!f() && GATES.includes(f().kind) && near(f()) });
+        h: () => T.h + (f() && s.ground ? heightOn(f()) : 0), open: () => !!f() && GATES.includes(f().kind) && near(f()) });
     }
   };
   // The edges a fence covers: one for a fence or gate, two side by side for a double gate.
@@ -107,7 +113,7 @@ export function createFences(scene, s, game) {
   return {
     refresh,
     nodes: () => shown,
-    nearest, next,
+    nearest, next, heightOn,
     again() { refused = null; }, // (pressed anew: one he cannot pay for shakes again)
     freeAt: edge => !taken({ ...edge, len: S() }), // (does no fence stand on that edge?)
     // Lays one of kind at point: it goes on the colour edge there, if nothing stands on it. One it cannot pay
