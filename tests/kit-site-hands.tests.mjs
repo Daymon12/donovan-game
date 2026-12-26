@@ -173,7 +173,7 @@ run({
     assert.ok(s.hands.mainStick() !== s.scannerStick, 'it shoots');
     s.hands.zoom.select(0);
     steps(place, 3);
-    assert.equal(s.hands.icon('main'), 'scanner');
+    assert.equal(s.hands.icon('main'), s.aim.selected ? 'scanner' : 'lasso');
     assert.ok(s.hands.mainStick() === s.aim.stick, 'a click lifts what the crosshair is on (kit-site-loft)');
     s.hands.press('four');
     steps(place, 2);

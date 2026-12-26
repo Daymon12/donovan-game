@@ -1,38 +1,44 @@
-// What shows which things are picked, up in build mode (squad.js): a golden ring on the ground round each, and the box while he stretches
-// it, tinted and edged, laid the way he faces. createSquadMark(scene, s) gives { update() }.
+// What shows which things are picked, up in build mode (squad.js): a golden ring on the ground round each, and the lasso while he draws it:
+// a golden line where the crosshair went, and a thin one straight back to where it began, which closes it.
+// createSquadMark(scene, s) gives { update() }.
 import { glow, place } from '../paint.js';
-import { TUNING } from './tuning.js';
 
-const GOLD = '#ffd24a', OVER = 3, ROUND = 14, EDGE = 4;
+const GOLD = '#ffd24a', OVER = 3, ROUND = 14, WIDE = 7, THIN = 2.5;
+
+// The flat strips along these lines, as one mesh's points and triangles: lines, [from, to, how wide] each, heights by up(x, z).
+export function strips(lines, up) {
+  const positions = [], indices = [], normals = [];
+  for (const [a, b, wide] of lines) {
+    const d = Math.hypot(b.x - a.x, b.z - a.z) || 1, x = (b.x - a.x) / d * wide / 2, z = (b.z - a.z) / d * wide / 2, n = positions.length / 3;
+    // (each goes on half its width at both ends, so a bend has no gap)
+    for (const [p, along, side] of [[a, -1, -1], [a, -1, 1], [b, 1, 1], [b, 1, -1]]) {
+      positions.push(p.x + x * along - z * side, up(p.x, p.z), p.z + z * along + x * side);
+      normals.push(0, 1, 0);
+    }
+    indices.push(n, n + 1, n + 2, n, n + 2, n + 3);
+  }
+  return { positions, indices, normals };
+}
 
 export function createSquadMark(scene, s) {
   const gold = glow(scene, GOLD), rings = [], M = BABYLON.MeshBuilder;
-  const node = new BABYLON.TransformNode('squad-box', scene);
-  const slab = name => Object.assign(place(M.CreateBox(name, { width: 1, height: 0.5, depth: 1 }, scene), gold, node),
-    { isPickable: false, renderingGroupId: 1 });
-  const fill = slab('squad-fill'), edges = Array.from({ length: 4 }, () => slab('squad-edge'));
-  fill.visibility = 0.18;
-  node.setEnabled(false);
+  const lasso = Object.assign(new BABYLON.Mesh('squad-lasso', scene), { material: gold, isPickable: false, renderingGroupId: 1 });
+  gold.backFaceCulling = false;
+  lasso.setEnabled(false);
   const ring = i => rings[i] ??= Object.assign(place(M.CreateTorus('squad-ring', { diameter: 2, thickness: 0.1, tessellation: 40 }, scene), gold, null),
     { isPickable: false, renderingGroupId: 1 });
-  const lay = (mesh, x, z, w, d) => { mesh.position.set(x, 0, z); mesh.scaling.set(Math.max(w, 1), 1, Math.max(d, 1)); };
-  const drawBox = box => {
-    node.setEnabled(!!box);
-    if (!box) return;
-    const c = Math.cos(box.way), t = Math.sin(box.way), dx = box.to.x - box.from.x, dz = box.to.z - box.from.z;
-    const w = Math.abs(dx * c - dz * t), d = Math.abs(dx * t + dz * c), x = box.from.x + dx / 2, z = box.from.z + dz / 2;
-    node.position.set(x, s.blockers.floorAt(x, z, s.player.position.y) + OVER, z);
-    node.rotation.y = box.way;
-    lay(fill, 0, 0, w, d);
-    for (const [i, side] of [-1, 1].entries()) {
-      lay(edges[i], 0, side * d / 2, w + EDGE, EDGE);
-      lay(edges[i + 2], side * w / 2, 0, EDGE, d + EDGE);
-    }
+  const drawLasso = points => {
+    lasso.setEnabled(!!points);
+    if (!points) return;
+    const now = s.pointer(), all = [...points, { x: now.x, z: now.z }], high = s.player.position.y;
+    const lines = [...points.map((p, i) => [p, all[i + 1], WIDE]), [all.at(-1), all[0], THIN]];
+    Object.assign(new BABYLON.VertexData(), strips(lines, (x, z) => s.blockers.floorAt(x, z, high) + OVER)).applyToMesh(lasso, true);
+    lasso.refreshBoundingInfo?.();
   };
   return {
     update() {
       const up = !!s.walker.lofty, marked = up ? s.squad.marked() : [];
-      drawBox(up ? s.squad.box : null);
+      drawLasso(up ? s.squad.line : null);
       marked.forEach((thing, i) => {
         const p = thing.getAbsolutePosition?.() ?? thing.position, r = s.aim.sizeOf(thing) * 1.2 + ROUND, mesh = ring(i);
         mesh.setEnabled(true);

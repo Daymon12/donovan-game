@@ -83,7 +83,7 @@ export function createLoftMark(scene, s) {
       const spot = s.pointer(), held = !!spot && !!s.aim?.landing;
       grown = spot ? Math.min(1, grown + dtMs / GROWS) : 0;
       if (!spot) { [on, size] = [null, 1]; return show(false); }
-      const at = held ? allSquares(s.aim.landings) : ringAt(s.squad?.box?.to ?? spot, dtMs), out = grown * (2 - grown);
+      const at = held ? allSquares(s.aim.landings) : ringAt(spot, dtMs), out = grown * (2 - grown);
       if (held) [on, slid, size] = [null, 1, 1];
       show(true, held);
       const under = on ? (on.getAbsolutePosition?.() ?? on.position).y + 20 : undefined; // (the floor it stands on, not a roof over it)

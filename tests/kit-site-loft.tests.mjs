@@ -83,7 +83,7 @@ run({
     (s.player.explorer ??= { update() {} }).shakeHead = () => shakes++;
     same(s.aim.selected, null);
     assert.ok(far(s.loftMark.node.position, s.pointer()) < 2 && s.loftMark.node.scaling.x === 1);
-    assert.ok(s.hands.mainStick().idle, 'the button is dim');
+    assert.ok(!s.hands.mainStick().idle, 'the button is lit: it can still draw a lasso');
     click();
     assert.ok(!s.force.active && shakes === 1);
   },

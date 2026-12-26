@@ -1,8 +1,8 @@
 // Tests picking several things and keeping them as a group, up in build mode (src/kit/site/squad.js, src/kit/site/squad-mark.js,
-// src/core/squads.js): the main button held stretches a box from the crosshair, a click then adds or takes out one more, the count
+// src/core/squads.js): the main button held draws a lasso with the crosshair, a click then adds or takes out one more, the count
 // button keeps them as a group, and a click on one of a group lifts them all, which are set down together or not at all.
 import { run, assert, enter } from './helpers/site-world.mjs';
-import { inBox } from '../src/kit/site/squad.js';
+import { inLasso } from '../src/kit/site/squad.js';
 import { keepTogether, squadOf, partOf } from '../src/core/squads.js';
 
 const { looseOf, homeOf } = await import('../src/core/home.js');
@@ -37,21 +37,32 @@ function up(things = [], kinds = ['loose-item']) {
   };
   return { ...w, blocked, p, floor, mid, go, at, icon: () => s.hands.icon('two'),
     click() { button().down(0, 0); steps(place, 2); button().up(); steps(place, 2); },
-    box(x, z) { button().down(0, 0); steps(place, 20); go(x, z); button().up(); steps(place, 2); } };
+    // (round from where the pointer is to the corner x, z, and let go)
+    lasso(x, z) {
+      const now = s.pointer(), a = now.x - mid.x, b = now.z - mid.z;
+      button().down(0, 0);
+      steps(place, 20);
+      for (const [u, v] of [[x, b], [x, z], [a, z]]) go(u, v);
+      button().up();
+      steps(place, 2);
+    } };
 }
 const THREE = [['log', 0, 60], ['rock', 60, 60], ['egg', 150, 60]];
 
 run({
-  'a box is laid the way he faces; a thing it touches is in it': () => {
-    const box = { from: { x: 0, z: 0 }, to: { x: 100, z: 50 }, way: 0 };
-    assert.ok(inBox(box, { x: 50, z: 25 }) && inBox(box, { x: 110, z: 25 }, 20) && !inBox(box, { x: 110, z: 25 }));
-    assert.ok(inBox({ ...box, to: { x: 0, z: 100 }, way: Math.PI / 4 }, { x: 40, z: 50 }), 'turned with him');
+  'what the lasso goes round is in it, and what its line runs over; nothing beside it': () => {
+    const loop = [[0, 0], [100, 0], [100, 100], [0, 100]].map(([x, z]) => ({ x, z }));
+    assert.ok(inLasso(loop, { x: 50, z: 50 }) && !inLasso(loop, { x: 150, z: 50 }) && !inLasso(loop, { x: -10, z: 50 }));
+    assert.ok(inLasso(loop, { x: 108, z: 50 }, 10), 'the line runs over its edge');
+    assert.ok(inLasso([...loop, ...loop], { x: 50, z: 50 }), 'round it twice');
+    assert.ok(!inLasso(loop, { x: -8, z: 50 }, 10), 'the side not drawn yet only closes it');
+    assert.ok(!inLasso([], { x: 0, z: 0 }, 10));
   },
-  'held, the button stretches a box and all it touches stay picked; a click adds one more or takes one out; nothing is lifted': () => {
+  'held, the button draws a lasso and all in it stay picked; a click adds one more or takes one out; nothing is lifted': () => {
     const w = up(THREE), { s, go, icon } = w;
     assert.equal(icon(), '', 'no button with nothing picked');
     go(-40, 20);
-    w.box(80, 90);
+    w.lasso(80, 90);
     assert.ok(!s.force.active, 'letting go lifts nothing');
     assert.equal(s.squad.size, 2);
     assert.equal(icon(), 'group:2');
@@ -66,15 +77,16 @@ run({
     assert.equal(s.squad.size, 0, 'undo lets them all go');
     assert.equal(icon(), '');
   },
-  'a quick click is still a click, and while the button is held the count shows what is in the box': () => {
+  'a quick click is still a click, and while the button is held the count shows what the lasso has': () => {
     const w = up(THREE), { s, go, place, at } = w;
     go(-20, 40);
     const b = s.hands.mainStick();
     b.down(0, 0);
     steps(place, 20);
-    go(80, 90);
-    assert.ok(s.squad.box && far(s.squad.box.from, at('log')) < 1, 'the box is drawn, from the thing the crosshair was on');
-    assert.ok(far(s.loftMark.node.position, s.squad.box.to) < 3, 'the crosshair at its other corner');
+    go(80, 65);
+    const { line } = s.squad;
+    assert.ok(far(line[0], at('log')) < 1 && far(line.at(-1), s.pointer()) < 13 && line.length > 4, 'drawn from the thing the crosshair was on');
+    assert.ok(far(s.loftMark.node.position, s.pointer()) < 3, 'the crosshair draws it');
     assert.equal(w.icon(), 'group:2');
     b.up();
     s.hands.press('undo');
@@ -82,10 +94,26 @@ run({
     w.click();
     assert.ok(s.force.active, 'lifted');
   },
+  'the button is lit all the time up there: a lasso with nothing under the crosshair, the scanner on a thing': () => {
+    const { s, go, place } = up(THREE), b = s.hands.mainStick();
+    go(0, 60);
+    assert.ok(s.aim.selected && !b.idle);
+    assert.equal(s.hands.icon('main'), 'scanner');
+    go(-150, -60);
+    assert.ok(!s.aim.selected && !b.idle, 'lit though there is nothing to lift');
+    assert.equal(s.hands.icon('main'), 'lasso');
+    go(0, 60);
+    b.down(0, 0);
+    steps(place, 60);
+    assert.equal(s.squad.line, null, 'held still it draws nothing');
+    b.up();
+    assert.ok(s.force.active, 'a slow click is a click');
+    assert.equal(s.hands.icon('main'), 'scanner');
+  },
   'the count button keeps them as a group; the crosshair on one shows them all, and a click lifts them all, down again together': () => {
     const w = up(THREE), { s, save, go, at, place } = w, was = { log: at('log'), rock: at('rock'), egg: at('egg') };
     go(-40, 20);
-    w.box(80, 90);
+    w.lasso(80, 90);
     s.hands.press('two');
     assert.ok(s.squad.size === 0 && at('log').group && at('log').group === at('rock').group && !at('egg').group);
     go(0, 60);
@@ -109,7 +137,7 @@ run({
   'one of the group cannot go there: only its square is red, and a click sets none of them down': () => {
     const w = up(THREE), { s, go, place } = w;
     go(-40, 20);
-    w.box(80, 90);
+    w.lasso(80, 90);
     s.hands.press('two');
     go(0, 60);
     w.click();
@@ -125,7 +153,7 @@ run({
   'on a group the count button splits it, its things still picked; pressed again they are a group; a tap lifts just one': () => {
     const w = up(THREE), { s, go, at } = w;
     go(-40, 20);
-    w.box(80, 90);
+    w.lasso(80, 90);
     s.hands.press('two');
     go(0, 60);
     s.hands.press('two');
@@ -142,10 +170,10 @@ run({
   'picking one of a group picks them all': () => {
     const w = up(THREE), { s, go } = w;
     go(-40, 20);
-    w.box(80, 90);
+    w.lasso(80, 90);
     s.hands.press('two');
     go(150, 60);
-    w.box(150, 60);
+    w.lasso(180, 90);
     assert.equal(s.squad.size, 1);
     go(0, 60);
     w.click();

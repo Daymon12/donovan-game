@@ -1,7 +1,8 @@
 // Up in build mode (the zoom button) his crosshair picks by itself: it goes onto a thing he can move when it comes close to it, the way he flies
 // counting for more, and a click of the main button lifts that thing. What he holds floats over the crosshair as he flies, and another click sets
-// it down there, or nothing happens where it cannot go (landing.js). The button held stretches a box that picks several (squad.js).
-// createLoftAim(s) gives { selected (the thing it is on, or null), spot (where what he holds would go, or null), landing (landing.js,
+// it down there, or nothing happens where it cannot go (landing.js). The button held draws a lasso that picks several (squad.js).
+// createLoftAim(s) gives { selected (the thing it is on, or null), face (the main button's icon),
+// spot (where what he holds would go, or null), landing (landing.js,
 // there), landings (that, for each of a group), sizeOf(node), stick (the main button), tap(gesture, thing), setDown(), update(dtMs) }.
 // pickNearest is the choice itself.
 import { membersOf } from '../../core/groups.js';
@@ -112,6 +113,7 @@ export function createLoftAim(s) {
   let pressed = false, aimed = null, spent = false; // (aimed: what it was on at the press; spent: the press set something down)
   return {
     get selected() { return selected; },
+    get face() { return holding() || selected ? 'scanner' : 'lasso'; }, // (what the main button shows)
     get spot() { return spot; },
     get landing() { return land; },
     get landings() { return lands; },
@@ -124,11 +126,10 @@ export function createLoftAim(s) {
       if (thing && thing === player.forceTarget) setDown();
       return true;
     },
-    // The main button up there: held with nothing in the air it stretches a box; let go sooner it was a click. What he holds is set
-    // down at the press, once. idle: there is nothing to pick up.
+    // The main button up there: held with nothing in the air while he flies it draws a lasso, else it is a click. What he
+    // holds is set down at the press, once. It is never idle: with nothing to pick up it can still draw.
     stick: {
       ready: () => scanning() && (holding() || !!selected),
-      get idle() { return !holding() && !selected; },
       down() {
         [pressed, spent, aimed] = [true, holding(), selected];
         if (spent) setDown();
@@ -157,9 +158,9 @@ export function createLoftAim(s) {
       }
       drop();
       if (!scanning()) { selected = null; return void s.squad.clear(); }
-      if (pressed && !spent) s.squad.stretch(dtMs);
+      if (pressed && !spent) s.squad.draw(dtMs);
       choose(from, dtMs);
-      if (s.squad.box) selected = null; // (the box picks, not the crosshair)
+      if (s.squad.line) selected = null; // (the lasso picks, not the crosshair)
     },
   };
 }

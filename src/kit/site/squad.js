@@ -1,22 +1,34 @@
-// Several things picked at once, up in build mode, and the groups he keeps (core/squads.js). The main button held (loft-aim.js) stretches
-// a box over the ground from the crosshair, as he flies; let go, all it touches stay picked. A click then adds the thing under the crosshair or
+// Several things picked at once, up in build mode, and the groups he keeps (core/squads.js). The main button held (loft-aim.js) draws
+// a lasso on the ground with the crosshair, as he flies; let go, all it goes round or over stay picked. A click then adds the thing under the crosshair or
 // takes it out, and the count button (hands.js) keeps them as a group, or splits the group the crosshair is on. A click on one of a group lifts
-// them all: the board's buttons' way (board-tray.js), one held and the rest floating beside it. createSquad(s, game) gives { size, box (or null),
-// marked() (the nodes to mark: squad-mark.js), look(things), begin(), stretch(dtMs), end() (true when it was a box), toggle(node), lift(node),
+// them all: the board's buttons' way (board-tray.js), one held and the rest floating beside it. createSquad(s, game) gives { size,
+// line (the lasso's points while he draws it, or null),
+// marked() (the nodes to mark: squad-mark.js), look(things), begin(), draw(dtMs), end() (true when it was a lasso), toggle(node), lift(node),
 // lands(spot, land) (landing.js, for each of them), setDown(spot), count(node) (the count button), clear(), update(), among(nodes, run) }.
 import { keepTogether, partOf, setSquads, squadOf } from '../../core/squads.js';
 import { TUNING } from './tuning.js';
 
-const T = TUNING.loft.box;
+const T = TUNING.loft.lasso;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const spotOf = node => node.getAbsolutePosition?.() ?? node.position;
 
-// Is a thing at p, size from its middle to its edge, touched by the box from one corner to the other, laid the way he faces?
-export function inBox({ from, to, way }, p, size = 0) {
-  const c = Math.cos(way), t = Math.sin(way), across = (x, z) => x * c - z * t, along = (x, z) => x * t + z * c;
-  const w = across(to.x - from.x, to.z - from.z), d = along(to.x - from.x, to.z - from.z);
-  const x = across(p.x - from.x, p.z - from.z), z = along(p.x - from.x, p.z - from.z);
-  return Math.abs(x - w / 2) <= Math.abs(w) / 2 + size && Math.abs(z - d / 2) <= Math.abs(d) / 2 + size;
+// How far p is from the line between a and b.
+function toLine(p, a, b) {
+  const x = b.x - a.x, z = b.z - a.z, k = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1)));
+  return Math.hypot(p.x - a.x - x * k, p.z - a.z - z * k);
+}
+
+// Is a thing at p, size from its middle to its edge, caught by the lasso drawn along points: does it go round it (closed straight from
+// where it is now to where it began, and however often round), or over it?
+export function inLasso(points, p, size = 0) {
+  let turns = 0;
+  for (const [i, a] of points.entries()) {
+    const b = points[(i + 1) % points.length], side = (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x);
+    if (i < points.length - 1 && toLine(p, a, b) <= size) return true;
+    if (a.z <= p.z && b.z > p.z && side > 0) turns++;
+    if (a.z > p.z && b.z <= p.z && side < 0) turns--;
+  }
+  return turns !== 0;
 }
 
 // Is (x, z) in one of a landing's squares, or just beside it?
@@ -37,17 +49,9 @@ export function createSquad(s, game) {
     return others.length > 1 ? others : mine ? [mine] : [];
   };
   const add = parts => { for (const one of parts) for (const p of mates(one)) if (!picked.includes(p)) picked.push(p); };
-  // (from the thing the crosshair was on, its other corner going just as the pointer goes)
-  const boxNow = () => {
-    if (!press?.box) return null;
-    const { from, start, way } = press, now = s.pointer();
-    return { from, to: { x: from.x + now.x - start.x, z: from.z + now.z - start.z }, way };
-  };
-  const boxed = () => {
-    const box = boxNow();
-    return box ? all().filter(e => inBox(box, spotOf(e.node), Math.max(T.margin, s.aim.sizeOf(e.node) * T.touch))).map(e => e.part) : [];
-  };
-  const withBox = () => new Set([...picked, ...boxed().flatMap(mates)]);
+  const caught = () => (press?.on
+    ? all().filter(e => inLasso(press.line, spotOf(e.node), Math.max(T.margin, s.aim.sizeOf(e.node) * T.touch))).map(e => e.part) : []);
+  const withLasso = () => new Set([...picked, ...caught().flatMap(mates)]);
   // None of these things, nor what stands just where they stand, is a hindrance to them: they go together.
   const over = nodes => {
     const feet = nodes.map(n => s.landing.of(n, spotOf(n)));
@@ -71,24 +75,33 @@ export function createSquad(s, game) {
   return {
     get size() { return picked.length; },
     get holding() { return !!held; },
-    get box() { return boxNow(); },
+    get line() { return press?.on ? press.line : null; },
     marked() {
       if (held) return [];
-      if (press?.box || picked.length) return nodesOf([...withBox()]);
+      if (press?.on || picked.length) return nodesOf([...withLasso()]);
       const group = mates(part(s.aim.selected));
       return group.length > 1 ? nodesOf(group) : [];
     },
     look(now) { things = now; },
+    // (from the thing the crosshair is on, if any)
     begin() {
       const start = s.pointer(), { x, z } = s.aim.selected ? spotOf(s.aim.selected) : start;
-      press = { from: { x, z }, start, way: s.loftWay.way, ms: 0, box: false };
+      press = { line: [{ x, z }], start: { x: start.x, z: start.z }, ms: 0, on: false };
     },
-    stretch(dtMs) { if (press && (press.ms += dtMs) >= T.holdMs) press.box = true; },
+    // It begins once the button is held and he has flown a little: held still, it is only a slow click.
+    draw(dtMs) {
+      if (!press) return;
+      const { x, z } = s.pointer(), { line } = press;
+      press.ms += dtMs;
+      if (!press.on && (press.ms < T.holdMs || far(press.start, { x, z }) < T.begins)) return;
+      press.on = true;
+      if (far(line.at(-1), { x, z }) >= T.step) line.push({ x, z });
+    },
     end() {
-      const caught = press?.box ? boxed() : null;
+      const was = !!press?.on, parts = caught();
       press = null;
-      if (caught) add(caught);
-      return !!caught;
+      add(parts);
+      return was;
     },
     // Adds a thing (and all its group) to what is picked, or takes that one out.
     toggle(node) {
@@ -140,7 +153,7 @@ export function createSquad(s, game) {
     },
     // The count button: how many, and what a press does; '' when there is nothing to count.
     count(node) {
-      if (press?.box) return { icon: `group:${withBox().size}`, lit: true, press: () => {} };
+      if (press?.on) return { icon: `group:${withLasso().size}`, lit: true, press: () => {} };
       if (picked.length) return { icon: `group:${picked.length}`, lit: true, press: keep };
       const group = mates(part(node));
       return group.length > 1 ? { icon: `group:${group.length}`, lit: false, press: () => split(group) } : { icon: '', lit: false, press: () => {} };

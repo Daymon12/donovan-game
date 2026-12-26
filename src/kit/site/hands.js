@@ -164,8 +164,9 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
   };
   return slot => {
     const n = capCount(), tool = activeToolOf(save), packFull = !backpackOf(save).includes(null);
-    if (slot === 'main') { // (the scanner in build mode and while the Force holds a thing; else it shoots, digs or fences)
-      return { icon: scanning() ? 'scanner' : tool === 'dig' || tool === 'fence' ? tool : 'blaster', lit: false, press: onFireMain };
+    if (slot === 'main') { // (the scanner in build mode and while the Force holds a thing, or what loft-aim.js says; else it shoots, digs or fences)
+      const face = s.walker.lofty ? s.aim.face : 'scanner', other = tool === 'dig' || tool === 'fence' ? tool : 'blaster';
+      return { icon: scanning() ? face : other, lit: false, press: onFireMain };
     }
     if (building() && !n) return buildSlot(slot, tool);
     if (slot === 'one') return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
@@ -331,7 +332,7 @@ function makeBuildMode(s, save, { pick, onFoot, zoomOut }) {
 }
 
 // The main button is the scanner in build mode and while the Force holds a thing: what it shows, and what a press does now. Up in build
-// mode a click picks up what the crosshair is on and sets it down again (loft-aim.js); held, it picks several (squad.js).
+// mode a click picks up what the crosshair is on and sets it down again (loft-aim.js); held, it draws a lasso that picks several (squad.js).
 function makeMain(s, save, building, { brushStick, blasterStick, gunStick }) {
   const scanning = () => !!s.force?.active || (building() && toolOf(save) === 'scanner');
   const mainStick = () => (s.walker.lofty && scanning() ? s.aim.stick : null)
