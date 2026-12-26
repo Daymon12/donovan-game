@@ -46,7 +46,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
   // The cut-off: at jetHeight above the take-off spot it starts to sputter, and when that is over the flame is out.
   const burn = () => {
     const y = node.position.y;
-    if (jet && !hovers() && y - from >= tuning.jetHeight) {
+    if (jet && !hovers() && !walker.slides?.() && y - from >= tuning.jetHeight) {
       jet = false;
       spent = true;
       sputter = num('sputterMs');
@@ -164,7 +164,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // Up on his jetpack at this height above the ground and staying there (it never runs out), or 0: he drops down on it. A place may
     // give over(x, z): may he go there, up on his jetpack, though there is no floor under it?
     over: null,
-    slides: null, // (slides(): he keeps facing the way he does as he goes, in the air off his jetpack button)
+    slides: null, // (slides(): he keeps facing the way he does as he goes, in the air off his jetpack button; his jets then hold him at their top)
     get ground() { return floor(); },
     rise(height) {
       if (height === loft || (height && climbing)) return;

@@ -1,7 +1,7 @@
-// The pointer: from lifting off on his jetpack to landing (jet-button.js) a ring of light lies on the ground ahead of him, in the middle of the
+// The pointer: locked up on his jetpack (jet-button.js) a ring of light lies on the ground ahead of him, in the middle of the
 // view, with a thin beam to it from his hand. It is where things happen: his shots, digging, fences and what the scanner takes. It never leaves
 // the ground there is: at an edge it stops short. createLoftMark(scene, s) gives { node, update() } and s.pointer(), the spot { x, z }
-// or null while he is down; s.aimPoint() is the same { x, y, z }, a little over the ground: what he shoots at.
+// or null while he is not aiming down; s.aimPoint() is the same { x, y, z }, a little over the ground: what he shoots at.
 import { glow, place } from '../paint.js';
 import { TUNING } from './tuning.js';
 
@@ -38,8 +38,8 @@ export function createLoftMark(scene, s) {
     node,
     update() {
       const spot = s.pointer(), p = s.player.position;
-      show(!!spot);
-      if (!spot) return;
+      show(!!spot && s.walker.lofty); // (only flying to shoot, the aimer shows where when he does)
+      if (!spot || !s.walker.lofty) return;
       node.position.set(spot.x, s.blockers.floorAt(spot.x, spot.z, p.y) + OVER, spot.z);
       const to = node.position, dx = to.x - p.x, dy = to.y - p.y - HAND, dz = to.z - p.z, flat = Math.hypot(dx, dz);
       beam.position.set(p.x + dx / 2, p.y + HAND + dy / 2, p.z + dz / 2);

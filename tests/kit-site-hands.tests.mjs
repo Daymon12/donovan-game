@@ -477,36 +477,41 @@ run({
     press(2000, 32);
     assert.ok(!s.walker.lofty && !s.building(), 'under a roof he never flips');
   },
-  'from lifting off until he lands the pointer is out and he shoots at it; while he shoots the button does not lock (src/kit/site/loft-mark.js)': () => {
+  'a second up the view tips down and he shoots at its middle until he lands; the pointer is out only when locked (src/kit/site/loft-mark.js)': () => {
     const { s, place } = enter(), p = s.player.position, floor = p.y, { jet, gun, blasterStick } = s.hands, L = TUNING.loft, ring = s.loftMark.node;
     s.zoomMode = 2;
     steps(place, 2);
     s.hands.pick('main', 'blaster');
     assert.ok(!s.aloft() && !s.aimPoint() && !ring.isEnabled(), 'on the ground there is no pointer');
     jet.down();
-    steps(place, 3);
-    assert.ok(s.aloft() && ring.isEnabled() && !s.building(), 'out as he lifts off, and not build mode yet');
+    steps(place, Math.round((L.aimMs - 100) / 16));
+    assert.ok(p.y > floor + 60 && !s.aloft() && !s.aimPoint(), 'first he just flies');
+    steps(place, 10);
+    assert.ok(s.aloft() && s.aimPoint() && !ring.isEnabled() && !s.building(), 'then he aims down: no pointer, and not build mode yet');
     blasterStick.down(1000, 900);
-    steps(place, Math.round((L.flipMs + 200) / 16));
+    steps(place, Math.round((L.flipMs - L.aimMs + 100) / 16));
     assert.ok(gun.rounds.length && !s.walker.lofty && !s.building(), 'he shoots, and it does not lock');
     const round = gun.rounds.at(-1), at = round.mesh.position, to = round.spot, drop = at.y;
     assert.ok(Math.hypot(to.x - s.aimPoint().x, to.z - s.aimPoint().z) < 60 && round.vy < 0, 'down at the pointer');
     steps(place, 2);
     assert.ok(at.y < drop, 'it comes down');
+    const top = () => p.y - floor;
+    steps(place, 150);
+    assert.ok(s.walker.jetting && top() > 150 && top() < 200 && !s.walker.lofty, `held and shooting, his jets hold him at their top (${top()})`);
     blasterStick.up();
     jet.up();
     steps(place, 6);
-    assert.ok(p.y > floor + 1 && ring.isEnabled() && s.hands.icon('main') === 'blaster', 'falling, the pointer is still out');
+    assert.ok(p.y > floor + 1 && s.aimPoint() && s.hands.icon('main') === 'blaster', 'falling, he still aims down');
     steps(place, 200);
-    assert.ok(p.y - floor < 1 && !s.aloft() && !ring.isEnabled(), 'landed, it is gone');
+    assert.ok(p.y - floor < 1 && !s.aloft() && !s.aimPoint(), 'landed, straight ahead again');
     jet.down();
     steps(place, Math.round((L.flipMs + 100) / 16));
-    assert.ok(s.walker.lofty && s.building() && s.hands.icon('main') === 'scanner', 'held on without shooting: locked, build mode');
+    assert.ok(s.walker.lofty && s.building() && ring.isEnabled() && s.hands.icon('main') === 'scanner', 'held on without shooting: locked, build mode');
     jet.up();
     steps(place, 20);
     jet.down(); steps(place, 2); jet.up();
     steps(place, 4);
-    assert.ok(!s.building() && ring.isEnabled() && s.hands.icon('main') === 'blaster', 'a tap: out of build mode, he can shoot as he falls');
+    assert.ok(!s.building() && !ring.isEnabled() && s.aimPoint() && s.hands.icon('main') === 'blaster', 'a tap: out of build mode, he can shoot as he falls');
   },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;
