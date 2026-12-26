@@ -63,6 +63,31 @@ export function createFences(scene, s, game) {
     return [{ x: x + dx, z: z + dz }, { x: x - dx, z: z - dz }];
   };
   const taken = at => list().some(f => covers(f).some(a => covers(at).some(b => Math.hypot(a.x - b.x, a.z - b.z) < 1)));
+  const off = (e, point) => { // (how far point is from an edge's line, not from its middle)
+    const c = Math.cos(e.turn), t = Math.sin(e.turn), x = point.x - e.x, z = point.z - e.z;
+    return Math.hypot(Math.max(0, Math.abs(x * c - z * t) - S() / 2), x * t + z * c);
+  };
+  // The edge nearest point, up to a square away, whichever side of whichever square it is, or null.
+  const nearest = point => {
+    const size = S(), steps = [0, 0.45, -0.45, 0.9, -0.9], found = new Map();
+    for (const u of steps) for (const v of steps) {
+      const e = s.ground?.edgeNear({ x: point.x + u * size, z: point.z + v * size });
+      if (e) found.set(`${e.x},${e.z}`, e);
+    }
+    const [best] = [...found.values()].sort((a, b) => off(a, point) - off(b, point));
+    return best && off(best, point) <= size ? best : null;
+  };
+  // The edge that goes on from this one, straight or round a corner, nearer to point than it: null when none is, or point is far off.
+  const next = (edge, point) => {
+    const half = S() / 2, dx = Math.cos(edge.turn) * half, dz = -Math.sin(edge.turn) * half, on = [];
+    if (off(edge, point) > T.follow * S()) return null;
+    for (const k of [1, -1]) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const at = { x: edge.x + k * dx + u * half, z: edge.z + k * dz + v * half }, e = s.ground.edgeNear(at);
+      if (e && Math.hypot(e.x - at.x, e.z - at.z) < 1) on.push(e);
+    }
+    const [best] = on.sort((a, b) => off(a, point) - off(b, point));
+    return best && off(best, point) < off(edge, point) - 0.01 ? best : null;
+  };
   // Where a fence of kind goes for point: on the colour edge there; a double gate on it and the next edge along the same line.
   const spot = (point, kind) => {
     const edge = s.ground?.edgeNear(point);
@@ -82,6 +107,8 @@ export function createFences(scene, s, game) {
   return {
     refresh,
     nodes: () => shown,
+    nearest, next,
+    again() { refused = null; }, // (pressed anew: one he cannot pay for shakes again)
     freeAt: edge => !taken({ ...edge, len: S() }), // (does no fence stand on that edge?)
     // Lays one of kind at point: it goes on the colour edge there, if nothing stands on it. One it cannot pay
     // for, or a gate touching a gate, shakes what lays it (held), once for each edge.

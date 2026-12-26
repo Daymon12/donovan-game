@@ -170,7 +170,7 @@ run({
     const land = s.landing({ x: to.x + 30, z: to.z });
     assert.ok(land.ok && far(land.at, to) < 1);
   },
-  'there is no laser up there, picking or holding; a finger drawn sideways turns him with what he holds': () => {
+  'there is no laser up there, picking or holding; one finger does not turn him with what he holds, two do': () => {
     const w = up([at('log', 0, 30)]), { s, place, click } = w;
     assert.ok(s.player.noLaser && !s.player.pointing && !s.player.scanTarget);
     click();
@@ -180,6 +180,8 @@ run({
     assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), true);
     assert.equal(s.loftWay.gesture({ type: 'drag', x: 160 }), true);
     assert.equal(s.loftWay.gesture({ type: 'dragEnd', x: 160 }), true, 'and letting go does not drop it');
+    assert.ok(s.force.active && s.loftWay.way === way);
+    s.actions.handle({ type: 'pinch', scale: 1, dx: 60 });
     assert.ok(s.force.active && Math.abs(s.loftWay.way - way) > 0.1);
     s.hands.zoom.tap();
     steps(place, 200);
@@ -197,6 +199,10 @@ run({
     steps(place, 40);
     same(s.aim.selected, null);
     assert.ok(far(s.loftMark.node.position, s.pointer()) < 2);
+    const way = s.loftWay.way;
+    assert.ok(s.loftWay.gesture({ type: 'dragStart', x: 0 }) && s.loftWay.gesture({ type: 'drag', x: 80 }) && s.loftWay.way === way, 'one finger: nothing');
+    s.actions.handle({ type: 'pinch', scale: 1, dx: 80 });
+    assert.ok(s.loftWay.way > way, 'two turn him');
   },
   'a box is cut into squares, and one that cannot go with no square to blame is all red': () => {
     assert.equal(cut(100, 50, 50).length, 2);

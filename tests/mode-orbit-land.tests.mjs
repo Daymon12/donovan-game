@@ -127,6 +127,80 @@ run({
     point(w, 'fence', at, [0, 1], 200);
     assert.equal(station.fences.length, laid, 'no log, no fence');
   },
+  async 'up in build mode with the fence in hand a see-through one stands on the nearest edge between two layers, and a click builds it there'() {
+    const w = await aboard(), { site, station, scene, save } = w, p = site.player.position, { ground } = site, S = ground.size;
+    const ghost = () => scene.nodes.find(n => n.name === 'fence-ghost' && n.isEnabled()) ?? null;
+    const mud = ground.middle(0, 6), stick = () => site.hands.mainStick();
+    const click = () => { stick().down(0, 0); w.frames(3); stick().up(); w.frames(3); };
+    const go = (x, z) => { // (and the view after him)
+      for (let i = 0; i < 4; i++) { const now = site.pointer(); p.x += x - now.x; p.z += z - now.z; w.frames(60); }
+    };
+    Object.assign(p, { x: mud.x, z: mud.z - 300 });
+    w.frames(5);
+    site.hands.zoom.select(0);
+    w.frames(250);
+    go(mud.x, mud.z);
+    site.hands.press('three');
+    w.frames(3);
+    assert.equal(ghost(), null, 'all grass: nowhere to stand');
+    ground.paint(mud, 'brown');
+    go(mud.x, mud.z + S * 0.3);
+    const g = ghost(), back = { x: mud.x, z: mud.z + S / 2 };
+    assert.ok(g && Math.hypot(g.position.x - back.x, g.position.z - back.z) < 1 && !g.rotation.y, 'on the edge behind');
+    assert.equal(station.fences.length, 0, 'only shown');
+    go(mud.x + S * 0.9, mud.z);
+    assert.ok(Math.abs(ghost().position.x - mud.x - S / 2) < 1 && Math.abs(ghost().rotation.y - Math.PI / 2) < 0.01, 'from the grass beside it too');
+    go(mud.x + S * 0.4, mud.z + S * 0.2);
+    click();
+    assert.equal(station.fences.length, 1, 'a click builds one');
+    assert.ok(Math.abs(station.fences[0].x - mud.x - S / 2) < 1 && Math.abs(station.fences[0].z - mud.z) < 1, 'where it showed');
+    assert.equal(ghost(), null, 'a fence stands there now');
+    click();
+    assert.equal(station.fences.length, 1, 'never two on one edge');
+    go(mud.x + S * 3, mud.z);
+    assert.equal(ghost(), null, 'too far from any edge');
+    station.floor.loose = station.floor.loose.filter(c => c.item !== 'log');
+    go(mud.x, mud.z + S * 0.3);
+    const posts = scene.meshes.filter(m => m.parent === ghost());
+    assert.ok(posts.length && posts.every(m => m.material.emissiveColor.hex === '#ff3b3b'), 'red with no log');
+    click();
+    assert.equal(station.fences.length, 1);
+    site.hands.press('three');
+    w.frames(3);
+    assert.ok(!ghost() && save, 'put away');
+  },
+  async 'held while he flies, the fence follows the edge the way he goes, round the corner, and stays on it; one undo takes it all up'() {
+    const w = await aboard(), { site, station } = w, p = site.player.position, { ground } = site, S = ground.size, stick = () => site.hands.mainStick();
+    const go = (x, z) => {
+      const now = site.pointer(), dx = (x - now.x) / 60, dz = (z - now.z) / 60;
+      for (let i = 0; i < 60; i++) { p.x += dx; p.z += dz; w.frames(1); }
+      w.frames(60);
+    };
+    const mid = (i, j) => ground.middle(i, j), at = (x, z) => station.fences.some(f => Math.hypot(f.x - x, f.z - z) < 1);
+    const logs = () => station.floor.loose.filter(c => c.item === 'log').reduce((n, c) => n + c.count, 0), had = logs(), n = () => station.fences.length;
+    for (const i of [0, 1, 2]) for (const j of [5, 6]) ground.paint(mid(i, j), 'brown');
+    Object.assign(p, { x: mid(0, 5).x, z: mid(0, 5).z - 300 });
+    w.frames(5);
+    site.hands.zoom.select(0);
+    w.frames(250);
+    site.hands.press('three');
+    const back = mid(0, 5).z + S / 2, right = mid(2, 5).x + S / 2;
+    for (let i = 0; i < 3; i++) go(mid(0, 5).x, back + S * 0.2);
+    stick().down(0, 0);
+    w.frames(3);
+    assert.ok(n() === 1 && at(mid(0, 5).x, back), 'the ghost first');
+    go(mid(2, 5).x, back + S * 1.2);
+    assert.ok(n() === 3 && [0, 1, 2].every(i => at(mid(i, 5).x, back)), `along it, though he flies a bit off it: ${n()}`);
+    go(right + S * 0.5, mid(2, 6).z);
+    assert.ok(n() === 5 && [5, 6].every(j => at(right, mid(2, j).z)), `round the corner: ${n()}`);
+    go(right + S * 5, mid(2, 6).z);
+    assert.equal(n(), 5, 'far off it: no more');
+    stick().up();
+    w.frames(3);
+    assert.equal(logs(), had - 5);
+    site.hands.press('undo');
+    assert.ok(n() === 0 && logs() === had, 'one undo');
+  },
   async 'lifted off, the land, its holes and fences go into the capsule and the board is bare; back on, and after a reload, they are there'() {
     const w = await aboard(), { s, site, station, save } = w, at = spot(w);
     site.ground.paint({ x: at.x, z: at.z - 60 }, 'brown');
