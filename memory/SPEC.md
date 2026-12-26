@@ -297,6 +297,7 @@ Touching a thing makes it glow.
 ### The whole game
 - It looks clean, stylised and pretty, not realistic, in the spirit of *Breath of the Wild*. The big ship, space and every planet are drawn in the same style with the same amount of detail; each planet has its own mood: its own colours, light and weather. Things still drawn by code (the barn, the pen, the zombies) become the owner's own Blender models over time.
 - **The goal is to explore and unlock:** he finds things, scans them and researches them, and that opens new places and new abilities.
+- **The point of the game** is to explore, survive and build. Building is how he survives and reaches his goals: without fences and recruited chickens he cannot hold off the zombie invasion, however well he shoots.
 - He can research and further any species: for now chickens and zombies, either or both, his choice; more to discover comes later. The chickens are the underdog, so a hero will naturally save them, but nothing makes him.
 - The planet itself shows how it is going: seen from the ship, green spreads where he holds the zombies back, black patches show where they win, and white lights show the places he has opened. There is no score.
 - The game saves all the time, on a planet too: closed in the middle of a trip, it opens again where he stood, with everything he had.
