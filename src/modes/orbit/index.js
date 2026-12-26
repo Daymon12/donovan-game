@@ -85,7 +85,7 @@ function builder(scene, s, world) {
       s.flight = createFlight({ planet, middle: planetPack.middle, turned: [s.stars] });
       standPod(shipPack.decks, shipPack.pod);
       board(world, s, createDecks(shipPack, { projector, grid: s.grid, underfoot,
-        building: () => !!s.site?.building?.() && !s.site.jeepKit?.driving, player: () => s.site?.player.position }));
+        building: () => !!s.site?.building?.() && !s.site.jeepKit?.driving }));
       capsulePod(world, s, shipPack);
       s.sites = planetPack.sites;
       s.shuttle = createShuttle(scene, shipPack, { fleet: s.fleet, flight: s.flight, aboard: s.aboard, metres: s.metres });

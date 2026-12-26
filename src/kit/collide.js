@@ -8,7 +8,8 @@
 // is how high the floor is under a spot, for something y up: the highest top it can step onto. A surface also stops
 // something too low to step onto it, unless it is `under` (an upper deck is walked beneath). A surface may have a step of its own,
 // how much higher than their feet they can step onto it (rough ground at life size, S590).
-// The ground under everything is at 0, unless a place has none (the big ship in orbit: ground, how far down he falls, S592).
+// The ground under everything is at 0, unless a place has none (the big ship in orbit: ground, how far down he falls, S592); there
+// where no floor is, everything is stopped: nothing walks, flies or drives off.
 
 export const STEP = 18; // (how much higher than their feet they can step up)
 
@@ -28,6 +29,18 @@ export function createBlockers(limits = null, { ground = 0 } = {}) {
   const inside = (s, x, z) => s.contains?.(x, z) ?? (s.r === undefined
     ? Math.abs(x - s.x) < s.w / 2 && Math.abs(z - s.z) < s.d / 2
     : Math.hypot(x - s.x, z - s.z) < s.r);
+  // How high the floor is at (x, z) for something y up in the air: the ground, or the top of the highest surface it can step onto.
+  const floorAt = (x, z, y = 0) => {
+    let g = ground;
+    for (const s of surfaces) {
+      if (s.open?.() || !inside(s, x, z)) continue;
+      const t = at(s.top, x, z);
+      if (t <= y + (s.step ?? STEP) && t > g) g = t;
+    }
+    return g;
+  };
+  // Is there no floor at all at (x, z), however far down? Only where a place has no ground (out in space): nobody steps there.
+  const bottomless = (x, z) => ground < 0 && floorAt(x, z, Infinity) <= ground;
   return {
     add(solid) {
       solids.push(solid);
@@ -37,16 +50,7 @@ export function createBlockers(limits = null, { ground = 0 } = {}) {
       surfaces.push(s);
       return s;
     },
-    // How high the floor is at (x, z) for something y up in the air: the ground, or the top of the highest surface it can step onto.
-    floorAt(x, z, y = 0) {
-      let g = ground;
-      for (const s of surfaces) {
-        if (s.open?.() || !inside(s, x, z)) continue;
-        const t = at(s.top, x, z);
-        if (t <= y + (s.step ?? STEP) && t > g) g = t;
-      }
-      return g;
-    },
+    floorAt, bottomless,
     // Lowest overhead underside above the player's head, when there is a roof to fly into.
     ceilingAt(x, z, y, height) {
       let ceiling = Infinity;
@@ -59,6 +63,7 @@ export function createBlockers(limits = null, { ground = 0 } = {}) {
     // Is (x, z) blocked for something that is y up in the air? limits: {minX, maxX, minZ, maxZ}, the room's edge.
     // solidOnly leaves out the surfaces: whether the spot is inside a solid thing, not just too high to step onto.
     blocked(x, z, y = 0, solidOnly = false) {
+      if (bottomless(x, z)) return true;
       if (limits && (x < limits.minX || x > limits.maxX || z < limits.minZ || z > limits.maxZ)) return true;
       if (!solidOnly && surfaces.some(s => !s.under && !s.open?.() && inside(s, x, z) && at(s.top, x, z) > y + (s.step ?? STEP))) return true;
       return solids.some(s => !s.open?.() && inside(s, x, z) && y < at(s.h, x, z) && y >= (at(s.y0, x, z) ?? -Infinity));

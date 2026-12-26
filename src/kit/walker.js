@@ -204,7 +204,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     }
     const pose = d => node.legs && (p.y > floor() + 0.5 ? hover(node, clock) : swing(node, d));
     // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).
-    const free = (x, z) => !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
+    // Never out where there is no floor at all, not even to get out of something solid.
+    const free = (x, z) => !blockers || (!blockers.bottomless?.(x, z) && (!blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y)));
     if (!goal) return push?.speed ? coast(dtMs, free, pose) : pose(0);
     const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
     node.heading = Math.atan2(dx, dz); // (the way he goes, even when the laser turns him to face another)

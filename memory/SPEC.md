@@ -227,7 +227,7 @@ Touching a thing makes it glow.
 - The player is on board at his own size and starts in the left lower room.
 - He walks with the left thumbstick (W A S D) or to where you tap, round walls and furniture and up or down the ladder by himself, and jets with his pad (Space): the lower rooms, the bridge, the top deck, the helipad up its steps, and the roof.
 - Into the ladder with the stick he climbs; on it, in is up and out is down. Where he can go is read from the Blender model.
-- With the projector open a blue strip joins the ship's front to the grid between the nubs, so he walks straight out onto the blue grid and walks on it and on what it shows, his feet on its ground at any size (in every mode of the hand). The edges of the grid and the strip hold him, walking or flying: he cannot fall off. When the grid goes away under him, he falls and is back where he started.
+- With the projector open a blue strip joins the ship's front to the grid between the nubs, so he walks straight out onto the blue grid and walks on it and on what it shows, his feet on its ground at any size (in every mode of the hand). The edges of the grid and the strip hold him, walking or flying: he cannot fall off. Nor can he go out into space anywhere else: every edge of the ship and the board stops him, on foot, up on his jetpack or in a vehicle, and he slides along it. Up on his jetpack he can leave the board and fly over to the ship, and comes down by himself where there is a roof over him. Should he ever be out in space, he drops and always lands on the board, on the nearest spot of it. Only when the grid goes away under him is there no board to land on: he falls and is back where he started.
 - On foot the site's own camera follows him, always from the same side; a drag on the floor walks him after the finger, a pinch (or the zoom strip, or the mouse wheel) comes nearer or goes farther, far enough back to show the whole ship.
 - Four round engines at its back with a soft blue glow that breathes, no fire.
 - One soft white light stands on the planet: chicken planet's farm.
@@ -311,7 +311,7 @@ Touching a thing makes it glow.
 ### The big ship
 - Its design is not final. The right side is empty for now: most likely a chicken pen, though anything can be built there.
 - The helipad on the roof gets bigger. The small ship can also land on the board.
-- The UTV and the hover bike cannot be used in space: driven off the edge of the ship, they and he are back where they park.
+- The UTV and the hover bike cannot be used in space: the edge of the ship and of the board stops them.
 - Nothing alive gets on or off the ship, or on or off the board, by itself: only the Force moves it across. A co-op player walks on and off, and a vehicle crosses because someone drives it.
 - **Research** is done by scanning. Each species has a short list of goals, shown on the ship as pictures (scan 5 kinds, see one lay an egg); a finished list opens the next ability, then come harder goals.
 - Researching chickens opens a new job or skill for all his chickens at each step. They are easier to research than zombies.

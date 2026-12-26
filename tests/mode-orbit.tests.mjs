@@ -456,6 +456,71 @@ const cases = {
     assert.ok(least > -2, `never off the board (${least})`);
     scene.dispose();
   },
+  async 'there is no going out into space: every edge holds him, on foot and up on his jetpack, even from inside a solid thing'() {
+    const { s, frames, scene } = await ready(), { aboard } = s, p = aboard.player.position, { blockers } = s.site, P = TUNING.projector;
+    const nowhere = () => blockers.floorAt(p.x, p.z, 1e5) < -100;
+    const tryAll = where => {
+      for (const [x, z] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        p.set(where.x, where.y, where.z);
+        aboard.walker.goTo({ x: p.x + x * 6000, z: p.z + z * 6000 });
+        for (let i = 0; i < 450; i++) { frames(1); assert.ok(!nowhere(), `out in space (${x}, ${z}) at ${p.x | 0}, ${p.z | 0}`); }
+        aboard.walker.stop();
+      }
+    };
+    const deck = { x: p.x, y: p.y, z: p.z };
+    frames(Math.ceil((P.first + P.ms) / 16) + 5);
+    const land = s.toWorld({ x: m(-2), y: m(-1.17), z: m(-8) });
+    tryAll({ ...land, y: land.y + 1 });
+    p.set(land.x, land.y + 1, land.z);
+    s.site.hands.zoom.select(0);
+    frames(100);
+    assert.ok(s.site.walker.lofty && p.y > land.y + 200, 'up on his jetpack');
+    const air = { x: land.x, y: p.y, z: land.z };
+    tryAll(air);
+    const inside = s.site.blockers.add({ x: land.x, z: land.z, r: 60, h: 1e5 }); // (he can get out of a solid thing, but not into space)
+    tryAll(air);
+    inside.r = 0;
+    s.site.hands.zoom.select(2);
+    frames(100);
+    tryAll({ x: deck.x, y: blockers.floorAt(deck.x, deck.z, 1e5) + 1, z: deck.z }); // (the highest floor over the deck)
+    tryAll(deck);
+    s.projector.shut();
+    frames(500);
+    tryAll(deck); // (and with the board put away)
+    scene.dispose();
+  },
+  async 'up on his jetpack he can leave the board: he flies back over to the ship'() {
+    const { s, frames, scene } = await ready(), { aboard } = s, p = aboard.player.position, P = TUNING.projector, deck = { x: p.x, z: p.z };
+    frames(Math.ceil((P.first + P.ms) / 16) + 5);
+    const land = s.toWorld({ x: m(-2), y: m(-1.17), z: m(-8) });
+    p.set(land.x, land.y + 1, land.z);
+    s.site.hands.zoom.select(0);
+    frames(100);
+    aboard.walker.goTo({ x: deck.x, z: deck.z });
+    frames(400);
+    assert.ok(!s.floors.outside(p.x, p.z), `over the ship (${p.x | 0}, ${p.y | 0}, ${p.z | 0}), lofty ${s.site.walker.lofty}`);
+    assert.ok(p.y >= s.site.blockers.floorAt(p.x, p.z, p.y) - 1, 'on or over a floor of it');
+    scene.dispose();
+  },
+  async 'should he ever be out in space he drops, and always lands on the board'() {
+    const { s, frames, scene } = await ready(), { aboard } = s, p = aboard.player.position, P = TUNING.projector;
+    frames(Math.ceil((P.first + P.ms) / 16) + 5);
+    for (const up of [0, 260]) {
+      for (const [x, z] of [[5000, -400], [-5000, -400], [0, 4000], [0, -6000]]) {
+        s.site.hands.zoom.select(up ? 0 : 2);
+        frames(60);
+        p.set(x, 300, z);
+        frames(400);
+        assert.ok(s.floors.floorOut(p.x, p.z), `on the board (${p.x | 0}, ${p.z | 0})`);
+        assert.ok(Math.abs(p.y - s.site.blockers.floorAt(p.x, p.z, p.y)) < 1, 'standing on it');
+        const was = p.x;
+        aboard.walker.goTo({ x: p.x + (x > 0 ? -200 : 200), z: p.z });
+        frames(60);
+        assert.ok(Math.abs(p.x - was) > 20, 'and he can walk on');
+      }
+    }
+    scene.dispose();
+  },
   async 'a tap on the captain\'s chair sits him in it; the thumbstick then flies the ship: the planet goes by and turns under it (S535)'() {
     const { s, frames, scene } = await ready(), { aboard, flight, view } = s, c = s.decks.chair, at = () => small(aboard.place());
     const mid = small({ x: (c.x0 + c.x1) / 2, y: c.y1 - 0.05, z: (c.z0 + c.z1) / 2 });

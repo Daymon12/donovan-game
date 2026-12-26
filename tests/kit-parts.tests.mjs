@@ -284,7 +284,7 @@ run({
     assert.equal(b.floorAt(300, 0, 0), 30, 'that one he steps onto');
     assert.equal(b.blocked(300, 0, 0), false);
   },
-  'with no ground under it (the big ship in orbit, S592) off every floor is a long way down, and a floor below 0 is still a floor': () => {
+  'with no ground under it (the big ship in orbit, S592) no edge lets him off, and a floor below 0 is still a floor': () => {
     const b = createBlockers(null, { ground: -400 });
     b.surface({ x: 0, z: 0, w: 100, d: 100, top: 0, under: true });
     b.surface({ x: 300, z: 0, w: 100, d: 100, top: -20, under: true });
@@ -295,7 +295,13 @@ run({
     const person = makePerson(scene), w = createWalker(person, { blockers: b });
     w.goTo({ x: 150, z: 0 });
     for (let i = 0; i < 200; i++) w.update(16);
-    assert.ok(person.position.y < -100, `he falls off (${person.position.y})`);
+    assert.ok(person.position.y === 0 && person.position.x > 30 && person.position.x < 50, `its edge holds him (${person.position.x})`);
+    b.add({ x: 0, z: 0, r: 500, h: 100 });
+    w.goTo({ x: 150, z: 0 });
+    for (let i = 0; i < 200; i++) w.update(16);
+    assert.ok(person.position.y === 0 && person.position.x < 50, 'and from inside something solid too');
+    assert.ok(b.blocked(150, 0) && b.bottomless(150, 0) && !b.bottomless(300, 0), 'nothing goes where there is no floor');
+    assert.ok(!createBlockers().bottomless(150, 0), 'elsewhere there is ground everywhere');
     person.dispose();
   },
   'floors above the ground: he walks up a ramp, lands on a pad, cannot step onto a high one, and walks beneath a deck (S125)': () => {
