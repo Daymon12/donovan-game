@@ -436,7 +436,7 @@ run({
     steps(place, 45); // (from 7 m, in under three quarters of a second)
     assert.ok(Math.abs(p.y - floor) < 1, `down (${p.y - floor})`);
   },
-  'the jetpack button is how high he flies: held he goes up, held on he flips to always flying, taps bring him down (src/kit/site/jet-button.js)': () => {
+  'the jetpack button is how high he flies: held he goes up, held on he flips to always flying, a tap cuts the jets (src/kit/site/jet-button.js)': () => {
     const { s, place } = enter(), p = s.player.position, floor = p.y, { jet } = s.hands, L = TUNING.loft, at = () => p.y - floor;
     const press = (ms, after = 0) => { jet.down(); steps(place, Math.round(ms / 16)); jet.up(); steps(place, Math.round(after / 16)); };
     steps(place, 2);
@@ -453,15 +453,26 @@ run({
     assert.ok(second > first + 100, `held again, higher (${second})`);
     steps(place, 200);
     assert.ok(Math.abs(at() - second) < 1, 'and there he stays');
-    press(64, 900);
-    assert.ok(Math.abs(at() - (second - L.step)) < 1, `a tap: a step down (${at()})`);
     press(5000, 300);
     assert.ok(Math.abs(at() - L.high[1]) < 1, 'never higher than the highest');
-    press(64, 100); press(64, 1000);
-    assert.ok(at() < 1 && !s.walker.lofty && !s.building(), 'two quick taps drop him');
+    press(64, 300);
+    assert.ok(!s.walker.lofty && !s.walker.jetting && !s.building() && at() < L.high[1] - 60, 'a tap cuts the jets: he drops');
+    press(64, 1000);
+    assert.ok(at() < 1, 'to the ground, and a tap on the way changes nothing');
+    press(L.flipMs + 1200, 600);
+    press(64, 200);
+    press(400, 600);
+    assert.ok(s.walker.lofty && at() > L.high[0] - 1, `held as he falls, it catches him (${at()})`);
+    press(64, 1000);
+    assert.ok(at() < 1 && !s.walker.lofty, 'and down again');
     press(L.flipMs + 40, 600);
-    for (let i = 0; i < 3 && s.walker.lofty; i++) press(64, 900);
-    assert.ok(at() < 1 && !s.walker.lofty, 'and so does a tap at the lowest');
+    press(64, 240);
+    jet.down();
+    steps(place, 100);
+    assert.ok(at() > 60, 'the button held as he lands lifts him again');
+    jet.up();
+    steps(place, 60);
+    if (s.walker.lofty) press(64, 1000);
     s.blockers.ceilingAt = () => floor + 120;
     press(2000, 32);
     assert.ok(!s.walker.lofty && !s.building(), 'under a roof he never flips');

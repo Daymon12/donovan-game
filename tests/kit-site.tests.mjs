@@ -236,7 +236,7 @@ run({
     s.actions.handle({ type: 'tap', x: 5, y: 5 });
     assert.ok(save.ship.slots[slotIndex] && !home.looseOf(home.homeOf(save)).length, 'a tap on a circle of the ship sends it there');
   },
-  'the jetpack: held, he flies where he is going; two quick taps land him (S101); holding him opens his backpack instead (S236)': () => {
+  'the jetpack: held, he flies where he is going; a tap lands him (S101); holding him opens his backpack instead (S236)': () => {
     const { s, scene, place, gesture } = enter();
     const floorFirst = scene.meshes.find(m => m.name === 'floor');
     scene.pickResult = { hit: true, pickedMesh: floorFirst, pickedPoint: { x: -600, y: 0, z: -400 } };
@@ -257,9 +257,11 @@ run({
     s.hands.jet.up();
     for (let i = 0; i < 100; i++) place.update(16);
     assert.ok(s.walker.lofty, 'held that long he stays up (site/jet-button.js)');
-    for (let i = 0; i < 2; i++) { s.hands.jet.down(); place.update(16); s.hands.jet.up(); }
+    s.hands.jet.down();
+    place.update(16);
+    s.hands.jet.up();
     for (let i = 0; i < 100; i++) place.update(16);
-    assert.equal(s.player.position.y, 0, 'two quick taps: down again');
+    assert.equal(s.player.position.y, 0, 'a tap: down again');
   },
   'the slots and the floor spots are only rings floating on the ground, nothing filling the middle, and nothing is blue (S105, S114)': () => {
     const { byKind, scene } = enter(starting());
