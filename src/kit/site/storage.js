@@ -62,12 +62,19 @@ export function createStorages(scene, s, game) {
       lifted = node.storage;
       return { node, from: { x: node.position.x, z: node.position.z }, scale: node.scaling.x, reach: T.d / 2 };
     },
-    // Sets the lifted storage down with its middle at pt, turned as it is, on clear ground inside the floor: true when it did.
+    // Would it stand there: inside the floor or all of it on the big ship's board, on clear ground?
+    fits(node, at) {
+      const r = T.solid, b = s.layout.bounds;
+      const round = f => [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => f(at.x + dx, at.z + dz));
+      const inside = (at.x - r >= b.minX && at.x + r <= b.maxX && at.z - r >= b.minZ && at.z + r <= b.maxZ)
+        || (!!s.onBoard && round((x, z) => s.onBoard(x, z)));
+      const clear = round((x, z) => !s.blockers.blocked(x, z));
+      return inside && clear && dirtUnder(s, { x: at.x, z: at.z, w: 2 * r, d: 2 * r });
+    },
+    // Sets the lifted storage down with its middle at pt, turned as it is, on clear ground: true when it did.
     place(node, pt, turn) {
-      const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn }, r = T.solid, b = s.layout.bounds;
-      const inside = at.x - r >= b.minX && at.x + r <= b.maxX && at.z - r >= b.minZ && at.z + r <= b.maxZ;
-      const clear = [[0, 0], [r, 0], [-r, 0], [0, r], [0, -r]].every(([dx, dz]) => !s.blockers.blocked(at.x + dx, at.z + dz));
-      if (!inside || !clear || !dirtUnder(s, { x: at.x, z: at.z, w: 2 * r, d: 2 * r }) || !moveStorage(save, station, node.storage, at)) return false;
+      const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn };
+      if (!api.fits(node, at) || !moveStorage(save, station, node.storage, at)) return false;
       lifted = null;
       node.position.set(at.x, 0, at.z);
       node.rotation.y = at.turn;

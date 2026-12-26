@@ -88,6 +88,13 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     checking = api.entering = false;
     return ok;
   }
+  // Let go there it stands on the floor, clear of the trailer too.
+  function clearAt({ x, z }, turn) {
+    floating = false;
+    const ok = lane(x, z, turn) === 'clear' && fits(x, z, turn);
+    floating = true;
+    return ok;
+  }
   // It drives and steers the jeep's way (S331): the jeep's turning, at its own slower top speed.
   const drive = createDrive(node, { canDrive: fits, tuning: { speed: T.speed, boost: T.boost } });
   const steering = createSteering(node, drive, { rear: HALF.l * k, l: 2 * HALF.l * k });
@@ -190,6 +197,14 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
       floating = true;
       return { node, from: { x: node.position.x, z: node.position.z }, scale: k, reach: HALF.l * k };
     },
+    size: [HALF.w * 2 * k, HALF.l * 2 * k],
+    // Where it would stand, let go at pt: { x, z, turn } (snaps: on its own space, or in the trailer), or null.
+    landing(pt) {
+      const turn = node.rotation.y, f = s.trailer.frame();
+      if (s.trailer.acceptsPoint(pt)) return parked() || s.trailer.takesTractor() ? { x: f.x, z: f.z, turn: f.turn, snaps: true } : null;
+      if (nearPad(pt.x, pt.z, T.snap)) return { ...pad(), snaps: true };
+      return clearAt(pt, turn) ? { x: pt.x, z: pt.z, turn } : null;
+    },
     // Let go with the Force: onto the trailer it parks inside (the way it faces), onto clear floor it stands there.
     placeLifted(pt) {
       const turn = node.rotation.y;
@@ -197,10 +212,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
         return !!parked() || parkInTrailer(save, station, Math.cos(turn - s.trailer.frame().turn) >= 0 ? 0 : Math.PI);
       }
       if (nearPad(pt.x, pt.z, T.snap)) return parked() ? outOfTrailer(save, station, null) : placeTractor(save, station, null); // (S342)
-      floating = false;
-      const ok = lane(pt.x, pt.z, turn) === 'clear' && fits(pt.x, pt.z, turn);
-      floating = true;
-      if (!ok) return false;
+      if (!clearAt(pt, turn)) return false;
       const at = { x: pt.x, z: pt.z, turn };
       return parked() ? outOfTrailer(save, station, at) : placeTractor(save, station, at);
     },

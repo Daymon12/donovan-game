@@ -104,25 +104,11 @@ export function createStick(walker, { view, canFly = () => true, onFoot = () => 
 
 // The walking stick while the Force holds something: the push moves the floating thing, and he walks the same way after it. He stops
 // where the floor does (his own blockers); the thing goes on. share: the thing's pace against the Force's push, to match his walk.
-export function createCarryStick(walk, { force, view, ready = () => true, walker = null, choosing = () => null,
-  tuning = TUNING, share = 0.73, flies = () => false }) {
+export function createCarryStick(walk, { force, view, ready = () => true, walker = null, tuning = TUNING, share = 0.73, flies = () => false }) {
   let origin = null, push = null;
-  // While the scanner's button is held, the stick only picks what it points at: true when it did.
-  const picking = () => {
-    const chooser = choosing();
-    if (!chooser || !origin) return false;
-    walk.move(origin.x, origin.y); // (he stands)
-    walker?.hover?.(false);
-    const d = push ? Math.hypot(...push) : 0;
-    if (stageOf(d, tuning) === 'none') chooser.choose(null);
-    else {
-      const [sx, sy] = push, { forward, right } = view();
-      chooser.choose({ x: (right.x * sx - forward.x * sy) / d, z: (right.z * sx - forward.z * sy) / d });
-    }
-    return true;
-  };
   const carry = () => {
-    const on = !!push && force.active && ready(), d = on ? Math.hypot(...push) : 0, stage = on ? stageOf(d, tuning) : 'none';
+    const on = !!push && force.active && ready() && !walker?.lofty, // (up in build mode what he holds is over the crosshair: he only flies)
+      d = on ? Math.hypot(...push) : 0, stage = on ? stageOf(d, tuning) : 'none';
     // (his jetpack is on while the stick moves the thing, or moves him with the dig button held, and off when it does not)
     const flying = !force.active && !!push && flies() && stageOf(Math.hypot(...push), tuning) !== 'none';
     walker?.hover?.(stage !== 'none' || flying);
@@ -140,16 +126,11 @@ export function createCarryStick(walk, { force, view, ready = () => true, walker
     },
     move(x, y) {
       if (origin) push = [x - origin.x, y - origin.y];
-      if (picking()) {
-        const k = Math.min(1, tuning.radius / (Math.hypot(...push) || 1));
-        return { x: push[0] * k, y: push[1] * k };
-      }
       const knob = walk.move(x, y);
       carry();
       return knob;
     },
     update() {
-      if (picking()) return;
       walk.update();
       carry();
     },

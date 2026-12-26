@@ -4,7 +4,8 @@
 // set down on the ground, or goes back to its ring (S479). A log or rock floating over others of its kind gathers them into a bundle
 // (S262, core/bundle.js), set down scattered or put in a storage. A building placed from a list, like a storage, is lifted and turned
 // because its group says so (core/groups.js, S265). A building is set down only on dirt (its group's 'dirt', S298, G31): while it
-// floats its squares show, red where it cannot go. The mechanic itself is in kit/controls/force.js.
+// floats its squares show, red where it cannot go. Up in build mode the crosshair shows them instead (s.landing(pt), landing.js), and
+// what floats goes where the crosshair is (loft-aim.js). The mechanic itself is in kit/controls/force.js.
 import {
   fromShip, intoShip, fromFloor, ontoFloor, backIntoShip, placeBuilding, returnBoxItem,
 } from '../../core/home.js';
@@ -21,6 +22,7 @@ import { intoBackpack, outOfBackpack, backpackOf } from '../../core/backpack.js'
 import { dirtUnder, footCells } from './ground.js';
 import { bundleIntoStorage, bundleWeight, gather, scatter } from '../../core/bundle.js';
 import { fromBarn } from '../../core/crops.js';
+import { createLanding } from './landing.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.force;
@@ -44,6 +46,27 @@ const quarter = turn => Math.round(turn / (Math.PI / 2)) * (Math.PI / 2);
 const boxAt = (save, here, kind, node) => (kind === 'slot' ? save.ship.slots[node.slot]
   : kind === 'trailer-box' ? trailerOf(save, here)?.slots[node.boxIndex] : null);
 
+// Would what he holds go in? f(save, here) tries it on a copy.
+function tried(save, here, f) {
+  const copy = { ...save, ...structuredClone({ ship: save.ship, chickens: save.chickens, hands: save.hands }) };
+  return !!f(copy, { ...here, trailer: structuredClone(here.trailer), storages: structuredClone(here.storages) });
+}
+
+// Open floor, off the parking spaces: a crate may stand there.
+const floorClear = ({ blockers, layout }, pt) => !blockers.blocked(pt.x, pt.z)
+  && !['square', 'station'].some(id => layout.inJeepSquare(pt, TUNING.crate.r, id))
+  && !['ship', 'station'].some(id => layout.inTrailerSquare(pt, TUNING.crate.r, id));
+
+// A bundle into a storage: what fits goes in; the rest stays up (false: it shakes).
+function storeBundle(s, game, storage, heldNode) {
+  const { save } = game;
+  if (!bundleIntoStorage(save, s.station, storage)) return false;
+  s.storages.refresh();
+  game.keep();
+  if (save.hands) s.cargo.pile(heldNode());
+  return !save.hands;
+}
+
 export function stationLifting({ game, s, scene = null }) {
   const { lists, save } = game, here = s.station, sound = game.sound || {};
   const heldNode = () => s.cargo.nodes().find(n => n.kind === 'held');
@@ -58,37 +81,30 @@ export function stationLifting({ game, s, scene = null }) {
   const updateTrailer = ok => { trailerDirty ||= ok; return ok; };
   const loadTrailer = i => updateTrailer(packTrailer(save, here, i));
   const freeSlots = () => s.cargo.nodes().filter(n => n.kind === 'slot' && save.ship.slots[n.slot] === null);
-  const L = s.layout;
+  const L = s.layout, lofty = () => !!s.walker?.lofty;
   // On the ship: on it, or on (or close to) one of its circles while the bin is open: that is the circle it goes into.
   const nearCircle = pt => s.cargo.nodes().some(n => n.kind === 'slot' && far(pt, n.position) <= T.snap);
   const onShip = (pt, thing) => thing?.kind === 'ship' || thing?.kind === 'slot' || nearCircle(pt)
     || far(pt, L.get('ship')) <= TUNING.solid.ship.r + T.shipReach;
-  const floorClear = pt => !s.blockers.blocked(pt.x, pt.z) && !['square', 'station'].some(id => L.inJeepSquare(pt, TUNING.crate.r, id))
-    && !['ship', 'station'].some(id => L.inTrailerSquare(pt, TUNING.crate.r, id));
   const fitsCrate = pt => save.hands?.single || s.inspection.canPlace(pt);
   const bundle = () => save.hands?.single && (save.hands.count ?? 1) > 1; // (S262)
   const setDown = pt => (bundle() ? scatter(save, here, pt, TUNING.bundle.gap) : ontoFloor(save, pt, here));
-  // A bundle into a storage: what fits goes in; the rest stays up (false: it shakes).
-  const storeBundle = storage => {
-    if (!bundleIntoStorage(save, here, storage.storage)) return false;
-    s.storages.refresh();
-    game.keep();
-    if (save.hands) s.cargo.pile(heldNode());
-    return !save.hands;
-  };
 
+  const trial = f => tried(save, here, f);
+  const intoHold = () => ({ kind: 'ship', fits: () => trial((copy, at) => intoShip(copy, lists, at)), move: () => intoShip(save, lists, here) });
   // Where a crate goes for pt (with thing under the finger): { kind, move }, or null when it cannot go there. The open
   // floor is a place for a drag that lets go there, not for a tap (a tap there cancels).
   function crateWhere(pt, thing) {
     const near = freeSlots().filter(n => far(pt, n.position) <= T.snap).sort((a, b) => far(pt, a.position) - far(pt, b.position))[0];
-    if (near) return { kind: 'ship', move: () => backIntoShip(save, near.slot, here) };
-    if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
-    if (!floorClear(pt) || !s.inspection.clearance(pt, TUNING.crate.r)) return null;
+    if (near) return { kind: 'ship', at: near.position, fits: () => !!save.hands.item && save.hands.holds?.kind !== 'board',
+      move: () => backIntoShip(save, near.slot, here) };
+    if (onShip(pt, thing)) return intoHold();
+    if (!floorClear(s, pt) || !s.inspection.clearance(pt, TUNING.crate.r)) return null;
     return { kind: 'floor', move: () => fitsCrate(pt) && setDown(pt) };
   }
 
   function henWhere(pt, thing) {
-    if (onShip(pt, thing)) return { kind: 'ship', move: () => intoShip(save, lists, here) };
+    if (onShip(pt, thing)) return intoHold();
     if (s.blockers.blocked(pt.x, pt.z)) return null;
     return { kind: 'floor', move: () => s.flock.putDown(pt, origin?.leader) };
   }
@@ -110,11 +126,14 @@ export function stationLifting({ game, s, scene = null }) {
     return { node, from: L.get(id), scale: node.scaling.x, reach: L.box(id).d / 2 };
   };
   // Sets the building down with its middle at pt, turned as it is now, when it fits the room (and, bound to dirt, is on it).
+  function buildingFits(at) {
+    const box = L.box(building.id, at);
+    return L.fits(building.id, at) && !s.inspection.overlaps(box) && (!dirtBound(s, building) || dirtUnder(s, box));
+  }
   const putBuilding = pt => {
     if (building.keeper) return building.keeper.place(building.node, pt, quarter(building.node.rotation.y));
     const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn: quarter(building.node.rotation.y) };
-    if (!L.fits(building.id, at) || s.inspection.overlaps(L.box(building.id, at))) return false;
-    if ((dirtBound(s, building) && !dirtUnder(s, L.box(building.id, at))) || !placeBuilding(save, building.id, at, here)) return false;
+    if (!buildingFits(at) || !placeBuilding(save, building.id, at, here)) return false;
     L.apply(building.id, building.node);
     building.node.position.y = building.id === 'ship' ? TUNING.ship.y : 0;
     return true;
@@ -146,7 +165,7 @@ export function stationLifting({ game, s, scene = null }) {
     }
     const own = s.dropAt?.(pt, thing); // (a place's own: hay into a pen's trough, a chicken into a pen, S314, S316)
     if (own) return own;
-    const nearMe = Math.hypot(pt.x - s.player.position.x, pt.z - s.player.position.z) <= PACK_REACH;
+    const nearMe = !lofty() && Math.hypot(pt.x - s.player.position.x, pt.z - s.player.position.z) <= PACK_REACH;
     if (nearMe && can(save.hands?.item, 'pack') && backpackOf(save).includes(null)) {
       const slot = freeRingNear(pt)?.ringIndex;
       return { kind: 'backpack', move: () => intoBackpack(save, slot) };
@@ -167,13 +186,16 @@ export function stationLifting({ game, s, scene = null }) {
     }
     const circle = thing?.kind === 'crate-item' ? thing.node : s.inspection.at(pt);
     if (circle && bundle()) return null; // (a crate's circle takes one at a time)
-    if (circle) return { kind: 'crate', move: () => {
+    if (circle) return { kind: 'crate', at: circle.position, fits: () => s.inspection.canPut(circle), move: () => {
       const source = s.inspection.put(circle);
       return source?.trailer ? updateTrailer(true) : !!source;
     } };
-    if (overTrailer(pt, thing)) return { kind: 'trailer', move: () => loadTrailer() };
+    if (overTrailer(pt, thing)) return { kind: 'trailer', at: s.trailer.position(), fits: () => trial((copy, at) => packTrailer(copy, at)),
+      move: () => loadTrailer() };
     const storage = save.hands?.single && !save.hands.who && (thing?.kind === 'storage' ? thing.node : s.storages.near(pt));
-    if (storage) return { kind: 'storage', move: () => (bundle() ? storeBundle(storage) : intoStorage(save, here, storage.storage)) };
+    if (storage) return { kind: 'storage', at: storage.position,
+      fits: () => trial((copy, at) => (bundle() ? bundleIntoStorage : intoStorage)(copy, at, storage.storage)),
+      move: () => (bundle() ? storeBundle(s, game, storage.storage, heldNode) : intoStorage(save, here, storage.storage)) };
     return save.hands?.who ? henWhere(pt, thing) : crateWhere(pt, thing);
   };
   // Where the thing in the air came from, to put it back exactly there.
@@ -213,7 +235,7 @@ export function stationLifting({ game, s, scene = null }) {
   const grid = scene ? createGrid(scene, 'grid', s.root ?? null) : null;
   const hoverBackpack = at => {
     const packable = can(save.hands?.item, 'pack');
-    const close = !!at && packable && Math.hypot(at.x - s.player.position.x, at.z - s.player.position.z) <= PACK_REACH;
+    const close = !!at && packable && !lofty() && Math.hypot(at.x - s.player.position.x, at.z - s.player.position.z) <= PACK_REACH;
     if (close) {
       if (hot) { lightPad(hot, 0); hot = null; }
       if (!s.backpack.open) { s.backpack.show(); packAutoOpened = true; }
@@ -227,6 +249,18 @@ export function stationLifting({ game, s, scene = null }) {
     } else if (s.backpack.open && packable) s.backpack.focus(null);
     return false;
   };
+  // The squares building would take there, each bad where it cannot go.
+  const squares = at => floatingFoot(s, building, at) ?? L.cells(building.id, at).map(cell => ({ ...cell,
+    bad: cell.bad || s.inspection.overlaps(cell) || (dirtBound(s, building) && !dirtUnder(s, cell)) }));
+  // Up in build mode the crosshair is what shows where it will land (loft-mark.js): nothing here does.
+  const aloft = at => {
+    grid?.hide();
+    s.parkingPads.hide();
+    s.inspection.preview(null);
+    if (hot) lightPad(hot, 0);
+    hot = null;
+    if (building?.id === 'ship') s.cargo.follow({ x: at.x, z: at.z, turn: quarter(building.node.rotation.y) });
+  };
   const hover = (at, dtMs) => {
     s.pod?.hover(at);
     const overPod = !!at && can(save.hands?.item, 'opens') && s.dropAt?.(at, null)?.kind === 'pod';
@@ -239,13 +273,13 @@ export function stationLifting({ game, s, scene = null }) {
       s.cargo.ground();
       s.cargo.pile(heldNode());
     }
+    if (at && lofty()) return aloft(at);
     if (s.parkingPads.active && at) return s.parkingPads.preview(at);
     const foot = at && floatingFoot(s, building, at);
     if (foot) return grid?.show(foot); // (a storage or a placed building: its squares, red off dirt, S298)
     if (building && at) { // (a building or the ship: the squares it would take are marked, red where it cannot go, S130)
       const turn = quarter(building.node.rotation.y);
-      const cells = L.cells(building.id, { x: Math.round(at.x), z: Math.round(at.z), turn });
-      grid?.show(cells.map(cell => ({ ...cell, bad: cell.bad || s.inspection.overlaps(cell) || (dirtBound(s, building) && !dirtUnder(s, cell)) })));
+      grid?.show(squares({ x: Math.round(at.x), z: Math.round(at.z), turn }));
       if (building.id === 'ship') s.cargo.follow({ x: at.x, z: at.z, turn }); // (its circles go with it, not only when it lands)
       return;
     }
@@ -255,7 +289,7 @@ export function stationLifting({ game, s, scene = null }) {
     if (building || jeeping || s.trailer.floating || floatingRide(s)) return;
     const box = at && save.hands && !save.hands.who && !save.hands.single;
     const show = box && !overTrailer(at) && !onShip(at);
-    const clear = show && floorClear(at) && s.inspection.clearance(at, TUNING.crate.r);
+    const clear = show && floorClear(s, at) && s.inspection.clearance(at, TUNING.crate.r);
     const opens = s.inspection.preview(show ? at : null, clear);
     if (box) heldNode()?.setOpen(opens);
     const slots = s.cargo.nodes().filter(n => n.kind === 'slot');
@@ -287,9 +321,12 @@ export function stationLifting({ game, s, scene = null }) {
   function cargoTurnable() {
     return !!save.hands && !!heldNode();
   }
+  s.landing = createLanding(s, game, { where: pt => where(pt, null), squares, buildingFits, capsuleCells, parking: s.parkingPads,
+    get floater() { return floater; }, get jeep() { return jeeping; }, get building() { return building; } });
   return {
     hover,
-    keep: (was, to) => s.keepOnBoard?.(was, to) ?? to, // (building on the board, what floats stays on it)
+    keep: (was, to) => s.aim?.spot ?? s.keepOnBoard?.(was, to) ?? to, // (up in build mode over the crosshair; on the board, on it)
+    high: () => (lofty() ? TUNING.loft.over : undefined),
     catches: pt => !!s.dropAt?.(pt, null)?.catches, // (a capsule over the pod, S706)
     weight: () => bundleWeight(save) ?? undefined, // (a bundle weighs what its pieces do, S262)
     // source: { kind: 'slot' | 'crate' | 'chicken', node }. What it gives says too how heavy it is for the Force (S249).

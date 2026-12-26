@@ -207,6 +207,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     pens,
     set chores(f) { chores = f; },
     route, show,
+    room,
     putIn(pen) {
       const c = save.chickens.find(h => h.id === save.hands?.who), inside = outOfFrame(pen, 0, -P.d / 2 + 30);
       if (!c || !room(pen) || !letChickenRoam(save, inside, { station })) return false;

@@ -12,6 +12,7 @@ import { pennedIn } from './coop.js';
 import { TUNING } from './tuning.js';
 
 const J = TUNING.jobs, L = TUNING.life, P = SHAPES.pen;
+const wants = c => !!c?.schooled && !c.soldier && !c.farmer; // (schooled, and without a job yet)
 export const JOBS = Object.freeze({ military: 'soldier', farmer: 'farmer' });
 
 export function createJobs(scene, s, game, coop) {
@@ -32,9 +33,10 @@ export function createJobs(scene, s, game, coop) {
   });
   const api = {
     choices: () => pads,
+    wants,
     take(at) {
       const c = held(), door = outOfFrame(at, 0, -SHAPES.barn.d / 2 - 14);
-      if (!c?.schooled || c.soldier || c.farmer || !letChickenRoam(save, door, { station })) return false;
+      if (!wants(c) || !letChickenRoam(save, door, { station })) return false;
       close();
       followers.add(c.id, door);
       waiting = c.id;

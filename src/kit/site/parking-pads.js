@@ -3,6 +3,7 @@
 import { placeBuilding, looseOf } from '../../core/home.js';
 import { createGrid } from '../grid.js';
 import { PARKING_IDS } from './layout.js';
+import { landingBox } from './landing.js';
 import { TUNING } from './tuning.js';
 
 export function createStationParkingPads(scene, s) {
@@ -59,6 +60,12 @@ export function createStationParkingPads(scene, s) {
       const at = pose(lifted, point);
       grid.show([{ ...layout.parkingBox(lifted.parkingId, at), bad: !fits(lifted, at) }]);
     },
+    // Where it would be set down at point (landing.js).
+    landing(point) {
+      const at = pose(lifted, point), { w, d } = layout.parkingBox(lifted.parkingId, at);
+      return landingBox(at, 0, w, d, { ok: fits(lifted, at) });
+    },
+    hide: () => grid.hide(),
     put(point) {
       const at = pose(lifted, point);
       return fits(lifted, at) && placeBuilding(save, lifted.parkingId, at, station);

@@ -17,6 +17,7 @@
 //   rules.canConfirm()      optional: true when a check mark shows beside it that sets it down where it floats (a building or the
 //                           ship); a tap anywhere else then cancels.
 //   rules.catches(at)       optional: true when letting go there sets it down at once, even where a check is asked for (confirm).
+//   rules.high()            optional: how high it floats now, or undefined for the usual
 //   rules.hover(at, dtMs)   optional: called each frame with where it floats, so the mode can mark where it would land.
 //   rules.keep(was, to)    optional: where it may float, for a thing that was at was and is going to to.
 //   rules.letGoOnRelease()  optional: true when the finger coming up without moving it settles it back too (a tool that works only
@@ -168,15 +169,10 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
     rotate(way = 1) {
       if (!state || !canRotate()) return;
       for (let i = way < 0 ? 3 : 1; i > 0; i--) rules.rotate();
-      state.turned = true;
     },
     // The check (S477): sets it down where it floats, true when it went down (else it shakes and floats on).
     setDown() {
       return !!state && put(state.at, null);
-    },
-    // Still as it was lifted: neither moved nor turned.
-    get untouched() {
-      return !!state && !state.moved && !state.turned;
     },
     get canRotate() {
       return !!state && canRotate();
@@ -222,7 +218,7 @@ export function createForce({ player, walker, find, pickFloor, rules, choices = 
       const { at } = state; // (after the push, so this frame's push shows this frame: 1:1 on x/z for all moves)
       node.position.x = at.x;
       node.position.z = at.z;
-      node.position.y += ((tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;
+      node.position.y += ((rules.high?.() ?? tuning.lift ?? TUNING.lift) + Math.sin(state.clock / 300) * 3 - node.position.y) * k;
       player.rotation.y = Math.atan2(node.position.x - player.position.x, node.position.z - player.position.z);
       rules.hover?.({ x: node.position.x, z: node.position.z }, dtMs);
       choices?.update();

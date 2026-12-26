@@ -193,12 +193,18 @@ export function createStationTrailer(scene, s, game) {
       floating = true;
       return { node, from, scale: jeep.scaling.x, reach: PARK.w / 2 };
     },
-    placeLifted(pt) {
-      const snap = onSquare(pt, 12), turn = node.rotation.y;
+    size: [body.half * 2, body.front + body.rear],
+    // Where it would stand, let go at pt: { x, z, turn } (snaps: the parking square it goes onto), or null.
+    landing(pt) {
+      const snaps = onSquare(pt, 12), turn = node.rotation.y;
+      if (snaps) return { ...s.layout.trailerSpot(snaps), snaps };
       const d = PARK.w / 2 - 6;
       const clear = [[0, 0], [-d, -d], [-d, d], [d, -d], [d, d]].every(([x, z]) => !s.blockers.blocked(pt.x + x, pt.z + z));
-      if (!snap && (!clear || s.vehicleRoom?.(pt.x, pt.z, turn, body) === false)) return false;
-      return placeTrailer(save, station, { hitched: false, parking: snap, at: snap ? null : { x: pt.x, z: pt.z, turn } });
+      return clear && s.vehicleRoom?.(pt.x, pt.z, turn, body) !== false ? { x: pt.x, z: pt.z, turn } : null;
+    },
+    placeLifted(pt) {
+      const at = this.landing(pt);
+      return !!at && placeTrailer(save, station, { hitched: false, parking: at.snaps ?? null, at: at.snaps ? null : at });
     },
     finishLift() {
       floating = false;

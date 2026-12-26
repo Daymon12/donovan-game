@@ -262,7 +262,7 @@ function setupPoses(person, scene, state, nodes) {
     state.ride?.update(state.dtMs ?? 16, person.riding);
     syncJetNozzles(person, state.nozzles);
     const target = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
-    state.effect?.update(state.dtMs ?? 16, person.pointing ? target : null, person.scanProgress ?? 0,
+    state.effect?.update(state.dtMs ?? 16, person.pointing && !person.noLaser ? target : null, person.scanProgress ?? 0,
       { scanning: !!person.scanning }); // (a scan fills the ring)
     const gun = state.gun?.k ?? 0;
     state.blink?.update(state.dtMs ?? 16, Math.max(gun, state.aim?.k ?? 0));

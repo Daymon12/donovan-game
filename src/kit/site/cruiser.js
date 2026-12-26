@@ -135,10 +135,15 @@ export function createSiteCruiser(scene, s, game, walker) {
       floating = true;
       return { node, from: { x: node.position.x, z: node.position.z }, scale: 1, reach: body.front };
     },
+    size: [body.half * 2, body.front + body.rear],
+    // Where it would stand, let go at pt: { x, z, turn } (snaps: on its own space), or null.
+    landing(pt) {
+      if (nearPad(pt.x, pt.z, T.snap)) return { ...pad(), snaps: true };
+      return fits(pt.x, pt.z, node.rotation.y) ? { x: pt.x, z: pt.z, turn: node.rotation.y } : null;
+    },
     placeLifted(pt) {
-      const turn = node.rotation.y;
-      if (nearPad(pt.x, pt.z, T.snap)) return placeCruiser(save, station, null);
-      return fits(pt.x, pt.z, turn) && placeCruiser(save, station, { x: pt.x, z: pt.z, turn });
+      const at = api.landing(pt);
+      return !!at && placeCruiser(save, station, at.snaps ? null : at);
     },
     finishLift() { floating = false; pose(); },
     // A tap on its parking space: it drives itself there, with him on it if he is, and parks.

@@ -66,6 +66,7 @@ import { createBoardTray } from './board-tray.js';
 import { createCapsules } from './capsules.js';
 import { createLoftWay } from './loft-way.js';
 import { createLoftMark } from './loft-mark.js';
+import { createLoftAim } from './loft-aim.js';
 import { createHands } from './hands.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
@@ -126,6 +127,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
   s.backpack = createBackpack(scene, s, game); // (S236)
   s.loftMark = createLoftMark(scene, s);
   s.loftWay = createLoftWay(s);
+  s.aim = createLoftAim(s); // (the crosshair's: what he would pick up, and where what he holds would go)
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
   s.seedSpots = createSeedSpots(scene, s); // (the barn's, S312)
   s.shipRings = createShipRings(scene, s, game); // (S293)
@@ -229,7 +231,6 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const view = () => cameraAxes(scene.activeCamera), walk = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
     canFly: () => !!(s.jeepKit?.driving || ridden(s)) });
   s.stick = createCarryStick(walk, { force: s.force, view, walker: s.walker,
-    choosing: () => (s.scannerStick?.choosing ? s.scannerStick : null),
     flies: () => toolOf(game.save) === 'dig' && !!s.hands?.tools.firing, ready: () => !s.aboard && !s.jeepKit?.driving && !ridden(s) });
   // The bottom-right thumbstick (S383) moves what the Force holds (the arrow keys on a PC); a tap there turns it (R on a PC, S387).
   s.forceStick = createForceStick(s.force, { view: () => cameraAxes(scene.activeCamera) });
@@ -259,7 +260,8 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
       return { x: Math.sin(way), z: Math.cos(way) };
     } });
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
-  const first = options.firstGesture ?? (() => false), touched = g => first(g) || s.loftWay.gesture(g) || actions.handle(g);
+  const first = options.firstGesture ?? (() => false), held = g => s.walker.lofty && s.force.active && s.aim.tap(g, actions.find(g));
+  const touched = g => first(g) || s.loftWay.gesture(g) || held(g) || actions.handle(g);
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => areaOf(game.save, 'zoom') }));
   s.actions = actions;
   // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
@@ -277,6 +279,7 @@ export function updateSite(s, follow, dtMs) {
   s.scannerStick?.update(dtMs);
   s.hands?.update(dtMs);
   s.loftWay.update(dtMs);
+  s.aim.update(dtMs);
   s.loftMark.update(dtMs);
   s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
@@ -325,8 +328,16 @@ function attachSticks(canvas, ui, s, game, cleanup) {
   );
   s.restSticks = () => {};
   cleanup(attachKeys(globalThis.window, s.stick));
-  cleanup(attachKeys(globalThis.window, s.scannerStick, RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
+  cleanup(attachKeys(globalThis.window, mainKeys(s), RIGHT, { keys: ARROWS, boost: null, tapKey: 'KeyR' }));
   cleanup(attachKeys(globalThis.window, s.gunStick, RIGHT, { keys: ARROWS, boost: null }));
+}
+
+// The main button's keys: up in build mode they click it, else they aim the scanner.
+function mainKeys(s) {
+  let used = null;
+  const now = () => used ?? (s.walker.lofty ? s.aim.stick : s.scannerStick);
+  return { ready: () => now().ready(), down(x, y) { (used = now()).down(x, y); }, move: (x, y) => now().move(x, y), tap: () => now().tap(),
+    up() { const was = now(); used = null; was.up(); }, get active() { return !!used; } };
 }
 
 // What the Force holds, for the view to keep in sight with him (S475), or null.

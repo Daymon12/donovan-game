@@ -81,13 +81,20 @@ run({
   },
   'building, the Force moves a planted square to another square of dirt, and it goes on growing there': () => {
     const world = withBarn(), { s, place } = world;
-    const key = ripeAt(s, 60, -200), to = square(s, 150, -200);
+    const key = ripeAt(s, 60, -200), to = square(s, 165, -200);
     steps(place, 80);
     s.hands.zoom.select(0);
     steps(place, 3);
     const patch = s.farmyard.fields.nodes().find(n => n.key === key);
-    carry(world, patch, [{ x: 150, z: -200 }]);
-    s.force.setDown();
+    touch(world, 'hold', patch, patch.getAbsolutePosition?.() ?? patch.position, 30);
+    steps(place, 2);
+    for (let i = 0; i < 4; i++) { // (he flies: it goes with the crosshair)
+      s.player.position.x += 165 - s.aim.spot.x;
+      s.player.position.z += -200 - s.aim.spot.z;
+      steps(place, 20);
+    }
+    assert.ok(s.aim.landing.ok, 'free dirt');
+    s.aim.setDown();
     steps(place, 5);
     assert.equal(cropsOf(s.station)[key], undefined);
     assert.equal(cropsOf(s.station)[to]?.kind, 'chicken-hay');

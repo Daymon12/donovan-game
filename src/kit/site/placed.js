@@ -78,10 +78,12 @@ export function createPlaced(scene, s, game, kinds = {}) {
       const S = SHAPES[kind], across = Math.abs(Math.sin(turn)) > 0.5;
       return footCells(s, at, across ? S.d : S.w, across ? S.w : S.d);
     },
+    // Would it stand there (every square of it clear)?
+    fits: (node, at, turn) => !api.foot(node.entry.kind, at, turn).some(c => c.bad),
     // Sets the lifted building down with its middle at pt, turned as it is, on clear dirt inside the land: true when it did.
     place(node, pt, turn) {
       const at = { x: Math.round(pt.x), z: Math.round(pt.z), turn }, i = placedOf(station).indexOf(node.entry);
-      if (api.foot(node.entry.kind, at, turn).some(c => c.bad) || !movePlaced(save, station, i, at)) return false;
+      if (!api.fits(node, at, turn) || !movePlaced(save, station, i, at)) return false;
       lifted = null;
       node.position.set(at.x, 0, at.z);
       node.rotation.y = turn;

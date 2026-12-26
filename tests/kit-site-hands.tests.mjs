@@ -141,7 +141,7 @@ run({
     s.hands.zoom.select(0);
     steps(place, 3);
     assert.ok(!save.hands, 'set down');
-    assert.equal(s.hands.mainStick(), s.scannerStick);
+    assert.equal(s.hands.mainStick() === s.aim.stick, true);
   },
   'a fence or digging tool does not by itself make it build mode; a board emblem goes there (build)': () => {
     const { s, save, place } = enter();
@@ -166,7 +166,7 @@ run({
     steps(place, 2);
     assert.ok(s.building() && s.walker.lofty, 'still up');
   },
-  'in build mode, and while the Force holds a thing, the main button is the scanner: its emblem and what a press does': () => {
+  'in build mode, and while the Force holds a thing, the main button is the scanner: its emblem, and up there a click is the crosshair’s': () => {
     const { s, place } = enter();
     steps(place, 2);
     assert.equal(s.hands.icon('main'), 'blaster');
@@ -174,11 +174,11 @@ run({
     s.hands.zoom.select(0);
     steps(place, 3);
     assert.equal(s.hands.icon('main'), 'scanner');
-    assert.ok(s.hands.mainStick() === s.scannerStick, 'a press snaps');
+    assert.ok(s.hands.mainStick() === s.aim.stick, 'a click lifts what the crosshair is on (kit-site-loft)');
     s.hands.press('four');
     steps(place, 2);
     assert.equal(s.hands.icon('main'), 'dig');
-    assert.ok(s.hands.mainStick() !== s.scannerStick, 'digging');
+    assert.ok(![s.scannerStick, s.aim.stick].includes(s.hands.mainStick()), 'digging');
     s.hands.press('four');
     s.hands.zoom.select(1);
     steps(place, 3);
@@ -197,29 +197,6 @@ run({
     assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['fenceType', 'check', 'undo']);
     s.hands.press('two');
     assert.deepEqual(['one', 'two'].map(slot => s.hands.icon(slot)), ['', ''], 'the check puts it away');
-  },
-  'in build mode the laser shows only while the main button is pressed, turning with him, and a moment after a miss': () => {
-    const { s, place, scene } = enter();
-    scene.activeCamera = { getTarget: () => ({ x: 0, y: 0, z: 0 }), position: { x: 0, y: 500, z: -500 } };
-    steps(place, 2);
-    s.hands.zoom.select(0);
-    steps(place, 3);
-    assert.ok(!s.player.pointing && !s.player.scanPoint, 'nothing pressed: no laser');
-    s.player.position.set(0, 0, 0);
-    s.player.rotation.y = Math.PI; // (toward open floor)
-    s.scannerStick.down(0, 0);
-    steps(place, 2);
-    assert.ok(s.player.pointing && s.player.scanPoint && s.player.steering && !s.force.active, 'on while pressed, nothing lifted yet');
-    const walked = [];
-    s.walker.goTo = p => walked.push(p);
-    s.stick.down(0, 0);
-    s.stick.move(40, 0);
-    steps(place, 2);
-    assert.equal(walked.length, 0, 'the stick picks, it does not walk him');
-    s.stick.up();
-    s.scannerStick.up();
-    steps(place, 60);
-    assert.ok(s.force.active || (!s.player.pointing && !s.player.scanPoint), 'let go: it takes what it was on, or the laser goes');
   },
   'while the Force holds a thing the left stick moves it and he follows; stopped, it goes on without him': () => {
     const { s, place, scene } = enter();
@@ -679,9 +656,9 @@ run({
     steps(place, 200); // (it rolls back onto its square)
     s.scannerStick.take(jeep); // (a second tap at once would count as a double tap)
     steps(place, 2);
-    s.force.steer({ x: -1, z: 0 }); // (out off its square, where it keeps its turn)
-    steps(place, 90); // (well clear of its square)
-    s.force.steer(null);
+    for (let i = 0; i < 90; i++) { s.walker.goTo({ x: s.player.position.x - 300, z: s.player.position.z }); steps(place, 1); } // (well clear of its square)
+    s.walker.stop();
+    steps(place, 30);
     s.hands.press('one');
     s.hands.press('two');
     assert.ok(!s.force.active && Math.abs(jeep.rotation.y - turn) > 1, 'set down turned');
@@ -698,7 +675,7 @@ run({
     s.onBoard = () => true;
     steps(place, 2);
     s.hands.zoom.select(0);
-    steps(place, 3);
+    steps(place, 250); // (up)
     const thing = item => s.cargo.nodes().find(n => n.kind === 'loose-item' && n.item === item);
     const spots = () => ['log', 'rock'].map(item => floor.find(c => c.item === item)).map(c => `${c.x},${c.z}`);
     const was = spots(), log = thing('log'), rock = thing('rock');
@@ -711,9 +688,8 @@ run({
     assert.equal(s.tray.size, 2);
     steps(place, 2);
     assert.equal(s.hands.icon('one'), '', 'a group does not turn');
-    s.force.steer({ x: 0, z: -1 });
-    steps(place, 30);
-    s.force.steer(null);
+    for (let i = 0; i < 30; i++) { s.walker.goTo({ x: s.player.position.x, z: s.player.position.z - 300 }); steps(place, 1); }
+    s.walker.stop();
     steps(place, 30);
     assert.ok(rock.position.z < -310 && rock.position.y > 0, `the rock floats along (${rock.position.z})`);
     s.hands.press('two');

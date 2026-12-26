@@ -3,12 +3,13 @@
 // building games. show(cells) takes squares { x, z, w, d, bad } (their middles on the floor and their size) and draws their
 // edges; an edge shared with a red square is red. hide() takes it away. It only redraws when the squares change. The lines have
 // their own materials, drawn over a planet's ground (whose dirt has a depth bias of its own), so from far off they never flicker (B46).
+// With seen (build mode, from up in the air) the grid shows through whatever stands before it, and a red square is tinted red all over.
 import { glow } from './paint.js';
 
 const THICK = 2.5, HIGH = 1.8, OVER = -4;
 
-export function createGrid(scene, name = 'grid', parent = null) {
-  const pool = [];
+export function createGrid(scene, name = 'grid', parent = null, { seen = false } = {}) {
+  const pool = [], plates = [];
   let key = '', used = 0;
   const lines = new Map(); // (a line material for each colour, a glow with its own depth bias)
   const line = color => {
@@ -24,11 +25,23 @@ export function createGrid(scene, name = 'grid', parent = null) {
       pool[i] = BABYLON.MeshBuilder.CreateBox(name, { width: 1, height: 0.5, depth: 1 }, scene);
       pool[i].parent = parent;
       pool[i].isPickable = false; // (a tap goes through the lines to the floor)
+      if (seen) pool[i].renderingGroupId = 1;
     }
     return pool[i];
   };
+  const tint = (cells) => {
+    plates.forEach(m => m.setEnabled(false));
+    if (seen) cells.filter(c => c.bad).forEach((c, i) => {
+      const mesh = plates[i] ??= Object.assign(BABYLON.MeshBuilder.CreateBox(`${name}-red`, { width: 1, height: 0.2, depth: 1 }, scene),
+        { parent, isPickable: false, renderingGroupId: 1, visibility: 0.35, material: line('#ff3b3b') });
+      mesh.setEnabled(true);
+      mesh.position.set(c.x, HIGH - 0.5, c.z);
+      mesh.scaling.set(c.w, 1, c.d);
+    });
+  };
   const hide = () => {
     pool.forEach(m => m.setEnabled(false));
+    tint([]);
     used = 0;
     key = '';
   };
@@ -37,6 +50,7 @@ export function createGrid(scene, name = 'grid', parent = null) {
       const next = cells.map(c => `${c.x},${c.z},${c.w},${c.d},${c.bad ? 1 : 0}`).join(';');
       if (next === key) return;
       key = next;
+      tint(cells);
       // Each edge once, red when either square beside it is red.
       const edges = new Map();
       for (const c of cells) {

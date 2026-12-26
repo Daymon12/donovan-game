@@ -1,7 +1,7 @@
 // The round controls at the bottom right (S710): a big main button with the tool in his hand, two favourites in a ring round its top, and
 // a small button at its lower left that is always the jetpack (in a vehicle its boost).
 //   The main button is a plain button: pressed, it works the way he faces, a tap once and a hold over and over; a finger sliding on it
-//   does nothing (the walking stick steers). stick(): what it does now, or null: it is dim (scanner-stick.js, createGunStick).
+//   does nothing (the walking stick steers). stick(): what it does now, or null: it is dim (scanner-stick.js, createGunStick), as when it is idle.
 //   A tap on a favourite puts its tool on the main button, and what was there in its place; held, it opens the panel (tool-panel.js).
 // They sit in the right thumbstick's area (areas.js), so the player can move them as one. A finger on them is theirs alone; between
 // and beside them it is the game's. trio(): three choices in the ring instead of two, the third the undo (build mode).
@@ -333,7 +333,7 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, tri
         const active = busy(slot) || !!lit(slot), hidden = faces[slot] === '' || (slot === 'undo' && !three); // ('': nothing to do there)
         node.setAttribute('class', `wheel-slot${active ? ' lit' : ''}${hidden ? ' hide' : ''}`);
       }
-      drawn.knob.setAttribute('class', `wheel-knob${using() ? ' lit' : stick() ? '' : ' dim'}`);
+      drawn.knob.setAttribute('class', `wheel-knob${using() ? ' lit' : stick() && !stick().idle ? '' : ' dim'}`);
       drawn.jet.setAttribute('class', `wheel-jet${jet.lit() || busy('jet') ? ' lit' : ''}${jet.shown() ? '' : ' hide'}`);
     },
     dispose() {

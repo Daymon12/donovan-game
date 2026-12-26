@@ -6,7 +6,6 @@ import { thingFacts } from './inspect.js';
 import { knows, learn, kindOf, scanTimeOf } from '../../core/known.js';
 import { trailerOf } from '../../core/trailer.js';
 import { ridden } from './ridden.js';
-import { TUNING } from './tuning.js';
 
 const CARGO = new Set(['crate', 'loose-item', 'slot', 'trailer-box', 'crate-item', 'chicken', 'walking-hen', 'jeep-hen']);
 
@@ -34,6 +33,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   };
   // Its middle, or failing that its top: the floor must not hide a low thing (a log lying on it).
   const visible = node => {
+    if (!scene.pickWithRay) return true;
     const middle = center(node), top = node.getHierarchyBoundingVectors?.().max.y;
     return sees(node, middle) || (top !== undefined && sees(node, new BABYLON.Vector3(middle.x, top - 2, middle.z)));
   };
@@ -61,20 +61,6 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     }
     return best;
   };
-  // Build mode's snap: all he can grab within the cone the way he faces, nearest first.
-  // Up on his jetpack, what is near the pointer comes first (all round it, or the way the thumbstick is pushed).
-  const around = way => {
-    const spot = s.pointer?.(), ry = player.rotation.y, round = way.x * Math.sin(ry) + way.z * Math.cos(ry) > 0.999;
-    const near = spot ? within(spot, way, TUNING.loft.reach, round ? -1 : SCAN.snapCone) : [];
-    return [...new Set([...near, ...within(player.position, way, SCAN.snapRange, SCAN.snapCone)])];
-  };
-  const within = (at, way, range, cone) => {
-    const far = node => { const p = node.getAbsolutePosition?.() ?? node.position; return [p.x - at.x, p.z - at.z]; };
-    return things().map(node => { const [x, z] = far(node); return { node, x, z, d: Math.hypot(x, z) }; })
-      .filter(({ node, x, z, d }) => d >= 1 && d <= range && (x * way.x + z * way.z) / d >= cone &&
-        node.isEnabled?.() !== false && !node.isDisposed?.() && visible(node))
-      .sort((a, b) => a.d - b.d).map(({ node }) => node);
-  };
   // The kind a node counts as for the scanner (core/known.js): a cargo slot or trailer box by what it holds.
   const boxOf = node => (node.kind === 'slot' ? s.save.ship.slots[node.slot]
     : node.kind === 'trailer-box' ? trailerOf(s.save, s.station)?.slots[node.boxIndex] : null);
@@ -87,7 +73,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
     (player.isEnabled() || driving()) && !s.chop?.working; // (from the seat too, S427)
   const stick = createScannerStick({
     player, force: s.force, forceStick, view: () => cameraAxes(scene.activeCamera),
-    struck, around, instant: () => !!s.building?.(),
+    struck,
     // Where the held thing stands on the floor, in the same canvas pixels the fingers use, so the grip starts on it.
     anchor: () => {
       const node = player.forceTarget, camera = scene.activeCamera, engine = scene.getEngine?.();
@@ -119,9 +105,10 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
       { ...SCAN, cone }),
     point: (direction, node) => node ? center(node) : reach(direction),
   });
-  // Build mode's tap: he turns to what was tapped and takes it at once, as the main button takes what the laser is on. False when
-  // nothing there can be lifted (a zombie keeps its own tap).
-  stick.things = things; // (what the board's tray shows)
+  stick.things = things; // (what the board's tray shows, and what the crosshair picks from: loft-aim.js)
+  stick.visible = visible;
+  // Build mode's tap, and its main button: he turns to that thing and takes it at once. False when nothing there can be lifted (a
+  // zombie keeps its own tap).
   stick.take = tapped => {
     let node = tapped;
     while (node && !eligible(node)) node = node.parent;

@@ -151,7 +151,7 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
     if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.force.cancel() : history.undo()) };
     if (held) {
       if (slot === 'one' && s.tray?.size > 1) return none; // (a group does not turn)
-      if (slot === 'two') return { icon: 'check', lit: true, press: () => s.force.setDown() };
+      if (slot === 'two') return { icon: 'check', lit: true, press: () => s.aim.setDown() };
       return s.force.canRotate ? { icon: 'rotate-right', lit: false, press: () => s.force.rotate(1) } : none;
     }
     if (tool === 'fence') {
@@ -330,10 +330,12 @@ function makeBuildMode(s, save, { pick, onFoot, zoomOut }) {
   return { building: () => onFoot() && !!s.building?.(), buildMode, build };
 }
 
-// The main button is the scanner in build mode and while the Force holds a thing: what it shows, and what a press does now.
+// The main button is the scanner in build mode and while the Force holds a thing: what it shows, and what a press does now. Up in build
+// mode a click picks up what the crosshair is on and sets it down again (loft-aim.js).
 function makeMain(s, save, building, { brushStick, blasterStick, gunStick }) {
   const scanning = () => !!s.force?.active || (building() && toolOf(save) === 'scanner');
-  const mainStick = () => [brushStick, scanning() ? s.scannerStick : null, s.gunStick, blasterStick, gunStick].find(x => x?.ready()) ?? null;
+  const mainStick = () => (s.walker.lofty && scanning() ? s.aim.stick : null) 
+    ?? [brushStick, scanning() ? s.scannerStick : null, s.gunStick, blasterStick, gunStick].find(x => x?.ready()) ?? null;
   return { scanning, mainStick };
 }
 
@@ -518,7 +520,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       steer(s, player, turning);
       trackMuzzle();
       const zoomedIn = !!follow && follow.camera.radius <= (s.camera?.closest ?? 220) + 220;
-      const showXhair = onFoot() && !s.force?.active
+      const showXhair = onFoot() && !s.walker.lofty && !s.force?.active
         && ((zoomedIn && !boardDig() && activeToolOf(save) !== 'fence') || player.gunAiming || gun.firing || gun.overheated || capAimMs > 0);
       lastXhairShow = showXhair;
       crosshair?.update(dtMs, { show: showXhair, pos: showXhair ? aimScreen(scene, player, canvas, muzzleOff) : null,

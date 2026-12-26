@@ -6,6 +6,7 @@ import { makePail } from '../farm-buildings.js';
 import { DIRT } from './ground.js';
 import { cropsOf, plant, water, grow, cut, ripe, fillTrough, SEEDS, CROPS } from '../../core/crops.js';
 import { insidePen } from './coop.js';
+import { landingBox } from './landing.js';
 import { TUNING } from './tuning.js';
 
 const F = TUNING.fields, L = TUNING.life;
@@ -35,6 +36,11 @@ function cropMover(scene, s, game, { grid, keyAt, draw, looks }) {
       return { node: ghost, from: { x: node.position.x, z: node.position.z }, scale: 1, reach: g.size / 2, weight: 'small' };
     },
     over() {},
+    // Where it would go, let go at pt (landing.js): its square.
+    landing(pt) {
+      const g = grid(), { i, j } = keyAt(pt);
+      return landingBox(g.middle(i, j), 0, g.size, g.size, { ok: !!takes(pt, held.key) });
+    },
     put(pt) {
       const to = takes(pt, held.key);
       if (!to) return false;
@@ -143,7 +149,7 @@ export function createFields(scene, s, game, coop) {
     const pen = thing?.kind === 'pen' ? thing.node.entry : coop.pens().find(p => insidePen(p, pt));
     if (pen) {
       if (save.hands?.item === 'hay') return { kind: 'pen', move: () => fillTrough(save, station, pen, L.sips) && !coop.show(pen) };
-      if (save.hands?.who) return { kind: 'pen', move: () => coop.putIn(pen) };
+      if (save.hands?.who) return { kind: 'pen', fits: () => coop.room(pen), move: () => coop.putIn(pen) };
     }
     return prevDrop?.(pt, thing) ?? null;
   };

@@ -23,11 +23,11 @@ export function createFarmyard(scene, s, game) {
   s.placed.onTap('school', ({ node }) => go(coop.door(node.entry), () => true, node));
   const onBuilding = (kind, pt, thing) => (thing?.kind === kind ? thing.node.entry : placedOf(s.station).find(b => b.kind === kind
     && Math.abs(inFrame(b, pt.x, pt.z).x) < SHAPES[kind].w / 2 && Math.abs(inFrame(b, pt.x, pt.z).z) < SHAPES[kind].d / 2 + DOOR));
-  const fieldsDrop = s.dropAt;
+  const fieldsDrop = s.dropAt, held = () => s.save.chickens.find(c => c.id === s.save.hands?.who);
   s.dropAt = (pt, thing) => {
     const school = s.save.hands?.who && onBuilding('school', pt, thing), barn = s.save.hands?.who && onBuilding('barn', pt, thing);
-    if (school) return { kind: 'school', move: () => coop.toSchool(school) };
-    if (barn) return { kind: 'barn', move: () => jobs.take(barn) };
+    if (school) return { kind: 'school', fits: () => !held().schooled, move: () => coop.toSchool(school) };
+    if (barn) return { kind: 'barn', fits: () => jobs.wants(held()), move: () => jobs.take(barn) };
     return fieldsDrop?.(pt, thing) ?? null;
   };
   return {
