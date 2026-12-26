@@ -274,7 +274,7 @@ export function updateSite(s, follow, dtMs) {
   s.scannerStick?.update(dtMs);
   s.hands?.update(dtMs);
   s.loftWay.update(dtMs);
-  s.loftMark.update();
+  s.loftMark.update(dtMs);
   s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);

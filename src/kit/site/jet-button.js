@@ -51,7 +51,7 @@ export function createJetButton(s, { onFoot, boost, view, busy = () => false }) 
       if (!held) return;
       held.ms = !held.up && busy() ? 0 : held.ms + dtMs;
       if (!held.up && held.ms >= (falling ? L.tapMs : L.flipMs) && onFoot() && (falling || s.walker.jetting) && !roofOver(s, low)) {
-        const high = height();
+        const high = height() + s.walker.lead; // (on up as he was going)
         held.up = held.flipped = true;
         view(0);
         s.loftHigh = Math.max(low, high);

@@ -447,7 +447,7 @@ run({
     press(L.flipMs + 100, 600);
     assert.ok(s.walker.lofty && s.building() && s.loftMark.node.isEnabled(), 'held on: always flying, the pointer out');
     const first = at();
-    assert.ok(first >= L.high[0] - 1 && first < 220, `where he let go (${first})`);
+    assert.ok(first >= L.high[0] - 1 && first < 300, `where he let go (${first})`);
     press(800, 800);
     const second = at();
     assert.ok(second > first + 100, `held again, higher (${second})`);
@@ -496,7 +496,7 @@ run({
     assert.ok(at.y < drop, 'it comes down');
     const top = () => p.y - floor;
     steps(place, 150);
-    assert.ok(s.walker.jetting && top() > 150 && top() < 200 && !s.walker.lofty, `held and shooting, his jets hold him at their top (${top()})`);
+    assert.ok(s.walker.jetting && top() > 240 && top() < 263 && !s.walker.lofty, `held and shooting, his jets hold him at their top (${top()})`);
     blasterStick.up();
     jet.up();
     steps(place, 6);
@@ -532,6 +532,23 @@ run({
       const pace = eyes.slice(1).map((e, i) => e[k] - eyes[i][k]), jolt = Math.max(...pace.slice(1).map((v, i) => Math.abs(v - pace[i])));
       assert.ok(jolt < Math.abs(trip) * 0.007, `no jolt from one frame to the next (${k}: ${jolt})`);
     }
+  },
+  'the button held, he climbs without a stop or a leap, also as he locks, and the pointer grows out (src/kit/walker.js)': () => {
+    const { s, place } = enter(), p = s.player.position, { jet } = s.hands, L = TUNING.loft, ring = s.loftMark.node, ys = [];
+    steps(place, 2);
+    const film = n => { for (let i = 0; i < n; i++) { steps(place, 1); ys.push(p.y); } };
+    jet.down();
+    film(Math.ceil(L.flipMs / 16) + 1);
+    assert.ok(s.walker.lofty && ring.isEnabled() && ring.scaling.x < 0.5, 'locked, the pointer still small');
+    film(60);
+    assert.equal(ring.scaling.x, 1);
+    jet.up();
+    film(100);
+    const pace = ys.slice(1).map((y, i) => y - ys[i]), held = pace.slice(12, -110);
+    assert.ok(Math.min(...held) > 1.5, `never stopping (${Math.min(...held)})`);
+    const jolt = Math.max(...pace.slice(1).map((v, i) => Math.abs(v - pace[i])));
+    assert.ok(jolt < 0.8, `no sudden change of speed (${jolt})`);
+    assert.ok(Math.abs(pace.at(-1)) < 0.05, 'let go, he comes to rest');
   },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;

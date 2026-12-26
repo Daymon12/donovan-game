@@ -18,13 +18,16 @@ export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetH
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
   climbSpeed: 0.1, climbFast: 1.6, hopMs: 450,
   carrySpeed: 2, carryRampMs: 300, carryHeight: 45, // (carrying with the Force: he hovers along, with no cut-off)
-  riseSpeed: 0.3 }); // (going up to look down from above; he drops down again like a rock)
+  riseSpeed: 0.3, // (going up to look down from above; he drops down again like a rock)
+  // Off his jetpack button he climbs as one motion: jetHold, the highest until it locks; settle, how softly he comes to the height he is to
+  // be at (his speed for each unit still to go); rouse, how quickly he takes on a new speed (both a ms).
+  jetHold: 262, settle: 0.006, rouse: 0.024 });
 
 export function createWalker(node, { tuning = TUNING, blockers = null, ladders = [] } = {}) {
   let climbing = null, released = null, quick = false, held = false, hop = 0, wish = null; // (the ladder he is on, the one he let go of, climbing faster)
   let afterClimb = null, hovering = false, loft = 0, stood = 0; // (loft: how high he stays up, 0 for not; stood: the last floor under him)
   const hovers = () => hovering || loft > 0;
-  let goal = null, pace = 1, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, boost = 0;
+  let goal = null, pace = 1, walked = 0, jet = false, clock = 0, from = 0, spent = false, sputter = 0, fallV = 0, riseV = 0, boost = 0;
   const num = key => tuning[key] ?? TUNING[key];
   const floor = () => {
     const { x, y, z } = node.position;
@@ -166,6 +169,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     over: null,
     slides: null, // (slides(): he keeps facing the way he does as he goes, in the air off his jetpack button; his jets then hold him at their top)
     get ground() { return floor(); },
+    // How much higher he would still go before he comes to rest.
+    get lead() { return Math.max(0, riseV / num('settle')); },
     rise(height) {
       if (height === loft || (height && climbing)) return;
       loft = height;
@@ -186,6 +191,12 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       last = { x: node.position.x, z: node.position.z };
     },
   };
+  // Climbing (or sinking) to a height with no sudden change of speed: how high he is after this frame.
+  function climb(to, fastest, dtMs) {
+    const y = node.position.y, want = Math.max(-fastest, Math.min(fastest, (to - y) * num('settle')));
+    riseV += (want - riseV) * Math.min(1, num('rouse') * dtMs);
+    return y + riseV * dtMs;
+  }
   // One frame: the ladder, the jetpack and the fall, then the way he goes.
   function step(dtMs) {
     const p = node.position;
@@ -200,7 +211,8 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       fallV = 0;
       const overhead = blockers?.ceilingAt?.(p.x, p.z, p.y, HEIGHT) ?? Infinity, rise = (loft ? num('riseSpeed') : tuning.jetLift) * dtMs;
       const high = loft || num('carryHeight');
-      const up = hovers() ? Math.max(p.y - rise, Math.min(floor() + high, p.y + rise)) : Math.min(from + tuning.jetHeight, p.y + rise);
+      const up = walker.slides?.() ? climb(hovers() ? floor() + high : from + num('jetHold'), rise / dtMs, dtMs)
+        : hovers() ? Math.max(p.y - rise, Math.min(floor() + high, p.y + rise)) : Math.min(from + tuning.jetHeight, p.y + rise);
       p.y = Math.max(floor(), Math.min(up, overhead - HEIGHT));
     } else {
       // Gravity (S107): the fall speeds up; a spurt of the sputtering flame holds it back for a moment.
@@ -208,6 +220,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       const g = floor();
       p.y = Math.max(g, p.y - fallV * dtMs);
       if (p.y === g) fallV = 0;
+      riseV = -fallV; // (his jets lit as he falls catch him softly)
     }
     const pose = d => node.legs && (p.y > floor() + 0.5 ? hover(node, clock) : swing(node, d));
     // A step is free unless it lands in something solid (and they are not already inside it, so they can get out).

@@ -5,14 +5,16 @@
 import { glow, place } from '../paint.js';
 import { TUNING } from './tuning.js';
 
-const LIGHT = '#7fe9ff', OVER = 2.5, HAND = 30, STEPS = 12, AIM = 10; // (OVER: how far over the ground it lies; HAND: how high on him the beam starts)
+const LIGHT = '#7fe9ff', OVER = 2.5, HAND = 30, STEPS = 12, AIM = 10;
+const GROWS = 300; // (ms, growing out to its size)
+// (OVER: how far over the ground it lies; HAND: how high on him the beam starts)
 
 export function createLoftMark(scene, s) {
   const node = new BABYLON.TransformNode('loft-mark', scene), r = TUNING.loft.ring, mat = glow(scene, LIGHT);
   const ring = place(BABYLON.MeshBuilder.CreateTorus('loft-ring', { diameter: r * 2, thickness: 4, tessellation: 40 }, scene), mat, node);
   const dot = place(BABYLON.MeshBuilder.CreateCylinder('loft-dot', { diameter: 12, height: 2, tessellation: 20 }, scene), mat, node);
   const beam = place(BABYLON.MeshBuilder.CreateCylinder('loft-beam', { diameter: 2.5, height: 1, tessellation: 8 }, scene), mat, null);
-  beam.visibility = 0.35;
+  let grown = 0; // (it grows out as he locks, it does not pop up)
   for (const mesh of [ring, dot, beam]) mesh.isPickable = false;
   const show = on => { node.setEnabled(on); beam.setEnabled(on); };
   show(false);
@@ -36,11 +38,15 @@ export function createLoftMark(scene, s) {
   };
   return {
     node,
-    update() {
+    update(dtMs = 16) {
       const spot = s.pointer(), p = s.player.position;
-      show(!!spot && s.walker.lofty); // (only flying to shoot, the aimer shows where when he does)
+      grown = spot && s.walker.lofty ? Math.min(1, grown + dtMs / GROWS) : 0;
+      show(grown > 0); // (only flying to shoot, the aimer shows where when he does)
       if (!spot || !s.walker.lofty) return;
       node.position.set(spot.x, s.blockers.floorAt(spot.x, spot.z, p.y) + OVER, spot.z);
+      const size = grown * (2 - grown);
+      node.scaling.set(size, 1, size);
+      beam.visibility = 0.35 * size;
       const to = node.position, dx = to.x - p.x, dy = to.y - p.y - HAND, dz = to.z - p.z, flat = Math.hypot(dx, dz);
       beam.position.set(p.x + dx / 2, p.y + HAND + dy / 2, p.z + dz / 2);
       beam.scaling.y = Math.hypot(flat, dy);
