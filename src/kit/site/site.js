@@ -147,14 +147,14 @@ function makeSiteCamera(scene, s, options) {
     const { alpha, beta, target } = follow.camera, d = Math.max(0, target.y - ground) * Math.tan(Math.min(beta, 1.4));
     return { x: target.x - Math.cos(alpha) * d, z: target.z - Math.sin(alpha) * d };
   };
-  const up = () => !!s.walker.lofty; // (up on his jetpack, looking down from behind him)
+  const up = () => !!s.aloft?.(); // (up on his jetpack or coming down off it, looking down from behind him)
   const tps = () => {
     if (!follow || s.aboard || top() > 0) return 0;
     if (s.zoomMode === 2) return 1;
     if (s.zoomMode === 1) return 0;
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
-  s.building = () => top() >= 0.5; // (up in the air is build mode)
+  s.building = () => top() >= 0.5; // (locked up in the air is build mode)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : up() ? s.player.position.y + LOFT.low * Math.sin(follow.camera.beta)
     : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
@@ -195,7 +195,7 @@ function makeSiteCamera(scene, s, options) {
 
 function pinched(s, follow, { strip, scale }) {
   if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
-  if (s.walker.lofty) return; // (up on his jetpack a pinch does nothing: the jetpack button is how high he flies)
+  if (s.aloft?.()) return; // (up on his jetpack a pinch does nothing: the jetpack button is how high he flies)
   s.zoomMode = null;
   follow.zoom(scale);
 }

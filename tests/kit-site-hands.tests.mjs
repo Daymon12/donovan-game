@@ -477,6 +477,37 @@ run({
     press(2000, 32);
     assert.ok(!s.walker.lofty && !s.building(), 'under a roof he never flips');
   },
+  'from lifting off until he lands the pointer is out and he shoots at it; while he shoots the button does not lock (src/kit/site/loft-mark.js)': () => {
+    const { s, place } = enter(), p = s.player.position, floor = p.y, { jet, gun, blasterStick } = s.hands, L = TUNING.loft, ring = s.loftMark.node;
+    s.zoomMode = 2;
+    steps(place, 2);
+    s.hands.pick('main', 'blaster');
+    assert.ok(!s.aloft() && !s.aimPoint() && !ring.isEnabled(), 'on the ground there is no pointer');
+    jet.down();
+    steps(place, 3);
+    assert.ok(s.aloft() && ring.isEnabled() && !s.building(), 'out as he lifts off, and not build mode yet');
+    blasterStick.down(1000, 900);
+    steps(place, Math.round((L.flipMs + 200) / 16));
+    assert.ok(gun.rounds.length && !s.walker.lofty && !s.building(), 'he shoots, and it does not lock');
+    const round = gun.rounds.at(-1), at = round.mesh.position, to = round.spot, drop = at.y;
+    assert.ok(Math.hypot(to.x - s.aimPoint().x, to.z - s.aimPoint().z) < 60 && round.vy < 0, 'down at the pointer');
+    steps(place, 2);
+    assert.ok(at.y < drop, 'it comes down');
+    blasterStick.up();
+    jet.up();
+    steps(place, 6);
+    assert.ok(p.y > floor + 1 && ring.isEnabled() && s.hands.icon('main') === 'blaster', 'falling, the pointer is still out');
+    steps(place, 200);
+    assert.ok(p.y - floor < 1 && !s.aloft() && !ring.isEnabled(), 'landed, it is gone');
+    jet.down();
+    steps(place, Math.round((L.flipMs + 100) / 16));
+    assert.ok(s.walker.lofty && s.building() && s.hands.icon('main') === 'scanner', 'held on without shooting: locked, build mode');
+    jet.up();
+    steps(place, 20);
+    jet.down(); steps(place, 2); jet.up();
+    steps(place, 4);
+    assert.ok(!s.building() && ring.isEnabled() && s.hands.icon('main') === 'blaster', 'a tap: out of build mode, he can shoot as he falls');
+  },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;
     s.blockers.ceilingAt = () => floor + 120;

@@ -33,6 +33,24 @@ run({
     gun.dispose();
     jeep.dispose();
   },
+  'given a spot to aim at, its rounds fly down to it, over what stands on the way, and burst there (his blaster from the air)': () => {
+    const jeep = makeJeep(scene), hits = [];
+    const near = { x: 0, z: 60, r: 20, hit: () => hits.push('near') }, there = { x: 0, z: 300, r: 20, hit: () => hits.push('there') };
+    let targets = [near, there];
+    const gun = createJeepGun(scene, jeep, { targets: () => targets, muzzle: () => ({ x: 0, y: 300, z: 0 }), aimAt: () => ({ x: 0, y: 10, z: 300 }) });
+    const once = () => { gun.hold({ x: 0, z: 300 }); while (!gun.rounds.length) step(gun, 1); gun.release(); };
+    once();
+    const at = gun.rounds[0].mesh.position;
+    step(gun, 80);
+    assert.deepEqual(hits, ['there']);
+    targets = [];
+    once();
+    const free = gun.rounds[0].mesh.position;
+    while (gun.rounds.length) step(gun, 1);
+    assert.ok(Math.hypot(free.y - 10, free.z - 300) < 25 && at !== free, 'with nothing there it ends at the spot');
+    gun.dispose();
+    jeep.dispose();
+  },
   'a gun with its own muzzle waits until it has one, then each round leaves from there and says so (his blaster, S490)': () => {
     const jeep = makeJeep(scene);
     let place = null, fired = 0;

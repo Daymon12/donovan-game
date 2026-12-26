@@ -288,12 +288,12 @@ function applyHeadShake(state) {
   state.head.rotationQuaternion.multiplyInPlace(BABYLON.Quaternion.RotationAxis(BABYLON.Axis.Y, yaw));
 }
 
-// Aiming (kit/aim-pose.js): with the device out at the laser or the held thing, or with the rifle, straight ahead.
+// Aiming (kit/aim-pose.js): with the device out at the laser or the held thing, or with the rifle, straight ahead or at gunPoint.
 function applyAim(person, state) {
   const at = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
   const target = person.pointing && at ? (at.x === undefined ? at.getAbsolutePosition() : at) : null;
   const free = !person.seated && !state.waving, gun = !!person.gunAiming && !person.pointing;
-  state.gun?.update(state.dtMs ?? 16, free && gun, null);
+  state.gun?.update(state.dtMs ?? 16, free && gun, person.gunPoint ?? null);
   state.aim?.update(state.dtMs ?? 16, free && !gun && !person.throwing && aiming(person), target);
 }
 

@@ -203,7 +203,7 @@ const anchorOf = (scene, player) => {
 };
 
 const AIM_DIST = 400, AIM_Y = 38;
-const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }) => {
+const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }, spot = null) => {
   const engine = scene.getEngine?.(), camera = scene.activeCamera;
   if (!engine || !camera?.viewport || !BABYLON.Vector3.Project) {
     return canvas ? { x: canvas.clientWidth * 0.5, y: canvas.clientHeight * 0.45 } : null;
@@ -214,7 +214,7 @@ const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }) => 
   const ox = m ? m.x : p.x + cr * off.r + sr * off.f;
   const oz = m ? m.z : p.z - sr * off.r + cr * off.f;
   const oy = m ? m.y : p.y + off.y;
-  const at = new BABYLON.Vector3(ox + sr * AIM_DIST, oy, oz + cr * AIM_DIST);
+  const at = spot ? new BABYLON.Vector3(spot.x, spot.y, spot.z) : new BABYLON.Vector3(ox + sr * AIM_DIST, oy, oz + cr * AIM_DIST);
   const view = camera.getViewMatrix?.(true), proj = camera.getProjectionMatrix?.();
   const transform = view && proj ? view.multiply(proj) : scene.getTransformMatrix();
   const v = BABYLON.Vector3.Project(at, BABYLON.Matrix.Identity(), transform, camera.viewport.toGlobal(w, h));
@@ -273,12 +273,13 @@ function steer(s, player, sticks) {
 
 function makeGunPair(scene, s, game, player, crosshair) {
   const rig = { position: player.position, rotation: { y: 0 }, scaling: { x: SIZE }, turret: { position: { z: 0 }, rotation: player.rotation } };
+  const aimAt = () => s.aimPoint?.() ?? null; // (from the air, the pointer)
   let tools = null;
-  const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => s.enemies?.() ?? [],
+  const gun = createJeepGun(scene, rig, { gun: BLASTER, targets: () => s.enemies?.() ?? [], aimAt,
     muzzle: () => player.explorer?.muzzle?.(),
     onFire: ({ recoil } = {}) => { tools?.worked(); player.explorer?.shot?.(recoil); crosshair?.kick?.(recoil ?? 1); },
     onOverheat: () => game.sound?.drum?.(false, 0.25) });
-  const capGun = createJeepGun(scene, rig, { gun: CAP_BULLET, targets: () => capTargetsOf(scene, player, s),
+  const capGun = createJeepGun(scene, rig, { gun: CAP_BULLET, targets: () => capTargetsOf(scene, player, s), aimAt,
     muzzle: () => wristMuzzle(player), onFire: () => crosshair?.kick?.(1.2, { capsule: true }) });
   tools = createHandTools(scene, s, game, gun); // (S708: the blaster, digging or fences)
   return { gun, capGun, tools };
@@ -345,12 +346,19 @@ function makeSticks(scene, s, game, save, player, tools, { pick, onFoot }) {
   return { boardDig, backpackStick, brushStick, undoStick, gunStick, blasterStick };
 }
 
-// Up on his jetpack while the view is the one up there; under a roof there is no room: he shakes his head and stays down (down()).
-function goUp(s, player, onFoot, follow, down) {
+// Up on his jetpack while the view is the one up there; under a roof there is no room: he shakes his head and stays down.
+function goUp(s, player, onFoot, follow, view) {
   const want = s.zoomMode === 0 && onFoot(), high = s.loftHigh ??= TUNING.loft.first, roofed = want && roofOver(s, Math.min(high, TUNING.loft.first));
-  if (roofed) { down(); player.explorer?.shakeHead?.(); }
+  if (roofed) { view(2); player.explorer?.shakeHead?.(); }
   s.walker.rise?.(want && !roofed ? high : 0);
-  if (s.walker.lofty) follow?.to?.(TUNING.loft.near); // (as big as on the ground)
+  if (s.aloft()) { // (as big as on the ground; landed, the view is as far off as it was)
+    s.viewBefore ??= follow?.distance;
+    follow?.to?.(TUNING.loft.near);
+  } else if (s.viewBefore != null) {
+    if (onFoot() && s.zoomMode == null) follow.to?.(s.viewBefore);
+    else if (onFoot()) view(s.zoomMode);
+    s.viewBefore = null;
+  }
 }
 
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
@@ -375,7 +383,8 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   backpackStick.up = () => { origTap(); packFromTool = !!s.backpack?.open; };
   const area = name => () => areaOf(save, name);
   // The small button: the jetpack on foot; driving or flying, a boost.
-  const view = makeView(follow, save, s, { game, onFoot }), jet = createJetButton(s, { onFoot, boost: () => boostOf(s), view });
+  const view = makeView(follow, save, s, { game, onFoot }), jet = createJetButton(s, { onFoot, boost: () => boostOf(s), view,
+    busy: () => gun.firing || gun.overheated || capAimMs > 0 });
   const { building, buildMode, build } = makeBuildMode(s, save, { pick, onFoot, zoomOut: () => view(0) });
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
   const stripZooms = () => group() !== 'ship';
@@ -443,7 +452,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     update(dtMs) {
       keepZoom();
       jet.update(dtMs);
-      goUp(s, player, onFoot, follow, () => view(2));
+      goUp(s, player, onFoot, follow, view);
       buildMode();
       if (game.save.hands && !s.force?.active) emptyHands(s, game, player);
       if (s.backpackTarget != null && toolOf(save) !== 'scanner') s.backpackTarget = null;
@@ -458,6 +467,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       const wantsPack = toolOf(save) === 'backpack' && onFoot();
       if (!wantsPack && packFromTool && !s.force?.active) { s.backpack?.hide?.(); packFromTool = false; }
       player.gunMode = toolOf(save) === 'blaster' && onFoot(); // (the gun is chosen, S473)
+      player.gunPoint = s.aimPoint?.() ?? null;
       gunStick.update();
       blasterStick.update();
       brushStick.update();
@@ -475,16 +485,16 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
       trackMuzzle();
       const zoomedIn = !!follow && follow.camera.radius <= (s.camera?.closest ?? 220) + 220;
       const showXhair = onFoot() && !s.force?.active
-        && ((zoomedIn && !boardDig() && activeToolOf(save) !== 'fence') || player.gunAiming || gun.firing || gun.overheated || capAimMs > 0);
+        && ((zoomedIn && !s.aloft() && !boardDig() && activeToolOf(save) !== 'fence') || player.gunAiming || gun.firing || gun.overheated || capAimMs > 0);
       lastXhairShow = showXhair;
-      crosshair?.update(dtMs, { show: showXhair, pos: showXhair ? aimScreen(scene, player, canvas, muzzleOff) : null,
+      crosshair?.update(dtMs, { show: showXhair, pos: showXhair ? aimScreen(scene, player, canvas, muzzleOff, player.gunPoint) : null,
         heat: gun.heat, overheated: gun.overheated, firing: gun.firing, capsule: capAimMs > 0 });
       parts.forEach(p => p.update?.());
     },
     syncCrosshair() {
       if (!lastXhairShow || !crosshair) return;
       trackMuzzle();
-      crosshair.reposition?.(aimScreen(scene, player, canvas, muzzleOff));
+      crosshair.reposition?.(aimScreen(scene, player, canvas, muzzleOff, s.aimPoint?.() ?? null));
     },
     dispose() {
       parts.forEach(p => p.dispose());

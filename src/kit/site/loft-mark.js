@@ -1,11 +1,11 @@
-// The pointer: up on his jetpack (jet-button.js) a ring of light lies on the ground ahead of him, in the middle of the
-// view, with a thin beam to it from his hand. It is where things happen: digging, fences and what the scanner takes. It never leaves
+// The pointer: from lifting off on his jetpack to landing (jet-button.js) a ring of light lies on the ground ahead of him, in the middle of the
+// view, with a thin beam to it from his hand. It is where things happen: his shots, digging, fences and what the scanner takes. It never leaves
 // the ground there is: at an edge it stops short. createLoftMark(scene, s) gives { node, update() } and s.pointer(), the spot { x, z }
-// or null while he is down.
+// or null while he is down; s.aimPoint() is the same { x, y, z }, a little over the ground: what he shoots at.
 import { glow, place } from '../paint.js';
 import { TUNING } from './tuning.js';
 
-const LIGHT = '#7fe9ff', OVER = 2.5, HAND = 30, STEPS = 12; // (OVER: how far over the ground it lies; HAND: how high on him the beam starts)
+const LIGHT = '#7fe9ff', OVER = 2.5, HAND = 30, STEPS = 12, AIM = 10; // (OVER: how far over the ground it lies; HAND: how high on him the beam starts)
 
 export function createLoftMark(scene, s) {
   const node = new BABYLON.TransformNode('loft-mark', scene), r = TUNING.loft.ring, mat = glow(scene, LIGHT);
@@ -24,11 +24,15 @@ export function createLoftMark(scene, s) {
   };
   // Where the middle of the view meets the ground, as far toward it as there is ground.
   s.pointer = () => {
-    if (!s.walker.lofty) return null;
+    if (!s.aloft?.()) return null;
     const p = s.player.position, spot = s.viewSpot(s.walker.ground), dx = spot.x - p.x, dz = spot.z - p.z;
     const part = Math.min(1, TUNING.loft.far / (Math.hypot(dx, dz) || 1)) / STEPS, at = i => ({ x: p.x + dx * part * i, z: p.z + dz * part * i });
     for (let i = STEPS; i > 0; i--) if (s.hasFloor?.(at(i)) !== false) return at(i);
     return at(0);
+  };
+  s.aimPoint = () => {
+    const spot = s.pointer();
+    return spot && { x: spot.x, y: s.blockers.floorAt(spot.x, spot.z, s.player.position.y) + AIM, z: spot.z };
   };
   return {
     node,

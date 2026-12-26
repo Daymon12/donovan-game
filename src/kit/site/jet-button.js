@@ -1,7 +1,8 @@
 // The jetpack button on foot, the one control for flying: how high he is and how he is seen. Held, he flies up; let go early, he falls.
-// Held longer he flips to always flying: the view dips down and the pointer comes out (loft-mark.js). Held again up there he goes higher,
+// As he lifts off the view dips down and the pointer comes out (loft-mark.js), until he lands: he can shoot at it (s.aloft()). Held
+// longer he locks: always flying, which is build mode; while he shoots it does not lock (busy()). Held again up there he goes higher,
 // and stays where it is let go; a tap cuts the jets and he drops to the ground, unless the button is held again as he falls: that catches him.
-// createJetButton(s, { onFoot(), boost(), view(i) }) gives { shown(), lit(), down(), up(), update(dtMs) }: boost() is what the button does
+// createJetButton(s, { onFoot(), boost(), view(i), busy() }) gives { shown(), lit(), down(), up(), update(dtMs) }: boost() is what the button does
 // in a vehicle (or null); view(0) takes him up there and view(2) brings him down behind his back. s.loftHigh is how high he is to be.
 import { TUNING } from './tuning.js';
 
@@ -11,10 +12,19 @@ export function roofOver(s, high) {
   return (s.blockers?.ceilingAt?.(x, z, y, 1) ?? Infinity) - (s.blockers?.floorAt?.(x, z, y) ?? 0) < high * 1.3;
 }
 
-export function createJetButton(s, { onFoot, boost, view }) {
+export function createJetButton(s, { onFoot, boost, view, busy = () => false }) {
   const L = TUNING.loft, [low, top] = L.high, flying = () => s.zoomMode === 0 && onFoot();
+  let air = false; // (up on his jets, or coming down off them)
   let held = null, falling = false; // (held: { ms, up: up there already, flipped: by this press }; falling: his jets were cut up there)
   const height = () => s.player.position.y - s.walker.ground;
+  const looks = () => {
+    const lift = held && s.walker.jetting && !s.force?.active && !roofOver(s, low);
+    if (!onFoot()) air = false;
+    else if (s.walker.lofty || lift) air = true;
+    else if (!flying() && !s.walker.jetting && height() < 1) air = false;
+  };
+  s.aloft = () => air || !!s.walker.lofty;
+  s.walker.slides = s.aloft;
   return {
     shown: () => onFoot() || !!boost(),
     lit: () => !!s.walker.jetting,
@@ -37,8 +47,9 @@ export function createJetButton(s, { onFoot, boost, view }) {
         falling = false;
         if (held && !held.up) s.walker.jetpack(true); // (down with the button already held: up again)
       }
+      looks();
       if (!held) return;
-      held.ms += dtMs;
+      held.ms = !held.up && busy() ? 0 : held.ms + dtMs;
       if (!held.up && held.ms >= (falling ? L.tapMs : L.flipMs) && onFoot() && (falling || s.walker.jetting) && !roofOver(s, low)) {
         const high = height();
         held.up = held.flipped = true;

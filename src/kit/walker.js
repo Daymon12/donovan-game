@@ -164,6 +164,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     // Up on his jetpack at this height above the ground and staying there (it never runs out), or 0: he drops down on it. A place may
     // give over(x, z): may he go there, up on his jetpack, though there is no floor under it?
     over: null,
+    slides: null, // (slides(): he keeps facing the way he does as he goes, in the air off his jetpack button)
     get ground() { return floor(); },
     rise(height) {
       if (height === loft || (height && climbing)) return;
@@ -223,7 +224,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const speed = tuning.speed * aside * fly, full = speed * dtMs;
     // (up there he slides every way, facing straight ahead: site/loft-way.js)
     if (!push) node.rotation.y = node.heading;
-    else if (!loft && (!aiming(node) || node.steering)) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
+    else if (!loft && !walker.slides?.() && (!aiming(node) || node.steering)) node.rotation.y = turnToward(node.rotation.y, node.heading, dtMs, tuning.turn);
     if (d <= Math.max(full, tuning.reach) && free(aim.x, aim.z)) return reached(aim, mid, pose);
     if (!mid && !jet && d <= num('touch') && blockers?.blocked(goal.x, goal.z, p.y, true)) return finish(pose);
     if (!d) return pose(0);
