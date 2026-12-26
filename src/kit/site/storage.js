@@ -46,7 +46,7 @@ export function createStorages(scene, s, game) {
       node.parent = s.root ?? null;
       node.position.set(storage.x, 0, storage.z);
       node.rotation.y = storage.turn ?? 0;
-      node.storage = i;
+      Object.assign(node, { storage: i, wide: { w: T.w ?? T.d, d: T.d } });
       return node;
     });
     addSolids();

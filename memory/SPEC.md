@@ -280,6 +280,7 @@ Touching a thing makes it glow.
 ### Chicken planet (the farm)
 - Land: grass, a dirt yard with a dock, a stream, trees, rocks, and a zombie area cut out of the trees.
 - The ground steps in layers: the tan yard lies lowest, a ring of dark brown dirt round it a step up, then a ring of open grass a step higher before the trees; every square shows its layer's side; the player, the UTV, tractor, trailer, chickens and zombies all stand on the steps.
+- A building, storage or crate stands on the highest ground under any part of it, so it never sinks into the grass: over a hole smaller than itself it stays on the rim, and it comes down only when all the ground under it is dug.
 - It lies in a valley: an open meadow in front of the forest, tall striped cliffs on the left, back and right, and a dirt trail from the meadow by the stream up the foot of the left and back cliffs to a flat dirt summit on the back cliff's top. Zombies keep to their own area and the trees round it, never the yard.
 - Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it, and zombies can wreck it.
 - **No tools:** his hands and the device on his arm are enough from the start; there is no axe, pickaxe, shovel or fence tool to find or keep, and no workbench. His backpack's rings hold only capsules.

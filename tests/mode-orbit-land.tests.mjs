@@ -242,6 +242,25 @@ run({
     site.hands.press('undo');
     assert.ok(n() === 0 && logs() === had, 'one undo');
   },
+  async 'a building or crate stands on the grass, set down there too, and on the highest ground under any of it, so none of it sinks'() {
+    const w = await aboard(), { site, station } = w, { ground } = site, mid = (i, j) => ground.middle(i, j), y = () => site.storages.nodes()[0].position.y;
+    const grass = ground.heightAt(mid(2, 6).x, mid(2, 6).z), at = mid(2, 6);
+    station.storages = [{ x: at.x, z: at.z, turn: 0, slots: [{ item: null, count: 0 }] }];
+    site.storages.refresh();
+    w.frames(2);
+    assert.ok(Math.abs(y() - grass) < 0.01, `on the grass: ${y()}, ${grass}`);
+    const to = mid(5, 6);
+    site.storages.lift(site.storages.nodes()[0]);
+    assert.ok(site.storages.place(site.storages.nodes()[0], to, 0));
+    w.frames(3);
+    assert.ok(Math.abs(y() - grass) < 0.01, `and set down between two frames: ${y()}`);
+    ground.paint(to, 'blank');
+    w.frames(2);
+    assert.ok(Math.abs(y() - grass) < 0.01, `over a hole smaller than it: on its rim, ${y()}`);
+    for (const i of [3, 4, 5, 6, 7]) for (const j of [4, 5, 6, 7, 8]) ground.paint(mid(i, j), 'brown');
+    w.frames(2);
+    assert.ok(Math.abs(y() - ground.heightAt(to.x, to.z)) < 0.01 && y() < grass, 'all dug under it: down with the ground');
+  },
   async 'a fence goes where a layer meets the bare board too, standing on the higher side all round, but not on the board\'s outer rim'() {
     const w = await aboard(), { site, station } = w, { ground } = site, S = ground.size, hole = ground.middle(2, 6), high = ground.heightAt(hole.x, hole.z);
     ground.paint(hole, 'blank');

@@ -49,7 +49,7 @@ export function createPlaced(scene, s, game, kinds = {}) {
       node.parent = s.root ?? null;
       node.position.set(entry.x, 0, entry.z);
       node.rotation.y = entry.turn ?? 0;
-      node.entry = entry;
+      Object.assign(node, { entry, wide: SHAPES[entry.kind] });
       return node;
     });
     listeners.forEach(f => f(shown));

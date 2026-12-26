@@ -72,6 +72,7 @@ export function createCargo(scene, { lists, save, station, player, layout, binOp
     crate.position.set(c.x, 0, c.z);
     crate.loose = i;
     if (c.single) crate.kind = 'loose-item';
+    else crate.wide = { w: 2 * TUNING.crate.r, d: 2 * TUNING.crate.r };
     shown.push(crate);
   });
   const held = () => {
