@@ -25,6 +25,7 @@ import { BAY, buildBlueShip } from '../ship/blue-ship.js';
 import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
+import { createTurnRound, TUNING as TURN } from '../turn-round.js';
 import { createHologram } from '../controls/hologram.js';
 import { createCapsuleUi } from '../controls/capsule-ui.js';
 import { isCapsule } from '../../core/capsule.js';
@@ -183,9 +184,11 @@ function makeSiteCamera(scene, s, options) {
     if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
     if (s.player.gunAiming) return { alpha: behind, rate: 0.0022, cap: 0.0022 };
+    const { rate, cap, soft } = TURN, left = s.turnRound.swing;
+    if (left !== null) return { alpha: cur, left: -left, rate, cap, soft };
     const da = Math.abs(Math.atan2(Math.sin(behind - cur), Math.cos(behind - cur)));
-    if (da < 0.12) return { alpha: cur, rate: 0.001, cap: 0.0011 };
-    return { alpha: behind, rate: 0.001 + 0.0004 * t, cap: 0.0011 + 0.0003 * t };
+    if (da < 0.12) return { alpha: cur, rate: 0.001, cap: 0.0011, soft };
+    return { alpha: behind, rate: 0.001 + 0.0004 * t, cap: 0.0011 + 0.0003 * t, soft };
   };
   const ahead = () => {
     const t = tps(), ry = s.player.rotation.y;
@@ -200,6 +203,11 @@ function makeSiteCamera(scene, s, options) {
     const { x, y, z } = s.player.position, { low, near, beta } = LOFT, d = low * Math.cos(beta);
     return { alpha: -Math.PI / 2 - way, beta, radius: near, x: x + Math.sin(way) * d, y: y + low * Math.sin(beta), z: z + Math.cos(way) * d };
   };
+  // (seen from close behind he never runs at the screen)
+  s.turnRound = createTurnRound({ look: () => -Math.PI / 2 - follow.camera.alpha, faces: () => s.player.rotation.y,
+    on: () => scene.activeCamera === follow.camera && tps() > 0.1 && !up() && !s.force?.active && !s.jeepKit?.driving && !ridden(s)
+      && !s.player.gunAiming && !s.player.strafeMode });
+  s.seen = push => (scene.activeCamera === follow.camera ? s.turnRound.axes(push) : cameraAxes(scene.activeCamera));
   return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead,
     frame: () => (up() ? null : heldPoint(s)),
     other: { on: () => (up() ? 1 : s.jetting ? LOFT.tilt : 0), goal: fromAbove, rate: LOFT.glide, follow: LOFT.follow } }));
@@ -237,7 +245,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   // The bottom-left thumbstick (S382) walks him (his jetpack is its own pad now, S468), or drives what he is in and boosts it; it
   // claims its finger before the gestures see it.
   const mover = (options.mover ?? (base => base))(stickMover(s, walker));
-  const view = () => cameraAxes(scene.activeCamera), walk = createStick(mover, { view: () => cameraAxes(scene.activeCamera), onFoot: mover.ready,
+  const view = () => cameraAxes(scene.activeCamera), walk = createStick(mover, { view: s.seen, onFoot: mover.ready,
     canFly: () => !!(s.jeepKit?.driving || ridden(s)) });
   s.stick = createCarryStick(walk, { force: s.force, view, walker: s.walker,
     flies: () => toolOf(game.save) === 'dig' && !!s.hands?.tools.firing, ready: () => !s.aboard && !s.jeepKit?.driving && !ridden(s) });
@@ -283,6 +291,7 @@ export function updateSite(s, follow, dtMs) {
   s.standing?.drop();
   s.actions?.touch.update(dtMs);
   s.stick?.update();
+  s.turnRound.update();
   s.gunStick?.update();
   if (!s.aboard && !s.exiting && !s.seated) s.walker.update(dtMs);
   s.scannerStick?.update(dtMs);

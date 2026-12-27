@@ -9,6 +9,8 @@ const TILT_MS = 320;
 // height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given. The view
 // moves only when a pinch zooms it (the zoom by itself is gone, owner 2026-12-13).
 // follows(): how closely it keeps up with him (its share of the way each ms).
+// yaw(): which way it is to turn: an angle, or { alpha, rate, cap, soft (how softly it comes to a speed), left (how far to go, for one way
+// round rather than the shortest) }.
 // other: another view it glides over to and back as one motion (camera-glide.js), or null.
 // frame(): a point to keep in view with him, or null (what the Force holds, S475): zoomed in, the view pulls back far enough to show
 // it, and comes back in when it is gone; the zoom kept is not changed.
@@ -24,6 +26,7 @@ export function makeFollowCamera(scene, target,
   const ease = tuning.ease ?? TUNING.ease;
   let want = tuning.distance;
   let tiltFrom = camera.beta, tiltTo = camera.beta, tiltElapsed = TILT_MS;
+  let turning = 0; // (how fast it is turning now, a ms)
   let kept = null, store = null; // (the zoom kept for each way he goes, S471: which one now, and where they are kept)
   const near = () => tuning.closest ?? tuning.distance, glide = other && createGlide(camera, other);
   return {
@@ -87,7 +90,10 @@ export function makeFollowCamera(scene, target,
         const y = yaw(), wantA = typeof y === 'number' ? y : y.alpha, rate = typeof y === 'number' ? 0.004 : y.rate;
         const da = Math.atan2(Math.sin(wantA - camera.alpha), Math.cos(wantA - camera.alpha));
         const maxStep = (typeof y === 'number' ? 0.006 : y.cap ?? 0.0018) * dtMs;
-        camera.alpha += Math.max(-maxStep, Math.min(maxStep, da * Math.min(1, rate * dtMs)));
+        const step = Math.max(-maxStep, Math.min(maxStep, (y.left ?? da) * Math.min(1, rate * dtMs)));
+        // (soft: it comes to that speed softly, from the one it has)
+        turning = y.soft ? turning + (step / dtMs - turning) * Math.min(1, y.soft * dtMs) : step / dtMs;
+        camera.alpha += turning * dtMs;
       }
       const k = Math.min(1, follows() * dtMs), off = ahead?.() ?? { x: 0, z: 0 };
       camera.target.x += (target.position.x + off.x - camera.target.x) * k;

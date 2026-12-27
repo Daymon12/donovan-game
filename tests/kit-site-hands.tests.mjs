@@ -437,6 +437,41 @@ run({
     steps(place, 45); // (from 7 m, in under three quarters of a second)
     assert.ok(Math.abs(p.y - floor) < 1, `down (${p.y - floor})`);
   },
+  'he never runs at the screen: a push back turns him side on and the view swings round behind him, once and softly (src/kit/turn-round.js)': () => {
+    const wrap = a => Math.atan2(Math.sin(a), Math.cos(a)), deg = 180 / Math.PI;
+    // (pushes the stick: [x, y, frames] each; gives how far from the view's own way he ever faced, how far it turned, and its speeds)
+    const runs = (pushes, mode = 2) => {
+      const { s, place, follow, scene } = enter(), cam = (follow ?? place.camera).camera, paces = [];
+      scene.activeCamera = cam;
+      s.hands.zoom.select(mode);
+      steps(place, 200);
+      let worst = 0;
+      const p = s.player.position, from = { x: p.x, z: p.z }, first = cam.alpha, off = () => wrap(s.player.rotation.y + Math.PI / 2 + cam.alpha);
+      s.stick.down(0, 0);
+      for (const [x, y, n] of pushes) {
+        s.stick.move(x, y);
+        for (let i = 0; i < n; i++) {
+          const was = cam.alpha;
+          steps(place, 1);
+          paces.push((cam.alpha - was) / 16);
+          worst = Math.max(worst, Math.abs(off()) * deg);
+        }
+      }
+      return { worst, turned: (cam.alpha - first) * deg, paces, off: off() * deg, went: { x: p.x - from.x, z: p.z - from.z } };
+    };
+    const back = runs([[0, 40, 300]]);
+    assert.ok(back.worst < 95, `side on at the most: ${back.worst}`);
+    assert.ok(Math.abs(Math.abs(back.turned) - 176) < 6 && Math.abs(back.off) < 8, `one turn, not a circle: ${back.turned}`);
+    assert.ok(back.went.z < -200, 'and he runs back the way he came');
+    assert.ok(Math.max(...back.paces.map(Math.abs)) < 0.0022, 'never fast');
+    assert.ok(Math.max(...back.paces.slice(1).map((v, i) => Math.abs(v - back.paces[i]))) < 0.0004, 'nor all at once');
+    const left = runs([[-20, 35, 300]]), right = runs([[20, 35, 300]]);
+    assert.ok(left.turned > 100 && right.turned < -100 && left.worst < 95 && right.worst < 95, 'round the side he is pushed to');
+    for (const pushes of [[[-40, 0, 40], [40, 0, 60]], [[-40, 2, 30], [20, 38, 200]], [[0, 40, 40], [0, -40, 60], [0, 40, 200]], [[40, 0, 200]]]) {
+      assert.ok(runs(pushes).worst < 95, `${JSON.stringify(pushes)}: ${runs(pushes).worst}`);
+    }
+    assert.ok(runs([[0, 40, 100]], 1).worst > 150, 'from far off, where the view keeps its side, he goes any way');
+  },
   'under a roof there is no room to go up: he stays on the ground, out of build mode': () => {
     const { s, place } = enter(), floor = s.player.position.y;
     s.blockers.ceilingAt = () => floor + 120;

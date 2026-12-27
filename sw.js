@@ -162,6 +162,7 @@ const FILES = [
   'src/kit/site/tuning.js',
   'src/kit/site/turf.js',
   'src/kit/site/warp.js',
+  'src/kit/turn-round.js',
   'src/kit/walker.js',
   'src/kit/zombie.js',
   'src/main.js',
