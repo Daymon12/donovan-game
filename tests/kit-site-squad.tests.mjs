@@ -1,12 +1,10 @@
-// Tests selecting things up in build mode, and what the buttons then do with them all (src/kit/site/squad.js, src/kit/site/squad-mark.js,
-// src/core/squads.js): a click selects one or lets it go, a lasso selects all it goes round, a click on nothing lets all go; move lifts
-// them all and sets them down together or not at all, rotate turns them round their middle, and the count keeps them as a group.
+// Tests picking things up in build mode (src/kit/site/squad.js, src/kit/site/squad-mark.js, src/core/squads.js): a click lifts one at once,
+// a lasso lifts all it goes round, and the next click sets them down together or not at all; the rotate button turns them in the air.
 import { run, assert, enter } from './helpers/site-world.mjs';
 import { inLasso } from '../src/kit/site/squad.js';
-import { keepTogether, squadOf, partOf } from '../src/core/squads.js';
+import { partOf } from '../src/core/squads.js';
 
 const { looseOf, homeOf } = await import('../src/core/home.js');
-const { closeBoard, openBoard } = await import('../src/core/board.js');
 const steps = (place, n) => { for (let i = 0; i < n; i++) place.update(16); };
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
@@ -58,65 +56,56 @@ run({
     assert.ok(!inLasso(loop, { x: -8, z: 50 }, 10), 'the side not drawn yet only closes it');
     assert.ok(!inLasso([], { x: 0, z: 0 }, 10));
   },
-  'a click selects one more or lets it go, the lasso selects all it goes round, and a click on nothing lets all go; nothing is lifted': () => {
-    const w = up(THREE), { s, go, icon } = w, right = () => ['one', 'two'].map(icon);
-    assert.deepEqual(right(), ['', ''], 'no buttons with nothing selected');
-    go(-40, 20);
-    w.lasso(80, 90);
-    assert.equal(s.squad.size, 2);
-    assert.deepEqual(right(), ['rotate-right', 'move']);
-    assert.equal(icon('three'), 'group:2');
-    go(150, 60);
-    w.click();
-    assert.equal(s.squad.size, 3, 'one more');
-    assert.equal(s.squad.marked().length, 3, 'each is marked');
-    w.click();
-    assert.equal(s.squad.size, 2, 'and let go again');
+  'a click lifts a thing at once and the next sets it down, with nothing selected after; on nothing he shakes his head': () => {
+    const w = up(THREE), { s, go, at, icon, click } = w, right = () => ['one', 'two'].map(icon), was = at('log');
+    let shakes = 0;
+    s.player.explorer = { ...s.player.explorer, shakeHead: () => shakes++ };
+    assert.deepEqual(right(), ['', ''], 'no buttons with nothing in the air');
     go(-150, -90);
-    w.click();
-    assert.equal(s.squad.size, 0, 'on nothing: all let go');
-    assert.deepEqual(right(), ['', '']);
-    assert.equal(icon('three'), 'fence');
+    click();
+    assert.ok(!s.force.active && shakes === 1);
     go(0, 60);
-    w.click();
-    assert.ok(s.squad.size === 1 && !s.force.active && s.squad.marked().length === 1, 'selected, not lifted');
-    assert.equal(icon('two'), 'move');
+    click();
+    assert.ok(s.force.active && !s.squad.holding, 'one click and it is up');
+    assert.deepEqual([...right(), icon('three')], ['rotate-right', '', 'fence']);
+    go(0, -90);
+    click();
+    assert.ok(!s.force.active && far(at('log'), was) > 60, 'the next sets it down');
+    assert.deepEqual(right(), ['', '']);
+    assert.equal(s.squad.marked().length, 0);
   },
-  'a tap on the screen is a click there': () => {
+  'a tap on the screen is a click there: it lifts a thing, and on it sets it down': () => {
     const { s, place } = up(THREE), [a, b] = s.cargo.nodes().filter(n => n.kind === 'loose-item'), tap = thing => s.aim.tap({ type: 'tap' }, thing);
-    assert.ok(tap(a) && tap(b) && s.squad.size === 2 && !s.force.active);
-    assert.ok(tap(a) && s.squad.size === 1);
-    assert.ok(!tap({ kind: 'pod' }) && s.squad.size === 1, 'what cannot be moved does what it did');
-    assert.ok(tap(null) && s.squad.size === 0);
-    assert.ok(!tap(null), 'nothing to let go');
+    assert.ok(!tap({ kind: 'pod' }) && !tap(null) && !s.force.active, 'what cannot be moved does what it did');
+    assert.ok(tap(a) && s.force.active);
     steps(place, 2);
+    assert.ok(tap(b) && s.force.active && !s.squad.holding, 'elsewhere nothing happens');
+    tap(s.player.forceTarget);
+    assert.ok(!s.force.active);
   },
   'a finger or the mouse drawn over the ground draws the lasso there, and he does not turn; held still it is a click': () => {
     const w = up(THREE), { s, place, mid } = w, way = s.loftWay.way, none = () => null;
     s.screenSpot = (x, y) => (y < 0 ? null : { x: mid.x + x, z: mid.z + y });
     const g = (type, x = 0, y = 0, thing = none) => { const his = s.aim.finger({ type, x, y }, thing); steps(place, 1); return his; };
     const line = points => points.forEach(([x, y]) => g('drag', x, y));
+    assert.ok(!g('dragStart', 0, -5), 'nothing in the sky');
+    g('dragStart', -200, 0);
+    line([[300, 0]]);
+    g('release');
+    assert.ok(!s.squad.line && !g('dragEnd', 300, 0) && !s.force.active, 'a second finger lets it go');
     assert.ok(g('dragStart', -40, 20));
     line([[80, 20], [80, 90], [-40, 90]]);
     assert.ok(far(s.squad.line[0], { x: mid.x - 40, z: mid.z + 20 }) < 1 && far(s.squad.tip, { x: mid.x - 40, z: mid.z + 90 }) < 1, 'under the finger');
     assert.equal(s.squad.marked().length, 2);
-    assert.ok(g('dragEnd', -40, 90) && s.squad.size === 2 && !s.squad.line && !s.force.active);
+    assert.ok(g('dragEnd', -40, 90) && !s.squad.line && s.force.active && s.tray.size === 2, 'let go, both are up');
     assert.equal(s.loftWay.way, way);
-    g('dragStart', 100, 20);
-    line([[200, 20], [200, 90], [100, 90]]);
-    g('dragEnd', 100, 90);
-    assert.equal(s.squad.size, 3, 'it adds');
-    g('dragStart', -200, 0);
-    line([[300, 0]]);
-    g('release');
-    assert.ok(!s.squad.line && !g('dragEnd', 300, 0) && s.squad.size === 3, 'a second finger lets it go');
+    assert.ok(!g('dragStart', 0, 0), 'none while he holds something');
+    w.press('undo');
+    steps(place, 5);
     const [log] = s.cargo.nodes().filter(n => n.item === 'log');
-    assert.ok(g('hold', 0, 60) && g('holdEnd', 0, 60, () => log) && s.squad.size === 2, 'a slow tap is a tap');
-    assert.ok(!g('dragStart', 0, -5), 'nothing in the sky');
-    w.press('two');
-    assert.ok(!g('dragStart', 0, 0), 'not while he holds something: it turns him');
+    assert.ok(g('hold', 0, 60) && g('holdEnd', 0, 60, () => log) && s.force.active && !s.squad.holding, 'a slow tap is a tap');
   },
-  'while the button is held the lasso shows, from the thing the crosshair was on, and what it has is marked and counted': () => {
+  'while the button is held the lasso shows, from the thing the crosshair was on, and what it has is marked; let go, it is lifted': () => {
     const w = up(THREE), { s, go, place, at } = w;
     go(-20, 40);
     const b = s.hands.mainStick();
@@ -126,88 +115,70 @@ run({
     const { line } = s.squad;
     assert.ok(far(line[0], at('log')) < 1 && far(line.at(-1), s.pointer()) < 13 && line.length > 4, 'drawn from the thing the crosshair was on');
     assert.ok(far(s.loftMark.node.position, s.pointer()) < 3, 'the crosshair draws it');
-    assert.equal(w.icon('three'), 'group:2');
     assert.equal(s.squad.marked().length, 2);
     b.up();
-    assert.ok(s.squad.size === 2 && !s.squad.line);
+    assert.ok(s.force.active && s.tray.size === 2 && !s.squad.line);
   },
-  'the button is lit all the time up there: a lasso with nothing under the crosshair, the scanner on a thing': () => {
+  'the button is lit and shows the scanner all the time up there; held still it is a click': () => {
     const { s, go, place } = up(THREE), b = s.hands.mainStick();
     go(0, 60);
     assert.ok(s.aim.selected && !b.idle);
     assert.equal(s.hands.icon('main'), 'scanner');
     go(-150, -60);
     assert.ok(!s.aim.selected && !b.idle, 'lit though there is nothing to lift');
-    assert.equal(s.hands.icon('main'), 'lasso');
+    assert.equal(s.hands.icon('main'), 'scanner');
     go(0, 60);
     b.down(0, 0);
     steps(place, 60);
     assert.equal(s.squad.line, null, 'held still it draws nothing');
     b.up();
-    assert.equal(s.squad.size, 1, 'a slow click is a click');
+    assert.ok(s.force.active, 'a slow click is a click');
+    assert.equal(s.hands.icon('main'), 'scanner');
   },
-  'the move button lifts all that is selected, and again sets them down; they stay selected, and one undo puts them all back': () => {
-    const w = up(THREE), { s, save, go, at, place, press } = w, was = { log: at('log'), rock: at('rock'), egg: at('egg') };
+  'what the lasso goes round is up as it is let go; a click sets it all down, and one undo puts it all back': () => {
+    const w = up(THREE), { s, save, go, at, place, press, click } = w, was = { log: at('log'), rock: at('rock'), egg: at('egg') };
     go(-40, 20);
     w.lasso(80, 90);
-    press('two');
     assert.ok(s.force.active && s.tray.size === 2, 'both up');
-    assert.deepEqual(['one', 'two', 'three'].map(w.icon), ['rotate-right', 'move', 'group:2']);
+    assert.deepEqual(['one', 'two', 'three'].map(w.icon), ['rotate-right', '', 'fence']);
     assert.equal(s.squad.marked().length, 0, 'their squares show where they are');
     go(0, -90);
     steps(place, 60);
     assert.equal(s.aim.landings.length, 2, 'squares under each');
-    press('two');
-    assert.ok(!s.force.active && !save.hands);
+    click();
+    assert.ok(!s.force.active && !save.hands && !s.squad.holding);
     const by = item => ({ x: at(item).x - was[item].x, z: at(item).z - was[item].z });
     assert.ok(far(by('log'), { x: 0, z: 0 }) > 60 && far(by('log'), by('rock')) < 2, `${JSON.stringify([by('log'), by('rock')])}`);
     assert.ok(far(at('egg'), was.egg) < 1);
-    assert.equal(s.squad.size, 2, 'still selected');
     press('undo');
     assert.ok(far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2, 'one undo puts both back');
-    assert.equal(s.squad.size, 2);
-    press('two');
-    go(0, -90);
+    go(0, 60);
+    click();
+    assert.ok(s.force.active && !s.squad.holding, 'a click after it takes only the one');
     press('undo');
-    assert.ok(!s.force.active && far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2 && s.squad.size === 2, 'undo in the air puts them back');
-  },
-  'one of them cannot go there: only its square is red, and none are set down': () => {
-    const w = up(THREE), { s, go, place, press } = w;
     go(-40, 20);
     w.lasso(80, 90);
-    press('two');
+    go(0, -90);
+    press('undo');
+    assert.ok(!s.force.active && far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2, 'undo in the air puts them back');
+  },
+  'one of them cannot go there: only its square is red, and none are set down': () => {
+    const w = up(THREE), { s, go, place, click } = w;
+    go(-40, 20);
+    w.lasso(80, 90);
     go(0, -60);
     steps(place, 30);
     const [first, second] = s.aim.landings.map(l => l.at.x), edge = (first + second) / 2, right = Math.max(first, second);
     s.blockers.blocked = x => x > edge;
     steps(place, 30);
     assert.deepEqual(s.aim.landings.map(l => l.ok), [first !== right, second !== right]);
-    press('two');
+    click();
     assert.ok(s.force.active && s.tray.size === 2, 'all still up');
   },
-  'the rotate button turns all that is selected a quarter round its middle, on the ground too; four are all the way round': () => {
-    const w = up(THREE), { s, save, go, at, press } = w, was = { log: at('log'), rock: at('rock') };
-    go(-40, 20);
-    w.lasso(80, 90);
-    press('one');
-    assert.ok(!s.force.active && !save.hands && s.squad.size === 2);
-    const mid = { x: was.log.x + 30, z: was.log.z };
-    assert.ok(far(at('log'), { x: mid.x, z: mid.z + 30 }) < 2 && far(at('rock'), { x: mid.x, z: mid.z - 30 }) < 2,
-      JSON.stringify([was, at('log'), at('rock')]));
-    assert.ok(Math.abs(at('log').turn - Math.PI / 2) < 0.01 && Math.abs(at('rock').turn - Math.PI / 2) < 0.01, 'each turns too');
-    press('undo');
-    assert.ok(far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2 && !at('log').turn && !at('rock').turn, 'one undo');
-    for (let i = 0; i < 4; i++) press('one');
-    assert.ok(far(at('log'), was.log) < 3 && far(at('rock'), was.rock) < 3, `all the way round ${JSON.stringify([was, at('log'), at('rock')])}`);
-    s.blockers.blocked = () => true;
-    press('one');
-    assert.ok(!s.force.active && far(at('log'), was.log) < 3 && far(at('rock'), was.rock) < 3 && s.squad.size === 2, 'no room: as it was');
-  },
-  'turned in the air they go round the held one, and undo in the air turns them back': () => {
+  'the rotate button turns all he holds a quarter: they go round the held one, and undo in the air turns them back': () => {
     const w = up(THREE), { s, go, at, press, place } = w, was = { log: at('log'), rock: at('rock') };
     go(-40, 20);
     w.lasso(80, 90);
-    press('two');
     go(0, -90);
     steps(place, 40);
     press('one');
@@ -217,51 +188,34 @@ run({
     assert.ok(Math.abs(c.x - d.x) < 2 && Math.abs(Math.abs(c.z - d.z) - 60) < 2, JSON.stringify([a, b, c, d]));
     press('undo');
     assert.ok(far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2 && !at('log').turn && !at('rock').turn);
-  },
-  'the count button keeps them as a group: selecting one selects them all; pressed again it splits them': () => {
-    const w = up(THREE), { s, go, at, press, icon } = w;
     go(-40, 20);
     w.lasso(80, 90);
-    press('three');
-    assert.ok(at('log').group && at('log').group === at('rock').group && !at('egg').group && s.squad.size === 2);
-    go(-150, -90);
+    go(0, -90);
+    steps(place, 40);
+    press('one');
+    steps(place, 5);
     w.click();
-    go(0, 60);
-    assert.equal(s.squad.size, 0);
-    w.click();
-    assert.equal(s.squad.size, 2, 'one click, both');
-    press('three');
-    assert.ok(!at('log').group && !at('rock').group && s.squad.size === 2, 'split, still selected');
-    press('undo');
-    assert.ok(at('log').group && at('log').group === at('rock').group, 'undo takes the split back');
-    go(150, 60);
-    w.click();
-    assert.equal(icon('three'), 'group:3');
-    press('three');
-    assert.ok(at('egg').group === at('log').group && at('rock').group === at('log').group, 'a bigger one');
+    assert.ok(!s.force.active && Math.abs(at('log').turn - Math.PI / 2) < 0.01 && Math.abs(at('rock').turn - Math.PI / 2) < 0.01, 'each turned too');
+    assert.ok(Math.abs(Math.abs(at('log').z - at('rock').z) - 60) < 2, 'and set down that way round');
   },
-  'a capsule goes with the others; one that opens where it is set down is selected alone, and moves': () => {
-    const w = up([['capsule', 0, 60], ['log', 60, 60]]), { s, go, press, floor } = w;
-    go(60, 60);
-    w.click();
-    go(0, 60);
-    w.click();
-    assert.equal(s.squad.size, 2);
-    go(-150, -90);
-    w.click();
+  'a capsule goes with the others; one that opens where it is set down goes alone': () => {
+    const w = up([['capsule', 0, 60], ['log', 60, 60]]), { s, go, press, click, floor } = w;
+    go(-40, 20);
+    w.lasso(100, 90);
+    assert.equal(s.tray.size, 2);
+    press('undo');
     floor.find(c => c.item === 'capsule').holds = { kind: 'board', vehicles: {}, hens: [], loose: [{ item: 'log', count: 1, x: 0, z: 0 }] };
-    go(60, 60);
-    w.click();
+    go(-40, 20);
+    w.lasso(100, 90);
+    assert.ok(s.force.active && !s.squad.holding, 'only the log');
+    press('undo');
     go(0, 60);
-    w.click();
-    assert.ok(s.squad.size === 1 && !s.squad.turns && s.squad.marked()[0].item === 'capsule', 'alone');
-    assert.deepEqual(['one', 'two'].map(w.icon), ['', 'move']);
-    press('two');
+    click();
     assert.ok(s.force.active);
-    press('two');
+    click();
     assert.ok(!s.force.active);
   },
-  'vehicles, buildings, boxes, chickens, crops and capsules go in a group; what is in or on something does not': () => {
+  'vehicles, buildings, boxes, chickens, crops and capsules go together; what is in or on something does not': () => {
     const { s, save } = up(), station = homeOf(save);
     assert.equal(partOf(save, station, { kind: 'jeep' }), 'jeep');
     const hen = save.chickens[0], was = hen.at;
@@ -277,23 +231,17 @@ run({
     assert.equal(partOf(save, station, { kind: 'loose-item', loose: looseOf(station).length - 1 }), looseOf(station).at(-1));
     station.storages = [{ x: 0, z: 0, slots: [] }];
     assert.equal(partOf(save, station, { kind: 'storage', storage: 0 }), station.storages[0]);
-    keepTogether(save, station, ['jeep', station.storages[0]]);
-    assert.equal(squadOf(station, 'jeep'), squadOf(station, station.storages[0]));
-    s.jeepKit.park.put?.({ x: 100, z: 100 });
-    assert.equal(squadOf(station, 'jeep'), station.storages[0].group, 'driven or parked it is still in it');
   },
-  'a vehicle and a log in one group go together': () => {
+  'a vehicle and a log in one lasso go together': () => {
     const w = up([['log', 0, 60]], ['loose-item', 'cruiser']), { s, save, go, place, floor } = w, station = homeOf(save);
     const at = { x: Math.round(w.mid.x + 150), z: Math.round(w.mid.z + 60), turn: 0 };
     s.cruiser.lift();
     assert.ok(s.cruiser.placeLifted(at));
     s.cruiser.finishLift();
     steps(place, 5);
-    keepTogether(save, station, ['cruiser', floor[0]]);
     const was = { ...floor[0] };
-    go(0, 60);
-    w.click();
-    w.press('two');
+    go(-40, 0);
+    w.lasso(200, 110);
     assert.equal(s.tray.size, 2);
     go(-200, -160); // (well away from its own parking space)
     steps(place, 40);
@@ -311,19 +259,17 @@ run({
     assert.ok(s.tractor.placeLifted(at));
     s.tractor.finishLift();
     steps(place, 5);
-    keepTogether(save, station, ['tractor', floor[0], floor[1]]);
     const was = floor.map(c => ({ ...c })), moved = () => [['log', 0], ['egg', 1]].map(([item, i]) => {
       const now = floor.find(c => c.item === item);
       return [now.x - was[i].x, now.z - was[i].z].map(Math.round);
     });
-    go(0, 60);
-    w.click();
-    w.press('two');
+    go(40, 20);
+    w.lasso(-90, 180);
     assert.equal(s.tray.size, 3);
-    go(-200, -160);
+    go(-200, -120);
     steps(place, 40);
-    const float = s.player.forceTarget.position;
-    assert.ok(far(node.position, { x: float.x - 50, z: float.z + 70 }) < 3, `it floats beside the held one: ${node.position.x}, ${node.position.z}`);
+    const float = s.player.forceTarget.position; // (the egg, the nearest to where the lasso ended)
+    assert.ok(far(node.position, { x: float.x - 50, z: float.z + 15 }) < 3, `it floats beside the held one: ${node.position.x}, ${node.position.z}`);
     assert.ok(s.aim.landings.every(l => l.ok), JSON.stringify(s.aim.landings));
     w.click();
     const [log, egg] = moved(), gone = { x: at.x + log[0], z: at.z + log[1] };
@@ -333,36 +279,24 @@ run({
     assert.deepEqual(moved(), [[0, 0], [0, 0]]);
     assert.ok(far(station.tractor.at ?? s.layout.parkingOf('tractor'), at) < 3, JSON.stringify(station.tractor.at));
   },
-  'a vehicle turns with what is selected with it': () => {
-    const w = up([['log', 200, -100]], ['loose-item', 'cruiser']), { s, save, go, place, floor, press } = w, station = homeOf(save);
-    const at = { x: Math.round(w.mid.x + 350), z: Math.round(w.mid.z - 100), turn: 0 };
+  'a vehicle turns with what is up with it': () => {
+    const w = up([['log', 0, 60]], ['loose-item', 'cruiser']), { s, save, go, place, floor, press } = w, station = homeOf(save);
+    const at = { x: Math.round(w.mid.x + 150), z: Math.round(w.mid.z + 60), turn: 0 };
     s.cruiser.lift();
     assert.ok(s.cruiser.placeLifted(at));
     s.cruiser.finishLift();
     steps(place, 5);
-    go(200, -100);
-    w.click();
-    go(350, -100);
-    w.click();
-    assert.equal(s.squad.size, 2);
-    const mid = { x: (floor[0].x + at.x) / 2, z: at.z };
+    go(-40, 0);
+    w.lasso(200, 110);
     press('one');
+    go(-200, -160);
+    steps(place, 40);
+    assert.ok(s.aim.landings.every(l => l.ok), JSON.stringify(s.aim.landings));
+    w.click();
     const now = station.cruiser.at;
-    assert.ok(far(now, { x: mid.x, z: mid.z - 75 }) < 3 && Math.abs(now.turn - Math.PI / 2) < 0.02, JSON.stringify([mid, now, floor[0]]));
-    assert.ok(far(floor[0], { x: mid.x, z: mid.z + 75 }) < 3);
+    assert.ok(!s.force.active && Math.abs(Math.sin(now.turn)) > 0.99 && Math.abs(now.x - floor[0].x) < 3 && Math.abs(Math.abs(now.z - floor[0].z) - 150) < 3,
+      JSON.stringify([now, floor[0]]));
     press('undo');
     assert.ok(far(station.cruiser.at, at) < 3 && Math.abs(station.cruiser.at.turn) < 0.02, JSON.stringify(station.cruiser.at));
-  },
-  'a group goes into the capsule with the board and comes out of it still a group': () => {
-    const { save } = up(), station = homeOf(save), origin = { x: 0, z: 0 };
-    looseOf(station).push({ item: 'log', count: 1, single: true, x: 10, z: 10 });
-    station.jeep = { at: 'floor', x: 50, z: 50, turn: 0 };
-    keepTogether(save, station, ['jeep', looseOf(station).at(-1)]);
-    const id = station.jeep.group;
-    station.pod = { item: 'capsule', count: 1, single: true };
-    assert.ok(closeBoard(save, station, origin, { vehicles: { jeep: { x: 50, z: 50, turn: 0 } }, inside: () => true }));
-    [station.pod, save.hands] = [save.hands, null];
-    openBoard(save, station, origin);
-    assert.ok(id && station.jeep.group === id && looseOf(station).some(c => c.item === 'log' && c.group === id));
   },
 });

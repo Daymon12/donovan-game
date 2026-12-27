@@ -99,7 +99,7 @@ function gathered(save, station, origin, { vehicles: standing = {}, inside }, si
   for (const kind of VEHICLES) {
     if (!standing[kind]) continue;
     const at = moved(standing[kind], origin, -1), { parking, returnToShipParking, ...record } = station[kind] ?? {};
-    vehicles[kind] = kind === 'jeep' ? { at: 'floor', ...at, ...(record.group ? { group: record.group } : {}) } : { ...record, at };
+    vehicles[kind] = kind === 'jeep' ? { at: 'floor', ...at } : { ...record, at };
     delete station[kind];
   }
   const floor = looseOf(station), kept = floor.filter(thing => !inside(thing.x, thing.z));

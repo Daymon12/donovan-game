@@ -173,7 +173,7 @@ run({
     assert.ok(s.hands.mainStick() !== s.scannerStick, 'it shoots');
     s.hands.zoom.select(0);
     steps(place, 3);
-    assert.equal(s.hands.icon('main'), s.aim.selected ? 'scanner' : 'lasso');
+    assert.equal(s.hands.icon('main'), 'scanner');
     assert.ok(s.hands.mainStick() === s.aim.stick, 'a click lifts what the crosshair is on (kit-site-loft)');
     s.hands.press('four');
     steps(place, 2);
@@ -640,7 +640,7 @@ run({
     assert.equal(s.backpack.open, true, 'reopens when container is brought back near');
     s.force.cancel();
   },
-  'in build mode the Force takes what was never scanned; holding, the right ring is rotate, move and undo, and undo takes a move back': () => {
+  'in build mode the Force takes what was never scanned; holding, the right ring is rotate and undo, and undo takes a move back': () => {
     const { s, save, tap, place } = enter(), jeep = s.jeepKit.jeep;
     steps(place, 2);
     s.hands.zoom.select(0);
@@ -650,7 +650,7 @@ run({
     tap(jeep);
     assert.ok(s.force.active, 'no scan needed');
     steps(place, 2);
-    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['rotate-right', 'move', 'undo']);
+    assert.deepEqual(['one', 'two', 'undo'].map(slot => s.hands.icon(slot)), ['rotate-right', '', 'undo']);
     s.hands.press('one');
     assert.ok(Math.abs(jeep.rotation.y - turn) > 1, 'turned');
     s.hands.press('undo');
@@ -662,7 +662,8 @@ run({
     s.walker.stop();
     steps(place, 30);
     s.hands.press('one');
-    s.hands.press('two');
+    s.hands.mainStick().down(0, 0);
+    s.hands.mainStick().up();
     assert.ok(!s.force.active && Math.abs(jeep.rotation.y - turn) > 1, 'set down turned');
     s.hands.press('undo');
     assert.ok(Math.abs(jeep.rotation.y - turn) < 0.01, `undone: turned as it was (${jeep.rotation.y})`);
@@ -694,7 +695,8 @@ run({
     s.walker.stop();
     steps(place, 30);
     assert.ok(rock.position.z < -310 && rock.position.y > 0, `the rock floats along (${rock.position.z})`);
-    s.hands.press('two');
+    s.hands.mainStick().down(0, 0);
+    s.hands.mainStick().up();
     steps(place, 2);
     const moved = spots().map((at, i) => at.split(',')[1] - was[i].split(',')[1]);
     assert.ok(moved[0] < -10 && Math.abs(moved[0] - moved[1]) <= 1, `both moved the same way: ${moved}`);

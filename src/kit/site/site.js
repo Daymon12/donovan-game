@@ -130,7 +130,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
   s.loftMark = createLoftMark(scene, s);
   s.loftWay = createLoftWay(s);
   s.aim = createLoftAim(s); // (the crosshair's: what he would pick up, and where what he holds would go)
-  s.squad = createSquad(s, game); // (several picked at once, and the groups he keeps)
+  s.squad = createSquad(s); // (several picked up at once)
   s.squadMark = createSquadMark(scene, s);
   s.placed = createPlaced(scene, s, game, placed); // (the barn and what it builds, on a place that has them, S309)
   s.seedSpots = createSeedSpots(scene, s); // (the barn's, S312)

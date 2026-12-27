@@ -1,10 +1,10 @@
 // Up in build mode (the zoom button) his crosshair picks by itself: it goes onto a thing he can move when it comes close to it, the way he
-// flies counting for more, and a click of the main button selects that thing or lets it go (squad.js). What he holds floats over the
-// crosshair as he flies, and another click sets it down there, or nothing happens where it cannot go (landing.js). The button held draws a
-// lasso that selects several; so does a finger. createLoftAim(s) gives { selected (the thing it is on, or null), face (the main button's
-// icon), spot (where what he holds would go, or null), landing (landing.js, there), landings (that, for each of a group), sizeOf(node),
-// stick (the main button), tap(gesture, thing), finger(gesture, thing()), setDown(), move() (the move button: lifts all that is selected,
-// or sets it down), turn() (the rotate button), update(dtMs) }. pickNearest is the choice itself.
+// flies counting for more, and a click of the main button lifts that thing at once (squad.js). What he holds floats over the crosshair as
+// he flies, and another click sets it down there, or nothing happens where it cannot go (landing.js). The button held draws a lasso, and
+// so does a finger: let go, all it goes round is lifted. createLoftAim(s) gives { selected (the thing it is on, or null), spot (where
+// what he holds would go, or null), landing (landing.js, there), landings (that, for each of several), sizeOf(node), stick (the main
+// button), tap(gesture, thing), finger(gesture, thing()), setDown(), turn() (the rotate button), update(dtMs) }. pickNearest is the
+// choice itself.
 import { membersOf } from '../../core/groups.js';
 import { trailerOf } from '../../core/trailer.js';
 import { toolOf } from '../controls/areas.js';
@@ -31,7 +31,7 @@ export function pickNearest(things, { from, way = NOWHERE, now = null, reach, sp
 export function createLoftAim(s) {
   const { player } = s, sizes = new WeakMap(), hidden = new WeakMap(); // (hidden: what he cannot see from here, and how long that holds)
   let things = [], looked = Infinity, selected = null, since = Infinity, clock = 0;
-  let lands = []; // (land for each thing of a group, the held one first)
+  let lands = []; // (land for each thing in the air, the held one first)
   let way = { ...NOWHERE }, last = null, over = null, offset = null, spot = null, land = null, landed = null;
   const up = () => !!s.walker.lofty, holding = () => !!s.force?.active;
   const scanning = () => holding() || toolOf(s.save) === 'scanner';
@@ -102,37 +102,22 @@ export function createLoftAim(s) {
     drop();
     return true;
   };
-  // A click: what the crosshair was on at the press is selected too, or let go; on nothing, all is let go.
+  // A click lifts what the crosshair was on at the press; with nothing there he shakes his head.
   const click = () => {
     const thing = aimed && there(aimed) ? aimed : selected;
-    if (thing) s.squad.toggle(thing);
-    else s.squad.clear();
+    if (thing) s.squad.take(thing);
+    else player.explorer?.shakeHead?.();
   };
-  // Turned a quarter: in the air round what he holds; on the ground all of it round its middle, set down at once or, where it has no room
-  // turned, left as it was.
+  // What he holds, one thing or many, turned a quarter.
   const turn = () => {
     landed = null;
-    if (holding()) return s.squad.spin();
-    if (!s.squad.turns) return;
-    const mid = s.squad.middle();
-    if (!s.squad.take(s.pointer())) return;
-    carry(s.pointer());
-    const { x, z } = spot;
-    s.squad.spin();
-    spot = { x: mid.x + z - mid.z, z: mid.z - x + mid.x };
-    s.force.update(0); // (it goes there now)
-    if (setDown()) return;
-    s.force.cancel();
-    s.squad.update();
-    drop();
+    if (holding()) s.squad.spin();
   };
   const tap = ({ type }, thing) => {
     if (!up() || !scanning() || (type !== 'tap' && type !== 'doubleTap')) return false;
     if (!holding()) {
-      const his = thing && things.includes(thing);
-      if (his) s.squad.toggle(thing);
-      else if (!thing && s.squad.size) s.squad.clear();
-      else return false;
+      if (!thing || !things.includes(thing)) return false;
+      s.squad.take(thing);
       return true;
     }
     if (thing && thing === player.forceTarget) setDown();
@@ -147,14 +132,12 @@ export function createLoftAim(s) {
   let pressed = false, aimed = null, spent = false; // (aimed: what it was on at the press; spent: the press set something down)
   return {
     get selected() { return selected; },
-    get face() { return holding() || selected ? 'scanner' : 'lasso'; }, // (what the main button shows)
     get spot() { return spot; },
     get landing() { return land; },
     get landings() { return lands; },
     sizeOf, setDown, turn,
-    move() { return holding() ? setDown() : s.squad.take(s.pointer()); },
-    // A tap on the screen is a click there: it selects a thing or lets it go, and on nothing lets all go. While he holds a thing, on it,
-    // it is set down; anywhere else nothing happens. True when the tap was his.
+    // A tap on the screen is a click there: it lifts a thing. While he holds one, on it, it is set down; anywhere else nothing happens.
+    // True when the tap was his.
     tap,
     // A finger, or the mouse, drawn over the ground draws the lasso where it goes, as the main button does; pressed and let go where it was
     // it is a tap. A second finger lets the lasso go. thing(): what is under it. True when it was his.
@@ -200,7 +183,7 @@ export function createLoftAim(s) {
       clock += dtMs;
       player.noLaser = up();
       s.squad.update();
-      if (!up()) { [selected, last, looked, pressed, finger] = [null, null, Infinity, false, null]; s.squad.clear(); return void drop(); }
+      if (!up()) { [selected, last, looked, pressed, finger] = [null, null, Infinity, false, null]; s.squad.drop(); return void drop(); }
       const from = s.pointer();
       heading(dtMs);
       if (holding()) {
@@ -210,7 +193,7 @@ export function createLoftAim(s) {
       }
       if (spot) looked = Infinity; // (just let go: the loose things were drawn again)
       drop();
-      if (!scanning()) { selected = finger = null; return void s.squad.clear(); }
+      if (!scanning()) { selected = finger = null; return void s.squad.drop(); }
       if (pressed && !spent) s.squad.draw(dtMs);
       if (finger) trace();
       choose(from, dtMs);

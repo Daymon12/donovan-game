@@ -150,8 +150,7 @@ export function jeepHere(save, station) {
 export function placeJeep(save, where, station = homeOf(save)) {
   if (!canAct(save, station)) return false;
   const { at, x = 0, z = 0, turn = 0, facingOut = false } = where;
-  const group = station.jeep?.group; // (core/squads.js)
-  station.jeep = { at, x, z, turn, ...(facingOut && at === 'square' ? { facingOut } : {}), ...(group ? { group } : {}) };
+  station.jeep = { at, x, z, turn, ...(facingOut && at === 'square' ? { facingOut } : {}) };
   if (at === 'ship') save.ship.jeep = { ...save.ship.jeep, facingOut };
   else delete save.ship.jeep;
   return true;

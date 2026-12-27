@@ -140,20 +140,17 @@ const gunVariantOf = save => (GUN_VARIANTS.includes(save.controls?.gunVariant) ?
 
 function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, onCapsuleShot, onPackFull, onCapsulize, scanning, onDoneEdit,
   isStrafe, onToggleStrafe, building, onBuildTool }) {
-  // Build mode: the fence and digging on the left (tapped again, put away), or in the fence's place, with two or more selected, their count,
-  // which keeps them as a group (squad.js); on the right rotate and move for what is selected or held (else what the tool in hand is set
-  // to), and undo, which puts a held thing back.
+  // Build mode: the fence and digging on the left (tapped again, put away); on the right rotate for what he holds (else what the tool in
+  // hand is set to), and undo, which puts a held thing back.
   const buildSlot = (slot, tool) => {
     if (slot === 'three' || slot === 'four') {
-      const count = slot === 'three' && s.walker.lofty && tool === 'scanner' && s.squad.count();
-      if (count) return count;
       const pick = slot === 'three' ? 'fence' : 'dig';
       return { icon: pick, lit: tool === pick, press: () => onBuildTool(tool === pick ? 'scanner' : pick) };
     }
     const held = !!s.force?.active, none = { icon: '', lit: false, press: () => {} };
     if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.force.cancel() : history.undo()) };
     if (held) {
-      if (slot === 'two') return { icon: 'move', lit: true, press: () => s.aim.setDown() };
+      if (slot === 'two') return none;
       const turns = s.squad.holding || (s.force.canRotate && !(s.tray?.size > 1)); // (what the board's buttons picked does not turn)
       return turns ? { icon: 'rotate-right', lit: false, press: () => s.aim.turn() } : none;
     }
@@ -161,19 +158,15 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
       if (slot === 'two') return { icon: 'gate', lit: !!s.hands?.tools.hole, press: () => s.hands.tools.gate() };
       return { icon: 'fenceType', lit: false, press: () => cycleIn(save, game, 'fenceType', FENCE_TYPES, 'wood') };
     }
-    if (tool !== 'dig') {
-      if (!s.walker.lofty || !s.squad.size) return none;
-      if (slot === 'two') return { icon: 'move', lit: false, press: () => s.aim.move() };
-      return s.squad.turns ? { icon: 'rotate-right', lit: false, press: () => s.aim.turn() } : none;
-    }
+    if (tool !== 'dig') return none;
     if (slot === 'one') return { icon: `layer-${groundLayer(save)}`, lit: false, press: () => cycleIn(save, game, 'groundLayer', GROUND_LAYERS, 'green') };
     return { icon: `brush-${brushSize(save)}`, lit: brushSize(save) > 1, press: () => cycleIn(save, game, 'brushSize', BRUSH_SIZES, 1) };
   };
   return slot => {
     const n = capCount(), tool = activeToolOf(save), packFull = !backpackOf(save).includes(null);
-    if (slot === 'main') { // (the scanner in build mode and while the Force holds a thing, or what loft-aim.js says; else it shoots, digs or fences)
-      const face = s.walker.lofty ? s.aim.face : 'scanner', other = tool === 'dig' || tool === 'fence' ? tool : 'blaster';
-      return { icon: scanning() ? face : other, lit: false, press: onFireMain };
+    if (slot === 'main') { // (the scanner in build mode and while the Force holds a thing; else it shoots, digs or fences)
+      const other = tool === 'dig' || tool === 'fence' ? tool : 'blaster';
+      return { icon: scanning() ? 'scanner' : other, lit: false, press: onFireMain };
     }
     if (building() && !n) return buildSlot(slot, tool);
     if (slot === 'one') return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
@@ -339,7 +332,7 @@ function makeBuildMode(s, save, { pick, onFoot, zoomOut }) {
 }
 
 // The main button is the scanner in build mode and while the Force holds a thing: what it shows, and what a press does now. Up in build
-// mode a click selects what the crosshair is on (loft-aim.js); held, it draws a lasso that selects several (squad.js).
+// mode a click lifts what the crosshair is on (loft-aim.js); held, it draws a lasso that lifts several (squad.js).
 function makeMain(s, save, building, { brushStick, blasterStick, gunStick }) {
   const scanning = () => !!s.force?.active || (building() && toolOf(save) === 'scanner');
   const mainStick = () => (s.walker.lofty && scanning() ? s.aim.stick : null)

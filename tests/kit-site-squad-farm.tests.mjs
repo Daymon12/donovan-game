@@ -1,5 +1,5 @@
 // Tests selecting growing hay and chickens together in build mode on the chicken farm's board (src/kit/site/squad.js, src/kit/site/fields.js,
-// src/kit/site/board-tray.js, src/kit/site/move-undo.js): the lasso and clicks take them all, they move and turn with everything else, the hay
+// src/kit/site/board-tray.js, src/kit/site/move-undo.js): the lasso takes them all, they move and turn with everything else, the hay
 // from square to square, and one undo puts all of it back.
 import { readFileSync } from 'node:fs';
 import { assert, run, lists, brandNewSave, upgrade } from './helpers/site-world.mjs';
@@ -47,7 +47,6 @@ async function board(squares, logs = []) {
     for (let i = 0; i < 20; i++) { p.x += (to.x - now.x) / 20; p.z += (to.z - now.z) / 20; frames(1); }
     frames(30);
   };
-  const click = to => { go(to); s.hands.mainStick().down(0, 0); frames(2); s.hands.mainStick().up(); frames(2); };
   const lasso = (...corners) => {
     go(corners[0]);
     s.hands.mainStick().down(0, 0);
@@ -57,55 +56,44 @@ async function board(squares, logs = []) {
     frames(2);
   };
   const where = () => Object.entries(station.crops).map(([k, c]) => [c.n, k]).sort((a, b) => a[0] - b[0]).map(e => e[1]).join(' ');
-  return { save, station, s, frames, go, click, lasso, at, key, where, press: slot => { s.hands.press(slot); frames(2); } };
+  return { save, station, s, frames, go, lasso, at, key, where, press: slot => { s.hands.press(slot); frames(2); },
+    down() { s.hands.mainStick().down(0, 0); frames(2); s.hands.mainStick().up(); frames(2); } };
 }
 const keys = (w, list) => list.map(([i, j]) => w.key(i, j)).join(' ');
 
 run({
-  async 'the lasso takes all the growing hay it goes round, and clicks add it one by one'() {
-    const four = [[0, 0], [1, 0], [3, 1], [5, 3]], w = await board(four), { s } = w;
+  async 'the lasso lifts all the growing hay it goes round'() {
+    const w = await board([[0, 0], [1, 0], [3, 1], [5, 3]]), { s } = w;
     w.lasso(w.at(-2, -2), w.at(7, -2), w.at(7, 5), w.at(-2, 5));
-    assert.equal(s.squad.size, 4);
-    assert.equal(s.squad.marked().length, 4, 'each is marked');
-    w.click(w.at(-4, -4));
-    assert.equal(s.squad.size, 0);
-    four.forEach(([i, j], n) => { w.click(w.at(i, j)); assert.equal(s.squad.size, n + 1); });
-    w.press('three');
-    w.click(w.at(-4, -4));
-    w.click(w.at(3, 1));
-    assert.equal(s.squad.size, 4, 'kept as a group: one click, all four');
+    assert.ok(s.force.active && s.tray.size === 4);
   },
   async 'hay moves together from square to square, onto ones the others leave too, with a log beside it, and one undo puts it back'() {
     const three = [[0, 0], [1, 0], [2, 0]], w = await board(three, [[1, 2]]), { s, station } = w, log = { ...station.floor.loose[0] };
     w.lasso(w.at(-2, -2), w.at(5, -2), w.at(5, 4), w.at(-2, 4));
-    assert.equal(s.squad.size, 4);
-    w.press('two');
-    assert.ok(s.force.active);
+    assert.ok(s.force.active && s.aim.landings.length !== 1);
     const lead = s.player.forceTarget.position, to = { x: s.pointer().x + w.at(1, 0).x - w.at(0, 0).x, z: s.pointer().z };
     assert.ok(lead);
     w.go(to);
     assert.ok(s.aim.landings.length === 4 && s.aim.landings.every(l => l.ok), JSON.stringify(s.aim.landings));
-    w.press('two');
+    w.down();
     assert.ok(!s.force.active);
     const [i, j] = w.where().split(' ')[0].split(',').map(Number), [a, b] = w.key(0, 0).split(',').map(Number), step = [i - a, b - j];
     assert.ok(step[0] || step[1], 'moved');
     assert.equal(w.where(), keys(w, three.map(([x, y]) => [x + step[0], y + step[1]])), 'all by the same squares');
     assert.ok(far(station.floor.loose[0], w.at(1 + step[0], 2 + step[1])) < 2, 'and the log with them');
-    assert.equal(s.squad.size, 4, 'still selected');
     w.press('undo');
     assert.equal(w.where(), keys(w, three));
     assert.ok(far(station.floor.loose[0], log) < 2);
   },
-  async 'four in a block turn round onto each other’s squares; four turns are all the way round, and undo takes one back'() {
+  async 'four in a block turned go down on squares, one on each, also ones the others left, and undo takes it back'() {
     const block = [[0, 0], [1, 0], [2, 0], [2, 1]], w = await board(block), { s } = w, start = w.where();
     w.lasso(w.at(-2, -2), w.at(5, -2), w.at(5, 4), w.at(-2, 4));
-    assert.equal(s.squad.size, 4);
     w.press('one');
+    assert.ok(s.aim.landings.length === 4 && s.aim.landings.every(l => l.ok), JSON.stringify(s.aim.landings));
+    w.down();
     const once = w.where();
-    assert.ok(once !== start && !s.force.active && s.squad.size === 4, once);
+    assert.ok(once !== start && !s.force.active && new Set(once.split(' ')).size === 4, once);
     w.press('undo');
-    assert.equal(w.where(), start);
-    for (let n = 0; n < 4; n++) w.press('one');
     assert.equal(w.where(), start);
   },
   async 'chickens go along with the hay, and undo brings them back however far they walked'() {
@@ -117,16 +105,15 @@ run({
       Object.assign(s.followers.node(c.id).position, spot);
       s.followers.sendTo(c.id, null);
     });
-    w.go(w.at(0, 0));
-    s.squad.look(s.scannerStick.things());
-    [...hens.map(c => s.followers.node(c.id)), s.scannerStick.things().find(n => n.kind === 'crop')].forEach(n => s.squad.toggle(n));
-    assert.equal(s.squad.size, 3);
-    const was = hens.map(c => ({ ...s.followers.node(c.id).position }));
-    w.press('two');
-    assert.ok(s.force.active && s.tray.size === 3);
+    frames(20);
+    const { end } = s.squad; // (they walk about while he draws: where they stood is where they were lifted from)
+    let was;
+    s.squad.end = () => { was = hens.map(c => ({ ...s.followers.node(c.id).position })); return end(); };
+    w.lasso(w.at(-1, -2), w.at(6, -2), w.at(6, 2), w.at(-1, 2));
+    assert.ok(s.force.active && s.tray.size === 3, `${s.tray.size}`);
     w.go(w.at(-3, 2));
     assert.ok(s.aim.landings.every(l => l.ok), JSON.stringify(s.aim.landings));
-    w.press('two');
+    w.down();
     assert.ok(!s.force.active && !save.hands && w.where() !== w.key(0, 0));
     const now = hens.map(c => s.followers.node(c.id).position);
     assert.ok(now.every((p, n) => far(p, was[n]) > 60), 'moved');
@@ -136,17 +123,15 @@ run({
     hens.forEach((c, n) => assert.ok(far(s.followers.node(c.id).position, was[n]) < 40, `${n}`));
     assert.ok(station.crops);
   },
-  async 'a selected pen has its chickens with it: they are not selected beside it'() {
+  async 'a pen in the lasso has its chickens with it: they are not lifted beside it'() {
     const w = await board([]), { s, save } = w, things = s.scannerStick.things(), pen = things.find(n => n.kind === 'pen');
     const penned = things.filter(n => n.kind === 'chicken' && save.chickens.find(c => c.id === n.who)?.roam?.pen);
     assert.ok(penned.length > 1);
-    s.squad.look(things);
-    s.squad.toggle(penned[0]);
-    s.squad.toggle(penned[1]);
-    assert.equal(s.squad.size, 2);
-    s.squad.toggle(pen);
-    s.squad.look(things);
-    assert.deepEqual(s.squad.marked(), [pen]);
-    assert.equal(s.squad.size, 1);
+    s.squad.look([pen, ...penned]);
+    const { x, z } = pen.position, corner = [[-900, -900], [900, -900], [900, 900], [-900, 900]].map(([a, b]) => ({ x: x + a, z: z + b }));
+    s.scannerStick.things = () => [pen, ...penned].filter(n => !n.isDisposed?.());
+    s.squad.begin(corner[0]);
+    corner.forEach(c => s.squad.draw(Infinity, c));
+    assert.ok(s.squad.end() && s.force.active && !s.squad.holding, 'the pen alone');
   },
 });
