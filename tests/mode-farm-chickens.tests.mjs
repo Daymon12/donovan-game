@@ -1,6 +1,6 @@
 // Tests the chickens' life on chicken planet (S316-S318, S320, S321): a pen built from the barn takes care of its chickens as a whole
 // (src/modes/farm/coop.js, set up by src/modes/farm/farmyard.js): a chicken let go on it with the Force goes in through its gate; it gets hungry and
-// thirsty and eats at the trough and drinks at the pail while they hold any; grown, fed and ready it goes into the coop and lays an
+// thirsty and eats at the trough and drinks at the pail while they hold any; grown, fed and ready it goes into the nest and lays an
 // egg; the egg hatches into a chick, which stays in the pen and grows up there.
 import { run, assert, visit, touch, steps, forceDrag } from './helpers/farm-world.mjs';
 
@@ -41,14 +41,15 @@ run({
     lifeStep(sad, 5000);
     assert.equal(sad.eggy, 0);
   },
-  'a hungry hen goes to the trough while it holds food, a thirsty one to the pail; a ready one to the coop while it has room (S316)': () => {
+  'a hungry hen goes to the trough while it holds food, a thirsty one to the pail; a ready one to the nest while it has room (S316)': () => {
     const pen1 = { food: 1, water: 1, eggs: [] };
     assert.equal(wants({ hunger: 0.7 }, pen1), 'food');
     assert.equal(wants({ hunger: 0.7 }, { ...pen1, food: 0 }), null, 'nothing to eat');
     assert.equal(wants({ thirst: 0.7 }, pen1), 'water');
-    assert.equal(wants({ age: 1, eggy: 0.9 }, pen1), 'coop');
+    assert.equal(wants({ age: 1, eggy: 0.9 }, pen1), 'nest');
+    assert.equal(wants({ age: 1, eggy: 0.9, farmer: true }, pen1), null, 'a farmer looks after the eggs and lays none');
     assert.equal(wants({ age: 0.5, eggy: 0.9 }, pen1), null, 'a chick lays no eggs');
-    assert.equal(wants({ age: 1, eggy: 0.9 }, { ...pen1, eggs: Array(L.eggs).fill(1) }), null, 'the coop is full');
+    assert.equal(wants({ age: 1, eggy: 0.9 }, { ...pen1, eggs: Array(L.eggs).fill(1) }), null, 'the nest is full');
   },
   'a chicken let go on the pen with the Force goes in through its gate (S316, S320, S418)': () => {
     const world = withPen(), { s, place } = world, { save } = s;
@@ -70,13 +71,13 @@ run({
     const hen = save.chickens.find(c => c.id === 'hen-0');
     assert.ok(hen.hunger < L.wants && hen.thirst < L.wants, "fed and watered");
   },
-  'grown hens in a pen with food and water go into the coop and lay; the eggs hatch into chicks that stay in the pen (S316, S318, S321)': () => {
+  'grown hens in a pen with food and water sit down in the nest and lay; the eggs hatch into chicks that stay in the pen (S316, S318, S321)': () => {
     const world = withPen({ food: 12, water: 12, hens: 2, ready: 0.79 }), { s, place } = world, { save } = s;
     steps(place, 600);
-    assert.ok((pen(s).eggs ?? []).length >= 1, 'an egg in the coop');
+    assert.ok((pen(s).eggs ?? []).length >= 1, 'an egg in the nest');
     steps(place, Math.ceil(L.eggMs / 16) + 200);
     const chicks = pennedIn(save, pen(s)).filter(c => c.age < 1);
-    assert.ok(chicks.length >= 1, 'a chick walked out of the coop');
+    assert.ok(chicks.length >= 1, 'a chick came out of the nest');
     for (let i = 0; i < 20; i++) {
       steps(place, 100);
       for (const c of chicks) assert.ok(insidePen(pen(s), s.followers.node(c.id).position), `${c.id} stays in the pen`);

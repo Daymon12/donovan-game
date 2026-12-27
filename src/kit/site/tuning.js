@@ -96,7 +96,7 @@ export const TUNING = Object.freeze({
   // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
   // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
-  follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, turn: 0.007, sink: 0.15, hop: 50, touch: 50, retarget: 10,
+  follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, turn: 0.007, stuckMs: 1500, sink: 0.15, hop: 50, touch: 50, retarget: 10,
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
   // The trailer: offset, how far its middle hangs behind the jeep's back on its long drawbar (S336); stowed, how far once the drawbar
   // has slid short in the ship's hold, so the crates fit behind it (S339); slide, how fast the drawbar slides (per second).
@@ -165,7 +165,7 @@ export const TUNING = Object.freeze({
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008, follow: 2.5, touch: 0.6 },
   // The chickens' life in a pen (S316-S318, S321-S324): shared by chicken planet and the big ship's chicken farm board.
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
-    perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
+    perPen: 15, ms: { food: 2600, water: 2000, nest: 3600, born: 2600, tend: 2200 }, rest: [400, 2500], reach: 22,
     schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.022, trotPace: 0.055, stroll: 90 },
   // The zombies (zombies.js, kit/horde.js; game units): how fast each wanders and comes for him (a second), its turn (radians a second), hits to
   // knock it out, how big its hole is, how much room it takes (r); edge: how far inside the land's edge they keep; restMs: how long one stands
@@ -195,5 +195,5 @@ export const TUNING = Object.freeze({
     haltMs: 4200, stuckMs: 2500, waitMs: 20000, lookMs: 1500, spare: 6 },
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
     reach: 30, redrawMs: 1000 },
-  jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6 },
+  jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6, tendMs: 9000, beside: 24, hireMs: 1500 },
 });

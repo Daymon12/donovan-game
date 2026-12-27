@@ -88,7 +88,9 @@ export function createFollowers(scene, s) {
         if (hen.drill) { drill(hen, dtMs); continue; }
         const before = { x: hen.node.position.x, z: hen.node.position.z };
         if (hen.walker.walking) hen.walker.update(dtMs);
-        else sink(hen.node, dtMs);
+        hen.stuck = hen.to && !hen.walker.walking ? (hen.stuck ?? 0) + dtMs : 0;
+        if (hen.stuck > T.stuckMs) hen.to = null; // (something is in its way: it gives up, and thinks again)
+        if (!hen.walker.walking) sink(hen.node, dtMs);
         if (all.has(hen.node.who)) hen.node.animateHen(dtMs, far(before, hen.node.position) > 0.01, hen.scared);
       }
     },

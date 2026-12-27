@@ -1,5 +1,5 @@
 // The owner's chicken models (assets/chickens, from blender/characters), drawn by kit/baked-model.js: every chicken shares the same shapes and
-// colour pictures, so thirty cost little.
+// colour pictures, so thirty cost little. fetchHen(scene, model) loads one ahead.
 // dressHen(scene, parent, { model, feathers }, scale) puts one under parent and gives { ready, move(how, speed, dtMs) (how: 'stand',
 // 'go' or 'run', at speed metres a second for one its size; standing it looks about and pecks),
 // peck() (now), march(cycles, dtMs) (in step: how many double steps by now, a whole or a half one with both feet down; null: at attention),
@@ -46,6 +46,9 @@ function paintOf(scene, { container, paints }, { model, feathers }) {
   }
   return paints[feathers];
 }
+
+// Loads a model before anything wears it, so a chick is there the moment its egg opens (true once it is in).
+export const fetchHen = (scene, model) => sharedModel(scene, FILES[model].file, Object.values(CLIPS)).then(shared => !!shared, () => false);
 
 export function dressHen(scene, parent, look, scale) {
   let made = null, clips = null, gone = false, error = null, rest = REST[0] * Math.random(), lit = 0;

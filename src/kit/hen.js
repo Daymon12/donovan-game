@@ -10,7 +10,7 @@ export const HATCHES = Object.freeze([0, 1, 3, 4]);
 // What a finger finds (in metres: wide, tall, deep), more than the chicken so it is easy to touch; never drawn.
 const TOUCH = Object.freeze({ hen: [0.72, 0.7, 0.62], chick: [0.45, 0.45, 0.45] });
 // How much a chick has grown the moment before it is a hen, and how high a scared one hops as it runs.
-const GROWS = 0.5, HOP = 5;
+const GROWS = 0.5, HOP = 5, SITS = 3.5; // (SITS: how far down in the nest it sits)
 const LEADS = 1.2; // (how much bigger a squad's leader is)
 
 const grown = ({ age = 1 }) => age >= 1;
@@ -54,6 +54,7 @@ export function makeHen(scene, chicken = {}) {
   node.onDisposeObservable.add(() => body.dispose());
   Object.defineProperty(node, 'body', { get: () => body }); // (what is drawn: its clip and its meshes)
   node.peck = () => body.peck();
+  node.sitting = false; // (down in the nest, while it stands still)
   node.look = () => body.look();
   node.marchHen = (dtMs, cycles) => {
     dress();
@@ -67,7 +68,7 @@ export function makeHen(scene, chicken = {}) {
     last = { x, z };
     body.move(moving ? (scared ? 'run' : 'go') : 'stand', speed * 1000 / METRE / pose.scaling.x, dtMs);
     step += moving ? dtMs * 0.026 : 0;
-    const height = moving && scared ? Math.abs(Math.sin(step)) * HOP : 0;
+    const height = moving && scared ? Math.abs(Math.sin(step)) * HOP : node.sitting && !moving ? -SITS : 0;
     pose.position.y += (height - pose.position.y) * Math.min(1, dtMs * 0.012);
   };
   return node;

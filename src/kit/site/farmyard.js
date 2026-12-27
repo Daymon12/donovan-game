@@ -39,6 +39,7 @@ export function createFarmyard(scene, s, game) {
     update(dtMs) {
       coop.update(dtMs);
       patrol.update(dtMs);
+      jobs.update(dtMs);
       fields.update(dtMs);
     },
   };

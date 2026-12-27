@@ -37,11 +37,11 @@ export const TUNING = Object.freeze({
   logLook: { bark: '#6e4a2a', wood: '#d9b27a', ramp: '#c99a5e' },
   // The chickens' life in a pen (S316-S318), how fast a chicken
   // gets hungry and thirsty and (grown and fed) ready to lay, a share a second; hungry or thirsty past `wants` it goes to the trough
-  // or pail, past `sad` it lays no eggs; ready past `lay` it goes into the coop; an egg hatches after eggMs and a chick grows up in
-  // growMs; a full trough or pail lasts `sips` meals or drinks; the coop warms `eggs` at once and a pen holds `perPen` chickens. How
+  // or pail, past `sad` it lays no eggs; ready past `lay` it sits down in the nest; an egg hatches after eggMs and a chick grows up in
+  // growMs; a full trough or pail lasts `sips` meals or drinks; the nest holds `eggs` at once and a pen holds `perPen` chickens. How
   // long each thing takes, and how long a chicken stands about between walks.
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
-    perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
+    perPen: 15, ms: { food: 2600, water: 2000, nest: 3600, born: 2600, tend: 2200 }, rest: [400, 2500], reach: 22,
     // School (S321, the old SCHOOL_MS): how long a chicken studies. Fences (S322, fenced.js): how often the fenced ground is worked out
     // again, how many squares it may hold before it counts as open, and how far a chicken runs off out of an open gate.
     schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.022, trotPace: 0.055, stroll: 90 },

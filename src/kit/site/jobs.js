@@ -1,5 +1,7 @@
 // Chickens' jobs on a landing site (S323, S324): shared by chicken planet and the big ship's chicken farm board. A schooled chicken
-// let go on the barn is offered military (army helmet) or farmer (straw hat); farmers harvest ripe hay, fetch water, and take chicks to school.
+// let go on the barn is offered military (army helmet) or farmer (straw hat); farmers harvest ripe hay, fetch water, look after the eggs, and
+// take chicks to school. On the big ship's board (s.edge) a pen gives a farmer by itself (hire); there it fetches
+// hay and water from the barn in one go, round what stands in between, and it leaves the chicks in their pen.
 import { modelRoot } from '../paint.js';
 import { makePad } from '../pad.js';
 import { makeHen } from '../hen.js';
@@ -17,7 +19,7 @@ export const JOBS = Object.freeze({ military: 'soldier', farmer: 'farmer' });
 
 export function createJobs(scene, s, game, coop) {
   const { save, station, followers } = s;
-  let pads = [], waiting = null;
+  let pads = [], waiting = null, clock = 0;
   const grid = () => s.plan?.grid ?? s.turf;
   const close = () => { pads.forEach(p => p.dispose()); pads = []; waiting = null; };
   const held = () => save.chickens.find(c => c.id === save.hands?.who) ?? null;
@@ -67,6 +69,52 @@ export function createJobs(scene, s, game, coop) {
   };
   const pailAt = pen => outOfFrame(pen, P.pail.x - 20, P.pail.z);
   const troughAt = pen => outOfFrame(pen, P.trough.x, P.trough.z - 22);
+  // On the board: in front of its barn, where hay and water are (null elsewhere, or with no barn).
+  const barnDoor = () => {
+    const barn = s.edge?.() && placedOf(station).find(b => b.kind === 'barn');
+    return barn ? outOfFrame(barn, 0, -SHAPES.barn.d / 2 - 14) : null;
+  };
+  const supplies = (c, pen, how) => {
+    const door = barnDoor(), low = L.sips * J.low, { out, in: inside } = how.gate, way = (a, b) => s.patrol?.way(a, b) ?? [];
+    if (!door || ((pen.food ?? 0) >= low && (pen.water ?? 0) >= low)) return false;
+    how.route(c, [...how.via(door), ...way(how.via(door).length ? out : followers.node(c.id).position, door), door], () => {
+      how.route(c, [...way(door, out), out, inside, troughAt(pen)], () => {
+        pen.food = L.sips;
+        coop.show(pen);
+        how.route(c, [pailAt(pen)], () => {
+          pen.water = L.sips;
+          coop.show(pen);
+          game.keep();
+          how.rest();
+        });
+      });
+    });
+    return true;
+  };
+  // To the nest now and then while eggs are in it, to turn them.
+  const tended = new Map();
+  const tend = (c, pen, how) => {
+    if (!pen.eggs?.length || clock - (tended.get(pen.id) ?? -Infinity) < J.tendMs) return false;
+    const nest = outOfFrame(pen, P.nest.x, P.nest.z), by = outOfFrame(pen, P.nest.x, P.nest.z - J.beside);
+    tended.set(pen.id, clock);
+    how.route(c, [...how.via(by), by], () => {
+      const node = followers.node(c.id);
+      node.rotation.y = Math.atan2(nest.x - by.x, nest.z - by.z);
+      node.peck();
+      how.rest(L.ms.tend);
+    });
+    return true;
+  };
+  // A pen on the board with none gets its farmer: the oldest hand of those that are nothing yet, when another is left to lay.
+  const hire = () => {
+    for (const pen of s.edge?.() ? coop.pens() : []) {
+      const all = pennedIn(save, pen), free = all.filter(c => (c.age ?? 1) >= 1 && !c.roam.inside && !c.soldier && !c.farmer && !c.crew);
+      if (all.some(c => c.farmer) || free.length < 2) continue;
+      free.sort((a, b) => (b.xp ?? 0) - (a.xp ?? 0))[0].farmer = true;
+      game.sound?.cluck?.();
+      game.keep();
+    }
+  };
   const hay = (c, pen, how) => {
     const crop = (pen.food ?? 0) < L.sips * J.low && nearestRipe(followers.node(c.id).position);
     if (!crop) return false;
@@ -95,7 +143,7 @@ export function createJobs(scene, s, game, coop) {
   };
   const school = (c, pen, how) => {
     const to = placedOf(station).find(b => b.kind === 'school');
-    const chick = to && pennedIn(save, pen).find(h => !h.schooled && !h.roam.inside && !busy.has(h.id) && followers.has(h.id));
+    const chick = to && pennedIn(save, pen).find(h => !h.schooled && !h.farmer && !h.roam.inside && !busy.has(h.id) && followers.has(h.id));
     if (!chick) return false;
     busy.add(chick.id);
     const at = followers.node(chick.id).position, door = outOfFrame(to, 0, -SHAPES.school.d / 2 - 14);
@@ -112,7 +160,12 @@ export function createJobs(scene, s, game, coop) {
     });
     return true;
   };
-  coop.chores = (c, pen, how) => !!c.farmer && (hay(c, pen, how) || water(c, pen, how) || school(c, pen, how));
+  // (the ship's board keeps its own chores while its land folds away or opens, when it has no edge for a moment)
+  coop.chores = (c, pen, how) => !!c.farmer && (s.edge ? [tend, supplies] : [hay, water, tend, school]).some(chore => chore(c, pen, how));
+  api.update = dtMs => {
+    if (Math.floor((clock + dtMs) / J.hireMs) > Math.floor(clock / J.hireMs)) hire();
+    clock += dtMs;
+  };
   return api;
 }
 

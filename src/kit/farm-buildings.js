@@ -1,16 +1,18 @@
 // Chicken planet's farm buildings (S309-S325): the big red barn (170 by 90, triangular roof, white door and loft), the small blue school
 // and the small green military with its round bow-and-arrow targets beside it (each 90 by 60), and the pen: a fenced yard with a
-// gate at its front, its own little coop built on at the back, a water pail and a food trough (S316, S317). Each faces -z (its door
+// gate at its front, its own little coop built on at the back, a nest beside it, a water pail and a food trough (S316, S317). Each faces -z (its door
 // towards you). SHAPES is each one's footprint (w across, d deep, h tall) and, for the pen, where its parts stand in its own frame.
 // make(kind, scene, { grey }) draws one; grey: the white spot's model before it can be afforded. A pen's model has setFood(0-1),
-// setWater(0-1), setEggs(n) and setGate(open).
+// setWater(0-1), setGate(open) and nest (kit/nest-model.js).
 import { modelRoot, place } from './paint.js';
+import { makeNest } from './nest-model.js';
 
 export const SHAPES = Object.freeze({
   barn: { w: 170, d: 90, h: 140 },
   school: { w: 90, d: 60, h: 118 },
   military: { w: 90, d: 60, h: 70, targets: [{ x: 75, z: -10 }, { x: 75, z: 30 }] },
-  pen: { w: 310, d: 370, h: 30, gate: 60, coop: { x: -90, z: 140, w: 80, d: 56 }, pail: { x: 115, z: -140 }, trough: { x: 95, z: 150 } },
+  pen: { w: 310, d: 370, h: 30, gate: 60, coop: { x: -90, z: 140, w: 80, d: 56 },
+    nest: { x: -22, z: 132, w: 32, d: 32 }, pail: { x: 115, z: -140 }, trough: { x: 95, z: 150 } },
 });
 
 const GREY = c => { // (the colour's brightness, in grey)
@@ -97,7 +99,7 @@ function penFence({ node, box }, scene) {
 }
 
 function makePen(scene, grey) {
-  const kit = kitOf(scene, 'pen', grey), { node, M, mat, box } = kit, { coop, pail, trough } = SHAPES.pen;
+  const kit = kitOf(scene, 'pen', grey), { node, M, mat, box } = kit, { coop, nest, pail, trough } = SHAPES.pen;
   penFence(kit, scene);
   const house = new BABYLON.TransformNode('pen-coop', scene); // (the little coop, built on: S316)
   house.parent = node;
@@ -106,8 +108,8 @@ function makePen(scene, grey) {
   const top = place(M.CreateCylinder('coop-roof', { diameter: 58, height: coop.w + 10, tessellation: 3 }, scene), mat('#5a3a2a'), house, 0, 52, 0);
   top.rotation.set(0, 0, Math.PI / 2);
   place(M.CreateBox('coop-door', { width: 20, height: 24, depth: 2 }, scene), mat('#4a2e1c'), house, 0, 12, -coop.d / 2 - 1);
-  const eggs = [0, 1, 2].map(i => place(M.CreateSphere('coop-egg', { diameter: 7, segments: 6 }, scene), mat('#fff4dc'), house,
-    -10 + i * 10, 3.5, -coop.d / 2 - 8));
+  node.nest = Object.assign(makeNest(scene), { parent: node });
+  node.nest.position.set(nest.x, 0, nest.z);
   const bucket = makePail(scene, mat); // (its own thing in the pen: the Force lifts it to fetch water, S314)
   Object.assign(bucket, { parent: node, kind: 'pail' });
   bucket.position.set(pail.x, 0, pail.z);
@@ -119,10 +121,9 @@ function makePen(scene, grey) {
   // (filled a little or a lot, the hay and water show just over the trough's and pail's rims)
   node.setFood = level => { food.setEnabled(level > 0.01); food.position.y = 9.5 + 3 * level; };
   node.setWater = level => { wet.setEnabled(level > 0.01); wet.position.y = 17.5 + 1.5 * level; };
-  node.setEggs = n => eggs.forEach((egg, i) => egg.setEnabled(i < n));
   node.setFood(0);
   node.setWater(0);
-  node.setEggs(0);
+  node.nest.setEggs([]);
   return node;
 }
 

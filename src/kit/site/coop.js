@@ -1,12 +1,12 @@
 // Farmyard pens and chicken life (S316-S318, S320-S322): shared by chicken planet and the big ship's chicken farm board.
-// A pen takes care of its chickens with its coop, water pail and food trough. Chicks stay in the pen until schooled; schooled
+// A pen takes care of its chickens with its coop, nest (nest.js), water pail and food trough. Chicks stay in the pen until schooled; schooled
 // chickens wander fenced ground (or the board, which is bounded like a pen so they never walk onto the ship).
 import { inFrame, outOfFrame } from './placed.js';
 import { SHAPES } from '../farm-buildings.js';
-import { HATCHES } from '../hen.js';
 import { placedOf, fencesOf } from '../../core/storage.js';
 import { cropsOf } from '../../core/crops.js';
 import { fencedGround } from './fenced.js';
+import { createNests } from './nest.js';
 import { hasRoom, makeRoom } from './pen-room.js';
 import { letChickenRoam } from '../../core/home.js';
 import { chickenRank } from '../../core/chickens.js';
@@ -56,22 +56,22 @@ export function lifeStep(c, dtMs) {
   return null;
 }
 
-// What a penned chicken goes to do next: 'food', 'water', 'coop' (to lay) or null (wander), by what the pen has.
+// What a penned chicken goes to do next: 'food', 'water', 'nest' (to lay) or null (wander), by what the pen has.
 export function wants(c, pen) {
   if ((c.hunger ?? 0) > L.wants && (pen.food ?? 0) > 0) return 'food';
   if ((c.thirst ?? 0) > L.wants && (pen.water ?? 0) > 0) return 'water';
   const fed = (c.hunger ?? 0) < L.sad && (c.thirst ?? 0) < L.sad;
-  if (grown(c) && fed && (c.eggy ?? 0) > L.lay && (pen.eggs ?? []).length < L.eggs) return 'coop';
+  if (grown(c) && !c.farmer && fed && (c.eggy ?? 0) > L.lay && (pen.eggs ?? []).length < L.eggs) return 'nest';
   return null;
 }
 
 const STAND = {
   food: () => ({ x: P.trough.x, z: P.trough.z - 22 }),
   water: () => ({ x: P.pail.x - 20, z: P.pail.z }),
-  coop: () => ({ x: P.coop.x, z: P.coop.z - P.coop.d / 2 - 6 }),
+  nest: () => ({ x: P.nest.x, z: P.nest.z }),
 };
-// Whether a spot in a pen's own frame is in its coop, its trough or its pail, or closer to them than a chicken's room.
-const taken = p => [P.coop, { ...P.trough, w: 56, d: 26 }, { ...P.pail, w: 22, d: 22 }]
+// Whether a spot in a pen's own frame is in its coop, its nest, its trough or its pail, or closer to them than a chicken's room.
+const taken = p => [P.coop, P.nest, { ...P.trough, w: 56, d: 26 }, { ...P.pail, w: 22, d: 22 }]
   .some(o => Math.abs(p.x - o.x) <= o.w / 2 + 12 && Math.abs(p.z - o.z) <= o.d / 2 + 12);
 export function wanderSpot(rand) {
   const m = 22;
@@ -91,17 +91,20 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
   const pens = () => pensOf(station);
   const grid = () => s.plan?.grid ?? s.turf;
   const modelOf = pen => s.placed.nodes().find(n => n.entry === pen);
+  // How many more it can hold: soldiers out on patrol take no room in it.
+  const left = pen => Math.max(0, L.perPen - pennedIn(save, pen).filter(c => !s.patrol?.has(c)).length);
+  const nests = createNests(s, game, { modelOf: pen => modelOf(pen) ?? null, room: left, rand }), sitting = new Map(); // (who sits in each nest)
   const show = pen => {
     const model = modelOf(pen);
     if (!model) return;
     model.setFood((pen.food ?? 0) / L.sips);
     model.setWater((pen.water ?? 0) / L.sips);
-    model.setEggs((pen.eggs ?? []).length);
+    nests.show(pen);
   };
   const arrive = (c, pen, what) => {
     if (what === 'food' && (pen.food ?? 0) > 0) { c.hunger = 0; pen.food = Math.max(0, pen.food - 1); }
     if (what === 'water' && (pen.water ?? 0) > 0) { c.thirst = 0; pen.water = Math.max(0, pen.water - 1); }
-    if (what === 'coop' && (pen.eggs ?? []).length < L.eggs) { c.eggy = 0; (pen.eggs ??= []).push(L.eggMs); }
+    if (what === 'nest') { c.eggy = 0; nests.lay(pen, c.id); }
     show(pen);
     until.set(c.id, time + L.ms[what]);
     game.keep();
@@ -115,7 +118,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     if (round.length) return route(c, [...round, ...points], then, pace);
     followers.sendTo(c.id, next, () => (rest.length ? route(c, rest, then, pace) : then()), { pace: pace * (c.age < 1 ? TUNING.hen.chick : 1) });
   };
-  const rest = c => until.set(c.id, time + L.rest[0] + rand() * (L.rest[1] - L.rest[0]));
+  const rest = (c, ms = L.rest[0] + rand() * (L.rest[1] - L.rest[0])) => until.set(c.id, time + ms);
   const grounds = new Map();
   const groundOf = pen => {
     const known = grounds.get(pen.id);
@@ -137,12 +140,17 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
   const think = (c, pen) => {
     const at = followers.node(c.id).position, home = insidePen(pen, at), gate = gateOf(pen);
     const via = to => (insidePen(pen, to) === home ? [] : home ? [gate.in, gate.out] : [gate.out, gate.in]);
-    const doing = wants(c, pen);
-    if (doing) {
+    const doing = wants(c, pen), who = sitting.get(pen.id);
+    followers.node(c.id).sitting = false;
+    if (who === c.id) sitting.delete(pen.id);
+    // (one at a time in the nest, and only while there is room for one more chick)
+    const waits = doing === 'nest' && ((who && who !== c.id && followers.has(who)) || left(pen) <= (pen.eggs ?? []).length);
+    if (doing && !waits) {
+      if (doing === 'nest') sitting.set(pen.id, c.id);
       const to = outOfFrame(pen, ...Object.values(STAND[doing]()));
       return route(c, [...via(to), to], () => arrive(c, pen, doing));
     }
-    if (chores?.(c, pen, { route, via, gate, rest: () => rest(c) })) return;
+    if (chores?.(c, pen, { route, via, gate, rest: ms => rest(c, ms) })) return;
     const ground = c.schooled ? groundOf(pen) : null;
     if (!c.schooled || (!ground.enclosed && (c.soldier || c.farmer))) {
       const spot = nearer(pen, home ? at : null, wanderSpot(rand)), to = outOfFrame(pen, spot.x, spot.z);
@@ -168,24 +176,6 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     followers.add(c.id, door);
     until.set(c.id, 0);
     game.sound?.cluck?.();
-    game.keep();
-  };
-  const hatch = pen => {
-    station.hatched = (station.hatched ?? 0) + 1;
-    const id = `${station.id}-chick-${station.hatched}`, door = STAND.coop(), at = outOfFrame(pen, door.x, door.z - 10);
-    save.chickens.push({ id, color: HATCHES[Math.floor(rand() * HATCHES.length)], xp: 0, age: 0, soldier: false, farmer: false, home: pen.id,
-      at: 'station', roam: { station: station.id, x: at.x, z: at.z, pen: pen.id } });
-    followers.add(id, at);
-    game.sound?.cluck?.();
-  };
-  const eggs = (pen, dtMs) => {
-    if (!pen.eggs?.length) return;
-    pen.eggs = pen.eggs.map(ms => ms - dtMs);
-    const ready = pen.eggs.filter(ms => ms <= 0).length;
-    if (!ready) return;
-    pen.eggs = pen.eggs.filter(ms => ms > 0);
-    for (let i = 0; i < ready && pennedIn(save, pen).length < L.perPen; i++) hatch(pen);
-    show(pen);
     game.keep();
   };
   // A pen from when pens were smaller finds its room once (pen-room.js), its chickens with it; none is left inside its coop or trough.
@@ -223,7 +213,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     c.roam.pen = c.home = pen.id;
     until.set(c.id, 0);
   };
-  const room = pen => pennedIn(save, pen).length < L.perPen;
+  const room = pen => left(pen) > 0;
   s.pens = {
     at: point => pens().find(p => insidePen(p, point)) ?? null,
     enter(who, pen) {
@@ -268,8 +258,9 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
       const ids = pens().map(p => p.id);
       save.chickens.filter(c => c.roam?.pen && c.roam.station === station.id && !ids.includes(c.roam.pen)).forEach(c => delete c.roam.pen);
       save.chickens.filter(c => c.roam?.inside && c.roam.station === station.id).forEach(c => study(c, dtMs));
+      nests.rise(dtMs);
       for (const pen of pens()) {
-        eggs(pen, dtMs);
+        nests.update(pen, dtMs, id => until.set(id, time + L.ms.born));
         for (const c of pennedIn(save, pen)) live(c, pen, dtMs);
       }
     },

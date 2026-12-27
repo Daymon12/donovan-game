@@ -179,5 +179,7 @@ run({
     assert.deepEqual([again.x, again.z, hasRoom(again)], [was.x, was.z, true]);
     for (const c of pennedIn(save, again)) assert.ok(insidePen(again, s.followers.node(c.id).position), `${c.id} is in it`);
     assert.equal(pennedIn(save, again).length, 3);
+    const farmers = pennedIn(save, again).filter(c => c.farmer);
+    assert.ok(farmers.length === 1 && !farmers[0].roam.inside, 'one farmer, and the folding land sends it to no school');
   },
 });

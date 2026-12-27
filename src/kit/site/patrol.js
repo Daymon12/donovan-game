@@ -2,7 +2,8 @@
 // the big ship's board), never a fence. They march in single file just inside it, in step and evenly apart (march.js), round what stands
 // there, and halt together at each corner, where the leader looks about. One that is not in its place yet runs there, and they wait for it.
 // A pen with chickens enough gives a squad by itself. In the save each of the four has crew: the leader's id (the leader its own).
-// createPatrol(s, game, coop) gives { update(dtMs), has(c) (is it on patrol, so nothing else guides it?), leaderOf(node) }.
+// createPatrol(s, game, coop) gives { update(dtMs), has(c) (is it on patrol, so nothing else guides it?), leaderOf(node), way(from, to) (the turns of the
+// way there on this land, round what stands on it; [] where there is no such land) }.
 import { inFrame } from './placed.js';
 import { SHAPES } from '../farm-buildings.js';
 import { pennedIn, insidePen, roundPen } from './coop.js';
@@ -107,6 +108,11 @@ export function createPatrol(s, game, coop) {
 
   return {
     has,
+    way(from, to) {
+      const spots = edge() && rounds && ring.length ? rounds.way(from, to) : [];
+      const bend = (a, b, c) => Math.abs((b.x - a.x) * (c.z - b.z) - (b.z - a.z) * (c.x - b.x)) > 1;
+      return spots.filter((p, i) => !i || i === spots.length - 1 || bend(spots[i - 1], p, spots[i + 1]));
+    },
     leaderOf(node) {
       const c = save.chickens.find(h => h.id === node?.who);
       return (c?.crew && followers.node(c.crew)) || node;
