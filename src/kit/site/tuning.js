@@ -166,6 +166,14 @@ export const TUNING = Object.freeze({
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
     perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
     schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.022, trotPace: 0.055, stroll: 90 },
+  // The soldiers' patrol (patrol.js; lengths in game units, speeds a ms). inset: how far inside the edge they go; size, deep, looks: the
+  // land's squares, how they shun the inner ones, how many are looked at a frame (rounds.js); wide: a chicken's half; pen: how far they
+  // keep off a pen; march: the leader's pace; gap: between two of them; near, there: close enough to a spot, to a corner; late: behind
+  // more than this one runs; off, stray: how far one goes to peck, how far the leader may get ahead of it; haltMs: at a corner; stuckMs:
+  // no nearer for this long it turns about; fidgetMs, peckMs: between two pecks, and one; spare: chickens in a pen before it gives a squad.
+  patrol: { inset: 34, size: 24, deep: 0.15, looks: 40, wide: 9, pen: 26,
+    march: 0.028, gap: 27, near: 20, there: 6, late: 38, off: 34, stray: 110,
+    haltMs: 1600, stuckMs: 2500, fidgetMs: [1500, 4500], peckMs: [2500, 4500], lookMs: 1500, spare: 6 },
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
     reach: 30, redrawMs: 1000 },
   jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6 },

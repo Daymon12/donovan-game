@@ -22,7 +22,8 @@ export function chickenFacts(hen) {
   const grown = (hen.age ?? 1) >= 1, job = hen.soldier ? 'SOLDIER' : hen.farmer ? 'FARMER' : 'NONE';
   const title = !grown ? 'CHICK' : job === 'NONE' ? 'CHICKEN' : `${job} CHICKEN`;
   return { title, rows: [['RANK', '★'.repeat(chickenRank(hen))], ['JOB', job], ['SCHOOL', hen.schooled ? 'DONE' : 'NOT YET'],
-    ['AGE', grown ? 'GROWN' : 'CHICK']] };
+    ['AGE', grown ? 'GROWN' : 'CHICK'],
+    ...(hen.crew ? [['SQUAD', hen.crew === hen.id ? 'LEADER' : 'FOLLOWER']] : [])] };
 }
 
 // hp and maxHp: the hits it has left and started with; its health shows as a bar of ten.

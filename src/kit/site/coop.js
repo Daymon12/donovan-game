@@ -207,6 +207,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
   const live = (c, pen, dtMs) => {
     if (c.roam.inside) return;
     if (!followers.has(c.id)) followers.add(c.id, c.roam);
+    if (s.patrol?.has(c)) return; // (patrol.js guides it)
     if (lifeStep(c, dtMs) === 'grown') {
       const at = { x: followers.node(c.id).position.x, z: followers.node(c.id).position.z };
       followers.remove(c.id);
@@ -245,6 +246,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
       game.keep();
       return true;
     },
+    leave: (c, pen) => route(c, [gateOf(pen).in, gateOf(pen).out], () => {}),
     gate: pen => outOfFrame(pen, 0, -P.d / 2 - L.reach),
     door: building => doorOf(building, L.reach),
     standFor(node) {

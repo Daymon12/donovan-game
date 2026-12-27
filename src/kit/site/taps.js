@@ -78,7 +78,8 @@ const floorPoint = (scene, x, y) => {
 // A tap on a chicken walks him over to it (a penned one: to its pen's gate); it never picks it up. Only the Force moves a chicken (S418).
 function addChickenTaps({ on, s, walk, force }) {
   on('chicken', {
-    tap: ({ node }) => {
+    tap: ({ node: tapped }) => {
+      const node = s.patrol?.leaderOf(tapped) ?? tapped; // (any of a squad is its leader)
       const jeep = s.jeepKit.jeep, at = node === jeep.hen ? jeep.position : s.standFor?.(node) ?? node.position;
       return walk({ x: at.x, z: at.z });
     },

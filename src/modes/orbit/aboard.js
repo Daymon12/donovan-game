@@ -80,6 +80,7 @@ function boardFloor(projector, grid, edge, { building = () => false }) {
     return held() && green(was, box) ? { x: within(to.x, box.x0, box.x1), z: within(to.z, box.z0, box.z1) } : to;
   };
   return { onBoard, strip, floorOut: (x, z) => projector.out >= 1 && (onBoard(x, z) || onStrip(x, z)), keep,
+    landEdge: () => (projector.out >= 1 ? land() : null), // (the land's own edges, while the board is out)
     // The nearest spot on the land to (x, z), or null while the board is not out.
     nearest: ({ x, z }, box = land()) => (projector.out >= 1 ? { x: within(x, box.x0, box.x1), z: within(z, box.z0, box.z1) } : null) };
 }
@@ -109,7 +110,7 @@ export function createDecks({ decks, edge }, { projector, grid, underfoot, build
     return q && !q.solid ? (q.y - base) / K : 0;
   };
   return { blockers, ladder, squares, base, toWorld, toMetres, decks, heightAt, outside,
-    floorOut: out.floorOut, keep: out.keep, nearest: out.nearest, start: toWorld({ x: A.start[0], y: A.start[1], z: A.start[2] }) };
+    floorOut: out.floorOut, keep: out.keep, nearest: out.nearest, landEdge: out.landEdge, start: toWorld({ x: A.start[0], y: A.start[1], z: A.start[2] }) };
 }
 
 export function createAboard({ decks, ladder, squares, base, blockers, toMetres, start, nearest }, s) {

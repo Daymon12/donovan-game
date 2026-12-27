@@ -11,6 +11,7 @@ export const HATCHES = Object.freeze([0, 1, 3, 4]);
 const TOUCH = Object.freeze({ hen: [0.72, 0.7, 0.62], chick: [0.45, 0.45, 0.45] });
 // How much a chick has grown the moment before it is a hen, and how high a scared one hops as it runs.
 const GROWS = 0.5, HOP = 5;
+const LEADS = 1.2; // (how much bigger a squad's leader is)
 
 const grown = ({ age = 1 }) => age >= 1;
 // Which model and which feathers a chicken has: { model: 'hen' | 'chick' | 'farmer' | 'military', feathers }.
@@ -30,7 +31,8 @@ function touchBox(scene, pose, chick) {
 }
 
 // Gives the node at once; its model comes in when its file has loaded (node.ready). chicken: its record in the save, looked at again as
-// it lives, so it grows and gets its hat without being made again. animateHen(dtMs, moving, scared): one frame of its life on foot.
+// it lives, so it grows and gets its hat without being made again. animateHen(dtMs, moving, scared): one frame of its life on foot;
+// peck(): standing, it pecks now.
 export function makeHen(scene, chicken = {}) {
   const node = new BABYLON.TransformNode('hen', scene), pose = new BABYLON.TransformNode('henPose', scene);
   pose.parent = node;
@@ -38,7 +40,7 @@ export function makeHen(scene, chicken = {}) {
   let look = null, body = null, box = null, step = 0, last = null;
   const dress = () => {
     const next = henLook(chicken);
-    pose.scaling.setAll(grown(chicken) ? 1 : 1 + GROWS * (chicken.age ?? 0));
+    pose.scaling.setAll(grown(chicken) ? (chicken.crew && chicken.crew === chicken.id ? LEADS : 1) : 1 + GROWS * (chicken.age ?? 0));
     if (look && look.model === next.model && look.feathers === next.feathers) return;
     const was = body, now = dressHen(scene, pose, next, METRE);
     [look, body, node.ready] = [next, now, now.ready];
@@ -50,6 +52,7 @@ export function makeHen(scene, chicken = {}) {
   dress();
   node.onDisposeObservable.add(() => body.dispose());
   Object.defineProperty(node, 'body', { get: () => body }); // (what is drawn: its clip and its meshes)
+  node.peck = () => body.peck();
   node.animateHen = (dtMs, moving = false, scared = false) => {
     dress();
     const { x, z } = node.position, speed = last && dtMs > 0 ? Math.hypot(x - last.x, z - last.z) / dtMs : 0;

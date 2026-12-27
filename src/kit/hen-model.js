@@ -3,7 +3,7 @@
 // the file's bones once, as it loads, into a picture the graphics chip moves the shape by, so thirty chickens cost no bones each frame.
 // dressHen(scene, parent, { model, feathers }, scale) puts one under parent and gives { ready, move(how, speed, dtMs) (how: 'stand',
 // 'go' or 'run', at speed metres a second for one its size; standing it looks about and pecks),
-// light(level) (0 to 1, touched), clip (what it does now), meshes, error, dispose() }.
+// peck() (now), light(level) (0 to 1, touched), clip (what it does now), meshes, error, dispose() }.
 import { loadModel, loadTexture } from '../core/assets.js';
 
 const FILES = Object.freeze({
@@ -172,6 +172,7 @@ export function dressHen(scene, parent, look, scale) {
       else clips.play(CLIPS[gait]);
       clips.step(dtMs, how === 'stand' ? 1 : Math.max(STEPS.least, Math.min(STEPS.most[gait], speed / own[gait])));
     },
+    peck() { if (clips && clips.now !== CLIPS.peck) { clips.play(CLIPS.stand); clips.play(CLIPS.peck, { loop: false }); } },
     dispose() {
       gone = true;
       made?.holder.dispose();

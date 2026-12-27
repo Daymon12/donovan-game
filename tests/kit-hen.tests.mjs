@@ -49,6 +49,13 @@ const soldier = makeHen(scene, { color: 0, soldier: true, xp: 18 }), growing = {
 const all = [...plain, twin, farmer, soldier, chick], ok = await Promise.all(all.map(hen => hen.ready));
 frames(twin, 5);
 const sizes = { hen: tall(twin), chick: tall(chick) };
+const boss = makeHen(scene, { id: 'a', crew: 'a', color: 1 }), aide = makeHen(scene, { id: 'b', crew: 'a', color: 1 });
+await Promise.all([boss.ready, aide.ready]);
+frames(boss, 5);
+frames(aide, 5);
+const ranks = { boss: tall(boss).hi, aide: tall(aide).hi };
+boss.dispose();
+aide.dispose();
 
 // Up to its hen's day, then a hen.
 growing.age = 0.99;
@@ -75,6 +82,9 @@ short.dispose();
 const late = await short.ready;
 
 run({
+  "a squad's leader is a little bigger than its followers": () => {
+    assert.ok(ranks.boss > ranks.aide * 1.15 && ranks.boss < ranks.aide * 1.3, `${ranks.boss} ${ranks.aide}`);
+  },
   'each chicken has its own model: a chick, a hen, a farmer, a soldier; a farmer first, and a chick has no job yet': () => {
     assert.equal(henLook({ age: 0.4, soldier: true }).model, 'chick');
     assert.equal(henLook({ color: 1 }).model, 'hen');

@@ -299,6 +299,9 @@ Touching a thing makes it glow.
 - Chickens have no jetpacks. The player carries no thing in his hands, ever (only his rifle of light): every thing and every chicken, any rank, is moved only with the Force (a long press or the scanner's lock) and lands where it is let go: in the pen, the ship, a trailer box, a building, or on the floor. A lifted rank-5 leader's flock chases it.
 - A rank-5 chicken leads up to five young hens on foot or behind the UTV, and can take the UTV's wheel.
 - The UTV's own chicken is a military one, so it rides on the gun; when a person takes the gun it moves to the seat beside the wheel. One more chicken can ride in that seat, others in the trailer. It follows you if you walk away and hops back in when you return.
+- **The soldiers' squad:** on the big ship's board a pen with 6 or more grown chickens gives one squad by itself: a leader, a fifth bigger, and three followers, all soldiers. The four keep to their squad in the save. A tap on any of them is a tap on the leader, and the scanner's panel says which it is.
+- The squad patrols the edge of the land that came out of the capsule. No fence sets the way. The leader marches at a steady pace a little inside the edge, round what stands there and round holes in the land, and at each corner it halts and looks out. Where it cannot get on, it turns about.
+- The followers walk in the leader's footsteps. Now and then one of them stays behind to peck, then runs to catch up. When the leader is lifted they wait where they are. On patrol they get neither hungry nor thirsty and lay no eggs.
 
 ## 8. Where the game is going (decided, not built yet)
 
@@ -344,6 +347,7 @@ Touching a thing makes it glow.
 - The right thumbstick brings up a screen's interface. A tap zooms in on it, though it never fills the whole view; moving him leaves it.
 - On the board he builds a place by moving things on with the Force or driving them on. While he builds, everything stands still; pressed play, it comes alive: zombies and chickens move, turrets shoot, chickens harvest.
 - Opened on a planet, a capsule sets everything in it down at once. Opening, it destroys everything wild in its area to make room, down to tan ground: trees, rocks, grass, zombies, boils. What cannot be destroyed, such as the stream, and his own buildings, vehicles, chickens and people show red, and it stays shut.
+- **A capsule sets the area:** the land that comes out of it is what its chickens look after and what the soldiers patrol. Fences do not mark an area. It works the same on the ship's board and on a planet.
 - A capsule is a world in a jar, only as big as the board. It keeps going when it is put away: crops grow and chickens lay. What is in it cannot see him or the ship and cannot leave the board.
 - Slots down the sides of the board, in place of the squares' names there, hold two things. A **favourite** is dim: it can be built again and again, paid with logs and rocks. A **real thing** put away there, such as a fence, is fully lit: it is off the ground and cannot be used, and it costs nothing to put back. A slot can be empty, and a real thing can cover a favourite.
 - A plus and a minus on its front border raise and lower the board.
@@ -365,7 +369,8 @@ Touching a thing makes it glow.
 - It is the only way to go down in person, and it is free: what is loaded goes with him.
 - It carries 6 capsules and one vehicle, and nothing else: whatever goes aboard is in a capsule, except a vehicle that fits. A vehicle is driven in, or goes in a capsule too. Players walk on. Squads ride in a capsule; the sidekick rides in the UTV.
 - On a planet it lands on a **helipad**, and the dock goes. The farm starts with one where the dock is. Anywhere else the helipad is part of a capsule opened there; a capsule without one builds one, or shows red wherever he tries to put it. Flying over a place, he opens the ship's slots and drags a capsule down onto the ground; then he can land on it. There can be several, such as on the summit and in the meadow.
-- It has a holder for one capsule, seen in its hull, that works like the big ship's pod: wherever it lands, that capsule's board forms beside it, and the farthest view (build mode) shows the board and edits it. When he leaves, everything on that board goes back into the capsule and comes with him; anything off the board stays on the planet. So the small ship is his home wherever it is.
+- Every ship has a holder for one capsule, and he can switch which capsule is in it. What is in it goes with the ship.
+- The small ship's holder is seen in its hull and works like the big ship's pod: wherever it lands, that capsule's board forms beside it, and the farthest view (build mode) shows the board and edits it. When he leaves, everything on that board goes back into the capsule and comes with him; anything off the board stays on the planet. So the small ship is his home wherever it is.
 - The board on the big ship is finished before any board opens on a planet. Whether a capsule can also be laid down away from the ship and form its board there is not settled.
 - A landing place is fenced and safe: no enemy gets in. What he wants to leave, he leaves in a capsule.
 - It can be changed and upgraded later; its weapons are the first of that.
@@ -390,6 +395,7 @@ Touching a thing makes it glow.
 - Chickens are his team, and what he protects. The point is that he can leave them at a place, and they survive or not.
 - **Squads:** chickens live in squads of 4: a leader and its 3 followers. A tap on any of the four is a tap on the leader. The leader is a little bigger and stronger than its followers, and the only one whose death matters.
 - **Three jobs,** and a squad all has its leader's: farmers, soldiers and builders (they chop down trees and build; their model is not made yet). The followers are its support.
+- **What each leader is like with its squad:** the soldiers' leader is strict and its followers dawdle and catch up; when zombies come, all of them run to that side and stand in a line, the leader in the middle. The farmers are a parent with ducklings: from chore to chore in a row, and hurried into the pen when there is danger, the leader last. The builders are a boss and a crew: they work on one thing together, nap in a heap when idle, and mend fences behind the soldiers.
 - **The barn** is where he chooses which job a squad has. There is no school.
 - **A pen** holds three squads, one of each job: 12 chickens. More pens give him more squads.
 - **How many (made for a tablet):** at most 3 pens in a place, so 36 chickens and the sidekick. The number is tried on the owner's tablet with zombies about, and goes up or down by that.
