@@ -1,4 +1,4 @@
-// The follow camera (src/kit/camera.js): it starts at the place's distance and stays there while he moves; only a pinch zooms it, in
+// The follow camera (src/kit/camera.js): it starts at the place's distance and stays there while he moves; only the settings zoom it, in
 // or out, never past the closest or the farthest, easing there; flying lets it pull further back (reach). The zoom by itself is gone
 // (owner 2026-12-13).
 import fixture from './helpers/fixture.cjs';
@@ -33,6 +33,15 @@ run({
     w.follow.zoom(0.01);
     w.frames(400);
     assert.ok(Math.abs(w.cam.radius - 1500) < 5, 'no farther than the farthest');
+  },
+  'back shows something farther off for a while, and after a few steps the view is as near as before': () => {
+    const w = world(), near = w.follow.distance;
+    w.follow.back(near + 300);
+    for (let i = 0; i < 600; i++) w.follow.update(16);
+    assert.ok(w.follow.camera.radius > near + 290 && w.follow.distance === near, 'farther, the zoom kept as it was');
+    w.target.position.x += 100;
+    for (let i = 0; i < 600; i++) w.follow.update(16);
+    assert.ok(Math.abs(w.follow.camera.radius - near) < 2, 'and back');
   },
   'reach lets a pinch go farther (flying the ship), and back nearer it eases in': () => {
     const w = world();

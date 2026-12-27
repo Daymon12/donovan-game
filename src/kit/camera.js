@@ -1,20 +1,20 @@
 // The follow camera: one camera every place uses, looking down at an angle and gliding after what it follows (the
 // player), with the distance and angle each place picks from its tuning. update(dtMs) moves it a little each frame.
-// zoom(scale) takes a pinch (S113): fingers apart zooms in and together zooms out, between closest (near enough to see the
-// player's face, S258) and farthest, easing there; the view starts at distance. The same in every place.
+// setZoom(level) sets how near it is, between closest (near enough to see the player's face, S258) and farthest: only the controller
+// settings and a vehicle's zoom button do, never a pinch or the mouse wheel. The view starts at distance. The same in every place.
 import { createGlide } from './camera-glide.js';
 
 export const TUNING = Object.freeze({ distance: 900, closest: 250, farthest: 1500, beta: 0.95, alpha: -Math.PI / 2, follow: 0.006, ease: 0.012 });
 const TILT_MS = 320;
-// height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given. The view
-// moves only when a pinch zooms it (the zoom by itself is gone, owner 2026-12-13).
+// height(): how high to look, for following something up into the air (a ship flying, S176); 0, the floor, unless given. It never
+// zooms by itself, but to keep things in view (frame, back).
 // follows(): how closely it keeps up with him (its share of the way each ms).
 // yaw(): which way it is to turn: an angle, or { alpha, rate, cap, soft (how softly it comes to a speed), left (how far to go, for one way
 // round rather than the shortest) }.
 // other: another view it glides over to and back as one motion (camera-glide.js), or null.
 // frame(): a point to keep in view with him, or null (what the Force holds, S475): zoomed in, the view pulls back far enough to show
 // it, and comes back in when it is gone; the zoom kept is not changed.
-export const FRAME = 2.3;
+export const FRAME = 2.3, STEPS = 60;
 export function makeFollowCamera(scene, target,
   { tuning = TUNING, height = () => 0, tilt = () => tuning.beta, yaw = null, ahead = null, frame = () => null,
     follows = () => tuning.follow, other = null } = {}) {
@@ -27,11 +27,12 @@ export function makeFollowCamera(scene, target,
   let want = tuning.distance;
   let tiltFrom = camera.beta, tiltTo = camera.beta, tiltElapsed = TILT_MS;
   let turning = 0; // (how fast it is turning now, a ms)
+  let wide = null; // (a while farther back: back())
   let kept = null, store = null; // (the zoom kept for each way he goes, S471: which one now, and where they are kept)
   const near = () => tuning.closest ?? tuning.distance, glide = other && createGlide(camera, other);
   return {
     camera,
-    // Fingers apart (scale above 1) zoom in; together, out.
+    // By a share: above 1 nearer, below 1 farther.
     zoom(scale) {
       want = Math.min(farthest, Math.max(near(), want / scale));
       if (kept && store) store[kept] = want;
@@ -50,14 +51,18 @@ export function makeFollowCamera(scene, target,
     use(group, into, start = want) {
       if (group === kept && into === store) return;
       if (kept && store) store[kept] = want;
-      const first = kept === null; // (the first group keeps the view as it is: a pinch before the first frame is not lost)
+      const first = kept === null; // (the first group keeps the view as it is: one set before the first frame is not lost)
       kept = group; store = into;
       want = Math.min(farthest, Math.max(near(), store[group] ?? (first ? want : start)));
     },
     get group() {
       return kept;
     },
-    // How far a pinch may pull back (more while flying a ship, S174); closer than the view is now, it eases in to it.
+    // Goes this far back to show something, until he has gone a few steps; how near it is kept at is not changed.
+    back(far) {
+      wide = { far, x: target.position.x, z: target.position.z };
+    },
+    // How far back it may be (more while flying a ship, S174); closer than the view is now, it eases in to it.
     reach(far) {
       farthest = far;
       want = Math.min(want, farthest);
@@ -73,7 +78,8 @@ export function makeFollowCamera(scene, target,
     update(dtMs) {
       glide?.before();
       const f = frame(), reach = f ? Math.hypot(f.x - target.position.x, f.z - target.position.z) * FRAME : 0;
-      const goal = Math.min(farthest, Math.max(want, reach)); // (zoom extents: him and what he holds, S475)
+      if (wide && Math.hypot(target.position.x - wide.x, target.position.z - wide.z) > STEPS) wide = null;
+      const goal = Math.min(farthest, Math.max(want, reach, wide?.far ?? 0)); // (zoom extents: him and what he holds, S475)
       camera.radius += (goal - camera.radius) * Math.min(1, Math.min(ease, 0.0055) * dtMs);
       const nextTilt = tilt();
       if (nextTilt !== tiltTo) {

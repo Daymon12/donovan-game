@@ -3,8 +3,9 @@
 // his hand: the scanner and the Force (scanner.js), digging or fences (hand-tools.js), or his blaster, which is the jeep's gun (kit/jeep-gun.js)
 // with him as the turret: he turns to aim. A tap on any of the four favourites (two right, two left) puts a tool on the main button, or runs
 // an action (undo, backpack); held, a panel changes the favourite. The right small button is always the jetpack, lit while held, or boosts what
-// he drives; the left small button cycles zoom (and in the ship switches height/zoom). The zoom is kept apart on foot, in a vehicle and in the
-// ship (S471, S472): stripZooms() says which. createHands(scene, s, game, { canvas, ui, follow }) gives { gun, gunStick, jet, zoom, swap(slot),
+// he drives; the left small button takes him up into build mode, and in a vehicle steps through the views. How near the view is, is set in
+// the controller settings only, and kept apart on foot, in a vehicle and in the ship (S471).
+// createHands(scene, s, game, { canvas, ui, follow }) gives { gun, gunStick, jet, zoom, swap(slot),
 // pick(slot, tool), wire(stick, leftStick), update(dtMs), dispose() }.
 import { attachMainButton, attachLeftWheel } from '../controls/main-button.js';
 import { areaOf, opacityOf, toolOf, equip, equippedOf, zoomStopsOf, flyHighOf } from '../controls/areas.js';
@@ -228,7 +229,7 @@ const aimScreen = (scene, player, canvas, off = { r: -11, f: 16, y: AIM_Y }) => 
 const nearestStop = (v, stops) => stops.reduce((best, s, i) => (Math.abs(s - v) < Math.abs(stops[best] - v) ? i : best), 0);
 
 const ZOOM_FACES = Object.freeze(['hammer', 'binoculars', 'focus']); // (what each step is for, on foot)
-const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
+const makeZoom = (follow, save, s, { game, onFoot, group }) => {
   const stops = () => zoomStopsOf(save);
   const stopIdx = () => s.zoomMode ?? nearestStop(follow?.inness ?? 0.5, stops());
   const apply = i => {
@@ -236,8 +237,18 @@ const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
     if (i === 0 && s.zoomMode !== 0) s.zoomBefore = s.zoomMode; // (how he was seen before he went up)
     s.zoomMode = i;
     const target = stops()[i];
-    if (!follow || (isShip() && !zoomsInShip())) return;
-    if (i || !onFoot()) follow.setZoom?.(target, { ease: true });
+    if (i && group() === 'foot') save.controls = { ...save.controls, viewStop: i };
+    if (i || !onFoot()) follow?.setZoom?.(target, { ease: true });
+  };
+  // On foot the view is always one of the settings' two (mid, close): the one he chose, or in a save from when a pinch zoomed, the nearest.
+  const settle = first => {
+    const chosen = save.controls?.viewStop ?? null, old = first && save.controls?.zooms?.foot != null;
+    if (first && s.zoomMode != null) return;
+    s.zoomMode = chosen;
+    if (chosen === null && !old) return;
+    const [, mid, close] = stops(), { closest, farthest } = s.camera, near = (farthest - follow.distance) / (farthest - closest);
+    s.zoomMode ??= Math.abs(near - close) < Math.abs(near - mid) ? 2 : 1;
+    follow.setZoom?.(stops()[s.zoomMode], { ease: !first });
   };
   // Brought down he is seen as he was before he went up.
   const down = () => {
@@ -246,17 +257,16 @@ const makeZoom = (follow, save, s, { game, onFoot, isShip, zoomsInShip }) => {
     s.zoomMode = s.zoomBefore ?? null;
   };
   return {
-    shown: () => !!follow,
-    down,
+    shown: () => !!follow && !s.aboard && !s.seated,
+    down, settle,
     select: apply,
     face: () => (!onFoot() ? 'zoom' : ZOOM_FACES[s.zoomMode === 0 ? 0 : Math.max(1, stopIdx())]), // (the hammer: he is up in the air)
-    lit: () => isShip() && zoomsInShip(),
+    lit: () => false,
     update() {},
     tap() {
-      if (isShip()) return true;
       if (onFoot() && s.zoomMode === 0) down();
-      else apply(onFoot() ? 0 : (stopIdx() + 1) % 3); // (on foot: up on his jetpack, or down again)
-      return false;
+      else if (onFoot()) apply(0); // (on foot: up on his jetpack, or down again)
+      else if (group() === 'vehicle') apply((stopIdx() + 1) % 3);
     },
   };
 };
@@ -399,7 +409,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const onFoot = () => !s.aboard && !s.seated && s.player.isEnabled?.() !== false && !s.jeepKit?.driving && !ridden(s) && !s.walker.climbing;
   const crosshair = ui ? createCrosshair(ui) : null;
   const { gun, capGun, tools } = makeGunPair(scene, s, game, player, crosshair);
-  let packFromTool = false, capAimMs = 0, zoomInShip = false, strafeMode = false, strafeHeld = false, lastXhairShow = false;
+  let packFromTool = false, capAimMs = 0, strafeMode = false, strafeHeld = false, lastXhairShow = false;
   const muzzleOff = { r: -11, f: 16, y: AIM_Y };
   const trackMuzzle = () => {
     const m = player.explorer?.muzzle?.();
@@ -421,23 +431,26 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     update: dtMs => jetHeld(s, jet.held, onFoot(), dtMs) };
   const { building, buildMode, build } = makeBuildMode(s, save, { pick, onFoot, zoomOut: () => z.select(0) });
   const group = () => (s.aboard ? 'ship' : s.jeepKit?.driving || ridden(s) ? 'vehicle' : 'foot');
-  const stripZooms = () => group() !== 'ship' || zoomInShip;
   const zooms = () => ((save.controls ??= {}).zooms ??= {});
   let was = null;
   const keepZoom = () => {
     if (!follow?.use) return;
     follow.reach(s.aboard ? s.camera.flying : s.camera.farthest); // (the site's own distances: the big ship's, S592)
     const g = group();
-    if (g === 'foot' && was !== g && s.zoomMode === 0 && was) s.zoomMode = 1; // (out of a vehicle he stays on the ground)
+    const from = was;
     was = g;
+    if (g === 'ship' && from !== g) delete zooms().ship; // (always from its own distance: nothing there changes it)
     follow.use(g, zooms(), s.camera.distance * (START[g] ?? 1));
+    if (g === 'foot' && from !== g) z.settle(from === null); // (out of a vehicle he stays on the ground, seen as he was)
   };
   if (follow) {
-    game.previewZoom = (v, mode) => { if (mode != null) s.zoomMode = mode; follow.setZoom?.(v); };
+    game.previewZoom = (v, mode) => { // (from the settings; flying, only how high he is changes)
+      z.select(mode ?? 1);
+      if (mode || !onFoot()) follow.setZoom?.(v);
+    };
     game.zoomStop = () => s.zoomMode ?? nearestStop(follow.inness ?? 0.5, zoomStopsOf(save));
   }
-  const z = makeZoom(follow, save, s, { game, onFoot, isShip: () => group() === 'ship', zoomsInShip: () => zoomInShip });
-  const zoom = { ...z, tap() { if (z.tap()) zoomInShip = !zoomInShip; } };
+  const z = makeZoom(follow, save, s, { game, onFoot, group }), zoom = z;
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) parts.push({ dispose: attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null }) });
   const { capSelection, scanHud, tryCapsulize } = makeCapState(scene, s, game, save, ui);
@@ -485,8 +498,6 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     get strafeMode() { return strafeMode; },
     toggleStrafe,
     wire,
-    stripZooms,
-    flipShipStrip: () => { if (group() === 'ship') zoomInShip = !zoomInShip; },
     update(dtMs) {
       keepZoom();
       jet.update(dtMs);

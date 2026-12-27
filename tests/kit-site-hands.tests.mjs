@@ -4,7 +4,7 @@
 // the scanner, or his blaster, which hits an enemy (there are no practice targets, S601), a shot for a tap and more while held.
 // The zoom is kept apart on foot, in a vehicle and in the ship, and in the ship the zoom strip sets its height (S471, S472).
 // The Force's rules are wrapped for undo (src/kit/site/move-undo.js): what he moves while building can be set back.
-import { run, assert, enter } from './helpers/site-world.mjs';
+import { run, assert, enter, newSave } from './helpers/site-world.mjs';
 import { BLASTER, createHands } from '../src/kit/site/hands.js';
 import { GUN } from '../src/kit/jeep-gun.js';
 import { stepOpacity, toolOf, setFlyHigh } from '../src/kit/controls/areas.js';
@@ -243,36 +243,55 @@ run({
     steps(place, 2);
     assert.equal(s.player.gunMode, false);
   },
-  'the zoom is kept apart on foot, in a vehicle and in the ship; in the ship the zoom strip sets its height until the emblem is tapped (S471, S472)': () => {
-    const { s, save, place } = enter();
+  'only the controller settings zoom: a pinch, the wheel and the strip never do; each way he goes keeps its own (owner 2026-12-26)': () => {
+    const { s, save, place, game, follow } = enter(), cam = follow ?? place.camera, L = TUNING.camera;
+    const pinches = () => { for (const strip of [false, true]) for (const scale of [0.3, 3]) s.actions.handle({ type: 'pinch', scale, strip }); };
     steps(place, 2);
-    s.actions.handle({ type: 'pinch', scale: 2 });
+    const start = cam.distance;
+    pinches();
+    steps(place, 200);
+    assert.equal(cam.distance, start, 'on foot nothing');
+    game.previewZoom(1, 2);
     steps(place, 2);
-    const foot = save.controls.zooms.foot;
-    assert.ok(foot > 0, 'on foot kept');
+    const foot = cam.distance;
+    assert.equal(foot, L.closest, 'the settings bring it close');
     s.jeepKit.board();
     steps(place, 5);
-    s.actions.handle({ type: 'pinch', scale: 0.5 });
-    steps(place, 2);
-    assert.ok(save.controls.zooms.vehicle > foot, 'the vehicle’s own');
+    const vehicle = cam.distance;
+    pinches();
+    assert.ok(vehicle > foot && cam.distance === vehicle, 'nor in a vehicle, seen from its own distance');
+    s.hands.zoom.tap();
+    assert.notEqual(cam.distance, vehicle, 'there the button steps through the views');
     s.jeepKit.leave();
     steps(place, 5);
-    assert.equal(save.controls.zooms.foot, foot, 'on foot again: its own back');
+    assert.ok(cam.distance === foot && s.zoomMode === 2, 'on foot again, as it was');
+    game.previewZoom(0, 0);
+    steps(place, 200);
+    assert.ok(s.building() && cam.distance === foot, 'the flying height does not move the view on foot');
+    s.hands.zoom.tap();
+    steps(place, 200);
+    assert.ok(!s.building() && s.zoomMode === 2 && cam.distance === foot);
     s.climbInto(true);
     steps(place, 2);
-    assert.ok(s.flight.height < 0.02, 'parked: the bar is at the bottom (S472)');
+    assert.ok(!s.hands.zoom.shown(), 'no zoom button in the ship');
     s.flight.takeOff?.();
     s.flight.goTo({ x: 0, z: -300 });
     steps(place, 400);
-    const low = s.flight.height;
+    const low = s.flight.height, ship = cam.distance;
     assert.ok(low > 0, 'flying: up it goes');
     s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
     steps(place, 400);
     assert.ok(s.flight.height > low, 'the strip raises the ship');
-    assert.equal(save.controls.zooms.ship, undefined, 'and does not zoom');
-    s.hands.flipShipStrip();
-    s.actions.handle({ type: 'pinch', scale: 1.5, strip: true });
-    assert.ok(save.controls.zooms.ship > 0, 'after the emblem, the strip zooms');
+    pinches();
+    assert.equal(cam.distance, ship, 'and does not zoom');
+    assert.equal(save.controls.viewStop, 2, 'kept for the next time');
+  },
+  'a save from when a pinch zoomed comes back to the nearest of the settings’ views': () => {
+    for (const [foot, mode] of [[TUNING.camera.closest + 40, 2], [TUNING.camera.farthest, 1]]) {
+      const { s, place } = enter({ ...newSave(), controls: { zooms: { foot, ship: 400 } } });
+      steps(place, 2);
+      assert.equal(s.zoomMode, mode, `${foot}`);
+    }
   },
   'on foot the zoom button wears its step’s emblem (hammer, binoculars, focus ring) and clicks on a change; a magnifier elsewhere': () => {
     const { s, place, game } = enter();

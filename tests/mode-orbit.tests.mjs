@@ -224,7 +224,7 @@ const cases = {
     assert.ok(Math.max(...seen) - Math.min(...seen) > 0.1, 'it breathes');
     scene.dispose();
   },
-  async 'a drag never turns the view, as in the station; a pinch moves it, never past where the planet is'() {
+  async 'a drag never turns the view, as in the station; nor does a pinch; set far off, it is never past where the planet is'() {
     const { s, frames, scene } = await ready(), { camera } = s.follow, V = TUNING.view;
     frames(50);
     const alpha = camera.alpha, beta = camera.beta;
@@ -233,7 +233,11 @@ const cases = {
     s.gesture({ type: 'dragEnd', x: 200, y: 300 });
     frames(200);
     assert.ok(Math.abs(camera.alpha - alpha) < 1e-6 && Math.abs(camera.beta - beta) < 1e-6);
+    const near = camera.radius;
     s.gesture({ type: 'pinch', scale: 0.01 });
+    frames(300);
+    assert.ok(Math.abs(camera.radius - near) < 1, 'a pinch does nothing');
+    s.follow.setZoom(0);
     frames(300);
     assert.ok(camera.radius <= V.far / K + 1e-6 && camera.radius > V.far / K - 1, 'the site\'s camera, as far as it goes');
     assert.equal(scene.activeCamera, camera);
@@ -256,12 +260,12 @@ const cases = {
     frames(600);
     assert.ok(Math.hypot(camera.target.x - p.x, camera.target.z - p.z) < 1, 'on him');
     assert.ok(Math.abs(camera.alpha - V.alpha) < 1e-6 && Math.abs(camera.radius - V.distance / K) < 1, 'from where it always looked');
-    s.gesture({ type: 'pinch', scale: 0.01 });
+    s.follow.setZoom(0);
     frames(600);
     assert.ok(camera.radius * K >= V.far - 1, 'all the way out to max build view');
     scene.dispose();
   },
-  async 'the land is always one to one with him: a pinch on it moves the view instead, and a drag slides it, never past its own edges (S590)'() {
+  async 'the land is always one to one with him: a pinch on it does nothing, and a drag slides it, never past its own edges (S590)'() {
     const { s, frames, scene } = await ready(), { land } = s, view = s.follow, P = TUNING.projector;
     s.showLand(true);
     frames(Math.ceil((P.first + P.ms + P.rise) / 16) + 2);
@@ -274,7 +278,7 @@ const cases = {
     s.gesture({ type: 'pinch', scale: 0.5, x: 5, y: 5 });
     frames(200);
     assert.ok(Math.abs(land.node.scaling.x - land.life) < 1e-6, 'a pinch does not scale it');
-    assert.ok(view.camera.radius > far + 1, 'the view goes farther instead');
+    assert.ok(Math.abs(view.camera.radius - far) < 1, 'nor does the view move');
     at(0, -4);
     s.gesture({ type: 'dragStart', x: 0, y: 0 });
     at(500, -500);

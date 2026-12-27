@@ -147,7 +147,7 @@ function makeSiteCamera(scene, s, options) {
   const tuning = s.camera = { ...CAMERA, ...TUNING.camera, ...options.camera };
   const top = () => {
     if (!follow || s.aboard) return 0;
-    return s.zoomMode === 0 ? 1 : 0; // (only the zoom button takes him up, never a pinch)
+    return s.zoomMode === 0 ? 1 : 0; // (only the zoom button takes him up)
   };
   // Where the middle of the view meets ground this high: { x, z }.
   s.viewSpot = ground => {
@@ -213,11 +213,12 @@ function makeSiteCamera(scene, s, options) {
     other: { on: () => (up() ? 1 : s.jetting ? LOFT.tilt : 0), goal: fromAbove, rate: LOFT.glide, follow: LOFT.follow } }));
 }
 
-function pinched(s, follow, { strip, scale, dx = 0 }) {
-  if (strip && s.hands && !s.hands.stripZooms()) return void s.flight.raise(scale);
-  if (s.walker.lofty) return void s.loftWay.turn(dx); // (up on his jetpack two fingers turn him, and do not zoom)
-  s.zoomMode = null;
-  follow.zoom(scale);
+// Two fingers, the mouse wheel and the strip at the left edge never zoom: how near the view is, is the player's in the controller settings
+// (owner 2026-12-26). In the small ship the strip raises and lowers it (S472); up on his jetpack two fingers turn him.
+const NOWHERE = Object.freeze({ l: -1, t: -1, r: -1, b: -1 }); // (no strip but in the ship: there a drag is a drag)
+function pinched(s, { strip, scale, dx = 0 }) {
+  if (strip && s.aboard) s.flight.raise(scale);
+  else if (s.walker.lofty) s.loftWay.turn(dx);
 }
 
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
@@ -279,10 +280,9 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (canvas?.getBoundingClientRect && ui) attachSticks(canvas, ui, s, game, cleanup);
   const first = options.firstGesture ?? (() => false), held = g => s.walker.lofty && s.aim.tap(g, actions.find(g));
   const touched = g => first(g) || s.loftWay.gesture(g) || s.aim.finger(g, () => actions.find(g)) || held(g) || actions.handle(g);
-  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => areaOf(game.save, 'zoom') }));
+  if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => (s.aboard ? areaOf(game.save, 'zoom') : NOWHERE) }));
   s.actions = actions;
-  // (pinch or wheel zooms the view, S113; in the ship the zoom strip raises and lowers it instead, until its emblem is tapped, S472)
-  actions.pinch(g => pinched(s, follow, g));
+  actions.pinch(g => pinched(s, g));
   s.sound = game.sound;
   return { s, follow };
 }

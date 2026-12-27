@@ -47,7 +47,7 @@ run({
   },
   'zoomed in, the view pulls back to show what the Force holds far off, and comes back in when it is set down (S475)': () => {
     const { s, ui, moveTo, byKind, place } = lifted();
-    s.actions.handle({ type: 'pinch', scale: 3 });
+    s.hands.zoom.select(2);
     steps(place, 200);
     const want = place.camera.distance, cam = () => place.camera.camera.radius;
     place.camera.camera.alpha = -0.4;

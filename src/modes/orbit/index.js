@@ -2,7 +2,7 @@
 // station and the farm (kit/site/site.js, S592): the site is in the kit's units, and all in metres hangs from s.metres, which makes it
 // big. The ship stays still and the planet turns under it, its clouds a little faster, so it flies round; adrift, only just to be
 // seen. Sat in the captain's chair, the thumbstick flies it (S535, flight.js). Soft white beams stand where you can go (S499). The
-// engines glow (S520). He walks with the site's thumbstick, a tap or a drag, and jets with its pad; a pinch comes nearer. A capsule
+// engines glow (S520). He walks with the site's thumbstick, a tap or a drag, and jets with its pad. A capsule
 // on the pod in the left room opens the projector's board with what it holds (S705, pod.js, garage.js); the farm yard, cut out of chicken
 // planet by tools/blender/cut-farm.py (S523), always at life size (S590, land.js), shows on it only when asked (showLand: its orb will,
 // later), and the hand on the grid's corner resizes that square (S528,
@@ -273,17 +273,17 @@ function play(world, load) {
   }).catch(error => { s.error = String(error.message ?? error); return false; });
 
   s.tapAt = point => tapAboard(s, point);
-  // The ship's own gestures come before the site's: the grid's hand, the land on the board, and a pinch while it flies.
+  // The ship's own gestures come before the site's: the grid's hand, and the land on the board.
   const sizing = gesture => {
     if (!s.grid?.handle(gesture)) return false;
     if (gesture.type === 'dragEnd') { // (far enough back to keep the hand in sight)
       s.pod.sized();
       const goal = s.view.fit(s.grid.size) / K;
-      if (goal > s.follow.distance) s.follow.zoom(s.follow.distance / goal);
+      if (goal > s.follow.distance) s.follow.back(goal);
     }
     return true;
   };
-  s.first = gesture => s.ready && (sizing(gesture) || (s.landShown && s.land.handle(gesture)) || (flies(s) && s.view.handle(gesture)));
+  s.first = gesture => s.ready && (sizing(gesture) || (s.landShown && s.land.handle(gesture)));
   s.gesture = gesture => s.first(gesture) || (s.ready && s.site.actions.handle(gesture));
 
   s.update = dtMs => {

@@ -16,7 +16,13 @@ const OUT = Math.ceil((TUNING.projector.first + TUNING.projector.ms + TUNING.gar
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
 // The farm's board open, he up in the air over it: its hay squares set to these (steps right and toward the back from one in the clear).
+// (the chickens walk about by chance, now and then to where nothing can be set down: here it is the same chance every time)
+const chance = seed => () => {
+  seed = (seed * 16807) % 2147483647;
+  return seed / 2147483647;
+};
 async function board(squares, logs = []) {
+  Math.random = chance(7);
   const save = upgrade(brandNewSave()), [station] = save.stations;
   delete station.pod;
   station.floor.loose = [];

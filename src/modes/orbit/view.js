@@ -1,8 +1,8 @@
 // The view while the ship flies (on foot the site's own camera follows him, S592): sat in the captain's chair it swings round behind the
 // big ship and looks at all of it, as on the bike and in the jeep (S543); while the small ship flies it keeps that one in the middle from
-// behind (S580). A pinch brings it nearer or farther, easing there. It thinks in metres; its camera is in the site's units (toWorld).
-// createView(scene, toWorld, k) gives { camera, look (alpha, beta, radius in metres), handle(gesture) (true when it was the view's),
-// fit(size) (how far back to see a grid of that size whole, in metres), flying(on), follow(what), axes(), update(dtMs) };
+// behind (S580). It thinks in metres; its camera is in the site's units (toWorld).
+// createView(scene, toWorld, k) gives { camera, look (alpha, beta, radius in metres), fit(size) (how far back to see a grid of that size
+// whole, in metres), flying(on), follow(what), axes(), update(dtMs) };
 // follow(() => place) keeps the small ship in the middle, follow(null) stops.
 import { TUNING } from './tuning.js';
 
@@ -22,11 +22,6 @@ export function createView(scene, toWorld = p => p, k = 1) {
   show();
   return {
     camera, look,
-    handle(gesture) {
-      if (gesture.type !== 'pinch') return false;
-      want.radius = within(want.radius / gesture.scale, V.near, V.far);
-      return true;
-    },
     // Far enough back to see a grid of this many squares, with the hand on its corner.
     fit({ across, deep }) {
       const more = Math.max(0, across - V.fits.across) * V.fits.wide + Math.max(0, deep - V.fits.deep) * V.fits.long;
