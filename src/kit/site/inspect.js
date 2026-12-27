@@ -14,6 +14,7 @@ const words = kind => String(kind).replace(/-/g, ' ').toUpperCase();
 const ZOMBIES = Object.freeze({
   'zombie-normal': { title: 'ZOMBIE', danger: 'LOW' },
   'zombie-fast': { title: 'FAST ZOMBIE', danger: 'MEDIUM' },
+  'zombie-farmer': { title: 'FARMER ZOMBIE', danger: 'LOW' },
   'zombie-medium': { title: 'BIG ZOMBIE', danger: 'HIGH' },
   'zombie-boss': { title: 'ZOMBIE BOSS', danger: 'EXTREME' },
 });

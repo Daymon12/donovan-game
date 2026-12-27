@@ -27,10 +27,10 @@ run({
       assert.ok(can(kind, 'lift') && can(kind, 'rotate') && can(kind, 'dirt'), `${kind}: lifted, turned, only on dirt (S298)`);
     }
   },
-  'enemies hold the zombies, whose four types are the normal, the fast, the medium boss and the big boss (S272, S273, S285)': () => {
+  'enemies hold the zombies, whose five types are the normal, the fast, the farmer, the medium boss and the big boss (S272, S273, S285)': () => {
     assert.equal(GROUPS.enemy.parent, null);
     assert.equal(GROUPS.zombie.parent, 'enemy');
-    assert.deepEqual(membersOf('enemy').sort(), ['zombie-boss', 'zombie-fast', 'zombie-medium', 'zombie-normal']);
+    assert.deepEqual(membersOf('enemy').sort(), ['zombie-boss', 'zombie-farmer', 'zombie-fast', 'zombie-medium', 'zombie-normal']);
     for (const kind of membersOf('zombie')) {
       assert.deepEqual(standardsOf(kind).sort(), ['burst', 'chase', 'emerge', 'flash', 'hp', 'keep', 'weapons'], kind);
       assert.ok(!can(kind, 'lift') && !can(kind, 'store'), `${kind}: not a building or an item`);

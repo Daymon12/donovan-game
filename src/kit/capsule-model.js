@@ -1,6 +1,6 @@
 // The capsule and its pod as drawn (S705): made in Blender (tools/blender/build-capsule.py), packed by export-capsule.py. There is one kind
 // of capsule: a faceted dark blue and teal pill with glowing seams, always upright, floating a little and bobbing, and on its front an
-// emblem that says what is in it ('wheel' or 'globe'). capsuleInto(scene, node, emblem) draws one into node, its foot over the node's own
+// emblem that says what is in it ('wheel', 'globe', 'chicken' or 'zombie'). capsuleInto(scene, node, emblem) draws one into node, its foot over the node's own
 // spot, and gives it node.light(k), how bright its seams are (1: switched on). podInto(scene, node) draws the pod with the same light(k).
 // The file is fetched once; a model asked for before it is in fills when it comes, and a fetch that failed is tried again by the next one.
 import { loadBytes } from '../core/assets.js';
@@ -74,9 +74,31 @@ function addChickenEmblem(scene, body) {
   return root;
 }
 
+// The same for a zombie: a green head with red eyes and a dark mouth with a tooth.
+function addZombieEmblem(scene, body) {
+  const M = BABYLON.MeshBuilder, root = new BABYLON.TransformNode('zombie-emblem', scene);
+  root.parent = body;
+  root.position.set(0, 0.3725, -0.206);
+  const part = (mesh, hex, [x, y, z], [sx, sy, sz] = [1, 1, 1]) => {
+    const mat = new BABYLON.StandardMaterial(`emblem-${mesh.name}`, scene);
+    mat.diffuseColor = BABYLON.Color3.FromHexString(hex);
+    mat.specularColor = new BABYLON.Color3(0.05, 0.05, 0.05);
+    Object.assign(mesh, { material: mat, parent: root, isPickable: false });
+    mesh.position.set(x, y, z);
+    mesh.scaling.set(sx, sy, sz);
+  };
+  part(M.CreateSphere('zombie-head', { diameter: 0.19, segments: 10 }, scene), '#8fd06a', [0, 0, 0], [0.85, 1, 0.22]);
+  for (const x of [-0.035, 0.035]) part(M.CreateSphere('zombie-eye', { diameter: 0.036, segments: 8 }, scene), '#ff4b4b', [x, 0.02, -0.02], [1, 1, 0.5]);
+  part(M.CreateBox('zombie-mouth', { width: 0.08, height: 0.026, depth: 0.012 }, scene), '#12343f', [0, -0.042, -0.018]);
+  part(M.CreateBox('zombie-tooth', { width: 0.016, height: 0.014, depth: 0.014 }, scene), '#ffffff', [-0.018, -0.036, -0.02]);
+}
+
+// The emblems drawn here; the others are in the capsule's own file.
+const DRAWN = Object.freeze({ chicken: addChickenEmblem, zombie: addZombieEmblem });
+
 export function capsuleInto(scene, node, emblem = 'globe') {
-  const C = CAPSULE, body = draw(scene, node, emblem === 'chicken' ? ['shell', 'seams'] : ['shell', 'seams', emblem], C.idle);
-  if (emblem === 'chicken') addChickenEmblem(scene, body);
+  const C = CAPSULE, body = draw(scene, node, DRAWN[emblem] ? ['shell', 'seams'] : ['shell', 'seams', emblem], C.idle);
+  DRAWN[emblem]?.(scene, body);
   const h = C.tall * METRE;
   touchBox(scene, node, { w: C.wide * METRE * 1.5, h, y: C.foot + h / 2 });
   let t = Math.random() * 6;

@@ -87,7 +87,7 @@ run({
     s.ground.brush(grass);
     assert.ok(Math.abs(h(grass) - (was - (L.green - L.tan))) < 0.5, 'and again to the tan');
   },
-  'the jeep, the tractor, chickens and zombies stand on the ground, not in it (src/kit/site/stand.js, S373)': () => {
+  'the jeep, the tractor and chickens stand on the ground, not in it (src/kit/site/stand.js, S373)': () => {
     const world = visit(), { s, place } = world, kit = s.jeepKit, on = p => s.ground.heightAt(p.x, p.z);
     const [[i, j]] = grassRun(s, 1), grass = middle(s, i, j), yard = { x: 0, z: 0 };
     kit.board();
@@ -101,8 +101,6 @@ run({
     s.tractor.node.position.z = grass.z;
     steps(place, 3);
     assert.ok(Math.abs(s.tractor.node.position.y - on(grass)) < 0.5, 'the tractor too');
-    const zombie = s.zombies.view.models.values().next().value;
-    if (zombie) assert.equal(zombie.position.y - s.ground.heightAt(zombie.position.x, zombie.position.z) >= -0.01, true, 'a zombie stands on it');
   },
   'it never paints under a standing tree (S243)': () => {
     const world = visit(), { s } = world;

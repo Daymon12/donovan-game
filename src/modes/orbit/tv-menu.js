@@ -1,16 +1,35 @@
 // The 3D TV screen in front of the pod: draws a 3x2 capsule picker directly over the ship's cyan TV (replacing the old barn/house/fence/
-// tree/square/T icons). Each tile shows the capsule's emblem (including chicken, wheel, globe, capsule); tapping a tile swaps it onto the pod.
+// tree/square/T icons). Each tile shows the capsule's emblem (chicken, zombie, wheel, globe, capsule); tapping a tile swaps it onto the pod.
 import { podOf } from '../../core/board.js';
 import { backpackOf } from '../../core/backpack.js';
 import { looseOf } from '../../core/home.js';
 import { isCapsule } from '../../core/capsule.js';
 
 export const emblemKeyOf = cap => {
+  if (cap?.emblem === 'zombie' || cap?.holds?.zombies?.length) return 'zombie';
   if (cap?.emblem === 'chicken' || cap?.holds?.kind === 'chicken' || cap?.holds?.hens?.length) return 'chicken';
   if (cap?.emblem === 'wheel' || Object.keys(cap?.holds?.vehicles ?? {}).length) return 'wheel';
   if (cap?.emblem === 'globe' || cap?.holds?.land) return 'globe';
   return 'capsule';
 };
+
+// A green head with red eyes and a gap-toothed mouth.
+function drawZombie(ctx, s) {
+  ctx.fillStyle = '#8fd06a';
+  ctx.beginPath();
+  ctx.ellipse(0, 0, s * 0.36, s * 0.44, 0, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#ff4b4b';
+  for (const x of [-0.15, 0.15]) {
+    ctx.beginPath();
+    ctx.arc(s * x, -s * 0.08, s * 0.08, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.fillStyle = '#12343f';
+  ctx.fillRect(-s * 0.18, s * 0.14, s * 0.36, s * 0.13);
+  ctx.fillStyle = '#ffffff';
+  for (const x of [-0.12, 0.05]) ctx.fillRect(s * x, s * 0.14, s * 0.07, s * 0.06);
+}
 
 function drawEmblem(ctx, key, cx, cy, s) {
   ctx.save();
@@ -38,6 +57,8 @@ function drawEmblem(ctx, key, cx, cy, s) {
     ctx.lineTo(s * 0.44, -s * 0.05);
     ctx.closePath();
     ctx.fill();
+  } else if (key === 'zombie') {
+    drawZombie(ctx, s);
   } else if (key === 'wheel') {
     ctx.beginPath();
     ctx.arc(0, 0, s * 0.42, 0, Math.PI * 2);

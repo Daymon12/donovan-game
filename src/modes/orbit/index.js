@@ -13,6 +13,7 @@ import { loadBytes } from '../../core/assets.js';
 import { createPainter, readPack } from '../../kit/packed.js';
 import { createPlaceCard } from '../../kit/controls/place-card.js';
 import { createSite, updateSite } from '../../kit/site/site.js';
+import { createZombies } from '../../kit/site/zombies.js';
 import { createFarmyard } from '../../kit/site/farmyard.js';
 import { createTurf } from '../../kit/site/turf.js';
 import { changeLook } from '../../kit/site/taps.js';
@@ -172,6 +173,8 @@ function capsulePod(world, s, { pod, edge }) {
   site.dropAt = s.pod.dropAt;
   s.farmyard = site.farmyard = createFarmyard(world.scene, site, world.game);
   site.addOns.push(s.farmyard);
+  s.zombies = site.zombies = createZombies(world.scene, site);
+  site.addOns.push(s.zombies);
   site.standing.sources.push(() => site.placed.nodes(), () => site.storages.nodes(), () => s.farmyard.fields.nodes());
   const out = ({ x, z }) => s.floors.outside(x, z);
   site.keepOnBoard = s.floors.keep;

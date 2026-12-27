@@ -1,6 +1,5 @@
-// Tests the zombies' rules as plain data (kit/horde.js, S272-S292, guardrail G30), how they are drawn (kit/horde-view.js: a model
-// only in the open, holes, bursts) and their models and weapons (kit/zombie.js), on a made-up land: a home clearing and a second
-// open area across the trees, with chicken planet's zombie numbers (src/modes/farm/tuning.js).
+// Tests the zombies' rules as plain data (kit/horde.js, guardrail G30) and how they are drawn (kit/horde-view.js, kit/zombie.js) on a made-up
+// land, with the board's numbers (src/kit/site/tuning.js): wandering and standing, seeing him only when the place shows him, holes and bursts.
 import fixture from './helpers/fixture.cjs';
 import { install as installBabylon } from './helpers/fake-babylon.mjs';
 
@@ -9,176 +8,108 @@ const live = installBabylon();
 const { createHorde } = await import('../src/kit/horde.js');
 const { createHordeView } = await import('../src/kit/horde-view.js');
 const { makeZombie, makeHole, makeBurst, reaches, ARMED, LOOKS } = await import('../src/kit/zombie.js');
-const { TUNING } = await import('../src/modes/farm/tuning.js');
+const { TUNING } = await import('../src/kit/site/tuning.js');
 const { membersOf } = await import('../src/core/groups.js');
+const { ZOMBIES } = await import('../src/core/board.js');
 
-const Z = TUNING.zombies;
-const home = { left: 0, right: 1020, front: 0, back: 900, draw: 1 };
-const next = { left: 3000, right: 4020, front: 0, back: 900, draw: 0 };
-const bounds = { minX: -2000, maxX: 6000, minZ: -2000, maxZ: 3000 };
-const inside = (a, z) => z.x > a.left && z.x < a.right && z.z > a.front && z.z < a.back;
-const horde = (over = {}) => createHorde({ tuning: Z, areas: [home, next], bounds, ...over });
-const run$ = (h, ms, opts) => { for (let t = 0; t < ms; t += 50) h.update(50, typeof opts === 'function' ? opts() : opts); };
-const total = Object.values(Z.types).reduce((n, t) => n + t.count, 0);
+const Z = TUNING.zombies, area = { left: -600, right: 600, front: -700, back: 0 };
+const horde = (over = {}) => createHorde({ tuning: Z, area, counts: ZOMBIES, ...over });
+const run$ = (h, ms, opts, each = () => {}) => { for (let t = 0; t < ms; t += 50) { h.update(50, opts); each(t); } };
+const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+const on = z => z.x >= area.left && z.x <= area.right && z.z >= area.front && z.z <= area.back;
 
 run({
-  'the four zombie types live on the land from the start, about 12 of them in the zombie area (S273, S283)': () => {
-    const h = horde();
-    assert.equal(h.zombies.length, total);
+  'they wander over all of the land and stand a while between, never leave it, and the same ones are there ten minutes on (G30)': () => {
+    const h = horde(), ids = h.zombies.map(z => z.id).join(), was = h.zombies.map(z => ({ x: z.x, z: z.z })), most = h.zombies.map(() => 0);
+    let stood = 0, walked = 0;
     assert.deepEqual([...new Set(h.zombies.map(z => z.kind))].sort(), membersOf('zombie').sort());
-    run$(h, 20000);
-    const open = h.zombies.filter(z => z.state === 'walking' && inside(home, z)).length;
-    assert.ok(open >= 8 && open <= 15, `${open} in the open`);
-    const boss = h.zombies.find(z => z.kind === 'zombie-boss');
-    assert.ok(!inside(home, boss), 'the big boss rests in the trees');
-  },
-  'they are never made at random: with nothing knocked out, the same zombies are there ten minutes on (G30)': () => {
-    const h = horde(), ids = h.zombies.map(z => z.id).join();
-    run$(h, 600000);
+    run$(h, 600000, {}, () => h.zombies.forEach((z, i) => {
+      assert.ok(on(z) && !z.chasing);
+      most[i] = Math.max(most[i], far(z, was[i]));
+      if (z.pace > 0.005) walked++; else stood++;
+    }));
     assert.equal(h.zombies.map(z => z.id).join(), ids);
+    assert.ok(most.every(d => d > 250), `each gets about: ${most.map(Math.round)}`);
+    assert.ok(stood > walked * 0.1 && walked > stood * 0.5, `stood ${stood}, walked ${walked}`);
   },
-  'the same zombie that leaves one open area walks through the trees and comes out in the next (S292, G30)': () => {
-    const h = horde({ areas: [{ ...home, draw: 1 }, { ...next, draw: 1 }] }), seen = new Map();
-    for (let t = 0; t < 1200000; t += 50) {
-      h.update(50);
-      for (const z of h.zombies) {
-        const where = inside(home, z) ? 'home' : inside(next, z) ? 'next' : 'trees';
-        const trail = seen.get(z.id) ?? [];
-        if (trail.at(-1) !== where) trail.push(where);
-        seen.set(z.id, trail);
-        if (where === 'trees') assert.ok(!h.shown(z) || z.state === 'digging', 'in the trees it is not drawn');
-      }
-    }
-    const crossed = [...seen.values()].some(trail => trail.join().includes('home,trees,next'));
-    assert.ok(crossed, 'one walked from the zombie area through the trees into the next');
+  'they come for him only while he can be seen, one after the other, crowd round him, and lose him again': () => {
+    const h = horde(), him = { x: 100, z: -300 }, saw = new Map();
+    run$(h, 8000);
+    assert.ok(h.zombies.every(z => !z.chasing));
+    run$(h, 40000, { target: him }, t => h.zombies.forEach(z => { if (z.chasing && !saw.has(z.id)) saw.set(z.id, t); }));
+    assert.equal(saw.size, h.zombies.length, 'all saw him');
+    assert.ok(new Set(saw.values()).size > 3 && Math.max(...saw.values()) <= Z.noticeMs + 50, 'not all in the same moment');
+    for (const z of h.zombies) assert.ok(far(z, him) < 260 && far(z, him) > z.r + Z.apart - 4, `${z.kind} ${far(z, him)}`);
+    run$(h, 100);
+    assert.ok(h.zombies.every(z => !z.chasing), 'gone, they lost him');
+    run$(h, 60000);
+    assert.ok(h.zombies.filter(z => far(z, him) > 200).length > 4, 'and wander off');
   },
-  'new ones come up out of the ground: a hole opens, it climbs out, then it walks (S276)': () => {
-    const h = horde(), digger = h.zombies.find(z => z.state === 'under');
-    assert.ok(digger, 'some start under the ground');
-    run$(h, 200);
-    assert.equal(digger.state, 'digging');
-    assert.ok(h.events.some(e => e.type === 'hole' && e.id === digger.id));
-    assert.ok(!h.shown(digger), 'the hole opens first');
-    run$(h, Z.dig.holeMs);
-    assert.ok(h.shown(digger), 'it climbs out');
-    run$(h, Z.dig.climbMs);
-    assert.equal(digger.state, 'walking');
+  'nothing they cannot stand on is walked over': () => {
+    const pond = (x, z) => Math.hypot(x, z + 350) < 150, h = horde({ free: (x, z) => !pond(x, z) });
+    run$(h, 200000, {}, () => h.zombies.forEach(z => assert.ok(!pond(z.x, z.z))));
   },
-  'a hole never opens near him or the ship (S276)': () => {
-    const h = horde(), away = [{ x: 500, z: 450 }];
-    const holes = [];
-    for (let t = 0; t < 600000; t += 50) {
-      h.update(50, { away });
-      holes.push(...h.events.splice(0).filter(e => e.type === 'hole'));
-      if (t % 30000 === 0) h.zombies.filter(z => z.state === 'walking').slice(0, 1).forEach(z => h.hit(z, 99));
-    }
-    assert.ok(holes.length > 3, `${holes.length} holes`);
-    for (const e of holes) assert.ok(Math.hypot(e.x - 500, e.z - 450) >= Z.dig.away * Z.scale - 30, `a hole at ${e.x}, ${e.z}`);
-  },
-  'a hit flashes it and takes hp; at none it bursts and is gone, and later another comes from the ground or the trees (S272, S273)': () => {
-    const h = horde();
-    run$(h, 10000);
-    const medium = h.zombies.find(z => z.kind === 'zombie-medium' && z.state === 'walking');
+  'a hit flashes it and takes hp; at none it bursts, and later another digs itself up out of the ground, not near him (S272, S276)': () => {
+    const h = horde(), away = [{ x: 0, z: -350 }], medium = h.zombies.find(z => z.kind === 'zombie-medium');
     assert.equal(h.hit(medium), false);
     assert.equal(medium.hp, Z.types['zombie-medium'].hp - 1);
     assert.ok(medium.flash > 0, 'it flashes');
     assert.equal(h.hit(medium, 99), true);
-    assert.ok(!h.zombies.includes(medium), 'gone');
-    assert.ok(h.events.some(e => e.type === 'burst' && e.id === medium.id));
-    run$(h, Z.replaceMs - 1000);
-    assert.equal(h.zombies.filter(z => z.kind === 'zombie-medium').length, 0, 'not straight back');
-    run$(h, 1100);
+    assert.ok(!h.zombies.includes(medium) && h.events.some(e => e.type === 'burst' && e.id === medium.id), 'gone');
+    run$(h, Z.replaceMs - 1000, { away });
+    assert.ok(!h.zombies.some(z => z.kind === 'zombie-medium'), 'not straight back');
+    run$(h, 1100, { away });
     const back = h.zombies.find(z => z.kind === 'zombie-medium');
-    assert.ok(back && (back.state === 'digging' || !back.open), 'it comes up out of the ground or out of the trees');
-    const ways = new Set();
-    for (let n = 0; n < 6; n++) {
-      h.hit(h.zombies.find(z => z.kind === 'zombie-normal' && z.state === 'walking'), 99);
-      run$(h, Z.replaceMs + 100);
-      const fresh = h.zombies.at(-1);
-      ways.add(fresh.state === 'digging' ? 'ground' : 'trees');
-    }
-    assert.deepEqual([...ways].sort(), ['ground', 'trees']);
+    assert.ok(back.state === 'digging' && !h.shown(back) && far(back, away[0]) >= Z.dig.away - 1, 'the hole opens first');
+    assert.ok(h.events.some(e => e.type === 'hole' && e.id === back.id));
+    run$(h, Z.dig.holeMs, { away });
+    assert.ok(h.shown(back), 'it climbs out');
+    run$(h, Z.dig.climbMs, { away });
+    assert.equal(back.state, 'walking');
   },
-  'with the ship flying, those the camera sees follow it and crowd under it; out of view they lose it and wander (S286)': () => {
-    const h = horde();
-    run$(h, 15000);
-    const ship = { x: 500, z: 450 }, sees = (x, z) => Math.hypot(x - ship.x, z - ship.z) < 700;
-    const inView = h.zombies.filter(z => z.state === 'walking' && sees(z.x, z.z));
-    assert.ok(inView.length >= 5, `${inView.length} in view`);
-    run$(h, 20000, { ship, sees });
-    for (const z of inView) assert.ok(Math.hypot(z.x - ship.x, z.z - ship.z) < Z.crowd + 120, `${z.kind} crowds under the ship`);
-    const far = { x: 5500, z: 2500 }; // (it flies off much faster than they walk)
-    run$(h, 3000, { ship: far, sees: (x, z) => Math.hypot(x - far.x, z - far.z) < 700 });
-    assert.ok(h.zombies.every(z => !z.chasing), 'they lost it');
+  'a building near one draws it: it walks up and hits it with its hands (S307)': () => {
+    let hits = 0;
+    const h = horde({ counts: { 'zombie-normal': 1 } }), [z] = h.zombies, barn = { x: z.x + 200, z: z.z, r: 60, hit: () => { hits++; } };
+    run$(h, 20000, { buildings: [barn] });
+    assert.ok(hits > 3 && far(z, barn) < barn.r + z.r + 20, `${hits} hits`);
   },
-  'zombies in the trees follow the ship too, unseen, and walk out to it (S288)': () => {
-    const h = horde();
-    const hidden = h.zombies.find(z => !z.open && z.kind !== 'zombie-boss');
-    const ship = { x: hidden.x + 300, z: hidden.z }, sees = () => true;
-    const before = Math.hypot(ship.x - hidden.x, ship.z - hidden.z);
-    run$(h, 3000, { ship, sees });
-    assert.ok(hidden.chasing && Math.hypot(ship.x - hidden.x, ship.z - hidden.z) < before);
-  },
-  'the big boss rests deep in the trees and comes out every few minutes (S273)': () => {
-    const h = horde(), boss = h.zombies.find(z => z.kind === 'zombie-boss');
-    run$(h, Z.boss.firstMs - 1000);
-    assert.ok(boss.resting && !inside(home, boss));
-    run$(h, Z.boss.outMs - 1000);
-    assert.ok(!boss.resting, 'out');
-    assert.ok(Math.hypot(boss.x - 510, boss.z - 450) < Math.hypot(510 - bounds.maxX, 0) / 2, 'on its way into the zombie area');
-  },
-  'kept and brought back, each stands where it was, with its hp (S272)': () => {
+  'kept and brought back, each stands where it was with its hp, and one knocked out still comes back (S272)': () => {
     const h = horde();
     run$(h, 10000);
     h.hit(h.zombies.find(z => z.kind === 'zombie-medium'));
-    const kept = h.keep(), back = createHorde({ tuning: Z, areas: [home, next], bounds, kept });
-    assert.deepEqual(back.keep().map(k => [k.kind, k.x, k.z, k.hp]), kept.map(k => [k.kind, k.x, k.z, k.hp]));
+    h.hit(h.zombies.find(z => z.kind === 'zombie-normal'), 99);
+    const kept = JSON.parse(JSON.stringify(h.keep())), back = createHorde({ tuning: Z, area, kept });
+    assert.deepEqual(back.keep(), kept);
+    assert.equal(back.zombies.length, h.zombies.length);
+    run$(back, Z.replaceMs + 100);
+    assert.equal(back.zombies.length, h.zombies.length + 1);
   },
   'every zombie\'s weapon is its hands: they reach the ground, never the ship in the air (S285)': () => {
     for (const kind of membersOf('zombie')) {
-      assert.ok(ARMED[kind]?.length, `${kind} has weapons`);
+      assert.ok(ARMED[kind]?.length && LOOKS[kind] && Z.types[kind], kind);
       assert.ok(reaches(kind, 'ground') && !reaches(kind, 'air'), kind);
     }
   },
-  'every type has a model; the medium boss is 1.25 and the big boss 2.2 times as big; all of it is disposed': () => {
-    const scene = new BABYLON.Scene({}), meshes = live.meshes;
-    for (const kind of membersOf('zombie')) {
-      const model = makeZombie(scene, kind);
-      assert.equal(model.kind, kind);
-      model.dispose();
-    }
-    assert.equal(LOOKS['zombie-medium'].size, 1.25);
-    assert.equal(LOOKS['zombie-boss'].size, 2.2);
+  'each is drawn while it is shown; holes fade away and bursts leave nothing behind (S276, S281)': () => {
+    const scene = new BABYLON.Scene({}), meshes = live.meshes, h = horde(), view = createHordeView(scene, h, Z, { groundAt: () => 12 });
+    const step = ms => { for (let t = 0; t < ms; t += 50) { h.update(50); view.update(50); } };
+    step(1000);
+    assert.equal(view.models.size, h.zombies.length);
+    const z = h.zombies[0];
+    h.hit(z, 99);
+    step(100);
+    assert.ok(!view.models.has(z));
+    step(Z.replaceMs + 200);
+    assert.equal(view.holes.length, 1, 'a hole is open');
+    assert.ok(view.holes[0].node.position.y >= 12, 'on the ground there');
+    step(Z.dig.holeMs + Z.dig.climbMs + Z.dig.staysMs + Z.dig.fadeMs + 1000);
+    assert.equal(view.holes.length, 0);
+    assert.equal(view.models.size, h.zombies.length);
+    view.dispose();
     makeHole(scene, 0, 0).dispose();
+    makeZombie(scene, 'zombie-boss').dispose();
     const burst = makeBurst(scene, 0, 0, 'zombie-fast');
     while (burst.update(50));
-    assert.equal(live.meshes, meshes, 'nothing left behind');
-    scene.dispose();
-  },
-  'a zombie gets a model only while it is out in the open; in the trees it is only a position (S288, S292)': () => {
-    const scene = new BABYLON.Scene({}), h = horde(), view = createHordeView(scene, h, Z);
-    for (let t = 0; t < 120000; t += 50) {
-      h.update(50);
-      view.update(50);
-      for (const z of h.zombies) assert.equal(view.models.has(z), h.shown(z), `${z.kind} ${z.state} open ${z.open}`);
-    }
-    assert.ok(view.models.size >= 6 && view.models.size < h.zombies.length, `${view.models.size} drawn of ${h.zombies.length}`);
-    view.dispose();
-    scene.dispose();
-  },
-  'holes fill in and fade away; a burst leaves nothing behind (S276, S281)': () => {
-    const scene = new BABYLON.Scene({}), h = horde(), view = createHordeView(scene, h, Z), meshes = live.meshes;
-    const step = ms => { for (let t = 0; t < ms; t += 50) { h.update(50); view.update(50); } };
-    step(3000);
-    const first = [...view.holes];
-    assert.ok(first.length > 0, 'a hole is open');
-    step(Z.dig.holeMs + Z.dig.climbMs + Z.dig.staysMs + Z.dig.fadeMs + 8000);
-    assert.ok(first.every(hole => !view.holes.includes(hole) && hole.node.disposed), 'filled in and faded');
-    const z = h.zombies.find(z => view.models.has(z));
-    h.hit(z, 99);
-    step(Z.burstMs + 100);
-    assert.ok(!view.models.has(z));
-    view.dispose();
     assert.ok(live.meshes <= meshes, 'nothing left behind');
     scene.dispose();
   },

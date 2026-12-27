@@ -1,0 +1,92 @@
+// Tests the zombies' capsule on the big ship's board (src/kit/site/zombies.js, src/core/board.js, src/modes/orbit/pod.js): it lies by the pod with
+// chicken planet's zombies in it; open, they wander its land and do not see him on the ship or in build mode; on their land they come to him.
+import { readFileSync } from 'node:fs';
+import { assert, run, lists, brandNewSave, upgrade } from './helpers/site-world.mjs';
+import { makeOrbit } from '../src/modes/orbit/index.js';
+import { TUNING as ORBIT } from '../src/modes/orbit/tuning.js';
+import { loadCapsule } from '../src/kit/capsule-model.js';
+import { ZOMBIES, emblemOf } from '../src/core/board.js';
+import { capsulesOf } from '../src/core/stowed.js';
+import { emblemKeyOf } from '../src/modes/orbit/tv-menu.js';
+
+const fromDisk = async url => {
+  const b = readFileSync(new URL(`../${url}`, import.meta.url));
+  return b.buffer.slice(b.byteOffset, b.byteOffset + b.length);
+};
+await loadCapsule(fromDisk);
+const OUT = Math.ceil((ORBIT.projector.first + ORBIT.projector.ms + ORBIT.garage.riseMs + 1500) / 16);
+const total = Object.values(ZOMBIES).reduce((n, k) => n + k, 0), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+
+async function ship(save = upgrade(brandNewSave())) {
+  const [station] = save.stations, scene = new BABYLON.Scene({}), place = makeOrbit(fromDisk);
+  place.enter({ scene, ui: document.createElement('div'), W: 1200, H: 834, game: { save, lists, keep() {} }, args: {}, cleanup() {} });
+  const parts = place.parts, frames = (n, each = null) => { for (let i = 0; i < n; i++) { place.update(16); each?.(); } };
+  assert.equal(await parts.loading, true, parts.error);
+  frames(40);
+  return { save, station, parts, s: parts.site, frames, scene };
+}
+// The zombies' board open.
+async function open() {
+  const save = upgrade(brandNewSave());
+  delete save.stations[0].pod;
+  save.sites = { ...save.sites, there: { id: 'there', zombies: [{ kind: 'zombie-normal', x: 0, z: 0 }] } };
+  const w = await ship(save), { station, parts, frames } = w, cap = station.floor.loose.find(c => c.emblem === 'zombie');
+  assert.ok(cap, 'it lies by the pod');
+  station.floor.loose = station.floor.loose.filter(c => c !== cap);
+  save.hands = cap;
+  assert.equal(parts.pod.put(), true);
+  frames(OUT);
+  return { ...w, cap, horde: () => w.s.zombies.horde };
+}
+
+run({
+  async 'the capsule holds chicken planet\'s zombies, none are left there, and there is only ever one such capsule'() {
+    const { save, cap, station, horde } = await open();
+    assert.equal(save.sites.there.zombies, undefined, 'they moved');
+    assert.equal(horde().zombies.length, total);
+    assert.equal(emblemKeyOf(cap), 'zombie');
+    assert.equal(capsulesOf(save).filter(c => c.emblem === 'zombie').length, 1);
+    assert.equal(station.zombies.length, total);
+  },
+  async 'they wander on the land and see him neither on the ship nor in build mode; on their land they come to him, and off it they lose him'() {
+    const { s, frames, horde } = await open(), box = s.edge(), was = horde().zombies.map(z => ({ x: z.x, z: z.z }));
+    frames(1200, () => horde().zombies.forEach(z => {
+      assert.ok(!z.chasing, 'he is on the ship');
+      assert.ok(z.x > box.x0 && z.x < box.x1 && z.z > box.z0 && z.z < box.z1);
+    }));
+    assert.ok(horde().zombies.filter((z, i) => far(z, was[i]) > 60).length >= total / 2, 'they walked about');
+    const model = s.zombies.view.models.get(horde().zombies[0]);
+    assert.ok(Math.abs(model.position.y - s.turf.top(model.position.x, model.position.z)) < 1, 'on the ground there');
+    const him = { x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2 }, home = { ...s.player.position };
+    const stand = at => { s.player.position.x = at.x; s.player.position.z = at.z; }, { building } = s;
+    s.building = () => true;
+    frames(100, () => stand(him));
+    assert.ok(horde().zombies.every(z => !z.chasing), 'he is building');
+    s.building = () => false;
+    frames(1500, () => stand(him));
+    assert.ok(horde().zombies.every(z => z.chasing && far(z, him) < 400), 'they came');
+    s.building = building;
+    frames(5, () => stand(home));
+    assert.ok(horde().zombies.every(z => !z.chasing), 'they lost him');
+  },
+  async 'a gun can hit them, the scanner says what they are, and closed and opened again each is where it was'() {
+    const { s, save, station, parts, frames, horde } = await open(), [target] = s.enemies().filter(t => t.kind === 'zombie-medium');
+    target.hit();
+    assert.equal(s.zombies.facts(target.node).title, 'BIG ZOMBIE');
+    const before = horde().keep();
+    assert.equal(parts.pod.take(), true);
+    assert.equal(station.zombies, undefined);
+    assert.equal(emblemOf(save.hands), 'zombie');
+    assert.equal(save.hands.holds.zombies.length, total);
+    const held = save.hands;
+    save.hands = null; // (else, with no Force on it, it is set down)
+    frames(5);
+    assert.equal(horde(), null, 'none out');
+    assert.deepEqual(s.enemies(), []);
+    save.hands = held;
+    assert.equal(parts.pod.put(), true);
+    assert.deepEqual(station.zombies.map(z => [z.kind, Math.round(z.x), Math.round(z.z), z.hp]), before.map(z => [z.kind, z.x, z.z, z.hp]));
+    frames(OUT);
+    assert.equal(horde().zombies.length, total);
+  },
+});

@@ -61,8 +61,9 @@ export const MEMBERS = Object.freeze({
   chicken: 'chicken', // (every chicken in the save: on the farm, in the ship, on a planet)
   'zombie-normal': 'zombie', // (the slow one: shuffles)
   'zombie-fast': 'zombie', // (thin, orange shirt, runs)
-  'zombie-medium': 'zombie', // (the medium boss: 1.25 times as big)
-  'zombie-boss': 'zombie', // (the big boss: 2.2 times as big, about jeep-sized)
+  'zombie-farmer': 'zombie', // (straw hat and overalls, the slowest)
+  'zombie-medium': 'zombie', // (the second boss)
+  'zombie-boss': 'zombie', // (the main boss, more than twice as tall as he is)
 });
 
 export const groupOf = (kind, members = MEMBERS) => members[kind] ?? null;

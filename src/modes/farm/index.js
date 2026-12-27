@@ -3,8 +3,8 @@
 // big ship's (kit/site/site.js, S213): he arrives flying his own ship over the land (arrival.js: the trip there and home, and the
 // dock kept in the save with what he leaves on it, S217), flies it with the same
 // taps as everywhere and, flown to the dock, it docks, lands and unloads as it does there. Back takes him home.
-// Zombies live here (zombies.js, S272-S292): kept
-// in the dock's save where they stand when he leaves. A strip cleared of trees runs from the yard to the zombie area, with a log to jump (logjump.js, S333).
+// No zombies live here now: they are in their capsule on the big ship (kit/site/zombies.js). A strip cleared of trees runs from the yard to
+// the clearing that was theirs, with a log to jump (logjump.js, S333).
 import { createSite, updateSite } from '../../kit/site/site.js';
 import { landPlan, buildLand } from './land.js';
 import { vehicleRoom, woodsSolids } from './woods.js';
@@ -12,7 +12,6 @@ import { mapBytes } from '../../core/maps.js';
 import { readMap, applyCuts } from '../../kit/site/terrain.js';
 import { readGround } from '../../kit/site/ground-mesh.js';
 import { arrive } from './arrival.js';
-import { createZombies } from './zombies.js';
 import { createFarmyard } from './farmyard.js';
 import { createJump } from './logjump.js';
 import { TUNING } from './tuning.js';
@@ -24,7 +23,7 @@ const nearest = (list, point) => list.filter(t => !t.down && Math.hypot(t.x - po
 
 export default {
   make() {
-    let s = null, follow = null, land = null, trip = null, zombies = null;
+    let s = null, follow = null, land = null, trip = null;
     return {
       enter(world) {
         const plan = landPlan(), points = readMap(mapBytes('chicken-planet')); // (the land made in Blender, S397, S410)
@@ -44,12 +43,6 @@ export default {
           rocks: { at: point => nearest(plan.rocks, point), fell: rock => land.smash(rock) }, grid: plan.grid,
           placed: TUNING.placed }));
         Object.assign(s, { plan, land });
-        zombies = createZombies(world.scene, s, () => follow?.camera);
-        s.zombies = zombies;
-        s.standing?.sources.push(() => [...zombies.view.models.values()]); // (they stand on the ground's layers too, S373)
-        s.enemies = () => zombies.targets(); // (for the ship's turret, S295)
-        s.inspectors.push(node => zombies.facts(node)); // (the hologram panel, S430)
-        s.addOns.push(zombies);
         s.farmyard = createFarmyard(world.scene, s, game); // (the barn's buildings and the chickens' life, S309-S325)
         s.addOns.push(s.farmyard);
         s.logJump = createJump(s); // (the log on the strip: the jeep jumps it, S333)
@@ -62,9 +55,8 @@ export default {
         if (s) updateSite(s, follow, dtMs);
       },
       exit(next) {
-        zombies?.keep(); // (where they stand, in the dock's save)
         trip?.leave({ home: next !== 'space' });
-        s = follow = land = trip = zombies = null;
+        s = follow = land = trip = null;
       },
       get camera() {
         return follow;

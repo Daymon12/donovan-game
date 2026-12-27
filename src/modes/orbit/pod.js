@@ -9,7 +9,7 @@ import { podInto } from '../../kit/capsule-model.js';
 import { makeCargoItem } from '../../kit/crate.js';
 import { can } from '../../core/groups.js';
 import { looseOf } from '../../core/home.js';
-import { ontoPod, openBoard, closeBoard, podOf, chickenCapsule } from '../../core/board.js';
+import { ontoPod, openBoard, closeBoard, podOf, chickenCapsule, zombieCapsule } from '../../core/board.js';
 import { makeContainer } from '../../core/inventory.js';
 import { RULES } from '../../core/rules.js';
 import { backpackOf, intoBackpack } from '../../core/backpack.js';
@@ -21,7 +21,8 @@ import { TUNING } from './tuning.js';
 const smooth = t => t * t * (3 - 2 * t);
 const clamp = t => Math.max(0, Math.min(1, t));
 
-// Restores the starter grass and chicken-farm capsules beside the pod if missing from the save.
+// Restores the starter grass, chicken-farm and zombie capsules beside the pod if missing from the save. (Chicken planet's zombies moved into
+// theirs, so none are left there.)
 function ensureStarterCapsules(save, station, at, site, game) {
   let changed = false;
   if (!capsulesOf(save).some(c => c.emblem === 'globe' || c.holds?.land)) {
@@ -42,6 +43,11 @@ function ensureStarterCapsules(save, station, at, site, game) {
     take('tractor', { at: { x: 265, z: -245, turn: Math.PI } });
     take('trailer', { ...makeContainer(RULES.trailerBoxes), hitched: false, at: { x: 265, z: -340, turn: Math.PI } });
     looseOf(station).push(chickenCapsule(save, { x: at.x - 105, z: at.z }, { vehicles }));
+    changed = true;
+  }
+  if (!capsulesOf(save).some(c => c.emblem === 'zombie')) {
+    for (const place of Object.values(save.sites ?? {})) delete place.zombies;
+    looseOf(station).push(zombieCapsule({ x: at.x - 215, z: at.z }));
     changed = true;
   }
   if (changed) { site.cargo.refresh(); game.keep?.(); }
@@ -89,6 +95,7 @@ export function createPod(scene, { site, projector, grid, garage, turf, origin, 
     take() {
       if (!podOf(station) || save.hands || driving()) return false;
       garage.vanish();
+      site.zombies?.keep();
       if (!closeBoard(save, station, origin, { vehicles: garage.standing(), inside: garage.inside })) return false;
       sync([]);
       projector.shut();

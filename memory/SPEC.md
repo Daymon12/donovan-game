@@ -84,7 +84,7 @@ group is always said to the owner first.
 | crop | — | planted on dirt, watered, grows, cut when ripe | chicken hay |
 | chicken | — | grows up, goes to school, gets a job | chicken |
 | enemy | — | has weapons that say what it can reach | (through zombie) |
-| zombie | enemy | + hit points, flashes when hit, bursts, comes out of the ground or trees, chases, saved where it stands | normal, fast, medium boss, big boss |
+| zombie | enemy | + hit points, flashes when hit, bursts, digs itself up out of the ground, chases, saved where it stands | normal, fast, farmer, medium boss, main boss |
 
 **Touchable things with no group yet:** crate, ship slot, trailer box, loose item, held item, cockpit, ramp, ladder,
 door, parking pad, pail, seed spot, job choice, backpack ring, ship rings, the
@@ -205,7 +205,7 @@ Touching a thing makes it glow.
 
 ### Capsules
 - A chicken of his (in a pen or walking about), a loose thing on the ground or a crate in a ship slot can be capsulized: the panel showing it offers EXIT (closes the panel, as the X does) and CAPSULIZE (pressed while the Force holds it, it is put back first). Nothing else can be capsulized yet, and a zombie, the boss too, never can.
-- There is one kind of capsule: a faceted dark blue and teal pill with glowing cyan seams, always upright, floating a little and bobbing, also while the Force holds it. The emblem on its front shows what is in it: a wheel when most of it is vehicles, a globe when nothing stands out; the game picks it as the capsule comes off the pod.
+- There is one kind of capsule: a faceted dark blue and teal pill with glowing cyan seams, always upright, floating a little and bobbing, also while the Force holds it. The emblem on its front shows what is in it: a zombie when there are zombies in it, a chicken for a chicken farm, a wheel when most of it is vehicles, a globe when nothing stands out; the game picks it as the capsule comes off the pod.
 - A capsule holds one chicken, thing or crate, or all that stood on the board. It lies where it was set down, moves with the Force (no scan needed) or goes into his backpack when he runs over it, and rides in one of his five backpack rings, which are his person slots; it never goes into a storage, a crate or the trailer. One with a single chicken or thing in it also rides in a ship slot; that chicken is still someone: lost with the ship, it is lost by name.
 - One that holds a board is never lost: it does not go into the small ship's slots and no zombie breaks it. It opens only on the pod, so on a planet it stays shut.
 - A capsule on the ground, once nothing is touching it: when he runs over it on foot it goes into a free ring of his backpack (with none free it stays), and a long press on that ring lifts it out with the Force; a zombie coming up to it breaks it, and it becomes what it was, where it lay. Vehicles and chickens leave it be.
@@ -249,6 +249,10 @@ Touching a thing makes it glow.
 - With land on the board, a tap on the hand locks its panning: the hand goes red and a drag on the land no longer slides it (the board still resizes); another tap unlocks it. With no land on it the hand only resizes.
 - The **pod**, a low round metal plate with one glowing blue circle and four small readers round its middle, stands on the left lower room's floor in front of the build screen. Let go over it with the Force, a capsule settles above it by itself (no check mark), both light up and the capsule turns once as if switched on, the board opens, and all the capsule holds grows up out of it and stands there at life size. The pod brightens while a capsule is held over it. It takes one capsule, of any contents.
 - He starts with a second capsule, the **grass capsule**, beside the pod: its board is covered in grass, four dig squares to each blue square, over dark brown dirt and tan, with two crates of logs on it. He walks, drives, digs and lays fences on it; a tap on it walks him there. Logs and rocks lying on the open board pay for what is built there.
+- He also has the **zombie capsule**: bare dark brown dirt, 14 by 8 squares, with 10 zombies on it: 4 normal, 2 farmers, 2 runners, the second boss and the main boss. They are chicken planet's zombies, moved into it. An older save gets it beside the pod.
+- The zombies wander about their land: each walks to a spot, stands there swaying for a few seconds and goes on. They never leave the board. They cannot see him on the ship or in build mode. Once he is on their land, on foot or in a vehicle, they notice one after another within a second, turn, come to him and stand round him; they do not hurt him yet. When he steps off they lose him and wander again.
+- A building near a zombie draws it first: it hits it until it is gone with all it holds (a barn has 200 life, a storage 50). A zombie knocked out by a gun bursts and gives nothing, and another digs itself up out of the ground 20 seconds later, never close to him.
+- Zombies are the owner's Blender models, the same everywhere, each at its own size: the main boss is more than twice as tall as he is.
 - Lifted off the pod with the Force, all that is out on the board (vehicles, things, chickens, fences, the land with its holes) goes back into the capsule and the board shuts: with no capsule on the pod there is no board. What was driven into the ship stays there. He cannot lift it off while he sits in a vehicle.
 - On the pod again the same things stand where they stood, the board as big as it was; a reload changes nothing. Each thing is in one place only, so none is ever lost or doubled. The board never gets smaller than the vehicles on it, and a chicken on it does not walk off it.
 - The chicken planet's farm yard is put away until its orb is built (section 8): the stream, the yard and part of its forest, cut out of the owner's Blender map by `tools/blender/cut-farm.py`, at life size, one to one with him.
@@ -277,11 +281,11 @@ Touching a thing makes it glow.
 - Arriving at a planet: out of light speed, then you fly in and land on a dock.
 
 ### Chicken planet (the farm)
-- Land: grass, a dirt yard with a dock, a stream, trees, rocks, and a zombie area cut out of the trees.
-- The ground steps in layers: the tan yard lies lowest, a ring of dark brown dirt round it a step up, then a ring of open grass a step higher before the trees; every square shows its layer's side; the player, the UTV, tractor, trailer, chickens and zombies all stand on the steps.
+- Land: grass, a dirt yard with a dock, a stream, trees, rocks, and a clearing cut out of the trees.
+- The ground steps in layers: the tan yard lies lowest, a ring of dark brown dirt round it a step up, then a ring of open grass a step higher before the trees; every square shows its layer's side; the player, the UTV, tractor, trailer and chickens all stand on the steps.
 - A building, storage or crate stands on the highest ground under any part of it, so it never sinks into the grass: over a hole smaller than itself it stays on the rim, and it comes down only when all the ground under it is dug.
-- It lies in a valley: an open meadow in front of the forest, tall striped cliffs on the left, back and right, and a dirt trail from the meadow by the stream up the foot of the left and back cliffs to a flat dirt summit on the back cliff's top. Zombies keep to their own area and the trees round it, never the yard.
-- Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it, and zombies can wreck it.
+- It lies in a valley: an open meadow in front of the forest, tall striped cliffs on the left, back and right, and a dirt trail from the meadow by the stream up the foot of the left and back cliffs to a flat dirt summit on the back cliff's top.
+- Whatever you leave there (crates, vehicles, chickens, buildings) stays until you come back. Anyone who lands can take it.
 - **No tools:** his hands and the device on his arm are enough from the start; there is no axe, pickaxe, shovel or fence tool to find or keep, and no workbench. His backpack's rings hold only capsules.
 - **Chopping and breaking:** a tap on a tree and he chops it into 2 logs, its square becoming grass; a tap on a rock and he breaks it into 2 rocks. While the Force holds a thing he shakes instead.
 - **Digging** cuts one layer down a stroke (grass → dark brown → tan), never past the colour chosen (tan or dark brown). Nothing lays grass or grey.
@@ -291,7 +295,7 @@ Touching a thing makes it glow.
 - The barn gives seed bags, free: a tap on it shows a spot for each seed in front of its door, and a long press on one lifts a bag.
 - **Crops:** chicken hay, planted by dragging a seed bag over dirt, watered from the pen's pail (or by the stream), grows green then gold, cut with a tap into hay for the pen's trough.
 - **Chickens:** the pen has a coop, water and food; hens lay eggs and chicks hatch. A chick let go on the school with the Force learns the gate; a schooled chicken wanders inside fences (it runs off where there is none). A schooled chicken let go on the barn waits at its door and gets a job there: farmer (straw hat, red neckerchief and blue overalls: does chores) or military (olive helmet, scarf and pack). It is dressed for the job as soon as it has it. A chicken let go on a pen goes in.
-- **Zombies:** four types; they live on the planet and travel (unseen in the trees, drawn in the open); they wander, follow the flying ship while it is in view, and go for a building that stands near them, hitting it until it is gone with all it holds (a barn has 200 life, a storage 50). They do not go for him or the vehicles. Knocked out, they burst and give nothing, and another comes in 20 seconds. At most 16 live there: 10 normal, 4 fast, 1 medium boss, 1 big boss.
+- **Zombies:** none live here now; they are in the zombie capsule on the big ship. The clearing in the trees that was theirs is empty.
 
 ### Chickens (everywhere)
 - Every chicken is someone: a name and a rank. It leaves your slots only through a recorded event.
@@ -308,7 +312,7 @@ Touching a thing makes it glow.
 *None of this is in the game. When a line is built, it moves up to sections 1 to 7. Where the owner changed their mind, only the latest word is here.*
 
 ### The whole game
-- It looks clean, stylised and pretty, not realistic, in the spirit of *Breath of the Wild*. The big ship, space and every planet are drawn in the same style with the same amount of detail; each planet has its own mood: its own colours, light and weather. Things still drawn by code (the barn, the pen, the zombies) become the owner's own Blender models over time.
+- It looks clean, stylised and pretty, not realistic, in the spirit of *Breath of the Wild*. The big ship, space and every planet are drawn in the same style with the same amount of detail; each planet has its own mood: its own colours, light and weather. Things still drawn by code (the barn, the pen) become the owner's own Blender models over time.
 - **The goal is to explore and unlock:** he finds things, scans them and researches them, and that opens new places and new abilities.
 - **The point of the game** is to explore, survive and build. Building is how he survives and reaches his goals: without fences and recruited chickens he cannot hold off the zombie invasion, however well he shoots.
 - He can research and further any species: for now chickens and zombies, either or both, his choice; more to discover comes later. The chickens are the underdog, so a hero will naturally save them, but nothing makes him.

@@ -1,7 +1,7 @@
 // The board a capsule opens (S697, S705, S706): a capsule set on the pod (station.pod) opens, and everything in it stands out on the board;
 // taken off, everything on the board goes back into it, like a briefcase. It does not choose. A capsule that held a whole board holds
 // { kind: 'board', vehicles: { jeep, cruiser, tractor, trailer }, loose: [things], hens: [{ who, x, z }], fences: [fences], land (its grass and
-// what was dug of it, core/ground.js, when it has any), size }, each vehicle its own
+// what was dug of it, core/ground.js, when it has any), zombies: [{ kind, x, z, hp }], size }, each vehicle its own
 // record with its place, all measured from the middle of the board's back edge (origin, in the station's own units). One that holds a
 // single chicken or thing (core/capsule.js) opens the same way, and what is left single goes back that way. While it is open the pod's
 // capsule holds nothing: each thing is in one place only, so nothing is ever lost or there twice (a test follows each vehicle about).
@@ -26,7 +26,7 @@ export const isBoard = capsule => capsule?.holds?.kind === 'board';
 // What a capsule holds, as things on a board, whatever kind it is.
 export function contentsOf({ holds } = {}) {
   const { kind, ...was } = holds ?? {}, middle = { x: 0, z: -230 };
-  const none = { vehicles: {}, loose: [], hens: [], fences: [], buildings: [], storages: [], crops: {}, land: null };
+  const none = { vehicles: {}, loose: [], hens: [], fences: [], buildings: [], storages: [], crops: {}, land: null, zombies: [] };
   if (kind === 'board') return { ...none, ...was };
   if (kind === 'chicken') return { ...none, hens: [{ ...middle, ...was }] };
   if (kind === 'item') return { ...none, loose: [{ ...middle, ...was }] };
@@ -34,9 +34,10 @@ export function contentsOf({ holds } = {}) {
 }
 
 const FARM_BUILDINGS = new Set(['pen', 'barn', 'school', 'military']);
-// The picture on a capsule's front: a chicken for chicken farm/hen capsules, a wheel for vehicles, else a globe.
+// The picture on a capsule's front: a zombie for one with zombies in it, a chicken for chicken farm/hen capsules, a wheel for vehicles, else a globe.
 export function emblemOf(capsule) {
-  const { vehicles, loose, hens, buildings } = contentsOf(capsule);
+  const { vehicles, loose, hens, buildings, zombies } = contentsOf(capsule);
+  if (zombies.length) return 'zombie';
   if (buildings.some(b => FARM_BUILDINGS.has(b.kind))) return 'chicken';
   if (hens.length > 0 && !Object.keys(vehicles).length && !loose.length) return 'chicken';
   return Object.keys(vehicles).length > loose.length + hens.length ? 'wheel' : 'globe';
@@ -56,7 +57,7 @@ export function ontoPod(save, station) {
 export function openBoard(save, station, origin) {
   const capsule = podOf(station);
   if (!canAct(save, station) || !capsule?.holds) return null;
-  const { vehicles, loose, hens, fences, buildings, storages, crops, land, size } = contentsOf(capsule);
+  const { vehicles, loose, hens, fences, buildings, storages, crops, land, size, zombies } = contentsOf(capsule);
   for (const [kind, record] of Object.entries(vehicles)) station[kind] = out(kind, record, origin);
   looseOf(station).push(...loose.map(thing => moved(thing, origin, 1)));
   if (fences.length) fencesOf(station).push(...fences.map(fence => moved(fence, origin, 1)));
@@ -64,6 +65,7 @@ export function openBoard(save, station, origin) {
   if (storages.length) storagesOf(station).push(...storages.map(st => moved(st, origin, 1)));
   if (Object.keys(crops).length) Object.assign(cropsOf(station), structuredClone(crops));
   if (land) station.land = land;
+  if (zombies.length) station.zombies = zombies.map(z => moved(z, origin, 1));
   const free = hens.map(hen => moved(hen, origin, 1));
   for (const { who, x, z, pen } of free) {
     const hen = save.chickens.find(c => c.id === who);
@@ -121,12 +123,16 @@ function gathered(save, station, origin, { vehicles: standing = {}, inside }, si
   delete station.crops;
   const { land } = station;
   delete station.land;
-  if (!land && !fences.length && !buildings.length && !storages.length && !crops && !Object.keys(vehicles).length && loose.length + hens.length === 1) {
+  const zombies = (station.zombies ?? []).map(z => moved(z, origin, -1)); // (they never leave the board)
+  delete station.zombies;
+  if (!land && !zombies.length && !fences.length && !buildings.length
+    && !storages.length && !crops && !Object.keys(vehicles).length && loose.length + hens.length === 1) {
     if (hens.length) return { kind: 'chicken', ...hens[0] };
     if (loose[0].item !== 'capsule') return { kind: 'item', ...loose[0] };
   }
   return { kind: 'board', vehicles, loose, hens, ...(fences.length ? { fences } : {}), ...(buildings.length ? { buildings } : {}),
-    ...(storages.length ? { storages } : {}), ...(crops ? { crops } : {}), ...(land ? { land } : {}), ...(size ? { size } : {}) };
+    ...(storages.length ? { storages } : {}), ...(crops ? { crops } : {}), ...(land ? { land } : {}),
+    ...(zombies.length ? { zombies } : {}), ...(size ? { size } : {}) };
 }
 
 // The save's garage capsule, first time (save version 17): the vehicles at home, those in the small ship there too, are in it, and it is
@@ -190,4 +196,15 @@ export function chickenCapsule(save, at, { vehicles = {} } = {}) {
   });
   return { item: 'capsule', count: 1, single: true, emblem: 'chicken', ...at,
     holds: { kind: 'board', size: { across: 18, deep: 10 }, vehicles, buildings, storages, loose, hens, crops, land: { cuts } } };
+}
+
+// The zombies' capsule (emblem: 'zombie'): bare dark dirt with chicken planet's zombies on it (kinds as in core/groups.js).
+export const ZOMBIES = Object.freeze({ 'zombie-normal': 4, 'zombie-farmer': 2, 'zombie-fast': 2, 'zombie-medium': 1, 'zombie-boss': 1 });
+export function zombieCapsule(at) {
+  const cuts = {}, across = 14, deep = 8; // (the board's squares, four of the land's to each)
+  for (let i = -across; i < across; i++) for (let j = 0; j < deep * 2; j++) cuts[`${i},${j}`] = 1;
+  const kinds = Object.entries(ZOMBIES).flatMap(([kind, n]) => Array(n).fill(kind));
+  const zombies = kinds.map((kind, n) => ({ kind, x: -260 + (n % 5) * 130, z: n < 5 ? -170 : -330 }));
+  return { item: 'capsule', count: 1, single: true, emblem: 'zombie', ...at, holds: { kind: 'board', vehicles: {}, loose: [], hens: [], land: { cuts },
+    zombies, size: { across, deep } } };
 }
