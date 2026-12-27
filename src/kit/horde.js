@@ -1,10 +1,10 @@
 // The zombies of a place as plain data (S272-S292, guardrail G30): never made at random, each lives there: a position, a heading and a state:
-// 'walking' (up and about), 'down' (lying on the ground), 'rising' (getting up) or 'digging' (a hole opens and it comes out, S276). With nobody
-// to see they stand about, stroll a little way, and stand about again. They see only what the place shows them (target: him, once he is on their
-// land): each notices a moment after the other, turns and comes, and they crowd round it; gone again, they lose it. A hit takes hp and flashes
-// it; knocked out it bursts and is gone, and after a while another digs itself up. A building near one (within smash.sight) draws it before
-// anything else: it walks up to it and hits it with its hands, one hit every smash.hitMs (S307). A place gives its numbers (tuning), its land
-// (area: { left, right, front, back }, looked at anew each frame) and free(x, z): may one stand there.
+// 'walking' (up and about), 'lying' (lying down), 'down' (on the ground), 'rising' (getting up) or 'digging' (a hole opens and it comes out,
+// S276). What each does is the mob's to say (kit/mob.js: the boss leads); this moves its body: it walks round what is in the way, turns, hits
+// a building with its hands, one hit every smash.hitMs (S307). They see only what the place shows them (target: him, once he is on their
+// land). A hit takes hp and flashes it; knocked out it bursts and is gone, and after a while another digs itself up. A place gives its numbers
+// (tuning), its land (area: { left, right, front, back }, looked at anew each frame) and free(x, z): may one stand there.
+import { createMob } from './mob.js';
 
 // The same numbers every run for the same seed (a test can follow one zombie).
 export function seeded(seed = 1) {
@@ -20,9 +20,9 @@ export function seeded(seed = 1) {
 const turnTo = (from, to, k) => from + Math.max(-k, Math.min(k, Math.atan2(Math.sin(to - from), Math.cos(to - from))));
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
-// kept: a saved list; counts: how many of each kind there are with nothing saved ({ [kind]: n }); lying: they all lie
-// there at first and get up one after the other.
-export function createHorde({ tuning: Z, area, counts = {}, kept = null, lying = false, seed = 7, free = () => true }) {
+// kept: a saved list; counts: how many of each kind there are with nothing saved ({ [kind]: n }). They all lie
+// there at first, and get up when their boss does.
+export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 7, free = () => true }) {
   const rand = seeded(seed), between = ([lo, hi]) => lo + rand() * (hi - lo), zombies = [], waiting = [], events = [];
   let t = 0, nextId = 1;
   const spot = () => {
@@ -45,7 +45,7 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, lying =
     const type = Z.types[kind], brisk = 0.85 + rand() * 0.3;
     const z = { id: nextId++, kind, x: at.x, z: at.z, heading: rand() * Math.PI * 2, state: 'walking', age: 0, hp: type.hp, size: type.size,
       wander: type.wander * brisk / 1000, chase: type.chase * brisk / 1000, turn: type.turn / 1000, r: type.r, goal: null, rest: between(Z.restMs),
-      chasing: false, notice: rand() * Z.noticeMs, flash: 0, pace: 0, slot: rand() * Math.PI * 2, ...extra };
+      flash: 0, pace: 0, hurry: false, act: null, ...extra };
     zombies.push(z);
     return z;
   };
@@ -63,7 +63,8 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, lying =
   }
   if (!kept) for (const [kind, n] of Object.entries(counts)) for (let i = 0; i < n; i++) make(kind, spot());
 
-  if (lying) for (const z of zombies) Object.assign(z, { state: 'down', wait: rand() * Z.lieMs });
+  for (const z of zombies) z.state = 'down';
+  const mob = createMob({ tuning: Z, area, free, rand });
 
   const knockOut = z => {
     zombies.splice(zombies.indexOf(z), 1);
@@ -83,29 +84,19 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, lying =
   };
   const face = (z, to, dtMs) => { z.heading = turnTo(z.heading, Math.atan2(to.x - z.x, to.z - z.z), z.turn * dtMs); };
 
-  // Walks up to the nearest building in sight and hits it with its hands; false when none is in sight.
-  const smash = (z, dtMs, buildings) => {
-    const gap = b => far(b, z) - b.r - z.r, prey = buildings.filter(b => gap(b) < Z.smash.sight).sort((a, b) => gap(a) - gap(b))[0];
-    if (!prey) return false;
-    z.chasing = false;
-    face(z, prey, dtMs);
-    if (gap(prey) > Z.smash.reach && go(z, Math.min(gap(prey) - Z.smash.reach, z.wander * dtMs))) {
+  // Hits a building with its hands, once it has walked up to it.
+  const smash = (z, dtMs, what) => {
+    const gap = far(what, z) - what.r - z.r;
+    face(z, what, dtMs);
+    if (gap > Z.smash.reach && go(z, Math.min(gap - Z.smash.reach, (gap > 60 ? z.chase : z.wander) * dtMs))) {
+      z.hurry = gap > 60;
       z.hitting = 0;
-      return true;
+      return;
     }
     z.hitting = (z.hitting ?? 0) + dtMs;
-    if (z.hitting >= Z.smash.hitMs) {
-      z.hitting -= Z.smash.hitMs;
-      prey.hit(1);
-    }
-    return true;
-  };
-  // It has seen him: to its own place round him, and there it stands and looks at him.
-  const chase = (z, dtMs, target) => {
-    const crowd = Z.crowd + z.r, to = { x: target.x + Math.cos(z.slot) * crowd, z: target.z + Math.sin(z.slot) * crowd }, d = far(to, z);
-    if (d < z.r || far(target, z) < crowd) return face(z, target, dtMs);
-    face(z, to, dtMs);
-    if (!go(z, Math.min(d, z.chase * dtMs))) z.slot += dtMs * 0.002; // (something is in the way: round to another side of him)
+    if (z.hitting < Z.smash.hitMs) return;
+    z.hitting -= Z.smash.hitMs;
+    what.hit(1);
   };
   const stroll = (z, dtMs) => {
     if ((z.rest -= dtMs) > 0) return;
@@ -114,23 +105,49 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, lying =
     if (far(z.goal, z) > z.r && go(z, z.wander * dtMs)) return;
     [z.goal, z.rest] = [null, between(Z.restMs)];
   };
-  const step = (z, dtMs, { target, buildings }) => {
+  // To a spot; once there it stays till it is well off again (slack; near, round: in the crowd round him
+  // any place will do), and looks at what it is told to.
+  const goTo = (z, dtMs, { to, hurry = false, face: at = null, near = null, round = 0, slack = 0 }) => {
+    const d = far(to, z);
+    z.stuck = false;
+    if (d < (z.arrived ? Math.max(12, slack) : 8) || (near && far(near, z) < round + (z.arrived ? Z.stays : Z.near))) {
+      z.arrived = true;
+      if (at) face(z, at, dtMs * Z.alert);
+      return;
+    }
+    z.arrived = false;
+    face(z, to, dtMs * (hurry ? 2 : 1));
+    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(to.x - z.x, to.z - z.z) - z.heading), Math.cos(Math.atan2(to.x - z.x, to.z - z.z) - z.heading)));
+    if (off > 1.2) return; // (it turns round first)
+    z.hurry = hurry;
+    z.stuck = !go(z, Math.min(d, (hurry ? z.chase : z.wander) * dtMs));
+  };
+  const obey = (z, dtMs) => {
+    const order = mob.order(z);
+    z.act = order.act ?? null;
+    if (order.do === 'lie') return void ([z.state, z.age] = ['lying', 0]);
+    if (order.do === 'go') return goTo(z, dtMs, order);
+    if (order.do === 'hit') return smash(z, dtMs, order.what);
+    if (order.do === 'stroll') return stroll(z, dtMs);
+    if (order.face) face(z, order.face, dtMs * Z.alert);
+  };
+  const rests = { digging: true, down: true, rising: true, lying: true };
+  const step = (z, dtMs) => {
     z.flash = Math.max(0, z.flash - dtMs);
     z.pace = 0;
+    z.hurry = false;
+    z.act = null;
+    const { rise } = Z.types[z.kind], sleeps = rests[z.state] && z.state !== 'digging' && mob.order(z).do === 'lie';
     if (z.state === 'digging') {
       if ((z.age += dtMs) >= Z.dig.holeMs) [z.state, z.age] = ['rising', 0];
     } else if (z.state === 'down') {
-      z.wait = Math.min(z.wait, target ? z.notice : Infinity) - dtMs; // (it hears him: up at once)
-      if (z.wait <= 0) [z.state, z.age] = ['rising', 0];
+      if (!sleeps) [z.state, z.age] = ['rising', 0];
+    } else if (z.state === 'lying') {
+      if (!sleeps) [z.state, z.age] = ['rising', Math.max(0, rise - z.age)];
+      else if ((z.age += dtMs) >= rise) z.state = 'down';
     } else if (z.state === 'rising') {
-      if ((z.age += dtMs) >= Z.types[z.kind].rise) z.state = 'walking';
-    } else if (!smash(z, dtMs, buildings)) {
-      z.notice = target ? z.notice - dtMs : rand() * Z.noticeMs;
-      if (z.chasing && !target) [z.goal, z.rest] = [null, between(Z.restMs)]; // (it lost him)
-      z.chasing = !!target && z.notice <= 0;
-      if (z.chasing) chase(z, dtMs, target);
-      else stroll(z, dtMs);
-    }
+      if ((z.age += dtMs * (mob.mode === 'look' ? Z.startled : 1)) >= rise) z.state = 'walking';
+    } else obey(z, dtMs);
     z.pace /= dtMs; // (how fast it went, for its legs)
   };
 
@@ -156,6 +173,7 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, lying =
   return {
     zombies,
     events,
+    mob,
     get clock() { return t; },
     // Drawn, and there to be hit: not while it is still under the ground.
     shown: z => z.state !== 'digging',
@@ -167,7 +185,8 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, lying =
         waiting.splice(waiting.indexOf(w), 1);
         digUp(w.kind, away);
       }
-      for (const z of zombies) step(z, dtMs, { target, buildings });
+      mob.update(dtMs, { zombies, target, buildings });
+      for (const z of zombies) step(z, dtMs);
       spread(target);
       for (const z of zombies) {
         z.x = Math.max(area.left + Z.edge, Math.min(area.right - Z.edge, z.x));

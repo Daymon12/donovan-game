@@ -9,14 +9,16 @@ import json, os, struct, sys
 import numpy as np
 
 KINDS = {
-    'normal': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking-2', Run='walking', Idle='zombie-idle', Look='zombie-idle-2', GetUp='zombie-stand-up')),
+    'normal': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle', Look='zombie-idle-2', GetUp='zombie-stand-up')),
     'fast': dict(hunch=.4, lean=.4, arms=4, moves=dict(Walk='person-walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle', GetUp='zombie-stand-up')),
-    'farmer': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking-2', Run='walking', Idle='zombie-idle-2', Look='zombie-scratch-idle', GetUp='zombie-stand-up-2')),
-    'medium': dict(hunch=.8, lean=.25, arms=10, moves=dict(Walk='Strut-Walking', Idle='zombie-idle', Look='zombie-idle-4', GetUp='zombie-stand-up-3')),
-    'boss': dict(hunch=.9, lean=.15, arms=16, moves=dict(Walk='Swagger-Walk', Idle='zombie-idle-4', Look='zombie-idle', GetUp='zombie-stand-up-2')),
+    'farmer': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle', GetUp='zombie-stand-up-2')),
+    'medium': dict(hunch=.8, lean=.25, arms=10, moves=dict(Walk='Strut-Walking', Run='zombie-running', Idle='zombie-idle', Look='zombie-idle-4', GetUp='zombie-stand-up-3',
+                                                           Roar='zombie-attack', Shove='zombie-punching')),
+    'boss': dict(hunch=.9, lean=.15, arms=16, moves=dict(Walk='Swagger-Walk', Run='zombie-running', Idle='zombie-idle-4', Look='zombie-idle', GetUp='zombie-stand-up-2',
+                                                         Roar='zombie-attack')),
 }
 FPS = 30
-UP = 126 # (poses of getting up: by then all are on their feet)
+PART = {'GetUp': (0, 126), 'Roar': (14, 92), 'Sniff': (0, 120)} # (the poses kept of these: up on his feet he only stands there; arms up and a slam)
 TO = {'Hips': 'Hips', 'Spine': 'Spine', 'Chest': 'Spine2', 'Neck': 'Neck', 'Head': 'Head'}
 for s, side in (('L', 'Left'), ('R', 'Right')):
     TO.update({f'Shoulder.{s}': side + 'Shoulder', f'UpperArm.{s}': side + 'Arm', f'LowerArm.{s}': side + 'ForeArm', f'Hand.{s}': side + 'Hand',
@@ -176,12 +178,17 @@ class Body:
             self.straight[f'Hand.{s}'] = self.straight[f'LowerArm.{s}']
         self.fit = {b: self.straight[b] @ self.turn[b] for b in self.straight}
 
-    def pose(self, R, P, mid, level, up):  # one moment: each bone's turn in the world, and where the hips are (up: 1 standing, 0 lying)
+    def pose(self, R, P, mid, level, up, nose=None):  # one moment: each bone's turn in the world, and where the hips are (up: 1 standing, 0 lying; nose: how far
+        # through a sniff)
         at, glb = self.at, self.glb
         S = {b: R[at[TO[b]]] @ self.rest_inv[at[TO[b]]] for b in TO}
         S.update({b: S[b] @ part(self.usual[b].T, up * (1 - self.lean)) for b in self.usual})
         out = {b: S[b] @ self.fit[b] for b in ('Hips', 'Spine', 'Chest', 'Neck')}
         out['Head'] = part(S['Head'], 1 - .4 * up) @ self.fit['Head']
+        if nose is not None:  # (lifted, swung slowly from side to side, with quick little sniffs)
+            swing, sniffs = np.sin(nose * 2 * np.pi), max(0, np.sin(nose * 2 * np.pi * 10)) * abs(np.sin(nose * 4 * np.pi))
+            out['Neck'] = about(Y, .3 * swing) @ about(X, -.16) @ out['Neck']
+            out['Head'] = about(Y, .6 * swing) @ about(X, -.38 - .12 * sniffs) @ out['Head']
         for s, way in (('L', 1), ('R', -1)):
             out[f'Shoulder.{s}'] = S['Chest'] @ part(S['Chest'].T @ S[f'Shoulder.{s}'], .5) @ self.fit[f'Shoulder.{s}']
             off = about(S['Chest'] @ Z, np.radians(self.arms) * way)
@@ -247,7 +254,8 @@ class Body:
             mid = (P[i, at['LeftUpLeg']] + P[i, at['RightUpLeg']]) / 2
             mid = np.array([mid[0] * self.k, self.ankle['L'][0] + (mid[1] - self.ankle['L'][1]) * self.k - hover, mid[2] * self.k])
             high = np.clip((mid[1] / self.k - .3) / .4, 0, 1)
-            poses.append(self.pose(R[i], P[i], mid, level, 1 if level else high * high * (3 - 2 * high)))
+            poses.append(self.pose(R[i], P[i], mid, level, 1 if level else high * high * (3 - 2 * high),
+                                   i / PART['Sniff'][1] if name == 'Sniff' else None))
         if level and not sink and max(self.short, default=0) > .002:
             return self.clip(src, name, max(self.short))
         if not level:  # (lying, he rests on the ground whatever his girth)
@@ -279,11 +287,12 @@ class Body:
 def make(kind, old, pack, new):
     look, glb = KINDS[kind], Glb(f'{old}/zombie-{kind}.glb')
     body, clips, extras = Body(glb, look['hunch'], look['lean'], look['arms']), {}, {}
-    for name, file in look['moves'].items():
+    for name, file in [*look['moves'].items(), ('Sniff', look['moves']['Idle'])]:  # (nobody sniffs in the pack: he stands, nose up)
         poses, pace = body.clip(np.load(f'{pack}/{file}.npz'), name)
         clips[name] = body.tracks(poses)
-        if name == 'GetUp':  # (then he only stands there)
-            clips[name] = tuple([*rows][:UP] if isinstance(rows, list) else {b: q[:UP] for b, q in rows.items()} for rows in clips[name])
+        if name in PART:
+            i, k = PART[name]
+            clips[name] = tuple([*rows][i:k] if isinstance(rows, list) else {b: q[i:k] for b, q in rows.items()} for rows in clips[name])
         if pace > .05:
             extras[f'{name.lower()}_speed_m_per_s'] = round(float(pace), 3)
     glb.replace_clips(clips, extras)

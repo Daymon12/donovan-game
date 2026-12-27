@@ -40,8 +40,9 @@ export function createHordeView(scene, horde, Z, { parent = null, groundAt = () 
     model.position.set(z.x, 0, z.z);
     model.rotation.y = z.heading;
     if (z.dug && z.state === 'rising') model.position.y = -Math.max(0, 1 - z.age / Z.dig.climbMs) * 30 * z.size;
-    const up = z.state === 'down' ? 0 : z.state === 'rising' ? Math.min(1, z.age / Z.types[z.kind].rise) : null;
-    model.animateZombie(dtMs, z.pace, { hurry: z.chasing, up });
+    const k = Math.min(1, z.age / Z.types[z.kind].rise); // (it lies down the way it gets up, backwards)
+    const up = z.state === 'down' ? 0 : z.state === 'rising' ? k : z.state === 'lying' ? 1 - k : null;
+    model.animateZombie(dtMs, z.pace, { hurry: z.hurry, up, act: z.act });
     model.flash(z.flash > 0);
   };
   return {

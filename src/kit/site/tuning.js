@@ -167,20 +167,30 @@ export const TUNING = Object.freeze({
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
     perPen: 15, ms: { food: 2600, water: 2000, nest: 3600, born: 2600, tend: 2200 }, rest: [400, 2500], reach: 22,
     schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.022, trotPace: 0.055, stroll: 90 },
-  // The zombies (zombies.js, kit/horde.js; game units): how fast each wanders and comes for him (a second), its turn (radians a second), hits to
-  // knock it out, how big its hole is, how much room it takes (r); edge: how far inside the land's edge they keep; restMs: how long one stands
-  // about between two strolls, stroll: how far one goes; lieMs: the last starts to get up this late, rise: ms it takes; noticeMs: the slowest
-  // sees him this late; crowd: how near him they stop; apart: his own room. A hole opens, it climbs out, the hole stays, then its dirt fades,
-  // never this near to him (away); replaceMs: one knocked out is replaced after this long. Buildings (S307): one this near is walked up to and
-  // hit every hitMs; r: how far round its middle each is solid; boom: its explosion.
+  // The zombies (zombies.js, kit/horde.js; game units): how fast each walks and runs at him (a second), its turn (radians a second), ms it takes
+  // to get up (rise), hits to knock it out, how big its hole is, how much room it takes (r); edge: how far inside the land's edge they keep;
+  // restMs, stroll: how long one stands and how far it goes when it strolls by itself; alert: so much quicker it turns to look at something;
+  // startled: gets up; crowd: how near him they stop (near: this much farther will do in the crush, stays: and till he is this much farther off);
+  // apart: his own room. A hole opens, it comes out, the hole stays, then its dirt fades, never this near to him (away); replaceMs: one knocked
+  // out is replaced after this long. Buildings (S307): one this near to the boss is walked up to and hit every hitMs; r: how far round its middle
+  // each is solid; boom: its explosion.
   zombies: {
-    types: { 'zombie-normal': { wander: 13, chase: 28, turn: 1.6, rise: 3100, hp: 1, size: 1, r: 17 },
-      'zombie-fast': { wander: 50, chase: 119, turn: 2.6, rise: 2400, hp: 1, size: 1, r: 17 },
-      'zombie-farmer': { wander: 12, chase: 25, turn: 1.3, rise: 4200, hp: 2, size: 1, r: 19 },
-      'zombie-medium': { wander: 30, chase: 46, turn: 1.2, rise: 4200, hp: 10, size: 1.4, r: 26 },
-      'zombie-boss': { wander: 46, chase: 60, turn: 0.9, rise: 5000, hp: 20, size: 2.2, r: 42 } },
-    edge: 22, restMs: [4000, 13000], stroll: [70, 260], lieMs: 5000,
-      noticeMs: 900, crowd: 45, apart: 18, flashMs: 150, burstMs: 600, replaceMs: 20000, keepMs: 500,
+    types: { 'zombie-normal': { wander: 26, chase: 92, turn: 1.8, rise: 3100, hp: 1, size: 1, r: 17 },
+      'zombie-fast': { wander: 48, chase: 135, turn: 2.8, rise: 2400, hp: 1, size: 1, r: 17 },
+      'zombie-farmer': { wander: 24, chase: 74, turn: 1.5, rise: 4200, hp: 2, size: 1, r: 19 },
+      'zombie-medium': { wander: 36, chase: 108, turn: 1.5, rise: 3600, hp: 10, size: 1.4, r: 26 },
+      'zombie-boss': { wander: 38, chase: 138, turn: 1.1, rise: 4200, hp: 20, size: 2.2, r: 42 } },
+    edge: 22, restMs: [4000, 13000], stroll: [70, 260], alert: 3, startled: 1.8, crowd: 45, near: 22, stays: 80, apart: 18, flashMs: 150, burstMs:
+      600, replaceMs: 20000, keepMs: 500,
+    // The mob (kit/mob.js; ms unless it says): how long they sleep, hang about, walk at most to a place, search and stand lost; wakeMs: the boss
+    // gets up this long after the capsule opens; wave: ms a unit away from him before one does as he does, slow: the farmers more; eachMs: one
+    // thing while hanging about, sniffMs: while searching; glance: a look at another, nextMs: from one head turning to the next; roarAt: the boss
+    // roars this long after the first saw him, slamMs: into it they run, roarMs: all of it; room: how loosely they walk (units), behind: too far
+    // from him, near: near enough again, waitMs: he waits for them no longer; searchWide: how far round the spot (units); hurriedMs: one that was
+    // shoved runs this long.
+    mob: { sleepMs: [14000, 20000], hangMs: [8000, 14000], roamMs: 30000, searchMs: [11000, 15000], lostMs: 5000, wakeMs: 1500, wave: 3, slow:
+      700, eachMs: [2500, 5000], sniffMs: [1800, 3200], glance: 380, nextMs: 90, roarAt: 950, slamMs: 1000, roarMs: 1950, room: 55, behind: 260,
+      near: 170, waitMs: 6000, searchWide: 85, shoveEveryMs: 20000, hurriedMs: 3500 },
     dig: { holeMs: 900, climbMs: 700, staysMs: 1500, fadeMs: 10000, away: 180 },
     smash: { sight: 250, reach: 4, hitMs: HIT_MS, r: { storage: 40, barn: 90, pen: 185, school: 50, military: 50 }, boom: { size: 5, ms: 2500 } },
   },

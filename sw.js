@@ -86,6 +86,7 @@ const FILES = [
   'src/kit/jeep-seats.js',
   'src/kit/jeep.js',
   'src/kit/kid-moves.js',
+  'src/kit/mob.js',
   'src/kit/nest-model.js',
   'src/kit/packed.js',
   'src/kit/pad.js',

@@ -39,6 +39,8 @@ async function open() {
   return { ...w, cap, horde: () => w.s.zombies.horde };
 }
 
+const SAW = ['look', 'charge', 'search']; // (what they do when they have seen him)
+
 run({
   async 'the capsule holds chicken planet\'s zombies, none are left there, and there is only ever one such capsule'() {
     const { save, cap, station, horde } = await open();
@@ -52,7 +54,7 @@ run({
     const { s, frames, horde } = await open(), box = s.edge(), was = horde().zombies.map(z => ({ x: z.x, z: z.z }));
     assert.ok(horde().zombies.some(z => z.state !== 'walking'), 'they get up first');
     frames(2600, () => horde().zombies.forEach(z => {
-      assert.ok(!z.chasing, 'he is on the ship');
+      assert.ok(!SAW.includes(horde().mob.mode), 'he is on the ship');
       assert.ok(z.x > box.x0 && z.x < box.x1 && z.z > box.z0 && z.z < box.z1);
     }));
     assert.ok(horde().zombies.filter((z, i) => far(z, was[i]) > 60).length >= total / 2, 'they walked about');
@@ -62,13 +64,13 @@ run({
     const stand = at => { s.player.position.x = at.x; s.player.position.z = at.z; }, { building } = s;
     s.building = () => true;
     frames(100, () => stand(him));
-    assert.ok(horde().zombies.every(z => !z.chasing), 'he is building');
+    assert.ok(!SAW.includes(horde().mob.mode), 'he is building');
     s.building = () => false;
     frames(1500, () => stand(him));
-    assert.ok(horde().zombies.every(z => z.chasing && far(z, him) < 400), 'they came');
+    assert.ok(horde().mob.mode === 'charge' && horde().zombies.every(z => far(z, him) < 400), 'they came');
     s.building = building;
     frames(5, () => stand(home));
-    assert.ok(horde().zombies.every(z => !z.chasing), 'they lost him');
+    assert.ok(horde().mob.mode === 'search', 'they lost him');
   },
   async 'a gun can hit them, the scanner says what they are, and closed and opened again each is where it was'() {
     const { s, save, station, parts, frames, horde } = await open(), [target] = s.enemies().filter(t => t.kind === 'zombie-medium');

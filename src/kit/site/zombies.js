@@ -29,7 +29,7 @@ export function createZombies(scene, s) {
   const start = () => {
     stop();
     mine = station.zombies;
-    horde = createHorde({ tuning: Z, area, kept: mine, lying: true, free });
+    horde = createHorde({ tuning: Z, area, kept: mine, free });
     view = createHordeView(scene, horde, Z, { parent: s.root ?? null, groundAt: (x, z) => (s.ground?.heightAt ?? s.heightAt)?.(x, z) ?? 0 });
   };
   // Where he is on their land, or null when they cannot see him.
