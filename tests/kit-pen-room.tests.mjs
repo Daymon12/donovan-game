@@ -102,7 +102,7 @@ run({
     steps(place, 3);
     assert.deepEqual({ x: pen.x, z: pen.z }, now, 'and it is done once, never again');
   },
-  'chickens in their pen stroll: none goes faster than a walk, and a run-off is a run, not a leap': () => {
+  'chickens in their pen stroll, or trot to what they want: none goes faster, and a run-off is a run, not a leap': () => {
     const { s, place, pen } = oldFarm(), at = new Map();
     let fastest = 0;
     for (let i = 0; i < 75; i++) {
@@ -113,8 +113,8 @@ run({
         at.set(c.who, now);
       }
     }
-    assert.ok(fastest > 0.02 && fastest < 0.08, `${fastest} a ms`);
-    assert.ok(TUNING.life.runPace > TUNING.life.walkPace && TUNING.life.runPace <= TUNING.follow.run);
+    assert.ok(fastest > 0.012 && fastest < 0.08, `${fastest} a ms`);
+    assert.ok(TUNING.life.runPace > TUNING.life.trotPace && TUNING.life.trotPace > TUNING.life.walkPace && TUNING.life.runPace <= TUNING.follow.run);
   },
   'a pen saved with room for the smaller size is looked at again': () => {
     const { s, place, pen } = oldFarm();

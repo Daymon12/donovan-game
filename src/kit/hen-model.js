@@ -2,7 +2,8 @@
 // same shapes and the same colour pictures, in one draw; near the view it is the fine shape, else the light one. Its movements are read off
 // the file's bones once, as it loads, into a picture the graphics chip moves the shape by, so thirty chickens cost no bones each frame.
 // dressHen(scene, parent, { model, feathers }, scale) puts one under parent and gives { ready, move(how, speed, dtMs) (how: 'stand',
-// 'walk' or 'run'; standing it looks about and pecks), light(level) (0 to 1, touched), clip (what it does now), meshes, error, dispose() }.
+// 'go' or 'run', at speed metres a second for one its size; standing it looks about and pecks),
+// light(level) (0 to 1, touched), clip (what it does now), meshes, error, dispose() }.
 import { loadModel, loadTexture } from '../core/assets.js';
 
 const FILES = Object.freeze({
@@ -17,8 +18,11 @@ const FILES = Object.freeze({
 export const MODELS = Object.freeze(Object.keys(FILES));
 // How far from the view (game units) the light shape takes over from the fine one.
 export const NEAR = 300;
-// Faster than fastest (units a ms) it runs. Its steps go quicker the faster it goes: base, and so much more for each unit a ms.
-export const WALK = Object.freeze({ fastest: 0.1, walk: { base: 1.2, more: 12 }, run: { base: 1.3, more: 3 }, most: 2.6 });
+// How fast its feet carry each model as its file has them (metres a second, tools/blender/hen-steps.py prints them). Its steps go as quick as
+// it does, so its feet stay where they are set down and it never floats: between least and most times that; faster than most, it runs.
+const GROWN = Object.freeze({ walk: 0.315, run: 0.896 });
+export const STEPS = Object.freeze({ hen: GROWN, farmer: GROWN, military: GROWN, chick: Object.freeze({ walk: 0.197, run: 0.523 }), least: 0.5,
+  most: Object.freeze({ walk: 3, run: 2.6 }) });
 const CLIPS = Object.freeze({ stand: 'Idle', walk: 'Walk', run: 'Run', peck: 'Peck', look: 'LookAround' });
 // How long it stands before it pecks or looks about (ms: at least, at most more).
 const REST = [1200, 4200];
@@ -163,9 +167,10 @@ export function dressHen(scene, parent, look, scale) {
     get meshes() { return made?.meshes ?? []; },
     move(how, speed, dtMs) {
       if (!clips) return;
+      const own = STEPS[look.model], gait = how === 'go' && speed <= own.walk * STEPS.most.walk ? 'walk' : 'run';
       if (how === 'stand') idle(dtMs);
-      else clips.play(CLIPS[how]);
-      clips.step(dtMs, how === 'stand' ? 1 : Math.min(WALK.most, WALK[how].base + WALK[how].more * speed));
+      else clips.play(CLIPS[gait]);
+      clips.step(dtMs, how === 'stand' ? 1 : Math.max(STEPS.least, Math.min(STEPS.most[gait], speed / own[gait])));
     },
     dispose() {
       gone = true;

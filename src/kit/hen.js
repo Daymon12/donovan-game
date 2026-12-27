@@ -1,7 +1,7 @@
 // A chicken: every chicken of the game uses this one model, the owner's (kit/hen-model.js draws it): 0.6 m tall, facing +z. A chick is
 // the chick, a farmer wears the straw hat, a soldier the helmet; its feathers are the colour nearest its own in the save.
 import { HEIGHT } from './person.js';
-import { dressHen, WALK } from './hen-model.js';
+import { dressHen } from './hen-model.js';
 
 export const METRE = HEIGHT / 1.65; // (game units in a metre: he is 1.65 m)
 // The feathers of each colour a chicken has in the save, and the colours a chick may hatch with (one of each kind of feathers).
@@ -54,7 +54,7 @@ export function makeHen(scene, chicken = {}) {
     dress();
     const { x, z } = node.position, speed = last && dtMs > 0 ? Math.hypot(x - last.x, z - last.z) / dtMs : 0;
     last = { x, z };
-    body.move(moving ? (scared || speed > WALK.fastest ? 'run' : 'walk') : 'stand', speed, dtMs);
+    body.move(moving ? (scared ? 'run' : 'go') : 'stand', speed * 1000 / METRE / pose.scaling.x, dtMs);
     step += moving ? dtMs * 0.026 : 0;
     const height = moving && scared ? Math.abs(Math.sin(step)) * HOP : 0;
     pose.position.y += (height - pose.position.y) * Math.min(1, dtMs * 0.012);

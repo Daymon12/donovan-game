@@ -15,7 +15,7 @@
 #   5. Once closed, the lesson (if any) goes in plan.yaml lessons and the entry is deleted: this log holds open problems only.
 #      Ids are never reused: the next one is B78.
 # Shape: "  - id: B<n>" maps with date, step, what, caught_by, sooner, status, and guard or why. One line per value.
-reviewed: 2026-12-27T01:57:17Z
+reviewed: 2026-12-27T02:09:44Z
 problems:
   - id: B59
     date: 2026-12-04
@@ -23,11 +23,4 @@ problems:
     what: "Clearing the strip to the zombie area (S333) moved the tree the wood tests chop to the strip's upper side; carrying its log back to the storage, he walked straight at the docked ship and stuck against it (351, 150). The walker only steps a little round what is in its way; it never finds a way round something as big as the ship."
     caught_by: check
     sooner: "A test that walks him from each side of the yard to a spot past the docked ship and checks he gets there."
-    status: open
-  - id: B73
-    date: 2026-12-05
-    step: R6
-    what: "The farm school test 'a schooled chicken goes out through the gate, wanders inside the fences and never crosses one' fails about one run in 14 (it went out of the pen), before and after the vehicle changes: its wandering is random"
-    caught_by: check
-    sooner: "Run each test that uses random wandering many times, or seed its randomness, so a rare escape shows up at once"
     status: open

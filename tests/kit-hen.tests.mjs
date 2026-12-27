@@ -122,7 +122,7 @@ run({
     const seen = new Set(), hen = plain[0];
     frames(hen, 1500, () => { seen.add(hen.body.clip); return [false]; });
     assert.ok(seen.has('Idle') && seen.has('Peck'), [...seen].join());
-    frames(hen, 30, i => { hen.position.x = i * 0.8; return [true]; });
+    frames(hen, 30, i => { hen.position.x = i * 0.35; return [true]; });
     assert.equal(hen.body.clip, 'Walk');
     frames(hen, 30, i => { hen.position.x = i * 3.2; return [true]; });
     assert.equal(hen.body.clip, 'Run', 'catching up with him');
@@ -131,6 +131,29 @@ run({
     frames(hen, 8, () => [true, true]);
     assert.equal(hen.body.clip, 'Run');
     assert.ok(hen.getChildTransformNodes(true)[0].position.y > 0, 'scared, it hops along');
+  },
+  'strolling, a foot on the ground stays on its spot and the other is lifted: it does not float (tools/blender/hen-steps.py)': () => {
+    for (const [hen, pace, gait] of [[plain[2], 0.022 * 16, 'Walk'], [farmer, 0.022 * 16, 'Walk'], [soldier, 0.055 * 16, 'Run']]) {
+      const mesh = hen.body.meshes.find(m => m.name.endsWith('_Near'));
+      let last = null, slid = 0, went = 0, lifted = 0;
+      hen.position.set(0, 0, 0);
+      const feet = posed(mesh).reduce((all, v, i, at) => (i % 3 === 1 && v < 0.012 ? [...all, (i - 1) / 3] : all), []);
+      frames(hen, 150, i => {
+        hen.position.z += pace;
+        if (i < 5) return [true];
+        const at = posed(mesh), world = mesh.computeWorldMatrix(true);
+        const now = feet.map(v => BABYLON.Vector3.TransformCoordinates(BABYLON.Vector3.FromArray(at, v * 3), world));
+        const down = now.map((p, k) => [p.y, k]).sort((a, b) => a[0] - b[0])[0][1];
+        if (last && last[down].y < 0.9) { slid += Math.abs(now[down].z - last[down].z); went += pace; }
+        lifted = Math.max(lifted, ...now.map(p => p.y));
+        last = now;
+        return [true];
+      });
+      assert.equal(hen.body.clip, gait);
+      assert.ok(went > 20 && slid < went * (gait === 'Walk' ? 0.35 : 0.6), // (running, both feet are off the ground a while)
+        `slid ${slid.toFixed(1)} of ${went.toFixed(1)}`);
+      assert.ok(lifted > 0.04 * METRE, `a foot lifted ${lifted / METRE} m`);
+    }
   },
   'a chick grows bigger as it lives, then it is a hen, and a chicken with a new job gets its hat, never gone in between': () => {
     assert.ok(nearly.hi > sizes.chick.hi * 1.4 && nearly.hi < sizes.hen.hi, `${nearly.hi} the day before`);

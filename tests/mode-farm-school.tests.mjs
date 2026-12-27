@@ -65,7 +65,7 @@ run({
   'a schooled chicken goes out through the gate, wanders inside the fences and never crosses one (S321, S322)': () => {
     const { s, place } = world({ hen: { schooled: true } });
     let outside = 0;
-    for (let i = 0; i < 60; i++) {
+    for (let i = 0; i < 400 && (i < 60 || !outside); i++) { // (it goes where it likes: long enough for it to like going out)
       steps(place, 50);
       const p = where(s);
       if (!insidePen(PEN, p)) outside++;
@@ -79,7 +79,7 @@ run({
     s.followers.remove('hen-1');
     Object.assign(hen(s).roam, { x: -200, z: -200 });
     hen(s).hunger = 0.8;
-    steps(place, 600);
+    steps(place, 1500);
     assert.ok(hen(s).hunger < L.wants, 'fed');
     assert.equal(placedOf(s.station).find(b => b.kind === 'pen').food, 11, 'from the pen’s trough');
   },

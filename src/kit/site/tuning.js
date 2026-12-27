@@ -91,7 +91,7 @@ export const TUNING = Object.freeze({
   // and how big a floating thing looks. (How it floats and follows is the kit's: kit/controls/force.js.)
   // gather: how near a log or rock the bundle passes to take it in (S262).
   force: { snap: 38, shipReach: 50, scale: 0.9, lift: 55, follow: 0.012, drag: 14, gather: 34 },
-  hen: { speed: 0.05, restMs: 2500, reach: 4 },
+  hen: { speed: 0.022, chick: 0.6, restMs: 2500, reach: 4 },
   // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
   // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
@@ -165,7 +165,7 @@ export const TUNING = Object.freeze({
   // The chickens' life in a pen (S316-S318, S321-S324): shared by chicken planet and the big ship's chicken farm board.
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
     perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
-    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.055 },
+    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.022, trotPace: 0.055, stroll: 90 },
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
     reach: 30, redrawMs: 1000 },
   jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6 },

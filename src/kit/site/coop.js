@@ -106,13 +106,14 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     until.set(c.id, time + L.ms[what]);
     game.keep();
   };
-  const route = (c, points, then) => {
+  // By these points to the last: at a trot, but strolling about at a walk; a chick slower.
+  const route = (c, points, then, pace = L.trotPace) => {
     if (!points.length) return then();
     const [next, ...rest] = points, from = followers.node(c.id)?.position;
-    if (from && s.stays && !s.stays(from, next)) return rest.length ? route(c, rest, then) : then();
+    if (from && s.stays && !s.stays(from, next)) return rest.length ? route(c, rest, then, pace) : then();
     const round = from ? pens().flatMap(pen => roundPen(pen, from, next)) : [];
-    if (round.length) return route(c, [...round, ...points], then);
-    followers.sendTo(c.id, next, () => (rest.length ? route(c, rest, then) : then()), { pace: L.walkPace });
+    if (round.length) return route(c, [...round, ...points], then, pace);
+    followers.sendTo(c.id, next, () => (rest.length ? route(c, rest, then, pace) : then()), { pace: pace * (c.age < 1 ? TUNING.hen.chick : 1) });
   };
   const rest = c => until.set(c.id, time + L.rest[0] + rand() * (L.rest[1] - L.rest[0]));
   const grounds = new Map();
@@ -126,6 +127,13 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     grounds.set(pen.id, found);
     return found;
   };
+  // A few steps toward a spot of the pen at a time (all the way, where they would end in the coop or a trough).
+  const nearer = (pen, at, spot) => {
+    const from = at && inFrame(pen, at.x, at.z), d = from ? Math.hypot(spot.x - from.x, spot.z - from.z) : 0;
+    if (d <= L.stroll) return spot;
+    const few = { x: from.x + (spot.x - from.x) * L.stroll / d, z: from.z + (spot.z - from.z) * L.stroll / d };
+    return taken(few) ? spot : few;
+  };
   const think = (c, pen) => {
     const at = followers.node(c.id).position, home = insidePen(pen, at), gate = gateOf(pen);
     const via = to => (insidePen(pen, to) === home ? [] : home ? [gate.in, gate.out] : [gate.out, gate.in]);
@@ -137,8 +145,8 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     if (chores?.(c, pen, { route, via, gate, rest: () => rest(c) })) return;
     const ground = c.schooled ? groundOf(pen) : null;
     if (!c.schooled || (!ground.enclosed && (c.soldier || c.farmer))) {
-      const spot = wanderSpot(rand), to = outOfFrame(pen, spot.x, spot.z);
-      return route(c, [...via(to), to], () => rest(c));
+      const spot = nearer(pen, home ? at : null, wanderSpot(rand)), to = outOfFrame(pen, spot.x, spot.z);
+      return route(c, [...via(to), to], () => rest(c), L.walkPace);
     }
     if (!ground.enclosed) {
       return route(c, [...(home ? [gate.in] : []), gate.out], () => {
@@ -149,7 +157,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     }
     const g = grid(), sq = ground.squares[Math.floor(rand() * ground.squares.length)], mid = g.middle(sq.i, sq.j), size = g.size;
     const to = { x: mid.x + (rand() - 0.5) * size * 0.6, z: mid.z + (rand() - 0.5) * size * 0.6 };
-    route(c, [...via(to), to], () => rest(c));
+    route(c, [...via(to), to], () => rest(c), L.walkPace);
   };
   const study = (c, dtMs) => {
     if (c.roam.inside.by) return;
