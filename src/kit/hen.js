@@ -32,7 +32,8 @@ function touchBox(scene, pose, chick) {
 
 // Gives the node at once; its model comes in when its file has loaded (node.ready). chicken: its record in the save, looked at again as
 // it lives, so it grows and gets its hat without being made again. animateHen(dtMs, moving, scared): one frame of its life on foot;
-// peck(): standing, it pecks now.
+// peck(): standing, it pecks now. marchHen(dtMs, cycles): one frame in a marching line instead (site/march.js), at attention when cycles
+// is null; look(): at attention, it looks about once.
 export function makeHen(scene, chicken = {}) {
   const node = new BABYLON.TransformNode('hen', scene), pose = new BABYLON.TransformNode('henPose', scene);
   pose.parent = node;
@@ -53,6 +54,13 @@ export function makeHen(scene, chicken = {}) {
   node.onDisposeObservable.add(() => body.dispose());
   Object.defineProperty(node, 'body', { get: () => body }); // (what is drawn: its clip and its meshes)
   node.peck = () => body.peck();
+  node.look = () => body.look();
+  node.marchHen = (dtMs, cycles) => {
+    dress();
+    last = null;
+    body.march(cycles, dtMs);
+    pose.position.y -= pose.position.y * Math.min(1, dtMs * 0.012);
+  };
   node.animateHen = (dtMs, moving = false, scared = false) => {
     dress();
     const { x, z } = node.position, speed = last && dtMs > 0 ? Math.hypot(x - last.x, z - last.z) / dtMs : 0;

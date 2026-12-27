@@ -142,6 +142,23 @@ run({
     assert.equal(hen.body.clip, 'Run');
     assert.ok(hen.getChildTransformNodes(true)[0].position.y > 0, 'scared, it hops along');
   },
+  'marching, all show the same step at the same moment, and at attention they stand still and only look about when told': () => {
+    const pair = [soldier, farmer], pose = hen => hen.body.meshes[0].bakedVertexAnimationManager.animationParameters.z;
+    const march = cycles => pair.map(hen => { hen.marchHen(16, cycles); return pose(hen); });
+    const [a, b] = march(3.25);
+    assert.equal(soldier.body.clip, 'Walk');
+    assert.equal(a, b, 'in step');
+    assert.notEqual(march(3.6)[0], a);
+    assert.equal(march(4.25)[0], a, 'round again');
+    const seen = new Set();
+    for (let i = 0; i < 1500; i++) { march(null); seen.add(soldier.body.clip); }
+    assert.deepEqual([...seen], ['Idle']);
+    soldier.look();
+    march(null);
+    assert.equal(soldier.body.clip, 'LookAround');
+    for (let i = 0; i < 300; i++) march(null);
+    assert.equal(soldier.body.clip, 'Idle');
+  },
   'strolling, a foot on the ground stays on its spot and the other is lifted: it does not float (tools/blender/hen-steps.py)': () => {
     for (const [hen, pace, gait] of [[plain[2], 0.022 * 16, 'Walk'], [farmer, 0.022 * 16, 'Walk'], [soldier, 0.055 * 16, 'Run']]) {
       const mesh = hen.body.meshes.find(m => m.name.endsWith('_Near'));

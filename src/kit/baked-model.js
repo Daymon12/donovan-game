@@ -2,7 +2,8 @@
 // same shapes in one draw; near the view the fine shape (its mesh ends in _Near), else the light one (_Far). Its movements are read off the
 // file's bones once, as it loads, into a picture the graphics chip moves the shape by, so a crowd costs no bones each frame.
 // sharedModel(scene, file, names) (names: its movements) gives a promise of { container, moves, paints }; placeModel(scene, parent, shared,
-// { paint, near, scale }) puts one under parent: { holder, meshes, clips }, clips being { now, has(name), done, play(name, { loop }),
+// { paint, near, scale }) puts one under parent: { holder, meshes, clips }, clips being { now, has(name), done, play(name, { loop, from })
+// (from: how far through it it starts, 0 to 1; else anywhere), pose(k) (it is just this far through it now),
 // step(dtMs, pace), settle(k, dtMs) (goes on to the pose k of the way through, 0 to 1, and stays there) }.
 import { loadModel } from '../core/assets.js';
 
@@ -89,9 +90,13 @@ function createClips({ clips, rows }, poses) {
     get now() { return now; },
     has: name => !!clips[name],
     get done() { return !round && at >= clips[now].count; },
-    play(name, { loop = true } = {}) {
+    play(name, { loop = true, from = Math.random() } = {}) {
       if (!clips[name] || name === now) return;
-      [now, round, at] = [name, loop, loop ? Math.random() * clips[name].count : 0];
+      [now, round, at] = [name, loop, loop ? from * clips[name].count : 0];
+      show();
+    },
+    pose(k) {
+      at = k * clips[now].count;
       show();
     },
     step(dtMs, pace) {

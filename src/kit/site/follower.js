@@ -3,11 +3,13 @@
 // follow again (or a new sendTo) changes its mind. createFollowers(scene, s) gives { add, remove, has, sendTo, ids, nodes, update }:
 // add(who, from) puts a hen for chicken who down at from ({ x, z }) and it follows. Where each chicken is in the save is the
 // caller's: following is not a place, so a chicken that follows is still saved where it belongs (G9).
+// march(who, { x, z, yaw }, cycles) puts one just there this frame, marching in step (hen.js; cycles null: at attention), so nothing is walked to.
 // jeepHen({ s, kit, followers }) is the jeep's own chicken (S186): it stays in its seat while he stays near the jeep, hops out and
 // follows him once he has got out and walked off (not before he ever rode in it), and hops back in when he comes back to the jeep
 // (or gets in it).
 import { makeHen } from '../hen.js';
 import { createWalker } from '../walker.js';
+import { turnToward } from '../gait.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { TUNING } from './tuning.js';
 
@@ -21,6 +23,14 @@ export function createFollowers(scene, s) {
   const sink = (node, dtMs) => {
     const ground = groundAt(node.position);
     if (node.position.y > ground) node.position.y = Math.max(ground, node.position.y - dtMs * T.sink);
+  };
+  // In its place in a line, facing the way it goes, its feet on the ground there.
+  const drill = (hen, dtMs) => {
+    const { node, drill: { x, z, yaw, cycles } } = hen;
+    [node.position.x, node.position.z, hen.drill] = [x, z, null];
+    node.heading = node.rotation.y = turnToward(node.rotation.y, yaw, dtMs, T.turn);
+    hen.walker.update(dtMs); // (up a step at once, down one it falls)
+    node.marchHen(dtMs, cycles);
   };
   const go = (hen, point, then) => {
     hen.walker.goTo(point, then);
@@ -67,8 +77,15 @@ export function createFollowers(scene, s) {
         go(hen, point);
       }
     },
+    march(who, { x, z, yaw }, cycles) {
+      const hen = all.get(who);
+      if (!hen || hen.to) return;
+      hen.walker.stop();
+      Object.assign(hen, { scared: false, goal: null, drill: { x, z, yaw, cycles } });
+    },
     update(dtMs) {
       for (const hen of [...all.values()]) {
+        if (hen.drill) { drill(hen, dtMs); continue; }
         const before = { x: hen.node.position.x, z: hen.node.position.z };
         if (hen.walker.walking) hen.walker.update(dtMs);
         else sink(hen.node, dtMs);

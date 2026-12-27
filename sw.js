@@ -139,6 +139,7 @@ const FILES = [
   'src/kit/site/loft-aim.js',
   'src/kit/site/loft-mark.js',
   'src/kit/site/loft-way.js',
+  'src/kit/site/march.js',
   'src/kit/site/move-undo.js',
   'src/kit/site/parking-pads.js',
   'src/kit/site/patrol.js',

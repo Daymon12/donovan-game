@@ -96,7 +96,7 @@ export const TUNING = Object.freeze({
   // Chickens following him (S186): the jeep's chicken hops off the gun when he is leave away from the jeep and back on when he is
   // within back of it; a follower stops gap short of him (each one after it spread further), walks again once slack further, at
   // speed; hop: how far beside the jeep it lands; touch: how close to the jeep it hops on.
-  follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, sink: 0.15, hop: 50, touch: 50, retarget: 10,
+  follow: { leave: 100, back: 70, gap: 45, spread: 16, speed: 0.2, turn: 0.007, sink: 0.15, hop: 50, touch: 50, retarget: 10,
     settleMs: 600, lagMs: 850, staggerMs: 180, roamMs: 1900, roamR: 95, recruit: 180, shy: 90, run: 0.24, catchUp: 0.17, boardReach: 300 },
   // The trailer: offset, how far its middle hangs behind the jeep's back on its long drawbar (S336); stowed, how far once the drawbar
   // has slid short in the ship's hold, so the crates fit behind it (S339); slide, how fast the drawbar slides (per second).
@@ -185,12 +185,13 @@ export const TUNING = Object.freeze({
   },
   // The soldiers' patrol (patrol.js; lengths in game units, speeds a ms). inset: how far inside the edge they go; size, deep, looks: the
   // land's squares, how they shun the inner ones, how many are looked at a frame (rounds.js); wide: a chicken's half; pen: how far they
-  // keep off a pen; march: the leader's pace; gap: between two of them; near, there: close enough to a spot, to a corner; late: behind
-  // more than this one runs; off, stray: how far one goes to peck, how far the leader may get ahead of it; haltMs: at a corner; stuckMs:
-  // no nearer for this long it turns about; fidgetMs, peckMs: between two pecks, and one; spare: chickens in a pen before it gives a squad.
-  patrol: { inset: 34, size: 24, deep: 0.15, looks: 40, wide: 9, pen: 26,
-    march: 0.028, gap: 27, near: 20, there: 6, late: 38, off: 34, stray: 110,
-    haltMs: 1600, stuckMs: 2500, fidgetMs: [1500, 4500], peckMs: [2500, 4500], lookMs: 1500, spare: 6 },
+  // keep off a pen; lane: how far off the middle they go where they come back the same way; march: their pace; gap: between two of them;
+  // near, there: close enough to a spot, to a corner or its place; settle: how quickly one is exactly in its place (a ms); haltMs: at a
+  // corner; stuckMs: shut in this long they turn about; waitMs: how long they wait for one that is not in its place;
+  // spare: chickens in a pen before it gives a squad.
+  patrol: { inset: 34, size: 24, deep: 0.15, looks: 40, wide: 9, lane: 9, pen: 26,
+    march: 0.02, gap: 27, near: 10, there: 6, settle: 0.004,
+    haltMs: 4200, stuckMs: 2500, waitMs: 20000, lookMs: 1500, spare: 6 },
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
     reach: 30, redrawMs: 1000 },
   jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6 },

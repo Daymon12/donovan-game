@@ -304,8 +304,8 @@ Touching a thing makes it glow.
 - A rank-5 chicken leads up to five young hens on foot or behind the UTV, and can take the UTV's wheel.
 - The UTV's own chicken is a military one, so it rides on the gun; when a person takes the gun it moves to the seat beside the wheel. One more chicken can ride in that seat, others in the trailer. It follows you if you walk away and hops back in when you return.
 - **The soldiers' squad:** on the big ship's board a pen with 6 or more grown chickens gives one squad by itself: a leader, a fifth bigger, and three followers, all soldiers. The four keep to their squad in the save. A tap on any of them is a tap on the leader, and the scanner's panel says which it is.
-- The squad patrols the edge of the land that came out of the capsule. No fence sets the way. The leader marches at a steady pace a little inside the edge, round what stands there and round holes in the land, and at each corner it halts and looks out. Where it cannot get on, it turns about.
-- The followers walk in the leader's footsteps. Now and then one of them stays behind to peck, then runs to catch up. When the leader is lifted they wait where they are. On patrol they get neither hungry nor thirsty and lay no eggs.
+- The squad patrols the edge of the land that came out of the capsule. No fence sets the way. They march in single file a little inside the edge, the leader first, evenly apart, all in step and at one steady pace, round what stands or grows there and round holes in the land. At each corner they halt together and the leader looks about. Where they have to come back the same way, they pass beside themselves. Shut in, they turn about and the last goes first.
+- The followers walk exactly in the leader's footsteps and never wander off. They go into line one by one as the squad sets out, or run to their place when set down elsewhere, and the others wait for them. When the leader is lifted they wait where they are. On patrol they get neither hungry nor thirsty and lay no eggs.
 
 ## 8. Where the game is going (decided, not built yet)
 
@@ -399,7 +399,7 @@ Touching a thing makes it glow.
 - Chickens are his team, and what he protects. The point is that he can leave them at a place, and they survive or not.
 - **Squads:** chickens live in squads of 4: a leader and its 3 followers. A tap on any of the four is a tap on the leader. The leader is a little bigger and stronger than its followers, and the only one whose death matters.
 - **Three jobs,** and a squad all has its leader's: farmers, soldiers and builders (they chop down trees and build; their model is not made yet). The followers are its support.
-- **What each leader is like with its squad:** the soldiers' leader is strict and its followers dawdle and catch up; when zombies come, all of them run to that side and stand in a line, the leader in the middle. The farmers are a parent with ducklings: from chore to chore in a row, and hurried into the pen when there is danger, the leader last. The builders are a boss and a crew: they work on one thing together, nap in a heap when idle, and mend fences behind the soldiers.
+- **What each leader is like with its squad:** the soldiers' leader is strict and its squad marches in step; when zombies come, all of them run to that side and stand in a line, the leader in the middle. The farmers are a parent with ducklings: from chore to chore in a row, and hurried into the pen when there is danger, the leader last. The builders are a boss and a crew: they work on one thing together, nap in a heap when idle, and mend fences behind the soldiers.
 - **The barn** is where he chooses which job a squad has. There is no school.
 - **A pen** holds three squads, one of each job: 12 chickens. More pens give him more squads.
 - **How many (made for a tablet):** at most 3 pens in a place, so 36 chickens and the sidekick. The number is tried on the owner's tablet with zombies about, and goes up or down by that.

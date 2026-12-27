@@ -2,7 +2,8 @@
 // colour pictures, so thirty cost little.
 // dressHen(scene, parent, { model, feathers }, scale) puts one under parent and gives { ready, move(how, speed, dtMs) (how: 'stand',
 // 'go' or 'run', at speed metres a second for one its size; standing it looks about and pecks),
-// peck() (now), light(level) (0 to 1, touched), clip (what it does now), meshes, error, dispose() }.
+// peck() (now), march(cycles, dtMs) (in step: how many double steps by now, a whole or a half one with both feet down; null: at attention),
+// look() (at attention, once), light(level) (0 to 1, touched), clip (what it does now), meshes, error, dispose() }.
 import { loadTexture } from '../core/assets.js';
 import { sharedModel, placeModel } from './baked-model.js';
 
@@ -23,6 +24,10 @@ export const NEAR = 300;
 const GROWN = Object.freeze({ walk: 0.315, run: 0.896 });
 export const STEPS = Object.freeze({ hen: GROWN, farmer: GROWN, military: GROWN, chick: Object.freeze({ walk: 0.197, run: 0.523 }), least: 0.5,
   most: Object.freeze({ walk: 3, run: 2.6 }) });
+// Marching, a squad's leader is bigger than the rest and they all step together: how far a double step goes (metres), between its and theirs;
+// and how far into the walk both feet are down, the pose most like standing.
+export const STRIDE = 0.27;
+const FEET_DOWN = 7.5 / 24;
 const CLIPS = Object.freeze({ stand: 'Idle', walk: 'Walk', run: 'Run', peck: 'Peck', look: 'LookAround' });
 // How long it stands before it pecks or looks about (ms: at least, at most more).
 const REST = [1200, 4200];
@@ -76,6 +81,17 @@ export function dressHen(scene, parent, look, scale) {
       else clips.play(CLIPS[gait]);
       clips.step(dtMs, how === 'stand' ? 1 : Math.max(STEPS.least, Math.min(STEPS.most[gait], speed / own[gait])));
     },
+    march(cycles, dtMs) {
+      if (!clips) return;
+      if (cycles !== null) {
+        clips.play(CLIPS.walk);
+        clips.pose((cycles + FEET_DOWN) % 1);
+        return;
+      }
+      if (clips.now !== CLIPS.look || clips.done) clips.play(CLIPS.stand, { from: 0 });
+      clips.step(dtMs, 1);
+    },
+    look() { if (clips?.has(CLIPS.look)) clips.play(CLIPS.look, { loop: false }); },
     peck() { if (clips && clips.now !== CLIPS.peck) { clips.play(CLIPS.stand); clips.play(CLIPS.peck, { loop: false }); } },
     dispose() {
       gone = true;
