@@ -18,24 +18,28 @@ const G = TUNING.ground;
 const corners = ({ x, z }, hw, hd = hw) => [[x - hw, z - hd], [x + hw, z - hd], [x + hw, z + hd], [x - hw, z + hd]];
 
 // The bank of the nearest water from from (within T.fetch) that can be walked to: on its level, with no cliff on the straight way
-// between. From that water, the first point toward from that is dry, flat ground; null with none.
-function bankOf(map, from) {
+// between, and nothing solid (blocked) on it if there is one like that. From that water, the first point toward from that is dry, flat
+// ground; null with none.
+function bankOf(map, from, blocked) {
   const T = TUNING.terrain, level = heightAt(map, from.x, from.z);
   const at = p => ({ x: map.x0 + (p % map.cols) * map.step, z: map.z0 + Math.floor(p / map.cols) * map.step });
   const far = p => Math.hypot(at(p).x - from.x, at(p).z - from.z);
   const waters = pointsIn(map, corners(from, T.fetch))
     .filter(p => surfaceAt(map, p) === 'water' && Math.abs(pointHeight(map, p) - level) < T.level).sort((a, b) => far(a) - far(b));
+  let second = null;
   for (const water of waters.slice(0, 40)) {
     const w = at(water), d = far(water) || 1;
-    let bank = null, clear = true;
+    let bank = null, clear = true, open = true;
     for (let k = map.step / 2; k < d && clear; k += map.step / 2) {
       const x = w.x + (from.x - w.x) * k / d, z = w.z + (from.z - w.z) * k / d;
       if (steepAt(map, x, z) > T.steep) clear = false;
       else if (!bank && surfaceAt(map, pointNear(map, x, z)) !== 'water') bank = { x, z };
+      if (bank && blocked(x, z)) open = false;
     }
-    if (clear && bank) return bank;
+    if (clear && bank && open) return bank;
+    if (clear) second ??= bank;
   }
-  return null;
+  return second;
 }
 
 // map: the place's map as read (terrain.js readMap), fresh each visit; the place's cuts go back on it here. ground: its model as
@@ -113,7 +117,7 @@ export function createTerrainGround(scene, s, grid, map, ground) {
     // Is there water within reach of point (the pail fills there, a field beside it waters itself)?
     nearWater: (point, reach) => pointsIn(map, corners(point, reach)).some(p => surfaceAt(map, p) === 'water'),
     // Where to stand to fetch water nearest from: on the bank of the nearest water, on flat ground, or null with none near.
-    bankNear: from => bankOf(map, from),
+    bankNear: from => bankOf(map, from, (x, z) => s.blockers.blocked(x, z)),
     noCut: point => { const p = pointNear(map, point.x, point.z); return p < 0 || noCut(map, p); },
     edgeNear: point => edgeOf(grid, colour, point),
     dispose: () => view.dispose(),

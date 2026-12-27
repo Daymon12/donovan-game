@@ -72,6 +72,16 @@ run({
     for (let i = 0; i < 300 && placedOf(s.station)[0].water < L.sips; i++) steps(place, 10);
     assert.equal(placedOf(s.station)[0].water, L.sips);
   },
+  'the bank a farmer walks to has no tree on the way there, wherever the pen stands (S323)': () => {
+    const { s } = visit();
+    for (const x of [-120, -90, -60, 5]) {
+      const from = { x, z: -260 }, bank = s.ground.bankNear(from), far = Math.hypot(bank.x - from.x, bank.z - from.z);
+      for (let k = 0; k <= far; k += 5) {
+        const at = [from.x + (bank.x - from.x) * k / far, from.z + (bank.z - from.z) * k / far];
+        assert.ok(!s.blockers.blocked(...at), `from ${x}: something at ${at}`);
+      }
+    }
+  },
   'a farmer with its pen’s trough low cuts ripe hay and carries it into the trough (S323)': () => {
     const { s, place } = world({ pen: { food: 1 }, hens: [chicken('hen-1', { schooled: true, farmer: true })] });
     const { i, j } = s.plan.grid.square(-100, -150), key = `${i},${j}`;
@@ -87,8 +97,8 @@ run({
   },
   'the way round a pen goes by its corners, and is nothing when the straight way misses it': () => {
     const pen = { ...PEN };
-    assert.deepEqual(roundPen(pen, { x: -400, z: -200 }, { x: 0, z: -200 }), []);
-    const way = roundPen(pen, { x: -200, z: -150 }, { x: -200, z: 200 });
+    assert.deepEqual(roundPen(pen, { x: -400, z: -250 }, { x: 0, z: -250 }), []);
+    const way = roundPen(pen, { x: -200, z: -250 }, { x: -200, z: 300 });
     assert.equal(way.length, 2);
     assert.ok(way.every(p => !insidePen(pen, p)));
   },

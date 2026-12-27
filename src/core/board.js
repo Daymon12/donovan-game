@@ -166,22 +166,22 @@ export function chickenCapsule(save, at, { vehicles = {} } = {}) {
   for (let i = -14; i <= 13; i++) for (let j = 2; j <= 16; j++) cuts[`${i},${j}`] = 'tan';
   const buildings = [
     { id: 'board-barn', kind: 'barn', x: -240, z: -125, turn: 0 },
-    { id: 'board-pen', kind: 'pen', x: 105, z: -215, turn: 0, food: 12, water: 12, eggs: [] },
+    { id: 'board-pen', kind: 'pen', x: 145, z: -295, turn: 0, food: 12, water: 12, eggs: [] },
     { id: 'board-school', kind: 'school', x: -260, z: -315, turn: 0 },
     { id: 'board-military', kind: 'military', x: -115, z: -315, turn: 0 },
   ];
-  const storages = [{ x: 295, z: -125, turn: 0, slots: [{ item: 'log', count: 10 }] }];
+  const storages = [{ x: 435, z: -125, turn: 0, slots: [{ item: 'log', count: 10 }] }];
   const loose = [
-    { item: 'hay', count: 5, x: 255, z: -260 },
-    { item: 'seed-bag', count: 5, x: 255, z: -315 },
-    { item: 'egg', count: 5, x: 315, z: -260 },
-    { item: 'log', count: 5, x: 315, z: -315 },
-    { item: 'rock', count: 5, x: 315, z: -365 },
+    { item: 'hay', count: 5, x: 395, z: -260 },
+    { item: 'seed-bag', count: 5, x: 395, z: -315 },
+    { item: 'egg', count: 5, x: 455, z: -260 },
+    { item: 'log', count: 5, x: 455, z: -315 },
+    { item: 'rock', count: 5, x: 455, z: -365 },
   ];
   const growMs = CROPS['chicken-hay'].growMs;
   const crops = { '-6,8': { kind: 'chicken-hay', wet: true, ms: growMs }, '-5,8': { kind: 'chicken-hay', wet: true, ms: growMs },
     '-6,9': { kind: 'chicken-hay', wet: true, ms: growMs * 0.6 }, '-5,9': { kind: 'chicken-hay', wet: true, ms: growMs * 0.3 } };
-  const starter = [['coop-hen-1', 1, 75, -165], ['coop-hen-2', 2, 125, -180], ['coop-hen-3', 3, 100, -140]];
+  const starter = [['coop-hen-1', 1, 115, -260], ['coop-hen-2', 2, 165, -275], ['coop-hen-3', 3, 140, -235]];
   const hens = starter.map(([id, color, x, z]) => {
     if (!save.chickens.some(c => c.id === id)) {
       save.chickens.push({ id, color, xp: 0, age: 1, soldier: false, farmer: false, home: 'board-pen', at: 'capsule' });

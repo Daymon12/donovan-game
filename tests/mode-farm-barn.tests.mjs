@@ -76,9 +76,9 @@ run({
     save.chickens.push({ id: 'lead', color: 1, xp: 18, age: 1, at: 'station', roam: { ...roam } },
       { id: 'young', color: 2, xp: 1, age: 1, at: 'station', roam: { ...roam, x: 20 } });
     const { s, place } = real(save), pen = placedOf(s.station).find(b => b.kind === 'pen'), hen = id => s.save.chickens.find(c => c.id === id);
-    s.player.position.set(-60, 0, -60);
-    s.followers.node('lead').position.set(-80, 0, -60);
-    s.followers.node('young').position.set(-100, 0, -60);
+    s.player.position.set(-230, 0, 20); // (on the yard outside the pen)
+    s.followers.node('lead').position.set(-250, 0, 20);
+    s.followers.node('young').position.set(-270, 0, 20);
     for (let i = 0; i < 60 && !hen('young').roam.leader; i++) { s.player.position.x += 1; place.update(16); }
     assert.equal(hen('young').roam.leader, 'lead', 'a young hen near it comes along');
     s.player.position.set(pen.x, 0, pen.z);

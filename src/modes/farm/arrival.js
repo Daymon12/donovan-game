@@ -18,6 +18,14 @@ export function newDock(id = DOCK_ID) {
     layout: { ship: { ...D.ship }, [PARKING_IDS[0]]: { ...D.jeep }, [PARKING_IDS[1]]: { ...D.trailer } } };
 }
 
+// A dock from when pens were smaller: its parking squares, where he never moved them, go where a new dock has them, so the pen has room.
+export function clearParking(site) {
+  ['jeep', 'trailer'].forEach((kind, i) => {
+    const at = site.layout?.[PARKING_IDS[i]], was = TUNING.dockBefore[kind];
+    if (at?.x === was.x && at.z === was.z) site.layout[PARKING_IDS[i]] = { ...TUNING.dock[kind] };
+  });
+}
+
 // What stands on the farm from the start (S617): each building TUNING.stands names, put up the first time anyone lands here (a dock from
 // before then gets the kinds it has none of). One wrecked later stays wrecked.
 export function raiseFarm(site) {
@@ -42,6 +50,7 @@ export function arrive(game) {
   const { save } = game;
   const trip = save.trip ?? startTrip(save);
   trip.site ??= structuredClone(save.sites?.[DOCK_ID] ?? newDock());
+  clearParking(trip.site);
   raiseFarm(trip.site);
   trip.chickens ??= structuredClone(save.chickens);
   moveIn(trip.site, trip.chickens);

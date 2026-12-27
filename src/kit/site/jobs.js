@@ -83,7 +83,7 @@ export function createJobs(scene, s, game, coop) {
   };
   const water = (c, pen, how) => {
     if ((pen.water ?? 0) >= L.sips * J.low) return false;
-    const bank = s.ground?.bankNear?.(pailAt(pen));
+    const bank = s.ground?.bankNear?.(how.gate.out);
     if (!bank) return false;
     how.route(c, [...how.via(bank), bank], () => how.route(c, [how.gate.out, how.gate.in, pailAt(pen)], () => {
       pen.water = L.sips;

@@ -10,7 +10,7 @@ export const SHAPES = Object.freeze({
   barn: { w: 170, d: 90, h: 140 },
   school: { w: 90, d: 60, h: 118 },
   military: { w: 90, d: 60, h: 70, targets: [{ x: 75, z: -10 }, { x: 75, z: 30 }] },
-  pen: { w: 240, d: 280, h: 30, gate: 60, coop: { x: -60, z: 100, w: 80, d: 56 }, pail: { x: 85, z: -100 }, trough: { x: 70, z: 105 } },
+  pen: { w: 310, d: 370, h: 30, gate: 60, coop: { x: -90, z: 140, w: 80, d: 56 }, pail: { x: 115, z: -140 }, trough: { x: 95, z: 150 } },
 });
 
 const GREY = c => { // (the colour's brightness, in grey)

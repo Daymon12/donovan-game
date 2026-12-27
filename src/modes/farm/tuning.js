@@ -33,7 +33,7 @@ const ZOMBIES = Object.freeze({
   flashMs: 150, burstMs: 600, // (a hit flashes, a knock-out bursts)
   // Buildings (S307): a zombie this near one walks up to it, stops this close and hits it every hitMs (core/damage.js HIT_MS). How
   // far round its middle each kind of building is solid to them, and how big its explosion is.
-  smash: { sight: 450, reach: 4, hitMs: HIT_MS, r: { storage: 40, barn: 90, pen: 140, school: 50, military: 50 }, boom: { size: 5, ms: 2500 } },
+  smash: { sight: 450, reach: 4, hitMs: HIT_MS, r: { storage: 40, barn: 90, pen: 185, school: 50, military: 50 }, boom: { size: 5, ms: 2500 } },
 });
 
 export const TUNING = Object.freeze({
@@ -41,7 +41,9 @@ export const TUNING = Object.freeze({
   yard: { cols: 17, rows: 15 }, // (the open dirt yard you start with, its middle at 0, 0: deep enough for the dock, S212)
   // The dock on the yard (S212): where the ship parks (its nose to the back, near the right side), where the jeep's and trailer's
   // own white squares stand, and where the ship is flying when he arrives (high over the yard's front). He brings his own ship (S217).
-  dock: { ship: { x: 310, z: 150, turn: 0 }, jeep: { x: -40, z: -150, turn: 0 }, trailer: { x: 80, z: -300, turn: 0 }, arrive: { x: -200, z: -250 } },
+  dock: { ship: { x: 310, z: 150, turn: 0 }, jeep: { x: 530, z: -190, turn: 0 }, trailer: { x: 530, z: -320, turn: 0 }, arrive: { x: -200, z: -250 } },
+  // (where those two squares stood when pens were smaller: one still there makes way for the pen, arrival.js)
+  dockBefore: { jeep: { x: -40, z: -150 }, trailer: { x: 80, z: -300 } },
   dockId: 'chicken-planet-dock', // (the dock's name in the save, S217)
   stream: { gap: 30, width: 80, bank: 12, ripples: 14, flow: 0.04 }, // (down the yard's left side, flowing towards you)
   // How many squares of forest stand round the yard each way,
@@ -78,7 +80,7 @@ export const TUNING = Object.freeze({
     perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
     // School (S321, the old SCHOOL_MS): how long a chicken studies. Fences (S322, fenced.js): how often the fenced ground is worked out
     // again, how many squares it may hold before it counts as open, and how far a chicken runs off out of an open gate.
-    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 140 },
+    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.055 },
   // The fields (S313, S314, fields.js): each stage of a crop's colour and height (sown, young and tall green, ripe gold), how far from
   // a square he stands to cut it, and how often the growing green is drawn again.
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
@@ -91,6 +93,6 @@ export const TUNING = Object.freeze({
   // What stands there from the start, since nothing is built on the planet itself (building is the big ship's board's, S617): each
   // kind's spot and turn on the yard, and a storage's.
   // (flat tan on the map's yard, clear of the ship, the parking places and the trees: tests/mode-farm-barn.tests.mjs)
-  stands: { barn: { x: -235, z: 150, turn: 0 }, pen: { x: 40, z: 70, turn: 0 }, school: { x: -220, z: -190, turn: 0 },
+  stands: { barn: { x: -235, z: 150, turn: 0 }, pen: { x: 5, z: -80, turn: 0 }, school: { x: -220, z: -190, turn: 0 },
     military: { x: -90, z: -330, turn: 0 }, storage: { x: 90, z: 250, turn: 0 } },
 });

@@ -10,9 +10,12 @@ import { loadCapsule } from '../src/kit/capsule-model.js';
 
 const { SHAPES } = await import('../src/kit/farm-buildings.js');
 const { TUNING } = await import('../src/kit/site/tuning.js');
+const { TUNING: FARM } = await import('../src/modes/farm/tuning.js');
+const { PARKING_IDS } = await import('../src/kit/site/layout.js');
 const { METRE } = await import('../src/kit/hen.js');
 const { placedOf, storagesOf } = await import('../src/core/storage.js');
 const { insidePen, pennedIn, wanderSpot } = await import('../src/kit/site/coop.js');
+const { hasRoom } = await import('../src/kit/site/pen-room.js');
 const P = SHAPES.pen, OLD = { w: 240, d: 180 };
 
 const box = (at, w, d) => ({ x: at.x, z: at.z, w, d });
@@ -62,8 +65,8 @@ async function oldBoard(old = true) {
 const board = await oldBoard(), fresh = await oldBoard(false);
 
 run({
-  'a full pen has room: over half as big again as it was, and more than two chickens’ width each way for each to walk in': () => {
-    assert.ok(P.w * P.d >= 1.5 * OLD.w * OLD.d);
+  'a full pen has room: more than twice as big as it was first, wider and deeper, and more than two chickens’ width each way for each to walk in': () => {
+    assert.ok(P.w * P.d >= 2 * OLD.w * OLD.d && P.w >= 1.25 * OLD.w && P.d >= 1.25 * OLD.d);
     const m = 22, coop = (P.coop.w + 24) * (P.coop.d + 24), each = ((P.w - m * 2) * (P.d - m * 2) - coop) / TUNING.life.perPen;
     assert.ok(Math.sqrt(each) > 2 * 0.65 * METRE, `${Math.sqrt(each)} each way`);
   },
@@ -87,7 +90,7 @@ run({
     const { s, place, pen } = oldFarm(), was = { ...pen };
     steps(place, 3);
     assert.ok(clear(penBox(pen), box(storagesOf(s.station)[0], 60, 42)), `at ${pen.x}, ${pen.z}`);
-    assert.ok(Math.hypot(pen.x - was.x, pen.z - was.z) < 70, 'not far');
+    assert.ok(Math.hypot(pen.x - was.x, pen.z - was.z) < 250, 'not far');
     assert.ok(s.ground.dirt(penBox(pen)), 'on dirt');
     const node = s.placed.nodes().find(n => n.entry === pen);
     assert.deepEqual([node.position.x, node.position.z], [pen.x, pen.z], 'drawn there');
@@ -99,10 +102,43 @@ run({
     steps(place, 3);
     assert.deepEqual({ x: pen.x, z: pen.z }, now, 'and it is done once, never again');
   },
-  'a pen that has room stays exactly where it is': () => {
-    const { place, pen } = oldFarm({ x: 40, z: 70 });
+  'chickens in their pen stroll: none goes faster than a walk, and a run-off is a run, not a leap': () => {
+    const { s, place, pen } = oldFarm(), at = new Map();
+    let fastest = 0;
+    for (let i = 0; i < 75; i++) {
+      steps(place, 20);
+      for (const c of pennedIn(s.save, pen).map(one => s.followers.node(one.id)).filter(Boolean)) {
+        const was = at.get(c.who), now = { x: c.position.x, z: c.position.z };
+        if (was) fastest = Math.max(fastest, Math.hypot(now.x - was.x, now.z - was.z) / 320);
+        at.set(c.who, now);
+      }
+    }
+    assert.ok(fastest > 0.02 && fastest < 0.08, `${fastest} a ms`);
+    assert.ok(TUNING.life.runPace > TUNING.life.walkPace && TUNING.life.runPace <= TUNING.follow.run);
+  },
+  'a pen saved with room for the smaller size is looked at again': () => {
+    const { s, place, pen } = oldFarm();
+    pen.roomy = true;
     steps(place, 3);
-    assert.deepEqual([pen.x, pen.z], [40, 70]);
+    assert.ok(hasRoom(pen) && clear(penBox(pen), box(storagesOf(s.station)[0], 60, 42)));
+  },
+  'a farm from when pens were smaller gives its pen room: the parking squares he never moved make way, one he moved stays': () => {
+    const real = save => visit(save, { raised: false }), save = rigAboard(newSave()), first = real(save), OLD = FARM.dockBefore, [jeep, trailer] = PARKING_IDS;
+    first.place.exit();
+    const site = save.sites[FARM.dockId];
+    Object.assign(site.layout, { [jeep]: { ...OLD.jeep, turn: 0 }, [trailer]: { x: 100, z: -340, turn: 0 } });
+    Object.assign(placedOf(site).find(b => b.kind === 'pen'), { x: 40, z: 70, roomy: undefined });
+    const { s, place } = real(save), pen = placedOf(s.station).find(b => b.kind === 'pen');
+    steps(place, 3);
+    const apart = (o, w, d) => Math.abs(pen.x - o.x) >= (P.w + w) / 2 || Math.abs(pen.z - o.z) >= (P.d + d) / 2;
+    assert.deepEqual([s.layout.parkingSpot(jeep).x, s.layout.parkingSpot(trailer).x], [FARM.dock.jeep.x, 100]);
+    const spot = s.layout.parkingSpot(jeep), ship = s.layout.box('ship');
+    assert.ok(apart(storagesOf(s.station)[0], 60, 42) && apart(spot, spot.w, spot.d) && apart(ship, ship.w, ship.d), `${pen.x}, ${pen.z}`);
+  },
+  'a pen that has room stays exactly where it is': () => {
+    const { place, pen } = oldFarm({ x: 5, z: -80 });
+    steps(place, 3);
+    assert.deepEqual([pen.x, pen.z], [5, -80]);
   },
   'an old pen by the board’s edge comes in, all of it on the board and clear of the rest, its chickens in it': () => {
     const { s, station, save, pen } = board, b = penBox(pen);
@@ -130,7 +166,7 @@ run({
   },
   'a new chicken capsule’s own pen stands clear as it comes, and packed up and opened again it is where it was, with its chickens': () => {
     const { s, save, station, made, pods, frames, pen } = fresh, was = { x: pen.x, z: pen.z }, at = s.pod.node.position;
-    assert.ok(Math.abs(pen.x - made.x) < 200 && pen.roomy);
+    assert.ok(Math.abs(pen.x - made.x) < 200 && hasRoom(pen));
     for (const o of placedOf(station).filter(one => one !== pen)) assert.ok(clear(penBox(pen), box(o, SHAPES[o.kind].w, SHAPES[o.kind].d)), o.kind);
     for (const o of storagesOf(station)) assert.ok(clear(penBox(pen), box(o, 60, 42)), 'storage');
     for (const o of station.floor.loose.filter(one => one.item !== 'capsule')) assert.ok(!insidePen(pen, o), o.item);
@@ -140,7 +176,7 @@ run({
     assert.equal(pods.put(), true);
     frames(200);
     const again = placedOf(station).find(b => b.kind === 'pen');
-    assert.deepEqual([again.x, again.z, again.roomy], [was.x, was.z, true]);
+    assert.deepEqual([again.x, again.z, hasRoom(again)], [was.x, was.z, true]);
     for (const c of pennedIn(save, again)) assert.ok(insidePen(again, s.followers.node(c.id).position), `${c.id} is in it`);
     assert.equal(pennedIn(save, again).length, 3);
   },

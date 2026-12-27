@@ -7,7 +7,7 @@ import { HATCHES } from '../hen.js';
 import { placedOf, fencesOf } from '../../core/storage.js';
 import { cropsOf } from '../../core/crops.js';
 import { fencedGround } from './fenced.js';
-import { makeRoom } from './pen-room.js';
+import { hasRoom, makeRoom } from './pen-room.js';
 import { letChickenRoam } from '../../core/home.js';
 import { chickenRank } from '../../core/chickens.js';
 import { TUNING } from './tuning.js';
@@ -112,7 +112,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     if (from && s.stays && !s.stays(from, next)) return rest.length ? route(c, rest, then) : then();
     const round = from ? pens().flatMap(pen => roundPen(pen, from, next)) : [];
     if (round.length) return route(c, [...round, ...points], then);
-    followers.sendTo(c.id, next, () => (rest.length ? route(c, rest, then) : then()));
+    followers.sendTo(c.id, next, () => (rest.length ? route(c, rest, then) : then()), { pace: L.walkPace });
   };
   const rest = c => until.set(c.id, time + L.rest[0] + rand() * (L.rest[1] - L.rest[0]));
   const grounds = new Map();
@@ -254,7 +254,7 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     ground: groundOf,
     update(dtMs) {
       time += dtMs;
-      pens().filter(p => !p.roomy && !s.placed.holds(p)).forEach(settleIn);
+      pens().filter(p => !hasRoom(p) && !s.placed.holds(p)).forEach(settleIn);
       const ids = pens().map(p => p.id);
       save.chickens.filter(c => c.roam?.pen && c.roam.station === station.id && !ids.includes(c.roam.pen)).forEach(c => delete c.roam.pen);
       save.chickens.filter(c => c.roam?.inside && c.roam.station === station.id).forEach(c => study(c, dtMs));

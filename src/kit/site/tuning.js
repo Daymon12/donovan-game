@@ -132,8 +132,8 @@ export const TUNING = Object.freeze({
   // fence are to jet over, how far he stands from one to use it.
   placed: { fence: 4, h: 150, fenceH: 30, stand: 30 },
   // Room for a pen saved when pens were smaller (pen-room.js): how far it may move, by what steps, how clear of the rest it stands, and how
-  // close together the spots are that are looked at under it.
-  penRoom: { reach: 500, step: 10, gap: 6, cell: 18 },
+  // close together the spots are that are looked at under it; look: how wide a patch of ground is looked at there (over a map's point).
+  penRoom: { reach: 500, step: 10, gap: 6, cell: 10, look: 24 },
   // A bundle the Force carries (S262): how far apart its pieces lie (heaped, and set down), and how high each layer of five sits.
   bundle: { gap: 14, rise: 6 },
   capsule: { touch: 22 }, // (anything this near a capsule lying on the ground breaks it, S447)
@@ -165,7 +165,7 @@ export const TUNING = Object.freeze({
   // The chickens' life in a pen (S316-S318, S321-S324): shared by chicken planet and the big ship's chicken farm board.
   life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
     perPen: 15, ms: { food: 2600, water: 2000, coop: 3200 }, rest: [400, 2500], reach: 22,
-    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 140 },
+    schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.055 },
   fields: { look: { sown: '#7a5a34', young: '#7ccf4e', tall: '#4fa33a', ripe: '#e3c159' }, tall: { sown: 2, young: 8, tall: 18, ripe: 26 },
     reach: 30, redrawMs: 1000 },
   jobs: { gap: 60, out: 40, pad: 46, model: 1.3, low: 0.5, bank: 6 },

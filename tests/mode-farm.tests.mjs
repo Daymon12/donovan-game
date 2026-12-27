@@ -176,8 +176,7 @@ run({
     const world = visit(), { s } = world, spot = s.layout.get('ship');
     assert.ok(inYard(spot, s.plan.yard), 'the dock stands on the yard');
     for (const square of [s.layout.jeepSpot(), s.layout.trailerSpot(), s.layout.jeepSpot('station'), s.layout.trailerSpot('station')]) {
-      assert.ok(inYard({ x: square.x, z: square.z - square.d / 2 }, s.plan.yard) && inYard({ x: square.x, z: square.z + square.d / 2 }, s.plan.yard),
-        'its parking squares are on the dirt');
+      assert.ok(s.ground.dirt(square), 'its parking squares are on the dirt, all of each');
     }
     dock(world);
     assert.equal(s.flight.state, 'docked');
