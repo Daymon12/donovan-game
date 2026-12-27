@@ -27,10 +27,10 @@ steps:
     done_when: "the owner and the player play it on the iPad: the game opens straight into the big ship with no title and no hint text, loading the save (core/save.js) at start-up; the small ship takes him to chicken planet and back with the game saved at home; a capsule set on the blue circle opens the board with the garage's vehicles on it, goes into the backpack and back, and the board closes and opens with it; favourites and things put away sit in the slots at the board's sides; the guards above are built"
   - id: R18
     area: station
-    title: "Chickens and their buildings on the board: barn, pen, school and military built there with logs and rocks, and the whole life of a chicken shown"
+    title: "Chickens and their buildings on the board: barn and pens built there with logs and rocks, and chickens in squads of 4 with a leader (SPEC section 8)"
     status: todo
     guards: none
-    done_when: "the owner sees a chick hatch, go to school, get a job and do it, all on the ship's board"
+    done_when: "the owner sees a squad get its job at the barn and do it, a lost chicken hatch again, and the sidekick follow him, all on the ship's board"
   - id: R19
     area: station
     title: "The infestation on the board: from healthy land to dying trees and bare ground, to boils, to zombies"

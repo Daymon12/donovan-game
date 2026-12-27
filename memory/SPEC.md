@@ -324,7 +324,7 @@ Touching a thing makes it glow.
 - The UTV and the hover bike cannot be used in space: the edge of the ship and of the board stops them.
 - Nothing alive gets on or off the ship, or on or off the board, by itself: only the Force moves it across. A co-op player walks on and off, and a vehicle crosses because someone drives it.
 - **Research** is done by scanning. Each species has a short list of goals, shown on the ship as pictures (scan 5 kinds, see one lay an egg); a finished list opens the next ability, then come harder goals.
-- Researching chickens opens a new job or skill for all his chickens at each step. They are easier to research than zombies.
+- Researching chickens opens a new skill for all his chickens at each step. They are easier to research than zombies.
 - Researching zombies first makes him better at holding them back; later he can tame those he has caught in capsules, and they work for him.
 
 ### Capsules and the board
@@ -358,12 +358,12 @@ Touching a thing makes it glow.
 - Beaming is free for now, up and down.
 - **Just looking,** he is a ghost nobody notices. **Walking in the middle of the board,** he is a hologram on the planet: he can be seen, fly and beam things with his scanner, but harms nothing. A hit breaks the hologram, not him; he can go down again at once.
 - He himself is always on the ship while he uses the board.
-- Chickens that are smart enough, left at a place, report to him when it is in trouble: the hologram panel on his arm tells him. On the ship he can open the board to see what is happening. Left alone, a place can be destroyed.
+- Chickens left at a place report to him when it is in trouble: the hologram panel on his arm tells him. On the ship he can open the board to see what is happening. Left alone, a place can be destroyed.
 - The infestation goes on at places he has left while he plays. With the game closed, everything waits.
 
 ### The small ship
 - It is the only way to go down in person, and it is free: what is loaded goes with him.
-- It carries 6 capsules and one vehicle, and nothing else: whatever goes aboard is in a capsule, except a vehicle that fits. A vehicle is driven in, or goes in a capsule too. Players walk on. Chickens ride in a capsule, or one in the UTV, on its gun or beside the driver.
+- It carries 6 capsules and one vehicle, and nothing else: whatever goes aboard is in a capsule, except a vehicle that fits. A vehicle is driven in, or goes in a capsule too. Players walk on. Squads ride in a capsule; the sidekick rides in the UTV.
 - On a planet it lands on a **helipad**, and the dock goes. The farm starts with one where the dock is. Anywhere else the helipad is part of a capsule opened there; a capsule without one builds one, or shows red wherever he tries to put it. Flying over a place, he opens the ship's slots and drags a capsule down onto the ground; then he can land on it. There can be several, such as on the summit and in the meadow.
 - It has a holder for one capsule, seen in its hull, that works like the big ship's pod: wherever it lands, that capsule's board forms beside it, and the farthest view (build mode) shows the board and edits it. When he leaves, everything on that board goes back into the capsule and comes with him; anything off the board stays on the planet. So the small ship is his home wherever it is.
 - The board on the big ship is finished before any board opens on a planet. Whether a capsule can also be laid down away from the ship and form its board there is not settled.
@@ -387,9 +387,17 @@ Touching a thing makes it glow.
 - The capsules he carries and those in the ship are always on screen on a planet, as a small bar of pictures, and he can drop one from it at any time. The ones he carries go aboard when he boards; if they do not fit, he drops one first.
 
 ### Chickens and animals
-- A chicken ranks up by going to a planet with him and coming back alive, in a capsule or in the UTV. It can die: it blinks, then poof. The first ones come from chicken planet; after that eggs hatch in any pen with food and water, also one in a capsule.
-- Jobs give abilities, such as opening gates; research opens more of them.
-- Chickens flee zombies and outrun them in the open, but a fence can corner them. They run to the pen; rank 5 and up run into the barn and lead the younger ones near them; with no fence, the young run into the trees. Military chickens do not flee.
+- Chickens are his team, and what he protects. The point is that he can leave them at a place, and they survive or not.
+- **Squads:** chickens live in squads of 4: a leader and its 3 followers. A tap on any of the four is a tap on the leader. The leader is a little bigger and stronger than its followers, and the only one whose death matters.
+- **Three jobs,** and a squad all has its leader's: farmers, soldiers and builders (they chop down trees and build; their model is not made yet). The followers are its support.
+- **The barn** is where he chooses which job a squad has. There is no school.
+- **A pen** holds three squads, one of each job: 12 chickens. More pens give him more squads.
+- **How many (made for a tablet):** at most 3 pens in a place, so 36 chickens and the sidekick. The number is tried on the owner's tablet with zombies about, and goes up or down by that.
+- When a chicken dies (it blinks, then poof) a chick hatches in its place, with the farmers' help.
+- **No ranks.** A squad that survives a wave of zombies earns its leader an upgrade that its whole crew has.
+- **The sidekick:** one chicken is always with him. It alone follows him about, goes places with him and rides in the UTV.
+- Zombies scare chickens, which outrun them in the open, but a fence can corner them. They run to their pen. Soldiers do not flee.
+- *Suggested by Claude, not settled:* when a leader dies one of its followers takes its place and the upgrades are lost; the barn can always turn a squad into farmers, so he is never left with none; the sidekick is knocked out and never dies; after a wave he picks one of two upgrades, at most three for a leader; only leaders and the sidekick have names.
 - The zombie infestation is eating chicken planet's land. He can teach the chickens to cope, or bring them to the big ship and let it have the planet.
 - Other animals come later, such as lambs.
 
