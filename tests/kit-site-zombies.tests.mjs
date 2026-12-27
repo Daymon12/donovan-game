@@ -50,7 +50,8 @@ run({
   },
   async 'they wander on the land and see him neither on the ship nor in build mode; on their land they come to him, and off it they lose him'() {
     const { s, frames, horde } = await open(), box = s.edge(), was = horde().zombies.map(z => ({ x: z.x, z: z.z }));
-    frames(1200, () => horde().zombies.forEach(z => {
+    assert.ok(horde().zombies.some(z => z.state !== 'walking'), 'they get up first');
+    frames(2600, () => horde().zombies.forEach(z => {
       assert.ok(!z.chasing, 'he is on the ship');
       assert.ok(z.x > box.x0 && z.x < box.x1 && z.z > box.z0 && z.z < box.z1);
     }));

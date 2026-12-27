@@ -1,9 +1,9 @@
 // The zombies on the land a capsule opened (the big ship's board): kit/horde.js on that land, drawn by kit/horde-view.js. They live in the
-// capsule (core/board.js: station.zombies while it is open, kept up to date as they walk) and go back into it with the rest. They wander, and
-// cannot see him until he goes onto their land himself, on foot or in a vehicle; in build mode they never see him. A building near them
-// draws them first: they hit it until its life is gone and it explodes (S289, S307, core/damage.js). A hole never opens near him.
-// createZombies(scene, s, game) gives { horde (null with none out), view, targets() (what a gun can hit, S295), facts(node) (the
-// hologram panel's, S430), keep(), update(dtMs) }.
+// capsule (core/board.js: station.zombies while it is open, kept up to date as they walk) and go back into it with the rest. When it opens they
+// lie there and get up one after the other; then they stand about, stroll a little and stand about again. They cannot see him until he goes onto
+// their land himself, on foot or in a vehicle; in build mode they never see him. A building near them draws them first: they hit it until its
+// life is gone and it explodes (S289, S307, core/damage.js). A hole never opens near him. createZombies(scene, s, game) gives { horde (null with
+// none out), view, targets() (what a gun can hit, S295), facts(node) (the hologram panel's, S430), keep(), update(dtMs) }.
 import { createHorde } from '../horde.js';
 import { createHordeView } from '../horde-view.js';
 import { makeBurst } from '../zombie.js';
@@ -29,7 +29,7 @@ export function createZombies(scene, s) {
   const start = () => {
     stop();
     mine = station.zombies;
-    horde = createHorde({ tuning: Z, area, kept: mine, free });
+    horde = createHorde({ tuning: Z, area, kept: mine, lying: true, free });
     view = createHordeView(scene, horde, Z, { parent: s.root ?? null, groundAt: (x, z) => (s.ground?.heightAt ?? s.heightAt)?.(x, z) ?? 0 });
   };
   // Where he is on their land, or null when they cannot see him.
@@ -52,7 +52,7 @@ export function createZombies(scene, s) {
     return true;
   };
   const buildings = () => buildingsOf(station).map(b => ({ x: b.entry.x, z: b.entry.z, r: Z.smash.r[b.kind] ?? 40, hit: hit(b) }));
-  const targets = () => (horde ? horde.zombies.filter(z => z.state === 'walking')
+  const targets = () => (horde ? horde.zombies.filter(horde.shown)
     .map(z => ({ x: z.x, z: z.z, r: z.r, kind: z.kind, node: view.models.get(z) ?? null, hit: () => horde.hit(z) })) : []);
   const facts = node => {
     const z = horde?.zombies.find(one => view.models.get(one) === node);

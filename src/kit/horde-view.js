@@ -1,4 +1,4 @@
-// Draws a place's zombies (kit/horde.js): each gets its model while it is shown (walking, or climbing out of its hole).
+// Draws a place's zombies (kit/horde.js): each gets its model while it is shown (not under the ground).
 // Holes open, stay a while, fill in and fade; a knocked-out zombie bursts (kit/zombie.js). A hit flashes.
 // createHordeView(scene, horde, tuning, { parent, groundAt(x, z) }) gives { models, update(dtMs), dispose() }; models is a Map from a zombie
 // to its model, each at its own height as if the ground were flat (kit/site/stand.js lifts it onto it).
@@ -35,16 +35,13 @@ export function createHordeView(scene, horde, Z, { parent = null, groundAt = () 
       }
     }
   };
-  // A zombie climbing out rises from below the ground, rocking a little.
+  // One that dug itself up comes out lying down, then gets up.
   const pose = (z, model, dtMs) => {
     model.position.set(z.x, 0, z.z);
     model.rotation.y = z.heading;
-    if (z.state === 'digging') {
-      const k = Math.min(1, (z.age - Z.dig.holeMs) / Z.dig.climbMs);
-      model.position.y = -(1 - k) * 70 * z.size;
-      model.rotation.z = Math.sin(z.age / 60) * 0.12 * (1 - k);
-    } else model.rotation.z = 0;
-    model.animateZombie(dtMs, z.pace);
+    if (z.dug && z.state === 'rising') model.position.y = -Math.max(0, 1 - z.age / Z.dig.climbMs) * 30 * z.size;
+    const up = z.state === 'down' ? 0 : z.state === 'rising' ? Math.min(1, z.age / Z.types[z.kind].rise) : null;
+    model.animateZombie(dtMs, z.pace, { hurry: z.chasing, up });
     model.flash(z.flash > 0);
   };
   return {

@@ -19,18 +19,18 @@ const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const on = z => z.x >= area.left && z.x <= area.right && z.z >= area.front && z.z <= area.back;
 
 run({
-  'they wander over all of the land and stand a while between, never leave it, and the same ones are there ten minutes on (G30)': () => {
+  'they stand about, stroll a little and stand about again, never leave the land, and the same ones are there ten minutes on (G30)': () => {
     const h = horde(), ids = h.zombies.map(z => z.id).join(), was = h.zombies.map(z => ({ x: z.x, z: z.z })), most = h.zombies.map(() => 0);
     let stood = 0, walked = 0;
     assert.deepEqual([...new Set(h.zombies.map(z => z.kind))].sort(), membersOf('zombie').sort());
     run$(h, 600000, {}, () => h.zombies.forEach((z, i) => {
       assert.ok(on(z) && !z.chasing);
       most[i] = Math.max(most[i], far(z, was[i]));
-      if (z.pace > 0.005) walked++; else stood++;
+      if (z.pace > 0.002) walked++; else stood++;
     }));
     assert.equal(h.zombies.map(z => z.id).join(), ids);
-    assert.ok(most.every(d => d > 250), `each gets about: ${most.map(Math.round)}`);
-    assert.ok(stood > walked * 0.1 && walked > stood * 0.5, `stood ${stood}, walked ${walked}`);
+    assert.ok(most.every(d => d > 100), `each gets about: ${most.map(Math.round)}`);
+    assert.ok(stood > walked * 0.4 && walked > stood * 0.25, `stood ${stood}, walked ${walked}`);
   },
   'they come for him only while he can be seen, one after the other, crowd round him, and lose him again': () => {
     const h = horde(), him = { x: 100, z: -300 }, saw = new Map();
@@ -43,7 +43,7 @@ run({
     run$(h, 100);
     assert.ok(h.zombies.every(z => !z.chasing), 'gone, they lost him');
     run$(h, 60000);
-    assert.ok(h.zombies.filter(z => far(z, him) > 200).length > 4, 'and wander off');
+    assert.ok(h.zombies.filter(z => far(z, him) > 150).length > 3, 'and wander off');
   },
   'nothing they cannot stand on is walked over': () => {
     const pond = (x, z) => Math.hypot(x, z + 350) < 150, h = horde({ free: (x, z) => !pond(x, z) });
@@ -63,9 +63,22 @@ run({
     assert.ok(back.state === 'digging' && !h.shown(back) && far(back, away[0]) >= Z.dig.away - 1, 'the hole opens first');
     assert.ok(h.events.some(e => e.type === 'hole' && e.id === back.id));
     run$(h, Z.dig.holeMs, { away });
-    assert.ok(h.shown(back), 'it climbs out');
-    run$(h, Z.dig.climbMs, { away });
+    assert.ok(back.state === 'rising' && h.shown(back), 'it comes out lying down');
+    run$(h, Z.types['zombie-medium'].rise, { away });
     assert.equal(back.state, 'walking');
+  },
+  'lying there at first, they get up one after the other, and at once when he comes; none goes for him from the ground': () => {
+    const h = horde({ lying: true }), quick = horde({ lying: true }), started = new Map(), him = { x: 0, z: -350 };
+    assert.ok(h.zombies.every(z => z.state === 'down' && h.shown(z)));
+    run$(h, Z.lieMs + 100, {}, t => h.zombies.forEach(z => { if (z.state !== 'down' && !started.has(z.id)) started.set(z.id, t); }));
+    assert.equal(started.size, h.zombies.length);
+    assert.ok(new Set(started.values()).size > 5, 'not all together');
+    run$(h, 5100);
+    assert.ok(h.zombies.every(z => z.state === 'walking'));
+    run$(quick, Z.noticeMs + 100, { target: him }, () => quick.zombies.forEach(z => assert.ok(!z.chasing || z.state === 'walking')));
+    assert.ok(quick.zombies.every(z => z.state !== 'down'), 'they heard him');
+    const [one] = horde({ lying: true, counts: { 'zombie-normal': 1 } }).zombies;
+    assert.equal(one.state, 'down');
   },
   'a building near one draws it: it walks up and hits it with its hands (S307)': () => {
     let hits = 0;
@@ -102,6 +115,7 @@ run({
     step(Z.replaceMs + 200);
     assert.equal(view.holes.length, 1, 'a hole is open');
     assert.ok(view.holes[0].node.position.y >= 12, 'on the ground there');
+    step(5000);
     step(Z.dig.holeMs + Z.dig.climbMs + Z.dig.staysMs + Z.dig.fadeMs + 1000);
     assert.equal(view.holes.length, 0);
     assert.equal(view.models.size, h.zombies.length);
