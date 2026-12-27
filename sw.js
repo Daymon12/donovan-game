@@ -103,6 +103,7 @@ const FILES = [
   'src/kit/site/backpack.js',
   'src/kit/site/board-folders.js',
   'src/kit/site/board-tray.js',
+  'src/kit/site/bounds.js',
   'src/kit/site/building-taps.js',
   'src/kit/site/capsules.js',
   'src/kit/site/cargo.js',

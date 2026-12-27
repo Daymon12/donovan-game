@@ -58,14 +58,14 @@ export const TUNING = Object.freeze({
   // it is on counts; speed, the pointer's pace that is full speed, still, the share of it that is hovering, easeMs, how soon a new way counts;
   // stayMs, the least time on one; leash, how many times the reach the one it is on may be off before it lets go; lookMs, how often it looks
   // for what there is, hideMs, how long one he cannot see is passed over; centre: how much nearer the pointer what he holds comes, for each unit flown.
-  // lasso (squad.js): holdMs, how long the main button is held, and begins, how far the pointer goes, before it draws one; step, how far apart
-  // its points are; touch, how much of a thing's size counts for
-  // its line running over it; margin, how far round where a group stood does not hinder it; slack, how far off one may stand and still have gone.
+  // sweep (squad.js): holdMs, how long the main button is held, and begins, how far the pointer goes, before it selects what it runs into;
+  // step, how closely its way is looked at; touch, how near a thing's bounds counts as running into it; margin, how far round where one of
+  // several stood does not hinder it; slack, how far off one may stand and still have gone.
   loft: { high: [130, 620], lift: 0.2, near: 190, low: 70, beta: 0.8, follow: 0.02, glide: 0.005, tilt: 0.35,
     far: 1100, ring: 30, drag: 0.005, face: 0.012, reach: 40, over: 110,
     pick: { inside: 0.25, ahead: 0.5, keep: 0.75, speed: 0.2, still: 0.15, easeMs: 90,
       stayMs: 150, leash: 1.4, lookMs: 250, hideMs: 1000, centre: 0.6 },
-    lasso: { holdMs: 250, begins: 25, step: 12, touch: 0.5, margin: 10, slack: 5 } },
+    sweep: { holdMs: 250, begins: 25, step: 8, touch: 12, margin: 10, slack: 5 } },
   hands: { drop: 22 }, // (how far in front of his feet what the Force had is set down, after a game shut while it was held)
   // A box of chickens (S216): how big each chicken is in its open crate (their heads show over the sides), and where they stand in it.
   henCrate: { scale: 0.85, spots: [[-7, 4, -7], [7, 4, 7], [7, 4, -7], [-7, 4, 7], [0, 4, 0]] },

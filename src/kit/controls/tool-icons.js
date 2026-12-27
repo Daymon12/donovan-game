@@ -71,7 +71,12 @@ export function toolIcon(name) {
   const kids = shapes.map(({ d, width, fill: tint, stroke }) => svg('path', tint
     ? { d, fill: tint, stroke: stroke ?? '#06202e', 'stroke-width': width ?? 4 }
     : width ? { d, class: 'icon-line', 'stroke-width': width } : { d, class: 'icon-fill' }));
-  if (count !== undefined) {
+  if (count !== undefined && base === 'scanner') { // (how many are selected: a badge at its corner)
+    const label = svg('text', { x: 22, y: 31, 'text-anchor': 'middle', fill: '#ffffff', 'font-size': 20, 'font-weight': 900,
+      'font-family': 'system-ui, sans-serif' });
+    setText(label, count);
+    kids.push(svg('circle', { cx: 22, cy: 24, r: 14, fill: '#1478d4', stroke: '#e8fbff', 'stroke-width': 2.5 }), label);
+  } else if (count !== undefined) {
     const wide = String(count).length > 2;
     const label = svg('text', { x: 0, y: wide ? 9 : 12, 'text-anchor': 'middle',
       fill: count === 'MAX' ? '#ff9f43' : '#e8fbff', stroke: '#06202e', 'stroke-width': wide ? 3 : 0, 'paint-order': 'stroke',

@@ -1,6 +1,6 @@
 // The way he faces up on his jetpack: always straight ahead in the view, so the thumbstick slides him forward, back, left and right
 // without turning him. Two fingers drawn sideways, or the mouse with its right button, turn him and the view with him. One finger never
-// does: it draws the lasso (loft-aim.js), and while the Force holds a thing, or with digging or the fence in hand, it does nothing.
+// does: it selects what it runs over (loft-aim.js), and while the Force holds a thing, or with digging or the fence in hand, it does nothing.
 // createLoftWay(s) gives { way (radians, as his rotation), turn(dx) (by pixels), gesture(g) (true when it goes no further), update(dtMs) }.
 import { turnToward } from '../gait.js';
 import { toolOf } from '../controls/areas.js';

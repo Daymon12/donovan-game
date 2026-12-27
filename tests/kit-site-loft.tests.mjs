@@ -55,16 +55,16 @@ run({
     const jeep = { x: 5, z: 0 }, barn = { x: 60, z: 0 }, size = t => (t === barn ? 90 : 40);
     assert.equal(pickNearest([barn, jeep], { from, reach: 240, spot: t => t, size }), jeep, 'over a small one beside a big one: the small one');
   },
-  'up there the crosshair goes to the closest thing, round it; flying another way it finds the one that way, and hovering it stays': () => {
+  'up there the closest thing has blue bounds, and the ring stays in the middle; another way it finds the one that way, and hovering it stays': () => {
     const w = up([at('log', 20, 20), at('rock', -170, 0)]), { s, place, thing, fly } = w, ring = s.loftMark.node;
     same(s.aim.selected, thing('log'), 'the closest');
-    assert.ok(far(ring.position, thing('log').position) < 2, 'the crosshair is on it');
+    assert.ok(far(ring.position, s.pointer()) < 2 && s.squadMark.shown === 1);
     while (s.pointer().x > mid.x - 120) fly(-1, 0, 1);
     steps(place, 40); // (he glides on a little)
     same(s.aim.selected, thing('rock'), 'left: the one on the left');
     steps(place, 200);
     same(s.aim.selected, thing('rock'), 'and there it stays while he hovers');
-    assert.ok(far(ring.position, thing('rock').position) < 2);
+    assert.ok(far(ring.position, s.pointer()) < 2 && s.squadMark.shown === 1);
     while (s.pointer().x < mid.x - 30) fly(1, 0, 1);
     steps(place, 40); // (he glides on a little)
     same(s.aim.selected, thing('log'), 'right again: back to the other');
@@ -81,7 +81,7 @@ run({
     const w = up([]), { s, click } = w;
     same(s.aim.selected, null);
     assert.ok(far(s.loftMark.node.position, s.pointer()) < 2 && s.loftMark.node.scaling.x === 1);
-    assert.ok(!s.hands.mainStick().idle, 'the button is lit: it can still draw a lasso');
+    assert.ok(!s.hands.mainStick().idle, 'the button is lit: it can still select what he runs into');
     click();
     assert.ok(!s.force.active);
   },
@@ -185,11 +185,12 @@ run({
     steps(place, 200);
     assert.ok(!s.player.noLaser && s.force.active, 'on the ground as before, still holding it');
   },
-  'round a thing under a roof the ring lies on the floor there, not on the roof': () => {
-    const w = up([at('log', 0, 30)]), { s, place, thing } = w, own = s.blockers.floorAt;
+  'round a thing under a roof the bounds lie on the floor there, not on the roof': () => {
+    const w = up([at('log', 0, 30)]), { s, place, thing, scene } = w, own = s.blockers.floorAt;
+    const bounds = () => scene.meshes.find(m => m.name === 'bounds' && m.isEnabled());
     s.blockers.floorAt = (x, z, y) => (y > 100 && Math.abs(z - thing('log').position.z) < 20 ? 90 : own(x, z, y)); // (over the log, not where the pointer is)
     steps(place, 5);
-    assert.ok(s.aim.selected === thing('log') && s.loftMark.node.position.y < 20, `at ${s.loftMark.node.position.y}`);
+    assert.ok(s.aim.selected === thing('log') && bounds().position.y < 20, `at ${bounds().position.y}`);
   },
   'with the fence or digging in hand nothing is picked: the ring is where they work': () => {
     const w = up([at('log', 0, 10)]), { s, place } = w;

@@ -1,37 +1,19 @@
 // What he picks up in build mode, one thing or many: a click of the main button (loft-aim.js) lifts the thing under the crosshair at once,
-// and held, the button draws a lasso on the ground as he flies: let go, all it goes round or over is lifted, the board's buttons' way
+// and held, all the crosshair runs into as he flies is selected (bounds.js): let go, it is all lifted, the board's buttons' way
 // (board-tray.js), one held and the rest floating beside it. Nothing stays selected once it is set down. All that stands there goes
 // together, chickens and planted squares too (those keep them all on the squares); only what is in or on something, and a capsule that
 // opens where it is set down, goes alone, by a click.
-// createSquad(s) gives { snap(spot) (that, on the squares), line (the lasso's points while he draws it, or null), tip (where it is drawn
-// to), marked() (the nodes the lasso has: squad-mark.js), look(things), begin(spot), draw(dtMs, spot) (a finger's spot on the ground;
-// none: the crosshair's), end() (lifts what it has; true when it was a lasso), lift(nodes), spin() (turns what is in the air a quarter),
-// holding (several are in the air), lands(spot, land) (landing.js, for each), setDown(spot), drop(), update(), among(nodes, run) }.
+// createSquad(s) gives { snap(spot) (that, on the squares), sweeping (the button is held and he has flown), marked() (the nodes selected:
+// squad-mark.js), count (how many are selected or in the air), look(things), begin(spot), draw(dtMs, spot) (a finger's spot on the ground;
+// none: the crosshair's), end() (lifts what is selected; true when it was more than a click), take(node), spin() (turns what is in the air
+// a quarter), holding (several are in the air), lands(spot, land) (landing.js, for each), setDown(spot), drop(), update(), among(nodes, run) }.
 import { partOf } from '../../core/squads.js';
+import { boundsOf, touches } from './bounds.js';
 import { TUNING } from './tuning.js';
 
-const T = TUNING.loft.lasso;
+const T = TUNING.loft.sweep;
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const spotOf = node => node.getAbsolutePosition?.() ?? node.position;
-
-// How far p is from the line between a and b.
-function toLine(p, a, b) {
-  const x = b.x - a.x, z = b.z - a.z, k = Math.max(0, Math.min(1, ((p.x - a.x) * x + (p.z - a.z) * z) / (x * x + z * z || 1)));
-  return Math.hypot(p.x - a.x - x * k, p.z - a.z - z * k);
-}
-
-// Is a thing at p, size from its middle to its edge, caught by the lasso drawn along points: does it go round it (closed straight from
-// where it is now to where it began, and however often round), or over it?
-export function inLasso(points, p, size = 0) {
-  let turns = 0;
-  for (const [i, a] of points.entries()) {
-    const b = points[(i + 1) % points.length], side = (b.x - a.x) * (p.z - a.z) - (b.z - a.z) * (p.x - a.x);
-    if (i < points.length - 1 && toLine(p, a, b) <= size) return true;
-    if (a.z <= p.z && b.z > p.z && side > 0) turns++;
-    if (a.z > p.z && b.z <= p.z && side < 0) turns--;
-  }
-  return turns !== 0;
-}
 
 // Is (x, z) in one of a landing's squares, or just beside it?
 function onSquares({ at, turn, cells }, x, z) {
@@ -57,8 +39,6 @@ export function createSquad(s) {
     return pens.length ? each.filter(e => !pens.some(p => p.part.id === e.part.roam?.pen)) : each;
   };
   const selected = () => all().filter(e => isPicked(e.part));
-  const caught = () => (press?.on
-    ? all().filter(e => inLasso(press.line, spotOf(e.node), Math.max(T.margin, s.aim.sizeOf(e.node) * T.touch))).map(e => e.part) : []);
   // None of these things, nor what stands just where they stand, is a hindrance to them: they go together.
   const over = nodes => {
     const feet = nodes.map(n => s.landing.of(n, spotOf(n)));
@@ -89,34 +69,34 @@ export function createSquad(s) {
   };
   return {
     get holding() { return !!held; },
-    get line() { return press?.on ? press.line : null; },
-    get tip() { return press?.tip ?? null; },
-    marked() {
-      if (s.force.active) return [];
-      const now = caught();
-      return all().filter(e => now.includes(e.part)).map(e => e.node);
-    },
+    get sweeping() { return !!press?.on; },
+    get count() { return s.force.active ? Math.max(1, s.tray?.size ?? 0) : press ? selected().length : 0; },
+    marked() { return press && !s.force.active ? selected().map(e => e.node) : []; },
     look(now) { things = now; },
-    // (from the thing the crosshair is on, if any)
+    // (with the thing the crosshair is on, if any)
     begin(spot = null) {
-      const start = spot ?? s.pointer(), { x, z } = !spot && s.aim.selected ? spotOf(s.aim.selected) : start;
-      press = { line: [{ x, z }], start: { x: start.x, z: start.z }, tip: start, ms: 0, on: false };
+      const { x, z } = spot ?? s.pointer(), first = spot ? null : s.aim.selected, mine = first && part(first);
+      picked = mine ? [keyOf(mine)] : [];
+      press = { from: { x, z }, last: { x, z }, first, ms: 0, on: false };
     },
-    // It begins once the button is held and he has flown a little: held still, it is only a slow click.
+    // It runs into things once the button is held and he has flown a little: held still, it is only a slow click.
     draw(dtMs, spot = null) {
       if (!press) return;
-      const { x, z } = spot ?? s.pointer(), { line } = press;
+      const { x, z } = spot ?? s.pointer(), { last } = press;
       press.ms += dtMs;
-      press.tip = { x, z };
-      if (!press.on && (press.ms < T.holdMs || far(press.start, { x, z }) < T.begins)) return;
+      if (!press.on && (press.ms < T.holdMs || far(press.from, { x, z }) < T.begins)) return;
       press.on = true;
-      if (far(line.at(-1), { x, z }) >= T.step) line.push({ x, z });
+      const n = Math.max(1, Math.ceil(far(last, { x, z }) / T.step)), left = all().filter(e => !isPicked(e.part));
+      const way = Array.from({ length: n + 1 }, (_, i) => ({ x: last.x + (x - last.x) * i / n, z: last.z + (z - last.z) * i / n }));
+      const hit = ({ node }) => { const box = boundsOf(node); return way.some(p => touches(box, p, T.touch, node.kind === 'pen')); };
+      picked.push(...left.filter(hit).map(e => keyOf(e.part)));
+      press.last = { x, z };
     },
     end() {
-      const was = !!press?.on, parts = caught();
-      press = null;
+      const was = press, parts = was?.on ? selected().map(e => e.part) : [];
+      [press, picked] = [null, []];
       if (parts.length) lift(parts);
-      return was;
+      return !!was?.on && (parts.length > 0 || !was.first); // (only a thing that goes alone: that is a click on it)
     },
     // Lifts this one thing: true when it did.
     take(node) {
@@ -169,7 +149,7 @@ export function createSquad(s) {
       release();
       return went;
     },
-    drop() { press = null; }, // (the lasso is let go with nothing caught)
+    drop() { if (press) [press, picked] = [null, []]; }, // (let go with nothing lifted)
     update() { if (held && !s.force.active) release(); },
     // Runs f while these things do not stand in each other's way.
     among(nodes, f) {

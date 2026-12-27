@@ -1,10 +1,10 @@
 // Up in build mode (the zoom button) his crosshair picks by itself: it goes onto a thing he can move when it comes close to it, the way he
 // flies counting for more, and a click of the main button lifts that thing at once (squad.js). What he holds floats over the crosshair as
-// he flies, and another click sets it down there, or nothing happens where it cannot go (landing.js). The button held draws a lasso, and
-// so does a finger: let go, all it goes round is lifted. createLoftAim(s) gives { selected (the thing it is on, or null), spot (where
-// what he holds would go, or null), landing (landing.js, there), landings (that, for each of several), sizeOf(node), stick (the main
-// button), tap(gesture, thing), finger(gesture, thing()), setDown(), turn() (the rotate button), update(dtMs) }. pickNearest is the
-// choice itself.
+// he flies, and another click sets it down there, or nothing happens where it cannot go (landing.js). With the button held all the
+// crosshair runs into is selected, and so is what a finger runs over: let go, it is all lifted. createLoftAim(s) gives { selected (the
+// thing it is on, or null), spot (where what he holds would go, or null), landing (landing.js, there), landings (that, for each of
+// several), sizeOf(node), stick (the main button), tap(gesture, thing), finger(gesture, thing()), setDown(), turn() (the rotate button),
+// update(dtMs) }. pickNearest is the choice itself.
 import { membersOf } from '../../core/groups.js';
 import { trailerOf } from '../../core/trailer.js';
 import { toolOf } from '../controls/areas.js';
@@ -123,8 +123,8 @@ export function createLoftAim(s) {
     if (thing && thing === player.forceTarget) setDown();
     return true;
   };
-  let finger = null; // (the finger or mouse drawing on the screen: { x, y, still })
-  // It draws on the ground under it, which goes on moving while he flies.
+  let finger = null; // (the finger or mouse drawn over the ground: { x, y, still })
+  // It runs over the ground under it, which goes on moving while he flies.
   const trace = () => {
     const at = s.screenSpot(finger.x, finger.y);
     if (at && !finger.still) s.squad.draw(Infinity, at);
@@ -139,8 +139,8 @@ export function createLoftAim(s) {
     // A tap on the screen is a click there: it lifts a thing. While he holds one, on it, it is set down; anywhere else nothing happens.
     // True when the tap was his.
     tap,
-    // A finger, or the mouse, drawn over the ground draws the lasso where it goes, as the main button does; pressed and let go where it was
-    // it is a tap. A second finger lets the lasso go. thing(): what is under it. True when it was his.
+    // A finger, or the mouse, drawn over the ground selects what it runs over, as the main button does; pressed and let go where it was it
+    // is a tap. A second finger lets all go. thing(): what is under it. True when it was his.
     finger({ type, x, y }, thing) {
       if (type === 'release' && finger) { finger = null; s.squad.drop(); }
       if (type === 'dragStart' || type === 'hold') {
@@ -161,8 +161,8 @@ export function createLoftAim(s) {
       if (!s.squad.end() && type === 'holdEnd') tap({ type: 'tap' }, thing());
       return true;
     },
-    // The main button up there: held with nothing in the air while he flies it draws a lasso, else it is a click. What he
-    // holds is set down at the press, once. It is never idle: with nothing to pick up it can still draw.
+    // The main button up there: held with nothing in the air while he flies it selects what he runs into, else it is a click. What he
+    // holds is set down at the press, once. It is never idle.
     stick: {
       ready: () => scanning() && (holding() || !!selected),
       down() {
@@ -197,7 +197,7 @@ export function createLoftAim(s) {
       if (pressed && !spent) s.squad.draw(dtMs);
       if (finger) trace();
       choose(from, dtMs);
-      if (s.squad.line) selected = null; // (the lasso picks, not the crosshair)
+      if (s.squad.sweeping) selected = null; // (what he runs into, not what is near)
     },
   };
 }

@@ -417,7 +417,7 @@ run({
       assert.ok(facing() < 1e-6 && Math.abs(cam.alpha - view) < 0.01, 'still facing ahead, the view steady');
       steps(place, 60);
     }
-    assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), false, 'one finger draws the lasso');
+    assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100 }), false, 'one finger selects');
     assert.equal(s.loftWay.gesture({ type: 'dragStart', x: 100, right: true }), true);
     s.loftWay.gesture({ type: 'drag', x: 160, right: true });
     s.loftWay.gesture({ type: 'dragEnd', x: 160, right: true });

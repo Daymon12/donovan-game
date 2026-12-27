@@ -1,7 +1,9 @@
-// Tests picking things up in build mode (src/kit/site/squad.js, src/kit/site/squad-mark.js, src/core/squads.js): a click lifts one at once,
-// a lasso lifts all it goes round, and the next click sets them down together or not at all; the rotate button turns them in the air.
+// Tests picking things up in build mode (src/kit/site/squad.js, src/kit/site/squad-mark.js, src/kit/site/bounds.js, src/core/squads.js): a
+// click lifts one at once, the button held selects all he flies into and lifts it as it is let go, and the next click sets them down
+// together or not at all; the rotate button turns them in the air.
 import { run, assert, enter } from './helpers/site-world.mjs';
-import { inLasso } from '../src/kit/site/squad.js';
+import { boundsOf, touches } from '../src/kit/site/bounds.js';
+import { frame } from '../src/kit/site/squad-mark.js';
 import { partOf } from '../src/core/squads.js';
 
 const { looseOf, homeOf } = await import('../src/core/home.js');
@@ -35,12 +37,11 @@ function up(things = [], kinds = ['loose-item']) {
   };
   return { ...w, blocked, p, floor, mid, go, at, icon: slot => s.hands.icon(slot), press: slot => { s.hands.press(slot); steps(place, 2); },
     click() { button().down(0, 0); steps(place, 2); button().up(); steps(place, 2); },
-    // (round from where the pointer is to the corner x, z, and let go)
-    lasso(x, z) {
-      const now = s.pointer(), a = now.x - mid.x, b = now.z - mid.z;
+    // (the button held while the pointer goes over these spots, and let go)
+    sweep(...spots) {
       button().down(0, 0);
       steps(place, 20);
-      for (const [u, v] of [[x, b], [x, z], [a, z]]) go(u, v);
+      for (const [u, v] of spots) go(u, v);
       button().up();
       steps(place, 2);
     } };
@@ -48,13 +49,23 @@ function up(things = [], kinds = ['loose-item']) {
 const THREE = [['log', 0, 60], ['rock', 60, 60], ['egg', 150, 60]];
 
 run({
-  'what the lasso goes round is in it, and what its line runs over; nothing beside it': () => {
-    const loop = [[0, 0], [100, 0], [100, 100], [0, 100]].map(([x, z]) => ({ x, z }));
-    assert.ok(inLasso(loop, { x: 50, z: 50 }) && !inLasso(loop, { x: 150, z: 50 }) && !inLasso(loop, { x: -10, z: 50 }));
-    assert.ok(inLasso(loop, { x: 108, z: 50 }, 10), 'the line runs over its edge');
-    assert.ok(inLasso([...loop, ...loop], { x: 50, z: 50 }), 'round it twice');
-    assert.ok(!inLasso(loop, { x: -8, z: 50 }, 10), 'the side not drawn yet only closes it');
-    assert.ok(!inLasso([], { x: 0, z: 0 }, 10));
+  'the bounds of a thing are its own size, turned the way it stands; a pen is only run into at its edge': () => {
+    const box = { x: 100, z: 50, turn: 0, w: 80, d: 20 }, at = (x, z) => ({ x, z });
+    assert.ok(touches(box, at(139, 59)) && !touches(box, at(145, 50)) && touches(box, at(145, 50), 10) && !touches(box, at(100, 75), 10));
+    const turned = { ...box, turn: Math.PI / 2 };
+    assert.ok(touches(turned, at(100, 85)) && !touches(turned, at(135, 50)), 'turned a quarter');
+    const pen = { x: 0, z: 0, turn: 0, w: 400, d: 400 };
+    assert.ok(!touches(pen, at(0, 0), 12, true) && touches(pen, at(195, 0), 12, true) && touches(pen, at(205, 0), 12, true)
+      && !touches(pen, at(230, 0), 12, true));
+    const corner = (x, z) => ({ x, y: 0, z });
+    const mesh = (vectorsWorld, more = {}) => ({ getTotalVertices: () => 8,
+      getBoundingInfo: () => ({ boundingBox: { vectorsWorld } }), ...more });
+    const node = { position: { x: 10, z: 0 }, rotation: { y: Math.PI / 2 }, getChildMeshes: () => [mesh([corner(0, -50), corner(40, 50)]),
+      mesh([corner(900, 900)], { isVisible: false })] };
+    const b = boundsOf(node);
+    assert.ok(Math.abs(b.x - 20) < 0.01 && Math.abs(b.z) < 0.01 && Math.abs(b.w - 100) < 0.01 && Math.abs(b.d - 40) < 0.01, JSON.stringify(b));
+    const { edge, rim } = frame(100, 40);
+    assert.ok(edge.positions.length === 48 && rim.indices.length === 24 && Math.max(...edge.positions) > 50);
   },
   'a click lifts a thing at once and the next sets it down, with nothing selected after; on nothing he shakes his head': () => {
     const w = up(THREE), { s, go, at, icon, click } = w, right = () => ['one', 'two'].map(icon), was = at('log');
@@ -83,21 +94,20 @@ run({
     tap(s.player.forceTarget);
     assert.ok(!s.force.active);
   },
-  'a finger or the mouse drawn over the ground draws the lasso there, and he does not turn; held still it is a click': () => {
+  'a finger or the mouse drawn over the ground selects what it runs over, and he does not turn; held still it is a click': () => {
     const w = up(THREE), { s, place, mid } = w, way = s.loftWay.way, none = () => null;
     s.screenSpot = (x, y) => (y < 0 ? null : { x: mid.x + x, z: mid.z + y });
     const g = (type, x = 0, y = 0, thing = none) => { const his = s.aim.finger({ type, x, y }, thing); steps(place, 1); return his; };
-    const line = points => points.forEach(([x, y]) => g('drag', x, y));
     assert.ok(!g('dragStart', 0, -5), 'nothing in the sky');
-    g('dragStart', -200, 0);
-    line([[300, 0]]);
+    g('dragStart', -200, 60);
+    g('drag', 300, 60);
+    assert.equal(s.squad.count, 3, 'however fast it goes');
     g('release');
-    assert.ok(!s.squad.line && !g('dragEnd', 300, 0) && !s.force.active, 'a second finger lets it go');
-    assert.ok(g('dragStart', -40, 20));
-    line([[80, 20], [80, 90], [-40, 90]]);
-    assert.ok(far(s.squad.line[0], { x: mid.x - 40, z: mid.z + 20 }) < 1 && far(s.squad.tip, { x: mid.x - 40, z: mid.z + 90 }) < 1, 'under the finger');
+    assert.ok(!s.squad.sweeping && !g('dragEnd', 300, 60) && !s.force.active && s.squad.count === 0, 'a second finger lets all go');
+    assert.ok(g('dragStart', -60, 60));
+    g('drag', 80, 60);
     assert.equal(s.squad.marked().length, 2);
-    assert.ok(g('dragEnd', -40, 90) && !s.squad.line && s.force.active && s.tray.size === 2, 'let go, both are up');
+    assert.ok(g('dragEnd', 80, 60) && s.force.active && s.tray.size === 2, 'let go, both are up');
     assert.equal(s.loftWay.way, way);
     assert.ok(!g('dragStart', 0, 0), 'none while he holds something');
     w.press('undo');
@@ -105,19 +115,35 @@ run({
     const [log] = s.cargo.nodes().filter(n => n.item === 'log');
     assert.ok(g('hold', 0, 60) && g('holdEnd', 0, 60, () => log) && s.force.active && !s.squad.holding, 'a slow tap is a tap');
   },
-  'while the button is held the lasso shows, from the thing the crosshair was on, and what it has is marked; let go, it is lifted': () => {
-    const w = up(THREE), { s, go, place, at } = w;
-    go(-20, 40);
+  'with the button held what he runs into is selected, with blue bounds and counted on the button; let go, it is all lifted': () => {
+    const w = up(THREE), { s, go, place, icon } = w, main = () => icon('main');
+    go(-150, -90);
+    assert.ok(s.squadMark.shown === 0 && main() === 'scanner');
+    go(0, 60);
+    assert.ok(s.squadMark.shown === 1 && main() === 'scanner', 'the one the crosshair is on has bounds, and is not counted yet');
     const b = s.hands.mainStick();
     b.down(0, 0);
     steps(place, 20);
-    go(80, 65);
-    const { line } = s.squad;
-    assert.ok(far(line[0], at('log')) < 1 && far(line.at(-1), s.pointer()) < 13 && line.length > 4, 'drawn from the thing the crosshair was on');
-    assert.ok(far(s.loftMark.node.position, s.pointer()) < 3, 'the crosshair draws it');
-    assert.equal(s.squad.marked().length, 2);
+    assert.equal(main(), 'scanner:1');
+    go(60, 60);
+    assert.ok(main() === 'scanner:2' && s.squadMark.shown === 2);
+    go(60, -90);
+    assert.ok(main() === 'scanner:2' && s.squadMark.shown === 2, 'they stay selected as he flies on');
+    assert.ok(!s.scene?.meshes?.some(m => m.name === 'loft-beam' && m.isEnabled()), 'no line');
     b.up();
-    assert.ok(s.force.active && s.tray.size === 2 && !s.squad.line);
+    steps(place, 2);
+    assert.ok(s.force.active && s.tray.size === 2 && main() === 'scanner:2' && s.squadMark.shown === 0);
+    w.press('undo');
+    assert.equal(main(), 'scanner');
+  },
+  'what he flies past without running into it is not selected, and with nothing run into nothing is lifted': () => {
+    const { s, go, sweep } = up(THREE);
+    go(-150, -90);
+    sweep([200, -90], [200, 10]);
+    assert.ok(!s.force.active && s.squad.count === 0);
+    go(-150, 10);
+    sweep([30, 10], [30, 110]);
+    assert.ok(!s.force.active, 'between two');
   },
   'the button is lit and shows the scanner all the time up there; held still it is a click': () => {
     const { s, go, place } = up(THREE), b = s.hands.mainStick();
@@ -130,15 +156,15 @@ run({
     go(0, 60);
     b.down(0, 0);
     steps(place, 60);
-    assert.equal(s.squad.line, null, 'held still it draws nothing');
+    assert.ok(!s.squad.sweeping, 'held still it is no more than a click');
     b.up();
     assert.ok(s.force.active, 'a slow click is a click');
-    assert.equal(s.hands.icon('main'), 'scanner');
+    assert.equal(s.hands.icon('main'), 'scanner:1');
   },
-  'what the lasso goes round is up as it is let go; a click sets it all down, and one undo puts it all back': () => {
+  'what he ran into is up as the button is let go; a click sets it all down, and one undo puts it all back': () => {
     const w = up(THREE), { s, save, go, at, place, press, click } = w, was = { log: at('log'), rock: at('rock'), egg: at('egg') };
     go(-40, 20);
-    w.lasso(80, 90);
+    w.sweep([0, 60], [60, 60]);
     assert.ok(s.force.active && s.tray.size === 2, 'both up');
     assert.deepEqual(['one', 'two', 'three'].map(w.icon), ['rotate-right', '', 'fence']);
     assert.equal(s.squad.marked().length, 0, 'their squares show where they are');
@@ -157,7 +183,7 @@ run({
     assert.ok(s.force.active && !s.squad.holding, 'a click after it takes only the one');
     press('undo');
     go(-40, 20);
-    w.lasso(80, 90);
+    w.sweep([0, 60], [60, 60]);
     go(0, -90);
     press('undo');
     assert.ok(!s.force.active && far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2, 'undo in the air puts them back');
@@ -165,7 +191,7 @@ run({
   'one of them cannot go there: only its square is red, and none are set down': () => {
     const w = up(THREE), { s, go, place, click } = w;
     go(-40, 20);
-    w.lasso(80, 90);
+    w.sweep([0, 60], [60, 60]);
     go(0, -60);
     steps(place, 30);
     const [first, second] = s.aim.landings.map(l => l.at.x), edge = (first + second) / 2, right = Math.max(first, second);
@@ -178,7 +204,7 @@ run({
   'the rotate button turns all he holds a quarter: they go round the held one, and undo in the air turns them back': () => {
     const w = up(THREE), { s, go, at, press, place } = w, was = { log: at('log'), rock: at('rock') };
     go(-40, 20);
-    w.lasso(80, 90);
+    w.sweep([0, 60], [60, 60]);
     go(0, -90);
     steps(place, 40);
     press('one');
@@ -189,7 +215,7 @@ run({
     press('undo');
     assert.ok(far(at('log'), was.log) < 2 && far(at('rock'), was.rock) < 2 && !at('log').turn && !at('rock').turn);
     go(-40, 20);
-    w.lasso(80, 90);
+    w.sweep([0, 60], [60, 60]);
     go(0, -90);
     steps(place, 40);
     press('one');
@@ -201,12 +227,12 @@ run({
   'a capsule goes with the others; one that opens where it is set down goes alone': () => {
     const w = up([['capsule', 0, 60], ['log', 60, 60]]), { s, go, press, click, floor } = w;
     go(-40, 20);
-    w.lasso(100, 90);
+    w.sweep([0, 60], [60, 60]);
     assert.equal(s.tray.size, 2);
     press('undo');
     floor.find(c => c.item === 'capsule').holds = { kind: 'board', vehicles: {}, hens: [], loose: [{ item: 'log', count: 1, x: 0, z: 0 }] };
     go(-40, 20);
-    w.lasso(100, 90);
+    w.sweep([0, 60], [60, 60]);
     assert.ok(s.force.active && !s.squad.holding, 'only the log');
     press('undo');
     go(0, 60);
@@ -232,7 +258,7 @@ run({
     station.storages = [{ x: 0, z: 0, slots: [] }];
     assert.equal(partOf(save, station, { kind: 'storage', storage: 0 }), station.storages[0]);
   },
-  'a vehicle and a log in one lasso go together': () => {
+  'a vehicle and a log go together': () => {
     const w = up([['log', 0, 60]], ['loose-item', 'cruiser']), { s, save, go, place, floor } = w, station = homeOf(save);
     const at = { x: Math.round(w.mid.x + 150), z: Math.round(w.mid.z + 60), turn: 0 };
     s.cruiser.lift();
@@ -241,7 +267,7 @@ run({
     steps(place, 5);
     const was = { ...floor[0] };
     go(-40, 0);
-    w.lasso(200, 110);
+    w.sweep([0, 60], [150, 60]);
     assert.equal(s.tray.size, 2);
     go(-200, -160); // (well away from its own parking space)
     steps(place, 40);
@@ -264,12 +290,12 @@ run({
       return [now.x - was[i].x, now.z - was[i].z].map(Math.round);
     });
     go(40, 20);
-    w.lasso(-90, 180);
+    w.sweep([0, 60], [0, 115], [-50, 130]);
     assert.equal(s.tray.size, 3);
     go(-200, -120);
     steps(place, 40);
-    const float = s.player.forceTarget.position; // (the egg, the nearest to where the lasso ended)
-    assert.ok(far(node.position, { x: float.x - 50, z: float.z + 15 }) < 3, `it floats beside the held one: ${node.position.x}, ${node.position.z}`);
+    const float = s.player.forceTarget.position; // (the tractor, the nearest to where he let go)
+    assert.ok(far(node.position, float) < 3, `the held one: ${node.position.x}, ${node.position.z}`);
     assert.ok(s.aim.landings.every(l => l.ok), JSON.stringify(s.aim.landings));
     w.click();
     const [log, egg] = moved(), gone = { x: at.x + log[0], z: at.z + log[1] };
@@ -287,7 +313,7 @@ run({
     s.cruiser.finishLift();
     steps(place, 5);
     go(-40, 0);
-    w.lasso(200, 110);
+    w.sweep([0, 60], [150, 60]);
     press('one');
     go(-200, -160);
     steps(place, 40);
