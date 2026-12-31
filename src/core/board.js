@@ -198,13 +198,12 @@ export function chickenCapsule(save, at, { vehicles = {} } = {}) {
     holds: { kind: 'board', size: { across: 18, deep: 10 }, vehicles, buildings, storages, loose, hens, crops, land: { cuts } } };
 }
 
-// The zombies' capsule (emblem: 'zombie'): bare dark dirt with chicken planet's zombies on it (kinds as in core/groups.js).
-export const ZOMBIES = Object.freeze({ 'zombie-normal': 4, 'zombie-farmer': 2, 'zombie-fast': 2, 'zombie-medium': 1, 'zombie-boss': 1 });
+// The zombies' capsule (emblem: 'zombie'): starts as clean green grass and infests with purple boils into brown dirt as the pack emerges.
+export const ZOMBIES = Object.freeze({ 'zombie-normal': 4, 'zombie-farmer': 2, 'zombie-fast': 2, 'zombie-medium': 2, 'zombie-boss': 1 });
 export function zombieCapsule(at) {
-  const cuts = {}, across = 14, deep = 8; // (the board's squares, four of the land's to each)
-  for (let i = -across; i < across; i++) for (let j = 0; j < deep * 2; j++) cuts[`${i},${j}`] = 1;
+  const across = 14, deep = 8;
   const kinds = Object.entries(ZOMBIES).flatMap(([kind, n]) => Array(n).fill(kind));
   const zombies = kinds.map((kind, n) => ({ kind, x: -260 + (n % 5) * 130, z: n < 5 ? -170 : -330 }));
-  return { item: 'capsule', count: 1, single: true, emblem: 'zombie', ...at, holds: { kind: 'board', vehicles: {}, loose: [], hens: [], land: { cuts },
+  return { item: 'capsule', count: 1, single: true, emblem: 'zombie', ...at, holds: { kind: 'board', vehicles: {}, loose: [], hens: [], land: { cuts: {} },
     zombies, size: { across, deep } } };
 }

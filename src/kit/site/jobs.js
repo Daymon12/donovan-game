@@ -10,7 +10,7 @@ import { SHAPES } from '../farm-buildings.js';
 import { letChickenRoam } from '../../core/home.js';
 import { cropsOf, ripe, reap } from '../../core/crops.js';
 import { placedOf } from '../../core/storage.js';
-import { pennedIn } from './coop.js';
+import { pennedIn, insidePen } from './coop.js';
 import { TUNING } from './tuning.js';
 
 const J = TUNING.jobs, L = TUNING.life, P = SHAPES.pen;
@@ -69,16 +69,17 @@ export function createJobs(scene, s, game, coop) {
   };
   const pailAt = pen => outOfFrame(pen, P.pail.x - 20, P.pail.z);
   const troughAt = pen => outOfFrame(pen, P.trough.x, P.trough.z - 22);
-  // On the board: in front of its barn, where hay and water are (null elsewhere, or with no barn).
+  // In front of a barn on this station (on the ship board or planet), where hay and water are stocked.
   const barnDoor = () => {
-    const barn = s.edge?.() && placedOf(station).find(b => b.kind === 'barn');
+    const barn = placedOf(station).find(b => b.kind === 'barn');
     return barn ? outOfFrame(barn, 0, -SHAPES.barn.d / 2 - 14) : null;
   };
   const supplies = (c, pen, how) => {
-    const door = barnDoor(), low = L.sips * J.low, { out, in: inside } = how.gate, way = (a, b) => s.patrol?.way(a, b) ?? [];
-    if (!door || ((pen.food ?? 0) >= low && (pen.water ?? 0) >= low)) return false;
-    how.route(c, [...how.via(door), ...way(how.via(door).length ? out : followers.node(c.id).position, door), door], () => {
-      how.route(c, [...way(door, out), out, inside, troughAt(pen)], () => {
+    const low = L.sips * J.low, { out, in: inside } = how.gate, brisk = L.trotPace * 2.4;
+    if ((pen.food ?? 0) >= low && (pen.water ?? 0) >= low) return false;
+    const door = barnDoor() ?? outOfFrame(pen, P.coop.x, P.coop.z - P.coop.d / 2 - 10);
+    how.route(c, [...how.via(door), door], () => {
+      how.route(c, [...(insidePen(pen, door) ? [] : [out, inside]), troughAt(pen)], () => {
         pen.food = L.sips;
         coop.show(pen);
         how.route(c, [pailAt(pen)], () => {
@@ -86,9 +87,9 @@ export function createJobs(scene, s, game, coop) {
           coop.show(pen);
           game.keep();
           how.rest();
-        });
-      });
-    });
+        }, brisk);
+      }, brisk);
+    }, brisk);
     return true;
   };
   // To the nest now and then while eggs are in it, to turn them.
@@ -160,8 +161,8 @@ export function createJobs(scene, s, game, coop) {
     });
     return true;
   };
-  // (the ship's board keeps its own chores while its land folds away or opens, when it has no edge for a moment)
-  coop.chores = (c, pen, how) => !!c.farmer && (s.edge ? [tend, supplies] : [hay, water, tend, school]).some(chore => chore(c, pen, how));
+  // (refill food/water first so hens never starve and stop laying; barn supplies work on both board and planet)
+  coop.chores = (c, pen, how) => !!c.farmer && (s.edge ? [supplies, tend] : [hay, water, supplies, tend, school]).some(chore => chore(c, pen, how));
   api.update = dtMs => {
     if (Math.floor((clock + dtMs) / J.hireMs) > Math.floor(clock / J.hireMs)) hire();
     clock += dtMs;

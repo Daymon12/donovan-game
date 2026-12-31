@@ -49,7 +49,7 @@ run({
     assert.equal(wants({ age: 1, eggy: 0.9 }, pen1), 'nest');
     assert.equal(wants({ age: 1, eggy: 0.9, farmer: true }, pen1), null, 'a farmer looks after the eggs and lays none');
     assert.equal(wants({ age: 0.5, eggy: 0.9 }, pen1), null, 'a chick lays no eggs');
-    assert.equal(wants({ age: 1, eggy: 0.9 }, { ...pen1, eggs: Array(L.eggs).fill(1) }), null, 'the nest is full');
+    assert.equal(wants({ age: 1, eggy: 0.9 }, { ...pen1, eggs: Array(L.eggs).fill(1) }), 'nest', 'no egg limit in the nest');
   },
   'a chicken let go on the pen with the Force goes in through its gate (S316, S320, S418)': () => {
     const world = withPen(), { s, place } = world, { save } = s;

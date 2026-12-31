@@ -61,7 +61,7 @@ export function wants(c, pen) {
   if ((c.hunger ?? 0) > L.wants && (pen.food ?? 0) > 0) return 'food';
   if ((c.thirst ?? 0) > L.wants && (pen.water ?? 0) > 0) return 'water';
   const fed = (c.hunger ?? 0) < L.sad && (c.thirst ?? 0) < L.sad;
-  if (grown(c) && !c.farmer && fed && (c.eggy ?? 0) > L.lay && (pen.eggs ?? []).length < L.eggs) return 'nest';
+  if (grown(c) && !c.farmer && fed && (c.eggy ?? 0) > L.lay) return 'nest';
   return null;
 }
 
@@ -93,7 +93,15 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
   const modelOf = pen => s.placed.nodes().find(n => n.entry === pen);
   // How many more it can hold: soldiers out on patrol take no room in it.
   const left = pen => Math.max(0, L.perPen - pennedIn(save, pen).filter(c => !s.patrol?.has(c)).length);
-  const nests = createNests(s, game, { modelOf: pen => modelOf(pen) ?? null, room: left, rand }), sitting = new Map(); // (who sits in each nest)
+  const retire = pen => {
+    const list = pennedIn(save, pen).filter(c => grown(c) && !c.farmer && !s.patrol?.has(c));
+    const old = list.find(c => !c.soldier && !c.crew) ?? list[0];
+    if (!old) return;
+    followers.remove(old.id);
+    const i = save.chickens.indexOf(old);
+    if (i >= 0) save.chickens.splice(i, 1);
+  };
+  const nests = createNests(s, game, { modelOf: pen => modelOf(pen) ?? null, room: left, retire, rand }), sitting = new Map(); // (who sits in each nest)
   const show = pen => {
     const model = modelOf(pen);
     if (!model) return;
@@ -143,8 +151,10 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
     const doing = wants(c, pen), who = sitting.get(pen.id);
     followers.node(c.id).sitting = false;
     if (who === c.id) sitting.delete(pen.id);
-    // (one at a time in the nest, and only while there is room for one more chick)
-    const waits = doing === 'nest' && ((who && who !== c.id && followers.has(who)) || left(pen) <= (pen.eggs ?? []).length);
+    // (farmer prioritizes refilling low food/water before eating; one hen at a time in the nest with no room limit)
+    const lowSupplies = c.farmer && ((pen.food ?? 0) < L.sips * TUNING.jobs.low || (pen.water ?? 0) < L.sips * TUNING.jobs.low);
+    if (lowSupplies && chores?.(c, pen, { route, via, gate, rest: ms => rest(c, ms) })) return;
+    const waits = doing === 'nest' && !!(who && who !== c.id && followers.has(who));
     if (doing && !waits) {
       if (doing === 'nest') sitting.set(pen.id, c.id);
       const to = outOfFrame(pen, ...Object.values(STAND[doing]()));

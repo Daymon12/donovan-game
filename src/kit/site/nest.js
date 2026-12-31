@@ -12,10 +12,11 @@ import { TUNING } from './tuning.js';
 
 const L = TUNING.life, N = SHAPES.pen.nest, GROW_MS = 500, SMALL = 0.4; // (how long the chick takes to stand up in its shell)
 
-export function createNests(s, game, { modelOf, room, rand }) {
+export function createNests(s, game, { modelOf, room, retire = () => {}, rand }) {
   const { save, station, followers } = s, rising = new Map(), laying = new Map(); // (laying: who laid last in each pen)
   let fetched = false;
   const hatch = pen => {
+    if (room(pen) <= 0) retire(pen); // (when the pen is full, an adult chicken disappears to make room for the new chick)
     station.hatched = (station.hatched ?? 0) + 1;
     const id = `${station.id}-chick-${station.hatched}`, spot = modelOf(pen)?.nest.hatch() ?? { x: 0, z: 0 };
     const at = outOfFrame(pen, N.x + spot.x, N.z + spot.z);
@@ -38,7 +39,6 @@ export function createNests(s, game, { modelOf, room, rand }) {
   };
   return {
     lay(pen, who) {
-      if ((pen.eggs ?? []).length >= L.eggs) return;
       (pen.eggs ??= []).push(L.eggMs);
       const hen = followers.node(who);
       if (hen) hen.sitting = true;
@@ -54,8 +54,7 @@ export function createNests(s, game, { modelOf, room, rand }) {
     update(pen, dtMs, born) {
       modelOf(pen)?.nest.update(dtMs);
       if (!pen.eggs?.length) return;
-      const free = room(pen);
-      pen.eggs = pen.eggs.map((ms, i) => (i < free ? ms - dtMs : Math.max(STAGES.rocks + 1, ms - dtMs)));
+      pen.eggs = pen.eggs.map(ms => ms - dtMs); // (eggs always count down and hatch; full pens retire an adult to make room)
       while (pen.eggs.length && pen.eggs[0] <= 0) {
         pen.eggs.shift();
         born(hatch(pen));

@@ -318,9 +318,9 @@ run({
   'the land\'s shape: a flat top for each square, and walls in the colours of the layers only where the ground steps'() {
     const box = (i, j) => ({ x0: i, x1: i + 1, z0: j, z1: j + 1 }), quads = ({ positions }) => positions.length / 18;
     const flat = quads(turfArrays({ across: 2, deep: 2 }, (i, j) => (i >= -1 && i < 1 && j >= 0 && j < 2 ? 'green' : null), box));
-    assert.equal(flat, 4 + 8 * 3, 'four tops, and eight sides of three layers each');
+    assert.equal(flat, 4 * 2 + 8 * 3, 'four smooth 4-tri soil tops, and eight sides of three layers each');
     const dug = quads(turfArrays({ across: 2, deep: 2 }, (i, j) => (i >= -1 && i < 1 && j >= 0 && j < 2 ? (i || j ? 'green' : 'tan') : null), box));
-    assert.equal(dug, 4 + 6 * 3 + 2 * 1 + 2 * 2, 'a hole: low outer sides, and two walls of two layers inside');
+    assert.equal(dug, 3 * 2 + 1 + 6 * 3 + 2 * 1 + 2 * 2, 'a hole: low outer sides, and two walls of two layers inside');
     assert.deepEqual(LAYERS, ['green', 'brown', 'tan']);
   },
 });

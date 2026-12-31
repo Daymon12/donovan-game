@@ -27,4 +27,13 @@ run({
     list[2].tap();
     assert.deepEqual(swapped, ['pack:0', 'floor:0']);
   },
+  'tvEntries keeps distinct emblems like zombie visible even when 6+ duplicate capsules exist': () => {
+    const cap = emblem => ({ item: 'capsule', count: 1, single: true, emblem });
+    const save = { backpack: [cap('chicken'), cap('globe'), cap('globe'), cap('globe'), cap('wheel')] };
+    const station = { pod: cap('globe'), floor: { loose: [cap('zombie')] } };
+    const pod = { swapFromBackpack: () => {}, swapFromFloor: () => {} };
+    const list = tvEntries(save, station, pod);
+    assert.equal(list.length, 6);
+    assert.ok(list.some(e => e.emblem === 'zombie'), 'zombie capsule is shown on the TV');
+  },
 });

@@ -7,6 +7,7 @@
 import { createHorde } from '../horde.js';
 import { createHordeView } from '../horde-view.js';
 import { makeBurst } from '../zombie.js';
+import { createInfestation } from './infestation.js';
 import { buildingsOf, hurt } from '../../core/damage.js';
 import { zombieFacts } from './inspect.js';
 import { ridden } from './ridden.js';
@@ -16,21 +17,26 @@ const Z = TUNING.zombies;
 
 export function createZombies(scene, s) {
   const { station } = s, area = {}, booms = [];
-  let horde = null, view = null, mine = null, since = 0;
+  let horde = null, view = null, infest = null, mine = null, since = 0;
   const free = (x, z) => s.hasFloor?.({ x, z }) !== false && (!s.turf?.ground || s.turf.top(x, z) !== null)
     && !s.blockers.blocked(x, z, s.heightAt?.(x, z) ?? 0);
   const measure = box => Object.assign(area, { left: box.x0, right: box.x1, front: box.z0, back: box.z1 });
   const keep = () => { if (horde) mine = station.zombies = horde.keep(); };
   const stop = () => {
     view?.dispose();
+    infest?.dispose();
     booms.splice(0).forEach(b => b.root.dispose());
-    horde = view = mine = null;
+    horde = view = infest = mine = null;
   };
   const start = () => {
     stop();
+    if (station.zombies.filter(z => z.kind === 'zombie-medium').length < 2) {
+      station.zombies.push({ kind: 'zombie-medium', x: 140, z: -260 }); // (top up older saves to 2 secondary bosses)
+    }
     mine = station.zombies;
     horde = createHorde({ tuning: Z, area, kept: mine, free });
     view = createHordeView(scene, horde, Z, { parent: s.root ?? null, groundAt: (x, z) => (s.ground?.heightAt ?? s.heightAt)?.(x, z) ?? 0 });
+    infest = createInfestation(scene, s, horde, area);
   };
   // Where he is on their land, or null when they cannot see him.
   const him = () => {
@@ -72,7 +78,10 @@ export function createZombies(scene, s) {
       if (!box || !station.zombies?.length) return void (horde && stop());
       measure(box);
       if (station.zombies !== mine) start();
-      horde.update(dtMs, { target: him(), away: [s.player.position], buildings: buildings() });
+      infest?.update(dtMs);
+      const seen = him(), p = s.player.position;
+      const watch = !seen && !s.building?.() ? { x: p.x, z: p.z } : null;
+      horde.update(dtMs, { target: seen, watch, shrine: infest?.shrine?.() ?? null, away: [p], buildings: buildings() });
       view.update(dtMs);
       for (const b of [...booms]) if (!b.update(dtMs)) booms.splice(booms.indexOf(b), 1);
       if ((since += dtMs) < Z.keepMs) return;

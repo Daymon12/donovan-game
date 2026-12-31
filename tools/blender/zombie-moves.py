@@ -10,12 +10,13 @@ import numpy as np
 
 KINDS = {
     'normal': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle', Look='zombie-idle-2', GetUp='zombie-stand-up')),
-    'fast': dict(hunch=.4, lean=.4, arms=4, moves=dict(Walk='person-walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle', GetUp='zombie-stand-up')),
+    'fast': dict(hunch=.4, lean=.4, arms=4, moves=dict(Walk='person-walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle',
+                                                       GetUp='zombie-stand-up', Roar='mutant-roaring', Shove='Zombie-Punching')),
     'farmer': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle', GetUp='zombie-stand-up-2')),
-    'medium': dict(hunch=.8, lean=.25, arms=10, moves=dict(Walk='Strut-Walking', Run='zombie-running', Idle='zombie-idle', Look='zombie-idle-4', GetUp='zombie-stand-up-3',
-                                                           Roar='zombie-attack', Shove='zombie-punching')),
-    'boss': dict(hunch=.9, lean=.15, arms=16, moves=dict(Walk='Swagger-Walk', Run='zombie-running', Idle='zombie-idle-4', Look='zombie-idle', GetUp='zombie-stand-up-2',
-                                                         Roar='zombie-attack')),
+    'medium': dict(hunch=.8, lean=.25, arms=10, moves=dict(Walk='mutant-walking', Run='zombie-running', Idle='mutant-breathing-idle', Look='mutant-flexing-muscles',
+                                                           GetUp='zombie-stand-up-3', Roar='mutant-roaring', Shove='mutant-punch')),
+    'boss': dict(hunch=.9, lean=.15, arms=16, moves=dict(Walk='mutant-walking', Run='zombie-running', Idle='mutant-breathing-idle', Look='mutant-flexing-muscles',
+                                                         GetUp='zombie-stand-up-2', Roar='mutant-roaring', Shove='mutant-swiping')),
 }
 FPS = 30
 PART = {'GetUp': (0, 126), 'Roar': (14, 92), 'Sniff': (0, 120)} # (the poses kept of these: up on his feet he only stands there; arms up and a slam)
@@ -233,7 +234,7 @@ class Body:
 
     boots, sink = .75, 0
 
-    def clip(self, src, name, sink=0):
+    def clip(self, src, name, sink=0, full_lean=False):
         self.lay(src)
         self.rest_inv = [r.T for r in src['rr']]
         R, P, at = src['R'], src['P'].copy(), self.at
@@ -254,14 +255,17 @@ class Body:
             mid = (P[i, at['LeftUpLeg']] + P[i, at['RightUpLeg']]) / 2
             mid = np.array([mid[0] * self.k, self.ankle['L'][0] + (mid[1] - self.ankle['L'][1]) * self.k - hover, mid[2] * self.k])
             high = np.clip((mid[1] / self.k - .3) / .4, 0, 1)
-            poses.append(self.pose(R[i], P[i], mid, level, 1 if level else high * high * (3 - 2 * high),
+            poses.append(self.pose(R[i], P[i], mid, level, 0 if full_lean else (1 if level else high * high * (3 - 2 * high)),
                                    i / PART['Sniff'][1] if name == 'Sniff' else None))
         if level and not sink and max(self.short, default=0) > .002:
-            return self.clip(src, name, max(self.short))
-        if not level:  # (lying, he rests on the ground whatever his girth)
+            return self.clip(src, name, max(self.short), full_lean=full_lean)
+        if not level or full_lean:  # (lying or all-fours crawl: neither hands nor feet ever sink below the ground)
             low = np.array([self.lowest(*p) for p in poses])
-            pad = np.pad(low, 4, mode='edge')
-            low = np.convolve(pad, np.hanning(11)[1:-1] / np.hanning(11).sum(), 'valid')
+            if not level:
+                pad = np.pad(low, 4, mode='edge')
+                low = np.convolve(pad, np.hanning(11)[1:-1] / np.hanning(11).sum(), 'valid')
+            else:
+                low = np.minimum(low, 0)
             poses = [(out, hips - Y * l) for (out, hips), l in zip(poses, low)]
         return poses, np.linalg.norm(travel) * self.k / ((n - 1) / FPS)
 

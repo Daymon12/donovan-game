@@ -164,7 +164,7 @@ export const TUNING = Object.freeze({
   // touch: how many squares from a fence the pointer may be for a click to take it down.
   fence: { w: 60, h: 30, solid: 22, open: 70, swing: 1.6, ease: 0.008, follow: 2.5, touch: 0.6 },
   // The chickens' life in a pen (S316-S318, S321-S324): shared by chicken planet and the big ship's chicken farm board.
-  life: { hunger: 0.014, thirst: 0.017, eggy: 0.025, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
+  life: { hunger: 0.014, thirst: 0.017, eggy: 0.06, wants: 0.6, sad: 0.9, lay: 0.8, eggMs: 15000, growMs: 60000, sips: 12, eggs: 3,
     perPen: 15, ms: { food: 2600, water: 2000, nest: 3600, born: 2600, tend: 2200 }, rest: [400, 2500], reach: 22,
     schoolMs: 10000, groundMs: 1000, fenced: 600, runOff: 500, runPace: 0.17, walkPace: 0.022, trotPace: 0.055, stroll: 90 },
   // The zombies (zombies.js, kit/horde.js; game units): how fast each walks and runs at him (a second), its turn (radians a second), ms it takes

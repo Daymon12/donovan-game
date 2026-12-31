@@ -1,5 +1,5 @@
-// Tests the zombies' capsule on the big ship's board (src/kit/site/zombies.js, src/core/board.js, src/modes/orbit/pod.js): it lies by the pod with
-// chicken planet's zombies in it; open, they wander its land and do not see him on the ship or in build mode; on their land they come to him.
+// Tests the zombies' capsule on the big ship's board (src/kit/site/zombies.js, src/kit/site/infestation.js, src/core/board.js, src/modes/orbit/pod.js):
+// it lies by the pod with chicken planet's zombies in it; open, boils infest the clean grass until the boss emerges last.
 import { readFileSync } from 'node:fs';
 import { assert, run, lists, brandNewSave, upgrade } from './helpers/site-world.mjs';
 import { makeOrbit } from '../src/modes/orbit/index.js';
@@ -45,19 +45,21 @@ run({
   async 'the capsule holds chicken planet\'s zombies, none are left there, and there is only ever one such capsule'() {
     const { save, cap, station, horde } = await open();
     assert.equal(save.sites.there.zombies, undefined, 'they moved');
-    assert.equal(horde().zombies.length, total);
+    assert.equal(horde().keep().length, total);
     assert.equal(emblemKeyOf(cap), 'zombie');
     assert.equal(capsulesOf(save).filter(c => c.emblem === 'zombie').length, 1);
     assert.equal(station.zombies.length, total);
   },
   async 'they wander on the land and see him neither on the ship nor in build mode; on their land they come to him, and off it they lose him'() {
-    const { s, frames, horde } = await open(), box = s.edge(), was = horde().zombies.map(z => ({ x: z.x, z: z.z }));
+    const { s, frames, horde } = await open(), box = s.edge(), was = new Map(horde().zombies.map(z => [z.id, { x: z.x, z: z.z }]));
     assert.ok(horde().zombies.some(z => z.state !== 'walking'), 'they get up first');
-    frames(2600, () => horde().zombies.forEach(z => {
+    frames(4800, () => horde().zombies.forEach(z => {
       assert.ok(!SAW.includes(horde().mob.mode), 'he is on the ship');
       assert.ok(z.x > box.x0 && z.x < box.x1 && z.z > box.z0 && z.z < box.z1);
     }));
-    assert.ok(horde().zombies.filter((z, i) => far(z, was[i]) > 60).length >= total / 2, 'they walked about');
+    assert.ok(horde().zombies.filter(z => !was.has(z.id) || far(z, was.get(z.id)) > 60).length >= total / 2, 'they walked about');
+    assert.equal(s.station.land.infestDone, true, 'infestation sequence finished through the boss boil');
+    assert.ok(Object.values(s.station.land.cuts).includes(1), 'boils withered grass into brown dirt');
     const model = s.zombies.view.models.get(horde().zombies[0]);
     assert.ok(Math.abs(model.position.y - s.turf.top(model.position.x, model.position.z)) < 1, 'on the ground there');
     const him = { x: (box.x0 + box.x1) / 2, z: (box.z0 + box.z1) / 2 }, home = { ...s.player.position };
@@ -67,13 +69,15 @@ run({
     assert.ok(!SAW.includes(horde().mob.mode), 'he is building');
     s.building = () => false;
     frames(1500, () => stand(him));
-    assert.ok(horde().mob.mode === 'charge' && horde().zombies.every(z => far(z, him) < 400), 'they came');
+    assert.ok(horde().mob.mode === 'charge' && horde().zombies.filter(z => z.state === 'walking').every(z => far(z, him) < 400), 'they came');
     s.building = building;
     frames(5, () => stand(home));
     assert.ok(horde().mob.mode === 'search', 'they lost him');
   },
   async 'a gun can hit them, the scanner says what they are, and closed and opened again each is where it was'() {
-    const { s, save, station, parts, frames, horde } = await open(), [target] = s.enemies().filter(t => t.kind === 'zombie-medium');
+    const { s, save, station, parts, frames, horde } = await open();
+    for (let i = 0; i < 3000 && !s.enemies().some(t => t.kind === 'zombie-medium'); i++) frames(1); // (wait for stage-2 secondary boss boil)
+    const [target] = s.enemies().filter(t => t.kind === 'zombie-medium');
     target.hit();
     assert.equal(s.zombies.facts(target.node).title, 'BIG ZOMBIE');
     const before = horde().keep();
@@ -90,6 +94,6 @@ run({
     assert.equal(parts.pod.put(), true);
     assert.deepEqual(station.zombies.map(z => [z.kind, Math.round(z.x), Math.round(z.z), z.hp]), before.map(z => [z.kind, z.x, z.z, z.hp]));
     frames(OUT);
-    assert.equal(horde().zombies.length, total);
+    assert.equal(horde().keep().length, total);
   },
 });

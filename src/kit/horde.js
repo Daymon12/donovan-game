@@ -20,6 +20,36 @@ export function seeded(seed = 1) {
 const turnTo = (from, to, k) => from + Math.max(-k, Math.min(k, Math.atan2(Math.sin(to - from), Math.cos(to - from))));
 const far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 
+// Smaller zombies ahead of the big boss flinch and skitter sideways out of his lane.
+function partForBoss(up, push) {
+  const boss = up.find(z => z.kind === 'zombie-boss');
+  if (!boss || boss.pace < 0.015) return;
+  const fx = Math.sin(boss.heading), fz = Math.cos(boss.heading);
+  for (const z of up) {
+    if (z === boss) continue;
+    const dx = z.x - boss.x, dz = z.z - boss.z, ahead = dx * fx + dz * fz, side = dx * fz - dz * fx;
+    const lane = boss.r + z.r + 28;
+    if (ahead < -boss.r * 0.2 || ahead > boss.r * 2.8 || Math.abs(side) > lane) continue;
+    const dir = side >= 0 ? 1 : -1, step = (1 - Math.abs(side) / lane) * 2.2 + 0.4;
+    push(z, fz * dir * step, -fx * dir * step);
+    z.pace += step * 0.35;
+  }
+}
+
+// Non-boss zombies prowl sideways along the invisible forcefield like caged wolves, eyes locked on the player.
+function prowlAt(z, dtMs, at, free) {
+  if (z.kind === 'zombie-boss' || z.hunch > 0 || z.pound > 0 || z.sniffWall > 0) return;
+  const dx = z.x - at.x, dz = z.z - at.z, d = Math.hypot(dx, dz) || 1;
+  const dir = z.prowlDir ?? (z.id % 2 ? 1 : -1);
+  const speed = z.kind === 'zombie-fast' ? z.wander * 0.58 : z.wander * 0.26;
+  const step = speed * dtMs, a = Math.atan2(dx, dz) + (step / d) * dir;
+  const nx = at.x + Math.sin(a) * d, nz = at.z + Math.cos(a) * d;
+  if (free(nx, nz)) {
+    [z.x, z.z] = [nx, nz];
+    z.pace += step;
+  } else z.prowlDir = -dir;
+}
+
 // kept: a saved list; counts: how many of each kind there are with nothing saved ({ [kind]: n }). They all lie
 // there at first, and get up when their boss does.
 export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 7, free = () => true }) {
@@ -43,9 +73,11 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
   };
   const make = (kind, at, extra = {}) => {
     const type = Z.types[kind], brisk = 0.85 + rand() * 0.3;
-    const z = { id: nextId++, kind, x: at.x, z: at.z, heading: rand() * Math.PI * 2, state: 'walking', age: 0, hp: type.hp, size: type.size,
+    const id = nextId++;
+    const z = { id, kind, x: at.x, z: at.z, heading: rand() * Math.PI * 2, state: 'walking', age: 0, hp: type.hp, size: type.size,
       wander: type.wander * brisk / 1000, chase: type.chase * brisk / 1000, turn: type.turn / 1000, r: type.r, goal: null, rest: between(Z.restMs),
-      flash: 0, pace: 0, hurry: false, act: null, ...extra };
+      flash: 0, pace: 0, hurry: false, act: null, sway: id * 2.39996, pound: 0, poundCd: 300 + (id * 277) % 700, hunch: 0,
+      pounds: 0, sniffWall: 0, roarWall: 0, twitch: 0, tilt: 0, prowlDir: id % 2 ? 1 : -1, ...extra };
     zombies.push(z);
     return z;
   };
@@ -63,7 +95,6 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
   }
   if (!kept) for (const [kind, n] of Object.entries(counts)) for (let i = 0; i < n; i++) make(kind, spot());
 
-  for (const z of zombies) z.state = 'down';
   const mob = createMob({ tuning: Z, area, free, rand });
 
   const knockOut = z => {
@@ -87,12 +118,15 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
   // Hits a building with its hands, once it has walked up to it.
   const smash = (z, dtMs, what) => {
     const gap = far(what, z) - what.r - z.r;
-    face(z, what, dtMs);
-    if (gap > Z.smash.reach && go(z, Math.min(gap - Z.smash.reach, (gap > 60 ? z.chase : z.wander) * dtMs))) {
+    face(z, what, dtMs * 2.2);
+    const want = Math.atan2(what.x - z.x, what.z - z.z);
+    const off = Math.abs(Math.atan2(Math.sin(want - z.heading), Math.cos(want - z.heading)));
+    if (gap > Z.smash.reach && off < 1.1 && go(z, Math.min(gap - Z.smash.reach, (gap > 60 ? z.chase : z.wander) * dtMs))) {
       z.hurry = gap > 60;
       z.hitting = 0;
       return;
     }
+    if (gap > Z.smash.reach) return;
     z.hitting = (z.hitting ?? 0) + dtMs;
     if (z.hitting < Z.smash.hitMs) return;
     z.hitting -= Z.smash.hitMs;
@@ -105,6 +139,81 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
     if (far(z.goal, z) > z.r && go(z, z.wander * dtMs)) return;
     [z.goal, z.rest] = [null, between(Z.restMs)];
   };
+  // First-time shock-collar discovery: slams into the invisible glass, recoils & flashes, looks both ways, roars, then beats wildly.
+  const shockWall = (z, dtMs, at, phase) => {
+    face(z, at, dtMs * Z.alert * 1.6);
+    const emit = scale => {
+      const reach = z.r + 12 * z.size;
+      let sx = z.x + Math.sin(z.heading) * reach, sz = z.z + Math.cos(z.heading) * reach, hdg = z.heading;
+      const pad = Z.edge + 38;
+      if (area.back - z.z < pad) { sz = area.back - 1; hdg = 0; }
+      else if (z.z - area.front < pad) { sz = area.front + 1; hdg = Math.PI; }
+      else if (z.x - area.left < pad) { sx = area.left + 1; hdg = -Math.PI / 2; }
+      else if (area.right - z.x < pad) { sx = area.right - 1; hdg = Math.PI / 2; }
+      events.push({ type: 'shield', x: sx, z: sz, heading: hdg, size: z.size * scale, boss: z.kind === 'zombie-boss', id: z.id });
+    };
+    if (phase === 'zap') {
+      if (!z.zapped) {
+        z.zapped = true;
+        z.flash = 240;
+        emit(1.25);
+        const bx = z.x - Math.sin(z.heading) * 18, bz = z.z - Math.cos(z.heading) * 18;
+        if (free(bx, bz)) [z.x, z.z] = [bx, bz];
+      }
+      return;
+    }
+    if (phase === 'look') { z.act = 'Look'; z.twitch = Math.sin(t * 0.0085) * 0.65; return; }
+    if (phase === 'roar') { z.act = 'Roar'; return; }
+    z.act = 'Shove';
+    z.frenzy = true;
+    z.frenzyCd = (z.frenzyCd ?? 240) - dtMs;
+    if (z.frenzyCd <= 0) { z.frenzyCd = 380; emit(z.kind === 'zombie-medium' ? 1.2 : 1.05); }
+  };
+  // Feral forcefield behavior: plant feet, play the FULL punch/swipe clip (4-punch combo for secondary bosses!), and hit flush on the glass.
+  const poundWall = (z, dtMs, at) => {
+    face(z, at, dtMs * Z.alert * 1.6);
+    const med = z.kind === 'zombie-medium', big = z.kind === 'zombie-boss', fast = z.kind === 'zombie-fast';
+    const emit = scale => {
+      const reach = z.r + 14 * z.size;
+      let sx = z.x + Math.sin(z.heading) * reach, sz = z.z + Math.cos(z.heading) * reach, hdg = z.heading;
+      // Snap impact flush onto the glass containment wall when punching near any perimeter edge.
+      const pad = Z.edge + 36;
+      if (area.back - z.z < pad) { sz = area.back - 1; hdg = 0; }
+      else if (z.z - area.front < pad) { sz = area.front + 1; hdg = Math.PI; }
+      else if (z.x - area.left < pad) { sx = area.left + 1; hdg = -Math.PI / 2; }
+      else if (area.right - z.x < pad) { sx = area.right - 1; hdg = Math.PI / 2; }
+      events.push({ type: 'shield', x: sx, z: sz, heading: hdg, size: z.size * scale, boss: z.kind === 'zombie-boss', id: z.id });
+    };
+    if (z.roarWall > 0) return void (z.act = 'Roar');
+    if (z.pound > 0) {
+      z.act = 'Shove';
+      if (med) {
+        z.frenzy = true;
+        if ((z.hitAt -= dtMs) <= 0) { z.hitAt = 380; emit(1.2); }
+      } else if (z.hitAt > 0 && (z.hitAt -= dtMs) <= 0) emit(big ? 1.25 : 1);
+      return;
+    }
+    z.poundCd -= dtMs;
+    z.hunch = z.poundCd > 0 && z.poundCd < 240 ? 1 - z.poundCd / 240 : 0;
+    z.tilt = (z.id % 2 ? 1 : -1) * (big ? 0.05 : 0.12);
+    z.twitch = z.hunch > 0 ? Math.sin(t * 0.048 + z.id) * 0.14 * z.hunch : 0;
+    if (z.poundCd > 0) {
+      if (z.sniffWall > 0) z.act = 'Sniff';
+      else if (!med && !big) prowlAt(z, dtMs, at, free);
+      return;
+    }
+    const base = big ? 900 : med ? 650 : fast ? 450 : 700;
+    z.poundCd = base + (rand() * rand()) * (med ? 450 : 950);
+    z.pounds = (z.pounds ?? 0) + 1;
+    if (z.pounds % 2 === 0) z.prowlDir = -(z.prowlDir ?? 1);
+    if ((big && z.pounds % 3 === 0) || (med && z.pounds % 3 === 0)) {
+      [z.roarWall, z.act] = [1400, 'Roar'];
+      return void emit(1.25);
+    }
+    z.pound = big ? 1450 : med ? 1580 : fast ? 980 : 340; // (med always throws a quick 4-punch mutant-punch combo)
+    z.hitAt = big ? 520 : med ? 260 : fast ? 280 : 140;
+    [z.act, z.sniffWall] = ['Shove', !big && !med && rand() < 0.3 ? 650 : 0];
+  };
   // To a spot; once there it stays till it is well off again (slack; near, round: in the crowd round him
   // any place will do), and looks at what it is told to.
   const goTo = (z, dtMs, { to, hurry = false, face: at = null, near = null, round = 0, slack = 0 }) => {
@@ -112,15 +221,23 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
     z.stuck = false;
     if (d < (z.arrived ? Math.max(12, slack) : 8) || (near && far(near, z) < round + (z.arrived ? Z.stays : Z.near))) {
       z.arrived = true;
+      if (near && at) return poundWall(z, dtMs, at);
       if (at) face(z, at, dtMs * Z.alert);
       return;
     }
     z.arrived = false;
-    face(z, to, dtMs * (hurry ? 2 : 1));
-    const off = Math.abs(Math.atan2(Math.sin(Math.atan2(to.x - z.x, to.z - z.z) - z.heading), Math.cos(Math.atan2(to.x - z.x, to.z - z.z) - z.heading)));
-    if (off > 1.2) return; // (it turns round first)
+    const weave = Math.sin(t * 0.0024 + z.sway) * (hurry ? 0.1 : 0.18);
+    const want = Math.atan2(to.x - z.x, to.z - z.z) + weave;
+    z.heading = turnTo(z.heading, want, z.turn * dtMs * (hurry ? 2 : 1));
+    const off = Math.abs(Math.atan2(Math.sin(want - z.heading), Math.cos(want - z.heading)));
+    const arc = Math.max(0.28, Math.cos(Math.min(off, Math.PI * 0.5))); // (curves smoothly instead of stopping to pivot)
+    // Asymmetric zombie limp/hitch-step: drags one leg slowly, then lurches forward on the next stride.
+    const rate = z.kind === 'zombie-fast' ? 0.009 : z.kind === 'zombie-boss' ? 0.004 : 0.0052;
+    const amp = z.kind === 'zombie-boss' ? 0.34 : z.kind === 'zombie-fast' ? 0.42 : 0.64;
+    const lurch = (1 - amp * 0.52) + amp * (Math.sin(t * rate + z.sway) ** 2);
     z.hurry = hurry;
-    z.stuck = !go(z, Math.min(d, (hurry ? z.chase : z.wander) * dtMs));
+    z.stuck = !go(z, Math.min(d, (hurry ? z.chase : z.wander) * arc * lurch * dtMs));
+    if (z.stuck && near && at) { z.pace = 0; z.hurry = false; poundWall(z, dtMs, at); }
   };
   const obey = (z, dtMs) => {
     const order = mob.order(z);
@@ -129,14 +246,24 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
     if (order.do === 'go') return goTo(z, dtMs, order);
     if (order.do === 'hit') return smash(z, dtMs, order.what);
     if (order.do === 'stroll') return stroll(z, dtMs);
+    if (order.shock && order.face) return shockWall(z, dtMs, order.face, order.shock);
+    if (order.testWall && order.face) return poundWall(z, dtMs, order.face);
     if (order.face) face(z, order.face, dtMs * Z.alert);
   };
   const rests = { digging: true, down: true, rising: true, lying: true };
   const step = (z, dtMs) => {
     z.flash = Math.max(0, z.flash - dtMs);
+    z.pound = Math.max(0, (z.pound ?? 0) - dtMs);
+    z.sniffWall = Math.max(0, (z.sniffWall ?? 0) - dtMs);
+    z.roarWall = Math.max(0, (z.roarWall ?? 0) - dtMs);
+    z.hunch = 0;
+    z.twitch = 0;
+    z.tilt = 0;
+    z.frenzy = false;
     z.pace = 0;
     z.hurry = false;
     z.act = null;
+    if (z.hold) return;
     const { rise } = Z.types[z.kind], sleeps = rests[z.state] && z.state !== 'digging' && mob.order(z).do === 'lie';
     if (z.state === 'digging') {
       if ((z.age += dtMs) >= Z.dig.holeMs) [z.state, z.age] = ['rising', 0];
@@ -151,21 +278,23 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
     z.pace /= dtMs; // (how fast it went, for its legs)
   };
 
-  // They push each other apart so they never pile into one blob.
+  // Mass-weighted separation + alpha lane-parting: smaller zombies skitter out of the boss's path or get shoved aside.
   const spread = target => {
     const up = zombies.filter(z => z.state === 'walking'), push = (z, dx, dz) => { if (free(z.x + dx, z.z + dz)) { z.x += dx; z.z += dz; } };
+    partForBoss(up, push);
     for (let i = 0; i < up.length; i++) {
       for (let j = i + 1; j < up.length; j++) {
         const a = up[i], b = up[j], dx = b.x - a.x, dz = b.z - a.z, d = Math.hypot(dx, dz) || 0.01, gap = a.r + b.r - d;
         if (gap <= 0) continue;
-        const k = Math.min(gap, 1) / d / 2;
-        push(a, -dx * k, -dz * k);
-        push(b, dx * k, dz * k);
+        const ma = a.size ** 3, mb = b.size ** 3, heavy = Math.max(ma, mb) / Math.min(ma, mb) > 2;
+        const shove = Math.min(gap, heavy ? 5.2 : 1.5) / d, shareA = mb / (ma + mb), shareB = ma / (ma + mb);
+        push(a, -dx * shove * shareA, -dz * shove * shareA);
+        push(b, dx * shove * shareB, dz * shove * shareB);
       }
     }
     // (and nobody is pushed onto him)
     for (const z of target ? up : []) {
-      const d = far(z, target) || 0.01, gap = Math.min(3, z.r + Z.apart - d);
+      const d = far(z, target) || 0.01, gap = Math.min(6, z.r + Z.apart - d);
       if (gap > 0) push(z, (z.x - target.x) / d * gap, (z.z - target.z) / d * gap);
     }
   };
@@ -176,17 +305,27 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
     mob,
     get clock() { return t; },
     // Drawn, and there to be hit: not while it is still under the ground.
-    shown: z => z.state !== 'digging',
+    shown: z => !z.hold && z.state !== 'digging',
     // target: him ({ x, z }) while they can see him, else null; away: where no hole may open near; buildings: what they walk up to and hit
     // ({ x, z, r, hit(n) }, S307).
-    update(dtMs, { target = null, away = [], buildings = [] } = {}) {
+    update(dtMs, { target = null, watch = null, shrine = null, away = [], buildings = [] } = {}) {
       t += dtMs;
       for (const w of waiting.filter(one => t >= one.at)) {
         waiting.splice(waiting.indexOf(w), 1);
         digUp(w.kind, away);
       }
-      mob.update(dtMs, { zombies, target, buildings });
+      mob.update(dtMs, { zombies, target, shrine, buildings });
       for (const z of zombies) step(z, dtMs);
+      // Unsettling edge-stare: even when you stand on the ship outside their board, nearby idle zombies turn and dead-stare at you.
+      if (watch && !target && mob.mode === 'hang') {
+        for (const z of zombies) {
+          if (z.state !== 'walking' || z.pace > 0.01 || far(z, watch) > 360) continue;
+          if (z.kind === 'zombie-medium') { poundWall(z, dtMs, watch); continue; }
+          face(z, watch, dtMs * 0.65);
+          z.tilt = (z.id % 2 ? 1 : -1) * 0.14;
+          if (Math.sin(t * 0.0045 + z.id * 2.3) > 0.95) z.twitch = (z.id % 2 ? 1 : -1) * 0.15;
+        }
+      }
       spread(target);
       for (const z of zombies) {
         z.x = Math.max(area.left + Z.edge, Math.min(area.right - Z.edge, z.x));

@@ -1,4 +1,4 @@
-// Tests the zombies' rules as plain data (kit/horde.js, guardrail G30) and how they are drawn (kit/horde-view.js, kit/zombie.js) on a made-up
+// Tests the zombies' rules as plain data (kit/horde.js, guardrail G30) and how they are drawn (kit/horde-view.js, kit/zombie.js, kit/boil.js) on a made-up
 // land, with the board's numbers (src/kit/site/tuning.js): where they may go, hits, holes and bursts. What they do
 // together is tested in kit-mob.tests.mjs.
 import fixture from './helpers/fixture.cjs';
@@ -8,7 +8,7 @@ const { run, assert } = fixture;
 const live = installBabylon();
 const { createHorde } = await import('../src/kit/horde.js');
 const { createHordeView } = await import('../src/kit/horde-view.js');
-const { makeZombie, makeHole, makeBurst, reaches, ARMED, LOOKS } = await import('../src/kit/zombie.js');
+const { makeZombie, makeHole, makeBurst, makeShieldHit, reaches, ARMED, LOOKS } = await import('../src/kit/zombie.js');
 const { TUNING } = await import('../src/kit/site/tuning.js');
 const { membersOf } = await import('../src/core/groups.js');
 const { ZOMBIES } = await import('../src/core/board.js');
@@ -39,9 +39,9 @@ run({
     assert.equal(h.hit(medium, 99), true);
     assert.ok(!h.zombies.includes(medium) && h.events.some(e => e.type === 'burst' && e.id === medium.id), 'gone');
     run$(h, Z.replaceMs - 1000, { away });
-    assert.ok(!h.zombies.some(z => z.kind === 'zombie-medium'), 'not straight back');
+    assert.equal(h.zombies.filter(z => z.kind === 'zombie-medium').length, ZOMBIES['zombie-medium'] - 1, 'not straight back');
     run$(h, 1100, { away });
-    const back = h.zombies.find(z => z.kind === 'zombie-medium');
+    const back = h.zombies.find(z => z.kind === 'zombie-medium' && z.state === 'digging');
     assert.ok(back.state === 'digging' && !h.shown(back) && far(back, away[0]) >= Z.dig.away - 1, 'the hole opens first');
     assert.ok(h.events.some(e => e.type === 'hole' && e.id === back.id));
     run$(h, Z.dig.holeMs, { away });
@@ -87,7 +87,24 @@ run({
     makeZombie(scene, 'zombie-boss').dispose();
     const burst = makeBurst(scene, 0, 0, 'zombie-fast');
     while (burst.update(50));
+    const shield = makeShieldHit(scene, 0, 0, 0, 1.5);
+    while (shield.update(50));
     assert.ok(live.meshes <= meshes, 'nothing left behind');
     scene.dispose();
+  },
+  'the boss pushes smaller zombies out of his way and zombies pound the invisible forcefield round him': () => {
+    const h = horde({ kept: [
+      { kind: 'zombie-boss', x: 0, z: -300 },
+      { kind: 'zombie-normal', x: 10, z: -300 },
+    ] });
+    const [boss, small] = h.zombies;
+    run$(h, 12000);
+    [boss.x, boss.z, small.x, small.z] = [0, -300, 10, -300];
+    const bx = boss.x, sx = small.x;
+    h.update(1);
+    assert.ok(Math.abs(small.x - sx) > Math.abs(boss.x - bx) * 3, 'boss shoves smaller zombie aside');
+    h.events.length = 0;
+    run$(h, 9000, { target: { x: 0, z: -300 } });
+    assert.ok(h.events.some(e => e.type === 'shield'), 'forcefield impact emitted when pounding');
   },
 });

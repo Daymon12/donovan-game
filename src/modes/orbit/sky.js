@@ -4,16 +4,33 @@ import { TUNING } from './tuning.js';
 
 const seeded = n => { const x = Math.sin(n * 91.7) * 15605.19; return x - Math.floor(x); };
 
-// Two soft lights: the sun from the upper left behind the view, and the blue light the planet sends back up.
+// Mobile-budget lighting (0 shadow maps, 0 extra passes): cool ambient hemisphere + warm directional sun + built-in ACES tone mapping.
 export function addLight(scene) {
-  const light = (name, way, power, above, below) => {
-    const l = new BABYLON.HemisphericLight(name, new BABYLON.Vector3(...way), scene);
-    l.intensity = power;
-    l.diffuse = new BABYLON.Color3(...above);
-    l.groundColor = new BABYLON.Color3(...below);
-  };
-  light('orbit-sun', [-0.62, 0.66, -0.42], 1.05, [1, 0.96, 0.9], [0.1, 0.13, 0.2]);
-  light('orbit-bounce', [0.3, -1, 0.1], 0.25, [0.42, 0.64, 1], [0.1, 0.1, 0.12]);
+  const amb = new BABYLON.HemisphericLight('orbit-ambient', new BABYLON.Vector3(0.2, 1, 0.15), scene);
+  amb.intensity = 0.56;
+  amb.diffuse = new BABYLON.Color3(0.76, 0.86, 1.0);
+  amb.groundColor = new BABYLON.Color3(0.16, 0.18, 0.28);
+  if (BABYLON.DirectionalLight) {
+    const sun = new BABYLON.DirectionalLight('orbit-sun', new BABYLON.Vector3(0.55, -0.78, 0.35), scene);
+    sun.intensity = 1.08;
+    sun.diffuse = new BABYLON.Color3(1.0, 0.94, 0.82);
+    sun.specular = new BABYLON.Color3(0.4, 0.38, 0.32);
+  } else amb.intensity = 1.05;
+  const bounce = new BABYLON.HemisphericLight('orbit-bounce', new BABYLON.Vector3(0.3, -1, 0.1), scene);
+  bounce.intensity = 0.22;
+  bounce.diffuse = new BABYLON.Color3(0.42, 0.64, 1);
+  bounce.groundColor = new BABYLON.Color3(0.1, 0.1, 0.12);
+  const img = scene.imageProcessingConfiguration;
+  if (img) {
+    img.toneMappingEnabled = true;
+    img.toneMappingType = 1; // (ACES Filmic, runs inside existing pass — zero mobile FPS cost)
+    img.contrast = 1.16;
+    img.exposure = 1.05;
+    img.vignetteEnabled = true;
+    img.vignetteWeight = 1.25;
+    img.vignetteStretch = 0.35;
+    img.vignetteColor = new BABYLON.Color4(0.03, 0.04, 0.09, 0);
+  }
 }
 
 // Every star is a small triangle facing the ship, all of them one mesh.

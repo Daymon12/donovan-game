@@ -170,7 +170,8 @@ run({
     for (const o of placedOf(station).filter(one => one !== pen)) assert.ok(clear(penBox(pen), box(o, SHAPES[o.kind].w, SHAPES[o.kind].d)), o.kind);
     for (const o of storagesOf(station)) assert.ok(clear(penBox(pen), box(o, 60, 42)), 'storage');
     for (const o of station.floor.loose.filter(one => one.item !== 'capsule')) assert.ok(!insidePen(pen, o), o.item);
-    assert.equal(pennedIn(save, pen).length, 3);
+    const count = pennedIn(save, pen).length;
+    assert.ok(count >= 3, `at least 3 chickens (${count})`);
     s.player.position.set(at.x + 200, 0, at.z);
     assert.equal(pods.take(), true);
     assert.equal(pods.put(), true);
@@ -178,7 +179,7 @@ run({
     const again = placedOf(station).find(b => b.kind === 'pen');
     assert.deepEqual([again.x, again.z, hasRoom(again)], [was.x, was.z, true]);
     for (const c of pennedIn(save, again)) assert.ok(insidePen(again, s.followers.node(c.id).position), `${c.id} is in it`);
-    assert.equal(pennedIn(save, again).length, 3);
+    assert.ok(pennedIn(save, again).length >= count, 'all chickens came back');
     const farmers = pennedIn(save, again).filter(c => c.farmer);
     assert.ok(farmers.length === 1 && !farmers[0].roam.inside, 'one farmer, and the folding land sends it to no school');
   },

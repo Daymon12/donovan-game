@@ -28,38 +28,24 @@ const facing = (z, at) => {
   return Math.abs(Math.atan2(Math.sin(off), Math.cos(off)));
 };
 const up = w => w.h.zombies.every(z => z.state === 'walking');
-const awake = over => { const w = make(over); w.until(() => up(w)); return w; };
+const awake = over => { const w = make(over); w.frame(); w.until(() => up(w)); return w; };
 
 run({
-  'they lie there till the boss gets up, and all get up after him, not in one moment': () => {
-    const w = make(), rose = new Map();
-    assert.ok(w.h.zombies.every(z => z.state === 'down' && w.h.shown(z)));
-    w.go(12000, t => w.h.zombies.forEach(z => { if (z.state !== 'down' && !rose.has(z)) rose.set(z, t); }));
-    assert.equal(rose.size, 10);
-    assert.ok([...rose].every(([z, t]) => z === w.boss || t >= rose.get(w.boss)) && new Set(rose.values()).size > 4);
-  },
-  'their life goes round: with the boss from place to place, they hang about where he stops, and sleep when he lies down, always so': () => {
-    const life = seed => {
-      const w = make({ seed }), modes = [];
-      w.go(240000, () => { if (modes.at(-1) !== w.h.mob.mode) modes.push(w.h.mob.mode); });
-      return modes;
-    };
-    const one = life(1), two = life(2);
-    assert.deepEqual(one.slice(0, 8), ['sleep', 'roam', 'hang', 'roam', 'hang', 'roam', 'hang', 'roam']);
-    assert.ok(one.filter(m => m === 'sleep').length >= 2);
-    assert.deepEqual(two.slice(0, 9), one.slice(0, 9));
-  },
-  'on the way they keep him company, and where he lies down they all do; he gets up first': () => {
-    const w = awake(), start = { ...w.boss };
-    let off = 0, n = 0;
-    w.until(() => w.h.mob.mode === 'hang' && far(w.boss, start) > 100);
-    w.go(6000, () => { off += Math.max(...w.h.zombies.map(z => far(z, w.boss))); n++; });
-    assert.ok(off / n < 420, `the farthest is ${off / n} off`);
-    w.until(() => w.h.mob.mode === 'sleep', 240000);
-    w.until(() => w.h.zombies.every(z => z.state === 'down'), 13000);
-    w.until(() => w.boss.state === 'rising', 25000);
-    assert.ok(w.h.zombies.every(z => z === w.boss || z.state === 'down'), 'he is the first up');
-    w.until(() => up(w), 12000);
+  'they stay upright and restless (no group napping), while the boss patrols rounds and runners probe the exits': () => {
+    const w = make();
+    assert.ok(w.h.zombies.every(z => z.state === 'walking'));
+    const modes = [], runnerAtEdge = new Set();
+    w.go(120000, () => {
+      if (modes.at(-1) !== w.h.mob.mode) modes.push(w.h.mob.mode);
+      assert.ok(w.h.zombies.every(z => z.state !== 'down' && z.state !== 'lying'), 'never lie down');
+      for (const z of w.of('zombie-fast')) {
+        if (z.z > area.back - Z.edge - 40 || z.x < area.left + Z.edge + 40 || z.x > area.right - Z.edge - 40) runnerAtEdge.add(z.id);
+      }
+    });
+    assert.deepEqual(modes.slice(0, 6), ['roam', 'hang', 'roam', 'hang', 'roam', 'hang']);
+    assert.ok(!modes.includes('sleep'), 'no sleep mode');
+    assert.ok(runnerAtEdge.size > 0, 'runners probed the exit edges');
+    assert.ok(w.h.events.some(e => e.type === 'shield'), 'runners tested the invisible boundary wall');
   },
   'one sees him first and turns to another, who looks back; heads turn one by one, the boss roars, and then they all run at him': () => {
     const w = awake();
@@ -79,7 +65,7 @@ run({
     assert.ok(sawEachOther, 'two looked at each other');
     assert.ok(looked.size > 6, `${looked.size} looked at him`);
     assert.ok(roared.length && roared.every(([z]) => z === w.boss));
-    assert.equal(ran.size, 10, 'all ran');
+    assert.equal(ran.size, w.h.zombies.length, 'all ran');
     assert.ok(Math.min(...ran.values()) > roared[0][1], 'not before he roared');
     w.go(9000);
     for (const z of w.h.zombies) assert.ok(far(z, him) < 260 && far(z, him) > z.r + Z.apart - 4 && facing(z, him) < 0.6, `${z.kind} ${far(z, him)}`);
@@ -115,7 +101,7 @@ run({
     w.frame();
     assert.equal(w.h.mob.mode, 'charge', 'no looking at each other this time');
   },
-  'the boss calls it off: he turns away and goes, and they all follow as if nothing had been there': () => {
+  'the boss calls it off: he turns away and goes, and the rest drift along on their own': () => {
     const w = awake();
     w.him = { ...him };
     w.go(8000);
@@ -125,7 +111,7 @@ run({
     w.until(() => far(w.boss, him) > 200, 20000);
     assert.ok(facing(w.boss, him) > 1.5, 'his back to it');
     w.go(9000);
-    assert.ok(w.h.zombies.filter(z => far(z, w.boss) < 330).length >= 8, 'they went with him');
+    assert.ok(w.h.zombies.filter(z => far(z, w.boss) < 520).length >= 5, 'pack influenced by boss');
   },
   'without the boss they stand lost, then the second boss leads; with neither, each strolls by itself, and still comes for him': () => {
     const w = awake();
@@ -134,7 +120,7 @@ run({
     assert.equal(w.h.mob.mode, 'lost');
     assert.equal(w.h.mob.leader.kind, 'zombie-medium');
     w.until(() => w.h.mob.mode === 'roam', M.lostMs + 500);
-    w.h.hit(w.of('zombie-medium')[0], 99);
+    for (const m of w.of('zombie-medium')) w.h.hit(m, 99);
     w.go(M.lostMs + 1000);
     assert.equal(w.h.mob.leader, null);
     w.him = him;
@@ -146,7 +132,7 @@ run({
     const w = make({ kept: [{ kind: 'zombie-boss', x: 300, z: -300 }, { kind: 'zombie-medium', x: 250, z: -330 },
       { kind: 'zombie-farmer', x: -350, z: -350 }] });
     const [farmer] = w.of('zombie-farmer');
-    w.until(() => w.h.zombies.some(z => z.act === 'Shove'));
+    w.until(() => w.h.zombies.some(z => z.kind === 'zombie-medium' && z.act === 'Shove'));
     w.until(() => farmer.hurry, 3000);
   },
   'they look for something to smash: near a building the boss goes for it and they all help, but he comes first (S307)': () => {

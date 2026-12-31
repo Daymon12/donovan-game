@@ -111,7 +111,7 @@ run({
       assert.ok(z.moving === 'Sniff' && Math.abs(Math.max(...spots) - still) < 0.5, z.kind);
       for (const act of ['Roar', 'Shove']) {
         live(z, 600, 0, { act });
-        const can = z.kind === 'zombie-medium' || (z.kind === 'zombie-boss' && act === 'Roar');
+        const can = z.kind === 'zombie-medium' || z.kind === 'zombie-boss' || z.kind === 'zombie-fast';
         assert.equal(z.moving === act, can, `${z.kind} ${act}`);
         live(z, 300, 0, { act: 'Idle' });
       }

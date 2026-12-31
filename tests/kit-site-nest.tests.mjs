@@ -96,17 +96,13 @@ run({
     const node = s.followers.node(chick.id);
     assert.ok(node.scaling.x === 1 && far(node.position, middle()) > 20 && insidePen(pen, node.position), 'out, and still in its pen');
   },
-  async 'while the pen is full the eggs wait, and go on when there is room; soldiers on patrol take none'() {
-    const { save, s, frames, pen } = await farm(L.perPen + 4, { eggs: [1000] });
-    frames(300);
+  async 'when the pen is full an adult chicken disappears to make room and the new chick still hatches'() {
+    const { save, frames, pen } = await farm(L.perPen + 4, { eggs: [1000] });
+    const before = save.chickens.length;
+    frames(120);
     assert.equal(save.chickens.filter(c => c.crew).length, 4);
-    assert.ok(pen.eggs.length === 1 && pen.eggs[0] > STAGES.cracks, `${pen.eggs}`);
-    const gone = save.chickens.find(c => c.roam?.pen && !c.crew && !c.farmer);
-    s.followers.remove(gone.id);
-    Object.assign(gone, { at: 'ship' });
-    delete gone.roam;
-    frames(Math.ceil(STAGES.rocks / 16) + 20);
-    assert.ok(!pen.eggs.length && save.chickens.some(c => c.age < 1));
+    assert.ok(!pen.eggs.length && save.chickens.some(c => c.age < 1), 'new chick hatched even when pen was full');
+    assert.equal(save.chickens.length, before, 'an adult disappeared to keep the pen count steady');
   },
   async 'a pen on the board gives one farmer by itself, who fills the empty trough and pail from the barn and goes to the eggs'() {
     const { save, station, s, frames, pen, middle } = await farm(5, { food: 0, water: 0 });

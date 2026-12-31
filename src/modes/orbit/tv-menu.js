@@ -93,16 +93,22 @@ function drawEmblem(ctx, key, cx, cy, s) {
 }
 
 export function tvEntries(save, station, pod) {
-  const list = [];
-  const onPod = podOf(station);
-  if (onPod) list.push({ cap: onPod, where: 'pod', emblem: emblemKeyOf(onPod), active: true, tap: () => {} });
+  const all = [], onPod = podOf(station);
+  if (onPod) all.push({ cap: onPod, where: 'pod', emblem: emblemKeyOf(onPod), active: true, tap: () => {} });
   backpackOf(save).forEach((cap, i) => {
-    if (isCapsule(cap)) list.push({ cap, where: `pack:${i}`, emblem: emblemKeyOf(cap), active: false, tap: () => pod.swapFromBackpack(i) });
+    if (isCapsule(cap)) all.push({ cap, where: `pack:${i}`, emblem: emblemKeyOf(cap), active: false, tap: () => pod.swapFromBackpack(i) });
   });
   looseOf(station).forEach((cap, i) => {
-    if (isCapsule(cap)) list.push({ cap, where: `floor:${i}`, emblem: emblemKeyOf(cap), active: false, tap: () => pod.swapFromFloor(i) });
+    if (isCapsule(cap)) all.push({ cap, where: `floor:${i}`, emblem: emblemKeyOf(cap), active: false, tap: () => pod.swapFromFloor(i) });
   });
-  return list.slice(0, 6);
+  if (all.length <= 6) return all;
+  // Guarantee every distinct emblem (zombie, chicken, wheel, globe) gets a tile before showing duplicate emblems.
+  const seen = new Set(), head = [], rest = [];
+  for (const item of all) {
+    if (!seen.has(item.emblem)) { seen.add(item.emblem); head.push(item); }
+    else rest.push(item);
+  }
+  return [...head, ...rest].slice(0, 6);
 }
 
 export function createTvMenu(scene, { save, station, pod, parent = null, at = { x: 0, y: 0, z: 0 } }) {
