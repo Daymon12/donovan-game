@@ -152,15 +152,21 @@ export function makeHole(scene, x, z, size = 1) {
   });
 }
 
-// Knocked out: bits of it fly out and fall, and it is gone (S281). Gives update(dtMs) -> false once it is over.
-// colours: the bits' own colours instead of the zombie's (a wrecked building's explosion, S307).
-export function makeBurst(scene, x, z, kind, { size = 1, ms = 600, colours: own = null } = {}) {
-  const look = LOOKS[kind] ?? LOOKS['zombie-normal'], root = modelRoot('zombie-burst', scene);
-  root.position.set(x, 30 * size, z);
-  const colours = (own ?? look.bits).map(c => root.material(c));
+const GOOP_COLOURS = Object.freeze(['#7bc936', '#c8df3c', '#3b5420', '#9ee64a']);
+
+function goopMaterial(root, hex, bright) {
+  const m = root.material(hex);
+  if (m.specularColor) m.specularColor = new BABYLON.Color3(0.75, 0.95, 0.45);
+  m.specularPower = 64;
+  if (m.emissiveColor) m.emissiveColor = new BABYLON.Color3(bright * 0.18, bright * 0.28, bright * 0.04);
+  return m;
+}
+
+function makeCubeBurst(scene, root, own, size, ms) {
+  const colours = own.map(c => root.material(c));
   const bits = Array.from({ length: 10 }, (_, n) => {
     const a = n / 10 * Math.PI * 2, bit = BABYLON.MeshBuilder.CreateBox('burst-bit', { size: 6 * size }, scene);
-    place(bit, colours[n % 3], root);
+    place(bit, colours[n % colours.length], root);
     return { bit, vx: Math.cos(a) * 0.18 * size, vz: Math.sin(a) * 0.18 * size, vy: 0.25 + (n % 4) * 0.05 };
   });
   let t = 0;
@@ -173,6 +179,51 @@ export function makeBurst(scene, x, z, kind, { size = 1, ms = 600, colours: own 
         b.bit.position.set(b.bit.position.x + b.vx * dtMs, Math.max(-30 * size, b.bit.position.y + b.vy * dtMs), b.bit.position.z + b.vz * dtMs);
       }
       if (t < ms) return true;
+      root.dispose();
+      return false;
+    },
+  };
+}
+
+// Knocked out: zombies splatter into a glossy goopy mess that splashes and puddles on the ground; wrecked buildings burst in cubes (S281, S307).
+export function makeBurst(scene, x, z, kind, { size = 1, ms = 600, colours: own = null } = {}) {
+  const root = modelRoot('zombie-burst', scene), floorY = -28 * size;
+  root.position.set(x, 30 * size, z);
+  if (own) return makeCubeBurst(scene, root, own, size, ms);
+  const dur = Math.max(ms, 1350), mats = GOOP_COLOURS.map((c, i) => goopMaterial(root, c, i === 2 ? 0.35 : 0.85));
+  const globs = Array.from({ length: 14 }, (_, n) => {
+    const a = (n / 14) * Math.PI * 2 + (n % 3) * 0.22, spd = (0.09 + (n % 5) * 0.036) * size;
+    const dia = (6 + (n % 4) * 2.2) * size;
+    const bit = BABYLON.MeshBuilder.CreateSphere('goop-glob', { diameter: dia, segments: 6 }, scene);
+    place(bit, mats[n % mats.length], root, Math.cos(a) * 5 * size, (n % 3) * 4 * size, Math.sin(a) * 5 * size);
+    return { bit, vx: Math.cos(a) * spd, vz: Math.sin(a) * spd, vy: 0.18 + (n % 4) * 0.065,
+      splat: false, sx: 1.7 + (n % 3) * 0.35, sz: 1.5 + ((n + 1) % 3) * 0.35 };
+  });
+  const pools = Array.from({ length: 4 }, (_, n) => {
+    const a = (n / 4) * Math.PI * 2 + 0.4, r = (n === 0 ? 0 : 12 + n * 5) * size;
+    const p = BABYLON.MeshBuilder.CreateSphere('goop-pool', { diameter: (16 + (n % 2) * 8) * size, segments: 7 }, scene);
+    place(p, mats[n % mats.length], root, Math.cos(a) * r, floorY, Math.sin(a) * r);
+    p.scaling.set(0.2, 0.08, 0.2);
+    return { p, maxX: 1.45 + (n % 2) * 0.45, maxZ: 1.35 + ((n + 1) % 2) * 0.4 };
+  });
+  let t = 0;
+  return {
+    root,
+    update(dtMs) {
+      t += dtMs;
+      const k = Math.min(1, t / dur), melt = k > 0.65 ? 1 - (k - 0.65) / 0.35 : 1, grow = Math.min(1, t / 180);
+      for (const g of globs) {
+        if (!g.splat) {
+          g.vy -= 0.00125 * dtMs;
+          const ny = g.bit.position.y + g.vy * dtMs;
+          g.bit.position.set(g.bit.position.x + g.vx * dtMs, Math.max(floorY, ny), g.bit.position.z + g.vz * dtMs);
+          if (ny <= floorY) { g.splat = true; g.vx = g.vz = g.vy = 0; }
+          else g.bit.scaling.set(0.78, 1.38, 0.78);
+        }
+        if (g.splat) g.bit.scaling.set(g.sx * melt, 0.14 * melt, g.sz * melt);
+      }
+      for (const o of pools) o.p.scaling.set(o.maxX * grow * melt, 0.12 * melt, o.maxZ * grow * melt);
+      if (t < dur) return true;
       root.dispose();
       return false;
     },

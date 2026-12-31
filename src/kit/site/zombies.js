@@ -67,7 +67,7 @@ export function createZombies(scene, s) {
   s.enemies = targets;
   s.inspectors?.push(facts);
   s.standing?.sources.push(() => (view ? [...view.models.values()] : []));
-  return {
+  const api = {
     get horde() { return horde; },
     get view() { return view; },
     targets,
@@ -79,7 +79,7 @@ export function createZombies(scene, s) {
       measure(box);
       if (station.zombies !== mine) start();
       infest?.update(dtMs);
-      const seen = him(), p = s.player.position;
+      const seen = him() ?? s.armyThrow?.prey?.(area) ?? null, p = s.player.position;
       const watch = !seen && !s.building?.() ? { x: p.x, z: p.z } : null;
       horde.update(dtMs, { target: seen, watch, shrine: infest?.shrine?.() ?? null, away: [p], buildings: buildings() });
       view.update(dtMs);
@@ -89,4 +89,6 @@ export function createZombies(scene, s) {
       keep();
     },
   };
+  s.zombies = api;
+  return api;
 }

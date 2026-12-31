@@ -292,8 +292,23 @@ export function createMob({ tuning: Z, area, free, rand }) {
     const act = z === boss ? (own.step % 2 ? 'Look' : 'Sniff') : ['Sniff', 'Look', 'Sniff', 'mate'][own.step % 4];
     return act === 'mate' ? { do: 'stand', face: own.mate, act: 'Look' } : { do: 'stand', act, face: own.step % 2 ? c : null };
   };
+  // Strategic pack-cornering when chasing an Army Chicken: chasers press from the center while left/right flankers cut off open escape lanes.
+  const herdPrey = (z, at) => {
+    const d = far(z, at), cx = (area.left + area.right) / 2, cz = (area.front + area.back) / 2;
+    if (d < 95 || z.id % 3 === 0 || z.kind === BOSS) {
+      const lead = d < 65 ? 0 : 180;
+      return { do: 'go', to: inside({ x: at.x + (at.vx ?? 0) * lead, z: at.z + (at.vz ?? 0) * lead }), hurry: true, face: at };
+    }
+    // Direction from prey toward board center (its escape lane); flankers cut off left/right of that lane to box it into a corner.
+    const ex = cx - at.x, ez = cz - at.z, el = Math.hypot(ex, ez) || 1;
+    const ux = ex / el, uz = ez / el, side = z.id % 3 === 1 ? 1 : -1;
+    const cut = z.kind === RUNNER ? 135 : 105, wing = z.kind === RUNNER ? 110 : 85;
+    const to = inside({ x: at.x + ux * cut - uz * side * wing, z: at.z + uz * cut + ux * side * wing });
+    return { do: 'go', to, hurry: true, face: at };
+  };
   const rush = (z, is, own) => {
     const at = target ?? last;
+    if (at?.prey) return herdPrey(z, at);
     own.a ??= Math.atan2(z.x - at.x, z.z - at.z) + (z.kind === RUNNER ? (z.id % 2 ? 1.35 : -1.35) : 0);
     if (z === boss && is.roars && t - is.at < M.roarMs - M.slamMs) return { do: 'stand', face: at, act: 'Roar' };
     const round = Math.max(Z.apart + (z.kind === SECOND ? 6 : 10), Z.crowd - (z.kind === SECOND ? 18 : 14)) + z.r;

@@ -1,5 +1,5 @@
-// Tests the zombies' capsule on the big ship's board (src/kit/site/zombies.js, src/kit/site/infestation.js, src/core/board.js, src/modes/orbit/pod.js):
-// it lies by the pod with chicken planet's zombies in it; open, boils infest the clean grass until the boss emerges last.
+// Tests the zombies' capsule on the big ship's board (src/kit/site/zombies.js, src/kit/site/infestation.js, src/kit/site/army-throw.js,
+// src/core/board.js, src/modes/orbit/pod.js): it lies by the pod with chicken planet's zombies in it; open, boils infest the clean grass.
 import { readFileSync } from 'node:fs';
 import { assert, run, lists, brandNewSave, upgrade } from './helpers/site-world.mjs';
 import { makeOrbit } from '../src/modes/orbit/index.js';
@@ -95,5 +95,40 @@ run({
     assert.deepEqual(station.zombies.map(z => [z.kind, Math.round(z.x), Math.round(z.z), z.hp]), before.map(z => [z.kind, z.x, z.z, z.hp]));
     frames(OUT);
     assert.equal(horde().keep().length, total);
+  },
+  async 'cocking the capsule button absorbs chickens, throws mini-capsules onto the zombie board, and army chickens lay mines & poof after 3 hits'() {
+    const { s, save, frames, horde } = await open(), box = s.edge();
+    frames(1800); // (let stage-1 zombies emerge from boils)
+    // Add an Army Chicken right beside the player, cock the grenade button, and walk over it to absorb it!
+    save.chickens.push({ id: 'army-test-1', color: 0, age: 1, soldier: true, at: 'station', roam: { station: s.station.id, x: 0, z: 0 } });
+    s.followers.add('army-test-1', { x: (box.x0 + box.x1) / 2, z: box.z1 + 50 });
+    s.player.position.set((box.x0 + box.x1) / 2, 0, box.z1 + 50);
+    s.player.rotation.y = Math.PI; // (facing onto the zombie board)
+    assert.equal(s.armyThrow.toggleCock(), true, 'hold cocks grenade throw back');
+    assert.equal(s.armyThrow.aiming, true);
+    frames(2);
+    assert.equal(s.armyThrow.count, 1, 'walking over the chicken absorbed it into a mini-capsule');
+    assert.equal(s.armyThrow.tap(), true, 'tapping throws the mini-capsule');
+    assert.equal(s.armyThrow.count, 0, 'capsule spent');
+    assert.equal(s.armyThrow.capsules.length, 1, 'mini-capsule in flight');
+    frames(120); // (~1.9s: flight + ~1s roll -> pops open into the Army Chicken)
+    assert.equal(s.armyThrow.capsules.length, 0, 'capsule popped');
+    assert.equal(s.armyThrow.chickens.length, 1, 'army chicken spawned on board');
+    assert.equal(s.armyThrow.chickens[0].hp, 3, 'army chicken has 3 HP');
+    assert.ok(s.armyThrow.prey({ left: box.x0, right: box.x1, front: box.z0, back: box.z1 }), 'zombies can target the army chicken');
+    frames(180); // (~2.9s: chicken runs around, zombies react, chicken lays a mine-egg)
+    assert.ok(s.armyThrow.mines.length >= 1, 'army chicken laid a land-mine egg');
+    assert.ok(SAW.includes(horde().mob.mode), 'zombies spotted and chased the army chicken');
+    // Put a walking zombie directly over an armed mine-egg -> explodes into a goopy mess!
+    const mine = s.armyThrow.mines[0], z = horde().zombies.find(one => horde().shown(one) && one.state === 'walking');
+    assert.ok(z, 'a walking zombie is on the board');
+    mine.age = 1000;
+    z.x = mine.x; z.z = mine.z;
+    const before = horde().zombies.length;
+    frames(3);
+    assert.ok(horde().zombies.length < before || !horde().zombies.includes(z), 'zombie exploded on the land-mine egg');
+    assert.equal(s.armyThrow.toggleCock(), true, 'holding again puts the throwing away');
+    assert.equal(s.armyThrow.aiming, false);
+    s.armyThrow.dispose();
   },
 });

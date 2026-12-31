@@ -104,6 +104,7 @@ const FILES = [
   'src/kit/ship/part-models.js',
   'src/kit/ship/parts.js',
   'src/kit/shuttle-model.js',
+  'src/kit/site/army-throw.js',
   'src/kit/site/backpack.js',
   'src/kit/site/board-folders.js',
   'src/kit/site/board-tray.js',

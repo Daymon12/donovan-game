@@ -71,6 +71,7 @@ import { createLoftAim } from './loft-aim.js';
 import { createSquad } from './squad.js';
 import { createSquadMark } from './squad-mark.js';
 import { createHands } from './hands.js';
+import { createArmyThrow } from './army-throw.js';
 import { createTerrainGround } from './terrain-ground.js';
 import { createBackpack } from './backpack.js';
 import { createShipRings } from './ship-rings.js';
@@ -139,6 +140,7 @@ function addParts(scene, game, s, walker, { hensHop, placed }) {
   s.enemies ??= () => []; // (a place with enemies gives them: { x, z, r, kind, node, hit() })
   s.turret = createShipTurret(scene, s.ship, { targets: () => s.enemies(), nose: TUNING.turret.nose, below: TUNING.turret.below,
     armed: () => s.flight.state === 'flying' && weaponsOf(game.save).includes('turret') }); // (S295, S302)
+  s.armyThrow = createArmyThrow(scene, s, game);
 }
 
 const LOFT = TUNING.loft;
@@ -303,6 +305,7 @@ export function updateSite(s, follow, dtMs) {
   s.restSticks?.();
   s.hologram?.scanning(s.player.scanning ? s.player.scanProgress : null); // (SCANNING and its bar, S453)
   s.capsules?.update(dtMs);
+  s.armyThrow?.update(dtMs);
   // Whatever the Force holds has the panel open; capsules open the capsule contents grid UI instead of the hologram box.
   const held = s.player.forceSource ?? s.player.forceTarget, capHeld = s.force?.active && isCapsule(s.save?.hands);
   if (capHeld && s.capsuleUi) { s.hologram?.close?.(); s.capsuleUi.open(s.save.hands); }

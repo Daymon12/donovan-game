@@ -13,7 +13,7 @@ import { toolIcon } from './tool-icons.js';
 // (as drawn on a 1180 x 820 screen, in pixels; angles in degrees, up is 90)
 const SHAPE = Object.freeze({ main: 66, rim: 82, ring: [88, 142], slots: { one: [123, 168], two: [72, 117] }, jet: { angle: 200, far: 123, r: 33 }, gap: 10 });
 const TRIO = Object.freeze({ one: [138, 168], two: [105, 135], undo: [72, 102] });
-const SCREEN = 820, LEAST = 0.62, LONG_MS = 450, VIEW = 170; // (VIEW: half the drawing's size, its middle the main button's)
+const SCREEN = 820, LEAST = 0.62, LONG_MS = 450, HOLD_MS = 320, VIEW = 170; // (VIEW: half the drawing's size, its middle the main button's)
 const spot = (angle, far) => [Math.cos(angle * Math.PI / 180) * far, -Math.sin(angle * Math.PI / 180) * far];
 
 // Actual outer bounds of the 4 buttons in SVG units: left -154..+82 (w 236, mid -36), top -142..+82 (h 224, mid -30).
@@ -257,8 +257,8 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
 }
 
 export function attachMainButton(target, ui, { area, alpha = () => 1, stick, trio = () => false, tool, swap, open, jet,
-  lit = () => false, tapOpen = false }, { win = globalThis.window, now = () => performance.now() } = {}) {
-  const drawn = drawWheel(ui), fingers = new Map(); // (finger -> { what, at, long, stick })
+  lit = () => false, tapOpen = false, hold = null }, { win = globalThis.window, now = () => performance.now() } = {}) {
+  const drawn = drawWheel(ui), fingers = new Map(); // (finger -> { what, at, long, stick, hold })
   const at = e => {
     const r = target.getBoundingClientRect();
     return [(e.clientX - r.left) * (target.clientWidth / r.width), (e.clientY - r.top) * (target.clientHeight / r.height)];
@@ -272,14 +272,18 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, tri
       return !!finger.stick;
     },
     jet: () => (jet.shown() ? (jet.down(), true) : false),
-    one: () => true,
+    one(finger) {
+      const h = hold?.('one');
+      if (h) { finger.hold = h; return h.down?.() !== false; }
+      return true;
+    },
     two: () => true,
     undo: () => true,
   };
   const finish = {
     main({ stick: used }) { used.up(); },
     jet: () => jet.up(),
-    one: f => f.long || swap('one'),
+    one: f => (f.hold ? f.hold.up?.(!!f.long) : f.long || swap('one')),
     two: f => f.long || swap('two'),
     undo: () => swap('undo'),
   };
@@ -319,7 +323,12 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, tri
     update() {
       const { x, y, k } = layout(), busy = what => [...fingers.values()].some(f => f.what === what);
       for (const finger of fingers.values()) {
-        if (tapOpen || !(finger.what in drawn.slots) || finger.long || now() - finger.since < LONG_MS) continue;
+        if (finger.hold?.long && !finger.long && now() - finger.since >= HOLD_MS) {
+          finger.long = true;
+          finger.hold.long();
+          continue;
+        }
+        if (tapOpen || finger.hold || !(finger.what in drawn.slots) || finger.long || now() - finger.since < LONG_MS) continue;
         finger.long = true;
         open(finger.what);
       }
@@ -339,7 +348,10 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, tri
     dispose() {
       for (const [type, fn] of Object.entries(on)) target.removeEventListener(type, fn, { capture: true });
       for (const [type, fn] of Object.entries(key)) win?.removeEventListener?.(type, fn);
-      for (const finger of fingers.values()) if (finger.what === 'main' || finger.what === 'jet') finish[finger.what](finger);
+      for (const finger of fingers.values()) {
+        if (finger.hold) finger.hold.cancel?.();
+        else if (finger.what === 'main' || finger.what === 'jet') finish[finger.what](finger);
+      }
       fingers.clear();
       drawn.node.remove();
     },

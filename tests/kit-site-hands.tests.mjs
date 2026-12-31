@@ -612,7 +612,7 @@ run({
     assert.ok(s.station.jeep.z < -250, 'opened jeep is past origin on the board');
     assert.ok(s.station.cruiser.at.z < -250, 'opened cruiser is past origin on the board');
   },
-  'blaster ramps up, overheats for 1s, and drives the crosshair visibility, recoil climb and capsule flash': () => {
+  'blaster fires at full rapid-fire speed without overheating, and drives the crosshair visibility and capsule throw/flash': () => {
     const { s, place, follow, save, ui, scene, game } = enter();
     const cam = follow ?? place.camera;
     s.hands.pick('main', 'blaster');
@@ -622,15 +622,13 @@ run({
     steps(place, 60);
     assert.equal(s.hands.crosshair.visible, true, 'visible when zoomed in');
     s.hands.gun.hold({ x: s.player.position.x, z: s.player.position.z + 300 });
-    for (let i = 0; i < 320 && !s.hands.gun.overheated; i++) place.update(16);
-    assert.equal(s.hands.gun.overheated, true, 'blaster reaches 100% overheat');
-    assert.equal(s.player.gunOverheated, true);
-    assert.equal(s.player.gunAiming, true, 'keeps wrist gun out while venting 1s overheat');
-    assert.equal(s.hands.crosshair.color, '#ff3b30', 'crosshair turns red on overheat');
-    assert.ok(s.hands.crosshair.recoil >= 0, 'crosshair tracks recoil');
+    steps(place, 320);
+    assert.equal(s.hands.gun.overheated, false, 'blaster never overheats');
+    assert.equal(s.hands.gun.heat, 0, 'blaster stays cool');
+    assert.equal(s.hands.gun.firing, true, 'keeps firing continuously at max speed');
+    assert.equal(s.player.gunAiming, true, 'keeps wrist gun out while firing');
     s.hands.gun.release();
-    steps(place, 70);
-    assert.equal(s.hands.gun.overheated, false, 'overheat clears after 1s');
+    steps(place, 10);
     cam.zoom(0.2); // zoom back out
     steps(place, 40);
     assert.equal(s.hands.crosshair.visible, false, 'hidden again when zoomed out and idle');
@@ -640,12 +638,20 @@ run({
     h.wire(() => h.blasterStick, () => s.stick);
     const lay = wheelLayout(areaOf(save, 'right'), 100, 100), a = 145 * Math.PI / 180;
     const cx = lay.x + Math.cos(a) * 115 * lay.k, cy = lay.y - Math.sin(a) * 115 * lay.k;
+    save.chickenCapsules = [{ color: 0, soldier: true, age: 1 }];
+    assert.equal(s.armyThrow.toggleCock(), true, 'holding capsule button cocks mini-capsule throw');
+    assert.equal(s.armyThrow.aiming, true);
     for (const f of c.l.pointerdown) f({ pointerId: 9, clientX: cx, clientY: cy, stopImmediatePropagation() {} });
     for (const f of c.l.pointerup) f({ pointerId: 9, clientX: cx, clientY: cy, stopImmediatePropagation() {} });
+    assert.equal(s.armyThrow.capsules.length, 1, 'tapping while cocked throws mini-capsule');
+    assert.equal(s.armyThrow.toggleCock(), true, 'holding again stows throwing away');
+    assert.equal(s.armyThrow.aiming, false);
+    h.press('one');
     h.update(16);
     assert.equal(s.player.gunColor, 'orange', 'capsule shot tints wrist gun orange');
     assert.equal(h.crosshair.visible, true, 'crosshair shows while firing capsule gun');
     assert.equal(h.crosshair.color, '#ff8c1a', 'crosshair flashes orange on capsule shot');
+    s.armyThrow.dispose();
     window.removeEventListener ??= () => {};
     h.dispose();
   },

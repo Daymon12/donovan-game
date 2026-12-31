@@ -292,8 +292,8 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
         push(b, dx * shove * shareB, dz * shove * shareB);
       }
     }
-    // (and nobody is pushed onto him)
-    for (const z of target ? up : []) {
+    // (and nobody is pushed onto him; prey chickens can be caught directly)
+    for (const z of target && !target.prey ? up : []) {
       const d = far(z, target) || 0.01, gap = Math.min(6, z.r + Z.apart - d);
       if (gap > 0) push(z, (z.x - target.x) / d * gap, (z.z - target.z) / d * gap);
     }

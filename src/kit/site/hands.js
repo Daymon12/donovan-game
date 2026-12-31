@@ -18,7 +18,7 @@ import { looseOf } from '../../core/home.js';
 import { boostOf } from './flight.js';
 import { createHandTools } from './hand-tools.js';
 import { attachKeys, createGunStick, createBrushStick, createUndoStick, createBackpackStick, cameraAxes, RIGHT, ARROWS } from '../controls/stick.js';
-import { createJeepGun, GUN, BLASTER_RAMP } from '../jeep-gun.js';
+import { createJeepGun, GUN } from '../jeep-gun.js';
 import { ridden } from './ridden.js';
 import { can } from '../../core/groups.js';
 import { backpackOf } from '../../core/backpack.js';
@@ -39,7 +39,7 @@ const START = Object.freeze({ vehicle: 1.25, ship: 2.2 });
 // The blaster's turret is him: it turns him to aim, from about his chest (the jeep gun's muzzle, made his size). Its rounds fly
 // faster than the jeep gun's and are a little bigger (S474).
 const SIZE = 0.6;
-export const BLASTER = Object.freeze({ ...GUN, speed: 1300, size: 4.5, color: '#7df9ff', style: 'laser', ramp: BLASTER_RAMP });
+export const BLASTER = Object.freeze({ ...GUN, ms: 95, speed: 1300, size: 4.5, color: '#7df9ff', style: 'laser' });
 const CAP_BULLET = Object.freeze({ ...GUN, ms: 120, speed: 1200, size: 5.5, color: '#ff8c1a', style: 'orb' });
 
 function createHistory(limit = 50) {
@@ -171,8 +171,15 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
       return { icon: !scanning() ? other : count ? `scanner:${count}` : 'scanner', lit: false, press: onFireMain };
     }
     if (building() && !n) return buildSlot(slot, tool);
-    if (slot === 'one') return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
-      lit: packFull || n > 0, press: packFull ? onPackFull : onCapsuleShot };
+    if (slot === 'one') {
+      const cnt = s.armyThrow?.count ?? 0, full = !!s.armyThrow?.full;
+      if (cnt > 0 || s.armyThrow?.aiming) {
+        return { icon: full ? 'capsulize:MAX' : cnt > 0 ? `capsulize:${cnt}` : 'capsulize',
+          lit: !!s.armyThrow?.aiming || cnt > 0, press: () => s.armyThrow.tap() };
+      }
+      return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
+        lit: packFull || n > 0, press: packFull ? onPackFull : onCapsuleShot };
+    }
     if (slot === 'two' || slot === 'undo') return { icon: 'undo', lit: false, press: () => history.undo() };
     if (s.force?.active) {
       if (slot === 'three') return { icon: 'rotate-right', lit: false, press: () => s.force?.rotate?.(1) };
@@ -466,10 +473,15 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     onCapsuleShot, onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false)),
     onCapsulize: tryCapsulize, scanning, onDoneEdit: () => pick('main', 'scanner'), isStrafe: () => strafeMode || strafeHeld, onToggleStrafe: toggleStrafe,
     building, onBuildTool: tool => pick('main', tool) });
+  const slotHold = slot => {
+    if (slot !== 'one' || building() || capSelection.length > 0 || !s.armyThrow) return null;
+    return { down: () => true, long: () => s.armyThrow.toggleCock(), up: held => !held && s.armyThrow.tap(), cancel: () => s.armyThrow.stow() };
+  };
   function wire(stick, leftStick = () => s.stick) {
     const wheel = attachMainButton(canvas, ui, { area: area('right'), alpha: () => opacityOf(save, 'right'), stick,
-      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit,
-      trio: () => building() && !capSelection.length, tapOpen: true, swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
+      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit || (slot === 'one' && !!s.armyThrow?.aiming),
+      trio: () => building() && !capSelection.length, tapOpen: true, hold: slotHold,
+      swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
     const leftWheel = attachLeftWheel(canvas, ui, { area: area('left'), alpha: () => opacityOf(save, 'left'), stick: leftStick,
       tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit, longOpen: false, showSlots: tempLeftArcs,
       swap: slot => slotMeta(slot).press(), open: () => {}, zoom, strafe });
