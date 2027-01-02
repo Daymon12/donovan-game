@@ -39,10 +39,13 @@ export function createFlock(s, game, rand = Math.random) {
     return true;
   };
 
+  const knows = (a, b) => s.sees?.(a, b) ?? true; // (not through a shut wall)
+
   // Young chickens walking loose near a leader come along with it.
   function recruit(leader, at, young) {
     const near = c => distance(followers.node(c.id)?.position ?? c.roam, at);
-    const candidates = loose().filter(c => !c.roam.pen && !c.roam.inside && !c.roam.leader && joinsFlock(c) && near(c) <= T.recruit)
+    const candidates = loose().filter(c => !s.still?.(c.roam.x, c.roam.z) && knows(c.roam, at))
+      .filter(c => !c.roam.pen && !c.roam.inside && !c.roam.leader && joinsFlock(c) && near(c) <= T.recruit)
       .sort((a, b) => near(a) - near(b));
     const before = young.length;
     for (const c of candidates.slice(0, FLOCK_LIMIT - young.length)) if (joinLeader(save, c.id, leader, station)) young.push(c);
@@ -51,9 +54,10 @@ export function createFlock(s, game, rand = Math.random) {
 
   function guideYoung(young, lead, index) {
     const from = followers.node(young.id)?.position, at = lead.at;
-    if (!from) return;
+    if (!from || s.still?.(from.x, from.z)) return;
     const ready = lead.suspended || walking >= T.lagMs + index * T.staggerMs;
-    if (!at || (!lead.suspended && standing >= T.settleMs)) return wander(young.id, from, at ?? from);
+    if (!at || !knows(from, at)) return wander(young.id, from);
+    if (!lead.suspended && standing >= T.settleMs) return wander(young.id, from, at);
     if (!ready) return followers.guide(young.id, null);
     rests.delete(young.id);
     const near = distance(from, player.position);
@@ -71,8 +75,9 @@ export function createFlock(s, game, rand = Math.random) {
   // Walked into a pen with him, a leader stays there, and its young go in with it, as many as it has room for.
   function guideLeader(who, lead, young) {
     const { at, held } = lead;
-    if (!at) return;
+    if (!at || (!held && s.still?.(at.x, at.z))) return;
     if (held || lead.suspended || s.aboard || s.jeepKit.driving || s.cargo.forcing || followers.sent(who)) return;
+    if (!knows(at, player.position)) return wander(who, at);
     const pen = penAt(at);
     if (pen && penAt(player.position) === pen && home(who, pen)) return young.forEach(c => home(c.id, pen));
     if (standing >= T.settleMs && distance(at, player.position) <= T.roamR + T.gap) return wander(who, at, player.position); // (caught up, B52)
@@ -107,7 +112,7 @@ export function createFlock(s, game, rand = Math.random) {
     }
     for (const c of loose()) {
       const at = followers.node(c.id)?.position;
-      if (!at) continue;
+      if (!at || s.still?.(at.x, at.z)) continue;
       if (!c.roam.pen && !s.patrol?.has(c) && !active.has(c.id) && !active.has(c.roam.leader)) wander(c.id, at); // (a planet's pen guides its own, S316)
       Object.assign(c.roam, point(at));
     }

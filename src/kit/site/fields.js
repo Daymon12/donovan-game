@@ -202,7 +202,7 @@ export function createFields(scene, s, game, coop) {
     },
     update(dtMs) {
       for (const key of Object.keys(cropsOf(station))) if (beside(key) && water(station, key)) draw(key);
-      grow(station, dtMs).forEach(draw);
+      grow(station, dtMs, s.still && (key => { const at = grid().middle(...key.split(',').map(Number)); return !s.still(at.x, at.z); })).forEach(draw);
       if ((since += dtMs) < F.redrawMs) return;
       since = 0;
       Object.keys(cropsOf(station)).forEach(draw);

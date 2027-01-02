@@ -1,6 +1,6 @@
 # Space Chickens
 
-A browser game for children (Babylon.js, plain JS modules, no build step). Kept short on purpose: this file is re-read every turn.
+A browser game for all ages, no gore or sexual content (Babylon.js, plain JS modules, no build step). Kept short on purpose: this file is re-read every turn.
 
 ## Where things are
 - This folder is the whole game, at http://localhost:8080/. **Read `RULES.md` before changing anything** (test first, then fix;

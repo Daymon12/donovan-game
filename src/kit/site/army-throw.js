@@ -1,17 +1,19 @@
-// Mini-capsule throw & mine-laying Army Chickens:
-// - Hold the capsule button (~0.32s) to cock it back (shows aiming arc & landing ring); hold again to put throwing away.
-// - Walk over grown chickens while cocked to absorb them into mini-capsules (saved across board switches).
-// - Tap the capsule button while cocked to throw a mini-capsule: it flies, bounces, rolls ~1s, and pops out that exact chicken!
-// - Army Chickens have 3 HP (1-hit KO from bosses), lay blinking land-mine eggs that blow zombies into goop, and go POOF when KO'd.
+// Mini-capsule capture, charge-throw & mine-laying Army Chickens:
+// - Hold the Capture button (top-right arc) to project a capture circle in front of you & tilt the camera slightly down; run over grown
+//   chickens to suck them into your lineup. Release to hide the circle.
+// - Tap the Throw button (top-left arc) to toggle the right-side draggable lineup; hold to charge throw distance from near to max,
+//   showing the ground landing circle & arc, and release to throw the top chicken to that spot!
 import { modelRoot, place } from '../paint.js';
 import { makeHen, HATCHES } from '../hen.js';
+import { makeBurst } from '../zombie.js';
 import { JEEP_CHICKEN } from '../../core/save.js';
 import { ridden } from './ridden.js';
 
-const THROW_DIST = 265, ARC_H = 125, FLY_MS = 460, ROLL_MS = 950, ROLL_DIST = 68;
-const MAX_POCKET = 6, MAX_CHICKENS = 5, MAX_MINES = 14, MINE_INTERVAL_MS = 2300, MINE_ARM_MS = 400;
-const MINE_TRIGGER_R = 46, MINE_BLAST_R = 110, ABSORB_R = 46;
-const HEN_FAST = 0.215, HEN_TIRED = 0.105, STAMINA_FULL_MS = 10000, STAMINA_END_MS = 17500;
+const THROW_MIN = 85, THROW_MAX = 340, CHARGE_MAX_MS = 1150, ARC_MIN = 62, ARC_MAX = 145;
+const FLY_MIN_MS = 280, FLY_MAX_MS = 520, ROLL_MS = 950, ROLL_DIST = 68;
+const CAPTURE_AHEAD = 62, CAPTURE_R = 56, MAX_POCKET = 6, MAX_CHICKENS = 5, MAX_MINES = 14;
+const MINE_INTERVAL_MS = 2300, MINE_LAY_MS = 500, MINE_ARM_MS = 400, MINE_TRIGGER_R = 46, MINE_BLAST_R = 110;
+const HEN_FAST = 0.125, HEN_TIRED = 0.055, STAMINA_FULL_MS = 9000, STAMINA_END_MS = 16000;
 
 const clamp = (v, lo, hi) => Math.max(lo, Math.min(hi, v));
 const groundAt = (s, x, z) => (s.ground?.heightAt ?? s.heightAt)?.(x, z) ?? 0;
@@ -26,28 +28,48 @@ function glowMat(root, hex, alpha = 1) {
 function makeAimPreview(scene, parent) {
   const root = modelRoot('capsule-aim', scene);
   root.parent = parent;
-  const dotMat = glowMat(root, '#38e8ff', 0.85), ringMat = glowMat(root, '#ffaa2b', 0.72);
+  const dotMat = glowMat(root, '#38e8ff', 0.85), ringMat = glowMat(root, '#ffaa2b', 0.78);
   const dots = Array.from({ length: 12 }, (_, i) => {
     const d = BABYLON.MeshBuilder.CreateSphere(`aim-dot-${i}`, { diameter: i === 11 ? 10 : 6.5, segments: 6 }, scene);
     place(d, i === 11 ? ringMat : dotMat, root);
     return d;
   });
-  const ring = BABYLON.MeshBuilder.CreateCylinder('aim-ring', { diameter: 42, height: 1.6, tessellation: 20 }, scene);
+  const ring = BABYLON.MeshBuilder.CreateCylinder('aim-ring', { diameter: 48, height: 1.8, tessellation: 20 }, scene);
   place(ring, ringMat, root);
   root.setEnabled(false);
   return {
     root,
-    show(from, to, groundY, hasAmmo) {
+    show(from, to, groundY, arcH) {
       root.setEnabled(true);
-      dotMat.alpha = hasAmmo ? 0.85 : 0.3;
-      ringMat.alpha = hasAmmo ? 0.72 : 0.22;
       for (let i = 0; i < dots.length; i++) {
         const u = (i + 1) / dots.length;
         const x = from.x + (to.x - from.x) * u, z = from.z + (to.z - from.z) * u;
-        const y = from.y + (groundY - from.y) * u + ARC_H * 4 * u * (1 - u);
+        const y = from.y + (groundY - from.y) * u + arcH * 4 * u * (1 - u);
         dots[i].position.set(x, y, z);
       }
       ring.position.set(to.x, groundY + 1.5, to.z);
+    },
+    hide() { root.setEnabled(false); },
+    dispose() { root.dispose(); },
+  };
+}
+
+function makeCaptureRing(scene, parent) {
+  const root = modelRoot('capture-circle', scene);
+  root.parent = parent;
+  const fillMat = glowMat(root, '#38e8ff', 0.28), rimMat = glowMat(root, '#ffaa2b', 0.85);
+  const disc = BABYLON.MeshBuilder.CreateCylinder('capture-disc', { diameter: CAPTURE_R * 1.9, height: 1.4, tessellation: 24 }, scene);
+  place(disc, fillMat, root, 0, 1.4, 0);
+  const rim = BABYLON.MeshBuilder.CreateCylinder('capture-rim', { diameter: CAPTURE_R * 2.04, height: 2.2, tessellation: 24 }, scene);
+  place(rim, rimMat, root, 0, 0.9, 0);
+  root.setEnabled(false);
+  return {
+    root,
+    show(x, y, z, pulse) {
+      root.setEnabled(true);
+      root.position.set(x, y, z);
+      const s = 0.96 + Math.sin(pulse * 0.008) * 0.04;
+      disc.scaling.set(s, 1, s);
     },
     hide() { root.setEnabled(false); },
     dispose() { root.dispose(); },
@@ -66,17 +88,32 @@ function makeMiniCapsule(scene, parent) {
   return { root, body };
 }
 
-function makeMineEgg(scene, parent, x, y, z) {
+function makeMineEgg(scene, parent, x, y, z, zombie = false) {
   const root = modelRoot('mine-egg', scene);
   root.parent = parent;
   root.position.set(x, y, z);
-  const shell = root.material('#4b6136'), band = root.material('#2a3026'), ledMat = glowMat(root, '#ff2e2e', 1);
-  const egg = BABYLON.MeshBuilder.CreateSphere('mine-shell', { diameter: 17, segments: 8 }, scene);
-  place(egg, shell, root, 0, 9.5, 0).scaling.set(0.84, 1.18, 0.84);
-  place(BABYLON.MeshBuilder.CreateCylinder('mine-band', { diameter: 15.2, height: 3.2, tessellation: 10 }, scene), band, root, 0, 9.5, 0);
-  const led = BABYLON.MeshBuilder.CreateSphere('mine-led', { diameter: 4.5, segments: 6 }, scene);
-  place(led, ledMat, root, 0, 19.5, 0);
+  const shell = root.material(zombie ? '#64a828' : '#4b6136'), band = root.material(zombie ? '#334d18' : '#2a3026');
+  const ledMat = glowMat(root, zombie ? '#c8df3c' : '#ff2e2e', 1);
+  const egg = BABYLON.MeshBuilder.CreateSphere('mine-shell', { diameter: 6.5, segments: 8 }, scene);
+  place(egg, shell, root, 0, 3.8, 0).scaling.set(0.84, 1.18, 0.84);
+  place(BABYLON.MeshBuilder.CreateCylinder('mine-band', { diameter: 5.8, height: 1.3, tessellation: 10 }, scene), band, root, 0, 3.8, 0);
+  const led = BABYLON.MeshBuilder.CreateSphere('mine-led', { diameter: 2.2, segments: 6 }, scene);
+  place(led, ledMat, root, 0, 7.8, 0);
   return { root, led, ledMat };
+}
+
+function tintZombieChicken(node) {
+  const apply = () => {
+    const meshes = [...(node.body?.meshes ?? []), ...(node.getChildMeshes?.() ?? [])];
+    for (const m of meshes) {
+      if (m.name === 'hen-touch') continue;
+      m.renderOverlay = true;
+      m.overlayColor = new BABYLON.Color3(0.32, 0.88, 0.22);
+      m.overlayAlpha = 0.62;
+    }
+  };
+  apply();
+  node.ready?.then?.(apply);
 }
 
 function makeFlash(scene, parent, x, y, z, hex, maxScale = 3.2, ms = 340) {
@@ -130,7 +167,7 @@ function makePoof(scene, parent, x, y, z, big = true) {
   };
 }
 
-function boardClamp(s, x, z, home, pad = 28) {
+function boardClamp(s, x, z, home, pad = 58) {
   const box = s.edge?.();
   if (box && home.inBoard) {
     return { x: clamp(x, box.x0 + pad, box.x1 - pad), z: clamp(z, box.z0 + pad, box.z1 - pad) };
@@ -152,51 +189,81 @@ function pickWander(s, home) {
 }
 
 export function createArmyThrow(scene, s, game) {
-  const parent = s.root ?? null, aim = makeAimPreview(scene, parent);
-  const capsules = [], chickens = [], mines = [], flashes = [];
-  let aiming = false, recockT = 0, colorIdx = 0;
+  const parent = s.root ?? null, aim = makeAimPreview(scene, parent), capRing = makeCaptureRing(scene, parent);
+  const capsules = [], chickens = [], mines = [], flashes = [], offered = new Set();
+  let charging = false, capturing = false, chargeMs = 0, clock = 0, colorIdx = 0;
 
   const pocket = () => (s.save.chickenCapsules ??= []);
-  const canThrow = () => !s.building?.() && !s.aboard && !s.jeepKit?.driving && !ridden(s);
+  const canUse = () => !s.building?.() && !s.aboard && !s.jeepKit?.driving && !ridden(s);
+  const chargeFrac = () => clamp(chargeMs / CHARGE_MAX_MS, 0, 1);
   const targetSpot = () => {
-    const p = s.player.position, ry = s.player.rotation.y;
+    const p = s.player.position, ry = s.player.rotation.y, k = chargeFrac();
+    const dist = THROW_MIN + (THROW_MAX - THROW_MIN) * k, arcH = ARC_MIN + (ARC_MAX - ARC_MIN) * k;
     const from = { x: p.x + Math.sin(ry) * 14, y: p.y + 42, z: p.z + Math.cos(ry) * 14 };
-    const to = { x: p.x + Math.sin(ry) * THROW_DIST, z: p.z + Math.cos(ry) * THROW_DIST };
-    return { from, to, y: groundAt(s, to.x, to.z) };
+    const to = { x: p.x + Math.sin(ry) * dist, z: p.z + Math.cos(ry) * dist };
+    return { from, to, y: groundAt(s, to.x, to.z), dist, arcH, flyMs: FLY_MIN_MS + (FLY_MAX_MS - FLY_MIN_MS) * k };
   };
-  const dropMine = (x, z) => {
+  const captureSpot = () => {
+    const p = s.player.position, ry = s.player.rotation.y;
+    const x = p.x + Math.sin(ry) * CAPTURE_AHEAD, z = p.z + Math.cos(ry) * CAPTURE_AHEAD;
+    return { x, y: groundAt(s, x, z), z };
+  };
+  const dropMine = (x, z, zombie = false) => {
     if (mines.length >= MAX_MINES) mines.shift().mesh.root.dispose();
     const y = groundAt(s, x, z);
-    mines.push({ x, z, y, age: 0, mesh: makeMineEgg(scene, parent, x, y, z) });
+    mines.push({ x, z, y, age: 0, zombie, mesh: makeMineEgg(scene, parent, x, y, z, zombie) });
+  };
+  const spawnGoop = (x, z, size = 0.9) => {
+    const b = makeBurst(scene, x, z, 'zombie-normal', { size });
+    b.root.parent = parent;
+    b.root.position.y += groundAt(s, x, z);
+    flashes.push(b);
   };
   const spawnChicken = (x, z, spec) => {
+    if (spec && s.lives?.(x, z, spec)) { // (a place where it lives on, the place's own)
+      flashes.push(makeFlash(scene, parent, x, groundAt(s, x, z), z, '#5ceeff', 2.4, 300));
+      return void game.sound?.drum?.(true, 0.25);
+    }
     if (chickens.length >= MAX_CHICKENS) chickens.shift().node.dispose();
     const box = s.edge?.();
     const inBoard = !!box && x >= box.x0 - 20 && x <= box.x1 + 20 && z >= box.z0 - 20 && z <= box.z1 + 20;
     const home = { x, z, inBoard }, spot = boardClamp(s, x, z, home);
     const kind = spec ?? { color: HATCHES[colorIdx++ % HATCHES.length], age: 1, soldier: true };
-    const node = makeHen(scene, { color: kind.color ?? 0, age: 1, soldier: !!kind.soldier, farmer: !!kind.farmer });
+    const node = makeHen(scene, { color: kind.color ?? 0, age: kind.age ?? 1, soldier: !!kind.soldier, farmer: !!kind.farmer });
     node.parent = parent;
     node.position.set(spot.x, groundAt(s, spot.x, spot.z), spot.z);
     flashes.push(makeFlash(scene, parent, spot.x, node.position.y, spot.z, '#5ceeff', 2.4, 300));
     game.sound?.drum?.(true, 0.25);
-    chickens.push({ node, x: spot.x, z: spot.z, vx: 0, vz: 0, age: 0, hp: kind.soldier ? 3 : 1, hitCd: 0,
-      soldier: !!kind.soldier, home, goal: pickWander(s, home), mineT: 1100, turnT: 0 });
+    chickens.push({ node, x: spot.x, z: spot.z, vx: 0, vz: 0, age: 0, hp: 1, layMs: 0, zombie: false,
+      soldier: !!kind.soldier, home, goal: pickWander(s, home), mineT: 900, turnT: 0 });
   };
-  const launch = (from, to, spec) => {
-    const start = from ? { x: from.x, y: from.y, z: from.z } : targetSpot().from;
-    const dx = to.x - start.x, dz = to.z - start.z, len = Math.hypot(dx, dz) || 1;
+  const launch = (from, spot, spec) => {
+    const start = from ? { x: from.x, y: from.y, z: from.z } : spot.from;
+    const dx = spot.to.x - start.x, dz = spot.to.z - start.z, len = Math.hypot(dx, dz) || 1;
     const cap = makeMiniCapsule(scene, parent);
     cap.root.position.set(start.x, start.y, start.z);
-    capsules.push({ cap, spec, phase: 'fly', t: 0, start, to, dirX: dx / len, dirZ: dz / len, rx: to.x, rz: to.z });
+    capsules.push({ cap, spec, phase: 'fly', t: 0, start, to: spot.to, arcH: spot.arcH, flyMs: spot.flyMs,
+      dirX: dx / len, dirZ: dz / len, rx: spot.to.x, rz: spot.to.z });
     game.sound?.drum?.(true, 0.14);
   };
-  const absorbChickens = () => {
-    if (!aiming || pocket().length >= MAX_POCKET || !s.followers) return;
-    const px = s.player.position.x, pz = s.player.position.z;
+  // (s.offers(spot, r): what else the place has to take there, one of each while the button is held; what cannot go in shakes)
+  const takeOffered = spot => {
+    for (const { key, x, y, z, spec, node } of s.offers?.(spot, CAPTURE_R + 14) ?? []) {
+      if (offered.has(key) || pocket().length >= MAX_POCKET) continue;
+      offered.add(key);
+      if (!spec) { s.feel?.shake(node); continue; }
+      pocket().push(spec);
+      flashes.push(makeFlash(scene, parent, x, y, z, '#ffaa2b', 2.0, 280));
+      game.sound?.drum?.(true, 0.3);
+      game.keep?.();
+    }
+  };
+  const absorbInCircle = spot => {
+    takeOffered(spot);
+    if (pocket().length >= MAX_POCKET || !s.followers) return;
     for (const node of [...s.followers.nodes()]) {
       if (pocket().length >= MAX_POCKET) break;
-      if (node.who === JEEP_CHICKEN || Math.hypot(node.position.x - px, node.position.z - pz) > ABSORB_R) continue;
+      if (node.who === JEEP_CHICKEN || Math.hypot(node.position.x - spot.x, node.position.z - spot.z) > CAPTURE_R) continue;
       const rec = s.save.chickens?.find(c => c.id === node.who);
       if (!rec || (rec.age ?? 1) < 1 || rec.roam?.inside) continue;
       pocket().push({ color: rec.color ?? 0, soldier: !!rec.soldier, farmer: !!rec.farmer, age: 1 });
@@ -208,12 +275,15 @@ export function createArmyThrow(scene, s, game) {
     }
   };
   const detonate = (mine, horde) => {
-    flashes.push(makeFlash(scene, parent, mine.x, mine.y, mine.z, '#ff881a', 3.8, 380));
+    if (mine.zombie) spawnGoop(mine.x, mine.z, 0.95);
+    flashes.push(makeFlash(scene, parent, mine.x, mine.y, mine.z, mine.zombie ? '#7bc936' : '#ff881a', 3.8, 380));
     game.sound?.drum?.(false, 0.48);
     if (!horde) return;
     for (const z of horde.zombies) {
       if (!horde.shown(z)) continue;
-      if (Math.hypot(z.x - mine.x, z.z - mine.z) <= MINE_BLAST_R + (z.r ?? 20)) horde.hit(z, 99);
+      if (Math.hypot(z.x - mine.x, z.z - mine.z) > MINE_BLAST_R + (z.r ?? 20)) continue;
+      const dmg = z.kind === 'zombie-boss' ? 1 : z.kind === 'zombie-medium' ? 4 : 99;
+      horde.hit(z, dmg);
     }
   };
   const stepCapsules = dtMs => {
@@ -221,9 +291,9 @@ export function createArmyThrow(scene, s, game) {
       const c = capsules[i];
       c.t += dtMs;
       if (c.phase === 'fly') {
-        const u = Math.min(1, c.t / FLY_MS), gy = groundAt(s, c.to.x, c.to.z);
+        const u = Math.min(1, c.t / c.flyMs), gy = groundAt(s, c.to.x, c.to.z);
         const x = c.start.x + (c.to.x - c.start.x) * u, z = c.start.z + (c.to.z - c.start.z) * u;
-        const y = c.start.y + (gy + 8 - c.start.y) * u + ARC_H * 4 * u * (1 - u);
+        const y = c.start.y + (gy + 8 - c.start.y) * u + c.arcH * 4 * u * (1 - u);
         c.cap.root.position.set(x, y, z);
         c.cap.body.rotation.x += dtMs * 0.014;
         if (u >= 1) { c.phase = 'roll'; c.t = 0; c.rx = c.to.x; c.rz = c.to.z; }
@@ -260,43 +330,76 @@ export function createArmyThrow(scene, s, game) {
     const tx = scared ? fx + (gx / gd) * 0.45 : gx / gd, tz = scared ? fz + (gz / gd) * 0.45 : gz / gd;
     return { tx, tz, scared, gd };
   };
-  const hitChicken = (ch, idx, hitter) => {
-    const dmg = hitter.kind === 'zombie-boss' || hitter.kind === 'zombie-medium' ? 3 : 1;
-    ch.hp -= dmg;
-    if (ch.hp <= 0) {
-      if (ch.soldier) dropMine(ch.x, ch.z);
-      flashes.push(makePoof(scene, parent, ch.x, ch.node.position.y, ch.z, true));
-      game.sound?.drum?.(false, 0.32);
-      ch.node.dispose();
-      chickens.splice(idx, 1);
-      return true;
+  const killChicken = (ch, idx) => {
+    if (ch.zombie) spawnGoop(ch.x, ch.z, 0.85);
+    else flashes.push(makePoof(scene, parent, ch.x, ch.node.position.y, ch.z, true));
+    game.sound?.drum?.(false, 0.32);
+    ch.node.dispose();
+    chickens.splice(idx, 1);
+  };
+  const infectChicken = ch => {
+    ch.zombie = true;
+    ch.soldier = true;
+    tintZombieChicken(ch.node);
+    flashes.push(makeFlash(scene, parent, ch.x, ch.node.position.y, ch.z, '#7bc936', 2.4, 320));
+    game.sound?.drum?.(true, 0.22);
+  };
+  const stepSwings = (dtMs, zombies) => {
+    for (const z of zombies) {
+      z.swingCd = Math.max(0, (z.swingCd ?? 0) - dtMs);
+      if (!(z.strikeAt > 0)) continue;
+      if ((z.strikeAt -= dtMs) > 0) continue;
+      if (z.swingAct === 'Stomp') {
+        flashes.push(makeFlash(scene, parent, z.x, groundAt(s, z.x, z.z), z.z, '#c4a86b', 2.4, 300));
+        game.sound?.drum?.(false, 0.38);
+      }
+      for (let i = chickens.length - 1; i >= 0; i--) {
+        if (Math.hypot(z.x - chickens[i].x, z.z - chickens[i].z) < (z.r ?? 20) + 52) killChicken(chickens[i], i);
+      }
     }
-    ch.hitCd = 1100;
-    if (ch.soldier) dropMine(ch.x, ch.z);
-    flashes.push(makePoof(scene, parent, ch.x, ch.node.position.y, ch.z, false));
-    game.sound?.drum?.(false, 0.2);
-    return false;
+  };
+  const startAttack = (z, ch) => {
+    const boss = z.kind === 'zombie-boss' || z.kind === 'zombie-medium';
+    z.swingAct = boss ? 'Stomp' : 'Shove';
+    z.swingMs = boss ? 760 : 580;
+    z.strikeAt = boss ? 340 : 260;
+    z.swingCd = boss ? 1150 : 900;
+    z.swingAt = { x: ch.x, z: ch.z };
   };
   const stepChickens = (dtMs, zombies) => {
+    stepSwings(dtMs, zombies);
     for (let i = chickens.length - 1; i >= 0; i--) {
       const ch = chickens[i];
       ch.age += dtMs;
-      ch.hitCd = Math.max(0, ch.hitCd - dtMs);
-      const hitter = ch.hitCd <= 0 ? zombies.find(z => Math.hypot(z.x - ch.x, z.z - ch.z) < (z.r ?? 20) + 20) : null;
-      if (hitter && hitChicken(ch, i, hitter)) continue;
+      for (const z of zombies) {
+        if (z.swingMs > 0 || z.swingCd > 0) continue;
+        if (Math.hypot(z.x - ch.x, z.z - ch.z) < (z.r ?? 20) + 46) startAttack(z, ch);
+      }
+      if (ch.layMs > 0) { // (0.5s laying squat before popping out the mine-egg)
+        ch.vx = ch.vz = 0;
+        ch.node.sitting = true;
+        ch.node.animateHen?.(dtMs, false, false);
+        if ((ch.layMs -= dtMs) <= 0) { ch.node.sitting = false; ch.mineT = MINE_INTERVAL_MS; dropMine(ch.x, ch.z, ch.zombie); }
+        continue;
+      }
+      if (!ch.zombie) {
+        const boils = s.zombies?.boils?.() ?? [];
+        if (boils.some(b => Math.hypot(ch.x - b.x, ch.z - b.z) < b.r)) infectChicken(ch);
+      }
       const { tx, tz, scared, gd } = evadeVec(ch, zombies);
       if (gd < 32 || (ch.turnT += dtMs) > 2200) { ch.goal = pickWander(s, ch.home); ch.turnT = 0; }
       const tired = clamp((ch.age - STAMINA_FULL_MS) / (STAMINA_END_MS - STAMINA_FULL_MS), 0, 1);
-      const boost = ch.hitCd > 0 ? 1.45 : 1, speed = (HEN_FAST + (HEN_TIRED - HEN_FAST) * tired) * boost;
+      const speed = HEN_FAST + (HEN_TIRED - HEN_FAST) * tired;
       const len = Math.hypot(tx, tz) || 1, dx = (tx / len) * speed, dz = (tz / len) * speed;
       const cl = boardClamp(s, ch.x + dx * dtMs, ch.z + dz * dtMs, ch.home);
       ch.vx = (cl.x - ch.x) / (dtMs || 1);
       ch.vz = (cl.z - ch.z) / (dtMs || 1);
       ch.x = cl.x; ch.z = cl.z;
+      ch.node.sitting = false;
       ch.node.position.set(ch.x, groundAt(s, ch.x, ch.z), ch.z);
       ch.node.rotation.y = Math.atan2(tx, tz);
-      ch.node.animateHen?.(dtMs, true, scared || ch.hitCd > 0);
-      if (ch.soldier && (ch.mineT -= dtMs) <= 0) { ch.mineT = MINE_INTERVAL_MS; dropMine(ch.x, ch.z); }
+      ch.node.animateHen?.(dtMs, true, scared);
+      if (ch.soldier && scared && (ch.mineT -= dtMs) <= 0) ch.layMs = MINE_LAY_MS;
     }
   };
   const stepMines = (dtMs, horde, zombies) => {
@@ -313,53 +416,73 @@ export function createArmyThrow(scene, s, game) {
       }
     }
   };
-  const cock = () => {
-    if (!canThrow()) return false;
-    aiming = true;
-    recockT = 0;
-    s.player.explorer?.ball?.hold?.();
-    const t = targetSpot();
-    aim.show(t.from, t.to, t.y, pocket().length > 0);
-    game.sound?.click?.();
+  const startCapture = () => {
+    if (!canUse()) return false;
+    capturing = true;
+    offered.clear();
+    const spot = captureSpot();
+    capRing.show(spot.x, spot.y, spot.z, clock);
     return true;
   };
-  const stow = () => {
-    if (!aiming) return false;
-    aiming = false;
-    recockT = 0;
-    aim.hide();
-    s.player.explorer?.ball?.drop?.();
-    game.sound?.click?.();
+  const stopCapture = () => {
+    if (!capturing) return false;
+    capturing = false;
+    capRing.hide();
     return true;
   };
-  const tap = () => {
-    if (!aiming) return false;
+  const startCharge = () => {
+    if (!canUse()) return false;
     if (!pocket().length) {
       s.player.explorer?.shakeHead?.();
       game.sound?.drum?.(false);
       return false;
     }
-    const spec = pocket().shift(), t = targetSpot();
+    charging = true;
+    chargeMs = 0;
+    s.player.explorer?.ball?.hold?.();
+    const t = targetSpot();
+    aim.show(t.from, t.to, t.y, t.arcH);
+    return true;
+  };
+  const cancelCharge = () => {
+    if (!charging) return false;
+    charging = false;
+    chargeMs = 0;
+    aim.hide();
+    s.player.explorer?.ball?.drop?.();
+    return true;
+  };
+  const releaseCharge = () => {
+    if (!charging) return false;
+    const spot = targetSpot();
+    charging = false;
+    chargeMs = 0;
+    aim.hide();
+    if (!pocket().length) { s.player.explorer?.ball?.drop?.(); return false; }
+    const spec = pocket().shift();
     game.keep?.();
-    if (s.player.explorer?.ball?.throw) s.player.explorer.ball.throw(from => launch(from, t.to, spec));
-    else launch(t.from, t.to, spec);
-    recockT = 320; // (re-cock hand after throw animation completes so player can tap again or hold to stow)
+    if (s.player.explorer?.ball?.throw) s.player.explorer.ball.throw(from => launch(from, spot, spec));
+    else launch(spot.from, spot, spec);
     return true;
   };
   return {
-    get aiming() { return aiming; },
+    get charging() { return charging; },
+    get aiming() { return charging; },
+    get capturing() { return capturing; },
+    get charge() { return chargeFrac(); },
     get count() { return pocket().length; },
     get full() { return pocket().length >= MAX_POCKET; },
+    get max() { return MAX_POCKET; },
     get capsules() { return capsules; },
     get chickens() { return chickens; },
     get mines() { return mines; },
-    cock,
-    stow,
-    toggleCock: () => (aiming ? stow() : cock()),
-    tap,
-    hold: cock,
-    release: tap,
-    cancel: stow,
+    pocket,
+    startCapture,
+    stopCapture,
+    startCharge,
+    releaseCharge,
+    cancelCharge,
+    mineSpots: () => mines.map(m => ({ x: m.x, z: m.z })),
     prey(area) {
       let best = null, bestD = Infinity;
       const px = s.player.position.x, pz = s.player.position.z;
@@ -371,13 +494,21 @@ export function createArmyThrow(scene, s, game) {
       return best;
     },
     update(dtMs) {
-      if (aiming) {
-        if (!canThrow()) stow();
+      clock += dtMs;
+      if (capturing) {
+        if (!canUse()) stopCapture();
         else {
-          if (recockT > 0 && (recockT -= dtMs) <= 0) s.player.explorer?.ball?.hold?.();
-          absorbChickens();
+          const spot = captureSpot();
+          capRing.show(spot.x, spot.y, spot.z, clock);
+          absorbInCircle(spot);
+        }
+      }
+      if (charging) {
+        if (!canUse()) cancelCharge();
+        else {
+          chargeMs = Math.min(CHARGE_MAX_MS, chargeMs + dtMs);
           const t = targetSpot();
-          aim.show(t.from, t.to, t.y, pocket().length > 0);
+          aim.show(t.from, t.to, t.y, t.arcH);
         }
       }
       const horde = s.zombies?.horde ?? null;
@@ -389,6 +520,7 @@ export function createArmyThrow(scene, s, game) {
     },
     dispose() {
       aim.dispose();
+      capRing.dispose();
       capsules.splice(0).forEach(c => c.cap.root.dispose());
       chickens.splice(0).forEach(c => c.node.dispose());
       mines.splice(0).forEach(m => m.mesh.root.dispose());

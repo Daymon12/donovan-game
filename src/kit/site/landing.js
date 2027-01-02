@@ -1,7 +1,8 @@
 // Where what the Force holds would stand if it were set down at a spot: up in build mode the crosshair is drawn from this (loft-mark.js)
 // and a click asks it first (loft-aim.js), so what shows and what happens are one. createLanding(s, game, held) gives land(pt):
 // { at: { x, z }, turn, cells, ok }: at, where it will really stand (its parking space, a storage, a ship's circle when it goes there),
-// and the squares it takes there, { x, z, w, d, bad } round at, in the frame turned by turn; bad: what is there keeps it from going.
+// and the squares it takes there, { x, z, w, d, bad } round at, in the frame turned by turn; bad: what is there keeps it from going;
+// round: a living thing, which has a ring.
 // land.of(node, pt) is the same for a thing still standing there, moved along with what it holds (squad.js). into: it would go into something.
 // held is lift.js's: what it holds now, and its own rules for each.
 import { SIZE as JEEP } from '../jeep.js';
@@ -57,7 +58,9 @@ export function createLanding(s, { save }, held) {
     if (spread && (!to || to.kind === 'deploy')) return placed(pt, spread, !!to);
     const room = to?.kind !== 'floor' || save.hands.single || save.hands.who
       || (s.inspection.canPlace(pt) && looseCrates(s.station) < RULES.looseAtFirst);
-    return { ...landingBox(to?.at ?? pt, 0, size, size, { ok: !!to && room && (to.fits?.() ?? true) }), into: !!to && to.kind !== 'floor' };
+    const box = landingBox(to?.at ?? pt, 0, size, size, { ok: !!to && room && (to.fits?.() ?? true) });
+    const round = !!save.hands.who || (save.hands.item === 'chicken' && !!save.hands.single);
+    return { ...box, cells: round ? [{ x: 0, z: 0, w: size, d: size, bad: !box.ok, round }] : box.cells, into: !!to && to.kind !== 'floor' };
   };
   const land = pt => {
     const { floater, parking } = held, ride = floatingRide(s);

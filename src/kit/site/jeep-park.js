@@ -74,6 +74,7 @@ export function createParking({ scene, s, game, kit }) {
   const dockHeading = () => L.get('ship').turn + (facingOut ? Math.PI : 0);
   const alignedOut = () => Math.cos(jeep.rotation.y - L.get('ship').turn) < -0.95;
   const snapTarget = pt => {
+    if (!L.parks('jeep')) return null;
     const ship = dist(pt, L.jeepSpot()), station = dist(pt, L.jeepSpot('station'));
     if (Math.min(ship, station) > TUNING.jeep.snap) return null;
     return ship <= station ? 'square' : 'station';
@@ -246,9 +247,9 @@ export function createParking({ scene, s, game, kit }) {
     },
     update(dtMs) {
       pulse = Math.max(0, pulse - dtMs);
-      if (s.parkingPads?.moving(PARKING_IDS[0])) stationGrid.hide();
+      if (s.parkingPads?.moving(PARKING_IDS[0]) || !L.parks('jeep')) stationGrid.hide();
       else outline('station', stationGrid);
-      if (inside) grid.hide();
+      if (inside || !L.parks('jeep')) grid.hide();
       else outline('square', grid);
       if (parked && !phase && !inside && !kit.driving && !kit.floating) api.toSquare(parked, facingOut);
       if (inside && !phase) api.followShip(); // (and in the hold it goes with the ship)

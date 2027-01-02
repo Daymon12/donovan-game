@@ -57,7 +57,7 @@ export function createSiteCruiser(scene, s, game, walker) {
     Object.assign(player, { riding: null, seated: false, rider: false, carrier: null });
     const to = beside(T.stand), shut = s.blockers.blocked(to.x, to.z);
     const exit = shut ? clearExit(s.blockers, node.position, node.rotation.y, -T.solid * 1.6, 0) : to;
-    if (exit) player.position.set(exit.x, 0, exit.z);
+    if (exit) player.position.set(exit.x, s.footAt?.(exit.x, exit.z) ?? 0, exit.z);
     const { x, z } = node.position, onPad = nearPad(x, z, Math.max(pad().w, pad().d) / 2);
     placeCruiser(save, station, onPad ? null : { x, z, turn: node.rotation.y });
     game.keep();

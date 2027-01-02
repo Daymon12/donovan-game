@@ -3,13 +3,14 @@
 // building games. show(cells) takes squares { x, z, w, d, bad } (their middles on the floor and their size) and draws their
 // edges; an edge shared with a red square is red. hide() takes it away. It only redraws when the squares change. The lines have
 // their own materials, drawn over a planet's ground (whose dirt has a depth bias of its own), so from far off they never flicker (B46).
+// A square with round is a ring instead (what lives has one).
 // With seen (build mode, from up in the air) the grid shows through whatever stands before it, and a red square is tinted red all over.
 import { glow } from './paint.js';
 
 const THICK = 2.5, HIGH = 1.8, OVER = -4;
 
 export function createGrid(scene, name = 'grid', parent = null, { seen = false } = {}) {
-  const pool = [], plates = [];
+  const pool = [], plates = [], rings = [];
   let key = '', used = 0;
   const lines = new Map(); // (a line material for each colour, a glow with its own depth bias)
   const line = color => {
@@ -39,18 +40,32 @@ export function createGrid(scene, name = 'grid', parent = null, { seen = false }
       mesh.scaling.set(c.w, 1, c.d);
     });
   };
+  const circles = cells => {
+    rings.forEach(m => m.setEnabled(false));
+    cells.forEach((c, i) => {
+      const mesh = rings[i] ??= Object.assign(BABYLON.MeshBuilder.CreateTorus(`${name}-ring`, { diameter: 1, thickness: 0.07, tessellation: 32 }, scene),
+        { parent, isPickable: false, ...(seen && { renderingGroupId: 1 }) });
+      mesh.setEnabled(true);
+      mesh.material = line(c.bad ? '#ff3b3b' : '#ffffff');
+      mesh.position.set(c.x, HIGH, c.z);
+      mesh.scaling.set(c.w, 8, c.d);
+    });
+  };
   const hide = () => {
     pool.forEach(m => m.setEnabled(false));
+    circles([]);
     tint([]);
     used = 0;
     key = '';
   };
   return {
-    show(cells) {
-      const next = cells.map(c => `${c.x},${c.z},${c.w},${c.d},${c.bad ? 1 : 0}`).join(';');
+    show(all) {
+      const next = all.map(c => `${c.x},${c.z},${c.w},${c.d},${c.bad ? 1 : 0}${c.round ? 'o' : ''}`).join(';');
       if (next === key) return;
       key = next;
+      const cells = all.filter(c => !c.round);
       tint(cells);
+      circles(all.filter(c => c.round));
       // Each edge once, red when either square beside it is red.
       const edges = new Map();
       for (const c of cells) {

@@ -150,7 +150,7 @@ export function createStationTrailer(scene, s, game) {
   let together = false;
   function autoHitch() {
     const park = s.jeepKit.park;
-    if (absent() || save.hands || save.ship.trailer || floating || s.jeepKit.floating || park.busy || park.inside) return;
+    if (absent() || s.apart?.('jeep', 'trailer') || save.hands || save.ship.trailer || floating || s.jeepKit.floating || park.busy || park.inside) return;
     const squares = park.onSquare && (towing() || state().parking === 'ship');
     const snapped = squares && !together;
     together = squares;
@@ -224,7 +224,7 @@ export function createStationTrailer(scene, s, game) {
     onShipSquare: () => !towing() && state().parking === 'ship',
     hitchForLoad: () => set(true, null, 'ship'),
     hitch() {
-      if (s.jeepKit.park.busy || absent()) return false;
+      if (s.jeepKit.park.busy || absent() || (!towing() && s.apart?.('jeep', 'trailer'))) return false;
       if (towing()) return set(false, { ...towPoint(), turn: jeep.rotation.y + bend });
       return gap(position(), jeep.position) <= T.hitchReach && set(true);
     },

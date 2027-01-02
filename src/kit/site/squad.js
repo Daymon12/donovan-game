@@ -30,7 +30,7 @@ const keyOf = part => (typeof part === 'string' ? part : part[KEY] ??= ++keys);
 export function createSquad(s) {
   const { save, station } = s;
   // (picked: the keys of what he lifts; press: the button's hold; held: the several in the air)
-  let things = [], picked = [], press = null, held = null;
+  let things = [], picked = [], press = null, held = null, one = null; // (one: what is in the air alone, and where it stood)
   const part = node => partOf(save, station, node), crops = () => s.floaters?.crop;
   const isPicked = part => picked.includes(typeof part === 'string' ? part : part[KEY]);
   // (the chickens of a pen that is selected are not: they go home to it by themselves)
@@ -58,6 +58,7 @@ export function createSquad(s) {
     const { x, z } = spotOf(lead), from = { x, z }, free = over(nodes), key = keyOf(part(lead));
     if (nodes.length > 1) s.tray.toggle(lead);
     else s.scannerStick.take(lead);
+    one = s.force.active && nodes.length < 2 ? { kind: lead.kind, ...from } : null;
     if (!s.force.active || nodes.length < 2) return picked = [], s.force.active; // (not in the air: it cannot be lifted now, and shook)
     things = s.scannerStick.things(); // (the loose ones were drawn again)
     const rest = selected().filter(e => keyOf(e.part) !== key);
@@ -69,8 +70,10 @@ export function createSquad(s) {
   };
   return {
     get holding() { return !!held; },
+    // All that is in the air: [{ kind, x, z }], where each stood.
+    aloft: () => (!s.force.active ? [] : s.tray.size ? s.tray.picks : one ? [one] : []),
     get sweeping() { return !!press?.on; },
-    get count() { return s.force.active ? Math.max(1, s.tray?.size ?? 0) : press ? selected().length : 0; },
+    get count() { return s.force.active ? Math.max(1, s.tray?.size ?? 0) + (s.aloftToo?.() ?? 0) : press ? selected().length : 0; },
     marked() { return press && !s.force.active ? selected().map(e => e.node) : []; },
     look(now) { things = now; },
     // (with the thing the crosshair is on, if any)
@@ -150,7 +153,10 @@ export function createSquad(s) {
       return went;
     },
     drop() { if (press) [press, picked] = [null, []]; }, // (let go with nothing lifted)
-    update() { if (held && !s.force.active) release(); },
+    update() {
+      if (!s.force.active) one = null;
+      if (held && !s.force.active) release();
+    },
     // Runs f while these things do not stand in each other's way.
     among(nodes, f) {
       const was = held;

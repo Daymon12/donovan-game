@@ -131,6 +131,7 @@ export function createInfestation(scene, s, horde, area) {
   };
   return {
     shrine: activeShrine,
+    boils: () => boils.filter(b => b.mesh).map(b => ({ x: b.x, z: b.z, r: b.boss ? 62 : 42 })),
     update(dtMs) {
       clock += dtMs;
       if (feedFx > 0) feedFx -= dtMs;

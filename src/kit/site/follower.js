@@ -66,6 +66,15 @@ export function createFollowers(scene, s) {
       else hen.walker.stop();
     },
     sent: who => !!all.get(who)?.to,
+    // Those on their way to where apart(from, to) says they know nothing of any more stop, and think again.
+    lose(apart) {
+      for (const hen of all.values()) {
+        const point = hen.to?.point ?? (hen.walker.walking ? hen.goal : null);
+        if (!point || !apart(hen.node.position, point)) continue;
+        hen.to = hen.goal = null;
+        hen.walker.stop();
+      }
+    },
     guide(who, point, { pace = T.speed, scared = false } = {}) {
       const hen = all.get(who);
       if (!hen || hen.to) return;
@@ -85,6 +94,12 @@ export function createFollowers(scene, s) {
     },
     update(dtMs) {
       for (const hen of [...all.values()]) {
+        if (s.still?.(hen.node.position.x, hen.node.position.z)) { // (on a stopped board: it stays just as it is; one just put there stands)
+          if (!hen.posed) hen.node.animateHen(0);
+          hen.posed = true;
+          continue;
+        }
+        hen.posed = true;
         if (hen.drill) { drill(hen, dtMs); continue; }
         const before = { x: hen.node.position.x, z: hen.node.position.z };
         if (hen.walker.walking) hen.walker.update(dtMs);
@@ -103,7 +118,7 @@ export function jeepHen({ s, kit, followers }) {
   const own = () => s.save?.chickens?.find(c => c.id === who);
   return {
     update() {
-      if (own()?.at !== 'jeep' || kit.driving || kit.park?.busy || kit.park?.inside || kit.park?.absent) return; // (no jeep here: it stays)
+      if (s.noJeepHen || own()?.at !== 'jeep' || kit.driving || kit.park?.busy || kit.park?.inside || kit.park?.absent) return; // (no jeep here: it stays)
       const jeep = kit.jeep.position, d = far(s.player.position, jeep);
       if (!followers.has(who)) {
         if (d > T.leave && kit.jeep.henSeat && kit.gotOut) { // (he got out and walked off: it hops down beside the jeep and follows)

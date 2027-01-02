@@ -1,13 +1,13 @@
-// Flying the big ship (S535): it stays where it is and the world turns round it. Pushed ahead it goes on, the planet sliding back under
+// Flying a big ship, the old one and the new station (S535): it stays where it is
+// and the world turns round it. Pushed ahead it goes on, the planet sliding back under
 // it; pushed to a side it swings round that way, slowly, as a ship this big does; let go, it eases back to a drift. The small ship flies
 // the same way (S580): the world turns round it, and the big ship is carried off with the planet, left where it was over the ground;
-// coming home, the world swings back until the big ship is where it was. createFlight(world) gives { steer(way, pace) (way: { x, z }
+// coming home, the world swings back until the big ship is where it was. createFlight(world, tuning) gives { face(1 or -1 along x),
+// steer(way, pace) (way: { x, z }
 // on the ship's own floor, pace 0 to 1), stop(), power, heading, flown, carry(node), home(ms, done), bring(spot), over(spot),
 // update(dtMs) }; the small ship flies the same way, straight on ahead (S589).
-// world: { planet: { land, clouds }, middle (the planet's middle), turned: what turns with it far off (the stars, the sun) }.
-import { TUNING } from './tuning.js';
-
-const F = () => TUNING.flight;
+// world: { planet: { land, clouds }, middle (the planet's middle), turned: what turns with it far off (the stars, the sun),
+// nose: 1 when the ship points to +x, -1 to -x }; tuning: { flight, start, clouds, drift, lap }, the place's own.
 
 // Quaternions as [x, y, z, w]: about an axis by an angle, one after another (b first, then a), and as Babylon's.
 const about = ([x, y, z], a) => { const s = Math.sin(a / 2); return [x * s, y * s, z * s, Math.cos(a / 2)]; };
@@ -28,15 +28,17 @@ function slerp(a, b, k) {
 }
 const set = (node, [x, y, z, w]) => { node.rotationQuaternion = new BABYLON.Quaternion(x, y, z, w); };
 
-export function createFlight({ planet, middle, turned = [] }) {
-  // Up is from the planet's middle to the ship; ahead is the ship's nose (+x); it goes on by turning the planet about the line
+export function createFlight({ planet, middle, turned = [], nose = 1 }, TUNING) {
+  const F = () => TUNING.flight;
+  // Up is from the planet's middle to the ship; ahead is the ship's nose; it goes on by turning the planet about the line
   // through its middle square to both.
-  const up = unit(middle.map(q => -q)), side = unit([0, 0, 1].map((q, i) => q - up[2] * up[i]));
+  const up = unit(middle.map(q => -q)), side = unit([0, 0, nose].map((q, i) => q - nose * up[2] * up[i]));
   let turn = [0, 0, 0, 1], want = 0, wantTurn = 0, carried = null, homing = null; // (what goes with the planet, from which turn)
+  let way = 1; // (1: on ahead along the big ship's nose; -1: the other way)
   const f = { power: 0, heading: 0, flown: TUNING.start, swing: 0 };
   const show = () => {
     set(planet.land, turn);
-    set(planet.clouds, then(turn, about([0, 0, 1], f.flown * (TUNING.clouds - 1)))); // (the clouds drift a little on their own)
+    set(planet.clouds, then(turn, about([0, 0, nose], f.flown * (TUNING.clouds - 1)))); // (the clouds drift a little on their own)
     for (const node of turned) set(node, turn);
     if (carried) place(carried.node, then(turn, back(carried.from)));
   };
@@ -49,8 +51,10 @@ export function createFlight({ planet, middle, turned = [] }) {
   turn = about(side, f.flown);
   show();
   return Object.assign(f, {
+    // Which way is ahead from now: along x, 1 or -1 (the small ship may point another way than the big one).
+    face(to) { way = to * nose; },
     steer({ x, z }, pace) {
-      const angle = Math.atan2(z, x); // (from straight ahead; to the left is more)
+      const angle = Math.atan2(z * nose * way, x * nose * way); // (from straight ahead; to the left is more)
       want = pace * Math.max(0, Math.cos(angle));
       wantTurn = Math.max(-1, Math.min(1, angle / F().fullTurn)) * Math.max(pace, F().least);
     },
@@ -99,9 +103,9 @@ export function createFlight({ planet, middle, turned = [] }) {
       f.swing = ease(f.swing, wantTurn, F().swingMs);
       const go = Math.PI * 2 * dtMs * (1 / TUNING.drift + (1 / TUNING.lap - 1 / TUNING.drift) * f.power);
       const yaw = f.swing * F().turn * dtMs;
-      f.flown += go;
+      f.flown += go * way;
       f.heading += yaw;
-      turn = then(about(up, yaw), then(about(side, go), turn));
+      turn = then(about(up, yaw), then(about(side, go * way), turn));
       show();
     },
   });

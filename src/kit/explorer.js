@@ -7,9 +7,10 @@ import { HOLDS, createAimPose } from './aim-pose.js';
 import { createBallPose } from './ball-pose.js';
 import { createBlink } from './blink.js';
 import { createRidePose } from './ride-pose.js';
+import { ROLL } from './dodge.js';
 import { BLEND, CLIPS, STRIDE, createTurnSense, easeHold, moveMix, strideMs } from './kid-moves.js';
 
-const MODEL = 'assets/characters/street-raider.glb'; // (made by tools/blender/kid-into-game.py, then kid_eyelids.py)
+const MODEL = 'assets/characters/street-raider.glb'; // (made by tools/blender/kid-into-game.py, then kid_eyelids.py and add-roll.py)
 const WAVE = 'Explorer_Wave', POSE = 'Explorer_Idle'; // (POSE: his arms and legs hanging: what the carry, point and seat poses turn from)
 // (never played: the poses he aims in, one shot's kick and the rifle taking shape, read by kit/aim-pose.js)
 const AIMS = Object.freeze({ device: { pose: 'Kid_Aim' }, rifle: { pose: 'Rifle_Aim', shot: 'Rifle_Fire', make: 'Rifle_Form' } });
@@ -72,7 +73,7 @@ function startClip(state, name) {
 function locomote(state, mix, dtMs) {
   const fresh = state.current !== 'move', stepping = STEPS.some(name => mix[name]);
   const resting = mix[CLIPS.look] && state.weights[CLIPS.stand] > 0.3; // (from standing busy, or down from the jetpack)
-  const k = fresh ? 1 : Math.min(1, dtMs / (stepping ? BLEND.stepMs : resting ? BLEND.restMs : BLEND.fadeMs));
+  const k = fresh ? 1 : Math.min(1, dtMs / (mix[ROLL.clip] ? ROLL.fadeMs : stepping ? BLEND.stepMs : resting ? BLEND.restMs : BLEND.fadeMs));
   if (fresh) {
     stopClips(state);
     state.current = 'move';
@@ -97,19 +98,22 @@ function senseSpeed(person, state, dtMs) {
   if (now < 1) state.speed += (now - state.speed) * Math.min(1, dtMs / 40); // (faster than that he was set down somewhere else)
 }
 
+// The dodge he is in (kit/dodge.js), or null.
+const rollOf = person => (!person.seated && !person.riding && person.rolling) || null;
+
 function handsBusy(person, state) {
   return !!(state.air || aiming(person) || state.ball?.busy);
 }
 
 function interrupted(person, state) {
-  return state.moving || handsBusy(person, state) || !person.isEnabled();
+  return state.moving || !!rollOf(person) || handsBusy(person, state) || !person.isEnabled();
 }
 
 // Whatever turns him at once (the laser, the Force, a wave), his body swings round after it.
 function swingRound(person, state, dtMs) {
   const to = person.rotation.y;
   if (person.riding || state.rode) return sitOnBike(person, state, to);
-  state.facing = person.seated ? to : turnToward(state.facing ?? to, to, dtMs, GAIT.turn);
+  state.facing = person.seated ? to : turnToward(state.facing ?? to, rollOf(person)?.way ?? to, dtMs, GAIT.turn); // (rolling, only his body turns)
   state.visual.rotation.y = state.facing - to;
 }
 
@@ -128,9 +132,21 @@ function showMoves(person, state, dtMs) {
   const moving = state.moving && !state.air, busy = !!person.seated || handsBusy(person, state);
   senseSpeed(person, state, dtMs);
   const turn = state.turns.update(state.facing, dtMs);
+  if (rollOf(person)) return showRoll(person, state, dtMs);
+  state.roll = null;
   const mix = moveMix({ moving, busy, speed: state.speed, armed: !!person.gunAiming && !state.air,
     rel: aiming(person) ? (person.heading ?? state.facing) - state.facing : 0, turn: person.seated || state.air ? null : turn });
   locomote(state, mix, dtMs);
+}
+
+// The dodge's clip from its start, as fast as the roll goes.
+function showRoll(person, state, dtMs) {
+  const roll = rollOf(person), clip = findClip(state, ROLL.clip), again = state.roll !== roll && state.weights[ROLL.clip] > 0;
+  state.roll = roll;
+  locomote(state, { [ROLL.clip]: 1 }, dtMs);
+  if (!clip) return;
+  if (again) cueClip(clip, clip.from); // (the last one is still fading out)
+  clip.speedRatio = ROLL.clipMs / ROLL.ms;
 }
 
 // Nothing stands in for him, so a load that fails (the wifi dropped) is tried again before giving up.
@@ -292,7 +308,7 @@ function applyHeadShake(state) {
 function applyAim(person, state) {
   const at = person.forceTarget ?? person.scanTarget ?? person.scanPoint;
   const target = person.pointing && at ? (at.x === undefined ? at.getAbsolutePosition() : at) : null;
-  const free = !person.seated && !state.waving, gun = !!person.gunAiming && !person.pointing;
+  const free = !person.seated && !state.waving && !rollOf(person), gun = !!person.gunAiming && !person.pointing;
   state.gun?.update(state.dtMs ?? 16, free && gun, null);
   state.aim?.update(state.dtMs ?? 16, free && !gun && !person.throwing && aiming(person), target);
 }

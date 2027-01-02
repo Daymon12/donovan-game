@@ -65,19 +65,21 @@ export function createJobs(scene, s, game, coop) {
     if (!g) return null;
     return Object.keys(cropsOf(station)).filter(k => ripe(cropsOf(station)[k]))
       .map(key => { const [i, j] = key.split(',').map(Number); return { key, at: g.middle(i, j) }; })
+      .filter(({ at }) => s.stays?.(from, at) ?? true)
       .sort((a, b) => Math.hypot(a.at.x - from.x, a.at.z - from.z) - Math.hypot(b.at.x - from.x, b.at.z - from.z))[0] ?? null;
   };
   const pailAt = pen => outOfFrame(pen, P.pail.x - 20, P.pail.z);
   const troughAt = pen => outOfFrame(pen, P.trough.x, P.trough.z - 22);
   // In front of a barn on this station (on the ship board or planet), where hay and water are stocked.
-  const barnDoor = () => {
-    const barn = placedOf(station).find(b => b.kind === 'barn');
+  const near = (pen, b) => !s.still?.(b.x, b.z) && (s.stays?.(pen, b) ?? true); // (can it go there from its pen?)
+  const barnDoor = pen => {
+    const barn = placedOf(station).find(b => b.kind === 'barn' && near(pen, b));
     return barn ? outOfFrame(barn, 0, -SHAPES.barn.d / 2 - 14) : null;
   };
   const supplies = (c, pen, how) => {
     const low = L.sips * J.low, { out, in: inside } = how.gate, brisk = L.trotPace * 2.4;
     if ((pen.food ?? 0) >= low && (pen.water ?? 0) >= low) return false;
-    const door = barnDoor() ?? outOfFrame(pen, P.coop.x, P.coop.z - P.coop.d / 2 - 10);
+    const door = barnDoor(pen) ?? outOfFrame(pen, P.coop.x, P.coop.z - P.coop.d / 2 - 10);
     how.route(c, [...how.via(door), door], () => {
       how.route(c, [...(insidePen(pen, door) ? [] : [out, inside]), troughAt(pen)], () => {
         pen.food = L.sips;
@@ -143,7 +145,7 @@ export function createJobs(scene, s, game, coop) {
     return true;
   };
   const school = (c, pen, how) => {
-    const to = placedOf(station).find(b => b.kind === 'school');
+    const to = placedOf(station).find(b => b.kind === 'school' && near(pen, b));
     const chick = to && pennedIn(save, pen).find(h => !h.schooled && !h.farmer && !h.roam.inside && !busy.has(h.id) && followers.has(h.id));
     if (!chick) return false;
     busy.add(chick.id);
@@ -166,6 +168,8 @@ export function createJobs(scene, s, game, coop) {
   api.update = dtMs => {
     if (Math.floor((clock + dtMs) / J.hireMs) > Math.floor(clock / J.hireMs)) hire();
     clock += dtMs;
+    // (the one taking a chick to school was stopped on its way: the chick is back in its pen)
+    for (const c of save.chickens) if (c.roam?.inside?.by && c.roam.station === station.id && !followers.sent(c.roam.inside.by)) delete c.roam.inside;
   };
   return api;
 }

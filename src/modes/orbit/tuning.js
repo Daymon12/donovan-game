@@ -15,7 +15,7 @@ export const TUNING = Object.freeze({
     chase: { alpha: Math.PI, beta: 1.2 }, ease: 0.01, fits: { across: 14, deep: 8, wide: m(1.1), long: m(2.4) }, sees: 2000 },
   // (ms for one time round the planet: at the ship's top speed, and adrift, with its engines at rest: only just seen to move)
   lap: 200000, drift: 5000000,
-  // Flying it (flight.js): turn, how fast it swings round at most (radians a ms); fullTurn, how far the stick from straight ahead
+  // Flying it (kit/world-flight.js): turn, how fast it swings round at most (radians a ms); fullTurn, how far the stick from straight ahead
   // swings it fastest; least, how much a gentle push still turns it; and how long it takes to speed up, slow down and start turning.
   flight: { turn: 0.00035, fullTurn: 1.2, least: 0.5, speedUpMs: 2600, slowMs: 3200, swingMs: 900 },
   start: 0.02, // (where round it he arrives, in radians: over the beams)
@@ -71,6 +71,7 @@ export const TUNING = Object.freeze({
   doors: [
     { at: { x: 14.45, y: -2.8, z: 2 }, turn: Math.PI / 2, level: 'farm', color: '#3f8f3a', mark: '🐔' },
     { at: { x: 1.9, y: -2.8, z: 4.65 }, turn: 0, level: 'update', color: '#2f6fe0', mark: '\u{1F504}' },
+    { at: { x: -1.6, y: -2.8, z: 4.65 }, turn: 0, level: 'station', color: '#0e7f95', mark: '\u{1F6F0}\uFE0F' }, // (a first look at the new station)
   ],
   // The bunk bed on the bridge (S617), where he changes his look: its box as the model has it, and where he stands by it (metres).
   bed: { x: [4.2, 5.62], y: [4.05, 5.85], z: [-0.63, 1.3], stand: { x: 4.9, y: 4.1, z: -1.15 } },

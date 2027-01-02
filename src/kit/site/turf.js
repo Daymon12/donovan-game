@@ -3,6 +3,8 @@
 // face as a map's ground (terrain-ground.js), so digging, fences and buildings ask it the same way. createTurf(scene, s, { origin, size,
 // y, squares() }) (origin: the middle of its back edge; size: a square; y: the board's floor; squares(): { across, deep } now) gives
 // { ground (that face, or null with no land), top(x, z) (how high it is there, or null off it), refresh(), grow(k) (0 sunk to 1 out) }.
+// grid: a place whose land is not one even board gives its own squares: { square(x, z), middle(i, j), box(i, j), on(i, j),
+// still() (where no wind blows, if any: [{ x0, x1, z0, z1 }]) }.
 import { plain } from '../paint.js';
 import { landOf, layerAt, digLand, paintLand, shovelTip, LAYERS } from '../../core/ground.js';
 import { edgeOf } from './ground.js';
@@ -87,12 +89,13 @@ function makeTurfBump(scene) {
 
 const GRASS_VS = `precision highp float;
 attribute vec3 position; attribute vec4 color; attribute vec2 uv;
-uniform mat4 world; uniform mat4 worldViewProjection; uniform float uTime;
+uniform mat4 world; uniform mat4 worldViewProjection; uniform float uTime; uniform vec4 uStill[4];
 varying vec4 vCol; varying float vGust;
 void main() {
   vec3 pos = position;
-  float tip = uv.y;
-  float wave = sin(uTime * 1.9 + pos.x * 0.022 + pos.z * 0.017) * 0.65 + sin(uTime * 3.1 + pos.x * 0.05 - pos.z * 0.03) * 0.35;
+  float tip = uv.y, t = uTime;
+  for (int i = 0; i < 4; i++) if (pos.x > uStill[i].x && pos.x < uStill[i].y && pos.z > uStill[i].z && pos.z < uStill[i].w) t = 0.0;
+  float wave = sin(t * 1.9 + pos.x * 0.022 + pos.z * 0.017) * 0.65 + sin(t * 3.1 + pos.x * 0.05 - pos.z * 0.03) * 0.35;
   pos.x += wave * tip * 3.4;
   pos.z += wave * tip * 2.1;
   vGust = max(0.0, wave) * tip;
@@ -107,17 +110,22 @@ void main() {
 }`;
 
 // Mobile-fast 1-draw-call BOTW wind-wave grass material (falls back to plain in headless tests).
-function makeGrassMat(scene) {
+function makeGrassMat(scene, still = () => []) {
   if (!BABYLON.ShaderMaterial || typeof document === 'undefined') {
     const m = plain(scene, '#ffffff', { shine: 0 });
     m.backFaceCulling = false;
     return m;
   }
   const mat = new BABYLON.ShaderMaterial('turf-wind-grass', scene, { vertexSource: GRASS_VS, fragmentSource: GRASS_FS },
-    { attributes: ['position', 'color', 'uv'], uniforms: ['world', 'worldViewProjection', 'uTime'] });
+    { attributes: ['position', 'color', 'uv'], uniforms: ['world', 'worldViewProjection', 'uTime', 'uStill'] });
   mat.backFaceCulling = false;
   const start = performance.now();
-  mat.onBindObservable?.add(() => mat.setFloat('uTime', (performance.now() - start) * 0.001));
+  // (still: up to four places, { x0, x1, z0, z1 } each, where no wind blows)
+  mat.onBindObservable?.add(() => {
+    const boxes = still();
+    mat.setFloat('uTime', (performance.now() - start) * 0.001);
+    mat.setArray4('uStill', [0, 1, 2, 3].flatMap(n => { const b = boxes[n]; return b ? [b.x0, b.x1, b.z0, b.z1] : [0, 0, 0, 0]; }));
+  });
   return mat;
 }
 const isSoil = l => l === 'green' || l === 'brown';
@@ -201,11 +209,11 @@ export function tuftArrays({ across, deep }, at, box, desolate = false) {
   return { positions, colors, normals, uvs };
 }
 
-export function createTurf(scene, s, { origin, size, y, squares, parent = null }) {
+export function createTurf(scene, s, { origin, size, y, squares, parent = null, grid: own = null }) {
   const { save, station } = s, node = new BABYLON.TransformNode('turf', scene), mesh = new BABYLON.Mesh('turf-ground', scene);
   const tufts = new BABYLON.Mesh('turf-tufts', scene);
   node.parent = parent;
-  const look = plain(scene, '#ffffff', { shine: 0 }), tuftMat = makeGrassMat(scene);
+  const look = plain(scene, '#ffffff', { shine: 0 }), tuftMat = makeGrassMat(scene, own?.still);
   const grain = makeTurfGrain(scene), bump = makeTurfBump(scene);
   if (grain) look.diffuseTexture = grain;
   if (bump) look.bumpTexture = bump;
@@ -214,19 +222,21 @@ export function createTurf(scene, s, { origin, size, y, squares, parent = null }
   node.position.y = y;
   node.setEnabled(false);
   let drawn = false;
-  const square = (x, z) => ({ i: Math.floor((x - origin.x) / size), j: Math.floor((origin.z - z) / size) });
-  const middle = (i, j) => ({ x: origin.x + (i + 0.5) * size, z: origin.z - (j + 0.5) * size });
-  const on = (i, j) => { const { across, deep } = squares(); return i >= -across / 2 && i < across / 2 && j >= 0 && j < deep; };
+  const square = own?.square ?? ((x, z) => ({ i: Math.floor((x - origin.x) / size), j: Math.floor((origin.z - z) / size) }));
+  const middle = own?.middle ?? ((i, j) => ({ x: origin.x + (i + 0.5) * size, z: origin.z - (j + 0.5) * size }));
+  const on = own?.on ?? ((i, j) => { const { across, deep } = squares(); return i >= -across / 2 && i < across / 2 && j >= 0 && j < deep; });
   const layer = (i, j) => (landOf(station) && on(i, j) ? layerAt(station, `${i},${j}`) : null);
   const colourAt = ({ x, z }) => { const q = square(x, z); return layer(q.i, q.j); };
   const top = (x, z) => { const at = colourAt({ x, z }); return at ? y + TOP[at] : null; };
-  const box = (i, j) => { const m = middle(i, j), h = size / 2; return { x0: m.x - h, x1: m.x + h, z0: m.z - h, z1: m.z + h }; };
+  const box = own?.box ?? ((i, j) => { const m = middle(i, j), h = size / 2; return { x0: m.x - h, x1: m.x + h, z0: m.z - h, z1: m.z + h }; });
   const api = {
     node, top, size, squareOf: ({ x, z }) => square(x, z), middle, canDig: on,
     refresh() {
       drawn = !!landOf(station);
       if (!drawn) return;
       const apply = (target, { positions, colors, uvs, normals: preset }) => {
+        target.setEnabled(positions.length > 0); // (an empty one would go on showing what it had)
+        if (!positions.length) return;
         const indices = positions.filter((_, n) => n % 3 === 0).map((_, n) => n), normals = preset ?? [];
         if (!preset) BABYLON.VertexData.ComputeNormals?.(positions, indices, normals);
         Object.assign(new BABYLON.VertexData(), { positions, colors, ...(uvs ? { uvs } : {}), indices, normals }).applyToMesh(target, true);
@@ -265,7 +275,7 @@ export function createTurf(scene, s, { origin, size, y, squares, parent = null }
     },
     get ground() { return landOf(station) ? face : null; },
   };
-  const grid = { size, square, middle };
+  const grid = { size, square, middle, box };
   const face = {
     size, middle, colourAt, canRemoveTan: true,
     paint: (point, targetLayer) => api.paint(point, targetLayer),

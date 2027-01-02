@@ -109,9 +109,10 @@ run({
       const still = reach(z).hi;
       live(z, 3900, 0, { act: 'Sniff' }, t => { if (t % 480 === 0) spots.push(reach(z).hi); });
       assert.ok(z.moving === 'Sniff' && Math.abs(Math.max(...spots) - still) < 0.5, z.kind);
-      for (const act of ['Roar', 'Shove']) {
+      for (const act of ['Roar', 'Shove', 'Stomp']) {
         live(z, 600, 0, { act });
-        const can = z.kind === 'zombie-medium' || z.kind === 'zombie-boss' || z.kind === 'zombie-fast';
+        const boss = z.kind === 'zombie-medium' || z.kind === 'zombie-boss';
+        const can = act === 'Shove' ? true : act === 'Stomp' ? boss : boss || z.kind === 'zombie-fast';
         assert.equal(z.moving === act, can, `${z.kind} ${act}`);
         live(z, 300, 0, { act: 'Idle' });
       }

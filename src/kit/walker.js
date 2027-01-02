@@ -13,6 +13,7 @@
 // up or down: running into its foot (or the jetpack into its side) climbs up, running into its top edge climbs down.
 import { swing, hover, HEIGHT } from './person.js';
 import { aiming, createPush, sideways, turnToward } from './gait.js';
+import { createDodge } from './dodge.js';
 
 export const TUNING = Object.freeze({ speed: 0.22, reach: 6, jetLift: 0.12, jetHeight: 180, touch: 70,
   gravity: 0.0018, fallMax: 1.1, sputterMs: 700, sputterThrust: 0.75, jetSpeed: 2, jetRampMs: 800, jetCoastMs: 3000, jetDropMs: 400,
@@ -35,6 +36,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     return (stood = blockers?.floorAt?.(x, z, y) ?? 0);
   };
   const push = tuning.upMs ? createPush(tuning) : null; // (the player builds up speed and swings round, gait.js; a hen just goes)
+  const dodge = createDodge(node, { floorAt: (x, z, y) => blockers?.floorAt?.(x, z, y) ?? 0, drop: () => blockers?.rollDrop });
   let last = null;
   const light = on => {
     jet = on;
@@ -90,6 +92,14 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       node.explorer?.shift?.(dx, dz); // (and his legs keep running, S569)
       if (!goal) return;
       Object.assign(goal, { x: goal.x + dx, z: goal.z + dz, via: goal.via.map(v => ({ ...v, x: v.x + dx, z: v.z + dz })) });
+    },
+    // A dodge (kit/dodge.js): a dive roll that way (radians, as he faces), only from his feet on the floor and one at a time. Where he was going
+    // to waits, and he goes on there as he comes out of it. Says whether he rolls.
+    roll(way) {
+      if (climbing || jet || hovers() || dodge.on || node.position.y > floor() + 1) return false;
+      push?.stop();
+      dodge.start(way);
+      return true;
     },
     // Pace (S382, the thumbstick): k times the walking speed (below 1 creeps); the jetpack's own speed wins when faster.
     pace(k) {
@@ -183,7 +193,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     },
     update(dtMs) {
       const { x, z } = node.position;
-      if (push && last && (last.x !== x || last.z !== z)) push.stop(); // (he was set down somewhere else)
+      if (last && (last.x !== x || last.z !== z)) { push?.stop(); dodge.stop(); } // (he was set down somewhere else)
       step(dtMs);
       last = { x: node.position.x, z: node.position.z };
     },
@@ -199,7 +209,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     const p = node.position;
     clock += dtMs;
     if (climbing) return climbStep(dtMs);
-    grab();
+    if (!dodge.on) grab();
     if (hop > 0 && (hop -= dtMs) <= 0 && !held) light(false); // (the jump off a ladder is over)
     build(dtMs);
     burn();
@@ -226,6 +236,12 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
       if (blockers?.bottomless?.(x, z)) return !!(loft && walker.over?.(x, z));
       return !blockers || !blockers.blocked(x, z, p.y) || blockers.blocked(p.x, p.z, p.y);
     };
+    if (jet) dodge.stop(); // (his jetpack takes him out of it)
+    if (dodge.on) {
+      const way = node.rolling.way;
+      if (!dodge.update(dtMs, free) && goal) push?.was(Math.sin(way) * tuning.speed, Math.cos(way) * tuning.speed); // (he runs out of it)
+      return pose(0);
+    }
     if (!goal) return push?.speed ? coast(dtMs, free, pose) : pose(0);
     const aim = goal.via.length ? goal.via[0] : goal, dx = aim.x - p.x, dz = aim.z - p.z, d = Math.hypot(dx, dz);
     node.heading = Math.atan2(dx, dz); // (the way he goes, even when the laser turns him to face another)
@@ -303,6 +319,7 @@ export function createWalker(node, { tuning = TUNING, blockers = null, ladders =
     fallV = 0;
     boost = 0;
     push?.stop();
+    dodge.stop();
     goal = null;
     if (node.flame) node.flame.setEnabled(false);
     climbing = { ladder, dir, to: null, then: afterClimb };

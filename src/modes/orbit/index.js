@@ -1,7 +1,7 @@
 // The orbit view (S495): the big ship over a low-poly planet, and the player on board (S534, aboard.js), a landing site like the
 // station and the farm (kit/site/site.js, S592): the site is in the kit's units, and all in metres hangs from s.metres, which makes it
 // big. The ship stays still and the planet turns under it, its clouds a little faster, so it flies round; adrift, only just to be
-// seen. Sat in the captain's chair, the thumbstick flies it (S535, flight.js). Soft white beams stand where you can go (S499). The
+// seen. Sat in the captain's chair, the thumbstick flies it (S535, kit/world-flight.js). Soft white beams stand where you can go (S499). The
 // engines glow (S520). He walks with the site's thumbstick, a tap or a drag, and jets with its pad. A capsule
 // on the pod in the left room opens the projector's board with what it holds (S705, pod.js, garage.js); the farm yard, cut out of chicken
 // planet by tools/blender/cut-farm.py (S523), always at life size (S590, land.js), shows on it only when asked (showLand: its orb will,
@@ -19,7 +19,7 @@ import { createTurf } from '../../kit/site/turf.js';
 import { changeLook } from '../../kit/site/taps.js';
 import { K, baseOf, createAboard, createDecks, standPod } from './aboard.js';
 import { createDoor } from './door.js';
-import { createFlight } from './flight.js';
+import { createFlight } from '../../kit/world-flight.js';
 import { createGarage } from './garage.js';
 import { createGrid, createTable } from './grid.js';
 import { createHologram } from './hologram.js';
@@ -83,7 +83,7 @@ function builder(scene, s, world) {
       // (he stands on the ground there: the farm's land, S571, or the capsule's grass, S707)
       const underfoot = (x, z) => (s.landShown ? s.land.groundAt(x, z) : grassUnder(s, x, z));
       s.decks = shipPack.decks;
-      s.flight = createFlight({ planet, middle: planetPack.middle, turned: [s.stars] });
+      s.flight = createFlight({ planet, middle: planetPack.middle, turned: [s.stars] }, TUNING);
       standPod(shipPack.decks, shipPack.pod);
       board(world, s, createDecks(shipPack, { projector, grid: s.grid, underfoot,
         building: () => !!s.site?.building?.() && !s.site.jeepKit?.driving }));

@@ -179,8 +179,10 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
   };
   const study = (c, dtMs) => {
     if (c.roam.inside.by) return;
+    const school = placedOf(station).find(b => b.id === c.roam.inside.id), { x, z } = school ?? c.roam;
+    if (s.still?.(x, z)) return;
     if ((c.roam.inside.ms -= dtMs) > 0) return;
-    const school = placedOf(station).find(b => b.id === c.roam.inside.id), door = school ? doorOf(school) : c.roam;
+    const door = school ? doorOf(school) : c.roam;
     delete c.roam.inside;
     c.schooled = true;
     followers.add(c.id, door);
@@ -270,6 +272,10 @@ export function createCoop(s, game, { rand = Math.random } = {}) {
       save.chickens.filter(c => c.roam?.inside && c.roam.station === station.id).forEach(c => study(c, dtMs));
       nests.rise(dtMs);
       for (const pen of pens()) {
+        if (s.still?.(pen.x, pen.z)) { // (on a stopped board: no time passes)
+          for (const c of pennedIn(save, pen)) if (until.has(c.id)) until.set(c.id, until.get(c.id) + dtMs);
+          continue;
+        }
         nests.update(pen, dtMs, id => until.set(id, time + L.ms.born));
         for (const c of pennedIn(save, pen)) live(c, pen, dtMs);
       }

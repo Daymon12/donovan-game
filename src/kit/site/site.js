@@ -24,6 +24,7 @@ import { buildShip } from '../ship/model.js';
 import { BAY, buildBlueShip } from '../ship/blue-ship.js';
 import { usable } from '../ship/parts.js';
 import { createWalker } from '../walker.js';
+import { createViewArm } from '../view-arm.js';
 import { makeFollowCamera, TUNING as CAMERA } from '../camera.js';
 import { createTurnRound, TUNING as TURN } from '../turn-round.js';
 import { createHologram } from '../controls/hologram.js';
@@ -169,12 +170,28 @@ function makeSiteCamera(scene, s, options) {
     if (mode === 1) return 0;
     return Math.max(0, Math.min(1, 1 - (follow.camera.radius - (tuning.closest ?? 250)) / 360));
   };
+  // He comes to be somewhere else and walks to a spot (to: { x, z }) by himself, facing way, toward the view, which waits there on the side it is
+  // on. It stays so till s.meet(null): the stick, or whatever else turns him.
+  let met = null;
+  s.meet = (to, way = 0) => {
+    met = to && { x: to.x, z: to.z, way };
+    if (!met) return;
+    const { camera } = follow, { position: p } = s.player;
+    s.player.rotation.y = way;
+    if (s.player.explorer) s.player.explorer.state.facing = way;
+    if (tps() > 0.1) camera.alpha = Math.PI / 2 - way;
+    [lx, lz, shoulder] = [p.x, p.z, wantShoulder];
+    s.arm?.reset();
+    const off = ahead();
+    camera.target.set(p.x + off.x, height(), p.z + off.z);
+  };
+  s.closeness = tps;
   s.building = () => top() >= 0.5; // (up in the air is build mode)
   const height = () => (s.aboard ? s.ship.position.y - TUNING.ship.y : s.player.position.y + 42 * Math.max(0, (tps() - 0.45) / 0.55));
   const tilt = () => {
     if (s.departure?.beta != null) return s.departure.beta;
     if (s.shipRings.open) return TUNING.shipRings.cameraBeta;
-    return tuning.beta + 0.25 * tps();
+    return tuning.beta + 0.25 * tps() - (s.armyThrow?.capturing ? 0.24 : 0);
   };
   const yaw = () => {
     const px = s.player.position.x, pz = s.player.position.z, dx = px - lx, dz = pz - lz;
@@ -182,7 +199,7 @@ function makeSiteCamera(scene, s, options) {
     const ry = s.player.rotation.y, strafe = dx * Math.cos(ry) - dz * Math.sin(ry), t = tps();
     if (Math.abs(strafe) > 0.35) wantShoulder = strafe > 0 ? 1 : -1;
     shoulder += (wantShoulder - shoulder) * 0.08;
-    if (s.force?.active) return { alpha: follow.camera.alpha, rate: 0, cap: 0 }; // (steady camera yaw while moving a Force-held item)
+    if (s.force?.active || met) return { alpha: follow.camera.alpha, rate: 0, cap: 0 }; // (steady camera yaw while moving a Force-held item)
     if (t <= 0.1) return { alpha: tuning.alpha, rate: 0.0025, cap: 0.003 };
     const cur = follow.camera.alpha, behind = -Math.PI / 2 - ry;
     if (s.player.gunAiming) return { alpha: behind, rate: 0.0022, cap: 0.0022 };
@@ -193,10 +210,10 @@ function makeSiteCamera(scene, s, options) {
     return { alpha: behind, rate: 0.001 + 0.0004 * t, cap: 0.0011 + 0.0003 * t, soft };
   };
   const ahead = () => {
-    const t = tps(), ry = s.player.rotation.y;
-    if (!t || s.force?.active) return { x: 0, z: 0 };
+    const t = tps(), ry = met?.way ?? s.player.rotation.y, p = s.player.position, x = met ? met.x - p.x : 0, z = met ? met.z - p.z : 0;
+    if (!t || s.force?.active) return { x, z };
     const a = follow.camera.alpha, side = shoulder * 32 * t;
-    return { x: Math.sin(ry) * 45 * t - Math.sin(a) * side, z: Math.cos(ry) * 45 * t + Math.cos(a) * side };
+    return { x: x + Math.sin(ry) * 45 * t - Math.sin(a) * side, z: z + Math.cos(ry) * 45 * t + Math.cos(a) * side };
   };
   // Up on his jetpack: straight behind him, always, dipped down, and he is low in the view.
   // Only flying off his jetpack button the view goes a part of the way there (LOFT.tilt), looking the way it did.
@@ -209,7 +226,11 @@ function makeSiteCamera(scene, s, options) {
   s.turnRound = createTurnRound({ look: () => -Math.PI / 2 - follow.camera.alpha, faces: () => s.player.rotation.y,
     on: () => scene.activeCamera === follow.camera && tps() > 0.1 && !up() && !s.force?.active && !s.jeepKit?.driving && !ridden(s)
       && !s.player.gunAiming && !s.player.strafeMode });
-  s.seen = push => (scene.activeCamera === follow.camera ? s.turnRound.axes(push) : cameraAxes(scene.activeCamera));
+  // (s.steady(push, axes): a place whose view turns by itself keeps the stick's ways)
+  s.seen = push => {
+    const now = scene.activeCamera === follow.camera ? s.turnRound.axes(push) : cameraAxes(scene.activeCamera);
+    return s.steady?.(push, now) ?? now;
+  };
   return (follow = makeFollowCamera(scene, s.player, { tuning, height, tilt, yaw, ahead,
     frame: () => (up() ? null : heldPoint(s)),
     other: { on: () => (up() ? 1 : s.jetting ? LOFT.tilt : 0), goal: fromAbove, rate: LOFT.glide, follow: LOFT.follow } }));
@@ -223,12 +244,27 @@ function pinched(s, { strip, scale, dx = 0 }) {
   else if (s.walker.lofty) s.loftWay.turn(dx);
 }
 
+// The view stays before walls and has him, or what he drives, in sight (kit/view-arm.js), while it is the site's own camera and not
+// while he sits at a ship's controls, is up in build mode or holds a thing off.
+function armOf(scene, s, follow) {
+  if (!globalThis.BABYLON?.ArcRotateCamera || typeof document === 'undefined') return null;
+  const ride = () => (s.jeepKit?.driving ? s.jeepKit.jeep : ridden(s)?.node ?? null);
+  return createViewArm(scene, { camera: follow.camera, close: () => s.closeness() > 0.5, seeks: () => !!s.seeksHim, who() {
+    if (scene.activeCamera !== follow.camera || s.aboard || s.seated || !s.player.isEnabled() || s.walker.lofty || s.jetting) return null;
+    return (ride() ?? s.player).position;
+  }, leaves(node) {
+    const own = [s.player, s.player.forceTarget, ride(), ride() && s.trailer?.node];
+    return own.some(mine => mine && (node === mine || node.isDescendantOf(mine)));
+  } });
+}
+
 // world: what a place's enter() is given ({ scene, canvas, ui, game, cleanup }). Gives { s, follow }.
 export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   const { ground, site, solids = [], addOns = () => [], hensHop = false, trees = null, placed = {} } = options;
   const s = buildGround(scene, game, { ground, site, docked: options.docked !== false, start: options.start, root: options.root ?? null });
   Object.assign(s, { trees, rocks: options.rocks ?? null, landGrid: options.grid ?? null, landMap: options.map ?? null });
   s.vehicleRoom = options.vehicleRoom ?? null;
+  s.noJeepHen = options.jeepHen === false; // (a place where the jeep's own chicken is not: it rides in the one on the big ship)
   const small = s.ship.parts.length === 0 && options.docked !== false; // (the small blue ship stands here)
   s.blockers = options.blockers?.() ?? stationBlockers(() => looseOf(s.station), s.layout, small, solids);
   s.player.position.y = s.blockers.floorAt(s.player.position.x, s.player.position.z, 0);
@@ -285,7 +321,7 @@ export function createSite({ scene, canvas, ui, game, cleanup }, options) {
   if (canvas?.getBoundingClientRect) cleanup(attachGestures(canvas, touched, { area: () => (s.aboard ? areaOf(game.save, 'zoom') : NOWHERE) }));
   s.actions = actions;
   actions.pinch(g => pinched(s, g));
-  s.sound = game.sound;
+  Object.assign(s, { sound: game.sound, arm: armOf(scene, s, follow) });
   return { s, follow };
 }
 
@@ -335,7 +371,9 @@ export function updateSite(s, follow, dtMs) {
     s.ship.pilot.setEnabled(!!s.aboard);
     s.ship.pilot.jacket.diffuseColor = s.player.jacket.diffuseColor;
   }
+  s.arm?.before();
   follow.update(dtMs);
+  s.arm?.after(dtMs);
   s.player.explorer?.update(dtMs);
   s.hands?.syncCrosshair?.();
   s.inspection.update();

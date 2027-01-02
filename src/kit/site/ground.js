@@ -2,7 +2,7 @@
 // here is what asks it. dirtUnder(s, box) says whether a floor box ({ x, z, w, d }) may take a building (G31: on a map, flat tan);
 // footCells(s, at, w, d) cuts a footprint into the placement grid's squares (S130), each bad where it is blocked or not for
 // building; strokeOf(grid, paint, show) is a digging stroke; edgeOf(grid, colour, point) is where
-// a fence snaps: the edge between two colours of ground nearest it.
+// a fence snaps: the edge between two colours of ground nearest it (grid.box, when it has one: a square's own edges, where not all are one size).
 import { TUNING } from './tuning.js';
 
 const G = TUNING.ground;
@@ -62,7 +62,8 @@ export function edgeOf(grid, colour, point) {
   const across = Math.abs(dx) >= Math.abs(dz); // (the nearer side: left or right, else back or front)
   const step = across ? Math.sign(dx) || 1 : Math.sign(dz) || 1;
   const next = across ? colour(i + step, j) : colour(i, j - step); // (squares count towards the front: back is j - 1)
-  const edge = across ? { x: m.x + step * S / 2, z: m.z, turn: Math.PI / 2 } : { x: m.x, z: m.z + step * S / 2, turn: 0 };
+  const b = grid.box?.(i, j) ?? { x0: m.x - S / 2, x1: m.x + S / 2, z0: m.z - S / 2, z1: m.z + S / 2 };
+  const edge = across ? { x: step > 0 ? b.x1 : b.x0, z: m.z, turn: Math.PI / 2 } : { x: m.x, z: step > 0 ? b.z1 : b.z0, turn: 0 };
   const off = Math.hypot(point.x - edge.x, point.z - edge.z);
   return off > G.snap || next === colour(i, j) ? null : edge;
 }

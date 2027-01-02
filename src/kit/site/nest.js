@@ -31,7 +31,9 @@ export function createNests(s, game, { modelOf, room, retire = () => {}, rand })
   };
   const rise = dtMs => {
     for (const [id, ms] of rising) {
-      const node = followers.node(id), k = Math.min(1, (ms + dtMs) / GROW_MS);
+      const node = followers.node(id);
+      if (node && s.still?.(node.position.x, node.position.z)) continue;
+      const k = Math.min(1, (ms + dtMs) / GROW_MS);
       node?.scaling.setAll(SMALL + (1 - SMALL) * k);
       if (k < 1 && node) rising.set(id, ms + dtMs);
       else rising.delete(id);

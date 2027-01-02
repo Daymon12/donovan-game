@@ -156,6 +156,7 @@ export function createBoardTray(s, ui) {
     tap,
     drop,
     get size() { return picked.length; },
+    get picks() { return picked.map(({ kind, from }) => ({ kind, x: from.x, z: from.z })); }, // (what is in the air, and where each stood)
     set gone(them) { gone = them; },
     // Turns those beside the held one a quarter-turn round it (squad.js turns the held one).
     spin() { turned = (turned + 1) % 4; float(); },

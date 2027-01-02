@@ -70,6 +70,7 @@ export function createZombies(scene, s) {
   const api = {
     get horde() { return horde; },
     get view() { return view; },
+    boils: () => [...(infest?.boils?.() ?? []), ...(view?.holes ?? []).map(h => ({ x: h.x, z: h.z, r: 40 * (h.size ?? 1) }))],
     targets,
     facts,
     keep,
@@ -81,7 +82,8 @@ export function createZombies(scene, s) {
       infest?.update(dtMs);
       const seen = him() ?? s.armyThrow?.prey?.(area) ?? null, p = s.player.position;
       const watch = !seen && !s.building?.() ? { x: p.x, z: p.z } : null;
-      horde.update(dtMs, { target: seen, watch, shrine: infest?.shrine?.() ?? null, away: [p], buildings: buildings() });
+      const mines = s.armyThrow?.mineSpots?.() ?? [];
+      horde.update(dtMs, { target: seen, watch, shrine: infest?.shrine?.() ?? null, away: [p], buildings: buildings(), mines });
       view.update(dtMs);
       for (const b of [...booms]) if (!b.update(dtMs)) booms.splice(booms.indexOf(b), 1);
       if ((since += dtMs) < Z.keepMs) return;

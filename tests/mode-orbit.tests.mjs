@@ -1,6 +1,6 @@
 // Tests the orbit view (src/modes/orbit/index.js, src/modes/orbit/projector.js, src/modes/orbit/sky.js,
 // src/modes/orbit/view.js, src/modes/orbit/land.js, src/modes/orbit/grid.js,
-// src/modes/orbit/aboard.js, src/modes/orbit/squares.js, src/modes/orbit/flight.js, src/modes/orbit/hologram.js,
+// src/modes/orbit/aboard.js, src/modes/orbit/squares.js, src/kit/world-flight.js, src/modes/orbit/hologram.js,
 // src/modes/orbit/shuttle.js, src/modes/orbit/door.js, src/kit/controls/place-card.js and
 // src/modes/orbit/tuning.js): the planet turns under the ship, the
 // projector opens by itself and shuts with a tap, the engines glow, and looking round stays where there is planet to see. The ship is a
@@ -62,10 +62,10 @@ const cases = {
     assert.deepEqual(went, ['farm']);
     assert.ok(Math.hypot(s.site.player.position.x - before.x, s.site.player.position.z - before.z) < 40, 'he stands before it');
   },
-  async 'the update door at the back of the left room: a tap, he walks over, it opens, and only that one is visited (S326)'() {
+  async 'the update and new station doors at the back of the left room: a tap, he walks over, it opens, and only that one is visited (S326)'() {
     const went = [], { s, scene, frames } = await ready({ visit: level => went.push(level), travel: { down: id => went.push(id) } });
-    assert.deepEqual(s.doors.map(d => d.node.level).sort(), ['farm', 'update'], 'only farm and update doors (controls moved to pause menu)');
-    for (const level of ['update']) {
+    assert.deepEqual(s.doors.map(d => d.node.level).sort(), ['farm', 'station', 'update'], 'farm, update, new station (controls: pause menu)');
+    for (const level of ['update', 'station']) {
       const { node, spot: before } = s.doors.find(d => d.node.level === level), at = s.toMetres(node.position);
       assert.ok(node.isEnabled() && at.z > 4.5 && at.x > -12 && at.x < 5, `${level}: at the back (${at.x.toFixed(2)}, ${at.z.toFixed(2)})`);
       assert.equal(node.rotation.y, 0, 'facing the camera, which looks from the front');

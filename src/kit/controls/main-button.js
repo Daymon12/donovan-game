@@ -7,13 +7,14 @@
 // and beside them it is the game's. trio(): three choices in the ring instead of two, the third the undo (build mode).
 // attachMainButton(target, ui, { area(), alpha(), stick(), trio(), tool(slot), swap(slot), open(slot), jet: { shown(), down(), up(), lit() } })
 // gives { update(), dispose(), layout() }. wheelLayout(box, W, H) is where everything is, in pixels; hitWheel(layout, x, y, trio) what is there.
+import { createFlick } from './flick.js';
 import { el, svg } from '../../core/ui.js';
 import { toolIcon } from './tool-icons.js';
 
 // (as drawn on a 1180 x 820 screen, in pixels; angles in degrees, up is 90)
 const SHAPE = Object.freeze({ main: 66, rim: 82, ring: [88, 142], slots: { one: [123, 168], two: [72, 117] }, jet: { angle: 200, far: 123, r: 33 }, gap: 10 });
 const TRIO = Object.freeze({ one: [138, 168], two: [105, 135], undo: [72, 102] });
-const SCREEN = 820, LEAST = 0.62, LONG_MS = 450, HOLD_MS = 320, VIEW = 170; // (VIEW: half the drawing's size, its middle the main button's)
+const SCREEN = 820, LEAST = 0.62, LONG_MS = 450, HOLD_MS = 220, VIEW = 170; // (VIEW: half the drawing's size, its middle the main button's)
 const spot = (angle, far) => [Math.cos(angle * Math.PI / 180) * far, -Math.sin(angle * Math.PI / 180) * far];
 
 // Actual outer bounds of the 4 buttons in SVG units: left -154..+82 (w 236, mid -36), top -142..+82 (h 224, mid -30).
@@ -174,6 +175,7 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
       if (!strafeOn()) return false;
       strafe.down?.();
       finger.strafeOrigin = [x, y];
+      (finger.flick = createFlick()).down(now());
       finger.stick = !using() && stick();
       if (finger.stick?.ready?.(x, y)) finger.stick.down(x, y); else finger.stick = null;
       return true;
@@ -211,6 +213,8 @@ export function attachLeftWheel(target, ui, { area, alpha = () => 1, stick, tool
       if (finger.strafeOrigin) {
         const k = layout().k || 1, dx = (x - finger.strafeOrigin[0]) / k;
         pushStrafe(Math.max(-34, Math.min(34, (dx / 58) * 34)));
+        const way = finger.flick.at(dx, (y - finger.strafeOrigin[1]) / k, now());
+        if (way && strafeOn()) strafe.flick?.(way);
       }
     },
     pointerup: e => {
@@ -277,14 +281,18 @@ export function attachMainButton(target, ui, { area, alpha = () => 1, stick, tri
       if (h) { finger.hold = h; return h.down?.() !== false; }
       return true;
     },
-    two: () => true,
+    two(finger) {
+      const h = hold?.('two');
+      if (h) { finger.hold = h; return h.down?.() !== false; }
+      return true;
+    },
     undo: () => true,
   };
   const finish = {
     main({ stick: used }) { used.up(); },
     jet: () => jet.up(),
     one: f => (f.hold ? f.hold.up?.(!!f.long) : f.long || swap('one')),
-    two: f => f.long || swap('two'),
+    two: f => (f.hold ? f.hold.up?.(!!f.long) : f.long || swap('two')),
     undo: () => swap('undo'),
   };
   const on = {

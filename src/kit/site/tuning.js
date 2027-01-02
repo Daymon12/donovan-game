@@ -179,7 +179,7 @@ export const TUNING = Object.freeze({
       'zombie-fast': { wander: 48, chase: 135, turn: 2.8, rise: 2400, hp: 1, size: 1, r: 17 },
       'zombie-farmer': { wander: 24, chase: 74, turn: 1.5, rise: 4200, hp: 2, size: 1, r: 19 },
       'zombie-medium': { wander: 36, chase: 108, turn: 1.5, rise: 3600, hp: 10, size: 1.4, r: 26 },
-      'zombie-boss': { wander: 38, chase: 138, turn: 1.1, rise: 4200, hp: 20, size: 2.2, r: 42 } },
+      'zombie-boss': { wander: 38, chase: 138, turn: 1.1, rise: 4200, hp: 30, size: 2.2, r: 42 } },
     edge: 22, restMs: [4000, 13000], stroll: [70, 260], alert: 3, startled: 1.8, crowd: 45, near: 22, stays: 80, apart: 18, flashMs: 150, burstMs:
       600, replaceMs: 20000, keepMs: 500,
     // The mob (kit/mob.js; ms unless it says): how long they sleep, hang about, walk at most to a place, search and stand lost; wakeMs: the boss

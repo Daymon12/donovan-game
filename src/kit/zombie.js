@@ -34,8 +34,8 @@ export const LOOKS = Object.freeze({
   'zombie-boss': { file: 'assets/zombies/zombie-boss.glb', feet: { Walk: 2.31, Run: 6.084 }, tall: 4.5, wide: 2.4, size: 2.2,
     bits: ['#7fa36a', '#5b2d5e', '#2c2433'] },
 });
-const MOVES = Object.freeze(['Idle', 'Look', 'Sniff', 'Walk', 'Run', 'GetUp', 'Roar', 'Shove']);
-const ONCE = Object.freeze({ Roar: 1.3, Shove: 1 }); // (done once, this many times as quick as in the file)
+const MOVES = Object.freeze(['Idle', 'Look', 'Sniff', 'Walk', 'Run', 'GetUp', 'Roar', 'Shove', 'Stomp']);
+const ONCE = Object.freeze({ Roar: 1.3, Shove: 1.25, Stomp: 1.5 }); // (done once, this many times as quick as in the file)
 const QUICK = [0.6, 1.8]; // (its steps go between this many times as quick as in its file)
 const BLEND = 260; // (ms from one movement into the next)
 const shadowCache = new WeakMap();

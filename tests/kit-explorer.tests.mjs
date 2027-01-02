@@ -26,7 +26,7 @@ function setup(loader) {
 function container() {
   const bone = { rotationQuaternion: 'his own pose' };
   const clips = ['Explorer_Wave', 'Explorer_Idle', 'Explorer_Walk_InPlace', 'Kid_Walk', 'Kid_Run', 'Explorer_Scan', 'Kid_Idle',
-    'Kid_Stand', 'Kid_Strafe_Run_Right', 'Kid_Turn90_Right', 'Kid_Jump'].map(name => ({
+    'Kid_Stand', 'Kid_Strafe_Run_Right', 'Kid_Turn90_Right', 'Kid_Jump', 'Kid_Roll'].map(name => ({
     name, from: 0, to: name === 'Kid_Run' ? 21 : name === 'Kid_Walk' ? 29 : 120, weight: -1, speedRatio: 1, onAnimationGroupEndObservable: observable(),
     targetedAnimations: [{ target: bone, animation: { targetProperty: 'rotationQuaternion' } }],
     start(loop) { this.loop = loop; this.playing = true; }, stop() { this.playing = false; }, goToFrame(frame, weighted) {
@@ -164,6 +164,20 @@ const cases = {
     assert.ok(clip('Kid_Stand').weight > 0.99);
     person.rotation.y = 1.5; explorer.update(16);
     assert.ok(clip('Kid_Turn90_Right').playing, 'a quick turn');
+    person.dispose(); scene.dispose();
+  },
+  async 'in a dodge his body turns the way he rolls and the clip plays from its start, then he stands facing as he did'() {
+    const model = container(), { scene, person } = setup(async () => model);
+    const explorer = attachExplorer(person, scene, 60), clip = name => model.animationGroups.find(g => g.name === name);
+    await explorer.ready; person.gunAiming = true;
+    const frames = n => { for (let i = 0; i < n; i++) { explorer.pose(false, false); explorer.update(16); } };
+    frames(60); person.rolling = { way: Math.PI / 2, k: 0 }; frames(12);
+    assert.ok(clip('Kid_Roll').weight > 0.95 && Math.abs(explorer.state.visual.rotation.y - Math.PI / 2) < 1e-6);
+    assert.ok(clip('Kid_Roll').speedRatio > 1.5, 'quicker than it was made'); assert.equal(person.rotation.y, 0, 'the view stays');
+    clip('Kid_Roll').went = 50; person.rolling = { way: 0, k: 0 }; frames(1);
+    assert.equal(clip('Kid_Roll').went, 0, 'another one starts at the start');
+    person.rolling = null; frames(90);
+    assert.ok(!clip('Kid_Roll').playing && explorer.state.visual.rotation.y === 0);
     person.dispose(); scene.dispose();
   },
   async 'every seat shows the kid, sitting: the jeep and tractor drivers and the ship pilot (S427)'() {

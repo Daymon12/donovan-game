@@ -50,7 +50,7 @@ export function createSiteScanner(scene, s, forceStick, keep = () => {}) {
   const eligible = node => node.kind && node !== player && !node.away && !node.isDescendantOf?.(player) &&
     !(driving() && membersOf('vehicle').includes(node.kind)) &&
     (can(node.kind, 'lift') || CARGO.has(node.kind) || !!s.floaters?.[node.kind] || membersOf('enemy').includes(node.kind)) &&
-    (node.kind !== 'crop' || !!s.building?.()); // (zombies: a look; a crop only moves while he builds)
+    (!['crop', 'favorite'].includes(node.kind) || !!s.building?.()); // (zombies: a look; a crop or a favourite only moves while he builds)
   const things = () => [...scene.transformNodes ?? [], ...scene.meshes ?? []].filter(eligible);
   // The first thing to grab that the laser runs into, the way he faces.
   const struck = way => {

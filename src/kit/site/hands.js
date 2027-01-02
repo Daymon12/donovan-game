@@ -14,6 +14,7 @@ import { dropHeld } from '../../core/backpack.js';
 import { createToolPanel } from '../controls/tool-panel.js';
 import { createScanHud } from '../controls/scan-hud.js';
 import { createCrosshair } from '../controls/crosshair.js';
+import { createChickenLineup } from '../controls/chicken-lineup.js';
 import { looseOf } from '../../core/home.js';
 import { boostOf } from './flight.js';
 import { createHandTools } from './hand-tools.js';
@@ -45,6 +46,7 @@ const CAP_BULLET = Object.freeze({ ...GUN, ms: 120, speed: 1200, size: 5.5, colo
 function createHistory(limit = 50) {
   const past = [], future = [];
   return {
+    clear() { past.length = future.length = 0; },
     record(entry) {
       if (!entry?.undo) return;
       past.push(entry);
@@ -149,7 +151,7 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
       return { icon: pick, lit: tool === pick, press: () => onBuildTool(tool === pick ? 'scanner' : pick) };
     }
     const held = !!s.force?.active, none = { icon: '', lit: false, press: () => {} };
-    if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.force.cancel() : history.undo()) };
+    if (slot === 'undo') return { icon: 'undo', lit: false, press: () => (held ? s.letGoLast?.() || s.force.cancel() : history.undo()) };
     if (held) {
       if (slot === 'two') return none;
       const turns = s.squad.holding || (s.force.canRotate && !(s.tray?.size > 1)); // (what the board's buttons picked does not turn)
@@ -173,14 +175,18 @@ function makeSlotMeta({ save, game, s, history, scanHud, capCount, onFireMain, o
     if (building() && !n) return buildSlot(slot, tool);
     if (slot === 'one') {
       const cnt = s.armyThrow?.count ?? 0, full = !!s.armyThrow?.full;
-      if (cnt > 0 || s.armyThrow?.aiming) {
+      if (cnt > 0 || s.armyThrow?.charging || s.lineup?.isOpen) {
         return { icon: full ? 'capsulize:MAX' : cnt > 0 ? `capsulize:${cnt}` : 'capsulize',
-          lit: !!s.armyThrow?.aiming || cnt > 0, press: () => s.armyThrow.tap() };
+          lit: !!s.armyThrow?.charging || !!s.lineup?.isOpen || cnt > 0, press: () => s.lineup?.toggle?.() };
       }
       return { icon: packFull ? 'capsulize:MAX' : n > 0 ? `capsulize:${n}` : 'capsulize',
         lit: packFull || n > 0, press: packFull ? onPackFull : onCapsuleShot };
     }
-    if (slot === 'two' || slot === 'undo') return { icon: 'undo', lit: false, press: () => history.undo() };
+    if (slot === 'two') {
+      if (s.armyThrow) return { icon: 'capture', lit: !!s.armyThrow.capturing, press: () => {} };
+      return { icon: 'undo', lit: false, press: () => history.undo() };
+    }
+    if (slot === 'undo') return { icon: 'undo', lit: false, press: () => history.undo() };
     if (s.force?.active) {
       if (slot === 'three') return { icon: 'rotate-right', lit: false, press: () => s.force?.rotate?.(1) };
       return { icon: 'check', lit: true, press: () => s.force?.setDown?.() };
@@ -410,6 +416,14 @@ function jetHeld(s, held, onFoot, dtMs) {
   s.loftMore = !s.walker.lofty ? 0 : Math.min(room, (s.loftMore ?? 0) + (held ? lift * dtMs : 0));
 }
 
+const makeSlotHold = (s, building, capSelection, lineup) => slot => {
+  if (building() || capSelection.length > 0 || !s.armyThrow) return null;
+  if (slot === 'two') return { down: () => s.armyThrow.startCapture(), up: () => s.armyThrow.stopCapture(), cancel: () => s.armyThrow.stopCapture() };
+  if (slot !== 'one') return null;
+  return { down: () => true, long: () => (lineup.close(), s.armyThrow.startCharge()),
+    up: held => (held ? s.armyThrow.releaseCharge() : lineup.toggle()), cancel: () => s.armyThrow.cancelCharge() };
+};
+
 export function createHands(scene, s, game, { canvas = null, ui = null, follow = null } = {}) {
   const save = game.save, player = s.player, history = (s.history ??= createHistory());
   // (not sat in a chair, nor gone inside another ship: the big ship's, S592)
@@ -461,10 +475,14 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
   const parts = [];
   if (canvas?.getBoundingClientRect && ui) parts.push({ dispose: attachKeys(globalThis.window, gunStick, RIGHT, { keys: ARROWS, boost: null }) });
   const { capSelection, scanHud, tryCapsulize } = makeCapState(scene, s, game, save, ui);
-  if (scanHud) parts.push(scanHud);
-  if (crosshair) parts.push({ dispose: () => crosshair.dispose() });
+  const lineup = s.lineup = createChickenLineup(ui, { items: () => s.armyThrow?.pocket?.() ?? [], max: s.armyThrow?.max ?? 6, onReorder: () => game.keep?.() });
+  parts.push(lineup, ...(scanHud ? [scanHud] : []), ...(crosshair ? [{ dispose: () => crosshair.dispose() }] : []));
   const tempLeftArcs = () => !!(s.force?.active || building() || capSelection.length > 0 || isBuildTool(activeToolOf(save)));
-  const strafe = { shown: () => onFoot() && !tempLeftArcs(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; } };
+  const strafe = { shown: () => onFoot() && !tempLeftArcs(), down: () => { strafeHeld = true; }, up: () => { strafeHeld = false; },
+    flick: ({ x, y }) => { // (a dodge the way the thumb went, as it is seen)
+      const { forward, right } = cameraAxes(scene.activeCamera);
+      s.walker.roll(Math.atan2(right.x * x - forward.x * y, right.z * x - forward.z * y));
+    } };
   const onCapsuleShot = () => (capAimMs = 520, player.gunColor = 'orange', crosshair?.kick?.(1.1, { capsule: true }),
     fireAhead(player, capGun), player.explorer?.shot?.(), game.sound?.drum?.(true, 0.15));
   const toggleStrafe = () => { strafeMode = !strafeMode; };
@@ -473,13 +491,10 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     onCapsuleShot, onPackFull: () => (player.explorer?.shakeHead?.(), game.sound?.drum?.(false)),
     onCapsulize: tryCapsulize, scanning, onDoneEdit: () => pick('main', 'scanner'), isStrafe: () => strafeMode || strafeHeld, onToggleStrafe: toggleStrafe,
     building, onBuildTool: tool => pick('main', tool) });
-  const slotHold = slot => {
-    if (slot !== 'one' || building() || capSelection.length > 0 || !s.armyThrow) return null;
-    return { down: () => true, long: () => s.armyThrow.toggleCock(), up: held => !held && s.armyThrow.tap(), cancel: () => s.armyThrow.stow() };
-  };
+  const slotHold = makeSlotHold(s, building, capSelection, lineup);
   function wire(stick, leftStick = () => s.stick) {
     const wheel = attachMainButton(canvas, ui, { area: area('right'), alpha: () => opacityOf(save, 'right'), stick,
-      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit || (slot === 'one' && !!s.armyThrow?.aiming),
+      tool: slot => slotMeta(slot).icon, lit: slot => slotMeta(slot).lit || (slot === 'one' && !!s.armyThrow?.charging),
       trio: () => building() && !capSelection.length, tapOpen: true, hold: slotHold,
       swap: slot => slotMeta(slot).press(), open: slot => slotMeta(slot).press(), jet });
     const leftWheel = attachLeftWheel(canvas, ui, { area: area('left'), alpha: () => opacityOf(save, 'left'), stick: leftStick,
@@ -513,6 +528,7 @@ export function createHands(scene, s, game, { canvas = null, ui = null, follow =
     update(dtMs) {
       keepZoom();
       jet.update(dtMs);
+      lineup.sync();
       goUp(s, player, onFoot, z.down);
       buildMode();
       if (game.save.hands && !s.force?.active) emptyHands(s, game, player);

@@ -33,8 +33,9 @@ export function buildCost(station, kind) {
   if (kind === 'storage' && !station.freeStorageUsed) return 0; // (the first storage at each dock is free)
   return RULES[COSTS[kind][1]];
 }
-// On an open capsule's board the pieces and crates lying there pay too (S707): the big ship has no storages.
-const lying = (station, item) => (station.pod ? looseOf(station).filter(c => c.item === item && c.count > 0) : []);
+// On an open capsule's board the pieces and crates lying there pay too (S707): the big ship has no storages. So do those on a place with
+// boards of its own (boards: true, the new station).
+const lying = (station, item) => (station.pod || station.boards ? looseOf(station).filter(c => c.item === item && c.count > 0) : []);
 const onBoard = (station, item) => lying(station, item).reduce((n, c) => n + c.count, 0);
 export const canBuild = (station, kind) => itemsIn(station, paidIn(kind)) + onBoard(station, paidIn(kind)) >= buildCost(station, kind);
 
@@ -101,6 +102,13 @@ export function standFirst(station, kind, at) {
   return !!placedOf(station).push({ id: `${kind}-${station.placedCount}`, kind, ...at });
 }
 
+// A fence or gate nobody paid for, at { x, z, turn, kind, len } as buildFence has it; gives its record.
+export function standFence(station, at) {
+  const extra = GATES.includes(at.kind) ? { kind: at.kind, len: at.len } : at.kind === 'metal-fence' ? { metal: true } : {};
+  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...(at.short ? { len: at.len } : {}), ...extra }); // (short: its own length)
+  return fencesOf(station).at(-1);
+}
+
 // Moves placed building i to at { x, z, turn } (a building: the Force lifts and turns it, S265); what it holds stays with it.
 export function movePlaced(save, station, i, at) {
   if (!canAct(save, station) || !placedOf(station)[i]) return false;
@@ -153,7 +161,5 @@ export function buildFence(save, station, at) {
   const gate = GATES.includes(at.kind), metal = at.kind === 'metal-fence';
   if (gate && gateTouches(station, at)) return false;
   if (!pay(save, station, gate || metal ? at.kind : 'fence')) return false;
-  const extra = gate ? { kind: at.kind, len: at.len } : metal ? { metal: true } : {};
-  fencesOf(station).push({ x: at.x, z: at.z, turn: at.turn ?? 0, ...(at.short ? { len: at.len } : {}), ...extra }); // (short: its own length)
-  return true;
+  return !!standFence(station, at);
 }

@@ -9,17 +9,19 @@ import json, os, struct, sys
 import numpy as np
 
 KINDS = {
-    'normal': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle', Look='zombie-idle-2', GetUp='zombie-stand-up')),
+    'normal': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle', Look='zombie-idle-2',
+                                                         GetUp='zombie-stand-up', Shove='zombie-attack')),
     'fast': dict(hunch=.4, lean=.4, arms=4, moves=dict(Walk='person-walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle',
                                                        GetUp='zombie-stand-up', Roar='mutant-roaring', Shove='Zombie-Punching')),
-    'farmer': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle', GetUp='zombie-stand-up-2')),
+    'farmer': dict(hunch=.6, lean=.45, arms=6, moves=dict(Walk='walking', Run='zombie-running', Idle='zombie-idle-2', Look='zombie-scratch-idle',
+                                                         GetUp='zombie-stand-up-2', Shove='zombie-attack')),
     'medium': dict(hunch=.8, lean=.25, arms=10, moves=dict(Walk='mutant-walking', Run='zombie-running', Idle='mutant-breathing-idle', Look='mutant-flexing-muscles',
-                                                           GetUp='zombie-stand-up-3', Roar='mutant-roaring', Shove='mutant-punch')),
+                                                           GetUp='zombie-stand-up-3', Roar='mutant-roaring', Shove='mutant-punch', Stomp='zombie-kicking')),
     'boss': dict(hunch=.9, lean=.15, arms=16, moves=dict(Walk='mutant-walking', Run='zombie-running', Idle='mutant-breathing-idle', Look='mutant-flexing-muscles',
-                                                         GetUp='zombie-stand-up-2', Roar='mutant-roaring', Shove='mutant-swiping')),
+                                                         GetUp='zombie-stand-up-2', Roar='mutant-roaring', Shove='mutant-swiping', Stomp='zombie-kicking')),
 }
 FPS = 30
-PART = {'GetUp': (0, 126), 'Roar': (14, 92), 'Sniff': (0, 120)} # (the poses kept of these: up on his feet he only stands there; arms up and a slam)
+PART = {'GetUp': (0, 126), 'Roar': (14, 92), 'Sniff': (0, 120), 'Stomp': (0, 42), 'Shove': (0, 48)} # (the poses kept of these)
 TO = {'Hips': 'Hips', 'Spine': 'Spine', 'Chest': 'Spine2', 'Neck': 'Neck', 'Head': 'Head'}
 for s, side in (('L', 'Left'), ('R', 'Right')):
     TO.update({f'Shoulder.{s}': side + 'Shoulder', f'UpperArm.{s}': side + 'Arm', f'LowerArm.{s}': side + 'ForeArm', f'Hand.{s}': side + 'Hand',

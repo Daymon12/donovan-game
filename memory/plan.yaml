@@ -2,7 +2,7 @@
 # What the game IS lives in SPEC.md; ideas not built yet wait in spec.yaml. Game facts never go in decisions, only how we work.
 # Shape: top-level "key: value"; lists as "  - item" or "  - key: value" maps continued with "    key: value".
 # Quote a list item that starts with "word:" so it stays text. Steps: one doing at a time; done needs an audited: line.
-goal: "Space Chickens, for children 6 to 14. A friends release: the big ship, its board and capsules, chicken planet, the infestation, research and playing together on the same wifi, from one web link; then space and the galaxy kit so a friend can build a galaxy; an online server later"
+goal: "Space Chickens, for all ages.A friends release: the big ship, its board and capsules, chicken planet, the infestation, research and playing together on the same wifi, from one web link; then space and the galaxy kit so a friend can build a galaxy; an online server later"
 status: active
 decisions:
   - "The game runs, checks and ships from its own folder, wherever that folder is (owner 2026-12-03)"
@@ -11,12 +11,13 @@ decisions:
   - "Bundle Babylon.js and the wave sound inside the rebuild so its game pages and offline worker have local paths (2026-12-03)"
   - "First find out what the owner wants (R1, spec.yaml); a change reaches a step only once it is agreed there (owner 2026-12-02)"
   - "Re-planned around the friends release, station first (owner 2026-12-02). The spec keeps taking ideas during every step; before a step starts, the spec ideas it carries are agreed with the owner"
-  - "The game is Space Chickens, for children 6 to 14; code, memory and docs say the player, never a real name (owner 2026-12-02)"
+  - "The game is Space Chickens, for all ages, not aimed at children alone (owner 2026-12-31); code, memory and docs say the player, never a real name (owner 2026-12-02)"
   - "Keep the look as it is while building; graphics changes come later as their own steps (proposed 2026-12-02, Q8)"
   - "Zombies pause at where they are; chickens come next on chicken planet: the barn, the pen and the chickens' life (owner 2026-12-04)"
   - "The game stands on its own: no code, save, tool or plan step points at another game; levels are built new from the ideas in the spec (owner 2026-12-16)"
   - "The whole game is the repository's main folder; Blender files live in blender/, out of Git unless added by name (owner 2026-12-16)"
   - "Build order: the garage capsule and the board, the slots at its sides, chickens and their buildings, the infestation shown on the board; then the planet, research, playing together and the friends release; space and galaxies after it (owner 2026-12-19)"
+  - "The focus now is the big ship, the zombie capsule and the chicken capsule; work on chicken planet itself waits (owner 2026-12-31)"
   - "Saves are cleared once, when capsules replace crates and storages; after that no update loses anything (owner 2026-12-19)"
 steps:
   - id: R6

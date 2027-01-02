@@ -21,7 +21,7 @@ const FIRST = { [RUNNER]: 0.5, [FARMER]: 1.8 }; // (who sees him first: the runn
 
 export function createMob({ tuning: Z, area, free, rand }) {
   const M = Z.mob, between = ([lo, hi]) => lo + rand() * (hi - lo), mind = new WeakMap(); // (zombie -> what it is doing its share of)
-  let t = 0, stop = 0, all = [], buildings = [], target = null, shrine = null, last = null, now = null, boss = null, shoved = 0, lastProbe = null;
+  let t = 0, stop = 0, all = [], buildings = [], mines = [], target = null, shrine = null, last = null, now = null, boss = null, shoved = 0, lastProbe = null;
   const up = () => all.filter(z => z.state !== 'digging');
   const inside = at => ({ x: Math.max(area.left + Z.edge, Math.min(area.right - Z.edge, at.x)),
     z: Math.max(area.front + Z.edge, Math.min(area.back - Z.edge, at.z)) });
@@ -292,18 +292,33 @@ export function createMob({ tuning: Z, area, free, rand }) {
     const act = z === boss ? (own.step % 2 ? 'Look' : 'Sniff') : ['Sniff', 'Look', 'Sniff', 'mate'][own.step % 4];
     return act === 'mate' ? { do: 'stand', face: own.mate, act: 'Look' } : { do: 'stand', act, face: own.step % 2 ? c : null };
   };
+  // Runners try to swerve around blinking land-mine eggs instead of stepping straight onto them.
+  const avoidMines = (z, to) => {
+    if (z.kind !== RUNNER || !mines.length) return to;
+    let ax = 0, az = 0;
+    for (const m of mines) {
+      const dx = z.x - m.x, dz = z.z - m.z, d = Math.hypot(dx, dz) || 1;
+      if (d > 105) continue;
+      const push = (105 - d) * 1.45, side = z.id % 2 ? 1 : -1;
+      ax += (dx / d) * push - (dz / d) * push * 0.65 * side;
+      az += (dz / d) * push + (dx / d) * push * 0.65 * side;
+    }
+    return ax || az ? inside({ x: to.x + ax, z: to.z + az }) : to;
+  };
   // Strategic pack-cornering when chasing an Army Chicken: chasers press from the center while left/right flankers cut off open escape lanes.
+  // Once close or once the chicken is near any wall/corner, everyone collapses straight onto it so it can never hide in a corner.
   const herdPrey = (z, at) => {
     const d = far(z, at), cx = (area.left + area.right) / 2, cz = (area.front + area.back) / 2;
-    if (d < 95 || z.id % 3 === 0 || z.kind === BOSS) {
-      const lead = d < 65 ? 0 : 180;
-      return { do: 'go', to: inside({ x: at.x + (at.vx ?? 0) * lead, z: at.z + (at.vz ?? 0) * lead }), hurry: true, face: at };
+    const cornered = at.x - area.left < 100 || area.right - at.x < 100 || at.z - area.front < 100 || area.back - at.z < 100;
+    if (d < 135 || cornered || z.id % 3 === 0 || z.kind === BOSS) {
+      const lead = d < 85 || cornered ? 0 : 160;
+      return { do: 'go', to: avoidMines(z, inside({ x: at.x + (at.vx ?? 0) * lead, z: at.z + (at.vz ?? 0) * lead })), hurry: true, face: at };
     }
     // Direction from prey toward board center (its escape lane); flankers cut off left/right of that lane to box it into a corner.
     const ex = cx - at.x, ez = cz - at.z, el = Math.hypot(ex, ez) || 1;
     const ux = ex / el, uz = ez / el, side = z.id % 3 === 1 ? 1 : -1;
     const cut = z.kind === RUNNER ? 135 : 105, wing = z.kind === RUNNER ? 110 : 85;
-    const to = inside({ x: at.x + ux * cut - uz * side * wing, z: at.z + uz * cut + ux * side * wing });
+    const to = avoidMines(z, inside({ x: at.x + ux * cut - uz * side * wing, z: at.z + uz * cut + ux * side * wing }));
     return { do: 'go', to, hurry: true, face: at };
   };
   const rush = (z, is, own) => {
@@ -319,9 +334,9 @@ export function createMob({ tuning: Z, area, free, rand }) {
   return {
     get mode() { return now?.mode ?? null; },
     get leader() { return boss; },
-    update(dtMs, { zombies, target: seen = null, shrine: boil = null, buildings: near = [] }) {
+    update(dtMs, { zombies, target: seen = null, shrine: boil = null, buildings: near = [], mines: m = [] }) {
       t += dtMs;
-      [all, target, shrine, buildings] = [zombies, seen, boil, near];
+      [all, target, shrine, buildings, mines] = [zombies, seen, boil, near, m];
       const was = boss;
       boss = head();
       if (!now) roam();

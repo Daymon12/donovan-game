@@ -96,6 +96,7 @@ export function createLoftAim(s) {
   const setDown = () => {
     if (!up()) return s.force.setDown();
     if (!spot) carry(s.pointer());
+    if (s.adds?.()) return true; // (a place's own: one more joins what he holds)
     if (!landing(true).every(l => l.ok)) return s.feel.shake(player.forceTarget), false;
     if (!(s.squad.holding ? s.squad.setDown(spot) : s.force.setDown())) return false;
     looked = Infinity;
@@ -121,6 +122,7 @@ export function createLoftAim(s) {
       return true;
     }
     if (thing && thing === player.forceTarget) setDown();
+    else if (thing) s.adds?.(thing);
     return true;
   };
   let finger = null; // (the finger or mouse drawn over the ground: { x, y, still })

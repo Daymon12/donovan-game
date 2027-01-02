@@ -1,7 +1,7 @@
 // Undo for what the Force moves while he builds: undoable(rules, s, scene) is the Force's rules (lift.js) with each set-down kept in
 // s.history, so undo lifts the thing where it went and sets it back where it was, turned as it was. A thing gone into a box, a
 // storage or a capsule cannot be found again and is left there.
-const SKIP = new Set(['backpack-ring', 'capsule', 'parking-pad', 'seed-spot', 'crate-item', 'pail']);
+const SKIP = new Set(['backpack-ring', 'capsule', 'parking-pad', 'seed-spot', 'crate-item', 'pail', 'favorite']);
 const LOOSE = ['slot', 'crate', 'loose-item'], HENS = ['chicken', 'walking-hen', 'jeep-hen'];
 const REACH = 80; // (how near where it was set down the thing is looked for)
 

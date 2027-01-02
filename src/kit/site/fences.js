@@ -9,6 +9,7 @@ import { buildFence, fencesOf, GATES, takeFence } from '../../core/storage.js';
 import { TUNING } from './tuning.js';
 
 const T = TUNING.fence;
+const NEAR = 0.2; // (of a square: as the next edge on, where a square at a board's rim is a little narrower)
 export const FENCES = ['fence', 'metal-fence', ...GATES]; // (what can be laid, S260, S407)
 
 // A fence's posts and rails, or a gate: posts at its ends and a leaf (two for a double gate) hinged on them that swings open.
@@ -89,7 +90,7 @@ export function createFences(scene, s, game) {
     if (off(edge, point) > T.follow * S()) return null;
     for (const k of [1, -1]) for (const [u, v] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
       const at = { x: edge.x + k * dx + u * half, z: edge.z + k * dz + v * half }, e = s.ground.edgeNear(at);
-      if (e && Math.hypot(e.x - at.x, e.z - at.z) < 1) on.push(e);
+      if (e && Math.hypot(e.x - at.x, e.z - at.z) < S() * NEAR) on.push(e);
     }
     const [best] = on.sort((a, b) => off(a, point) - off(b, point));
     return best && off(best, point) < off(edge, point) - 0.01 ? best : null;
@@ -97,7 +98,7 @@ export function createFences(scene, s, game) {
   // The free edge next to this one on the same line, that way (k 1 or -1), or null.
   const along = (edge, k) => {
     const x = edge.x + k * Math.cos(edge.turn) * S(), z = edge.z - k * Math.sin(edge.turn) * S(), e = s.ground.edgeNear({ x, z });
-    return e && e.turn === edge.turn && Math.hypot(e.x - x, e.z - z) < 1 && !taken({ ...e, len: S() }) ? e : null;
+    return e && e.turn === edge.turn && Math.hypot(e.x - x, e.z - z) < S() * NEAR && !taken({ ...e, len: S() }) ? e : null;
   };
   // Where a fence of kind goes for point: on the colour edge there; a double gate on it and the next edge along the same line.
   const spot = (point, kind, edge = s.ground?.edgeNear(point)) => {
@@ -140,6 +141,8 @@ export function createFences(scene, s, game) {
     refresh,
     nodes: () => shown,
     nearest, next, heightOn, gateAt, standing, put,
+    // Where one of kind would go for point, on the nearest free edge, or null.
+    goes(point, kind) { const edge = nearest(point, true); return edge && spot(point, kind, edge); },
     again() { refused = null; }, // (pressed anew: one he cannot pay for shakes again)
     freeAt: edge => !taken({ ...edge, len: S() }), // (does no fence stand on that edge?)
     // Lays one of kind at point: it goes on the colour edge there, if nothing stands on it (put, above).

@@ -65,6 +65,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
   const here = () => !!station.tractor || !!parked();
   // A point on the floor in the trailer's own frame (trailer units, z towards its drawbar), with the trailer's turn.
   const local = (x, z) => {
+    if (s.apart?.('tractor', 'trailer')) return { x: Infinity, z: Infinity, turn: 0 }; // (on another deck: nothing to it)
     const f = s.trailer.frame(), dx = (x - f.x) / f.k, dz = (z - f.z) / f.k, c = Math.cos(f.turn), t = Math.sin(f.turn);
     return { x: dx * c - dz * t, z: dx * t + dz * c, turn: f.turn };
   };
@@ -146,7 +147,7 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
     driving = false;
     drive.stop();
     driver.setEnabled(false);
-    s.player.position.set(exit.x, 0, exit.z);
+    s.player.position.set(exit.x, s.footAt?.(exit.x, exit.z) ?? 0, exit.z);
     s.player.setEnabled(true);
     return true;
   }
@@ -243,7 +244,8 @@ export function createSiteTractor(scene, s, game, walker, jacket) {
           parkInTrailer(save, station, facing >= 0 ? 0 : Math.PI);
           game.keep();
         }
-        if (driving) s.player.position.set(node.position.x, 0, node.position.z); // (the camera follows the player node)
+        const { x, z } = node.position;
+        if (driving) s.player.position.set(x, s.footAt?.(x, z) ?? 0, z); // (the camera follows the player node)
       }
       pose();
     },

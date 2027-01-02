@@ -264,6 +264,12 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
     z.hurry = false;
     z.act = null;
     if (z.hold) return;
+    if (z.swingMs > 0) {
+      z.swingMs = Math.max(0, z.swingMs - dtMs);
+      if (z.swingAt) face(z, z.swingAt, dtMs * Z.alert * 1.8);
+      z.act = z.swingAct ?? 'Shove';
+      return;
+    }
     const { rise } = Z.types[z.kind], sleeps = rests[z.state] && z.state !== 'digging' && mob.order(z).do === 'lie';
     if (z.state === 'digging') {
       if ((z.age += dtMs) >= Z.dig.holeMs) [z.state, z.age] = ['rising', 0];
@@ -308,13 +314,13 @@ export function createHorde({ tuning: Z, area, counts = {}, kept = null, seed = 
     shown: z => !z.hold && z.state !== 'digging',
     // target: him ({ x, z }) while they can see him, else null; away: where no hole may open near; buildings: what they walk up to and hit
     // ({ x, z, r, hit(n) }, S307).
-    update(dtMs, { target = null, watch = null, shrine = null, away = [], buildings = [] } = {}) {
+    update(dtMs, { target = null, watch = null, shrine = null, away = [], buildings = [], mines = [] } = {}) {
       t += dtMs;
       for (const w of waiting.filter(one => t >= one.at)) {
         waiting.splice(waiting.indexOf(w), 1);
         digUp(w.kind, away);
       }
-      mob.update(dtMs, { zombies, target, shrine, buildings });
+      mob.update(dtMs, { zombies, target, shrine, buildings, mines });
       for (const z of zombies) step(z, dtMs);
       // Unsettling edge-stare: even when you stand on the ship outside their board, nearby idle zombies turn and dead-stare at you.
       if (watch && !target && mob.mode === 'hang') {

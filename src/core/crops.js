@@ -29,11 +29,11 @@ export function water(station, key) {
   return true;
 }
 
-// dtMs of growing: every watered crop grows; gives the squares that turned ripe in this step.
-export function grow(station, dtMs) {
+// dtMs of growing: every watered crop grows (where(key): only those, if told); gives the squares that turned ripe in this step.
+export function grow(station, dtMs, where = null) {
   const turned = [];
   for (const [key, crop] of Object.entries(station.crops ?? {})) {
-    if (!crop.wet || ripe(crop)) continue;
+    if (!crop.wet || ripe(crop) || (where && !where(key))) continue;
     crop.ms = Math.min(CROPS[crop.kind].growMs, crop.ms + dtMs);
     if (ripe(crop)) turned.push(key);
   }

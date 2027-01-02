@@ -55,7 +55,7 @@ export function createLoftMark(scene, s) {
     const high = Math.max(...cells.map(q => groundAt(at.x + q.x * c + q.z * t, at.z - q.x * t + q.z * c)));
     foot.position.set(at.x, high, at.z);
     foot.rotation.y = turn;
-    grid.show(cells.map(q => ({ x: tidy(q.x), z: tidy(q.z), w: tidy(q.w), d: tidy(q.d), bad: q.bad })));
+    grid.show(cells.map(q => ({ x: tidy(q.x), z: tidy(q.z), w: tidy(q.w), d: tidy(q.d), bad: q.bad, round: q.round })));
   };
   const allSquares = lands => {
     lands.forEach(squares);

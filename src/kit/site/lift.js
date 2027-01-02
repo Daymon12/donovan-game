@@ -412,12 +412,13 @@ export function stationLifting({ game, s, scene = null }) {
     // Turns the building or vehicle in the air a quarter-turn (S389).
     rotate() {
       if (s.parkingPads.active) return s.parkingPads.rotate();
+      if (floater) return floater.turn?.();
       if (turnable()) return void (building.node.rotation.y = L.quarter(building.node.rotation.y));
       if (cargoTurnable()) return void ((save.hands.turn = heldNode().rotation.y = L.quarter(heldNode().rotation.y)), game.keep());
       const v = vehicle(), turn = v && L.quarter(v.node.rotation.y);
       if (v) v.drive ? v.drive.place(v.node.position.x, v.node.position.z, turn) : (v.node.rotation.y = turn); // (a drive keeps its heading)
     },
-    canRotate: () => turnable() || !!vehicle() || s.parkingPads.active || cargoTurnable(),
+    canRotate: () => turnable() || !!floater?.turn || !!vehicle() || s.parkingPads.active || cargoTurnable(),
     rotateEmblem: () => s.parkingPads.active, // (buildings and vehicles show no emblems, S390: a tap on the right stick turns them)
     canConfirm: () => false,
     // A tap on a circle or the ship sends it there; a tap on bare floor cancels (S118).

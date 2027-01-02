@@ -55,7 +55,7 @@ export function createStationJeep(scene, s, walker, jacket) {
   const seats = createSeats({ overflow: rider => s.jeepFlock?.overflow(rider) });
   const HEN = { kind: 'chicken', trained: own().soldier, rank: chickenRank(own()) };
   // Rides in the jeep (gun or passenger seat) unless following him on foot (follower.js, S186) or saved elsewhere (the pen, S187).
-  const henIn = () => own().at === 'jeep' && !s.followers?.has(JEEP_CHICKEN.id) && !s.jeepFlock?.inTrailer(JEEP_CHICKEN.id);
+  const henIn = () => !s.noJeepHen && own().at === 'jeep' && !s.followers?.has(JEEP_CHICKEN.id) && !s.jeepFlock?.inTrailer(JEEP_CHICKEN.id);
   const settle = () => {
     if (henIn()) seats.board('hen', HEN);
     else if (seats.seatOf('hen')) seats.leave('hen');
@@ -154,7 +154,7 @@ export function createStationJeep(scene, s, walker, jacket) {
       drive.stop();
       gun.release();
       jeep.setDriver(null);
-      s.player.position.set(exit.x, 0, exit.z);
+      s.player.position.set(exit.x, s.footAt?.(exit.x, exit.z) ?? 0, exit.z);
       s.player.setEnabled(true);
     },
     update(dtMs) {
@@ -169,7 +169,8 @@ export function createStationJeep(scene, s, walker, jacket) {
       if (jeep.henSeat) jeep.hen.rotation.y = jeep.henSeat === 'gunner' ? jeep.turret.rotation.y : 0; // (it looks where the gun aims)
       if (driving) {
         api.park.tryRamp(before);
-        s.player.position.set(jeep.position.x, jeep.position.y, jeep.position.z); // (the camera follows the player node)
+        const { x, y, z } = jeep.position;
+        s.player.position.set(x, y + (s.footAt?.(x, z) ?? 0), z); // (the camera follows the player node)
       }
     },
   };

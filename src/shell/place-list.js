@@ -3,8 +3,9 @@
 import farm from '../modes/farm/index.js';
 import space from '../modes/space/index.js';
 import orbit from '../modes/orbit/index.js';
+import station from '../modes/station/index.js';
 
-export const PLACES = { farm, space, orbit };
+export const PLACES = { farm, space, orbit, station };
 export const FIRST = 'orbit'; // (the big ship: the game opens into it, S539)
 
 export function addAll(places) {
